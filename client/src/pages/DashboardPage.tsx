@@ -1,26 +1,73 @@
-import { Badge, Card, Typography } from 'antd';
+import type { ReactNode } from 'react';
+import { Card, Skeleton } from 'antd';
+import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, CloudServerOutlined } from '@ant-design/icons';
+import { PageHeader } from '@/components/Common/PageHeader';
 import { useServerHealth } from '@/hooks/useServerHealth';
 import { useAuthStore } from '@/store/authStore';
+import { palette } from '@/theme/themeConfig';
 
-function ServerStatus() {
+interface StatCardProps {
+  label: string;
+  icon: ReactNode;
+  value: ReactNode;
+  hint?: ReactNode;
+}
+
+function StatCard({ label, icon, value, hint }: StatCardProps) {
+  return (
+    <Card>
+      <div className="flex items-start justify-between">
+        <span style={{ color: palette.textMuted, fontSize: 13, fontWeight: 500 }}>{label}</span>
+        <span
+          className="flex h-9 w-9 items-center justify-center rounded-lg"
+          style={{ background: palette.primarySoft, color: palette.primary }}
+        >
+          {icon}
+        </span>
+      </div>
+      <div style={{ marginTop: 8, fontSize: 22, fontWeight: 650, color: palette.textStrong }}>{value}</div>
+      {hint && <div style={{ marginTop: 4, color: palette.textSubtle, fontSize: 13 }}>{hint}</div>}
+    </Card>
+  );
+}
+
+function formatUptime(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+}
+
+function ServerStatusCard() {
   const { data, isPending, isError } = useServerHealth();
 
-  if (isPending) return <Badge status="processing" text="Checking server..." />;
-  if (isError) return <Badge status="error" text="Server unreachable" />;
-  return <Badge status="success" text={`Server online (v${data.version})`} />;
+  let value: ReactNode;
+  if (isPending) value = <Skeleton.Input active size="small" />;
+  else if (isError) value = <span style={{ color: palette.danger }}><CloseCircleFilled /> Unreachable</span>;
+  else value = <span style={{ color: palette.success }}><CheckCircleFilled /> Online</span>;
+
+  return (
+    <StatCard
+      label="API server"
+      icon={<CloudServerOutlined />}
+      value={value}
+      hint={data ? `Version ${data.version} · up ${formatUptime(data.uptimeSeconds)}` : undefined}
+    />
+  );
 }
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user);
 
   return (
-    <div className="flex flex-col gap-4">
-      <Typography.Title level={3} className="m-0">
-        Welcome, {user?.firstName ?? user?.username}
-      </Typography.Title>
-      <Card title="Platform status" className="max-w-md">
-        <ServerStatus />
-      </Card>
-    </div>
+    <>
+      <PageHeader
+        title={`Welcome, ${user?.firstName ?? user?.username ?? ''}`}
+        description="Here is what is happening across your automation workspace."
+      />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <ServerStatusCard />
+        <StatCard label="Running tasks" icon={<ClockCircleOutlined />} value="—" hint="Available after agent setup" />
+      </div>
+    </>
   );
 }

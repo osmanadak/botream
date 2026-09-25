@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, Form, Input, Typography } from 'antd';
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
-import { APP_NAME, type LoginRequest } from '@task1/shared';
+import { Alert, Button, Form, Input } from 'antd';
+import type { LoginRequest } from '@task1/shared';
+import { BrandMark } from '@/components/Common/BrandMark';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
+import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 
 export default function LoginPage() {
@@ -32,27 +33,40 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex h-full items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <Typography.Title level={3} className="mb-1">
-            {APP_NAME} RPA
-          </Typography.Title>
-          <Typography.Text type="secondary">Sign in to continue</Typography.Text>
+    <div className="flex min-h-full flex-col items-center justify-center px-4 py-12" style={{ background: palette.pageBg }}>
+      <div className="w-full max-w-[400px]">
+        <div className="mb-8 flex justify-center">
+          <BrandMark size={40} />
         </div>
-        {error && <Alert type="error" message={error} showIcon className="mb-4" />}
-        <Form form={form} layout="vertical" onFinish={handleSubmit} requiredMark={false} autoComplete="on">
-          <Form.Item name="username" label="Username" rules={[{ required: true, message: 'Enter your username' }]}>
-            <Input prefix={<UserOutlined />} autoComplete="username" autoFocus />
-          </Form.Item>
-          <Form.Item name="password" label="Password" rules={[{ required: true, message: 'Enter your password' }]}>
-            <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={submitting}>
-            Sign in
-          </Button>
-        </Form>
-      </Card>
+
+        <div
+          className="rounded-2xl px-8 py-9"
+          style={{ background: palette.surface, border: `1px solid ${palette.border}`, boxShadow: '0 12px 32px rgba(16,24,40,0.06)' }}
+        >
+          <h1 style={{ margin: 0, fontSize: 22, fontWeight: 650, color: palette.textStrong, letterSpacing: '-0.02em' }}>
+            Welcome back
+          </h1>
+          <p style={{ margin: '6px 0 28px', color: palette.textMuted }}>Sign in to your automation workspace.</p>
+
+          {error && <Alert type="error" message={error} showIcon className="mb-5" />}
+
+          <Form form={form} layout="vertical" onFinish={handleSubmit} requiredMark={false} size="large">
+            <Form.Item name="username" label="Username" rules={[{ required: true, message: 'Enter your username' }]}>
+              <Input placeholder="e.g. admin" autoComplete="username" autoFocus />
+            </Form.Item>
+            <Form.Item name="password" label="Password" rules={[{ required: true, message: 'Enter your password' }]}>
+              <Input.Password placeholder="••••••••" autoComplete="current-password" />
+            </Form.Item>
+            <Button type="primary" htmlType="submit" block loading={submitting} className="mt-2">
+              Sign in
+            </Button>
+          </Form>
+        </div>
+
+        <p className="mt-6 text-center" style={{ color: palette.textSubtle, fontSize: 13 }}>
+          Forgot your password? Ask an administrator to reset it.
+        </p>
+      </div>
     </div>
   );
 }
