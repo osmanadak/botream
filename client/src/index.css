@@ -1,0 +1,15 @@
+/*
+ * Tailwind is used for layout utilities only. Its preflight (base reset) is
+ * intentionally skipped so it does not fight antd's own styles; antd styles are
+ * placed in the `antd` layer (see StyleProvider in main.tsx) so utilities win.
+ */
+@layer theme, base, antd, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}

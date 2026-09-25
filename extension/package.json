@@ -1,0 +1,15 @@
+{
+  "name": "@task1/extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Task1 Chrome extension for web element capture (Manifest V3)",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.300",
+    "typescript": "^5.8.0"
+  }
+}

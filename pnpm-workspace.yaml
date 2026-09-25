@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+  - server
+  - client
+  - extension
+
+# pnpm 10+ blocks dependency install scripts unless explicitly allowed.
+onlyBuiltDependencies:
+  - esbuild
+  - prisma
+  - '@prisma/client'
+  - '@prisma/engines'
