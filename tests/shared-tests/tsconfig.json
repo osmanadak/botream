@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "customConditions": ["@task1/source"],
+    "noEmit": true
+  },
+  "include": ["**/*.ts"]
+}

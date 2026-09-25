@@ -1,0 +1,113 @@
+import type { COMMAND_NAMES, CLAUSE_NAMES } from '../dsl/command-definitions.js';
+import type { CommandCategory } from './enums.js';
+
+/** Executable command names (everything that can appear in the command palette). */
+export type CommandName = (typeof COMMAND_NAMES)[number];
+
+/** Clause headers that continue a block: `elseif`/`else` for `if`, `catch` for `try`. */
+export type ClauseName = (typeof CLAUSE_NAMES)[number];
+
+/**
+ * Parameter values are kept exactly as written after unquoting (`--name:value` → "value").
+ * Typing and variable interpolation happen at execution time in the agent.
+ */
+export type CommandParams = Record<string, string>;
+
+/** A clause of a block command (e.g. the `else` part of an `if`). */
+export interface CommandClause {
+  id: string;
+  type: ClauseName;
+  params: CommandParams;
+  /** 1-based line in the canonical DSL text. */
+  line?: number;
+  body: Command[];
+}
+
+/**
+ * A node of the JSON command model — the source of truth for a task.
+ * Block commands (`if`, `loop`, `try`) hold nested commands in `body`;
+ * `if` may have `elseif`/`else` branches and `try` has a `catch` branch.
+ * End markers (`endif`, `endloop`, `endtry`) are implicit.
+ */
+export interface Command {
+  id: string;
+  type: CommandName;
+  params: CommandParams;
+  /** 1-based line in the canonical DSL text. */
+  line?: number;
+  body?: Command[];
+  branches?: CommandClause[];
+}
+
+// ─── Command definitions (drive validation, the palette and the properties panel) ───
+
+export type ParamKind =
+  /** Free text; may contain `$variable` interpolation. */
+  | 'string'
+  /** Numeric literal or `$variable`. */
+  | 'number'
+  /** `true`/`false` or `$variable`. */
+  | 'boolean'
+  /** One of `values` (literal only). */
+  | 'enum'
+  /** A variable name without `$`, e.g. `--output:result`. */
+  | 'identifier'
+  /** A variable reference with `$`, e.g. `--list:$items`. */
+  | 'variable'
+  /** A condition expression, e.g. `$count>5 and $ok`. */
+  | 'expression'
+  /** Any literal or variable reference. */
+  | 'value';
+
+export interface ParamDefinition {
+  name: string;
+  kind: ParamKind;
+  required?: boolean;
+  /** Allowed values for `enum` params. */
+  values?: readonly string[];
+  /** Value used by the agent when the param is omitted. */
+  default?: string;
+  description?: string;
+}
+
+export interface CommandVariant {
+  description?: string;
+  params: readonly ParamDefinition[];
+}
+
+export type CommandKind = 'simple' | 'block';
+
+export interface CommandDefinition {
+  name: CommandName;
+  category: CommandCategory;
+  kind: CommandKind;
+  description: string;
+  /** Params valid for every variant. */
+  params: readonly ParamDefinition[];
+  /** Commands whose params depend on `--action` or `--type`. */
+  discriminator?: {
+    param: string;
+    /** When false the discriminator may be omitted (e.g. `set` re-assigning an existing variable). */
+    required: boolean;
+    variants: Readonly<Record<string, CommandVariant>>;
+    /** Extra params accepted when an optional discriminator is omitted. */
+    whenOmitted?: CommandVariant;
+  };
+  /** Accepts params not listed in the definition (`runtask` input/output mappings). */
+  allowsExtraParams?: boolean;
+  /** Clauses this block command accepts, in the order they must appear. */
+  clauses?: readonly ClauseName[];
+  /** At least one of these params must be present (e.g. `delay`). */
+  requiresOneOf?: readonly string[];
+}
+
+export interface ClauseDefinition {
+  name: ClauseName;
+  /** The block command this clause belongs to. */
+  parent: CommandName;
+  params: readonly ParamDefinition[];
+  /** May appear more than once (`elseif`). */
+  repeatable: boolean;
+  /** Must be present (`catch` in `try`). */
+  required: boolean;
+}

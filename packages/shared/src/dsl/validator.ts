@@ -1,0 +1,265 @@
+import type {
+  Command,
+  CommandClause,
+  CommandDefinition,
+  CommandParams,
+  ParamDefinition,
+} from '../types/commands.js';
+import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getCommandParams, isClauseName, isCommandName } from './command-definitions.js';
+import { didYouMean, sortDiagnostics, type DslDiagnostic, type SourceSpan } from './diagnostics.js';
+import { parseDsl, type ParseOptions, type ParseResult, type SourceMap } from './parser.js';
+
+export const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/** `$name`, `$record.Property`, `$list[0]`, `$row.Items[2].Name` */
+export const VARIABLE_REFERENCE_PATTERN = /^\$[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*$/;
+const NUMBER_PATTERN = /^-?\d+(?:\.\d+)?$/;
+
+/** Commands that may precede `input`/`output` declarations. */
+const ALLOWED_BEFORE_DECLARATIONS = new Set(['comment', 'input', 'output']);
+
+export interface ValidateOptions {
+  /** Source positions from `parseDsl`; without it diagnostics use `command.line` and column 1. */
+  sourceMap?: SourceMap;
+}
+
+interface Scope {
+  loopDepth: number;
+}
+
+class CommandValidator {
+  readonly diagnostics: DslDiagnostic[] = [];
+
+  constructor(private readonly sourceMap: SourceMap | undefined) {}
+
+  validateList(commands: readonly Command[], scope: Scope, isRoot: boolean): void {
+    let seenOtherCommand = false;
+    const declaredNames = new Map<string, string>();
+
+    for (const command of commands) {
+      if (!isCommandName(command.type)) {
+        this.report(command, 'unknown-command', `Unknown command '${String(command.type)}'`);
+        continue;
+      }
+      if (this.sourceMap?.[command.id]?.hasSyntaxError) {
+        // The tokenizer already reported this line; its params are incomplete.
+        this.validateChildren(command, scope);
+        continue;
+      }
+
+      if (command.type === 'input' || command.type === 'output') {
+        if (!isRoot || seenOtherCommand) {
+          this.report(command, 'declaration-position', `'${command.type}' must be declared at the top of the task`);
+        }
+        const name = command.params.name;
+        if (name) {
+          const previous = declaredNames.get(name.toLowerCase());
+          if (previous) {
+            this.report(command, 'duplicate-declaration', `'${name}' is already declared as ${previous}`, 'name');
+          }
+          declaredNames.set(name.toLowerCase(), command.type);
+        }
+      } else if (!ALLOWED_BEFORE_DECLARATIONS.has(command.type)) {
+        seenOtherCommand = true;
+      }
+
+      if ((command.type === 'break' || command.type === 'continue') && scope.loopDepth === 0) {
+        this.report(command, 'outside-loop', `'${command.type}' can only be used inside a loop`);
+      }
+
+      const definition = COMMAND_DEFINITIONS[command.type];
+      this.validateParams(command, definition);
+      this.validateStructure(command, definition);
+      this.validateChildren(command, scope);
+    }
+  }
+
+  private validateChildren(command: Command, scope: Scope): void {
+    const inner: Scope = { loopDepth: scope.loopDepth + (command.type === 'loop' ? 1 : 0) };
+    if (command.body) this.validateList(command.body, inner, false);
+    for (const clause of command.branches ?? []) {
+      if (isClauseName(clause.type)) this.validateClauseParams(clause);
+      this.validateList(clause.body, inner, false);
+    }
+  }
+
+  private validateStructure(command: Command, definition: CommandDefinition): void {
+    if (definition.kind === 'simple') {
+      if ((command.body?.length ?? 0) > 0 || (command.branches?.length ?? 0) > 0) {
+        this.report(command, 'unexpected-body', `'${command.type}' cannot contain nested commands`);
+      }
+      return;
+    }
+
+    if (!Array.isArray(command.body)) {
+      this.report(command, 'missing-body', `'${command.type}' block is missing its body`);
+    }
+
+    const allowed = definition.clauses ?? [];
+    const branches = command.branches ?? [];
+    let lastIndex = -1;
+    const counts = new Map<string, number>();
+
+    for (const clause of branches) {
+      const index = allowed.indexOf(clause.type);
+      if (index === -1) {
+        this.report(clause, 'unexpected-clause', `'${clause.type}' is not allowed in '${command.type}'`);
+        continue;
+      }
+      const clauseDefinition = CLAUSE_DEFINITIONS[clause.type];
+      const count = (counts.get(clause.type) ?? 0) + 1;
+      counts.set(clause.type, count);
+      if (!clauseDefinition.repeatable && count > 1) {
+        this.report(clause, 'duplicate-clause', `'${command.type}' can only have one '${clause.type}'`);
+      } else if (index < lastIndex) {
+        this.report(clause, 'clause-order', `'${clause.type}' cannot come after '${allowed[lastIndex]}'`);
+      }
+      lastIndex = Math.max(lastIndex, index);
+    }
+
+    for (const clauseName of allowed) {
+      if (CLAUSE_DEFINITIONS[clauseName].required && !counts.has(clauseName)) {
+        this.report(command, 'missing-clause', `'${command.type}' block requires a '${clauseName}' section`);
+      }
+    }
+  }
+
+  private validateClauseParams(clause: CommandClause): void {
+    if (this.sourceMap?.[clause.id]?.hasSyntaxError) return;
+    const definition = CLAUSE_DEFINITIONS[clause.type];
+    this.checkParams(clause, clause.params, definition.params, false, `'${clause.type}'`);
+  }
+
+  private validateParams(command: Command, definition: CommandDefinition): void {
+    const { discriminator } = definition;
+    let allowed: readonly ParamDefinition[] = definition.params;
+    let label = `'${command.type}'`;
+    let skipUnknownCheck = false;
+
+    if (discriminator) {
+      const value = command.params[discriminator.param];
+      const variantNames = Object.keys(discriminator.variants);
+      if (value === undefined) {
+        if (discriminator.required) {
+          this.report(
+            command,
+            'missing-param',
+            `Missing required parameter --${discriminator.param} (one of: ${variantNames.join(', ')})`,
+          );
+          skipUnknownCheck = true;
+        } else {
+          allowed = getCommandParams(command.type);
+        }
+      } else if (!discriminator.variants[value]) {
+        this.report(
+          command,
+          'invalid-value',
+          `Unknown ${discriminator.param} '${value}' for '${command.type}'.${didYouMean(value, variantNames) || ` Expected one of: ${variantNames.join(', ')}`}`,
+          discriminator.param,
+        );
+        skipUnknownCheck = true;
+      } else {
+        allowed = getCommandParams(command.type, value);
+        label = `'${command.type} --${discriminator.param}:${value}'`;
+      }
+      // The discriminator value itself was checked above; list it only so it is not flagged as unknown.
+      allowed = [{ name: discriminator.param, kind: 'string' }, ...allowed];
+    }
+
+    const allowExtra = definition.allowsExtraParams === true || skipUnknownCheck;
+    this.checkParams(command, command.params, allowed, allowExtra, label);
+
+    if (definition.requiresOneOf && !definition.requiresOneOf.some((name) => command.params[name] !== undefined)) {
+      this.report(
+        command,
+        'missing-param',
+        `'${command.type}' requires one of: ${definition.requiresOneOf.map((name) => `--${name}`).join(', ')}`,
+      );
+    }
+  }
+
+  private checkParams(
+    node: Command | CommandClause,
+    params: CommandParams,
+    allowed: readonly ParamDefinition[],
+    allowExtra: boolean,
+    label: string,
+  ): void {
+    const byName = new Map(allowed.map((param) => [param.name, param]));
+
+    for (const [name, value] of Object.entries(params)) {
+      const definition = byName.get(name);
+      if (!definition) {
+        if (!allowExtra) {
+          const hint = didYouMean(name, [...byName.keys()]);
+          this.report(node, 'unknown-param', `Unknown parameter --${name} for ${label}.${hint}`, name);
+        }
+        continue;
+      }
+      const problem = checkValue(definition, value);
+      if (problem) this.report(node, 'invalid-value', `--${name}: ${problem}`, name, 'value');
+    }
+
+    for (const definition of allowed) {
+      if (definition.required && params[definition.name] === undefined) {
+        this.report(node, 'missing-param', `Missing required parameter --${definition.name}`);
+      }
+    }
+  }
+
+  private report(
+    node: Command | CommandClause,
+    code: string,
+    message: string,
+    param?: string,
+    part: 'name' | 'value' = 'name',
+  ): void {
+    const source = this.sourceMap?.[node.id];
+    const paramSource = param ? source?.params[param] : undefined;
+    const span: SourceSpan = (part === 'value' ? paramSource?.valueSpan : paramSource?.nameSpan) ??
+      source?.keywordSpan ?? { line: node.line ?? 0, column: 1, endColumn: 1 };
+    this.diagnostics.push({ severity: 'error', code, message, ...span, commandId: node.id, ...(param ? { param } : {}) });
+  }
+}
+
+/** Returns a description of what is wrong with a param value, or null when it is valid. */
+export function checkValue(definition: ParamDefinition, value: string): string | null {
+  // Text may legitimately be empty (e.g. --replacement:""); every other kind needs a value.
+  if (definition.kind === 'string' || definition.kind === 'value') return null;
+  if (value.trim() === '') return 'value must not be empty';
+
+  const isReference = VARIABLE_REFERENCE_PATTERN.test(value);
+  switch (definition.kind) {
+    case 'number':
+      return NUMBER_PATTERN.test(value) || isReference ? null : `expected a number or $variable, got '${value}'`;
+    case 'boolean':
+      return value === 'true' || value === 'false' || isReference
+        ? null
+        : `expected true, false or a $variable, got '${value}'`;
+    case 'enum':
+      return definition.values?.includes(value) ? null : `expected one of: ${definition.values?.join(', ')}; got '${value}'`;
+    case 'identifier':
+      if (value.startsWith('$') && IDENTIFIER_PATTERN.test(value.slice(1))) {
+        return `use the variable name without '$' (--${definition.name}:${value.slice(1)})`;
+      }
+      return IDENTIFIER_PATTERN.test(value) ? null : `'${value}' is not a valid variable name`;
+    case 'variable':
+      if (IDENTIFIER_PATTERN.test(value)) return `expected a variable reference, did you mean '$${value}'?`;
+      return isReference ? null : `expected a variable reference like $name, got '${value}'`;
+    case 'expression':
+      return null;
+  }
+}
+
+/** Validates a command tree (from the parser or the blocks editor) against the command definitions. */
+export function validateCommands(commands: readonly Command[], options: ValidateOptions = {}): DslDiagnostic[] {
+  const validator = new CommandValidator(options.sourceMap);
+  validator.validateList(commands, { loopDepth: 0 }, true);
+  return sortDiagnostics(validator.diagnostics);
+}
+
+/** Parses and fully validates DSL text. This is what editors should call. */
+export function analyzeDsl(source: string, options: ParseOptions = {}): ParseResult {
+  const parsed = parseDsl(source, options);
+  const semantic = validateCommands(parsed.commands, { sourceMap: parsed.sourceMap });
+  return { ...parsed, diagnostics: sortDiagnostics([...parsed.diagnostics, ...semantic]) };
+}

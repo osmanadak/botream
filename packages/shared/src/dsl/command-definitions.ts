@@ -1,0 +1,690 @@
+import { LOG_LEVELS, VARIABLE_TYPES } from '../constants/index.js';
+import type {
+  ClauseDefinition,
+  ClauseName,
+  CommandDefinition,
+  CommandName,
+  CommandVariant,
+  ParamDefinition,
+  ParamKind,
+} from '../types/commands.js';
+
+export const COMMAND_NAMES = [
+  // General
+  'comment',
+  'set',
+  'log',
+  'messagebox',
+  'delay',
+  'input',
+  'output',
+  // Flow control
+  'if',
+  'loop',
+  'try',
+  'break',
+  'continue',
+  'runtask',
+  // Web
+  'browser',
+  'capture',
+  'wait',
+  // Desktop
+  'window',
+  'desktop',
+  // Data
+  'variable',
+  'excel',
+  'database',
+  // Communication
+  'mail',
+  'restapi',
+  // System
+  'file',
+  'folder',
+  'run',
+] as const;
+
+export const CLAUSE_NAMES = ['elseif', 'else', 'catch'] as const;
+
+/** Lines that close a block. They exist only in DSL text, never in the JSON model. */
+export const BLOCK_END_KEYWORDS: Readonly<Record<'if' | 'loop' | 'try', string>> = {
+  if: 'endif',
+  loop: 'endloop',
+  try: 'endtry',
+};
+
+// ─── Param helpers ────────────────────────────────────────────────────
+
+type ParamOptions = Omit<ParamDefinition, 'name' | 'kind'>;
+
+function optional(name: string, kind: ParamKind, options: ParamOptions = {}): ParamDefinition {
+  return { name, kind, ...options };
+}
+
+function required(name: string, kind: ParamKind, options: ParamOptions = {}): ParamDefinition {
+  return { name, kind, ...options, required: true };
+}
+
+function oneOf(name: string, values: readonly string[], options: ParamOptions = {}): ParamDefinition {
+  return { name, kind: 'enum', values, ...options };
+}
+
+/** Builds variants that share the same param list. */
+function variantsWith(names: readonly string[], params: readonly ParamDefinition[]): Record<string, CommandVariant> {
+  return Object.fromEntries(names.map((name) => [name, { params }]));
+}
+
+const OUTPUT = optional('output', 'identifier', { description: 'Variable that receives the result' });
+const OUTPUT_REQUIRED = required('output', 'identifier', { description: 'Variable that receives the result' });
+const TIMEOUT = (seconds: number) => optional('timeout', 'number', { default: String(seconds), description: 'Timeout in seconds' });
+const RETRY = [
+  optional('retry', 'number', { default: '0', description: 'Number of retry attempts' }),
+  optional('retryinterval', 'number', { default: '1', description: 'Seconds between retries' }),
+] as const;
+
+// ─── Command definitions ──────────────────────────────────────────────
+
+const WEB_ELEMENT_SIMPLE_ACTIONS = [
+  'click',
+  'doubleclick',
+  'rightclick',
+  'clear',
+  'check',
+  'uncheck',
+  'hover',
+  'focus',
+  'submit',
+  'scrollto',
+  'waitfor',
+] as const;
+
+const DESKTOP_ELEMENT_SIMPLE_ACTIONS = [
+  'click',
+  'doubleclick',
+  'rightclick',
+  'clear',
+  'check',
+  'uncheck',
+  'hover',
+  'focus',
+  'expandcollapse',
+  'scrollto',
+  'waitfor',
+] as const;
+
+const WINDOW = required('window', 'variable', { description: 'Window variable' });
+const EXCEL_SOURCE = required('source', 'variable', { description: 'Workbook variable' });
+const NAME = required('name', 'identifier', { description: 'Variable to operate on' });
+const FILE_PATH = required('path', 'string', { description: 'File path' });
+const FOLDER_PATH = required('path', 'string', { description: 'Folder path' });
+const SUBFOLDER = optional('subfolder', 'boolean', { default: 'false', description: 'Include subfolders' });
+const DB_CONNECTION = required('connection', 'variable', { description: 'Connection variable' });
+const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs' });
+
+const definitions: readonly CommandDefinition[] = [
+  // ── General ──
+  {
+    name: 'comment',
+    category: 'General',
+    kind: 'simple',
+    description: 'Descriptive comment; has no effect on execution.',
+    params: [required('text', 'string')],
+  },
+  {
+    name: 'set',
+    category: 'General',
+    kind: 'simple',
+    description: 'Declares or updates a variable.',
+    params: [required('name', 'identifier', { description: 'Variable name' })],
+    discriminator: {
+      param: 'type',
+      required: false,
+      whenOmitted: {
+        description: 'Updates an already declared variable.',
+        params: [required('value', 'value', { description: 'New value' })],
+      },
+      variants: {
+        ...variantsWith(
+          ['string', 'number', 'boolean', 'list', 'dictionary', 'datatable', 'datetime', 'file', 'record', 'browser'],
+          [optional('value', 'value', { description: 'Initial value' })],
+        ),
+        window: {
+          params: [
+            optional('path', 'string', { description: 'Application executable path (wildcards allowed)' }),
+            optional('title', 'string', { description: 'Window title (wildcards allowed)' }),
+          ],
+        },
+        credential: {
+          params: [
+            required('vault', 'string', { description: 'Vault name' }),
+            required('credential', 'string', { description: 'Credential name within the vault' }),
+          ],
+        },
+      },
+    },
+  },
+  {
+    name: 'log',
+    category: 'General',
+    kind: 'simple',
+    description: 'Writes a log entry.',
+    params: [required('message', 'string'), oneOf('level', LOG_LEVELS, { default: 'info' })],
+  },
+  {
+    name: 'messagebox',
+    category: 'General',
+    kind: 'simple',
+    description: 'Displays a message dialog on the agent machine.',
+    params: [
+      required('title', 'string'),
+      required('message', 'string'),
+      oneOf('buttons', ['ok', 'yesno', 'okcancel', 'yesnocancel'], { default: 'ok' }),
+      OUTPUT,
+    ],
+  },
+  {
+    name: 'delay',
+    category: 'General',
+    kind: 'simple',
+    description: 'Pauses execution.',
+    params: [optional('seconds', 'number'), optional('milliseconds', 'number')],
+    requiresOneOf: ['seconds', 'milliseconds'],
+  },
+  {
+    name: 'input',
+    category: 'General',
+    kind: 'simple',
+    description: 'Declares a task input parameter. Must be at the top of the task.',
+    params: [
+      required('name', 'identifier'),
+      oneOf('type', VARIABLE_TYPES, { required: true }),
+      optional('default', 'value'),
+      optional('required', 'boolean', { default: 'true' }),
+    ],
+  },
+  {
+    name: 'output',
+    category: 'General',
+    kind: 'simple',
+    description: 'Declares a task output parameter. Must be at the top of the task.',
+    params: [required('name', 'identifier'), oneOf('type', VARIABLE_TYPES, { required: true })],
+  },
+
+  // ── Flow control ──
+  {
+    name: 'if',
+    category: 'Flow Control',
+    kind: 'block',
+    description: 'Conditional execution block.',
+    params: [required('condition', 'expression')],
+    clauses: ['elseif', 'else'],
+  },
+  {
+    name: 'loop',
+    category: 'Flow Control',
+    kind: 'block',
+    description: 'Repeats the enclosed commands.',
+    params: [],
+    discriminator: {
+      param: 'type',
+      required: true,
+      variants: {
+        range: {
+          params: [
+            required('from', 'number'),
+            required('to', 'number'),
+            optional('step', 'number', { default: '1' }),
+            required('variable', 'identifier'),
+          ],
+        },
+        list: { params: [required('list', 'variable'), required('variable', 'identifier')] },
+        condition: { params: [required('condition', 'expression')] },
+        excelrows: { params: [EXCEL_SOURCE, required('variable', 'identifier')] },
+        eachfile: {
+          params: [
+            required('folder', 'string'),
+            optional('filter', 'string', { default: '*.*' }),
+            SUBFOLDER,
+            required('variable', 'identifier'),
+          ],
+        },
+        eachfolder: { params: [required('folder', 'string'), SUBFOLDER, required('variable', 'identifier')] },
+      },
+    },
+  },
+  {
+    name: 'try',
+    category: 'Flow Control',
+    kind: 'block',
+    description: 'Error handling block; `$error` is available in the catch section.',
+    params: [],
+    clauses: ['catch'],
+  },
+  { name: 'break', category: 'Flow Control', kind: 'simple', description: 'Exits the current loop.', params: [] },
+  {
+    name: 'continue',
+    category: 'Flow Control',
+    kind: 'simple',
+    description: 'Skips to the next loop iteration.',
+    params: [],
+  },
+  {
+    name: 'runtask',
+    category: 'Flow Control',
+    kind: 'simple',
+    description: 'Calls another task. Map inputs with --inputName:value and outputs with --outputNameTo:variable.',
+    params: [required('name', 'string', { description: 'Task name' })],
+    allowsExtraParams: true,
+  },
+
+  // ── Web ──
+  {
+    name: 'browser',
+    category: 'Web',
+    kind: 'simple',
+    description: 'Manages browser sessions.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        open: { params: [optional('url', 'string'), optional('headless', 'boolean', { default: 'false' }), OUTPUT] },
+        navigate: { params: [required('url', 'string')] },
+        ...variantsWith(['close', 'refresh', 'back', 'forward'], []),
+        screenshot: { params: [required('screenshot', 'string', { description: 'Screenshot file path' })] },
+        ...variantsWith(['getcurrenturl', 'gettitle'], [OUTPUT_REQUIRED]),
+        executejs: { params: [required('script', 'string'), OUTPUT] },
+      },
+    },
+  },
+  {
+    name: 'capture',
+    category: 'Web',
+    kind: 'simple',
+    description: 'Interacts with a web page element.',
+    params: [required('dompath', 'string', { description: 'XPath or CSS selector' }), TIMEOUT(30), ...RETRY],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ...variantsWith(WEB_ELEMENT_SIMPLE_ACTIONS, []),
+        ...variantsWith(['type', 'select'], [required('value', 'string')]),
+        getproperty: {
+          params: [
+            required('property', 'string', { description: 'value, text, innerhtml, outerhtml or any attribute' }),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        setproperty: { params: [required('property', 'string'), required('value', 'string')] },
+        getattribute: { params: [required('property', 'string'), OUTPUT_REQUIRED] },
+        ...variantsWith(['gettext', 'exists'], [OUTPUT_REQUIRED]),
+        screenshot: { params: [required('path', 'string', { description: 'Screenshot file path' })] },
+      },
+    },
+  },
+  {
+    name: 'wait',
+    category: 'Web',
+    kind: 'simple',
+    description: 'Waits for a web condition.',
+    params: [TIMEOUT(30)],
+    discriminator: {
+      param: 'type',
+      required: true,
+      variants: {
+        element: { params: [required('dompath', 'string')] },
+        pageload: { params: [] },
+        url: { params: [required('value', 'string', { description: 'URL pattern (wildcards allowed)' })] },
+      },
+    },
+  },
+
+  // ── Desktop ──
+  {
+    name: 'window',
+    category: 'Desktop',
+    kind: 'simple',
+    description: 'Manages application windows.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ...variantsWith(['activate', 'close', 'maximize', 'minimize', 'restore'], [WINDOW]),
+        resize: { params: [WINDOW, required('width', 'number'), required('height', 'number')] },
+        move: { params: [WINDOW, required('x', 'number'), required('y', 'number')] },
+        exists: { params: [WINDOW, OUTPUT_REQUIRED] },
+        wait: { params: [WINDOW, TIMEOUT(30)] },
+        getproperty: { params: [WINDOW, required('property', 'string'), OUTPUT_REQUIRED] },
+        list: { params: [OUTPUT_REQUIRED] },
+      },
+    },
+  },
+  {
+    name: 'desktop',
+    category: 'Desktop',
+    kind: 'simple',
+    description: 'Interacts with desktop UI elements via Windows UI Automation.',
+    params: [
+      WINDOW,
+      oneOf('by', ['automationid', 'name', 'classname', 'xpath', 'index'], { required: true }),
+      required('target', 'string', { description: 'Identifier value' }),
+      TIMEOUT(30),
+      ...RETRY,
+    ],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ...variantsWith(DESKTOP_ELEMENT_SIMPLE_ACTIONS, []),
+        ...variantsWith(['type', 'select'], [required('value', 'string')]),
+        getproperty: { params: [required('property', 'string'), OUTPUT_REQUIRED] },
+        setproperty: { params: [required('property', 'string'), required('value', 'string')] },
+        ...variantsWith(['exists', 'getchildren'], [OUTPUT_REQUIRED]),
+      },
+    },
+  },
+
+  // ── Data ──
+  {
+    name: 'variable',
+    category: 'Data',
+    kind: 'simple',
+    description: 'Variable operations. Without --output, the result updates the variable in place.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        assign: { params: [NAME, required('value', 'value')] },
+        // String
+        substring: { params: [NAME, required('start', 'number'), optional('length', 'number'), OUTPUT] },
+        replace: { params: [NAME, required('old', 'string'), required('new', 'string'), OUTPUT] },
+        ...variantsWith(
+          ['trim', 'trimleft', 'trimright', 'uppercase', 'lowercase', 'length', 'tostring', 'abs', 'not', 'keys', 'values', 'rowcount', 'columncount'],
+          [NAME, OUTPUT],
+        ),
+        ...variantsWith(['startswith', 'endswith'], [NAME, required('value', 'string'), OUTPUT]),
+        split: { params: [NAME, required('separator', 'string'), OUTPUT] },
+        concat: { params: [NAME, required('value', 'value'), OUTPUT] },
+        ...variantsWith(
+          ['padleft', 'padright'],
+          [NAME, required('totalwidth', 'number'), optional('paddingchar', 'string', { default: ' ' }), OUTPUT],
+        ),
+        insert: { params: [NAME, required('index', 'number'), required('value', 'value'), OUTPUT] },
+        format: { params: [NAME, required('format', 'string'), optional('args', 'string'), OUTPUT] },
+        ...variantsWith(['regex', 'regexmatch'], [NAME, required('pattern', 'string'), OUTPUT]),
+        regexreplace: { params: [NAME, required('pattern', 'string'), required('replacement', 'string'), OUTPUT] },
+        // Shared between types (string / list / number)
+        contains: { params: [NAME, required('value', 'value'), OUTPUT] },
+        remove: {
+          description: 'String: --start/--length. List: --value.',
+          params: [NAME, optional('start', 'number'), optional('length', 'number'), optional('value', 'value'), OUTPUT],
+        },
+        add: { description: 'Number: adds --value. List: appends --value.', params: [NAME, required('value', 'value'), OUTPUT] },
+        // Number
+        ...variantsWith(['increment', 'decrement'], [NAME, optional('by', 'number', { default: '1' })]),
+        ...variantsWith(['subtract', 'multiply', 'divide', 'modulo', 'min', 'max'], [NAME, required('value', 'number'), OUTPUT]),
+        round: { params: [NAME, optional('decimals', 'number', { default: '0' }), OUTPUT] },
+        random: { params: [required('min', 'number'), required('max', 'number'), OUTPUT_REQUIRED] },
+        // List
+        ...variantsWith(['removeat', 'removerow'], [NAME, required('index', 'number')]),
+        ...variantsWith(['clear', 'reverse', 'toggle'], [NAME]),
+        count: { params: [NAME, OUTPUT] },
+        indexof: { params: [NAME, required('value', 'value'), OUTPUT] },
+        sort: {
+          description: 'List: sorts values. DataTable: --column and --ascending.',
+          params: [NAME, optional('column', 'string'), optional('ascending', 'boolean', { default: 'true' })],
+        },
+        ...variantsWith(['getat', 'getrow'], [NAME, required('index', 'number'), OUTPUT]),
+        setat: { params: [NAME, required('index', 'number'), required('value', 'value')] },
+        // Dictionary
+        addkey: { params: [NAME, required('key', 'string'), required('value', 'value')] },
+        removekey: { params: [NAME, required('key', 'string')] },
+        ...variantsWith(['getvalue', 'containskey'], [NAME, required('key', 'string'), OUTPUT]),
+        // DateTime
+        now: { params: [OUTPUT_REQUIRED] },
+        ...variantsWith(
+          ['adddays', 'addhours', 'addminutes', 'addseconds', 'addmonths', 'addyears'],
+          [NAME, required('value', 'number'), OUTPUT],
+        ),
+        datediff: { params: [NAME, required('value', 'value'), OUTPUT] },
+        parse: { params: [required('value', 'string'), optional('format', 'string'), OUTPUT_REQUIRED] },
+        getpart: {
+          params: [
+            NAME,
+            oneOf('part', ['year', 'month', 'day', 'hour', 'minute', 'second', 'millisecond', 'dayofweek', 'dayofyear'], {
+              required: true,
+            }),
+            OUTPUT,
+          ],
+        },
+        // Boolean
+        ...variantsWith(['and', 'or'], [NAME, required('value', 'boolean'), OUTPUT]),
+        // DataTable
+        addrow: { params: [NAME, required('value', 'variable')] },
+        filter: {
+          params: [
+            NAME,
+            required('column', 'string'),
+            oneOf('operator', ['=', '!=', '>', '<', '>=', '<=', 'contains', 'startswith', 'endswith'], { required: true }),
+            required('value', 'value'),
+            OUTPUT,
+          ],
+        },
+      },
+    },
+  },
+  {
+    name: 'excel',
+    category: 'Data',
+    kind: 'simple',
+    description: 'Reads and writes .xlsx files (Excel does not need to be installed).',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        open: { params: [required('file', 'string'), optional('sheet', 'string'), OUTPUT_REQUIRED] },
+        readcell: { params: [EXCEL_SOURCE, required('row', 'number'), required('col', 'value'), OUTPUT_REQUIRED] },
+        writecell: { params: [EXCEL_SOURCE, required('row', 'number'), required('col', 'value'), required('value', 'value')] },
+        readrow: { params: [EXCEL_SOURCE, required('row', 'number'), OUTPUT_REQUIRED] },
+        writerow: { params: [EXCEL_SOURCE, required('row', 'number'), required('data', 'variable')] },
+        readcolumn: { params: [EXCEL_SOURCE, required('col', 'value'), OUTPUT_REQUIRED] },
+        readrange: { params: [EXCEL_SOURCE, required('range', 'string'), OUTPUT_REQUIRED] },
+        writerange: { params: [EXCEL_SOURCE, required('range', 'string'), required('data', 'variable')] },
+        deleterow: { params: [EXCEL_SOURCE, required('row', 'number')] },
+        insertrow: { params: [EXCEL_SOURCE, required('row', 'number'), optional('data', 'variable')] },
+        ...variantsWith(['getrowcount', 'getcolumncount', 'getsheets'], [EXCEL_SOURCE, OUTPUT_REQUIRED]),
+        ...variantsWith(['createsheet', 'deletesheet', 'activatesheet'], [EXCEL_SOURCE, required('sheet', 'string')]),
+        ...variantsWith(['save', 'close'], [EXCEL_SOURCE]),
+        saveas: { params: [EXCEL_SOURCE, required('file', 'string')] },
+      },
+    },
+  },
+  {
+    name: 'database',
+    category: 'Data',
+    kind: 'simple',
+    description: 'Runs database queries; results are stored as datatable variables.',
+    params: [TIMEOUT(30), ...RETRY],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        connect: {
+          params: [
+            oneOf('provider', ['sqlserver', 'mysql', 'postgresql', 'oracle', 'sqlite'], { required: true }),
+            required('connectionstring', 'string'),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        disconnect: { params: [DB_CONNECTION] },
+        ...variantsWith(['query', 'execute'], [DB_CONNECTION, required('query', 'string'), DB_PARAMS, OUTPUT]),
+        callprocedure: { params: [DB_CONNECTION, required('procedure', 'string'), DB_PARAMS, OUTPUT] },
+      },
+    },
+  },
+
+  // ── Communication ──
+  {
+    name: 'mail',
+    category: 'Communication',
+    kind: 'simple',
+    description: 'Sends email via SMTP.',
+    params: [...RETRY],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        send: {
+          params: [
+            required('smtp', 'string'),
+            required('port', 'number'),
+            optional('ssl', 'boolean', { default: 'true' }),
+            required('from', 'string'),
+            required('to', 'string', { description: 'Comma-separated recipients' }),
+            optional('cc', 'string'),
+            optional('bcc', 'string'),
+            required('subject', 'string'),
+            required('body', 'string'),
+            oneOf('bodytype', ['text', 'html'], { default: 'text' }),
+            optional('attachment', 'string', { description: 'Comma-separated file paths' }),
+            optional('credential', 'variable'),
+          ],
+        },
+      },
+    },
+  },
+  {
+    name: 'restapi',
+    category: 'Communication',
+    kind: 'simple',
+    description: 'Makes an HTTP request; the response is stored as a record variable.',
+    params: [
+      required('url', 'string'),
+      optional('headers', 'string', { description: 'Comma-separated Key=Value pairs' }),
+      optional('body', 'value'),
+      oneOf('bodytype', ['json', 'xml', 'text', 'formdata', 'urlencoded'], { default: 'json' }),
+      optional('file', 'string'),
+      optional('credential', 'variable'),
+      oneOf('authtype', ['basic', 'bearer', 'apikey']),
+      optional('apikey', 'string', { default: 'X-API-Key', description: 'API key header name' }),
+      OUTPUT,
+      TIMEOUT(30),
+      ...RETRY,
+      optional('followredirects', 'boolean', { default: 'true' }),
+      optional('ignoresslerrors', 'boolean', { default: 'false' }),
+    ],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: variantsWith(['get', 'post', 'put', 'delete', 'patch', 'head', 'options'], []),
+    },
+  },
+
+  // ── System ──
+  {
+    name: 'file',
+    category: 'System',
+    kind: 'simple',
+    description: 'File operations.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ...variantsWith(
+          ['copy', 'move'],
+          [required('source', 'string'), required('destination', 'string'), optional('overwrite', 'boolean', { default: 'false' })],
+        ),
+        rename: { params: [FILE_PATH, required('newname', 'string')] },
+        delete: { params: [FILE_PATH] },
+        ...variantsWith(['exists', 'getinfo'], [FILE_PATH, OUTPUT_REQUIRED]),
+        read: { params: [FILE_PATH, optional('encoding', 'string', { default: 'utf-8' }), OUTPUT_REQUIRED] },
+        write: {
+          params: [
+            FILE_PATH,
+            required('content', 'value'),
+            optional('encoding', 'string', { default: 'utf-8' }),
+            oneOf('mode', ['overwrite', 'append'], { default: 'overwrite' }),
+          ],
+        },
+        append: { params: [FILE_PATH, required('content', 'value'), optional('encoding', 'string', { default: 'utf-8' })] },
+        wait: { params: [FILE_PATH, TIMEOUT(60), ...RETRY] },
+      },
+    },
+  },
+  {
+    name: 'folder',
+    category: 'System',
+    kind: 'simple',
+    description: 'Folder operations.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ...variantsWith(['create', 'empty'], [FOLDER_PATH]),
+        ...variantsWith(['copy', 'move'], [required('source', 'string'), required('destination', 'string')]),
+        rename: { params: [FOLDER_PATH, required('newname', 'string')] },
+        delete: { params: [FOLDER_PATH, optional('force', 'boolean', { default: 'false' })] },
+        ...variantsWith(['exists', 'getinfo'], [FOLDER_PATH, OUTPUT_REQUIRED]),
+        listfiles: {
+          params: [FOLDER_PATH, optional('filter', 'string', { default: '*.*' }), SUBFOLDER, OUTPUT_REQUIRED],
+        },
+        listfolders: { params: [FOLDER_PATH, SUBFOLDER, OUTPUT_REQUIRED] },
+      },
+    },
+  },
+  {
+    name: 'run',
+    category: 'System',
+    kind: 'simple',
+    description: 'Executes an external program or system command.',
+    params: [
+      required('program', 'string'),
+      optional('arguments', 'string'),
+      optional('workingdir', 'string'),
+      optional('waitforexit', 'boolean', { default: 'true' }),
+      TIMEOUT(60),
+      optional('captureoutput', 'boolean', { default: 'false' }),
+      OUTPUT,
+    ],
+  },
+];
+
+export const COMMAND_DEFINITIONS: Readonly<Record<CommandName, CommandDefinition>> = Object.fromEntries(
+  definitions.map((definition) => [definition.name, definition]),
+) as Record<CommandName, CommandDefinition>;
+
+export const CLAUSE_DEFINITIONS: Readonly<Record<ClauseName, ClauseDefinition>> = {
+  elseif: { name: 'elseif', parent: 'if', params: [required('condition', 'expression')], repeatable: true, required: false },
+  else: { name: 'else', parent: 'if', params: [], repeatable: false, required: false },
+  catch: { name: 'catch', parent: 'try', params: [], repeatable: false, required: true },
+};
+
+export function isCommandName(value: string): value is CommandName {
+  return (COMMAND_NAMES as readonly string[]).includes(value);
+}
+
+export function isClauseName(value: string): value is ClauseName {
+  return (CLAUSE_NAMES as readonly string[]).includes(value);
+}
+
+/**
+ * Params accepted by a command for a given discriminator value (common + variant).
+ * With no value, an optional discriminator's `whenOmitted` params apply.
+ */
+export function getCommandParams(name: CommandName, discriminatorValue?: string): readonly ParamDefinition[] {
+  const definition = COMMAND_DEFINITIONS[name];
+  const { discriminator } = definition;
+  const variant =
+    discriminatorValue === undefined
+      ? discriminator && !discriminator.required
+        ? discriminator.whenOmitted
+        : undefined
+      : discriminator?.variants[discriminatorValue];
+  return variant ? [...definition.params, ...variant.params] : definition.params;
+}

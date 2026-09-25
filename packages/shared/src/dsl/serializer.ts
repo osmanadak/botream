@@ -1,0 +1,87 @@
+import type { Command, CommandClause, CommandParams } from '../types/commands.js';
+import { BLOCK_END_KEYWORDS } from './command-definitions.js';
+
+export interface SerializeOptions {
+  /** Indentation per nesting level. Defaults to four spaces. */
+  indent?: string;
+}
+
+const DEFAULT_INDENT = '    ';
+const ESCAPES: Readonly<Record<string, string>> = { '`': '``', '"': '`"', '\n': '`n', '\t': '`t', '\r': '`r' };
+
+/** Quotes a value only when it could not be read back unquoted. */
+export function serializeValue(value: string): string {
+  const needsQuotes = value === '' || /\s/.test(value) || value.startsWith('"');
+  if (!needsQuotes) return value;
+  return `"${value.replace(/[`"\n\t\r]/g, (char) => ESCAPES[char] ?? char)}"`;
+}
+
+/** One DSL line for a command or clause header (no indentation). */
+export function serializeCommandLine(keyword: string, params: CommandParams): string {
+  const parts = [keyword];
+  for (const [name, value] of Object.entries(params)) {
+    parts.push(`--${name}:${serializeValue(value)}`);
+  }
+  return parts.join(' ');
+}
+
+function isBlock(command: Command): command is Command & { type: keyof typeof BLOCK_END_KEYWORDS } {
+  return command.type in BLOCK_END_KEYWORDS;
+}
+
+/** Visits every emitted DSL line in order, with its nesting depth. Shared by serialization and line numbering. */
+function walk(
+  commands: readonly Command[],
+  depth: number,
+  visit: (text: string, depth: number, node: Command | CommandClause | null) => void,
+): void {
+  for (const command of commands) {
+    visit(serializeCommandLine(command.type, command.params), depth, command);
+    if (!isBlock(command)) continue;
+    walk(command.body ?? [], depth + 1, visit);
+    for (const clause of command.branches ?? []) {
+      visit(serializeCommandLine(clause.type, clause.params), depth, clause);
+      walk(clause.body, depth + 1, visit);
+    }
+    visit(BLOCK_END_KEYWORDS[command.type], depth, null);
+  }
+}
+
+/** Converts the JSON command tree into canonical DSL text. */
+export function serializeDsl(commands: readonly Command[], options: SerializeOptions = {}): string {
+  const indent = options.indent ?? DEFAULT_INDENT;
+  const lines: string[] = [];
+  walk(commands, 0, (text, depth) => lines.push(indent.repeat(depth) + text));
+  return lines.join('\n');
+}
+
+/**
+ * Returns a copy of the tree with `line` set to each node's line in the canonical DSL text.
+ * Used before execution so agent logs and `$error.CommandLine` match what the user sees.
+ */
+export function withCanonicalLineNumbers(commands: readonly Command[]): Command[] {
+  const copy = structuredCloneCommands(commands);
+  let lineNumber = 0;
+  walk(copy, 0, (_text, _depth, node) => {
+    lineNumber++;
+    if (node) node.line = lineNumber;
+  });
+  return copy;
+}
+
+function structuredCloneCommands(commands: readonly Command[]): Command[] {
+  return commands.map((command) => ({
+    ...command,
+    params: { ...command.params },
+    ...(command.body ? { body: structuredCloneCommands(command.body) } : {}),
+    ...(command.branches
+      ? {
+          branches: command.branches.map((clause) => ({
+            ...clause,
+            params: { ...clause.params },
+            body: structuredCloneCommands(clause.body),
+          })),
+        }
+      : {}),
+  }));
+}

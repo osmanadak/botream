@@ -1,3 +1,26 @@
 export * from './constants/index.js';
 export type * from './types/enums.js';
+export type * from './types/commands.js';
 export * from './schemas/api-schemas.js';
+export * from './schemas/command-schemas.js';
+
+// DSL
+export * from './dsl/command-definitions.js';
+export * from './dsl/diagnostics.js';
+export { tokenize, tokenizeLine, type TokenizedLine, type TokenizedParam, type TokenizeResult } from './dsl/tokenizer.js';
+export { parseDsl, type NodeSource, type ParamSource, type ParseOptions, type ParseResult, type SourceMap } from './dsl/parser.js';
+export {
+  serializeCommandLine,
+  serializeDsl,
+  serializeValue,
+  withCanonicalLineNumbers,
+  type SerializeOptions,
+} from './dsl/serializer.js';
+export {
+  analyzeDsl,
+  checkValue,
+  IDENTIFIER_PATTERN,
+  validateCommands,
+  VARIABLE_REFERENCE_PATTERN,
+  type ValidateOptions,
+} from './dsl/validator.js';

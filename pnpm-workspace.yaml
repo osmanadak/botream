@@ -3,6 +3,7 @@ packages:
   - server
   - client
   - extension
+  - tests/shared-tests
   - tests/server-tests
 
 # pnpm 10+ blocks dependency install scripts unless explicitly allowed.
