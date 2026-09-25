@@ -1,0 +1,405 @@
+// Task1 RPA platform database schema. Source of truth: database.md
+// Connection URL is configured in prisma.config.ts (Prisma 7).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "sqlserver"
+}
+
+// ─── Identity & Access ────────────────────────────────────────────────
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(50) // Admin, Developer, Runner, User
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+
+  users            User[]
+  vaultPermissions VaultPermission[]
+  taskPermissions  TaskPermission[]
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique @db.VarChar(100)
+  email        String    @unique @db.VarChar(255)
+  passwordHash String    @db.VarChar(255)
+  firstName    String?   @db.VarChar(100)
+  lastName     String?   @db.VarChar(100)
+  roleId       Int
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  role              Role              @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  sessions          UserSession[]
+  createdVaults     Vault[]           @relation("VaultCreator")
+  vaultPermissions  VaultPermission[] @relation("VaultPermissionUser")
+  grantedVaultPerms VaultPermission[] @relation("VaultPermissionGrantor")
+  createdCreds      Credential[]      @relation("CredentialCreator")
+  createdFolders    TaskFolder[]      @relation("FolderCreator")
+  createdTasks      Task[]            @relation("TaskCreator")
+  createdVersions   TaskVersion[]     @relation("TaskVersionCreator")
+  createdAgentGrps  AgentGroup[]      @relation("AgentGroupCreator")
+  createdSchedules  Schedule[]        @relation("ScheduleCreator")
+  triggeredExecs    Execution[]       @relation("ExecutionTrigger")
+  auditLogs         AuditLog[]        @relation("AuditLogUser")
+  updatedSettings   SystemSetting[]   @relation("SettingUpdater")
+  taskPermissions   TaskPermission[]  @relation("TaskPermissionUser")
+  grantedTaskPerms  TaskPermission[]  @relation("TaskPermissionGrantor")
+
+  @@index([roleId])
+}
+
+model UserSession {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  token     String   @unique @db.VarChar(500)
+  ipAddress String?  @db.VarChar(45)
+  userAgent String?  @db.VarChar(500)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  isRevoked Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  userId     Int?
+  action     String   @db.VarChar(100)
+  entityType String   @db.VarChar(100)
+  entityId   String?  @db.VarChar(100)
+  details    String?  @db.NVarChar(Max)
+  ipAddress  String?  @db.VarChar(45)
+  timestamp  DateTime @default(now())
+
+  user User? @relation("AuditLogUser", fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([userId])
+  @@index([entityType, entityId])
+}
+
+// ─── Vault & Secrets ──────────────────────────────────────────────────
+
+model Vault {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(500)
+  createdById Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy   User              @relation("VaultCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  permissions VaultPermission[]
+  credentials Credential[]
+
+  @@index([createdById])
+}
+
+model VaultPermission {
+  id          Int      @id @default(autoincrement())
+  vaultId     Int
+  userId      Int?
+  roleId      Int?
+  canRead     Boolean  @default(false)
+  canWrite    Boolean  @default(false)
+  grantedById Int
+  grantedAt   DateTime @default(now())
+
+  vault     Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user      User? @relation("VaultPermissionUser", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  role      Role? @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  grantedBy User  @relation("VaultPermissionGrantor", fields: [grantedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([vaultId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model Credential {
+  id                Int      @id @default(autoincrement())
+  vaultId           Int
+  name              String   @db.VarChar(100)
+  username          String?  @db.VarChar(255)
+  passwordEncrypted String   @db.VarChar(1000)
+  description       String?  @db.VarChar(500)
+  createdById       Int
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  vault     Vault @relation(fields: [vaultId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  createdBy User  @relation("CredentialCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([vaultId, name])
+  @@index([createdById])
+}
+
+// ─── Task Definition ──────────────────────────────────────────────────
+
+model TaskFolder {
+  id             Int      @id @default(autoincrement())
+  name           String   @db.VarChar(255)
+  parentFolderId Int?
+  createdById    Int
+  createdAt      DateTime @default(now())
+
+  parentFolder TaskFolder?  @relation("FolderHierarchy", fields: [parentFolderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subFolders   TaskFolder[] @relation("FolderHierarchy")
+  createdBy    User         @relation("FolderCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tasks        Task[]
+
+  @@unique([name, parentFolderId])
+  @@index([parentFolderId])
+}
+
+model Task {
+  id               Int      @id @default(autoincrement())
+  name             String   @unique @db.VarChar(255)
+  description      String?  @db.NVarChar(1000)
+  folderId         Int?
+  currentVersionId Int?     @unique
+  isActive         Boolean  @default(true)
+  createdById      Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  folder         TaskFolder?  @relation(fields: [folderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdBy      User         @relation("TaskCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  currentVersion TaskVersion? @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  versions    TaskVersion[]    @relation("TaskVersions")
+  inputs      TaskInput[]
+  outputs     TaskOutput[]
+  variables   TaskVariable[]
+  schedules   Schedule[]
+  executions  Execution[]
+  permissions TaskPermission[]
+
+  @@index([folderId])
+}
+
+model TaskVersion {
+  id            Int      @id @default(autoincrement())
+  taskId        Int
+  versionNumber Int
+  commandsJson  String   @db.NVarChar(Max)
+  dslText       String?  @db.NVarChar(Max)
+  notes         String?  @db.NVarChar(1000)
+  createdById   Int
+  createdAt     DateTime @default(now())
+
+  task           Task        @relation("TaskVersions", fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  createdBy      User        @relation("TaskVersionCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  currentForTask Task?       @relation("CurrentVersion")
+  executions     Execution[]
+
+  @@unique([taskId, versionNumber])
+  @@index([createdById])
+}
+
+model TaskInput {
+  id           Int     @id @default(autoincrement())
+  taskId       Int
+  name         String  @db.VarChar(100)
+  variableType String  @db.VarChar(50)
+  defaultValue String? @db.NVarChar(Max)
+  isRequired   Boolean @default(false)
+  sortOrder    Int     @default(0)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([taskId, name])
+}
+
+model TaskOutput {
+  id           Int    @id @default(autoincrement())
+  taskId       Int
+  name         String @db.VarChar(100)
+  variableType String @db.VarChar(50)
+  sortOrder    Int    @default(0)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([taskId, name])
+}
+
+model TaskVariable {
+  id           Int     @id @default(autoincrement())
+  taskId       Int
+  name         String  @db.VarChar(100)
+  variableType String  @db.VarChar(50)
+  defaultValue String? @db.NVarChar(Max)
+  description  String? @db.VarChar(500)
+  sortOrder    Int     @default(0)
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([taskId, name])
+}
+
+model TaskPermission {
+  id          Int      @id @default(autoincrement())
+  taskId      Int
+  userId      Int?
+  roleId      Int?
+  canRun      Boolean  @default(false)
+  canEdit     Boolean  @default(false)
+  canSchedule Boolean  @default(false)
+  grantedById Int
+  grantedAt   DateTime @default(now())
+
+  task      Task  @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user      User? @relation("TaskPermissionUser", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  role      Role? @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  grantedBy User  @relation("TaskPermissionGrantor", fields: [grantedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([taskId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+// ─── Agents ───────────────────────────────────────────────────────────
+
+model Agent {
+  id              Int       @id @default(autoincrement())
+  name            String    @unique @db.VarChar(100)
+  machineKey      String    @unique @db.VarChar(255)
+  machineName     String?   @db.VarChar(255)
+  ipAddress       String?   @db.VarChar(45)
+  osVersion       String?   @db.VarChar(100)
+  agentVersion    String?   @db.VarChar(50)
+  status          String    @default("Offline") @db.VarChar(20) // Online, Offline, Busy, Error
+  lastHeartbeatAt DateTime?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  groupMembers AgentGroupMember[]
+  schedules    Schedule[]
+  executions   Execution[]
+}
+
+model AgentGroup {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(500)
+  createdById Int
+  createdAt   DateTime @default(now())
+
+  createdBy User               @relation("AgentGroupCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  members   AgentGroupMember[]
+  schedules Schedule[]
+
+  @@index([createdById])
+}
+
+model AgentGroupMember {
+  id           Int @id @default(autoincrement())
+  agentGroupId Int
+  agentId      Int
+
+  group AgentGroup @relation(fields: [agentGroupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  agent Agent      @relation(fields: [agentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([agentGroupId, agentId])
+  @@index([agentId])
+}
+
+// ─── Execution & Scheduling ───────────────────────────────────────────
+
+model Schedule {
+  id                    Int       @id @default(autoincrement())
+  name                  String    @db.VarChar(100)
+  taskId                Int
+  agentId               Int?
+  agentGroupId          Int?
+  cronExpression        String    @db.VarChar(100)
+  inputValuesJson       String?   @db.NVarChar(Max)
+  isActive              Boolean   @default(true)
+  missedExecutionPolicy String    @default("Skip") @db.VarChar(50)
+  nextRunAt             DateTime?
+  lastRunAt             DateTime?
+  createdById           Int
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  task       Task        @relation(fields: [taskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  agent      Agent?      @relation(fields: [agentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  agentGroup AgentGroup? @relation(fields: [agentGroupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdBy  User        @relation("ScheduleCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  executions Execution[]
+
+  @@index([taskId])
+  @@index([agentId])
+  @@index([agentGroupId])
+  @@index([createdById])
+}
+
+model Execution {
+  id               BigInt    @id @default(autoincrement())
+  taskId           Int
+  taskVersionId    Int
+  agentId          Int
+  scheduleId       Int?
+  status           String    @db.VarChar(50) // Pending, Running, Completed, Failed, Cancelled
+  inputValuesJson  String?   @db.NVarChar(Max)
+  outputValuesJson String?   @db.NVarChar(Max)
+  startedAt        DateTime?
+  completedAt      DateTime?
+  durationMs       Int?
+  errorMessage     String?   @db.NVarChar(Max)
+  triggeredById    Int?
+  createdAt        DateTime  @default(now())
+
+  task        Task           @relation(fields: [taskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  taskVersion TaskVersion    @relation(fields: [taskVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  agent       Agent          @relation(fields: [agentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  schedule    Schedule?      @relation(fields: [scheduleId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  triggeredBy User?          @relation("ExecutionTrigger", fields: [triggeredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  logs        ExecutionLog[]
+
+  @@index([taskId])
+  @@index([taskVersionId])
+  @@index([agentId])
+  @@index([scheduleId])
+}
+
+model ExecutionLog {
+  id          BigInt   @id @default(autoincrement())
+  executionId BigInt
+  lineNumber  Int?
+  commandType String?  @db.VarChar(100)
+  logLevel    String   @db.VarChar(20) // Info, Warning, Error, Debug
+  message     String   @db.NVarChar(Max)
+  details     String?  @db.NVarChar(Max)
+  timestamp   DateTime @default(now())
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([executionId])
+}
+
+// ─── System ───────────────────────────────────────────────────────────
+
+model SystemSetting {
+  id           Int      @id @default(autoincrement())
+  settingKey   String   @unique @db.VarChar(100)
+  settingValue String   @db.NVarChar(Max)
+  description  String?  @db.NVarChar(500)
+  category     String   @db.VarChar(100)
+  updatedById  Int?
+  updatedAt    DateTime @updatedAt
+
+  updatedBy User? @relation("SettingUpdater", fields: [updatedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([category])
+}
