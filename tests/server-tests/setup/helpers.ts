@@ -23,9 +23,12 @@ export async function createTestApp(): Promise<FastifyInstance> {
   return app;
 }
 
-/** Wipes auth-related data and seeds roles plus one active user per role. */
-export async function resetAuthData(app: FastifyInstance): Promise<void> {
+/** Wipes test data and seeds roles plus one active user per role (username = lowercase role name). */
+export async function resetData(app: FastifyInstance): Promise<void> {
   const { prisma } = app;
+  await prisma.task.updateMany({ data: { currentVersionId: null } });
+  await prisma.task.deleteMany(); // cascades versions, inputs, outputs
+  await prisma.taskFolder.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.userSession.deleteMany();
   await prisma.user.deleteMany();

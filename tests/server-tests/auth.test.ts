@@ -7,7 +7,7 @@ import {
   GRACE_SECONDS,
   login,
   refresh,
-  resetAuthData,
+  resetData,
   sleep,
 } from './setup/helpers.js';
 
@@ -22,7 +22,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await resetAuthData(app);
+  await resetData(app);
 });
 
 describe('public vs protected routes', () => {

@@ -8,6 +8,10 @@ export const AUDIT_ACTIONS = {
   userCreate: 'USER_CREATE',
   userUpdate: 'USER_UPDATE',
   userDeactivate: 'USER_DEACTIVATE',
+  taskCreate: 'TASK_CREATE',
+  taskUpdate: 'TASK_UPDATE',
+  taskDelete: 'TASK_DELETE',
+  taskVersionCreate: 'TASK_VERSION_CREATE',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

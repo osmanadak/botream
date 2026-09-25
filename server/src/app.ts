@@ -7,10 +7,14 @@ import { authPlugin } from './plugins/auth.js';
 import { errorHandlerPlugin } from './plugins/error-handler.js';
 import { prismaPlugin } from './plugins/prisma.js';
 import { authRoutes } from './routes/auth.js';
+import { folderRoutes } from './routes/folders.js';
 import { systemRoutes } from './routes/system.js';
+import { taskRoutes } from './routes/tasks.js';
 import { userRoutes } from './routes/users.js';
 import { AuditService } from './services/audit-service.js';
 import { AuthService } from './services/auth-service.js';
+import { FolderService } from './services/folder-service.js';
+import { TaskService } from './services/task-service.js';
 import { UserService } from './services/user-service.js';
 
 function buildLoggerOptions(env: Env): FastifyServerOptions['logger'] {
@@ -56,6 +60,11 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
     loginRateLimitPerMinute: env.LOGIN_RATE_LIMIT_PER_MINUTE,
   });
   await app.register(userRoutes, { prefix: '/api', userService });
+
+  const folderService = new FolderService(app.prisma);
+  const taskService = new TaskService(app.prisma, folderService, auditService);
+  await app.register(folderRoutes, { prefix: '/api', folderService });
+  await app.register(taskRoutes, { prefix: '/api', taskService });
 
   return app;
 }

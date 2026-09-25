@@ -167,7 +167,8 @@ model Task {
   name             String   @unique @db.VarChar(255)
   description      String?  @db.NVarChar(1000)
   folderId         Int?
-  currentVersionId Int?     @unique
+  // Not @unique: SQL Server unique indexes allow a single NULL, which would limit us to one unsaved task.
+  currentVersionId Int?
   isActive         Boolean  @default(true)
   createdById      Int
   createdAt        DateTime @default(now())
@@ -186,6 +187,7 @@ model Task {
   permissions TaskPermission[]
 
   @@index([folderId])
+  @@index([currentVersionId])
 }
 
 model TaskVersion {
@@ -198,10 +200,10 @@ model TaskVersion {
   createdById   Int
   createdAt     DateTime @default(now())
 
-  task           Task        @relation("TaskVersions", fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  createdBy      User        @relation("TaskVersionCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  currentForTask Task?       @relation("CurrentVersion")
-  executions     Execution[]
+  task            Task        @relation("TaskVersions", fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  createdBy       User        @relation("TaskVersionCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  currentForTasks Task[]      @relation("CurrentVersion")
+  executions      Execution[]
 
   @@unique([taskId, versionNumber])
   @@index([createdById])

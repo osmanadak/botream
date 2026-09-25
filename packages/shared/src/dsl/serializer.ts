@@ -1,5 +1,6 @@
 import type { Command, CommandClause, CommandParams } from '../types/commands.js';
 import { BLOCK_END_KEYWORDS } from './command-definitions.js';
+import { cloneCommands } from './command-tree.js';
 
 export interface SerializeOptions {
   /** Indentation per nesting level. Defaults to four spaces. */
@@ -60,28 +61,11 @@ export function serializeDsl(commands: readonly Command[], options: SerializeOpt
  * Used before execution so agent logs and `$error.CommandLine` match what the user sees.
  */
 export function withCanonicalLineNumbers(commands: readonly Command[]): Command[] {
-  const copy = structuredCloneCommands(commands);
+  const copy = cloneCommands(commands);
   let lineNumber = 0;
   walk(copy, 0, (_text, _depth, node) => {
     lineNumber++;
     if (node) node.line = lineNumber;
   });
   return copy;
-}
-
-function structuredCloneCommands(commands: readonly Command[]): Command[] {
-  return commands.map((command) => ({
-    ...command,
-    params: { ...command.params },
-    ...(command.body ? { body: structuredCloneCommands(command.body) } : {}),
-    ...(command.branches
-      ? {
-          branches: command.branches.map((clause) => ({
-            ...clause,
-            params: { ...clause.params },
-            body: structuredCloneCommands(clause.body),
-          })),
-        }
-      : {}),
-  }));
 }

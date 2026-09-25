@@ -3,6 +3,7 @@ export type * from './types/enums.js';
 export type * from './types/commands.js';
 export * from './schemas/api-schemas.js';
 export * from './schemas/command-schemas.js';
+export * from './schemas/task-schemas.js';
 
 // DSL
 export * from './dsl/command-definitions.js';
@@ -24,3 +25,5 @@ export {
   VARIABLE_REFERENCE_PATTERN,
   type ValidateOptions,
 } from './dsl/validator.js';
+export * from './dsl/command-tree.js';
+export { summarizeCommand } from './dsl/summary.js';
