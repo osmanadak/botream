@@ -1,30 +1,58 @@
-import { Badge, Card, Layout, Typography } from 'antd';
-import { APP_NAME } from '@task1/shared';
-import { useServerHealth } from '@/hooks/useServerHealth';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Spin } from 'antd';
+import { AppLayout } from '@/components/Common/AppLayout';
+import { RequireAuth } from '@/components/Common/RequireAuth';
+import LoginPage from '@/pages/LoginPage';
+import { authService } from '@/services/authService';
+import { useAuthStore } from '@/store/authStore';
 
-const { Header, Content } = Layout;
+const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
+const UsersPage = lazy(() => import('@/pages/UsersPage'));
 
-function ServerStatus() {
-  const { data, isPending, isError } = useServerHealth();
-
-  if (isPending) return <Badge status="processing" text="Checking server..." />;
-  if (isError) return <Badge status="error" text="Server unreachable" />;
-  return <Badge status="success" text={`Server online (v${data.version})`} />;
+function FullScreenSpinner() {
+  return (
+    <div className="flex h-full items-center justify-center">
+      <Spin size="large" />
+    </div>
+  );
 }
 
 export default function App() {
+  const status = useAuthStore((state) => state.status);
+
+  // Try to restore the session from the refresh cookie once on startup.
+  useEffect(() => {
+    void authService.restoreSession();
+  }, []);
+
+  if (status === 'unknown') return <FullScreenSpinner />;
+
   return (
-    <Layout className="h-full">
-      <Header className="flex items-center">
-        <Typography.Title level={4} className="m-0">
-          {APP_NAME} RPA
-        </Typography.Title>
-      </Header>
-      <Content className="flex items-start justify-center p-8">
-        <Card title="Platform status" className="w-full max-w-md">
-          <ServerStatus />
-        </Card>
-      </Content>
-    </Layout>
+    <BrowserRouter>
+      <Suspense fallback={<FullScreenSpinner />}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            element={
+              <RequireAuth>
+                <AppLayout />
+              </RequireAuth>
+            }
+          >
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/admin/users"
+              element={
+                <RequireAuth roles={['Admin']}>
+                  <UsersPage />
+                </RequireAuth>
+              }
+            />
+          </Route>
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
   );
 }

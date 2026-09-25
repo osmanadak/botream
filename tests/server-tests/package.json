@@ -1,0 +1,21 @@
+{
+  "name": "@task1/server-tests",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Integration tests for the Task1 API server (runs against a dedicated SQL Server test database)",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@task1/shared": "workspace:*",
+    "@types/node": "^22.13.0",
+    "bcryptjs": "^3.0.0",
+    "dotenv": "^16.4.0",
+    "fastify": "^5.2.0",
+    "typescript": "^5.8.0",
+    "vitest": "^5.0.2"
+  }
+}

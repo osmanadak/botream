@@ -13,12 +13,14 @@
   "dependencies": {
     "@ant-design/cssinjs": "^1.23.0",
     "@ant-design/icons": "^5.6.0",
-    "@task1/shared": "workspace:*",
     "@tanstack/react-query": "^5.66.0",
+    "@task1/shared": "workspace:*",
     "antd": "^5.24.0",
     "axios": "^1.8.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.6",
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",

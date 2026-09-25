@@ -1,0 +1,77 @@
+import bcrypt from 'bcryptjs';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+import type { AuthResponse } from '@task1/shared';
+import { buildApp } from '../../../server/src/app.js';
+import { loadEnv } from '../../../server/src/config/env.js';
+import { REFRESH_COOKIE } from '../../../server/src/routes/auth.js';
+import { getTestDatabaseUrl } from './test-database.js';
+
+export const TEST_PASSWORD = 'Passw0rd-Test';
+export const GRACE_SECONDS = 1;
+
+export async function createTestApp(): Promise<FastifyInstance> {
+  const env = loadEnv({
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
+    DATABASE_URL: getTestDatabaseUrl(),
+    JWT_ACCESS_SECRET: 'test-only-secret-'.padEnd(48, 'x'),
+    REFRESH_REUSE_GRACE_SECONDS: String(GRACE_SECONDS),
+    LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
+  });
+  const app = await buildApp(env);
+  await app.ready();
+  return app;
+}
+
+/** Wipes auth-related data and seeds roles plus one active user per role. */
+export async function resetAuthData(app: FastifyInstance): Promise<void> {
+  const { prisma } = app;
+  await prisma.auditLog.deleteMany();
+  await prisma.userSession.deleteMany();
+  await prisma.user.deleteMany();
+  await prisma.role.deleteMany();
+
+  const passwordHash = await bcrypt.hash(TEST_PASSWORD, 4);
+  for (const name of ['Admin', 'Developer', 'Runner', 'User'] as const) {
+    const role = await prisma.role.create({ data: { name } });
+    await prisma.user.create({
+      data: {
+        username: name.toLowerCase(),
+        email: `${name.toLowerCase()}@test.local`,
+        passwordHash,
+        roleId: role.id,
+      },
+    });
+  }
+}
+
+export interface LoginResult {
+  status: number;
+  body: AuthResponse;
+  refreshToken: string | undefined;
+  response: LightMyRequestResponse;
+}
+
+export async function login(app: FastifyInstance, username: string, password = TEST_PASSWORD): Promise<LoginResult> {
+  const response = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { username, password } });
+  return {
+    status: response.statusCode,
+    body: response.json<AuthResponse>(),
+    refreshToken: getRefreshCookie(response)?.value,
+    response,
+  };
+}
+
+export function getRefreshCookie(response: LightMyRequestResponse) {
+  return response.cookies.find((cookie) => cookie.name === REFRESH_COOKIE);
+}
+
+export function refresh(app: FastifyInstance, refreshToken: string) {
+  return app.inject({ method: 'POST', url: '/api/auth/refresh', cookies: { [REFRESH_COOKIE]: refreshToken } });
+}
+
+export function bearer(token: string): { authorization: string } {
+  return { authorization: `Bearer ${token}` };
+}
+
+export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

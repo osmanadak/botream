@@ -1,5 +1,8 @@
 export const APP_NAME = 'Task1';
 
+/** System roles, seeded in the database. */
+export const ROLE_NAMES = ['Admin', 'Developer', 'Runner', 'User'] as const;
+
 /** Variable types supported by the DSL (`set --type:<type>`). */
 export const VARIABLE_TYPES = [
   'string',

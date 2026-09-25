@@ -5,7 +5,7 @@ const SERVER_VERSION = '0.1.0';
 
 export const systemRoutes: FastifyPluginAsync = async (app) => {
   // Liveness probe. Detailed health (SQL Server, Redis) is added in Phase 17.
-  app.get('/health', async (): Promise<HealthResponse> => ({
+  app.get('/health', { config: { public: true } }, async (): Promise<HealthResponse> => ({
     status: 'ok',
     name: APP_NAME,
     version: SERVER_VERSION,
