@@ -91,4 +91,71 @@ public sealed class ExecutionHostTests
         Assert.False(host.TryStart(JsonSerializer.SerializeToElement(new { taskName = "No id" }), new FakeChannel()));
         Assert.Null(host.Current);
     }
+
+    [Fact]
+    public async Task Pauses_between_commands_reports_progress_and_resumes()
+    {
+        var host = CreateHost();
+        var channel = new FakeChannel();
+        // Lines: 1 log, 2 loop, 3 delay, 4 endloop, 5 log
+        Assert.True(host.TryStart(Payload("9", [
+            Cmd("a", "log", new { message = "start" }, 1),
+            new { id = "b", type = "loop", @params = new { type = "range", from = "1", to = "3", variable = "i" }, line = 2, body = new[] { Cmd("c", "delay", new { milliseconds = "150" }, 3) } },
+            Cmd("d", "log", new { message = "done" }, 5),
+        ]), channel));
+
+        await Task.Delay(100);
+        Assert.True(host.Pause());
+        Assert.False(host.Pause());
+        var paused = host.Progress!;
+        Assert.True(paused.IsPaused);
+        Assert.Equal(5, paused.TotalLines);
+        Assert.Equal(3, paused.Line);
+        Assert.Equal("Delay · 150 ms", paused.Command);
+
+        // While paused nothing finishes, however long the remaining commands would take.
+        await Task.Delay(600);
+        Assert.False(channel.Completed.Task.IsCompleted);
+
+        Assert.True(host.Resume());
+        var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Completed", complete.GetProperty("status").GetString());
+        var messages = channel.Sent.Where(sent => sent.Event == AgentEvents.Log)
+            .SelectMany(sent => sent.Payload.GetProperty("entries").EnumerateArray())
+            .Select(entry => entry.GetProperty("message").GetString())
+            .ToList();
+        Assert.Contains("Paused by the user on the agent", messages);
+        Assert.Contains("Resumed by the user on the agent", messages);
+        Assert.Null(host.Progress);
+    }
+
+    [Fact]
+    public async Task Stopping_a_paused_task_cancels_it()
+    {
+        var host = CreateHost();
+        var channel = new FakeChannel();
+        Assert.True(host.TryStart(Payload("10", [Cmd("a", "delay", new { milliseconds = "100" }, 1), Cmd("b", "log", new { message = "never" }, 2)]), channel));
+        Assert.True(host.Pause());
+        Assert.True(host.Cancel("10"));
+        var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Cancelled", complete.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public void Describes_commands_and_counts_dsl_lines()
+    {
+        var commands = Core.Models.CommandTree.Parse("""
+            [
+              { "id": "1", "type": "browser", "params": { "action": "navigate", "url": "https://example.com" } },
+              { "id": "2", "type": "if", "params": { "condition": "$a > 1" },
+                "body": [ { "id": "3", "type": "log", "params": { "message": "yes" } } ],
+                "branches": [ { "id": "4", "type": "else", "params": {}, "body": [ { "id": "5", "type": "log", "params": { "message": "no" } } ] } ] },
+              { "id": "6", "type": "excel", "params": { "action": "readcell", "session": "Orders", "row": "2", "col": "B" } }
+            ]
+            """);
+        Assert.Equal(7, CommandDescriber.CountLines(commands)); // browser, if, log, else, log, endif, excel
+        Assert.Equal("Browser · Navigate · https://example.com", CommandDescriber.Describe(commands[0]));
+        Assert.Equal("If · $a > 1", CommandDescriber.Describe(commands[1]));
+        Assert.Equal("Excel · Readcell · Orders", CommandDescriber.Describe(commands[2]));
+    }
 }

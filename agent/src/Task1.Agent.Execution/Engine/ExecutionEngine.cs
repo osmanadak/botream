@@ -68,6 +68,8 @@ public sealed class ExecutionEngine
         foreach (var command in commands)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            await context.Control.WaitIfPausedAsync(cancellationToken);
+            context.CommandStarting?.Invoke(command);
             var signal = await ExecuteCommandAsync(command, context, cancellationToken);
             if (signal != FlowSignal.Next) return signal;
         }

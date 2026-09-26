@@ -29,7 +29,16 @@ public sealed partial class TaskExecutionContext
     /// Context for a task called by <c>runtask</c>: same log, own variables, sessions and resources.
     /// </summary>
     public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs) =>
-        new(_logSink, inputs) { CallDepth = CallDepth + 1 };
+        new(_logSink, inputs) { CallDepth = CallDepth + 1, Control = Control };
+
+    /// <summary>Pause/resume of this run (shared with called tasks).</summary>
+    public ExecutionControl Control { get; init; } = new();
+
+    /// <summary>
+    /// Called before each command of this task (not of tasks it calls), e.g. for a progress display.
+    /// Must be quick; it runs on the execution thread.
+    /// </summary>
+    public Action<CommandNode>? CommandStarting { get; init; }
 
     /// <summary>Values passed in by the caller (schedule, runtask, manual run).</summary>
     public IReadOnlyDictionary<string, object?> Inputs { get; }

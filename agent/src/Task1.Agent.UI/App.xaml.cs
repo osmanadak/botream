@@ -42,6 +42,7 @@ public partial class App : Application
         builder.Services.AddTask1AgentHost(settingsPath is null ? AgentSettingsStore.ForCurrentUser() : new AgentSettingsStore(System.IO.Path.GetFullPath(settingsPath)));
         builder.Services.AddSingleton<WindowService>();
         builder.Services.AddSingleton<TrayIconService>();
+        builder.Services.AddSingleton<ProgressWindowService>();
         builder.Services.AddSingleton<DashboardViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<DashboardWindow>();
@@ -50,6 +51,7 @@ public partial class App : Application
         await _host.StartAsync();
 
         Services.GetRequiredService<TrayIconService>().Create();
+        Services.GetRequiredService<ProgressWindowService>().Start();
         ListenForShowRequests();
 
         var connection = Services.GetRequiredService<AgentConnection>();

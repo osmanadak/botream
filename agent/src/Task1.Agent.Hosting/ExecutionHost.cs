@@ -28,6 +28,9 @@ public static class AgentEvents
 
 public sealed record RunningExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt);
 
+/// <summary>Where the running task is: the DSL line of the current command out of the task's lines.</summary>
+public sealed record ExecutionProgress(string ExecutionId, string TaskName, DateTimeOffset StartedAt, int Line, int TotalLines, string Command, bool IsPaused);
+
 public sealed record FinishedExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt, TimeSpan Duration, ExecutionStatus Status, string? Error);
 
 /// <summary>
@@ -41,11 +44,16 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
     private readonly List<FinishedExecution> _recent = [];
     private CancellationTokenSource? _cancellation;
     private Task _running = Task.CompletedTask;
+    private TaskExecutionContext? _context;
+    private volatile ExecutionProgress? _progress;
 
     /// <summary>Raised (on a background thread) when <see cref="Current"/> or <see cref="Recent"/> changes.</summary>
     public event Action? Changed;
 
     public RunningExecution? Current { get; private set; }
+
+    /// <summary>Updated before every command; cheap to poll (a UI refreshes it on a timer).</summary>
+    public ExecutionProgress? Progress => _progress;
 
     public IReadOnlyList<FinishedExecution> Recent
     {
@@ -91,6 +99,24 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         }
     }
 
+    /// <summary>Pauses before the next command. The server log records who paused.</summary>
+    public bool Pause() => SetPaused(true);
+
+    public bool Resume() => SetPaused(false);
+
+    private bool SetPaused(bool paused)
+    {
+        TaskExecutionContext? context;
+        lock (_gate) context = _context;
+        if (context is null) return false;
+        var changed = paused ? context.Control.Pause() : context.Control.Resume();
+        if (!changed) return false;
+        context.Log(ExecutionLogLevel.Warning, paused ? "Paused by the user on the agent" : "Resumed by the user on the agent");
+        if (_progress is { } progress) _progress = progress with { IsPaused = paused };
+        Changed?.Invoke();
+        return true;
+    }
+
     /// <summary>Stops whatever runs (connection lost, agent exiting) and waits for it to wind down.</summary>
     public async Task CancelAllAsync(string reason)
     {
@@ -117,7 +143,16 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         {
             // The called tasks plus the task itself, so it may call itself recursively.
             ExecutionScopeTaskResolver.Use(request.Tasks.Append(new ResolvedTask(request.TaskName, request.Commands)));
-            var context = new TaskExecutionContext(sink, request.Inputs);
+            var totalLines = Math.Max(1, CommandDescriber.CountLines(request.Commands));
+            _progress = new ExecutionProgress(request.ExecutionId, request.TaskName, started, 0, totalLines, "Starting…", false);
+            var context = new TaskExecutionContext(sink, request.Inputs)
+            {
+                CommandStarting = command =>
+                {
+                    if (_progress is { } progress) _progress = progress with { Line = command.Line ?? progress.Line, Command = CommandDescriber.Describe(command) };
+                },
+            };
+            lock (_gate) _context = context;
             result = await engine.RunAsync(request.Commands, context, cancellationToken);
         }
         catch (Exception exception)
@@ -147,6 +182,8 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
             _recent.Insert(0, finished);
             if (_recent.Count > MaxRecent) _recent.RemoveAt(_recent.Count - 1);
             Current = null;
+            _context = null;
+            _progress = null;
             _cancellation?.Dispose();
             _cancellation = null;
         }
