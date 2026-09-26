@@ -59,9 +59,24 @@ export const taskSummaryDtoSchema = z.object({
 export type TaskSummaryDto = z.infer<typeof taskSummaryDtoSchema>;
 export const taskListSchema = z.array(taskSummaryDtoSchema);
 
+/** A task input as declared by its current version (`input --name ...`). */
+export const taskInputDtoSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  defaultValue: z.string().nullable(),
+  isRequired: z.boolean(),
+});
+export type TaskInputDto = z.infer<typeof taskInputDtoSchema>;
+
+export const taskOutputDtoSchema = z.object({ name: z.string(), type: z.string() });
+export type TaskOutputDto = z.infer<typeof taskOutputDtoSchema>;
+
 export const taskDetailDtoSchema = taskSummaryDtoSchema.extend({
   commands: z.array(commandSchema),
   dslText: z.string(),
+  /** Interface used by `runtask` callers to map inputs and outputs. */
+  inputs: z.array(taskInputDtoSchema),
+  outputs: z.array(taskOutputDtoSchema),
 });
 export type TaskDetailDto = z.infer<typeof taskDetailDtoSchema>;
 

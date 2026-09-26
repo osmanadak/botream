@@ -65,10 +65,21 @@ export class TaskService {
 
   async get(id: number): Promise<TaskDetailDto> {
     const task = await this.getOrThrow(id);
+    const [inputs, outputs] = await Promise.all([
+      this.prisma.taskInput.findMany({ where: { taskId: id }, orderBy: { sortOrder: 'asc' } }),
+      this.prisma.taskOutput.findMany({ where: { taskId: id }, orderBy: { sortOrder: 'asc' } }),
+    ]);
     return {
       ...toSummary(task),
       commands: task.currentVersion ? parseStoredCommands(task.currentVersion.commandsJson) : [],
       dslText: task.currentVersion?.dslText ?? '',
+      inputs: inputs.map((input) => ({
+        name: input.name,
+        type: input.variableType,
+        defaultValue: input.defaultValue,
+        isRequired: input.isRequired,
+      })),
+      outputs: outputs.map((output) => ({ name: output.name, type: output.variableType })),
     };
   }
 

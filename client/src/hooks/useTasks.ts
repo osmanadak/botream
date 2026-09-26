@@ -30,6 +30,17 @@ export function useTask(id: number) {
   return useQuery({ queryKey: taskKeys.detail(id), queryFn: () => taskService.get(id), staleTime: Infinity });
 }
 
+/** A task's declared inputs/outputs (for runtask mappings); refreshed so recent saves show up. */
+export function useTaskInterface(id: number | undefined) {
+  return useQuery({
+    queryKey: ['tasks', 'interface', id],
+    queryFn: () => taskService.get(id!),
+    enabled: id !== undefined,
+    staleTime: 30_000,
+    select: (task) => ({ inputs: task.inputs, outputs: task.outputs }),
+  });
+}
+
 export function useTaskVersions(id: number, enabled: boolean) {
   return useQuery({ queryKey: taskKeys.versions(id), queryFn: () => taskService.listVersions(id), enabled });
 }

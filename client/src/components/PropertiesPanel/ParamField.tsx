@@ -1,7 +1,9 @@
 import { useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
-import { FolderOpenOutlined } from '@ant-design/icons';
+import { FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
+import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
 import { VariablePickerModal } from './VariablePickerModal';
@@ -80,6 +82,8 @@ type TextElement = HTMLInputElement | HTMLTextAreaElement;
 export function ParamField({ definition, value, variables, onChange }: ParamFieldProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
+  const [taskPickerOpen, setTaskPickerOpen] = useState(false);
+  const currentTaskId = useEditorStore((state) => state.taskId);
   const selection = useRef<{ start: number; end: number } | null>(null);
   const set = (next: string | undefined) => onChange(next === undefined || next === '' ? undefined : next);
 
@@ -206,7 +210,14 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             suffix={variableButton}
           />
         );
-        control = definition.pathType ? (
+        control = definition.picker === 'task' ? (
+          <Space.Compact className="w-full">
+            {input}
+            <Button icon={<ThunderboltOutlined />} onClick={() => setTaskPickerOpen(true)}>
+              Choose task
+            </Button>
+          </Space.Compact>
+        ) : definition.pathType ? (
           <Space.Compact className="w-full">
             {input}
             <Tooltip title={`Choose a ${definition.pathType}`}>
@@ -230,6 +241,14 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           variables={variables}
           onPick={insertVariable}
           onClose={() => setPickerOpen(false)}
+        />
+      )}
+      {definition.picker === 'task' && (
+        <TaskPickerModal
+          open={taskPickerOpen}
+          excludeTaskId={currentTaskId}
+          onPick={(task) => set(task.name)}
+          onClose={() => setTaskPickerOpen(false)}
         />
       )}
       {definition.pathType && (

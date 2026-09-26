@@ -173,6 +173,9 @@ describe('versions', () => {
   it('syncs input/output declarations', async () => {
     const task = await createTask();
     await call('POST', `/api/tasks/${task.id}/versions`, { commands: VALID_COMMANDS, baseVersionNumber: null });
+    const detail = (await call('GET', `/api/tasks/${task.id}`)).json<TaskDetailDto>();
+    expect(detail.inputs).toEqual([{ name: 'orderId', type: 'string', defaultValue: null, isRequired: true }]);
+    expect(detail.outputs).toEqual([{ name: 'total', type: 'number' }]);
     const inputs = await app.prisma.taskInput.findMany({ where: { taskId: task.id } });
     const outputs = await app.prisma.taskOutput.findMany({ where: { taskId: task.id } });
     expect(inputs.map((input) => [input.name, input.variableType, input.isRequired])).toEqual([['orderId', 'string', true]]);

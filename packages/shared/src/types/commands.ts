@@ -71,6 +71,8 @@ export interface ParamDefinition {
   default?: string;
   /** The value is a path on the agent machine; editors offer a Browse button. */
   pathType?: 'file' | 'folder';
+  /** The value names another entity; editors offer a picker (e.g. `runtask --name`). */
+  picker?: 'task';
   description?: string;
 }
 

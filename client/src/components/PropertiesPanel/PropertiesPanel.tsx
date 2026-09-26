@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { App, Button, Collapse, Empty, Form, Input, Select, Tooltip } from 'antd';
-import { BlockOutlined, CopyOutlined, DeleteOutlined, InfoCircleOutlined, PlusOutlined, ScissorOutlined } from '@ant-design/icons';
+import { useMemo, type ReactNode } from 'react';
+import { App, Button, Collapse, Empty, Form, Select, Tooltip } from 'antd';
+import { BlockOutlined, CopyOutlined, DeleteOutlined, InfoCircleOutlined, ScissorOutlined } from '@ant-design/icons';
 import {
   CLAUSE_DEFINITIONS,
   collectVariables,
@@ -24,6 +24,7 @@ import { editorActions } from '@/components/Editor/editorActions';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { ParamField, paramLabel } from './ParamField';
+import { RunTaskMappings } from './RunTaskMappings';
 
 interface FieldListProps {
   definitions: readonly ParamDefinition[];
@@ -63,45 +64,6 @@ function FieldList({ definitions, params, errors, variables, onChange }: FieldLi
         </Form.Item>
       ))}
     </>
-  );
-}
-
-/** Editor for `runtask` input/output mappings (params not declared in the definition). */
-function ExtraParams({ params, known, onChange }: { params: CommandParams; known: Set<string>; onChange: (params: CommandParams) => void }) {
-  const [draftName, setDraftName] = useState('');
-  const extras = Object.entries(params).filter(([name]) => !known.has(name));
-
-  return (
-    <div className="mb-4">
-      <div style={{ fontWeight: 500, marginBottom: 8, color: palette.text }}>Mappings</div>
-      <div style={{ color: palette.textSubtle, fontSize: 12, marginBottom: 8 }}>
-        Inputs: <code>inputName</code> → value. Outputs: <code>outputNameTo</code> → local variable.
-      </div>
-      {extras.map(([name, value]) => (
-        <div key={name} className="mb-2 flex gap-2">
-          <Input value={name} disabled className="w-2/5" />
-          <Input value={value} onChange={(event) => onChange({ ...params, [name]: event.target.value })} />
-          <Button
-            type="text"
-            icon={<DeleteOutlined />}
-            aria-label={`Remove ${name}`}
-            onClick={() => onChange(Object.fromEntries(Object.entries(params).filter(([key]) => key !== name)))}
-          />
-        </div>
-      ))}
-      <Input.Search
-        value={draftName}
-        placeholder="New mapping name"
-        enterButton={<PlusOutlined />}
-        onChange={(event) => setDraftName(event.target.value)}
-        onSearch={(name) => {
-          const trimmed = name.trim();
-          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(trimmed) || trimmed in params) return;
-          onChange({ ...params, [trimmed]: '' });
-          setDraftName('');
-        }}
-      />
-    </div>
   );
 }
 
@@ -202,11 +164,7 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
       )}
       <FieldList definitions={required} params={node.params} errors={errors} variables={variables} onChange={setParam} />
       {spec.allowsExtraParams && (
-        <ExtraParams
-          params={node.params}
-          known={new Set(params.map((param) => param.name))}
-          onChange={(next) => editorActions.setParams(node.id, next)}
-        />
+        <RunTaskMappings params={node.params} variables={variables} onChange={(next) => editorActions.setParams(node.id, next)} />
       )}
       {/* With no required fields there is nothing to hide the optional ones behind (e.g. catch). */}
       {optional.length > 0 && required.length === 0 && !discriminator && (

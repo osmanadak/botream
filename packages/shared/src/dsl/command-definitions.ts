@@ -352,7 +352,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Flow Control',
     kind: 'simple',
     description: 'Calls another task. Map inputs with --inputName:value and outputs with --outputNameTo:variable.',
-    params: [required('name', 'string', { description: 'Task name' })],
+    params: [required('name', 'string', { description: 'Task to call', picker: 'task' })],
     allowsExtraParams: true,
   },
 

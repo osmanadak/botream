@@ -1,0 +1,157 @@
+import { App, Alert, Button, Form, Input, Skeleton, Tooltip } from 'antd';
+import { DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import type { CommandParams, DeclaredVariable, ParamDefinition } from '@task1/shared';
+import { useTaskInterface, useTaskList } from '@/hooks/useTasks';
+import { palette } from '@/theme/themeConfig';
+import { ParamField } from './ParamField';
+
+interface RunTaskMappingsProps {
+  params: CommandParams;
+  variables: readonly DeclaredVariable[];
+  onChange: (params: CommandParams) => void;
+}
+
+const OUTPUT_SUFFIX = 'To';
+
+function SectionTitle({ children, hint }: { children: string; hint: string }) {
+  return (
+    <div className="mt-2 mb-2">
+      <div style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13 }}>{children}</div>
+      <div style={{ color: palette.textSubtle, fontSize: 12 }}>{hint}</div>
+    </div>
+  );
+}
+
+/**
+ * Input/output mappings for `runtask`, driven by the called task's declared inputs and outputs:
+ * inputs are `--inputName:value`, outputs are `--outputNameTo:localVariable`.
+ */
+export function RunTaskMappings({ params, variables, onChange }: RunTaskMappingsProps) {
+  const { message } = App.useApp();
+  const taskName = params.name?.trim();
+  const { data: tasks } = useTaskList({});
+  const target = tasks?.find((task) => task.name.toLowerCase() === taskName?.toLowerCase());
+  const { data: contract, isPending } = useTaskInterface(target?.id);
+
+  const setMapping = (key: string, value: string | undefined) => {
+    const next = { ...params };
+    if (value === undefined || value === '') delete next[key];
+    else next[key] = value;
+    onChange(next);
+  };
+
+  if (!taskName) {
+    return <div style={{ color: palette.textSubtle, fontSize: 13 }} className="mb-4">Choose a task to map its inputs and outputs.</div>;
+  }
+  if (tasks && !target) {
+    return <Alert className="mb-4" type="warning" showIcon message={`No task named “${taskName}” exists.`} />;
+  }
+  if (isPending || !contract) return <Skeleton active paragraph={{ rows: 3 }} />;
+
+  const inputNames = new Set(contract.inputs.map((input) => input.name));
+  const outputKeys = new Set(contract.outputs.map((output) => `${output.name}${OUTPUT_SUFFIX}`));
+  const unknown = Object.keys(params).filter((key) => key !== 'name' && !inputNames.has(key) && !outputKeys.has(key));
+
+  /** Fills only empty mappings: inputs from same-named variables, outputs into same-named variables. */
+  const autoMap = () => {
+    const known = new Set(variables.map((variable) => variable.name.toLowerCase()));
+    const next = { ...params };
+    let mapped = 0;
+    for (const input of contract.inputs) {
+      if (next[input.name] === undefined && known.has(input.name.toLowerCase())) {
+        next[input.name] = `$${input.name}`;
+        mapped++;
+      }
+    }
+    for (const output of contract.outputs) {
+      const key = `${output.name}${OUTPUT_SUFFIX}`;
+      if (next[key] === undefined) {
+        next[key] = output.name;
+        mapped++;
+      }
+    }
+    onChange(next);
+    message.info(mapped > 0 ? `Mapped ${mapped} ${mapped === 1 ? 'field' : 'fields'}` : 'Nothing left to map automatically');
+  };
+
+  return (
+    <div className="mb-2">
+      <div className="mb-1 flex items-center justify-between">
+        <span style={{ fontWeight: 600, color: palette.textStrong }}>Mappings</span>
+        <Tooltip title="Inputs take same-named variables of this task; outputs go to same-named variables. Only empty fields are filled.">
+          <Button size="small" icon={<ThunderboltOutlined />} onClick={autoMap} disabled={contract.inputs.length + contract.outputs.length === 0}>
+            Auto map
+          </Button>
+        </Tooltip>
+      </div>
+
+      {contract.inputs.length + contract.outputs.length === 0 && (
+        <div style={{ color: palette.textSubtle, fontSize: 13 }} className="mb-3">
+          “{target?.name}” declares no inputs or outputs.
+        </div>
+      )}
+
+      {contract.inputs.length > 0 && (
+        <>
+          <SectionTitle hint="Values passed into the called task">Inputs</SectionTitle>
+          {contract.inputs.map((input) => {
+            const definition: ParamDefinition = {
+              name: input.name,
+              kind: 'value',
+              required: input.isRequired,
+              ...(input.defaultValue !== null ? { default: input.defaultValue } : {}),
+            };
+            return (
+              <Form.Item
+                key={input.name}
+                label={<span style={{ fontFamily: "'Cascadia Code', Consolas, monospace" }}>{input.name}</span>}
+                required={input.isRequired}
+                extra={input.type}
+                className="mb-3"
+              >
+                <ParamField definition={definition} value={params[input.name]} variables={variables} onChange={(value) => setMapping(input.name, value)} />
+              </Form.Item>
+            );
+          })}
+        </>
+      )}
+
+      {contract.outputs.length > 0 && (
+        <>
+          <SectionTitle hint="Variables of this task that receive the results">Outputs</SectionTitle>
+          {contract.outputs.map((output) => {
+            const key = `${output.name}${OUTPUT_SUFFIX}`;
+            return (
+              <Form.Item
+                key={key}
+                label={<span style={{ fontFamily: "'Cascadia Code', Consolas, monospace" }}>{output.name} →</span>}
+                extra={output.type}
+                className="mb-3"
+              >
+                <ParamField
+                  definition={{ name: key, kind: 'identifier' }}
+                  value={params[key]}
+                  variables={variables}
+                  onChange={(value) => setMapping(key, value)}
+                />
+              </Form.Item>
+            );
+          })}
+        </>
+      )}
+
+      {unknown.length > 0 && (
+        <>
+          <SectionTitle hint="Not declared by the called task; they will be ignored">Other mappings</SectionTitle>
+          {unknown.map((key) => (
+            <div key={key} className="mb-2 flex gap-2">
+              <Input value={key} disabled className="w-2/5" />
+              <Input value={params[key]} disabled />
+              <Button type="text" icon={<DeleteOutlined />} aria-label={`Remove ${key}`} onClick={() => setMapping(key, undefined)} />
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
