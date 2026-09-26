@@ -1,12 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Button, Collapse, Empty, Form, Input, Select, Tooltip } from 'antd';
-import { CopyOutlined, DeleteOutlined, InfoCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { App, Button, Collapse, Empty, Form, Input, Select, Tooltip } from 'antd';
+import { BlockOutlined, CopyOutlined, DeleteOutlined, InfoCircleOutlined, PlusOutlined, ScissorOutlined } from '@ant-design/icons';
 import {
   CLAUSE_DEFINITIONS,
   collectVariables,
   COMMAND_DEFINITIONS,
   findNode,
   getSpecParams,
+  summarizeCommand,
+  topLevelSelection,
   validateCommands,
   type Command,
   type CommandClause,
@@ -206,7 +208,11 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
           onChange={(next) => editorActions.setParams(node.id, next)}
         />
       )}
-      {optional.length > 0 && (
+      {/* With no required fields there is nothing to hide the optional ones behind (e.g. catch). */}
+      {optional.length > 0 && required.length === 0 && !discriminator && (
+        <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} onChange={setParam} />
+      )}
+      {optional.length > 0 && (required.length > 0 || discriminator) && (
         <Collapse
           ghost
           size="small"
@@ -270,9 +276,59 @@ function ClauseProperties({ clause, diagnostics, variables }: NodePropertiesProp
   );
 }
 
+/** Shown when several blocks are selected: what is selected and the bulk actions. */
+function MultiSelectionPanel({ commands, selectedIds }: { commands: Command[]; selectedIds: string[] }) {
+  const { message } = App.useApp();
+  const blocks = topLevelSelection(commands, selectedIds);
+  const copy = async (cut: boolean) => {
+    const text = editorActions.selectionText();
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    if (cut) editorActions.removeSelection();
+    message.success(`${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'} ${cut ? 'cut' : 'copied'}`);
+  };
+
+  return (
+    <>
+      <PanelHeader title={`${blocks.length} blocks selected`} description="Nested blocks move and copy together with their parent." />
+      <ul className="m-0 max-h-72 list-none overflow-auto px-5 pt-4">
+        {blocks.map((block) => (
+          <li key={block.id} className="mb-2 flex min-w-0 items-center gap-2.5">
+            <CommandIconTile type={block.type} size={22} />
+            <span style={{ fontWeight: 600, fontSize: 13, color: palette.textStrong }}>{commandLabel(block.type)}</span>
+            <span className="truncate" style={{ color: palette.textMuted, fontSize: 13 }}>
+              {summarizeCommand(block)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="grid grid-cols-2 gap-2 px-5 pt-3">
+        <Button icon={<CopyOutlined />} onClick={() => void copy(false)}>
+          Copy
+        </Button>
+        <Button icon={<ScissorOutlined />} onClick={() => void copy(true)}>
+          Cut
+        </Button>
+        <Button icon={<BlockOutlined />} onClick={editorActions.duplicateSelection}>
+          Duplicate
+        </Button>
+        <Button danger icon={<DeleteOutlined />} onClick={editorActions.removeSelection}>
+          Delete
+        </Button>
+      </div>
+      <div className="px-5 pt-4 pb-6" style={{ color: palette.textSubtle, fontSize: 12, lineHeight: 1.7 }}>
+        Ctrl+click to add or remove · Shift+click to select a range · Ctrl+A to select all
+        <br />
+        Ctrl+C / Ctrl+X / Ctrl+V · Del · Ctrl+D · drag to move together
+      </div>
+    </>
+  );
+}
+
 export function PropertiesPanel() {
   const commands = useEditorStore((state) => state.commands);
   const selectedId = useEditorStore((state) => state.selectedId);
+  const selectedIds = useEditorStore((state) => state.selectedIds);
 
   const found = useMemo(() => (selectedId ? findNode(commands, selectedId) : null), [commands, selectedId]);
   const variables = useMemo(() => collectVariables(commands), [commands]);
@@ -280,6 +336,14 @@ export function PropertiesPanel() {
     () => (selectedId ? validateCommands(commands).filter((diagnostic) => diagnostic.commandId === selectedId) : []),
     [commands, selectedId],
   );
+
+  if (selectedIds.length > 1) {
+    return (
+      <div className="h-full overflow-auto">
+        <MultiSelectionPanel commands={commands} selectedIds={selectedIds} />
+      </div>
+    );
+  }
 
   if (!found) {
     return (

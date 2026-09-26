@@ -58,7 +58,13 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
       }
       if (p.output) add(p.output, `${command.type} output`, command.type === 'restapi' ? 'record' : undefined, command.id);
       if (command.body) visit(command.body);
-      for (const clause of command.branches ?? []) visit(clause.body);
+      for (const clause of command.branches ?? []) {
+        if (clause.type === 'catch') {
+          add(clause.params.errormessage, 'catch', 'string', clause.id);
+          add(clause.params.errorline, 'catch', 'number', clause.id);
+        }
+        visit(clause.body);
+      }
     }
   };
 

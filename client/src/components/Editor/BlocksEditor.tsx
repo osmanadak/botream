@@ -1,12 +1,12 @@
-import { useMemo, type KeyboardEvent } from 'react';
+import { useMemo, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { Alert, Button } from 'antd';
+import { Alert, App, Button } from 'antd';
 import { AppstoreAddOutlined } from '@ant-design/icons';
 import { validateCommands, type DslDiagnostic } from '@task1/shared';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { buildRows } from './blockRows';
-import { CommandBlock } from './CommandBlock';
+import { CommandBlock, type SelectModifiers } from './CommandBlock';
 import { editorActions, useDragStore } from './editorActions';
 
 export const ROOT_END_DROP_ID = 'root-end';
@@ -48,14 +48,19 @@ function RootEndZone({ empty }: { empty: boolean }) {
   );
 }
 
+
 export function BlocksEditor() {
+  const { message } = App.useApp();
   const commands = useEditorStore((state) => state.commands);
-  const selectedId = useEditorStore((state) => state.selectedId);
+  const selectedIds = useEditorStore((state) => state.selectedIds);
   const codeHasSyntaxErrors = useEditorStore((state) => state.codeHasSyntaxErrors);
   const select = useEditorStore((state) => state.select);
+  const toggleSelect = useEditorStore((state) => state.toggleSelect);
   const setMode = useEditorStore((state) => state.setMode);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const rows = useMemo(() => buildRows(commands), [commands]);
+  const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const diagnosticsById = useMemo(() => {
     const map = new Map<string, DslDiagnostic[]>();
     for (const diagnostic of validateCommands(commands)) {
@@ -65,21 +70,67 @@ export function BlocksEditor() {
     return map;
   }, [commands]);
 
+  /** Click = select, Ctrl/Cmd+click = add/remove, Shift+click = range from the last clicked block. */
+  const handleSelect = (id: string, event: SelectModifiers) => {
+    if (event.shiftKey) editorActions.selectRange(id);
+    else if (event.ctrlKey || event.metaKey) toggleSelect(id);
+    else select(id);
+  };
+
+  // Keep keyboard focus in the editor after the focused block is deleted/cut.
+  const refocus = () => window.setTimeout(() => scrollRef.current?.focus({ preventScroll: true }), 0);
+  const isTyping = (target: EventTarget) => (target as HTMLElement).closest('input, textarea') !== null;
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!selectedId || (event.target as HTMLElement).closest('input, textarea')) return;
-    if (event.key === 'Delete' || event.key === 'Backspace') {
+    if (isTyping(event.target)) return;
+    const ctrl = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+    if (ctrl && key === 'a') {
       event.preventDefault();
-      editorActions.remove(selectedId);
-    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
+      editorActions.selectAll();
+    } else if (selectedIds.length === 0) {
+      return;
+    } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
-      editorActions.duplicate(selectedId);
+      editorActions.removeSelection();
+      refocus();
+    } else if (ctrl && key === 'd') {
+      event.preventDefault();
+      editorActions.duplicateSelection();
     } else if (event.key === 'Escape') {
       select(null);
     }
   };
 
+  // Copy/cut/paste use the system clipboard as DSL text, so blocks can move between tasks and the Code tab.
+  const handleCopy = (event: ClipboardEvent<HTMLDivElement>, cut: boolean) => {
+    if (isTyping(event.target)) return;
+    const text = editorActions.selectionText();
+    if (!text) return;
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', text);
+    if (cut) {
+      editorActions.removeSelection();
+      refocus();
+    }
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
+    if (isTyping(event.target)) return;
+    const text = event.clipboardData.getData('text/plain');
+    if (!text.trim()) return;
+    event.preventDefault();
+    if (!editorActions.pasteText(text)) message.warning('The clipboard does not contain Task1 commands.');
+  };
+
   return (
-    <div className="flex h-full flex-col" onKeyDown={handleKeyDown}>
+    <div
+      className="flex h-full flex-col"
+      onKeyDown={handleKeyDown}
+      onCopy={(event) => handleCopy(event, false)}
+      onCut={(event) => handleCopy(event, true)}
+      onPaste={handlePaste}
+    >
       {codeHasSyntaxErrors && (
         <Alert
           type="warning"
@@ -94,7 +145,9 @@ export function BlocksEditor() {
         />
       )}
       <div
-        className="flex-1 overflow-auto py-4"
+        ref={scrollRef}
+        tabIndex={-1}
+        className="flex-1 overflow-auto py-4 outline-none"
         onClick={(event) => event.target === event.currentTarget && select(null)}
         style={{ pointerEvents: codeHasSyntaxErrors ? 'none' : undefined, opacity: codeHasSyntaxErrors ? 0.6 : 1 }}
       >
@@ -102,9 +155,9 @@ export function BlocksEditor() {
           <CommandBlock
             key={row.id}
             row={row}
-            selected={row.id === selectedId}
+            selected={selected.has(row.id)}
             diagnostics={diagnosticsById.get(row.id) ?? NO_DIAGNOSTICS}
-            onSelect={select}
+            onSelect={handleSelect}
           />
         ))}
         <RootEndZone empty={commands.length === 0} />

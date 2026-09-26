@@ -119,6 +119,81 @@ export function updateParams(commands: readonly Command[], id: string, params: C
   return next;
 }
 
+/**
+ * The selected commands that are not nested inside another selected command, in document order.
+ * Clause ids are ignored (clauses move with their block).
+ */
+export function topLevelSelection(commands: readonly Command[], ids: Iterable<string>): Command[] {
+  const selected = new Set(ids);
+  const result: Command[] = [];
+  const visit = (list: readonly Command[]): void => {
+    for (const command of list) {
+      if (selected.has(command.id)) {
+        result.push(command); // its subtree comes along; do not descend
+        continue;
+      }
+      if (command.body) visit(command.body);
+      for (const clause of command.branches ?? []) visit(clause.body);
+    }
+  };
+  visit(commands);
+  return result;
+}
+
+/** Removes several commands (with their subtrees). */
+export function removeCommands(commands: readonly Command[], ids: Iterable<string>): Command[] {
+  const remove = new Set(ids);
+  const prune = (list: readonly Command[]): Command[] =>
+    list
+      .filter((command) => !remove.has(command.id))
+      .map((command) => ({
+        ...command,
+        params: { ...command.params },
+        ...(command.body ? { body: prune(command.body) } : {}),
+        ...(command.branches
+          ? { branches: command.branches.map((clause) => ({ ...clause, params: { ...clause.params }, body: prune(clause.body) })) }
+          : {}),
+      }));
+  return prune(commands);
+}
+
+/** Inserts several commands, in order, at one location. */
+export function insertCommands(commands: readonly Command[], items: readonly Command[], location: TreeLocation): Command[] {
+  const next = cloneCommands(commands);
+  const list = containerList(next, location.container);
+  if (!list) throw new Error(`Container ${location.container} not found`);
+  list.splice(Math.max(0, Math.min(location.index, list.length)), 0, ...items);
+  return next;
+}
+
+/**
+ * Moves several commands (with subtrees) to one location, keeping their document order.
+ * `location.index` refers to the target list before the move. Moving into one of the moved
+ * blocks is ignored.
+ */
+export function moveCommands(commands: readonly Command[], ids: Iterable<string>, location: TreeLocation): Command[] {
+  const moving = topLevelSelection(commands, ids);
+  if (moving.length === 0) return cloneCommands(commands);
+  if (location.container !== null && moving.some((command) => isWithin(commands, command.id, location.container!))) {
+    return cloneCommands(commands);
+  }
+  const movingIds = new Set(moving.map((command) => command.id));
+  const target = location.container === null ? commands : ((): readonly Command[] => {
+    const found = findNode(commands, location.container);
+    if (!found) return [];
+    return found.isClause ? (found.node as CommandClause).body : ((found.node as Command).body ?? []);
+  })();
+  // Items being moved out from before the insertion point shift it left.
+  const shift = target.slice(0, location.index).filter((command) => movingIds.has(command.id)).length;
+  const without = removeCommands(commands, movingIds);
+  return insertCommands(without, moving, { container: location.container, index: location.index - shift });
+}
+
+/** Deep copy of a command with fresh ids for it and everything inside it. */
+export function cloneWithNewIds(command: Command, createId: () => string): Command {
+  return withNewIds(command, createId);
+}
+
 function withNewIds(command: Command, createId: () => string): Command {
   return {
     ...command,

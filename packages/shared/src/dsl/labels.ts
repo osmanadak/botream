@@ -29,34 +29,28 @@ const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', j
   fileexists: 'File exists', filenotexists: 'File does not exist', folderexists: 'Folder exists',
   foldernotexists: 'Folder does not exist', windowexists: 'Window exists', windownotexists: 'Window does not exist',
   notequals: 'Does not equal', notcontains: 'Does not contain', isempty: 'Is empty', isnotempty: 'Is not empty',
-  ignorecase: 'Ignore case' };
+  ignorecase: 'Ignore case', matches: 'Matches (regex)', equals: 'Equals', contains: 'Contains' };
 
-/** Greedy longest-match split into known words; unknown chunks are kept as-is. */
-function splitWords(value: string): string[] {
-  const words: string[] = [];
-  let rest = value.toLowerCase();
-  while (rest.length > 0) {
-    const word = WORDS.find((candidate) => rest.startsWith(candidate));
-    if (word) {
-      words.push(word);
-      rest = rest.slice(word.length);
-    } else {
-      // Attach unknown characters to the previous chunk (e.g. numbers, operators).
-      const next = rest.search(new RegExp(`(${WORDS.join('|')})`));
-      const chunk = next <= 0 ? rest : rest.slice(0, next);
-      words.push(chunk);
-      rest = rest.slice(chunk.length);
-    }
+/**
+ * Splits into known words (longest match first, with backtracking).
+ * Returns null when the value cannot be made entirely of known words.
+ */
+function splitWords(value: string): string[] | null {
+  if (value === '') return [];
+  for (const word of WORDS) {
+    if (!value.startsWith(word)) continue;
+    const rest = splitWords(value.slice(word.length));
+    if (rest) return [word, ...rest];
   }
-  return words;
+  return null;
 }
 
 export function humanizeIdentifier(value: string): string {
   if (!/^[a-z]+$/i.test(value)) return value; // operators like ">=" or mixed text stay as written
-  const whole = ACRONYMS[value.toLowerCase()];
+  const lower = value.toLowerCase();
+  const whole = ACRONYMS[lower];
   if (whole) return whole;
-  const text = splitWords(value)
-    .map((word) => ACRONYMS[word] ?? word)
-    .join(' ');
+  // Unknown compounds are only capitalized — never cut into fragments like "M at ch es".
+  const text = (splitWords(lower) ?? [lower]).map((word) => ACRONYMS[word] ?? word).join(' ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

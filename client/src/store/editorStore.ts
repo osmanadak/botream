@@ -15,16 +15,23 @@ interface EditorState {
   code: string;
   /** The code text has syntax/structure errors, so `commands` holds the last valid state. */
   codeHasSyntaxErrors: boolean;
+  /** Primary selection: drives the properties panel and is the anchor for Shift+click ranges. */
   selectedId: string | null;
+  /** Every selected block (Ctrl/Shift+click). Always contains selectedId when it is set. */
+  selectedIds: string[];
   mode: EditorMode;
 
   load: (task: TaskDetailDto) => void;
   markSaved: (task: TaskDetailDto) => void;
-  /** Replace the tree (blocks editor, properties panel, version restore). */
-  setCommands: (commands: Command[], selectId?: string | null) => void;
+  /** Replace the tree (blocks editor, properties panel, version restore); optionally set the selection. */
+  setCommands: (commands: Command[], select?: string | null | string[]) => void;
   /** Update from the code editor. */
   setCode: (code: string) => void;
   select: (id: string | null) => void;
+  /** Ctrl+click: add or remove one block from the selection. */
+  toggleSelect: (id: string) => void;
+  /** Selects several blocks; the last one becomes primary unless primary is given. */
+  selectMany: (ids: string[], primary?: string) => void;
   setMode: (mode: EditorMode) => void;
 }
 
@@ -61,6 +68,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   code: '',
   codeHasSyntaxErrors: false,
   selectedId: null,
+  selectedIds: [],
   mode: 'blocks',
 
   load: (task) => {
@@ -73,6 +81,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
       code,
       codeHasSyntaxErrors: false,
       selectedId: null,
+      selectedIds: [],
     });
   },
 
@@ -80,13 +89,14 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     set({ baseVersionNumber: task.versionNumber, savedText: serializeDsl(task.commands) });
   },
 
-  setCommands: (commands, selectId) => {
-    set({
-      commands,
-      code: serializeDsl(commands),
-      codeHasSyntaxErrors: false,
-      ...(selectId !== undefined ? { selectedId: selectId } : {}),
-    });
+  setCommands: (commands, select) => {
+    const selection =
+      select === undefined
+        ? {}
+        : Array.isArray(select)
+          ? { selectedIds: select, selectedId: select.at(-1) ?? null }
+          : { selectedIds: select ? [select] : [], selectedId: select };
+    set({ commands, code: serializeDsl(commands), codeHasSyntaxErrors: false, ...selection });
   },
 
   setCode: (code) => {
@@ -98,7 +108,17 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     set({ code, codeHasSyntaxErrors: false, commands: reconcileIds(get().commands, parsed.commands) });
   },
 
-  select: (id) => set({ selectedId: id }),
+  select: (id) => set({ selectedId: id, selectedIds: id ? [id] : [] }),
+  toggleSelect: (id) => {
+    const { selectedIds } = get();
+    if (selectedIds.includes(id)) {
+      const remaining = selectedIds.filter((selected) => selected !== id);
+      set({ selectedIds: remaining, selectedId: remaining.at(-1) ?? null });
+    } else {
+      set({ selectedIds: [...selectedIds, id], selectedId: id });
+    }
+  },
+  selectMany: (ids, primary) => set({ selectedIds: ids, selectedId: primary ?? ids.at(-1) ?? null }),
   setMode: (mode) => set({ mode }),
 }));
 

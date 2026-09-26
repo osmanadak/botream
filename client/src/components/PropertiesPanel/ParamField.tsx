@@ -26,6 +26,8 @@ const LABELS: Record<string, string> = {
   col: 'Column',
   args: 'Arguments',
   url: 'URL',
+  errormessage: 'Save error message to',
+  errorline: 'Save error line number to',
   timestamp: 'Add timestamp',
   timestampformat: 'Timestamp format',
   keys: 'Keys to send',

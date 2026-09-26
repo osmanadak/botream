@@ -1,8 +1,17 @@
 import type { CSSProperties } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { Button, Dropdown, Tooltip, type MenuProps } from 'antd';
-import { CopyOutlined, DeleteOutlined, HolderOutlined, MoreOutlined, PlusOutlined } from '@ant-design/icons';
+import {
+  BlockOutlined,
+  CopyOutlined,
+  DeleteOutlined,
+  HolderOutlined,
+  MoreOutlined,
+  PlusOutlined,
+  ScissorOutlined,
+} from '@ant-design/icons';
 import { COMMAND_DEFINITIONS, summarizeCommand, type DslDiagnostic } from '@task1/shared';
+import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { dropDepth, type BlockRow } from './blockRows';
 import { CommandIconTile, commandColors, commandLabel } from './commandVisuals';
@@ -11,11 +20,18 @@ import { editorActions, useDragStore } from './editorActions';
 const INDENT = 22;
 const ROW_GAP = 6;
 
+/** Modifier keys of the click that selected a block. */
+export interface SelectModifiers {
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}
+
 interface CommandBlockProps {
   row: BlockRow;
   selected: boolean;
   diagnostics: readonly DslDiagnostic[];
-  onSelect: (id: string) => void;
+  onSelect: (id: string, modifiers: SelectModifiers) => void;
 }
 
 /** Vertical guide lines that show nesting. */
@@ -59,7 +75,16 @@ function ErrorTooltipText({ diagnostics }: { diagnostics: readonly DslDiagnostic
   );
 }
 
+/** Menu Copy/Cut: writes the selection's DSL to the system clipboard. */
+async function copyToClipboard(cut: boolean): Promise<void> {
+  const text = editorActions.selectionText();
+  if (!text) return;
+  await navigator.clipboard.writeText(text);
+  if (cut) editorActions.removeSelection();
+}
+
 export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBlockProps) {
+  const selectionSize = useEditorStore((state) => state.selectedIds.length);
   const draggableId = row.kind === 'command' ? row.id : `static:${row.id}`;
   const { setNodeRef: setDragRef, listeners, attributes, isDragging } = useDraggable({
     id: draggableId,
@@ -116,8 +141,8 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
         <div
           role="button"
           tabIndex={0}
-          onClick={() => onSelect(row.id)}
-          onKeyDown={(event) => event.key === 'Enter' && onSelect(row.id)}
+          onClick={(event) => onSelect(row.id, event)}
+          onKeyDown={(event) => event.key === 'Enter' && onSelect(row.id, event)}
           className="flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3"
           style={{
             background: selected ? palette.primarySoft : 'transparent',
@@ -157,6 +182,14 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
   const colors = commandColors(command.type);
   const isBlock = definition.kind === 'block';
 
+  // Menu actions apply to the whole selection when this block is part of it, otherwise to this block alone.
+  const inMultiSelection = selected && selectionSize > 1;
+  const countLabel = (verb: string) => (inMultiSelection ? `${verb} ${selectionSize} blocks` : verb);
+  const withSelection = (action: () => void) => {
+    if (!inMultiSelection) useEditorStore.getState().select(command.id);
+    action();
+  };
+
   const menuItems: MenuProps['items'] = [
     ...(command.type === 'if'
       ? [
@@ -171,8 +204,18 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
           { type: 'divider' as const },
         ]
       : []),
-    { key: 'duplicate', icon: <CopyOutlined />, label: 'Duplicate', extra: 'Ctrl+D', onClick: () => editorActions.duplicate(command.id) },
-    { key: 'delete', icon: <DeleteOutlined />, label: 'Delete', extra: 'Del', danger: true, onClick: () => editorActions.remove(command.id) },
+    { key: 'copy', icon: <CopyOutlined />, label: countLabel('Copy'), extra: 'Ctrl+C', onClick: () => withSelection(() => void copyToClipboard(false)) },
+    { key: 'cut', icon: <ScissorOutlined />, label: countLabel('Cut'), extra: 'Ctrl+X', onClick: () => withSelection(() => void copyToClipboard(true)) },
+    { key: 'duplicate', icon: <BlockOutlined />, label: countLabel('Duplicate'), extra: 'Ctrl+D', onClick: () => withSelection(editorActions.duplicateSelection) },
+    { type: 'divider' as const },
+    {
+      key: 'delete',
+      icon: <DeleteOutlined />,
+      label: countLabel('Delete'),
+      extra: 'Del',
+      danger: true,
+      onClick: () => withSelection(editorActions.removeSelection),
+    },
   ];
 
   const card = (
@@ -183,7 +226,7 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
       role="button"
       tabIndex={0}
       aria-selected={selected}
-      onClick={() => onSelect(command.id)}
+      onClick={(event) => onSelect(command.id, event)}
       className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5 transition-shadow"
       style={{
         background: selected ? '#fbfbff' : palette.surface,

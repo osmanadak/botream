@@ -13,7 +13,7 @@ import {
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { Segmented, Spin } from 'antd';
 import { AppstoreOutlined, CodeOutlined } from '@ant-design/icons';
-import { findNode, isWithin, type Command } from '@task1/shared';
+import { findNode, isWithin, type Command, type TreeLocation } from '@task1/shared';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
 import { PropertiesPanel } from '@/components/PropertiesPanel/PropertiesPanel';
@@ -23,7 +23,7 @@ import { palette } from '@/theme/themeConfig';
 import { BlocksEditor, ROOT_END_DROP_ID } from './BlocksEditor';
 import { resolveDrop, type BlockRow, type DropPosition } from './blockRows';
 import { CommandIconTile, commandLabel } from './commandVisuals';
-import { editorActions, useDragStore, type DragSource } from './editorActions';
+import { editorActions, useDragStore, type DragSource, type DropTarget } from './editorActions';
 
 const CodeEditor = lazy(() => import('./CodeEditor').then((module) => ({ default: module.CodeEditor })));
 
@@ -49,6 +49,7 @@ function PanelTitle({ children }: { children: string }) {
 function DragPreview({ active, commands }: { active: DragSource; commands: readonly Command[] }) {
   const type = active.source === 'palette' ? active.type : (findNode(commands, active.id)?.node as Command | undefined)?.type;
   if (!type) return null;
+  const count = active.source === 'block' ? draggedIds(active.id).length : 1;
   return (
     <div
       className="inline-flex items-center gap-2.5 rounded-lg px-3 py-2"
@@ -56,8 +57,19 @@ function DragPreview({ active, commands }: { active: DragSource; commands: reado
     >
       <CommandIconTile type={type} />
       <span style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13 }}>{commandLabel(type)}</span>
+      {count > 1 && (
+        <span className="rounded-full px-2" style={{ background: palette.primary, color: '#fff', fontSize: 11, fontWeight: 600 }}>
+          +{count - 1} more
+        </span>
+      )}
     </div>
   );
+}
+
+/** Blocks moved by dragging id: the whole selection if id is part of it, else just id. */
+function draggedIds(id: string): string[] {
+  const { selectedIds } = useEditorStore.getState();
+  return selectedIds.includes(id) ? selectedIds : [id];
 }
 
 /** Node id a drop row belongs to, used to forbid dropping a block into itself. */
@@ -88,43 +100,44 @@ export function IdeLayout() {
     setActive((event.active.data.current as DragSource | undefined) ?? null);
   };
 
-  const handleDragMove = (event: DragMoveEvent) => {
+  /**
+   * Where the dragged item would land for the current pointer position. Used both while dragging
+   * (indicator) and on drop, so what the user sees is exactly what happens.
+   */
+  const computeDrop = (event: DragMoveEvent | DragEndEvent): { target: DropTarget; location: TreeLocation } | null => {
     const { over, active: dragged } = event;
     const source = dragged.data.current as DragSource | undefined;
-    if (!over || !source) return setTarget(null);
-    if (over.id === ROOT_END_DROP_ID) return setTarget({ rowId: ROOT_END_DROP_ID, position: 'after' });
+    if (!over || !source) return null;
+    const currentCommands = useEditorStore.getState().commands;
+    if (over.id === ROOT_END_DROP_ID) {
+      return { target: { rowId: ROOT_END_DROP_ID, position: 'after' }, location: { container: null, index: currentCommands.length } };
+    }
 
     const row = (over.data.current as { row?: BlockRow } | undefined)?.row;
     const translated = dragged.rect.current.translated;
-    if (!row || !translated) return setTarget(null);
+    if (!row || !translated) return null;
 
     const nodeId = rowNodeId(row);
-    const currentCommands = useEditorStore.getState().commands;
-    if (source.source === 'block' && nodeId && isWithin(currentCommands, source.id, nodeId)) return setTarget(null);
+    if (source.source === 'block' && nodeId && draggedIds(source.id).some((id) => isWithin(currentCommands, id, nodeId))) {
+      return null;
+    }
 
     const centerY = translated.top + translated.height / 2;
     const position: DropPosition = centerY < over.rect.top + over.rect.height / 2 ? 'before' : 'after';
-    setTarget({ rowId: row.id, position });
+    return { target: { rowId: row.id, position }, location: resolveDrop(currentCommands, row, position) };
   };
+
+  const handleDragMove = (event: DragMoveEvent) => setTarget(computeDrop(event)?.target ?? null);
 
   const handleDragEnd = (event: DragEndEvent) => {
     const source = event.active.data.current as DragSource | undefined;
-    const { target } = useDragStore.getState();
+    const drop = computeDrop(event);
     setActive(null);
-    if (!source || !target) return;
+    if (!source || !drop) return;
 
-    const currentCommands = useEditorStore.getState().commands;
-    let location;
-    if (target.rowId === ROOT_END_DROP_ID) {
-      location = { container: null, index: currentCommands.length };
-    } else {
-      const row = (event.over?.data.current as { row?: BlockRow } | undefined)?.row;
-      if (!row) return;
-      location = resolveDrop(currentCommands, row, target.position);
-    }
-
-    if (source.source === 'palette') editorActions.add(source.type, location);
-    else editorActions.move(source.id, location);
+    if (source.source === 'palette') editorActions.add(source.type, drop.location);
+    else if (draggedIds(source.id).length > 1) editorActions.moveSelection(drop.location);
+    else editorActions.move(source.id, drop.location);
   };
 
   const center = useMemo(

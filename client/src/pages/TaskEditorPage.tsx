@@ -23,7 +23,7 @@ export default function TaskEditorPage() {
   }, [task]);
 
   // Leave the editor in a clean state for the next task.
-  useEffect(() => () => useEditorStore.setState({ taskId: null, selectedId: null, mode: 'blocks' }), []);
+  useEffect(() => () => useEditorStore.setState({ taskId: null, selectedId: null, selectedIds: [], mode: 'blocks' }), []);
 
   // Warn before closing the browser tab with unsaved changes.
   useEffect(() => {

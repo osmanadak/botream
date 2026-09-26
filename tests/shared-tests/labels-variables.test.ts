@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMAND_DEFINITIONS, collectVariables, humanizeIdentifier } from '@task1/shared';
+import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, collectVariables, humanizeIdentifier } from '@task1/shared';
 import { parse } from './helpers.js';
 
 describe('humanizeIdentifier', () => {
@@ -19,6 +19,9 @@ describe('humanizeIdentifier', () => {
     ['automationid', 'Automation ID'],
     ['sqlserver', 'SQL Server'],
     ['>=', '>='],
+    ['matches', 'Matches (regex)'],
+    ['notcontains', 'Does not contain'],
+    ['somethingunknown', 'Somethingunknown'],
   ])('%s → %s', (input, expected) => {
     expect(humanizeIdentifier(input)).toBe(expected);
   });
@@ -32,6 +35,27 @@ describe('humanizeIdentifier', () => {
         for (const word of label.split(/[\s/]+/)) {
           expect(word.length, `${definition.name} ${variant} → ${label}`).toBeLessThanOrEqual(12);
         }
+      }
+    }
+  });
+});
+
+describe('humanizeIdentifier over every option in the registry', () => {
+  it('never produces one- or two-letter fragments', () => {
+    const values = new Set<string>();
+    for (const definition of [...Object.values(COMMAND_DEFINITIONS), ...Object.values(CLAUSE_DEFINITIONS)]) {
+      const variants = Object.values(definition.discriminator?.variants ?? {});
+      for (const name of Object.keys(definition.discriminator?.variants ?? {})) values.add(name);
+      for (const param of [...definition.params, ...variants.flatMap((variant) => variant.params)]) {
+        for (const value of param.values ?? []) values.add(value);
+      }
+    }
+    const allowedShort = new Set(['to', 'as', 'of', 'at', 'or', 'by', 'is', 'no', 'ok', 'id', 'js', 'OK', 'ID', 'JS', '/']);
+    for (const value of values) {
+      const label = humanizeIdentifier(value);
+      for (const word of label.split(' ')) {
+        if (!/^[A-Za-z]+$/.test(word)) continue;
+        expect(word.length > 2 || allowedShort.has(word) || allowedShort.has(word.toLowerCase()), `${value} → ${label}`).toBe(true);
       }
     }
   });

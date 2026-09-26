@@ -753,7 +753,16 @@ export const COMMAND_DEFINITIONS: Readonly<Record<CommandName, CommandDefinition
 export const CLAUSE_DEFINITIONS: Readonly<Record<ClauseName, ClauseDefinition>> = {
   elseif: { name: 'elseif', parent: 'if', params: [], discriminator: CONDITION_DISCRIMINATOR, repeatable: true, required: false },
   else: { name: 'else', parent: 'if', params: [], repeatable: false, required: false },
-  catch: { name: 'catch', parent: 'try', params: [], repeatable: false, required: true },
+  catch: {
+    name: 'catch',
+    parent: 'try',
+    params: [
+      optional('errormessage', 'identifier', { description: 'Variable that receives the error message ($error.Message)' }),
+      optional('errorline', 'identifier', { description: 'Variable that receives the failing line number ($error.CommandLine)' }),
+    ],
+    repeatable: false,
+    required: true,
+  },
 };
 
 export function isCommandName(value: string): value is CommandName {

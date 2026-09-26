@@ -1,13 +1,20 @@
 import { create } from 'zustand';
 import {
   addClause,
+  cloneWithNewIds,
   createCommand,
   duplicateCommand,
   findNode,
   insertCommand,
+  insertCommands,
   moveCommand,
+  moveCommands,
+  parseDsl,
   removeClause,
   removeCommand,
+  removeCommands,
+  serializeDsl,
+  topLevelSelection,
   updateParams,
   type ClauseName,
   type Command,
@@ -17,7 +24,7 @@ import {
   type TreeLocation,
 } from '@task1/shared';
 import { useEditorStore } from '@/store/editorStore';
-import type { DropPosition } from './blockRows';
+import { buildRows, type DropPosition } from './blockRows';
 
 let idCounter = 0;
 export function newId(): string {
@@ -39,8 +46,87 @@ function insertionPoint(commands: readonly Command[], selectedId: string | null)
   return { container: found.container, index: found.index + 1 };
 }
 
+/** Top-level selected commands (document order) — what bulk operations act on. */
+function selectedCommands(): Command[] {
+  const { commands, selectedIds } = useEditorStore.getState();
+  return topLevelSelection(commands, selectedIds);
+}
+
+/** Where pasted/duplicated blocks go: right after the last selected block, else like a palette add. */
+function afterSelection(commands: readonly Command[]): TreeLocation {
+  const last = selectedCommands().at(-1);
+  const found = last ? findNode(commands, last.id) : null;
+  if (found && !found.isClause) return { container: found.container, index: found.index + 1 };
+  return insertionPoint(commands, useEditorStore.getState().selectedId);
+}
+
 /** Tree edits used by the blocks editor, palette and properties panel. */
 export const editorActions = {
+  /** Shift+click: select every block between the anchor (primary selection) and `id`, in visual order. */
+  selectRange(id: string): void {
+    const { commands, selectedId, selectMany, select } = useEditorStore.getState();
+    const order = buildRows(commands)
+      .filter((row) => row.kind === 'command')
+      .map((row) => row.id);
+    const from = selectedId ? order.indexOf(selectedId) : -1;
+    const to = order.indexOf(id);
+    if (from === -1 || to === -1) return select(id);
+    const [start, end] = from <= to ? [from, to] : [to, from];
+    selectMany(order.slice(start, end + 1), selectedId!);
+  },
+
+  selectAll(): void {
+    const { commands, selectMany } = useEditorStore.getState();
+    const ids = buildRows(commands)
+      .filter((row) => row.kind === 'command')
+      .map((row) => row.id);
+    if (ids.length > 0) selectMany(ids, ids[0]);
+  },
+
+  /** Deletes every selected block (a lone selected clause is removed as a clause). */
+  removeSelection(): void {
+    const { commands, selectedId, setCommands } = useEditorStore.getState();
+    const targets = selectedCommands();
+    if (targets.length === 0) {
+      if (selectedId) editorActions.remove(selectedId);
+      return;
+    }
+    if (targets.length === 1) return editorActions.remove(targets[0]!.id);
+    const first = findNode(commands, targets[0]!.id)!;
+    const next = removeCommands(commands, targets.map((command) => command.id));
+    const siblings = containerItems(next, first.container);
+    setCommands(next, siblings[Math.min(first.index, siblings.length - 1)]?.id ?? first.container);
+  },
+
+  /** Copies the selection as a group right after the last selected block and selects the copies. */
+  duplicateSelection(): void {
+    const { commands, setCommands } = useEditorStore.getState();
+    const copies = selectedCommands().map((command) => cloneWithNewIds(command, newId));
+    if (copies.length === 0) return;
+    setCommands(insertCommands(commands, copies, afterSelection(commands)), copies.map((copy) => copy.id));
+  },
+
+  /** DSL text of the selection, for the clipboard (null when nothing is selected). */
+  selectionText(): string | null {
+    const selection = selectedCommands();
+    return selection.length > 0 ? serializeDsl(selection) : null;
+  },
+
+  /** Inserts DSL text (from the clipboard) after the selection. Returns false if it is not valid DSL. */
+  pasteText(text: string): boolean {
+    const parsed = parseDsl(text, { createId: newId });
+    if (parsed.commands.length === 0 || parsed.diagnostics.some((diagnostic) => diagnostic.severity === 'error')) return false;
+    const { commands, setCommands } = useEditorStore.getState();
+    setCommands(insertCommands(commands, parsed.commands, afterSelection(commands)), parsed.commands.map((command) => command.id));
+    return true;
+  },
+
+  /** Moves all selected blocks (drag of a multi-selection). */
+  moveSelection(location: TreeLocation): void {
+    const { commands, selectedIds, setCommands } = useEditorStore.getState();
+    setCommands(moveCommands(commands, selectedIds, location), selectedIds);
+  },
+
   add(type: CommandName, location?: TreeLocation): void {
     const { commands, selectedId, setCommands } = useEditorStore.getState();
     const command = createCommand(type, newId);
