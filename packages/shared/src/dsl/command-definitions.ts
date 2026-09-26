@@ -367,7 +367,17 @@ const definitions: readonly CommandDefinition[] = [
       param: 'action',
       required: true,
       variants: {
-        open: { params: [optional('url', 'string'), optional('headless', 'boolean', { default: 'false' }), OUTPUT] },
+        open: {
+          params: [
+            optional('url', 'string'),
+            oneOf('browser', ['default', 'chrome', 'edge', 'firefox'], {
+              default: 'default',
+              description: "Browser to open; 'default' uses the agent machine's default browser",
+            }),
+            optional('headless', 'boolean', { default: 'false' }),
+            OUTPUT,
+          ],
+        },
         navigate: { params: [required('url', 'string')] },
         ...variantsWith(['close', 'refresh', 'back', 'forward'], []),
         screenshot: { params: [required('screenshot', 'string', { description: 'Screenshot file path', pathType: 'file' })] },

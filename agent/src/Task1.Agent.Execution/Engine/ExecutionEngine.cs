@@ -56,6 +56,11 @@ public sealed class ExecutionEngine
             _logger.LogWarning("Task failed at line {Line}: {Message}", exception.Line, exception.Message);
             return new ExecutionResult(ExecutionStatus.Failed, new Dictionary<string, object?>(), error);
         }
+        finally
+        {
+            // Browsers and other per-run resources never outlive the run.
+            await context.DisposeResourcesAsync();
+        }
     }
 
     public async Task<FlowSignal> ExecuteBlockAsync(IReadOnlyList<CommandNode> commands, TaskExecutionContext context, CancellationToken cancellationToken)

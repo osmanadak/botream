@@ -36,6 +36,39 @@ public sealed partial class TaskExecutionContext
     [GeneratedRegex(@"\$[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*")]
     private static partial Regex ReferencePattern();
 
+    private readonly Dictionary<Type, object> _resources = [];
+
+    /// <summary>
+    /// A per-run resource (e.g. the browser automation session), created on first use and
+    /// disposed when the run ends.
+    /// </summary>
+    public T GetOrAddResource<T>(Func<T> create)
+        where T : class
+    {
+        if (_resources.TryGetValue(typeof(T), out var existing)) return (T)existing;
+        var resource = create();
+        _resources[typeof(T)] = resource;
+        return resource;
+    }
+
+    /// <summary>Disposes every per-run resource; failures are logged, never thrown.</summary>
+    public async ValueTask DisposeResourcesAsync()
+    {
+        foreach (var resource in _resources.Values)
+        {
+            try
+            {
+                if (resource is IAsyncDisposable asyncDisposable) await asyncDisposable.DisposeAsync();
+                else if (resource is IDisposable disposable) disposable.Dispose();
+            }
+            catch (Exception exception)
+            {
+                Log(ExecutionLogLevel.Warning, $"Cleanup of {resource.GetType().Name} failed: {exception.Message}");
+            }
+        }
+        _resources.Clear();
+    }
+
     public void Log(ExecutionLogLevel level, string message) =>
         _logSink.Write(new ExecutionLogEntry(DateTimeOffset.Now, level, message, CurrentCommand?.Line, CurrentCommand?.Type));
 

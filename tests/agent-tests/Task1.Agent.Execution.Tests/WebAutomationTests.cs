@@ -1,0 +1,155 @@
+using Task1.Agent.Automation.Web;
+using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Commands;
+using static Task1.Agent.Execution.Tests.Dsl;
+
+namespace Task1.Agent.Execution.Tests;
+
+/// <summary>Drives the installed Edge (headless) against local pages.</summary>
+public sealed class WebAutomationTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("task1-web").FullName;
+    private readonly string _page1;
+    private readonly string _page2;
+
+    public WebAutomationTests()
+    {
+        _page1 = Path.Combine(_folder, "page1.html");
+        _page2 = Path.Combine(_folder, "page2.html");
+        File.WriteAllText(_page2, "<html><head><title>Second</title></head><body><h1>Page two</h1></body></html>");
+        File.WriteAllText(_page1, """
+            <html><head><title>Order form</title></head><body>
+              <input id="name" />
+              <select id="country"><option value="DE">Germany</option><option value="TR">Turkey</option></select>
+              <input id="agree" type="checkbox" />
+              <button id="submit" onclick="setTimeout(() => {
+                const result = document.createElement('div');
+                result.id = 'result';
+                const field = (id) => document.getElementById(id);
+                result.textContent = [field('name').value, field('country').value, field('agree').checked].join('|');
+                document.body.appendChild(result);
+              }, 300)">Send</button>
+              <ul><li>a</li><li>b</li><li>c</li></ul>
+              <a id="next" href="page2.html">Next</a>
+            </body></html>
+            """);
+    }
+
+    private static Engine.ExecutionEngine WebEngine()
+    {
+        var factory = new PlaywrightWebAutomationFactory(new WebAutomationOptions());
+        return CreateEngine(new BrowserExecutor(factory), new CaptureExecutor(factory), new WaitExecutor(factory));
+    }
+
+    [Fact]
+    public async Task Fills_a_form_reads_results_and_navigates()
+    {
+        var screenshot = Path.Combine(_folder, "shot.png");
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(_page1).AbsoluteUri), P("headless", "true"), P("output", "session")),
+            Cmd("browser", P("action", "gettitle"), P("output", "title")),
+            Cmd("capture", P("action", "type"), P("dompath", "//input[@id='name']"), P("value", "Ali")),
+            Cmd("capture", P("action", "select"), P("dompath", "#country"), P("value", "Turkey")),
+            Cmd("capture", P("action", "check"), P("dompath", "#agree")),
+            Cmd("capture", P("action", "click"), P("dompath", "#submit")),
+            Cmd("wait", P("type", "element"), P("dompath", "#result"), P("timeout", "5")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#result"), P("output", "result")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#name"), P("property", "value"), P("output", "typed")),
+            Cmd("capture", P("action", "exists"), P("dompath", ".missing"), P("output", "missing")),
+            Cmd("browser", P("action", "executejs"), P("script", "document.querySelectorAll('li').length"), P("output", "items")),
+            Cmd("capture", P("action", "click"), P("dompath", "#next")),
+            Cmd("wait", P("type", "url"), P("value", "*page2.html"), P("timeout", "5")),
+            Cmd("browser", P("action", "gettitle"), P("output", "title2")),
+            Cmd("browser", P("action", "screenshot"), P("screenshot", screenshot)),
+            Cmd("browser", P("action", "close")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, result.Error?.Message);
+        Assert.Equal("browser", ((Dictionary<string, object?>)context.GetVariable("session")!)["Kind"]);
+        Assert.Equal("Order form", context.GetVariable("title"));
+        Assert.Equal("Ali|TR|true", context.GetVariable("result"));
+        Assert.Equal("Ali", context.GetVariable("typed"));
+        Assert.Equal(false, context.GetVariable("missing"));
+        Assert.Equal("3", context.GetVariable("items"));
+        Assert.Equal("Second", context.GetVariable("title2"));
+        Assert.True(new FileInfo(screenshot).Length > 0);
+    }
+
+    [Fact]
+    public async Task Missing_elements_time_out_and_can_be_retried()
+    {
+        var (result, _, log) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(_page1).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("action", "click"), P("dompath", "#does-not-exist"), P("timeout", "1"), P("retry", "1"), P("retryinterval", "0")),
+        ], engine: WebEngine());
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Equal("capture", result.Error!.CommandType);
+        Assert.Contains("Timeout", result.Error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("Attempt 1 of 2 failed"));
+    }
+
+    [Theory]
+    [InlineData("ChromeHTML", BrowserKind.Chrome)]
+    [InlineData("MSEdgeHTM", BrowserKind.Edge)]
+    [InlineData("FirefoxURL-308046B0AF4A39CB", BrowserKind.Firefox)]
+    [InlineData("OperaStable", null)]
+    [InlineData(null, null)]
+    public void Maps_windows_default_browser(string? progId, BrowserKind? expected)
+    {
+        Assert.Equal(expected, DefaultBrowser.FromProgId(progId));
+    }
+
+    [Theory]
+    [InlineData("default")]
+    [InlineData("edge")]
+    [InlineData("chrome")]
+    public async Task Opens_the_requested_browser(string browser)
+    {
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("browser", browser), P("url", new Uri(_page2).AbsoluteUri), P("headless", "true")),
+            Cmd("browser", P("action", "gettitle"), P("output", "title")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, result.Error?.Message);
+        Assert.Equal("Second", context.GetVariable("title"));
+    }
+
+    /// <summary>
+    /// Firefox needs Playwright's own build (downloaded on first use, ~80 MB), so this only runs
+    /// when TASK1_TEST_FIREFOX=1.
+    /// </summary>
+    [Fact]
+    public async Task Opens_firefox_when_enabled()
+    {
+        if (Environment.GetEnvironmentVariable("TASK1_TEST_FIREFOX") != "1") return;
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("browser", "firefox"), P("url", new Uri(_page2).AbsoluteUri), P("headless", "true")),
+            Cmd("browser", P("action", "gettitle"), P("output", "title")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, result.Error?.Message);
+        Assert.Equal("Second", context.GetVariable("title"));
+    }
+
+    [Fact]
+    public async Task Rejects_unknown_browsers()
+    {
+        var (result, _, _) = await RunAsync([Cmd("browser", P("action", "open"), P("browser", "netscape"))], engine: WebEngine());
+        Assert.Contains("Unknown browser 'netscape'", result.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Commands_before_open_fail_clearly()
+    {
+        var (result, _, _) = await RunAsync([Cmd("capture", P("action", "click"), P("dompath", "#x"))], engine: WebEngine());
+        Assert.Contains("No browser is open", result.Error!.Message);
+    }
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+}

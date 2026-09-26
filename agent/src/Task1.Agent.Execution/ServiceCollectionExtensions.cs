@@ -1,5 +1,8 @@
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Task1.Agent.Automation.Web;
+using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Execution.Commands;
 using Task1.Agent.Execution.Engine;
 using Task1.Agent.Execution.Expressions;
@@ -22,7 +25,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, InputExecutor>();
         services.AddSingleton<ICommandExecutor, OutputExecutor>();
         services.AddSingleton<ICommandExecutor, VariableExecutor>();
-        services.AddSingleton(provider => new ConditionEvaluator(provider.GetService<Core.Interfaces.IWindowProbe>()));
+
+        // Web automation (hosts may register their own IWebAutomationFactory / options first).
+        services.TryAddSingleton(new WebAutomationOptions());
+        services.TryAddSingleton<IWebAutomationFactory, PlaywrightWebAutomationFactory>();
+        services.AddSingleton<ICommandExecutor, BrowserExecutor>();
+        services.AddSingleton<ICommandExecutor, CaptureExecutor>();
+        services.AddSingleton<ICommandExecutor, WaitExecutor>();
+        services.AddSingleton(provider => new ConditionEvaluator(provider.GetService<IWindowProbe>()));
         services.AddSingleton<ExecutionEngine>();
         return services;
     }

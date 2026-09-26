@@ -225,3 +225,5 @@ sendkeys --window:$notepadWin --keys:"Hello World[ENTER]"
 sendkeys --window:$notepadWin --keys:"[CTRL+A][DELETE]$name[TAB][F2]" --interval:50 --activate:false
 logtofile --file:"C:\Logs\run.log" --text:"Order $orderId processed" --timestamp:true --append:true
 logtofile --file:"C:\Logs\summary.txt" --text:"Done" --timestamp:true --timestampformat:"dd.MM.yyyy HH:mm" --append:false
+browser --action:open --url:"https://example.com" --browser:chrome --headless:true --output:chromeSession
+browser --action:open --browser:firefox
