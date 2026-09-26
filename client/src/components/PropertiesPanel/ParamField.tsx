@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
-import { AutoComplete, Button, Input, Select, Space, Tooltip } from 'antd';
+import { AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
 import { FolderOpenOutlined } from '@ant-design/icons';
 import { humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { palette } from '@/theme/themeConfig';
@@ -26,6 +26,11 @@ const LABELS: Record<string, string> = {
   col: 'Column',
   args: 'Arguments',
   url: 'URL',
+  timestamp: 'Add timestamp',
+  timestampformat: 'Timestamp format',
+  keys: 'Keys to send',
+  interval: 'Interval between keys (ms)',
+  activate: 'Activate window first',
 };
 
 export function paramLabel(name: string): string {
@@ -42,6 +47,23 @@ const PLACEHOLDERS: Partial<Record<ParamDefinition['kind'], string>> = {
 };
 
 const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 13 };
+
+/** "Insert key" menu for `keys` params; item keys are the bracket contents. */
+const keyItems = (keys: string[]) => keys.map((key) => ({ key, label: `[${key}]` }));
+const KEY_MENU: MenuProps['items'] = [
+  { type: 'group', label: 'Common', children: keyItems(['ENTER', 'TAB', 'ESC', 'SPACE', 'BACKSPACE', 'DELETE']) },
+  { type: 'group', label: 'Navigation', children: keyItems(['UP', 'DOWN', 'LEFT', 'RIGHT', 'HOME', 'END', 'PAGEUP', 'PAGEDOWN']) },
+  {
+    key: 'function-keys',
+    label: 'Function keys',
+    children: keyItems(Array.from({ length: 12 }, (_, index) => `F${index + 1}`)),
+  },
+  {
+    key: 'shortcuts',
+    label: 'Shortcuts',
+    children: keyItems(['CTRL+A', 'CTRL+C', 'CTRL+V', 'CTRL+X', 'CTRL+Z', 'CTRL+S', 'ALT+TAB', 'ALT+F4', 'SHIFT+TAB']),
+  },
+];
 
 interface ParamFieldProps {
   definition: ParamDefinition;
@@ -74,13 +96,19 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
     setPickerOpen(true);
   };
 
+  /** Inserts text at the last cursor position and moves the cursor after it (so repeated inserts append). */
+  const insertAtCursor = (text: string) => {
+    const current = value ?? '';
+    const { start, end } = selection.current ?? { start: current.length, end: current.length };
+    set(current.slice(0, start) + text + current.slice(end));
+    selection.current = { start: start + text.length, end: start + text.length };
+  };
+
   const insertVariable = (variable: DeclaredVariable) => {
     if (definition.kind === 'identifier') return set(variable.name);
     const reference = `$${variable.name}`;
     if (definition.kind === 'variable' || definition.kind === 'boolean' || definition.kind === 'number') return set(reference);
-    const current = value ?? '';
-    const { start, end } = selection.current ?? { start: current.length, end: current.length };
-    set(current.slice(0, start) + reference + current.slice(end));
+    insertAtCursor(reference);
   };
 
   const variableButton = acceptsVariables ? (
@@ -136,6 +164,20 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             setPickerOpen(true);
           }}
         />
+      );
+      break;
+    case 'keys':
+      control = (
+        <Space.Compact className="w-full">
+          <Input {...textProps} style={MONOSPACE} suffix={variableButton} />
+          <Dropdown
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{ items: KEY_MENU, onClick: ({ key }) => insertAtCursor(`[${key}]`) }}
+          >
+            <Button>Insert key</Button>
+          </Dropdown>
+        </Space.Compact>
       );
       break;
     case 'expression':

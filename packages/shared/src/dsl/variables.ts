@@ -8,6 +8,8 @@ export interface DeclaredVariable {
   type?: VariableType;
   /** Where the variable comes from, e.g. "set", "input", "loop", "browser output". */
   source: string;
+  /** Command that first declares the variable (absent for built-ins such as $error). */
+  commandId?: string;
 }
 
 const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
@@ -27,10 +29,10 @@ function asVariableType(value: string | undefined): VariableType | undefined {
  */
 export function collectVariables(commands: readonly Command[]): DeclaredVariable[] {
   const found = new Map<string, DeclaredVariable>();
-  const add = (name: string | undefined, source: string, type?: VariableType) => {
+  const add = (name: string | undefined, source: string, type?: VariableType, commandId?: string) => {
     if (!name || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return;
     const existing = found.get(name);
-    if (!existing) found.set(name, { name, source, ...(type ? { type } : {}) });
+    if (!existing) found.set(name, { name, source, ...(type ? { type } : {}), ...(commandId ? { commandId } : {}) });
     else if (!existing.type && type) existing.type = type;
   };
 
@@ -39,22 +41,22 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
       const p = command.params;
       switch (command.type) {
         case 'set':
-          add(p.name, 'set', asVariableType(p.type));
+          add(p.name, 'set', asVariableType(p.type), command.id);
           break;
         case 'input':
         case 'output':
-          add(p.name, command.type, asVariableType(p.type));
+          add(p.name, command.type, asVariableType(p.type), command.id);
           break;
         case 'loop':
-          add(p.variable, 'loop', p.type ? LOOP_VARIABLE_TYPES[p.type] : undefined);
+          add(p.variable, 'loop', p.type ? LOOP_VARIABLE_TYPES[p.type] : undefined, command.id);
           break;
         case 'runtask':
           for (const [key, value] of Object.entries(p)) {
-            if (key.endsWith('To') && key.length > 2) add(value, 'runtask output');
+            if (key.endsWith('To') && key.length > 2) add(value, 'runtask output', undefined, command.id);
           }
           break;
       }
-      if (p.output) add(p.output, `${command.type} output`, command.type === 'restapi' ? 'record' : undefined);
+      if (p.output) add(p.output, `${command.type} output`, command.type === 'restapi' ? 'record' : undefined, command.id);
       if (command.body) visit(command.body);
       for (const clause of command.branches ?? []) visit(clause.body);
     }

@@ -31,6 +31,10 @@ export function summarizeCommand(node: Command | CommandClause): string {
     case 'input':
     case 'output':
       return truncate(`${p.name ?? '?'}: ${p.type ?? '?'}${p.default !== undefined ? ` = ${p.default}` : ''}`);
+    case 'logtofile':
+      return truncate(`${p.text ?? ''}${p.file ? ` → ${p.file}` : ''}`);
+    case 'sendkeys':
+      return truncate([p.keys, p.window && `→ ${p.window}`].filter(Boolean).join(' '));
     case 'runtask':
       return truncate(p.name ?? '');
     case 'loop':

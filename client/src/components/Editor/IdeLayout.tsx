@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -17,6 +17,7 @@ import { findNode, isWithin, type Command } from '@task1/shared';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
 import { PropertiesPanel } from '@/components/PropertiesPanel/PropertiesPanel';
+import { VariablesPanel } from '@/components/Variables/VariablesPanel';
 import { useEditorStore, type EditorMode } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { BlocksEditor, ROOT_END_DROP_ID } from './BlocksEditor';
@@ -80,6 +81,7 @@ export function IdeLayout() {
   const setActive = useDragStore((state) => state.setActive);
   const setTarget = useDragStore((state) => state.setTarget);
 
+  const [leftTab, setLeftTab] = useState<'commands' | 'variables'>('commands');
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -153,10 +155,28 @@ export function IdeLayout() {
       <Group orientation="horizontal" className="h-full">
         <Panel defaultSize={240} minSize={200} maxSize={360} style={{ background: palette.surface }}>
           <div className="flex h-full flex-col">
-            <PanelTitle>COMMANDS</PanelTitle>
+            <div className="flex h-11 shrink-0 items-stretch gap-4 px-4" style={{ borderBottom: `1px solid ${palette.border}` }}>
+              {(['commands', 'variables'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setLeftTab(tab)}
+                  className="cursor-pointer border-0 bg-transparent px-0"
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    letterSpacing: '0.05em',
+                    color: leftTab === tab ? palette.primary : palette.textSubtle,
+                    boxShadow: leftTab === tab ? `inset 0 -2px 0 ${palette.primary}` : undefined,
+                  }}
+                >
+                  {tab.toUpperCase()}
+                </button>
+              ))}
+            </div>
             <div className="min-h-0 flex-1">
-              <ErrorBoundary area="command palette" compact>
-                <CommandPalette />
+              <ErrorBoundary key={leftTab} area={leftTab === 'commands' ? 'command palette' : 'variables panel'} compact>
+                {leftTab === 'commands' ? <CommandPalette /> : <VariablesPanel />}
               </ErrorBoundary>
             </div>
           </div>

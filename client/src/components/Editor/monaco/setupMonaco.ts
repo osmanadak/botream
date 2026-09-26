@@ -10,6 +10,7 @@ import {
   COMMAND_NAMES,
   getCommandParams,
   parseDsl,
+  SPECIAL_KEYS,
   tokenizeLine,
   type CommandName,
   type ParamDefinition,
@@ -38,6 +39,8 @@ export function setupMonaco(): void {
         [/^\s*([a-zA-Z_]\w*)/, { cases: { '$1@blockKeywords': 'keyword.control', '@default': 'keyword' } }],
         [/--[A-Za-z_]\w*:/, 'attribute.name'],
         [/"/, 'string', '@string'],
+        // Special keys in unquoted values, e.g. --keys:Hello[ENTER] (XPath predicates like [@id] do not match).
+        [/\[(?:[A-Za-z]+\+)*[A-Za-z][A-Za-z0-9]*\]/, 'keyword.key'],
         [/\$[A-Za-z_][\w]*(?:\.[A-Za-z_]\w*|\[\d+\])*/, 'variable'],
         [/-?\d+(?:\.\d+)?(?=\s|$)/, 'number'],
         [/\b(?:true|false|null)\b/, 'constant'],
@@ -45,8 +48,9 @@ export function setupMonaco(): void {
       ],
       string: [
         [/`./, 'string.escape'],
+        [/\[(?:[A-Za-z]+\+)*[A-Za-z0-9]+\]/, 'keyword.key'],
         [/\$[A-Za-z_][\w]*(?:\.[A-Za-z_]\w*|\[\d+\])*/, 'variable'],
-        [/[^"`$]+/, 'string'],
+        [/[^"`$[]+/, 'string'],
         [/"/, 'string', '@pop'],
         [/./, 'string'],
       ],
@@ -75,6 +79,7 @@ export function setupMonaco(): void {
       { token: 'number', foreground: 'b42318' },
       { token: 'constant', foreground: 'b42318' },
       { token: 'operator', foreground: '7c3aed' },
+      { token: 'keyword.key', foreground: 'c2410c', fontStyle: 'bold' },
     ],
     colors: {
       'editor.background': '#ffffff',
@@ -87,13 +92,14 @@ export function setupMonaco(): void {
   });
 
   monaco.languages.registerCompletionItemProvider(DSL_LANGUAGE_ID, {
-    triggerCharacters: ['-', ':', '$'],
+    triggerCharacters: ['-', ':', '$', '['],
     provideCompletionItems: (model, position) => {
       const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
       const word = model.getWordUntilPosition(position);
       const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
 
       if (/\$[\w.]*$/.test(linePrefix)) return { suggestions: variableSuggestions(model, position, linePrefix) };
+      if (/--keys:"?[^"]*\[[A-Za-z0-9+]*$/.test(linePrefix)) return { suggestions: keySuggestions(position, linePrefix) };
       if (/^\s*[a-zA-Z_]*$/.test(linePrefix)) return { suggestions: keywordSuggestions(range) };
 
       const line = tokenizeLine(model.getLineContent(position.lineNumber), 1).line;
@@ -227,6 +233,22 @@ function variableSuggestions(
     insertText: variable.name,
     filterText: variable.name,
     sortText: String(index).padStart(4, '0'),
+    range,
+  }));
+}
+
+const KEY_SHORTCUTS = ['CTRL+A', 'CTRL+C', 'CTRL+V', 'CTRL+X', 'CTRL+Z', 'CTRL+S', 'ALT+TAB', 'ALT+F4', 'SHIFT+TAB'];
+
+/** After `[` inside `--keys:`, suggest special keys and common shortcuts; inserts `NAME]`. */
+function keySuggestions(position: monaco.Position, linePrefix: string): monaco.languages.CompletionItem[] {
+  const typed = /\[([A-Za-z0-9+]*)$/.exec(linePrefix)![1]!;
+  const range = new monaco.Range(position.lineNumber, position.column - typed.length, position.lineNumber, position.column);
+  return [...SPECIAL_KEYS, ...KEY_SHORTCUTS].map((key, index) => ({
+    label: `[${key}]`,
+    kind: monaco.languages.CompletionItemKind.Constant,
+    insertText: `${key}]`,
+    filterText: key,
+    sortText: String(index).padStart(3, '0'),
     range,
   }));
 }

@@ -52,12 +52,12 @@ describe('collectVariables', () => {
       ].join('\n'),
     );
     expect(collectVariables(commands)).toEqual([
-      { name: 'orderId', type: 'string', source: 'input' },
-      { name: 'total', type: 'number', source: 'set' },
-      { name: 'session', source: 'browser output' },
-      { name: 'i', type: 'number', source: 'loop' },
-      { name: 'response', type: 'record', source: 'restapi output' },
-      { name: 'result', source: 'runtask output' },
+      { name: 'orderId', type: 'string', source: 'input', commandId: 'n1' },
+      { name: 'total', type: 'number', source: 'set', commandId: 'n2' },
+      { name: 'session', source: 'browser output', commandId: 'n3' },
+      { name: 'i', type: 'number', source: 'loop', commandId: 'n4' },
+      { name: 'response', type: 'record', source: 'restapi output', commandId: 'n5' },
+      { name: 'result', source: 'runtask output', commandId: 'n6' },
       { name: 'error', type: 'record', source: 'catch (built-in)' },
     ]);
   });

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Icon from '@ant-design/icons';
 import {
   AimOutlined,
   ApiOutlined,
@@ -13,6 +14,7 @@ import {
   FieldTimeOutlined,
   FileExcelOutlined,
   FileOutlined,
+  FileTextOutlined,
   FolderOutlined,
   ImportOutlined,
   MailOutlined,
@@ -39,10 +41,21 @@ export const CATEGORY_COLORS: Record<CommandCategory, { color: string; backgroun
   System: { color: '#a16207', background: '#fefce8' },
 };
 
+/** antd has no keyboard icon; a simple outline keyboard in the same style. */
+function KeyboardSvg() {
+  return (
+    <svg viewBox="0 0 1024 1024" width="1em" height="1em" fill="currentColor" aria-hidden>
+      <path d="M896 256H128a64 64 0 0 0-64 64v384a64 64 0 0 0 64 64h768a64 64 0 0 0 64-64V320a64 64 0 0 0-64-64zm0 448H128V320h768v384zM224 384h64v64h-64zm128 0h64v64h-64zm128 0h64v64h-64zm128 0h64v64h-64zm128 0h64v64h-64zM224 512h64v64h-64zm128 0h64v64h-64zm128 0h64v64h-64zm128 0h64v64h-64zm128 0h64v64h-64zM320 608h384v48H320z" />
+    </svg>
+  );
+}
+const KeyboardOutlined = () => <Icon component={KeyboardSvg} />;
+
 const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   comment: <MessageOutlined />,
   set: <TagOutlined />,
   log: <ProfileOutlined />,
+  logtofile: <FileTextOutlined />,
   messagebox: <MessageOutlined />,
   delay: <ClockCircleOutlined />,
   input: <ImportOutlined />,
@@ -58,6 +71,7 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   wait: <FieldTimeOutlined />,
   window: <WindowsOutlined />,
   desktop: <DesktopOutlined />,
+  sendkeys: <KeyboardOutlined />,
   variable: <EditOutlined />,
   excel: <FileExcelOutlined />,
   database: <DatabaseOutlined />,
@@ -72,6 +86,8 @@ const LABELS: Partial<Record<CommandName | ClauseName, string>> = {
   messagebox: 'Message box',
   runtask: 'Run task',
   restapi: 'REST API',
+  sendkeys: 'Send keys',
+  logtofile: 'Log to file',
   elseif: 'Else if',
 };
 

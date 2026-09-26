@@ -7,6 +7,7 @@ import type {
 } from '../types/commands.js';
 import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getCommandParams, isClauseName, isCommandName } from './command-definitions.js';
 import { didYouMean, sortDiagnostics, type DslDiagnostic, type SourceSpan } from './diagnostics.js';
+import { parseKeySequence } from './keys.js';
 import { parseDsl, type ParseOptions, type ParseResult, type SourceMap } from './parser.js';
 
 export const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -226,6 +227,8 @@ class CommandValidator {
 export function checkValue(definition: ParamDefinition, value: string): string | null {
   // Text may legitimately be empty (e.g. --replacement:""); every other kind needs a value.
   if (definition.kind === 'string' || definition.kind === 'value') return null;
+  // A single space is a valid key sequence, so only a truly empty value is rejected.
+  if (definition.kind === 'keys') return value === '' ? 'value must not be empty' : (parseKeySequence(value).errors[0] ?? null);
   if (value.trim() === '') return 'value must not be empty';
 
   const isReference = VARIABLE_REFERENCE_PATTERN.test(value);
@@ -249,6 +252,7 @@ export function checkValue(definition: ParamDefinition, value: string): string |
     case 'expression':
       return null;
   }
+  return null;
 }
 
 /** Validates a command tree (from the parser or the blocks editor) against the command definitions. */

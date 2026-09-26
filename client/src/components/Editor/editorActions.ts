@@ -47,6 +47,18 @@ export const editorActions = {
     setCommands(insertCommand(commands, command, location ?? insertionPoint(commands, selectedId)), command.id);
   },
 
+  /**
+   * Adds a declaration (`set`/`input`/`output`) at the top of the task, after any leading
+   * comments and existing declarations, and selects it.
+   */
+  addDeclaration(command: Command): void {
+    const { commands, setCommands } = useEditorStore.getState();
+    const leading = new Set(['comment', 'input', 'output', ...(command.type === 'set' ? ['set'] : [])]);
+    let index = 0;
+    while (index < commands.length && leading.has(commands[index]!.type)) index++;
+    setCommands(insertCommand(commands, command, { container: null, index }), command.id);
+  },
+
   move(id: string, location: TreeLocation): void {
     const { commands, setCommands } = useEditorStore.getState();
     setCommands(moveCommand(commands, id, location), id);

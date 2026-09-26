@@ -28,4 +28,11 @@ export {
 export * from './dsl/command-tree.js';
 export { summarizeCommand } from './dsl/summary.js';
 export { humanizeIdentifier } from './dsl/labels.js';
+export {
+  MODIFIER_KEYS,
+  parseKeySequence,
+  SPECIAL_KEYS,
+  type KeySequenceResult,
+  type KeyToken,
+} from './dsl/keys.js';
 export { collectVariables, type DeclaredVariable } from './dsl/variables.js';

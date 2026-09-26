@@ -221,3 +221,7 @@ restapi --action:post --url:"https://secure-api.com/data" --credential:$apiCred 
 run --program:"C:\tools\converter.exe" --arguments:"--input file.csv --output file.xlsx" --workingdir:"C:\tools" --waitforexit:true --timeout:120 --output:exitCode
 run --program:"cmd" --arguments:"/c dir C:\" --output:cmdOutput
 run --program:"powershell" --arguments:"-Command Get-Process" --output:psOutput
+sendkeys --window:$notepadWin --keys:"Hello World[ENTER]"
+sendkeys --window:$notepadWin --keys:"[CTRL+A][DELETE]$name[TAB][F2]" --interval:50 --activate:false
+logtofile --file:"C:\Logs\run.log" --text:"Order $orderId processed" --timestamp:true --append:true
+logtofile --file:"C:\Logs\summary.txt" --text:"Done" --timestamp:true --timestampformat:"dd.MM.yyyy HH:mm" --append:false

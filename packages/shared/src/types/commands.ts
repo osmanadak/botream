@@ -57,7 +57,9 @@ export type ParamKind =
   /** A condition expression, e.g. `$count>5 and $ok`. */
   | 'expression'
   /** Any literal or variable reference. */
-  | 'value';
+  | 'value'
+  /** Text with special keys in brackets, e.g. `Hello[ENTER]`, `[CTRL+A]` (see dsl/keys.ts). */
+  | 'keys';
 
 export interface ParamDefinition {
   name: string;

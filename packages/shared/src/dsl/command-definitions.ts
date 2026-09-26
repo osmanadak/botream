@@ -14,6 +14,7 @@ export const COMMAND_NAMES = [
   'comment',
   'set',
   'log',
+  'logtofile',
   'messagebox',
   'delay',
   'input',
@@ -32,6 +33,7 @@ export const COMMAND_NAMES = [
   // Desktop
   'window',
   'desktop',
+  'sendkeys',
   // Data
   'variable',
   'excel',
@@ -170,6 +172,20 @@ const definitions: readonly CommandDefinition[] = [
     kind: 'simple',
     description: 'Writes a log entry.',
     params: [required('message', 'string'), oneOf('level', LOG_LEVELS, { default: 'info' })],
+  },
+  {
+    name: 'logtofile',
+    category: 'General',
+    kind: 'simple',
+    description: 'Writes a line of text to a file on the agent machine.',
+    params: [
+      required('file', 'string', { description: 'Log file path', pathType: 'file' }),
+      required('text', 'string', { description: 'Text to write (variables allowed)' }),
+      optional('timestamp', 'boolean', { default: 'false', description: 'Prefix the line with the current date and time' }),
+      optional('timestampformat', 'string', { default: 'yyyy-MM-dd HH:mm:ss', description: 'Date/time format for --timestamp' }),
+      optional('append', 'boolean', { default: 'true', description: 'Add to the end of the file; false overwrites it' }),
+      optional('encoding', 'string', { default: 'utf-8' }),
+    ],
   },
   {
     name: 'messagebox',
@@ -384,6 +400,19 @@ const definitions: readonly CommandDefinition[] = [
         ...variantsWith(['exists', 'getchildren'], [OUTPUT_REQUIRED]),
       },
     },
+  },
+
+  {
+    name: 'sendkeys',
+    category: 'Desktop',
+    kind: 'simple',
+    description: 'Types text and special keys into a window. Special keys go in brackets: [ENTER], [TAB], [CTRL+C].',
+    params: [
+      WINDOW,
+      required('keys', 'keys', { description: 'Text to type; special keys in brackets, e.g. Hello[ENTER] or [CTRL+A]. Use [[ for a literal [' }),
+      optional('interval', 'number', { default: '0', description: 'Delay between keystrokes in milliseconds' }),
+      optional('activate', 'boolean', { default: 'true', description: 'Bring the window to the front first' }),
+    ],
   },
 
   // ── Data ──
