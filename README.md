@@ -1,0 +1,137 @@
+# Task1 RPA Platform
+
+Task1 is a web-based Robotic Process Automation platform. You build automations ("tasks") in the browser, as blocks or as DSL code, and Windows agents run them: web pages through Playwright, desktop apps through Windows UI Automation (FlaUI), plus Excel, files, databases, mail and REST calls.
+
+```
+ Browser (React + antd)  ──REST / Socket.io──►  API server (Node.js, Fastify)  ──►  SQL Server (Prisma)
+                                                     │        │
+ Chrome extension (element capture)                  │        └──►  Redis (BullMQ schedules)
+            ▲                                        │ Socket.io (/agents)
+            └────── local WebSocket ────  Windows agent (.NET 8: tray app + Windows service)
+                                           Playwright · FlaUI · ClosedXML · MailKit
+```
+
+- The **server** owns users, tasks, versions, vaults, schedules and execution history, and dispatches runs to agents.
+- The **agent** receives tasks as JSON commands; it never parses DSL text. The DSL parser lives in `@task1/shared` and is used by the server and the web editor.
+- The **Chrome extension** lets the agent capture web elements in the user's own browser.
+
+More detail: [architecture.md](architecture.md) (design, DSL reference, protocols), [database.md](database.md) (schema) and [prompts.md](prompts.md) (build phases).
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `packages/shared` | `@task1/shared`: DSL tokenizer, parser, serializer and validator, command definitions, Zod schemas shared by server and client |
+| `server` | Fastify API, Socket.io hub, BullMQ scheduler, Prisma schema and migrations |
+| `client` | React 18 web app (antd 5, Tailwind, Zustand, TanStack Query, Monaco) |
+| `extension` | Chrome extension (Manifest V3) for web element capture |
+| `agent` | .NET 8 solution: execution engine, web/desktop automation, Windows service, WPF tray app |
+| `tests/shared-tests`, `tests/server-tests`, `tests/extension-tests` | Vitest suites |
+| `tests/agent-tests` | xUnit tests of the agent |
+| `e2e` | Playwright browser tests of the web UI |
+| `scripts` | `ci.ps1` (full check suite), `start-redis.ps1`, agent scaffolding |
+
+## Prerequisites
+
+- Windows 10/11 (the agent is Windows-only; the server and web app also run elsewhere)
+- Node.js 22+ and pnpm 10 (`corepack enable`; the repository pins `pnpm@10.34.5`)
+- SQL Server 2019+ (Express is fine) with SQL authentication
+- Redis 6+ for schedules (Docker `redis` image, or a native Windows build started with `scripts/start-redis.ps1`)
+- .NET 8 SDK for the agent
+- Google Chrome (element capture and the browser tests)
+
+## First-time setup
+
+```powershell
+pnpm install
+
+# Server configuration
+Copy-Item server/.env.example server/.env
+# Edit server/.env: DATABASE_URL, JWT_ACCESS_SECRET, SEED_ADMIN_PASSWORD, AGENT_REGISTRATION_TOKEN,
+# CREDENTIAL_ENCRYPTION_KEY (the file shows how to generate each secret)
+
+# Database: create the schema and the first admin account
+cd server
+npx prisma migrate deploy
+pnpm db:seed
+cd ..
+
+# Redis (either)
+docker run -d -p 6379:6379 redis
+./scripts/start-redis.ps1
+```
+
+Back up `CREDENTIAL_ENCRYPTION_KEY`: vault passwords cannot be decrypted without it.
+
+## Running in development
+
+```powershell
+pnpm dev                     # API on http://localhost:3000 and web app on http://localhost:5173
+```
+
+Sign in with the seeded admin account. API documentation (Swagger UI) is at http://localhost:3000/api/docs (enabled outside production; set `API_DOCS=true` to keep it in production).
+
+### Agent
+
+```powershell
+cd agent
+dotnet build Task1.Agent.sln
+dotnet run --project src/Task1.Agent.UI        # tray app: runs tasks on the user's desktop
+```
+
+On first start, open the tray app's settings and enter the server URL (`http://localhost:3000`), an agent name and the `AGENT_REGISTRATION_TOKEN`. The token is stored encrypted for the current Windows user in `%LOCALAPPDATA%\Task1\agent.json`. The Windows service host (`src/Task1.Agent`) is available for headless machines. Desktop automation needs an interactive session, so use the tray app there.
+
+If **Settings → Require approval for new agents** is on, approve the new machine under **Administration → Agents** before it runs tasks.
+
+### Chrome extension
+
+```powershell
+cd extension
+pnpm build
+```
+
+Load `extension/dist` as an unpacked extension in `chrome://extensions` (Developer mode). The agent talks to it for web element capture.
+
+## Tests
+
+| Command | What it runs |
+|---|---|
+| `pnpm test` | All Vitest suites: shared (DSL, schemas), server integration tests (real SQL Server + Redis), extension |
+| `pnpm test:coverage` | Shared and server suites with V8 coverage (HTML reports in `tests/*/coverage`) |
+| `pnpm test:e2e` | Playwright browser tests: starts an isolated API (port 3200) and web app (port 5175) |
+| `pnpm test:agent` | .NET xUnit tests (`dotnet test agent/Task1.Agent.sln`) |
+| `pnpm lint`, `pnpm typecheck` | ESLint and TypeScript across the monorepo |
+| `./scripts/ci.ps1` | Everything above plus the production web build, with a summary (`-SkipE2E`, `-SkipAgent`, `-Coverage`) |
+
+The server and browser tests use a separate database named **`Task1_Test`** on the server from `server/.env`. It is created by `prisma migrate deploy` on the first run and wiped between tests. The tests refuse to run against any other database. Test schedule queues use their own Redis prefix.
+
+Stop the tray app before running the .NET build or tests; it locks the build output.
+
+## Production build
+
+```powershell
+pnpm build                                  # shared, server (dist) and client (client/dist)
+cd server; npx prisma migrate deploy; node dist/index.js
+```
+
+Serve `client/dist` from any static web server and proxy `/api` and `/socket.io` to the API. Set `NODE_ENV=production`, `COOKIE_SECURE=true` (HTTPS) and `CORS_ORIGIN` to the web origin.
+
+Publish the agent with `dotnet publish agent/src/Task1.Agent.UI -c Release -r win-x64`.
+
+## Configuration
+
+Server settings come from environment variables (`server/.env`, validated at start-up by `server/src/config/env.ts`). Runtime settings are changed by administrators under **Administration → Settings** and stored in the database, so they need no restart. They cover agent approval, execution and audit-log retention, debug-log storage, failure notification emails and SMTP.
+
+## Security notes
+
+- All `/api` routes require a JWT access token except login, refresh, logout, the health probe and the API docs.
+- Refresh tokens are rotated HttpOnly cookies; reuse of an old token revokes the session.
+- Vault and SMTP passwords are encrypted with AES-256-GCM. They are never returned by the API and are masked in agent logs.
+- Security-relevant actions (sign-ins, changes, credential access, administration) are written to the audit log (**Administration → Audit log**).
+- Never commit `server/.env` or the extension signing key (`*.pem`); both are ignored by git.
+
+## Troubleshooting
+
+- **"No agent is online"**: the tray app is not running, points to another server URL, or uses a wrong registration token. The tray tooltip and dashboard show the reason.
+- **Schedules do not fire**: Redis is not reachable. **Administration → System health** shows the Redis state.
+- **The web editor opens empty after many hot reloads**: restart `pnpm dev` and reload with Ctrl+F5.

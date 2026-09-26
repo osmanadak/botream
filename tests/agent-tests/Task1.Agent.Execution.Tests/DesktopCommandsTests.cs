@@ -1,0 +1,208 @@
+using Task1.Agent.Core.Input;
+using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Commands;
+using static Task1.Agent.Execution.Tests.Dsl;
+
+namespace Task1.Agent.Execution.Tests;
+
+/// <summary>
+/// The window/desktop/sendkeys executors against a recording fake: what reaches UI Automation
+/// for each DSL form, without touching the real desktop (see DesktopAutomationTests for that).
+/// </summary>
+public class DesktopCommandsTests
+{
+    private sealed class FakeDesktop : IDesktopAutomation, IDesktopAutomationFactory
+    {
+        public static readonly WindowInfo Window = new("Invoices - Notepad", @"C:\Windows\notepad.exe", 4242, 10, 20, 800, 600, false, true, 0x1234);
+
+        public List<string> Calls { get; } = [];
+
+        public WindowQuery? LastWindow { get; private set; }
+
+        public ElementQuery? LastElement { get; private set; }
+
+        public IDesktopAutomation Create() => this;
+
+        public void Dispose() => Calls.Add("dispose");
+
+        public Task<bool> WaitForWindowStateAsync(WindowQuery window, bool shouldExist, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            Record($"state {shouldExist}", window);
+            return Task.FromResult(window.Title == "Invoices*");
+        }
+
+        public Task<WindowInfo> WaitForWindowAsync(WindowQuery window, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            Record($"wait {timeout.TotalSeconds}", window);
+            return Task.FromResult(Window);
+        }
+
+        public Task<WindowInfo> LaunchAsync(string path, string? arguments, string? title, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            Calls.Add($"launch {path} {arguments} {title} {timeout.TotalSeconds}");
+            return Task.FromResult(Window);
+        }
+
+        public Task WindowActionAsync(WindowQuery window, WindowAction action, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Done($"window {action} {timeout.TotalSeconds}", window);
+
+        public Task ResizeWindowAsync(WindowQuery window, int width, int height, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Done($"resize {width}x{height}", window);
+
+        public Task MoveWindowAsync(WindowQuery window, int x, int y, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Done($"move {x},{y}", window);
+
+        public Task<IReadOnlyList<WindowInfo>> ListWindowsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<WindowInfo>>([Window, Window with { Title = "Calculator", Handle = 7 }]);
+
+        public Task ElementActionAsync(ElementQuery element, ElementAction action, string? value, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            LastElement = element;
+            Calls.Add($"element {action} {value}");
+            return Task.CompletedTask;
+        }
+
+        public Task<string?> GetElementPropertyAsync(ElementQuery element, string property, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            LastElement = element;
+            return Task.FromResult<string?>($"{property} of {element.Target}");
+        }
+
+        public Task SetElementPropertyAsync(ElementQuery element, string property, string value, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            Calls.Add($"set {property}={value}");
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> ElementExistsAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult(element.Target == "Save");
+
+        public Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ElementInfo>>([new ElementInfo("OK", "okButton", "Button", "Button")]);
+
+        public Task SendKeysAsync(WindowQuery window, IReadOnlyList<KeyToken> keys, TimeSpan interval, bool activate, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Done($"keys {keys.Count} {interval.TotalMilliseconds} {activate}", window);
+
+        private Task Done(string call, WindowQuery window)
+        {
+            Record(call, window);
+            return Task.CompletedTask;
+        }
+
+        private void Record(string call, WindowQuery window)
+        {
+            LastWindow = window;
+            Calls.Add(call);
+        }
+    }
+
+    private static async Task<(ExecutionResult Result, Context.TaskExecutionContext Context, FakeDesktop Desktop)> Run(params CommandNode[] commands)
+    {
+        var desktop = new FakeDesktop();
+        var engine = CreateEngine(new WindowExecutor(desktop), new DesktopExecutor(desktop), new SendKeysExecutor(desktop));
+        var (result, context, _) = await RunAsync(commands, engine: engine);
+        return (result, context, desktop);
+    }
+
+    [Fact]
+    public async Task Window_actions_reach_ui_automation()
+    {
+        var (result, context, desktop) = await Run(
+            Cmd("window", P("action", "open"), P("path", "notepad.exe"), P("arguments", "a.txt"), P("output", "w")),
+            Cmd("window", P("action", "activate"), P("window", "$w")),
+            Cmd("window", P("action", "maximize"), P("window", "$w")),
+            Cmd("window", P("action", "minimize"), P("window", "Invoices*")),
+            Cmd("window", P("action", "restore"), P("window", "Invoices*"), P("timeout", "2")),
+            Cmd("window", P("action", "resize"), P("window", "$w"), P("width", "640"), P("height", "480")),
+            Cmd("window", P("action", "move"), P("window", "$w"), P("x", "5"), P("y", "6")),
+            Cmd("window", P("action", "wait"), P("window", "$w")),
+            Cmd("window", P("action", "exists"), P("window", "Invoices*"), P("output", "exists")),
+            Cmd("window", P("action", "getproperty"), P("window", "$w"), P("property", "ProcessId"), P("output", "pid")),
+            Cmd("window", P("action", "list"), P("output", "all")),
+            Cmd("window", P("action", "attach"), P("title", "Invoices*"), P("output", "attached")),
+            Cmd("window", P("action", "close"), P("window", "$attached")));
+
+        Assert.Null(result.Error);
+        Assert.Equal(
+            [
+                "launch notepad.exe a.txt  30", "window Activate 5", "window Maximize 5", "window Minimize 5", "window Restore 2",
+                "resize 640x480", "move 5,6", "wait 30", "state True", "wait 5", "wait 30", "window Close 5",
+            ],
+            desktop.Calls.Where(call => call != "dispose"));
+        var window = (Dictionary<string, object?>)context.GetVariable("w")!;
+        Assert.Equal("window", window["Kind"]);
+        Assert.Equal((decimal)0x1234, window["Handle"]);
+        Assert.Equal(new WindowQuery(@"C:\Windows\notepad.exe", "Invoices - Notepad", 0x1234), desktop.LastWindow); // variables carry the handle
+        Assert.Equal(true, context.GetVariable("exists"));
+        Assert.Equal(4242m, context.GetVariable("pid"));
+        Assert.Equal(2, ((List<object?>)context.GetVariable("all")!).Count);
+    }
+
+    [Fact]
+    public async Task Element_actions_and_properties()
+    {
+        var (result, context, desktop) = await Run(
+            Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "name"), P("target", "Save")),
+            Cmd("desktop", P("action", "type"), P("window", "Invoices*"), P("by", "automationid"), P("target", "edit"), P("value", "hello")),
+            Cmd("desktop", P("action", "select"), P("window", "Invoices*"), P("by", "classname"), P("target", "Combo"), P("value", "B")),
+            Cmd("desktop", P("action", "doubleclick"), P("window", "Invoices*"), P("by", "xpath"), P("target", "//Button")),
+            Cmd("desktop", P("action", "rightclick"), P("window", "Invoices*"), P("by", "index"), P("target", "2")),
+            Cmd("desktop", P("action", "check"), P("window", "Invoices*"), P("by", "name"), P("target", "Agree")),
+            Cmd("desktop", P("action", "uncheck"), P("window", "Invoices*"), P("by", "name"), P("target", "Agree")),
+            Cmd("desktop", P("action", "clear"), P("window", "Invoices*"), P("by", "name"), P("target", "Box")),
+            Cmd("desktop", P("action", "hover"), P("window", "Invoices*"), P("by", "name"), P("target", "Box")),
+            Cmd("desktop", P("action", "focus"), P("window", "Invoices*"), P("by", "name"), P("target", "Box")),
+            Cmd("desktop", P("action", "expandcollapse"), P("window", "Invoices*"), P("by", "name"), P("target", "Tree")),
+            Cmd("desktop", P("action", "scrollto"), P("window", "Invoices*"), P("by", "name"), P("target", "Row")),
+            Cmd("desktop", P("action", "waitfor"), P("window", "Invoices*"), P("by", "name"), P("target", "Row")),
+            Cmd("desktop", P("action", "setproperty"), P("window", "Invoices*"), P("by", "name"), P("target", "Box"), P("property", "value"), P("value", "42")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "Invoices*"), P("by", "name"), P("target", "Box"), P("property", "value"), P("output", "value")),
+            Cmd("desktop", P("action", "exists"), P("window", "Invoices*"), P("by", "name"), P("target", "Save"), P("output", "hasSave")),
+            Cmd("desktop", P("action", "getchildren"), P("window", "Invoices*"), P("by", "name"), P("target", "Panel"), P("output", "children")),
+            Cmd("sendkeys", P("window", "Invoices*"), P("keys", "{CTRL}s"), P("interval", "20"), P("activate", "false")));
+
+        Assert.Null(result.Error);
+        Assert.Contains("element Type hello", desktop.Calls);
+        Assert.Contains("element Select B", desktop.Calls);
+        Assert.Contains("set value=42", desktop.Calls);
+        Assert.Contains(desktop.Calls, call => call.StartsWith("keys ") && call.EndsWith(" 20 False"));
+        Assert.Equal(13, desktop.Calls.Count(call => call.StartsWith("element ")));
+        Assert.Equal("value of Box", context.GetVariable("value"));
+        Assert.Equal(true, context.GetVariable("hasSave"));
+        var child = (Dictionary<string, object?>)Assert.Single((List<object?>)context.GetVariable("children")!)!;
+        Assert.Equal("okButton", child["AutomationId"]);
+        Assert.Equal(ElementLocator.Name, desktop.LastElement!.By);
+    }
+
+    [Theory]
+    [InlineData("window", "fly", "Unknown window action 'fly'")]
+    [InlineData("window", "attach", "window --action:attach needs --title or --path")]
+    [InlineData("window", "activate", "Missing required parameter --window")]
+    [InlineData("window", "getproperty", "Unknown window property 'Colour'")]
+    [InlineData("desktop", "click", "Unknown locator 'css'")]
+    [InlineData("desktop", "dance", "Unknown desktop action 'dance'")]
+    public async Task Invalid_commands_explain_themselves(string type, string action, string expected)
+    {
+        CommandNode command = (type, action) switch
+        {
+            ("window", "activate") => Cmd("window", P("action", action)),
+            ("window", "attach") => Cmd("window", P("action", action), P("output", "w")),
+            ("window", "getproperty") => Cmd("window", P("action", action), P("window", "X"), P("property", "Colour"), P("output", "p")),
+            ("desktop", "click") => Cmd("desktop", P("action", action), P("window", "X"), P("by", "css"), P("target", "t")),
+            ("desktop", _) => Cmd("desktop", P("action", action), P("window", "X"), P("by", "name"), P("target", "t")),
+            _ => Cmd("window", P("action", action), P("window", "X")),
+        };
+        var (result, _, _) = await Run(command);
+        Assert.Contains(expected, result.Error!.Message);
+    }
+
+    [Fact]
+    public void Window_variables_need_a_path_title_or_handle()
+    {
+        var empty = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Title"] = "", ["Handle"] = 0m };
+        Assert.Throws<Engine.DslRuntimeException>(() => DesktopParams.ToWindowQuery(empty));
+        Assert.Throws<Engine.DslRuntimeException>(() => DesktopParams.ToWindowQuery(""));
+        Assert.Equal(new WindowQuery(@"C:\app.exe", null), DesktopParams.ToWindowQuery(new Dictionary<string, object?> { ["Path"] = @"C:\app.exe" }));
+    }
+}

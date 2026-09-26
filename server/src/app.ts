@@ -5,6 +5,7 @@ import rateLimit from '@fastify/rate-limit';
 import type { Env } from './config/env.js';
 import { authPlugin } from './plugins/auth.js';
 import { errorHandlerPlugin } from './plugins/error-handler.js';
+import { openApiPlugin } from './plugins/openapi.js';
 import { prismaPlugin } from './plugins/prisma.js';
 import { agentRoutes } from './routes/agents.js';
 import { auditRoutes } from './routes/audit.js';
@@ -73,6 +74,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(rateLimit, { global: false });
   await app.register(prismaPlugin, { databaseUrl: env.DATABASE_URL });
   await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET });
+  // Before the routes: it documents every route registered after it.
+  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.0' });
 
   const auditService = new AuditService(app.prisma);
   const secretBox = new SecretBox(env.CREDENTIAL_ENCRYPTION_KEY);

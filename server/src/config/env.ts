@@ -27,6 +27,8 @@ const envSchema = z.object({
   /** Key prefix of the schedule queue in Redis (tests use their own). */
   QUEUE_PREFIX: z.string().regex(/^[A-Za-z0-9_-]+$/).default('task1'),
   /** Shared secret agents present when connecting. Unset: agent connections are refused. */
+  /** Swagger UI at /api/docs and the spec at /api/docs/json (default: on except in production). */
+  API_DOCS: booleanString.optional(),
   AGENT_REGISTRATION_TOKEN: z.string().min(24, 'AGENT_REGISTRATION_TOKEN must be at least 24 characters').optional(),
 });
 

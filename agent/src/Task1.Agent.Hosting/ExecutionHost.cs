@@ -53,6 +53,8 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
     private Task _running = Task.CompletedTask;
     private TaskExecutionContext? _context;
     private volatile ExecutionProgress? _progress;
+    /// <summary>Why the running execution was stopped from outside (e.g. the connection was lost).</summary>
+    private string? _stopReason;
 
     /// <summary>Raised (on a background thread) when <see cref="Current"/> or <see cref="Recent"/> changes.</summary>
     public event Action? Changed;
@@ -89,6 +91,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
             if (Current is not null) return false;
             Current = new RunningExecution(request.ExecutionId, request.TaskName, DateTimeOffset.Now);
             _cancellation = new CancellationTokenSource();
+            _stopReason = null;
             var token = _cancellation.Token;
             _running = Task.Run(() => RunAsync(request, channel, token));
         }
@@ -132,6 +135,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         {
             if (Current is null) return;
             activity.Add(ExecutionLogLevel.Warning, $"Stopping '{Current.TaskName}': {reason}");
+            _stopReason = reason;
             _cancellation?.Cancel();
             running = _running;
         }
@@ -181,7 +185,11 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         }, CancellationToken.None);
         if (!reported) logger.LogWarning("Could not report the result of execution {ExecutionId}", request.ExecutionId);
 
-        var finished = new FinishedExecution(request.ExecutionId, request.TaskName, started, DateTimeOffset.Now - started, result.Status, error?.Message);
+        // Shown by the progress window and dashboard: a run stopped by the agent itself says why.
+        string? stopReason;
+        lock (_gate) stopReason = _stopReason;
+        var shownError = result.Status == ExecutionStatus.Cancelled && stopReason is not null ? $"Stopped because {stopReason}" : error?.Message;
+        var finished = new FinishedExecution(request.ExecutionId, request.TaskName, started, DateTimeOffset.Now - started, result.Status, shownError);
         activity.Add(
             result.Status == ExecutionStatus.Completed ? ExecutionLogLevel.Info : ExecutionLogLevel.Warning,
             $"'{request.TaskName}' {result.Status.ToString().ToLowerInvariant()}{(error is null ? string.Empty : $": {error.Message}")}");
@@ -192,6 +200,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
             Current = null;
             _context = null;
             _progress = null;
+            _stopReason = null;
             _cancellation?.Dispose();
             _cancellation = null;
         }

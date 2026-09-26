@@ -30,6 +30,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     private readonly ExecutionHost _host;
     private readonly WindowService _windows;
     private readonly DispatcherTimer _elapsedTimer;
+    private readonly DispatcherTimer _retryTimer;
 
     public DashboardViewModel(AgentConnection connection, ExecutionHost host, AgentActivityLog activity, WindowService windows)
     {
@@ -44,6 +45,9 @@ public sealed partial class DashboardViewModel : ObservableObject
         foreach (var entry in activity.Entries.TakeLast(MaxLogItems)) Logs.Add(ToItem(entry));
         _elapsedTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _elapsedTimer.Tick += (_, _) => UpdateElapsed();
+        // Counts down to the next connection attempt while disconnected.
+        _retryTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _retryTimer.Tick += (_, _) => RefreshConnection();
 
         connection.Changed += () => OnUi(RefreshConnection);
         host.Changed += () => OnUi(RefreshExecutions);
@@ -90,7 +94,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     public bool HasRecent => Recent.Count > 0;
 
     [RelayCommand]
-    private Task Reconnect() => _connection.StartAsync();
+    // Off the UI thread: stopping the old connection waits for it to wind down.
+    private Task Reconnect() => Task.Run(_connection.StartAsync);
 
     [RelayCommand]
     private void OpenSettings() => _windows.ShowSettings();
@@ -115,14 +120,33 @@ public sealed partial class DashboardViewModel : ObservableObject
         var settings = _connection.Settings;
         AgentName = settings.AgentName;
         ServerUrl = settings.ServerUrl;
-        (StatusText, StatusBrush) = _connection.State switch
+        var state = _connection.State;
+        var retry = RetryText(_connection.NextRetryAt);
+        (StatusText, StatusBrush) = state switch
         {
             ConnectionState.Connected => ("Connected", Success),
+            ConnectionState.Connecting when _connection.FailedAttempts > 0 => ($"Reconnecting… (attempt {_connection.FailedAttempts + 1})", Warning),
             ConnectionState.Connecting => ("Connecting…", Warning),
-            ConnectionState.Disconnected => ("Disconnected", Danger),
+            ConnectionState.Disconnected => (retry is null ? "Disconnected" : $"Disconnected · retrying {retry}", Danger),
+            ConnectionState.Refused => ("Refused by the server", Danger),
             _ => ("Not configured", Muted),
         };
-        StatusDetail = _connection.State == ConnectionState.Connected ? $"Ready to run tasks from {settings.ServerUrl}" : _connection.LastError;
+        StatusDetail = state switch
+        {
+            ConnectionState.Connected => $"Ready to run tasks from {settings.ServerUrl}",
+            ConnectionState.Refused when _connection.LastError is { } reason =>
+                $"{reason}. {ReconnectPolicy.AdviceFor(reason)}{(retry is null ? string.Empty : $" Trying again {retry}.")}",
+            _ => _connection.LastError,
+        };
+        if (_connection.NextRetryAt is not null) _retryTimer.Start();
+        else _retryTimer.Stop();
+    }
+
+    private static string? RetryText(DateTimeOffset? at)
+    {
+        if (at is not { } when) return null;
+        var seconds = (int)Math.Ceiling((when - DateTimeOffset.Now).TotalSeconds);
+        return seconds <= 0 ? "now" : $"in {seconds} s";
     }
 
     private void RefreshExecutions()

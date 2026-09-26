@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { App, Button, Card, Dropdown, Empty, Modal, Spin, Table, Tag, Tooltip, Typography, type TableProps } from 'antd';
+import { App, Button, Card, Dropdown, Empty, Spin, Table, Tag, Tooltip, Typography, type TableProps } from 'antd';
 import {
   CopyOutlined,
   DeleteOutlined,

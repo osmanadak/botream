@@ -20,7 +20,6 @@ import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 type PermissionInput = z.output<typeof replaceVaultPermissionsRequestSchema>['permissions'][number];
 
 const FULL_ACCESS: VaultAccess = { canRead: true, canWrite: true };
-const NO_ACCESS: VaultAccess = { canRead: false, canWrite: false };
 
 /** Grants that apply to a user: to them directly or to their role. */
 function grantsFor(user: { id: number; role: string }): Prisma.VaultPermissionWhereInput {

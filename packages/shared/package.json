@@ -4,6 +4,7 @@
   "private": true,
   "description": "Shared DSL parser, types and Zod schemas for Task1",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "@task1/source": "./src/index.ts",

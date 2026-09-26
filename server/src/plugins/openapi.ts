@@ -1,0 +1,232 @@
+import fp from 'fastify-plugin';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import { z, type ZodType } from 'zod';
+import * as shared from '@task1/shared';
+
+/**
+ * OpenAPI documentation generated from the shared Zod schemas. Request validation stays in the
+ * handlers (`parseOrThrow`), so route schemas here are documentation only: Fastify's own
+ * validation and response serialization are turned off for them.
+ */
+
+interface RouteDoc {
+  summary: string;
+  description?: string;
+  query?: ZodType;
+  body?: ZodType;
+  response?: ZodType;
+  /** Status code of the successful answer (default 200). */
+  status?: number;
+  /** Roles allowed to call it; omitted = any signed-in user. */
+  roles?: string;
+  public?: boolean;
+}
+
+const ADMIN = 'Admin';
+const EDITORS = 'Admin, Developer';
+const RUNNERS = 'Admin, Developer, Runner';
+
+const id = z.object({ id: z.coerce.number().int().positive() });
+const executionId = z.object({ id: z.string().regex(/^\d+$/) });
+
+const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
+  // Auth
+  'POST /api/auth/login': { summary: 'Sign in', description: 'Returns an access token and sets the refresh cookie.', body: shared.loginRequestSchema, response: shared.authResponseSchema, public: true },
+  'POST /api/auth/refresh': { summary: 'Refresh the access token', description: 'Uses (and rotates) the HttpOnly refresh cookie.', response: shared.authResponseSchema, public: true },
+  'POST /api/auth/logout': { summary: 'Sign out', description: 'Revokes the refresh cookie session.', status: 204, public: true },
+  'GET /api/auth/me': { summary: 'The signed-in user', response: shared.userDtoSchema },
+  // Users and roles
+  'GET /api/users': { summary: 'List users', query: shared.listUsersQuerySchema, response: shared.paginatedUsersSchema, roles: ADMIN },
+  'GET /api/users/{id}': { summary: 'Get a user', params: id, response: shared.userDtoSchema, roles: ADMIN },
+  'POST /api/users': { summary: 'Create a user', body: shared.createUserRequestSchema, response: shared.userDtoSchema, status: 201, roles: ADMIN },
+  'PUT /api/users/{id}': { summary: 'Update a user', params: id, body: shared.updateUserRequestSchema, response: shared.userDtoSchema, roles: ADMIN },
+  'DELETE /api/users/{id}': { summary: 'Deactivate a user', description: 'Soft delete; revokes their sessions.', params: id, status: 204, roles: ADMIN },
+  'GET /api/roles': { summary: 'List roles with user counts', response: shared.roleListSchema, roles: ADMIN },
+  'PUT /api/roles/{id}': { summary: 'Edit a role description', params: id, body: shared.updateRoleRequestSchema, response: shared.roleDtoSchema, roles: ADMIN },
+  // Settings, audit
+  'GET /api/settings': { summary: 'List system settings', description: 'Secret values are never returned.', response: shared.settingListSchema, roles: ADMIN },
+  'PUT /api/settings': { summary: 'Change system settings', body: shared.updateSettingsRequestSchema, response: shared.settingListSchema, roles: ADMIN },
+  'POST /api/settings/mail/test': { summary: 'Send a test email', body: shared.testEmailRequestSchema, status: 204, roles: ADMIN },
+  'POST /api/settings/retention/run': { summary: 'Delete records past their retention now', response: shared.retentionResultSchema, roles: ADMIN },
+  'GET /api/audit-logs': { summary: 'Search the audit log', query: shared.listAuditLogsQuerySchema, response: shared.paginatedAuditLogsSchema, roles: ADMIN },
+  'GET /api/audit-logs/facets': { summary: 'Actions and target types in the audit log', response: shared.auditFacetsSchema, roles: ADMIN },
+  // Folders and tasks
+  'GET /api/folders': { summary: 'List task folders', response: shared.folderListSchema, roles: EDITORS },
+  'POST /api/folders': { summary: 'Create a folder', body: shared.createFolderRequestSchema, response: shared.folderDtoSchema, status: 201, roles: EDITORS },
+  'PUT /api/folders/{id}': { summary: 'Rename or move a folder', params: id, body: shared.updateFolderRequestSchema, response: shared.folderDtoSchema, roles: EDITORS },
+  'DELETE /api/folders/{id}': { summary: 'Delete an empty folder', params: id, status: 204, roles: EDITORS },
+  'GET /api/tasks': { summary: 'List tasks', query: shared.listTasksQuerySchema, response: shared.taskListSchema, roles: EDITORS },
+  'POST /api/tasks': { summary: 'Create a task', body: shared.createTaskRequestSchema, response: shared.taskDetailDtoSchema, status: 201, roles: EDITORS },
+  'GET /api/tasks/{id}': { summary: 'Get a task with its current version', params: id, response: shared.taskDetailDtoSchema, roles: EDITORS },
+  'PUT /api/tasks/{id}': { summary: 'Rename, describe or move a task', params: id, body: shared.updateTaskRequestSchema, response: shared.taskDetailDtoSchema, roles: EDITORS },
+  'DELETE /api/tasks/{id}': { summary: 'Delete a task', params: id, status: 204, roles: EDITORS },
+  'GET /api/tasks/{id}/versions': { summary: 'Version history', params: id, response: shared.taskVersionListSchema, roles: EDITORS },
+  'GET /api/tasks/{id}/versions/{versionNumber}': {
+    summary: 'Get one version',
+    params: z.object({ id: z.coerce.number().int(), versionNumber: z.coerce.number().int() }),
+    response: shared.taskVersionDtoSchema,
+    roles: EDITORS,
+  },
+  'POST /api/tasks/{id}/versions': {
+    summary: 'Save a new version',
+    description: 'The JSON command model is the source of truth; `baseVersionNumber` detects concurrent edits (409).',
+    params: id,
+    body: shared.saveTaskVersionRequestSchema,
+    response: shared.taskDetailDtoSchema,
+    status: 201,
+    roles: EDITORS,
+  },
+  // Agents and executions
+  'GET /api/agents': { summary: 'Active agents with live status', response: shared.agentListSchema, roles: RUNNERS },
+  'GET /api/admin/agents': { summary: 'All agents for administration', response: shared.adminAgentListSchema, roles: ADMIN },
+  'PUT /api/admin/agents/{id}': { summary: 'Approve, reject, deactivate or activate an agent', params: id, body: shared.updateAgentRequestSchema, response: shared.adminAgentDtoSchema, roles: ADMIN },
+  'GET /api/agent-groups': { summary: 'List agent groups', response: shared.agentGroupListSchema, roles: RUNNERS },
+  'POST /api/agent-groups': { summary: 'Create an agent group', body: shared.saveAgentGroupRequestSchema, response: shared.agentGroupDtoSchema, status: 201, roles: ADMIN },
+  'PUT /api/agent-groups/{id}': { summary: 'Change an agent group', params: id, body: shared.saveAgentGroupRequestSchema, response: shared.agentGroupDtoSchema, roles: ADMIN },
+  'DELETE /api/agent-groups/{id}': { summary: 'Delete an agent group', description: '409 while schedules use it.', params: id, status: 204, roles: ADMIN },
+  'POST /api/executions': { summary: 'Run a task', description: 'Starts the saved version on the given agent or the first free one.', body: shared.startExecutionRequestSchema, response: shared.executionDtoSchema, status: 201, roles: RUNNERS },
+  'GET /api/executions': { summary: 'Execution history', description: 'Runners only see the runs they started.', query: shared.listExecutionsQuerySchema, response: shared.paginatedExecutionsSchema, roles: RUNNERS },
+  'GET /api/executions/{id}': { summary: 'Get an execution', params: executionId, response: shared.executionDtoSchema, roles: RUNNERS },
+  'GET /api/executions/{id}/logs': { summary: 'Log lines of an execution', params: executionId, response: shared.executionLogListSchema, roles: RUNNERS },
+  'POST /api/executions/{id}/cancel': { summary: 'Stop a running execution', params: executionId, response: shared.executionDtoSchema, roles: RUNNERS },
+  'GET /api/dashboard/stats': { summary: 'Dashboard metrics', query: shared.dashboardQuerySchema, response: shared.dashboardStatsSchema, roles: RUNNERS },
+  // Schedules
+  'GET /api/schedules': { summary: 'List schedules', response: shared.scheduleListSchema, roles: RUNNERS },
+  'GET /api/schedules/status': { summary: 'Whether the scheduler (Redis) is available', response: z.object({ schedulerAvailable: z.boolean() }), roles: RUNNERS },
+  'POST /api/schedules': { summary: 'Create a schedule', body: shared.createScheduleRequestSchema, response: shared.scheduleDtoSchema, status: 201, roles: RUNNERS },
+  'PUT /api/schedules/{id}': { summary: 'Change a schedule', params: id, body: shared.updateScheduleRequestSchema, response: shared.scheduleDtoSchema, roles: RUNNERS },
+  'DELETE /api/schedules/{id}': { summary: 'Delete a schedule', params: id, status: 204, roles: RUNNERS },
+  'POST /api/schedules/{id}/run': { summary: 'Run a schedule now', params: id, status: 202, roles: RUNNERS },
+  // Vaults and credentials
+  'GET /api/vaults': { summary: 'Vaults the user can see', response: shared.vaultListSchema, roles: RUNNERS },
+  'POST /api/vaults': { summary: 'Create a vault', body: shared.createVaultRequestSchema, response: shared.vaultDtoSchema, status: 201, roles: ADMIN },
+  'PUT /api/vaults/{id}': { summary: 'Rename or describe a vault', params: id, body: shared.updateVaultRequestSchema, response: shared.vaultDtoSchema, roles: ADMIN },
+  'DELETE /api/vaults/{id}': { summary: 'Delete a vault and its credentials', params: id, status: 204, roles: ADMIN },
+  'GET /api/vaults/{id}/permissions': { summary: 'Access grants of a vault', params: id, response: shared.vaultPermissionListSchema, roles: ADMIN },
+  'PUT /api/vaults/{id}/permissions': { summary: 'Replace the access grants of a vault', params: id, body: shared.replaceVaultPermissionsRequestSchema, response: shared.vaultPermissionListSchema, roles: ADMIN },
+  'GET /api/vaults/{id}/credentials': { summary: 'Credentials in a vault (never with passwords)', params: id, response: shared.credentialListSchema, roles: RUNNERS },
+  'POST /api/vaults/{id}/credentials': { summary: 'Add a credential', params: id, body: shared.createCredentialRequestSchema, response: shared.credentialDtoSchema, status: 201, roles: RUNNERS },
+  'PUT /api/credentials/{id}': { summary: 'Change a credential', description: 'Omit the password to keep it.', params: id, body: shared.updateCredentialRequestSchema, response: shared.credentialDtoSchema, roles: RUNNERS },
+  'DELETE /api/credentials/{id}': { summary: 'Delete a credential', params: id, status: 204, roles: RUNNERS },
+  // Captures
+  'POST /api/captures/web': { summary: 'Capture a web element', description: 'Long request: waits until the user picks an element in the agent’s browser.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
+  'POST /api/captures/desktop': { summary: 'Capture a desktop element', description: 'Long request: waits for the pick on the agent’s desktop.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
+  'GET /api/captures/windows': { summary: 'Windows open on the agent machine', query: shared.listWindowsQuerySchema, response: shared.openWindowListSchema, roles: EDITORS },
+  // System
+  'GET /api/system/health': { summary: 'Liveness probe', response: shared.healthResponseSchema, public: true },
+  'GET /api/system/health/details': { summary: 'SQL Server, Redis and process health', description: '503 when the database is down.', response: shared.systemHealthSchema, roles: ADMIN },
+};
+
+/**
+ * Shared component schemas. Recursive Zod schemas (commands contain commands) come out of
+ * `z.toJSONSchema` with local `$defs`; those move here so their references resolve in the
+ * OpenAPI document. Identical definitions are stored once.
+ */
+const componentSchemas: Record<string, object> = {};
+const componentNames = new Map<string, string>();
+
+function hoistDefinitions(schema: Record<string, unknown>): Record<string, unknown> {
+  const { $defs: defs, ...rest } = schema as { $defs?: Record<string, unknown> };
+  if (!defs) return schema;
+  const renames = new Map<string, string>();
+  for (const [key, definition] of Object.entries(defs)) {
+    const content = JSON.stringify(definition);
+    let name = componentNames.get(content);
+    if (!name) {
+      name = `Schema${componentNames.size + 1}`;
+      componentNames.set(content, name);
+    }
+    renames.set(`#/$defs/${key}`, name);
+  }
+  const rewrite = (value: unknown): unknown =>
+    JSON.parse(
+      JSON.stringify(value).replace(/"#\/\$defs\/[^"]+"/g, (ref) => {
+        const name = renames.get(JSON.parse(ref) as string);
+        return name ? JSON.stringify(`#/components/schemas/${name}`) : ref;
+      }),
+    );
+  for (const [key, definition] of Object.entries(defs)) componentSchemas[renames.get(`#/$defs/${key}`)!] ??= rewrite(definition) as object;
+  return rewrite(rest) as Record<string, unknown>;
+}
+
+/** JSON Schema of a Zod schema as clients send (input) or receive (output) it. */
+function jsonSchema(schema: ZodType, io: 'input' | 'output'): Record<string, unknown> {
+  const { $schema: _ignored, ...rest } = z.toJSONSchema(schema, { io, unrepresentable: 'any' }) as Record<string, unknown>;
+  return hoistDefinitions(rest);
+}
+
+const TAGS: Record<string, string> = {
+  auth: 'Auth',
+  users: 'Users',
+  roles: 'Users',
+  settings: 'Administration',
+  'audit-logs': 'Administration',
+  admin: 'Agents',
+  agents: 'Agents',
+  'agent-groups': 'Agents',
+  folders: 'Tasks',
+  tasks: 'Tasks',
+  executions: 'Executions',
+  dashboard: 'Executions',
+  schedules: 'Schedules',
+  vaults: 'Vaults',
+  credentials: 'Vaults',
+  captures: 'Captures',
+  system: 'System',
+};
+
+export const openApiPlugin = fp(
+  async (app, options: { version: string }) => {
+    // Handlers validate with Zod; route schemas only describe the API.
+    app.setValidatorCompiler(() => (data) => ({ value: data }));
+    app.setSerializerCompiler(() => (data) => JSON.stringify(data));
+
+    app.addHook('onRoute', (route) => {
+      if (route.url.startsWith('/api/docs')) {
+        route.config = { ...route.config, public: true };
+        return;
+      }
+      const openApiUrl = route.url.replace(/:(\w+)/g, '{$1}');
+      const methods = Array.isArray(route.method) ? route.method : [route.method];
+      const doc = ROUTES[`${methods[0]} ${openApiUrl}`];
+      if (!doc) {
+        route.schema = { ...route.schema, hide: true };
+        return;
+      }
+      const segment = openApiUrl.split('/')[2] ?? '';
+      const status = doc.status ?? 200;
+      const description = [doc.description, doc.roles ? `**Roles:** ${doc.roles}` : null].filter(Boolean).join('\n\n');
+      route.schema = {
+        tags: [TAGS[segment] ?? 'Other'],
+        summary: doc.summary,
+        ...(description ? { description } : {}),
+        ...(doc.public ? { security: [] } : {}),
+        ...(doc.params ? { params: jsonSchema(doc.params, 'input') } : {}),
+        ...(doc.query ? { querystring: jsonSchema(doc.query, 'input') } : {}),
+        ...(doc.body ? { body: jsonSchema(doc.body, 'input') } : {}),
+        response: {
+          [status]: doc.response ? jsonSchema(doc.response, 'output') : { description: 'Success', type: 'null' },
+          '4XX': { description: 'Error', ...jsonSchema(shared.apiErrorSchema, 'output') },
+        },
+      };
+    });
+
+    await app.register(swagger, {
+      openapi: {
+        openapi: '3.1.0',
+        info: {
+          title: 'Task1 RPA API',
+          version: options.version,
+          description:
+            'REST API of the Task1 RPA platform. Sign in with `POST /api/auth/login` and send the access token as `Authorization: Bearer <token>`. Live updates (execution logs, agent status) use Socket.io on `/monitor`; agents connect on `/agents`.',
+        },
+        // `schemas` fills while routes register; the document is generated on first request.
+        components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } }, schemas: componentSchemas },
+        security: [{ bearerAuth: [] }],
+      },
+    });
+    await app.register(swaggerUi, { routePrefix: '/api/docs', uiConfig: { docExpansion: 'list', persistAuthorization: true } });
+  },
+  { name: 'openapi' },
+);

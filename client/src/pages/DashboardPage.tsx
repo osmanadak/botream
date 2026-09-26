@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card, Empty, Segmented, Skeleton, Table, Tooltip, type TableProps } from 'antd';
 import {
@@ -10,9 +10,9 @@ import {
   PlayCircleOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { Column } from '@ant-design/charts';
 import type { AgentDto, ExecutionDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
+import type { RunsChartPoint } from '@/components/Dashboard/RunsChart';
 import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { useAgents, useDashboardStats, useExecutionList, useLiveExecutionUpdates } from '@/hooks/useExecutions';
 import { useAuthStore } from '@/store/authStore';
@@ -78,7 +78,7 @@ function AgentCards({ agents }: { agents: AgentDto[] }) {
   );
 }
 
-const STATUS_COLORS = { Completed: '#16a34a', Failed: '#dc2626', Stopped: '#f59e0b' };
+const RunsChart = lazy(() => import('@/components/Dashboard/RunsChart'));
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user);
@@ -107,7 +107,7 @@ function MonitoringDashboard() {
 
   const chartData = useMemo(
     () =>
-      (stats?.daily ?? []).flatMap((day) => {
+      (stats?.daily ?? []).flatMap((day): RunsChartPoint[] => {
         const label = new Date(`${day.date}T12:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' });
         return [
           { date: label, status: 'Completed', runs: day.completed },
@@ -208,18 +208,9 @@ function MonitoringDashboard() {
           {totalRuns === 0 ? (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`No finished runs in the last ${days} days`} style={{ padding: '60px 0' }} />
           ) : (
-            <Column
-              data={chartData}
-              xField="date"
-              yField="runs"
-              colorField="status"
-              stack
-              height={280}
-              scale={{ color: { domain: Object.keys(STATUS_COLORS), range: Object.values(STATUS_COLORS) } }}
-              axis={{ x: { title: false }, y: { title: false, gridLineDash: [3, 3] } }}
-              style={{ maxWidth: 28, radiusTopLeft: 3, radiusTopRight: 3 }}
-              legend={{ color: { position: 'top', layout: { justifyContent: 'flex-end' } } }}
-            />
+            <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
+              <RunsChart data={chartData} />
+            </Suspense>
           )}
         </Card>
         <Card title="Agents" extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>live</span>}>

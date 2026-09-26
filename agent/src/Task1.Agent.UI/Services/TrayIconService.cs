@@ -14,6 +14,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
 {
     private TaskbarIcon? _icon;
     private MenuItem? _statusItem;
+    private string? _notifiedRefusal;
 
     public void Create()
     {
@@ -27,7 +28,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
                 Item("Open dashboard", () => windows.ShowDashboard()),
                 Item("View logs", () => windows.ShowDashboard(logsTab: true)),
                 Item("Settings", windows.ShowSettings),
-                Item("Reconnect", () => _ = connection.StartAsync()),
+                Item("Reconnect", () => _ = Task.Run(connection.StartAsync)),
                 new Separator(),
                 Item("Exit", () => _ = ((App)Application.Current).ExitAsync()),
             },
@@ -67,9 +68,25 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
             if (_icon is null) return;
             var status = Describe();
             _icon.Icon = StatusIcons.For(connection.State);
-            _icon.ToolTipText = $"Task1 Agent · {status}";
+            // Windows cuts tray tooltips at 127 characters.
+            var tooltip = $"Task1 Agent · {status}";
+            _icon.ToolTipText = tooltip.Length > 127 ? tooltip[..126] + "…" : tooltip;
             _statusItem!.Header = status;
+            NotifyRefusal();
         });
+    }
+
+    /// <summary>A permanent refusal needs a person: say so once per reason instead of retrying silently.</summary>
+    private void NotifyRefusal()
+    {
+        if (connection.State != ConnectionState.Refused || connection.LastError is not { } reason)
+        {
+            if (connection.State == ConnectionState.Connected) _notifiedRefusal = null;
+            return;
+        }
+        if (reason == _notifiedRefusal) return;
+        _notifiedRefusal = reason;
+        _icon?.ShowNotification("Task1 Agent cannot connect", $"{reason}. {ReconnectPolicy.AdviceFor(reason)}");
     }
 
     private string Describe()
@@ -79,8 +96,9 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
         {
             ConnectionState.Connected when running is not null => $"Running {running.TaskName}",
             ConnectionState.Connected => "Connected",
-            ConnectionState.Connecting => "Connecting…",
-            ConnectionState.Disconnected => "Disconnected",
+            ConnectionState.Connecting => connection.FailedAttempts > 0 ? "Reconnecting…" : "Connecting…",
+            ConnectionState.Disconnected => "Disconnected, retrying",
+            ConnectionState.Refused => $"Refused: {connection.LastError}",
             _ => "Not configured",
         };
     }

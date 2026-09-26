@@ -11,14 +11,20 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @task1/server --filter @task1/client dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm -r --if-present test",
+    "test:coverage": "pnpm --filter @task1/shared-tests --filter @task1/server-tests test:coverage",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "test:agent": "dotnet test agent/Task1.Agent.sln",
+    "ci": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci.ps1"
   },
   "devDependencies": {
     "@eslint/js": "^9.20.0",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.13.0",
     "eslint": "^9.20.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "globals": "^16.0.0",

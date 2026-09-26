@@ -13,19 +13,21 @@ public enum ConnectionState
     Stopped,
     Connecting,
     Connected,
-    /// <summary>Lost or refused; retrying with backoff.</summary>
+    /// <summary>Lost or unreachable; retrying with backoff.</summary>
     Disconnected,
+    /// <summary>The server refused this agent (rejected, deactivated, wrong token); retrying slowly.</summary>
+    Refused,
 }
 
 /// <summary>
-/// Keeps the agent connected to the server's <c>/agents</c> namespace: reconnects with exponential
-/// backoff (1 s doubling to 60 s), sends heartbeats and relays execution requests to the
-/// <see cref="ExecutionHost"/>.
+/// Keeps the agent connected to the server's <c>/agents</c> namespace: reconnects with backoff
+/// (see <see cref="ReconnectPolicy"/>), sends heartbeats and relays execution requests to the
+/// <see cref="ExecutionHost"/>. All network work runs on background threads; <see cref="Changed"/>
+/// is raised there and UI subscribers marshal to their dispatcher.
 /// </summary>
 public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 {
     private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan MaxBackoff = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan AckTimeout = TimeSpan.FromSeconds(30);
 
     private readonly AgentSettingsStore _store;
@@ -77,6 +79,12 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
     /// <summary>Why the last attempt failed (for the UI), e.g. "Invalid agent credentials".</summary>
     public string? LastError { get; private set; }
+
+    /// <summary>When the next connection attempt starts (null while connecting or connected).</summary>
+    public DateTimeOffset? NextRetryAt { get; private set; }
+
+    /// <summary>Failed attempts in a row since the last successful connection.</summary>
+    public int FailedAttempts { get; private set; }
 
     public static string AgentVersion { get; } =
         typeof(AgentConnection).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
@@ -192,7 +200,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
     private async Task RunAsync(CancellationToken stop)
     {
-        var backoff = TimeSpan.FromSeconds(1);
+        var failures = 0;
+        string? reportedRefusal = null;
         while (!stop.IsCancellationRequested)
         {
             var connected = false;
@@ -210,11 +219,25 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 SetState(ConnectionState.Disconnected, LastError ?? exception.Message);
             }
 
-            if (connected) backoff = TimeSpan.FromSeconds(1);
-            var delay = backoff + TimeSpan.FromMilliseconds(Random.Shared.Next(0, 500));
-            _activity.Add(ExecutionLogLevel.Debug, $"Reconnecting in {delay.TotalSeconds:0} s");
+            // A lost connection is retried at once; failed attempts back off.
+            failures = connected ? 1 : failures + 1;
+            var refused = !connected && ReconnectPolicy.IsPermanentRefusal(LastError);
+            var delay = refused
+                ? ReconnectPolicy.RefusedDelay
+                : ReconnectPolicy.DelayFor(failures) + TimeSpan.FromMilliseconds(Random.Shared.Next(0, 500));
+            if (refused && LastError != reportedRefusal)
+            {
+                // Said once per reason, not on every retry.
+                reportedRefusal = LastError;
+                _activity.Add(ExecutionLogLevel.Error, $"The server refused this agent: {LastError}. {ReconnectPolicy.AdviceFor(LastError!)}");
+            }
+            else if (!refused)
+            {
+                reportedRefusal = null;
+                _activity.Add(ExecutionLogLevel.Debug, $"Reconnecting in {delay.TotalSeconds:0} s (attempt {failures + 1})");
+            }
+            SetState(refused ? ConnectionState.Refused : ConnectionState.Disconnected, LastError, failures, DateTimeOffset.Now + delay);
             await Task.Delay(delay, stop);
-            backoff = TimeSpan.FromTicks(Math.Min(backoff.Ticks * 2, MaxBackoff.Ticks));
         }
     }
 
@@ -419,11 +442,16 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             ? $"The server at {settings.ServerUrl} is not reachable"
             : message;
 
-    private void SetState(ConnectionState state, string? error)
+    private void SetState(ConnectionState state, string? error) =>
+        SetState(state, error, state == ConnectionState.Connected ? 0 : FailedAttempts, null);
+
+    private void SetState(ConnectionState state, string? error, int failedAttempts, DateTimeOffset? nextRetryAt)
     {
-        if (State == state && LastError == error) return;
+        if (State == state && LastError == error && FailedAttempts == failedAttempts && NextRetryAt == nextRetryAt) return;
         State = state;
         LastError = error;
+        FailedAttempts = failedAttempts;
+        NextRetryAt = nextRetryAt;
         Changed?.Invoke();
     }
 }

@@ -38,3 +38,7 @@ TestResults/
 coverage/
 playwright-report/
 test-results/
+
+# Chrome extension packaging output and its signing key (never commit the key)
+*.pem
+*.crx

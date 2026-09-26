@@ -20,7 +20,7 @@ public static class StatusIcons
     {
         ConnectionState.Connected => System.Drawing.Color.FromArgb(0x16, 0xA3, 0x4A),
         ConnectionState.Connecting => System.Drawing.Color.FromArgb(0xD9, 0x77, 0x06),
-        ConnectionState.Disconnected => System.Drawing.Color.FromArgb(0xDC, 0x26, 0x26),
+        ConnectionState.Disconnected or ConnectionState.Refused => System.Drawing.Color.FromArgb(0xDC, 0x26, 0x26),
         _ => System.Drawing.Color.FromArgb(0x9C, 0xA3, 0xAF),
     };
 

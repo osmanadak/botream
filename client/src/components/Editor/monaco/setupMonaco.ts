@@ -1,5 +1,5 @@
 import { loader } from '@monaco-editor/react';
-import * as monaco from 'monaco-editor';
+import * as monaco from './monacoCore';
 // monaco-editor ≥0.55 maps `monaco-editor/*` to `esm/vs/*.js`.
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import {
