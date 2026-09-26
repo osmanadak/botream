@@ -1,73 +1,268 @@
-import type { ReactNode } from 'react';
-import { Card, Skeleton } from 'antd';
-import { CheckCircleFilled, ClockCircleOutlined, CloseCircleFilled, CloudServerOutlined } from '@ant-design/icons';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Card, Empty, Segmented, Skeleton, Table, Tooltip, type TableProps } from 'antd';
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  DashboardOutlined,
+  DesktopOutlined,
+  FieldTimeOutlined,
+  PlayCircleOutlined,
+  WarningOutlined,
+} from '@ant-design/icons';
+import { Column } from '@ant-design/charts';
+import type { AgentDto, ExecutionDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
-import { useServerHealth } from '@/hooks/useServerHealth';
+import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
+import { useAgents, useDashboardStats, useExecutionList, useLiveExecutionUpdates } from '@/hooks/useExecutions';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
+import { formatDuration, formatRelativeTime } from '@/utils/format';
 
-interface StatCardProps {
-  label: string;
-  icon: ReactNode;
-  value: ReactNode;
-  hint?: ReactNode;
-}
-
-function StatCard({ label, icon, value, hint }: StatCardProps) {
+function StatCard({ label, icon, value, hint, tone = palette.primary }: { label: string; icon: ReactNode; value: ReactNode; hint?: ReactNode; tone?: string }) {
   return (
-    <Card>
+    <Card styles={{ body: { padding: 18 } }}>
       <div className="flex items-start justify-between">
         <span style={{ color: palette.textMuted, fontSize: 13, fontWeight: 500 }}>{label}</span>
-        <span
-          className="flex h-9 w-9 items-center justify-center rounded-lg"
-          style={{ background: palette.primarySoft, color: palette.primary }}
-        >
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: `${tone}14`, color: tone }}>
           {icon}
         </span>
       </div>
-      <div style={{ marginTop: 8, fontSize: 22, fontWeight: 650, color: palette.textStrong }}>{value}</div>
-      {hint && <div style={{ marginTop: 4, color: palette.textSubtle, fontSize: 13 }}>{hint}</div>}
+      <div style={{ marginTop: 6, fontSize: 24, fontWeight: 650, color: palette.textStrong }}>{value}</div>
+      {hint && <div style={{ marginTop: 2, color: palette.textSubtle, fontSize: 12.5 }}>{hint}</div>}
     </Card>
   );
 }
 
-function formatUptime(seconds: number): string {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+const AGENT_DOT: Record<AgentDto['status'], string> = { Online: palette.success, Busy: palette.warning, Offline: '#d0d5dd', Error: palette.danger };
+
+/** Ticks every second so "running for" stays current. */
+function useNow(): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
 }
 
-function ServerStatusCard() {
-  const { data, isPending, isError } = useServerHealth();
-
-  let value: ReactNode;
-  if (isPending) value = <Skeleton.Input active size="small" />;
-  else if (isError) value = <span style={{ color: palette.danger }}><CloseCircleFilled /> Unreachable</span>;
-  else value = <span style={{ color: palette.success }}><CheckCircleFilled /> Online</span>;
-
+function AgentCards({ agents }: { agents: AgentDto[] }) {
+  const now = useNow();
+  if (agents.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No agents registered yet" />;
   return (
-    <StatCard
-      label="API server"
-      icon={<CloudServerOutlined />}
-      value={value}
-      hint={data ? `Version ${data.version} · up ${formatUptime(data.uptimeSeconds)}` : undefined}
-    />
+    <div className="flex flex-col gap-2">
+      {agents.map((agent) => (
+        <div key={agent.id} className="flex items-center gap-3 rounded-lg px-3 py-2.5" style={{ border: `1px solid ${palette.border}` }}>
+          <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: AGENT_DOT[agent.status] }} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="truncate" style={{ fontWeight: 550, color: palette.textStrong }}>{agent.name}</span>
+              <span style={{ color: palette.textSubtle, fontSize: 12 }}>{agent.machineName}</span>
+            </div>
+            <div className="truncate" style={{ fontSize: 12.5, color: palette.textMuted }}>
+              {agent.currentExecution ? (
+                <Link to={`/executions/${agent.currentExecution.id}`}>
+                  Running {agent.currentExecution.taskName}
+                  {agent.currentExecution.startedAt && ` · ${formatDuration(now - new Date(agent.currentExecution.startedAt).getTime())}`}
+                </Link>
+              ) : agent.status === 'Offline' ? (
+                agent.lastHeartbeatAt ? `Offline · last seen ${formatRelativeTime(agent.lastHeartbeatAt)}` : 'Offline'
+              ) : (
+                'Idle, ready for tasks'
+              )}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
+const STATUS_COLORS = { Completed: '#16a34a', Failed: '#dc2626', Stopped: '#f59e0b' };
+
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user);
+  const canMonitor = useAuthStore((state) => state.hasRole('Admin', 'Developer', 'Runner'));
+  if (!canMonitor) {
+    return (
+      <div>
+        <PageHeader title={`Welcome${user ? `, ${user.username}` : ''}`} description="Your account has no access to task runs yet." />
+        <Card>
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Ask an administrator for the Runner role to see and start tasks." />
+        </Card>
+      </div>
+    );
+  }
+  return <MonitoringDashboard />;
+}
+
+function MonitoringDashboard() {
+  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  useLiveExecutionUpdates();
+  const [days, setDays] = useState(14);
+  const { data: stats, isPending } = useDashboardStats(days);
+  const { data: agents = [] } = useAgents();
+  const { data: recent } = useExecutionList({ page: 1, pageSize: 6 });
+
+  const chartData = useMemo(
+    () =>
+      (stats?.daily ?? []).flatMap((day) => {
+        const label = new Date(`${day.date}T12:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' });
+        return [
+          { date: label, status: 'Completed', runs: day.completed },
+          { date: label, status: 'Failed', runs: day.failed },
+          { date: label, status: 'Stopped', runs: day.cancelled },
+        ];
+      }),
+    [stats],
+  );
+  const totalRuns = stats?.daily.reduce((sum, day) => sum + day.completed + day.failed + day.cancelled, 0) ?? 0;
+
+  const recentColumns: TableProps<ExecutionDto>['columns'] = [
+    { title: 'Task', dataIndex: 'taskName', ellipsis: true, render: (name: string) => <span style={{ fontWeight: 550, color: palette.textStrong }}>{name}</span> },
+    { title: 'Status', dataIndex: 'status', width: 120, render: (status: ExecutionDto['status']) => <ExecutionStatusTag status={status} /> },
+    { title: 'Agent', dataIndex: 'agentName', ellipsis: true },
+    {
+      title: 'When',
+      key: 'when',
+      width: 120,
+      render: (_, execution) => <span style={{ color: palette.textMuted }}>{formatRelativeTime(execution.startedAt ?? execution.createdAt)}</span>,
+    },
+  ];
 
   return (
-    <>
+    <div>
       <PageHeader
-        title={`Welcome, ${user?.firstName ?? user?.username ?? ''}`}
-        description="Here is what is happening across your automation workspace."
+        title={`Welcome back${user ? `, ${user.username}` : ''}`}
+        description="What your robots are doing, updated live."
+        actions={
+          <Segmented<number>
+            value={days}
+            onChange={setDays}
+            options={[
+              { value: 7, label: '7 days' },
+              { value: 14, label: '14 days' },
+              { value: 30, label: '30 days' },
+            ]}
+          />
+        }
       />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <ServerStatusCard />
-        <StatCard label="Running tasks" icon={<ClockCircleOutlined />} value="—" hint="Available after agent setup" />
+
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {isPending || !stats ? (
+          Array.from({ length: 5 }, (_, index) => (
+            <Card key={index}>
+              <Skeleton active paragraph={{ rows: 1 }} />
+            </Card>
+          ))
+        ) : (
+          <>
+            <StatCard
+              label="Running now"
+              icon={<PlayCircleOutlined />}
+              value={stats.running}
+              hint={stats.pending > 0 ? `${stats.pending} waiting for an agent` : 'No runs waiting'}
+            />
+            <StatCard
+              label="Last 24 hours"
+              icon={<DashboardOutlined />}
+              value={stats.last24h.total}
+              hint={`${stats.last24h.completed} completed · ${stats.last24h.failed} failed`}
+            />
+            <StatCard
+              label={`Success rate (${days} days)`}
+              icon={<CheckCircleOutlined />}
+              tone={palette.success}
+              value={stats.successRate === null ? '–' : `${Math.round(stats.successRate * 100)}%`}
+              hint={`${totalRuns} finished runs`}
+            />
+            <StatCard
+              label="Average run time"
+              icon={<FieldTimeOutlined />}
+              tone="#0891b2"
+              value={stats.averageDurationMs === null ? '–' : formatDuration(stats.averageDurationMs)}
+              hint="Of completed runs"
+            />
+            <StatCard
+              label="Agents online"
+              icon={<DesktopOutlined />}
+              tone={stats.agents.online + stats.agents.busy > 0 ? palette.success : palette.textSubtle}
+              value={`${stats.agents.online + stats.agents.busy} / ${stats.agents.total}`}
+              hint={
+                stats.schedules.nextRunAt ? (
+                  <Tooltip title={new Date(stats.schedules.nextRunAt).toLocaleString()}>
+                    <ClockCircleOutlined /> Next schedule {formatRelativeTime(stats.schedules.nextRunAt)}
+                  </Tooltip>
+                ) : (
+                  `${stats.agents.busy} busy`
+                )
+              }
+            />
+          </>
+        )}
       </div>
-    </>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <Card title="Runs per day" className="xl:col-span-2" styles={{ body: { paddingTop: 8 } }}>
+          {totalRuns === 0 ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`No finished runs in the last ${days} days`} style={{ padding: '60px 0' }} />
+          ) : (
+            <Column
+              data={chartData}
+              xField="date"
+              yField="runs"
+              colorField="status"
+              stack
+              height={280}
+              scale={{ color: { domain: Object.keys(STATUS_COLORS), range: Object.values(STATUS_COLORS) } }}
+              axis={{ x: { title: false }, y: { title: false, gridLineDash: [3, 3] } }}
+              style={{ maxWidth: 28, radiusTopLeft: 3, radiusTopRight: 3 }}
+              legend={{ color: { position: 'top', layout: { justifyContent: 'flex-end' } } }}
+            />
+          )}
+        </Card>
+        <Card title="Agents" extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>live</span>}>
+          <AgentCards agents={agents} />
+        </Card>
+
+        <Card
+          title="Recent runs"
+          className="xl:col-span-2"
+          extra={<Link to="/executions">View all</Link>}
+          styles={{ body: { padding: 0 } }}
+        >
+          <Table<ExecutionDto>
+            rowKey="id"
+            size="middle"
+            columns={recentColumns}
+            dataSource={recent?.items ?? []}
+            pagination={false}
+            onRow={(execution) => ({ onClick: () => navigate(`/executions/${execution.id}`), style: { cursor: 'pointer' } })}
+            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No runs yet" /> }}
+          />
+        </Card>
+        <Card title="Most failures" extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>{days} days</span>}>
+          {!stats || stats.topFailures.length === 0 ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No failed runs" />
+          ) : (
+            <div className="flex flex-col gap-2">
+              {stats.topFailures.map((entry) => (
+                <Link
+                  key={entry.taskId}
+                  to={`/executions`}
+                  className="flex items-center gap-3 rounded-lg px-3 py-2"
+                  style={{ border: `1px solid ${palette.border}`, color: palette.text }}
+                >
+                  <WarningOutlined style={{ color: palette.danger }} />
+                  <span className="min-w-0 flex-1 truncate">{entry.taskName}</span>
+                  <span style={{ color: palette.danger, fontWeight: 600 }}>{entry.failures}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
   );
 }

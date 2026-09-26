@@ -124,7 +124,7 @@ describe('vaults and credentials', () => {
     let executionId = '';
     const agent = await connectAgent('Robot', (socket, payload) => {
       executionId = payload.executionId;
-      void socket.emitWithAck(AGENT_EVENTS.status, { executionId, status: 'Running' });
+      void socket.emitWithAck(AGENT_EVENTS.status, { executionId, status: 'Running' }).catch(() => undefined);
     });
     const intruder = await connectAgent('Other', () => undefined);
     const execution = (await call('developer', 'POST', '/api/executions', { taskId: created.id, agentId: await agentIdOf('Robot') })).json<ExecutionDto>();

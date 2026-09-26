@@ -1,9 +1,12 @@
 import {
   agentListSchema,
+  dashboardStatsSchema,
   executionDtoSchema,
-  executionListSchema,
+  paginatedExecutionsSchema,
   executionLogListSchema,
   type AgentDto,
+  type DashboardStats,
+  type PaginatedExecutions,
   type ExecutionDto,
   type ExecutionLogDto,
   type ListExecutionsQuery,
@@ -20,9 +23,13 @@ export const executionService = {
     const { data } = await httpClient.post<unknown>('/executions', request);
     return executionDtoSchema.parse(data);
   },
-  async list(query: ListExecutionsQuery = {}): Promise<ExecutionDto[]> {
+  async list(query: ListExecutionsQuery = {}): Promise<PaginatedExecutions> {
     const { data } = await httpClient.get<unknown>('/executions', { params: query });
-    return executionListSchema.parse(data);
+    return paginatedExecutionsSchema.parse(data);
+  },
+  async dashboard(days = 14): Promise<DashboardStats> {
+    const { data } = await httpClient.get<unknown>('/dashboard/stats', { params: { days } });
+    return dashboardStatsSchema.parse(data);
   },
   async get(id: string): Promise<ExecutionDto> {
     const { data } = await httpClient.get<unknown>(`/executions/${id}`);

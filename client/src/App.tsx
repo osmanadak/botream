@@ -11,6 +11,8 @@ const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const UsersPage = lazy(() => import('@/pages/UsersPage'));
 const VaultsPage = lazy(() => import('@/pages/VaultsPage'));
 const SchedulesPage = lazy(() => import('@/pages/SchedulesPage'));
+const ExecutionHistoryPage = lazy(() => import('@/pages/ExecutionHistoryPage'));
+const ExecutionDetailPage = lazy(() => import('@/pages/ExecutionDetailPage'));
 const TaskListPage = lazy(() => import('@/pages/TaskListPage'));
 const TaskEditorPage = lazy(() => import('@/pages/TaskEditorPage'));
 
@@ -45,6 +47,22 @@ export default function App() {
             }
           >
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/executions"
+              element={
+                <RequireAuth roles={['Admin', 'Developer', 'Runner']}>
+                  <ExecutionHistoryPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/executions/:id"
+              element={
+                <RequireAuth roles={['Admin', 'Developer', 'Runner']}>
+                  <ExecutionDetailPage />
+                </RequireAuth>
+              }
+            />
             <Route
               path="/schedules"
               element={

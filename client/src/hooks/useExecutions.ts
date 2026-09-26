@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FINISHED_EXECUTION_STATUSES,
   MONITOR_EVENTS,
   type AgentLogPayload,
   type ExecutionDto,
   type ExecutionLogDto,
+  type ListExecutionsQuery,
   type StartExecutionRequest,
 } from '@task1/shared';
 import { executionService } from '@/services/executionService';
 import { getMonitorSocket } from '@/services/monitorSocket';
+import { toApiError } from '@/utils/apiError';
 
 export const executionKeys = {
   agents: ['agents'] as const,
+  lists: ['executions', 'list'] as const,
+  list: (query: ListExecutionsQuery) => ['executions', 'list', query] as const,
+  dashboard: (days: number) => ['executions', 'dashboard', days] as const,
   detail: (id: string) => ['executions', 'detail', id] as const,
   logs: (id: string) => ['executions', 'logs', id] as const,
 };
@@ -30,6 +35,39 @@ export function useAgents(enabled = true) {
     };
   }, [enabled, queryClient]);
   return useQuery({ queryKey: executionKeys.agents, queryFn: executionService.listAgents, enabled });
+}
+
+/**
+ * Keeps execution lists, metrics and agent cards live: the server pings on every execution
+ * change and the queries refetch, at most once per second.
+ */
+export function useLiveExecutionUpdates(): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const socket = getMonitorSocket();
+    let timer: number | undefined;
+    const refresh = () => {
+      if (timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        void queryClient.invalidateQueries({ queryKey: ['executions'] });
+        void queryClient.invalidateQueries({ queryKey: executionKeys.agents });
+      }, 1000);
+    };
+    socket.on(MONITOR_EVENTS.executions, refresh);
+    return () => {
+      socket.off(MONITOR_EVENTS.executions, refresh);
+      window.clearTimeout(timer);
+    };
+  }, [queryClient]);
+}
+
+export function useExecutionList(query: ListExecutionsQuery) {
+  return useQuery({ queryKey: executionKeys.list(query), queryFn: () => executionService.list(query), placeholderData: keepPreviousData });
+}
+
+export function useDashboardStats(days: number) {
+  return useQuery({ queryKey: executionKeys.dashboard(days), queryFn: () => executionService.dashboard(days), refetchInterval: 60_000 });
 }
 
 export function useExecutionMutations() {
@@ -60,10 +98,12 @@ function newer(current: ExecutionDto | null, update: ExecutionDto): ExecutionDto
 export function useExecutionMonitor(executionId: string | null) {
   const [execution, setExecution] = useState<ExecutionDto | null>(null);
   const [logs, setLogs] = useState<ExecutionLogDto[]>([]);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     setExecution(null);
     setLogs([]);
+    setNotFound(false);
     if (!executionId) return;
     let active = true;
     const socket = getMonitorSocket();
@@ -100,6 +140,9 @@ export function useExecutionMonitor(executionId: string | null) {
       // Live entries that arrived while loading and are not yet in the stored snapshot.
       const storedKeys = new Set(stored.map((log) => `${log.timestamp}|${log.message}`));
       setLogs([...stored, ...pending.filter((log) => !storedKeys.has(`${log.timestamp}|${log.message}`))]);
+    }, (error: unknown) => {
+      // Missing, or not visible to this user.
+      if (active && toApiError(error)?.statusCode === 404) setNotFound(true);
     });
 
     // Live updates are the fast path; polling guarantees the end is noticed even when the
@@ -128,5 +171,5 @@ export function useExecutionMonitor(executionId: string | null) {
   }, [executionId]);
 
   const finished = execution ? FINISHED_EXECUTION_STATUSES.includes(execution.status) : false;
-  return { execution, logs, finished };
+  return { execution, logs, finished, notFound };
 }

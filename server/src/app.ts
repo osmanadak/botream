@@ -17,6 +17,7 @@ import { taskRoutes } from './routes/tasks.js';
 import { userRoutes } from './routes/users.js';
 import { vaultRoutes } from './routes/vaults.js';
 import { AgentService } from './services/agent-service.js';
+import { DashboardService } from './services/dashboard-service.js';
 import { AuditService } from './services/audit-service.js';
 import { CaptureService } from './services/capture-service.js';
 import { ExecutionService } from './services/execution-service.js';
@@ -90,7 +91,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const hub = new RealtimeHub();
   const agentService = new AgentService(app.prisma, hub);
   const executionService = new ExecutionService(app.prisma, hub, auditService);
-  await app.register(executionRoutes, { prefix: '/api', agentService, executionService });
+  const dashboardService = new DashboardService(app.prisma, agentService);
+  await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService });
   const vaultService = new VaultService(app.prisma, new SecretBox(env.CREDENTIAL_ENCRYPTION_KEY), auditService);
   await app.register(vaultRoutes, { prefix: '/api', vaultService });
   await app.register(credentialRoutes, { prefix: '/api', vaultService });

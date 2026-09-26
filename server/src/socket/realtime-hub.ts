@@ -72,6 +72,11 @@ export class RealtimeHub {
     this.monitorNamespace?.to(executionRoom(executionId)).emit(event, payload);
   }
 
+  /** Tells every monitor that execution lists and metrics changed (no data: clients refetch). */
+  notifyExecutionsChanged(): void {
+    this.monitorNamespace?.emit(MONITOR_EVENTS.executions);
+  }
+
   notifyAgentsChanged(): void {
     this.monitorNamespace?.emit(MONITOR_EVENTS.agents);
   }

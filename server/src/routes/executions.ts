@@ -1,14 +1,18 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import {
+  dashboardQuerySchema,
   listExecutionsQuerySchema,
   startExecutionRequestSchema,
   type AgentDto,
+  type DashboardStats,
+  type PaginatedExecutions,
   type ExecutionDto,
   type ExecutionLogDto,
 } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { AgentService } from '../services/agent-service.js';
+import type { DashboardService } from '../services/dashboard-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
 import { parseOrThrow } from '../utils/errors.js';
 
@@ -20,10 +24,11 @@ const START_BODY_LIMIT = 5 * 1024 * 1024;
 export interface ExecutionRoutesOptions {
   agentService: AgentService;
   executionService: ExecutionService;
+  dashboardService: DashboardService;
 }
 
 /** Running tasks and watching agents: Admin, Developer and Runner. */
-export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async (app, { agentService, executionService }) => {
+export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async (app, { agentService, executionService, dashboardService }) => {
   app.addHook('preHandler', app.requireRole('Admin', 'Developer', 'Runner'));
 
   app.get('/agents', async (): Promise<AgentDto[]> => agentService.list());
@@ -35,16 +40,20 @@ export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async
     return execution;
   });
 
-  app.get('/executions', async (request): Promise<ExecutionDto[]> => {
-    return executionService.list(parseOrThrow(listExecutionsQuerySchema, request.query));
+  app.get('/executions', async (request): Promise<PaginatedExecutions> => {
+    return executionService.list(parseOrThrow(listExecutionsQuerySchema, request.query), requireUser(request));
   });
 
   app.get('/executions/:id', async (request): Promise<ExecutionDto> => {
-    return executionService.get(parseOrThrow(executionParamsSchema, request.params).id);
+    return executionService.getVisible(parseOrThrow(executionParamsSchema, request.params).id, requireUser(request));
   });
 
   app.get('/executions/:id/logs', async (request): Promise<ExecutionLogDto[]> => {
-    return executionService.logs(parseOrThrow(executionParamsSchema, request.params).id);
+    return executionService.logs(parseOrThrow(executionParamsSchema, request.params).id, requireUser(request));
+  });
+
+  app.get('/dashboard/stats', async (request): Promise<DashboardStats> => {
+    return dashboardService.stats(requireUser(request), parseOrThrow(dashboardQuerySchema, request.query).days);
   });
 
   app.post('/executions/:id/cancel', async (request): Promise<ExecutionDto> => {

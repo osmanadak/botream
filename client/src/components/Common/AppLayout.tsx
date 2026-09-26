@@ -5,6 +5,7 @@ import {
   AppstoreOutlined,
   ClockCircleOutlined,
   DownOutlined,
+  HistoryOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -40,6 +41,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/dashboard', label: 'Dashboard', icon: <AppstoreOutlined /> },
       { path: '/tasks', label: 'Tasks', icon: <ThunderboltOutlined />, roles: ['Admin', 'Developer'] },
+      { path: '/executions', label: 'Executions', icon: <HistoryOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
       { path: '/schedules', label: 'Schedules', icon: <ClockCircleOutlined />, roles: ['Admin', 'Developer'] },
       { path: '/vaults', label: 'Vaults', icon: <SafetyCertificateOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
     ],

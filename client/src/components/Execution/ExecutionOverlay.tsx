@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { App, Button, Spin } from 'antd';
 import { LoadingOutlined, StopOutlined } from '@ant-design/icons';
 import type { ExecutionDto } from '@task1/shared';
@@ -43,6 +44,7 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
   const { cancel } = useExecutionMutations();
   const elapsed = useElapsed(execution);
   const reported = useRef<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!execution || !finished || reported.current === execution.id) return;
@@ -112,6 +114,16 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
         </div>
         <Button danger icon={<StopOutlined />} loading={cancel.isPending} onClick={() => void requestCancel()} className="mt-1">
           Cancel
+        </Button>
+        <Button
+          type="link"
+          size="small"
+          onClick={() => {
+            onClose();
+            navigate(`/executions/${executionId}`);
+          }}
+        >
+          Watch the live log
         </Button>
       </div>
     </div>

@@ -9,6 +9,7 @@ import {
   type ExecutionDto,
   type ExecutionLogDto,
   type ExecutionStatus,
+  type PaginatedExecutions,
   type listExecutionsQuerySchema,
 } from '@task1/shared';
 import type { z } from 'zod';
@@ -26,11 +27,17 @@ const EXECUTION_INCLUDE = {
   taskVersion: { select: { versionNumber: true } },
   agent: { select: { name: true } },
   triggeredBy: { select: { username: true } },
+  schedule: { select: { name: true } },
 } satisfies Prisma.ExecutionInclude;
 
 type ExecutionWithRelations = Prisma.ExecutionGetPayload<{ include: typeof EXECUTION_INCLUDE }>;
 
 const ACTIVE_STATUSES: ExecutionStatus[] = ['Pending', 'Running'];
+
+/** Admins and Developers see every execution; other roles only the runs they started. */
+export function visibleTo(user: AuthUser): Prisma.ExecutionWhereInput {
+  return user.role === 'Admin' || user.role === 'Developer' ? {} : { triggeredById: user.id };
+}
 
 function parseJsonRecord(json: string | null): Record<string, unknown> | null {
   if (!json) return null;
@@ -55,6 +62,8 @@ function toDto(execution: ExecutionWithRelations): ExecutionDto {
     outputs: parseJsonRecord(execution.outputValuesJson),
     errorMessage: execution.errorMessage,
     triggeredBy: execution.triggeredBy?.username ?? null,
+    scheduleId: execution.scheduleId,
+    scheduleName: execution.schedule?.name ?? null,
     createdAt: execution.createdAt.toISOString(),
     startedAt: execution.startedAt?.toISOString() ?? null,
     completedAt: execution.completedAt?.toISOString() ?? null,
@@ -138,6 +147,7 @@ export class ExecutionService {
       include: EXECUTION_INCLUDE,
     });
     const executionId = execution.id.toString();
+    this.hub.notifyExecutionsChanged();
     await this.audit.record({
       userId: request.triggeredById,
       action: AUDIT_ACTIONS.executionStart,
@@ -161,18 +171,38 @@ export class ExecutionService {
     return toDto(execution);
   }
 
-  async list(query: ListExecutionsInput): Promise<ExecutionDto[]> {
-    const executions = await this.prisma.execution.findMany({
-      where: query.taskId ? { taskId: query.taskId } : {},
-      include: EXECUTION_INCLUDE,
-      orderBy: { id: 'desc' },
-      take: query.limit,
-    });
-    return executions.map(toDto);
+  /** Newest first, filtered; Runners and Users only see the runs they started. */
+  async list(query: ListExecutionsInput, user: AuthUser): Promise<PaginatedExecutions> {
+    const where: Prisma.ExecutionWhereInput = {
+      ...visibleTo(user),
+      ...(query.taskId ? { taskId: query.taskId } : {}),
+      ...(query.agentId ? { agentId: query.agentId } : {}),
+      ...(query.scheduleId ? { scheduleId: query.scheduleId } : {}),
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.search ? { task: { name: { contains: query.search } } } : {}),
+    };
+    const [total, executions] = await Promise.all([
+      this.prisma.execution.count({ where }),
+      this.prisma.execution.findMany({
+        where,
+        include: EXECUTION_INCLUDE,
+        orderBy: { id: 'desc' },
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+    ]);
+    return { items: executions.map(toDto), total, page: query.page, pageSize: query.pageSize };
   }
 
-  async logs(id: string): Promise<ExecutionLogDto[]> {
-    await this.get(id);
+  /** Like get, but executions the user may not see do not exist for them. */
+  async getVisible(id: string, user: AuthUser): Promise<ExecutionDto> {
+    const execution = await this.prisma.execution.findFirst({ where: { id: BigInt(id), ...visibleTo(user) }, include: EXECUTION_INCLUDE });
+    if (!execution) throw AppError.notFound('Execution not found');
+    return toDto(execution);
+  }
+
+  async logs(id: string, user: AuthUser): Promise<ExecutionLogDto[]> {
+    await this.getVisible(id, user);
     const logs = await this.prisma.executionLog.findMany({ where: { executionId: BigInt(id) }, orderBy: { id: 'asc' } });
     return logs.map((log) => ({
       id: log.id.toString(),
@@ -185,7 +215,7 @@ export class ExecutionService {
   }
 
   async cancel(id: string, actor: AuthUser, ipAddress: string): Promise<ExecutionDto> {
-    const execution = await this.get(id);
+    const execution = await this.getVisible(id, actor);
     if (!ACTIVE_STATUSES.includes(execution.status)) throw AppError.conflict(`The execution is already ${execution.status.toLowerCase()}`);
     await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.executionCancel, entityType: 'Execution', entityId: id, ipAddress });
     const delivered = await this.hub.sendToAgent(execution.agentId, AGENT_EVENTS.cancel, { executionId: id });
@@ -201,7 +231,10 @@ export class ExecutionService {
       where: { id: BigInt(executionId), agentId, status: 'Pending' },
       data: { status: 'Running', startedAt: new Date() },
     });
-    if (updated.count > 0) this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, await this.get(executionId));
+    if (updated.count > 0) {
+      this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, await this.get(executionId));
+      this.hub.notifyExecutionsChanged();
+    }
   }
 
   async appendLogs(agentId: number, payload: AgentLogPayload): Promise<void> {
@@ -257,7 +290,10 @@ export class ExecutionService {
         errorMessage,
       },
     });
-    if (updated.count > 0) this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, await this.get(executionId));
+    if (updated.count > 0) {
+      this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, await this.get(executionId));
+      this.hub.notifyExecutionsChanged();
+    }
   }
 
   /** The requested agent, or the first connected one without an active execution. */

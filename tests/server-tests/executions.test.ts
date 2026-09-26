@@ -76,7 +76,8 @@ function complete(socket: Socket, payload: ExecuteTaskPayload): void {
       entries: [{ timestamp: new Date().toISOString(), level: 'Info', message: `Ran ${payload.commands.length} commands`, line: 1, commandType: 'log' }],
     });
     await socket.emitWithAck(AGENT_EVENTS.complete, { executionId, status: 'Completed', outputs: { total: 42 } });
-  })();
+    // The test may already have ended and disconnected the socket.
+  })().catch(() => undefined);
 }
 
 async function createSavedTask(name: string, commands: Command[]): Promise<TaskDetailDto> {
@@ -151,7 +152,7 @@ describe('agents and executions', () => {
   it('fails the execution when the agent disconnects mid-run', async () => {
     const task = await createSavedTask('Unlucky', LOG_ONLY);
     await connectAgent('Robot-3', (socket, payload) => {
-      void socket.emitWithAck(AGENT_EVENTS.status, { executionId: payload.executionId, status: 'Running' }).then(() => socket.disconnect());
+      void socket.emitWithAck(AGENT_EVENTS.status, { executionId: payload.executionId, status: 'Running' }).then(() => socket.disconnect(), () => undefined);
     });
     const started = (await call('POST', '/api/executions', { taskId: task.id })).json<ExecutionDto>();
     const failed = await waitForStatus(started.id, 'Failed');
@@ -176,7 +177,7 @@ describe('agents and executions', () => {
     const agent = await connectAgent('Robot-5', () => undefined);
     agent.on(AGENT_EVENTS.cancel, (payload: { executionId: string }, ack: (reply: unknown) => void) => {
       ack({ accepted: true });
-      void agent.emitWithAck(AGENT_EVENTS.complete, { executionId: payload.executionId, status: 'Cancelled' });
+      void agent.emitWithAck(AGENT_EVENTS.complete, { executionId: payload.executionId, status: 'Cancelled' }).catch(() => undefined);
     });
     const started = (await call('POST', '/api/executions', { taskId: task.id })).json<ExecutionDto>();
     expect((await call('POST', `/api/executions/${started.id}/cancel`)).statusCode).toBe(200);

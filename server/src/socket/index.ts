@@ -66,7 +66,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
   });
 
   registerAgentNamespace(app, agents, options);
-  registerMonitorNamespace(monitor, options.accessSecret);
+  registerMonitorNamespace(monitor, options.accessSecret, options.executionService);
   return io;
 }
 
@@ -162,7 +162,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
   });
 }
 
-function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecret: string): void {
+function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecret: string, executionService: ExecutionService): void {
   monitor.use((socket, next) => {
     const token: unknown = socket.handshake.auth.token;
     const user = typeof token === 'string' ? verifyAccessToken(token, accessSecret) : null;
@@ -175,8 +175,14 @@ function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecre
   monitor.on('connection', (socket: Socket) => {
     socket.on(MONITOR_EVENTS.subscribe, (executionId: unknown, ack?: (reply: unknown) => void) => {
       if (typeof executionId !== 'string' || !/^\d+$/.test(executionId)) return ack?.({ ok: false });
-      void socket.join(executionRoom(executionId));
-      ack?.({ ok: true });
+      // Live logs follow the same visibility as the REST API.
+      executionService.getVisible(executionId, socket.data.user as AuthUser).then(
+        () => {
+          void socket.join(executionRoom(executionId));
+          ack?.({ ok: true });
+        },
+        () => ack?.({ ok: false }),
+      );
     });
     socket.on(MONITOR_EVENTS.unsubscribe, (executionId: unknown) => {
       if (typeof executionId === 'string') void socket.leave(executionRoom(executionId));

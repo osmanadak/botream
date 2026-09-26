@@ -33,6 +33,8 @@ export const MONITOR_EVENTS = {
   status: 'execution:status',
   /** Server → client: an agent came online, went offline or changed status. */
   agents: 'agents:changed',
+  /** Server → client: some execution started, changed status or finished (refresh lists and metrics). */
+  executions: 'executions:changed',
 } as const;
 
 // ─── Agents ───────────────────────────────────────────────────────────
@@ -49,6 +51,8 @@ export const agentDtoSchema = z.object({
   agentVersion: z.string().nullable(),
   status: z.enum(AGENT_STATUSES),
   lastHeartbeatAt: z.string().nullable(),
+  /** What the agent is running right now. */
+  currentExecution: z.object({ id: z.string(), taskName: z.string(), startedAt: z.string().nullable() }).nullable(),
 });
 export type AgentDto = z.infer<typeof agentDtoSchema>;
 export const agentListSchema = z.array(agentDtoSchema);
@@ -88,8 +92,14 @@ export const startExecutionRequestSchema = z.object({
 export type StartExecutionRequest = z.input<typeof startExecutionRequestSchema>;
 
 export const listExecutionsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
   taskId: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
+  agentId: z.coerce.number().int().positive().optional(),
+  scheduleId: z.coerce.number().int().positive().optional(),
+  status: z.enum(EXECUTION_STATUSES).optional(),
+  /** Matches the task name. */
+  search: z.string().trim().max(100).optional(),
 });
 export type ListExecutionsQuery = z.input<typeof listExecutionsQuerySchema>;
 
@@ -106,6 +116,9 @@ export const executionDtoSchema = z.object({
   outputs: inputValuesSchema.nullable(),
   errorMessage: z.string().nullable(),
   triggeredBy: z.string().nullable(),
+  /** Set when a schedule started the run. */
+  scheduleId: z.number().int().nullable(),
+  scheduleName: z.string().nullable(),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
@@ -113,6 +126,13 @@ export const executionDtoSchema = z.object({
 });
 export type ExecutionDto = z.infer<typeof executionDtoSchema>;
 export const executionListSchema = z.array(executionDtoSchema);
+export const paginatedExecutionsSchema = z.object({
+  items: z.array(executionDtoSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+});
+export type PaginatedExecutions = z.infer<typeof paginatedExecutionsSchema>;
 
 export const executionLogDtoSchema = z.object({
   id: z.string(),
@@ -168,3 +188,25 @@ export const agentCompletePayloadSchema = z.object({
     .optional(),
 });
 export type AgentCompletePayload = z.infer<typeof agentCompletePayloadSchema>;
+
+// ─── Dashboard ────────────────────────────────────────────────────────
+
+export const dashboardQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(90).default(14),
+});
+
+export const dashboardStatsSchema = z.object({
+  days: z.number().int(),
+  agents: z.object({ total: z.number().int(), online: z.number().int(), busy: z.number().int(), offline: z.number().int() }),
+  running: z.number().int(),
+  pending: z.number().int(),
+  /** Finished runs in the last 24 hours. */
+  last24h: z.object({ total: z.number().int(), completed: z.number().int(), failed: z.number().int(), cancelled: z.number().int() }),
+  /** Share of completed runs among finished runs in the period (null without runs). */
+  successRate: z.number().nullable(),
+  averageDurationMs: z.number().nullable(),
+  daily: z.array(z.object({ date: z.string(), completed: z.number().int(), failed: z.number().int(), cancelled: z.number().int() })),
+  topFailures: z.array(z.object({ taskId: z.number().int(), taskName: z.string(), failures: z.number().int() })),
+  schedules: z.object({ active: z.number().int(), nextRunAt: z.string().nullable() }),
+});
+export type DashboardStats = z.infer<typeof dashboardStatsSchema>;

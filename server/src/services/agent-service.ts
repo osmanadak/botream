@@ -3,7 +3,9 @@ import type { Agent, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
 
-function toDto(agent: Agent, connected: boolean): AgentDto {
+type CurrentExecution = AgentDto['currentExecution'];
+
+function toDto(agent: Agent, connected: boolean, current: CurrentExecution = null): AgentDto {
   return {
     id: agent.id,
     name: agent.name,
@@ -14,6 +16,7 @@ function toDto(agent: Agent, connected: boolean): AgentDto {
     // The database may still say Online after a crash; the live socket is the truth.
     status: connected ? (agent.status as AgentStatus) : 'Offline',
     lastHeartbeatAt: agent.lastHeartbeatAt?.toISOString() ?? null,
+    currentExecution: connected ? current : null,
   };
 }
 
@@ -25,8 +28,21 @@ export class AgentService {
   ) {}
 
   async list(): Promise<AgentDto[]> {
-    const agents = await this.prisma.agent.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } });
-    return agents.map((agent) => toDto(agent, this.hub.isAgentConnected(agent.id)));
+    const [agents, active] = await Promise.all([
+      this.prisma.agent.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+      this.prisma.execution.findMany({
+        where: { status: { in: ['Pending', 'Running'] } },
+        select: { id: true, agentId: true, startedAt: true, task: { select: { name: true } } },
+        orderBy: { id: 'desc' },
+      }),
+    ]);
+    const current = new Map<number, CurrentExecution>();
+    for (const execution of active) {
+      if (!current.has(execution.agentId)) {
+        current.set(execution.agentId, { id: execution.id.toString(), taskName: execution.task.name, startedAt: execution.startedAt?.toISOString() ?? null });
+      }
+    }
+    return agents.map((agent) => toDto(agent, this.hub.isAgentConnected(agent.id), current.get(agent.id) ?? null));
   }
 
   /**
