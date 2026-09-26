@@ -29,6 +29,8 @@ Thumbs.db
 agent/**/bin/
 agent/**/obj/
 agent/**/.vs/
+tests/agent-tests/**/bin/
+tests/agent-tests/**/obj/
 *.user
 TestResults/
 

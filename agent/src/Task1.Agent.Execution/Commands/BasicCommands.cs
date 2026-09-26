@@ -1,0 +1,172 @@
+using System.Text;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Context;
+using Task1.Agent.Execution.Engine;
+using Task1.Agent.Execution.Variables;
+
+namespace Task1.Agent.Execution.Commands;
+
+/// <summary><c>comment</c>: documentation only.</summary>
+public sealed class CommentExecutor : ICommandExecutor
+{
+    public string CommandType => "comment";
+
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary><c>log --message --level</c></summary>
+public sealed class LogExecutor : ICommandExecutor
+{
+    public string CommandType => "log";
+
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var level = command.Text(context, "level", "info").ToLowerInvariant() switch
+        {
+            "debug" => ExecutionLogLevel.Debug,
+            "warning" => ExecutionLogLevel.Warning,
+            "error" => ExecutionLogLevel.Error,
+            _ => ExecutionLogLevel.Info,
+        };
+        context.Log(level, command.Text(context, "message"));
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary><c>logtofile --file --text --timestamp --timestampformat --append --encoding</c></summary>
+public sealed class LogToFileExecutor : ICommandExecutor
+{
+    public string CommandType => "logtofile";
+
+    public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var path = command.Text(context, "file");
+        var text = command.Text(context, "text");
+        if (command.Bool(context, "timestamp", false))
+        {
+            text = $"{DateTime.Now.ToString(command.Text(context, "timestampformat", ValueConverter.DateTimeFormat))} {text}";
+        }
+        var encodingName = command.Text(context, "encoding", "utf-8");
+        // Plain UTF-8 without a byte-order mark: log files are read by other tools.
+        var encoding = encodingName.Replace("-", string.Empty).Equals("utf8", StringComparison.OrdinalIgnoreCase)
+            ? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)
+            : Encoding.GetEncoding(encodingName);
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+
+        var line = text + Environment.NewLine;
+        if (command.Bool(context, "append", true)) await File.AppendAllTextAsync(path, line, encoding, cancellationToken);
+        else await File.WriteAllTextAsync(path, line, encoding, cancellationToken);
+    }
+}
+
+/// <summary><c>delay --seconds | --milliseconds</c></summary>
+public sealed class DelayExecutor : ICommandExecutor
+{
+    public string CommandType => "delay";
+
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var milliseconds = command.Param("milliseconds") is not null
+            ? command.Number(context, "milliseconds")
+            : command.Number(context, "seconds") * 1000;
+        if (milliseconds < 0) throw new DslRuntimeException("Delay cannot be negative");
+        return Task.Delay(TimeSpan.FromMilliseconds((double)milliseconds), cancellationToken);
+    }
+}
+
+/// <summary><c>set --name --type --value</c> (plus window/credential references).</summary>
+public sealed class SetExecutor : ICommandExecutor
+{
+    public string CommandType => "set";
+
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var name = command.Required("name");
+        var type = command.Param("type")?.ToLowerInvariant();
+        object? value;
+        switch (type)
+        {
+            case "window":
+                var window = ValueConverter.NewRecord();
+                window["Kind"] = "window";
+                window["Path"] = command.Text(context, "path", string.Empty);
+                window["Title"] = command.Text(context, "title", string.Empty);
+                value = window;
+                break;
+            case "credential":
+                // Resolved just-in-time from the vault when a command uses it (credential phase).
+                var credential = ValueConverter.NewRecord();
+                credential["Kind"] = "credential";
+                credential["Vault"] = command.Text(context, "vault");
+                credential["Credential"] = command.Text(context, "credential");
+                value = credential;
+                break;
+            case null:
+                // Re-assignment keeps the existing variable's type when it has an obvious one.
+                var raw = command.Value(context, "value");
+                value = context.HasVariable(name) ? ConvertLike(context.GetVariable(name), raw) : raw;
+                break;
+            default:
+                value = ValueConverter.ToType(command.Value(context, "value"), type);
+                break;
+        }
+        context.SetVariable(name, value);
+        return Task.CompletedTask;
+    }
+
+    private static object? ConvertLike(object? existing, object? value) => existing switch
+    {
+        decimal => ValueConverter.ToNumber(value),
+        bool => ValueConverter.ToBoolean(value),
+        DateTime => ValueConverter.ToDateTime(value),
+        string => ValueConverter.ToText(value),
+        _ => value,
+    };
+}
+
+/// <summary><c>input --name --type --default --required</c>: takes the value passed in by the caller.</summary>
+public sealed class InputExecutor : ICommandExecutor
+{
+    public string CommandType => "input";
+
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var name = command.Required("name");
+        var type = command.Required("type");
+        object? value;
+        if (context.Inputs.TryGetValue(name, out var provided) || TryGetIgnoreCase(context.Inputs, name, out provided)) value = provided;
+        else if (command.Param("default") is not null) value = command.Value(context, "default");
+        else if (command.Bool(context, "required", true)) throw new DslRuntimeException($"Required input '{name}' was not provided");
+        else value = null;
+
+        context.SetVariable(name, ValueConverter.ToType(value, type));
+        return Task.CompletedTask;
+    }
+
+    private static bool TryGetIgnoreCase(IReadOnlyDictionary<string, object?> inputs, string name, out object? value)
+    {
+        foreach (var (key, candidate) in inputs)
+        {
+            if (!key.Equals(name, StringComparison.OrdinalIgnoreCase)) continue;
+            value = candidate;
+            return true;
+        }
+        value = null;
+        return false;
+    }
+}
+
+/// <summary><c>output --name --type</c>: declares a value returned to the caller.</summary>
+public sealed class OutputExecutor : ICommandExecutor
+{
+    public string CommandType => "output";
+
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var name = command.Required("name");
+        context.DeclaredOutputs.Add(name);
+        if (!context.HasVariable(name)) context.SetVariable(name, ValueConverter.ToType(null, command.Required("type")));
+        return Task.CompletedTask;
+    }
+}

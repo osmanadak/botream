@@ -1,0 +1,250 @@
+using System.Collections;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Context;
+using Task1.Agent.Execution.Engine;
+using Task1.Agent.Execution.Variables;
+
+namespace Task1.Agent.Execution.Commands;
+
+/// <summary>
+/// <c>variable --action:... --name:var [--output:result]</c>. Operations read <c>--name</c> and write
+/// the result to <c>--output</c>, or back into <c>--name</c> (in place) when no output is given.
+/// </summary>
+public sealed class VariableExecutor : ICommandExecutor
+{
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(2);
+
+    public string CommandType => "variable";
+
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var action = command.Required("action").ToLowerInvariant();
+        var name = command.Param("name");
+        object? Target() => context.GetVariable(name ?? throw new DslRuntimeException("Missing required parameter --name"));
+        string TargetText() => ValueConverter.ToText(Target());
+        decimal TargetNumber() => ValueConverter.ToNumber(Target(), $"${name}");
+        DateTime TargetDate() => ValueConverter.ToDateTime(Target(), what: $"${name}");
+        List<object?> TargetList() => Target() as List<object?> ?? throw new DslRuntimeException($"${name} is not a list");
+        Dictionary<string, object?> TargetDictionary() =>
+            Target() as Dictionary<string, object?> ?? throw new DslRuntimeException($"${name} is not a dictionary");
+        object? Value() => command.Value(context, "value");
+        string ValueText() => command.Text(context, "value");
+        decimal ValueNumber() => command.Number(context, "value");
+        int IntParam(string param) => (int)command.Number(context, param);
+
+        object? result = action switch
+        {
+            "assign" => Value(),
+
+            // ── String ──
+            "substring" => Substring(TargetText(), IntParam("start"), command.Param("length") is null ? null : IntParam("length")),
+            "replace" => TargetText().Replace(command.Text(context, "old"), command.Text(context, "new"), StringComparison.Ordinal),
+            "trim" => TargetText().Trim(),
+            "trimleft" => TargetText().TrimStart(),
+            "trimright" => TargetText().TrimEnd(),
+            "uppercase" => TargetText().ToUpperInvariant(),
+            "lowercase" => TargetText().ToLowerInvariant(),
+            "length" => (decimal)TargetText().Length,
+            "startswith" => TargetText().StartsWith(ValueText(), StringComparison.Ordinal),
+            "endswith" => TargetText().EndsWith(ValueText(), StringComparison.Ordinal),
+            "split" => TargetText().Split(command.Text(context, "separator")).Cast<object?>().ToList(),
+            "concat" => TargetText() + ValueText(),
+            "padleft" => TargetText().PadLeft(IntParam("totalwidth"), PaddingChar(command, context)),
+            "padright" => TargetText().PadRight(IntParam("totalwidth"), PaddingChar(command, context)),
+            "format" => Target() is DateTime date
+                ? date.ToString(command.Text(context, "format"), CultureInfo.InvariantCulture)
+                : string.Format(CultureInfo.InvariantCulture, command.Text(context, "format"), FormatArgs(command, context, Target())),
+            "regex" => Regex.Matches(TargetText(), command.Text(context, "pattern"), RegexOptions.None, RegexTimeout).Select(match => (object?)match.Value).ToList(),
+            "regexreplace" => Regex.Replace(TargetText(), command.Text(context, "pattern"), command.Text(context, "replacement", string.Empty), RegexOptions.None, RegexTimeout),
+            "regexmatch" => Regex.IsMatch(TargetText(), command.Text(context, "pattern"), RegexOptions.None, RegexTimeout),
+            "tostring" => TargetText(),
+
+            // ── Shared by several types ──
+            "contains" => Target() switch
+            {
+                List<object?> list => list.Any(item => Same(item, Value())),
+                Dictionary<string, object?> dictionary => dictionary.ContainsKey(ValueText()),
+                var other => ValueConverter.ToText(other).Contains(ValueText(), StringComparison.Ordinal),
+            },
+            "remove" => Target() switch
+            {
+                List<object?> list => RemoveItem(list, Value()),
+                _ => Remove(TargetText(), IntParam("start"), command.Param("length") is null ? null : IntParam("length")),
+            },
+            "insert" => Target() switch
+            {
+                List<object?> list => InsertItem(list, IntParam("index"), Value()),
+                _ => TargetText().Insert(IntParam("index"), ValueText()),
+            },
+            "add" => Target() switch
+            {
+                List<object?> list => AddItem(list, Value()),
+                _ => TargetNumber() + ValueNumber(),
+            },
+            "count" => Target() switch
+            {
+                ICollection collection => (decimal)collection.Count,
+                var other => (decimal)ValueConverter.ToText(other).Length,
+            },
+            "clear" => Target() switch
+            {
+                List<object?> => new List<object?>(),
+                Dictionary<string, object?> => ValueConverter.NewRecord(),
+                _ => string.Empty,
+            },
+
+            // ── Number ──
+            "increment" => TargetNumber() + command.Number(context, "by", 1),
+            "decrement" => TargetNumber() - command.Number(context, "by", 1),
+            "subtract" => TargetNumber() - ValueNumber(),
+            "multiply" => TargetNumber() * ValueNumber(),
+            "divide" => ValueNumber() == 0 ? throw new DslRuntimeException("Division by zero") : TargetNumber() / ValueNumber(),
+            "modulo" => ValueNumber() == 0 ? throw new DslRuntimeException("Division by zero") : TargetNumber() % ValueNumber(),
+            "round" => Math.Round(TargetNumber(), Math.Max(0, (int)command.Number(context, "decimals", 0)), MidpointRounding.AwayFromZero),
+            "abs" => Math.Abs(TargetNumber()),
+            "min" => Math.Min(TargetNumber(), ValueNumber()),
+            "max" => Math.Max(TargetNumber(), ValueNumber()),
+            "random" => (decimal)Random.Shared.Next((int)command.Number(context, "min"), (int)command.Number(context, "max") + 1),
+
+            // ── List ──
+            "removeat" => RemoveAt(TargetList(), IntParam("index")),
+            "indexof" => (decimal)TargetList().FindIndex(item => Same(item, Value())),
+            "sort" => Target() is List<object?> sortList
+                ? sortList.Order(Comparer<object?>.Create(CompareItems)).ToList()
+                : throw new CommandNotSupportedException("Sorting data tables is not supported by this agent version yet"),
+            "reverse" => Enumerable.Reverse(TargetList()).ToList(),
+            "getat" => At(TargetList(), IntParam("index")),
+            "setat" => SetAt(TargetList(), IntParam("index"), Value()),
+
+            // ── Dictionary ──
+            "addkey" => With(TargetDictionary(), dictionary => dictionary[command.Text(context, "key")] = Value()),
+            "removekey" => With(TargetDictionary(), dictionary => dictionary.Remove(command.Text(context, "key"))),
+            "getvalue" => TargetDictionary().TryGetValue(command.Text(context, "key"), out var found)
+                ? found
+                : throw new DslRuntimeException($"Key '{command.Text(context, "key")}' not found in ${name}"),
+            "containskey" => TargetDictionary().ContainsKey(command.Text(context, "key")),
+            "keys" => TargetDictionary().Keys.Cast<object?>().ToList(),
+            "values" => TargetDictionary().Values.ToList(),
+
+            // ── DateTime ──
+            "now" => DateTime.Now,
+            "adddays" => TargetDate().AddDays((double)ValueNumber()),
+            "addhours" => TargetDate().AddHours((double)ValueNumber()),
+            "addminutes" => TargetDate().AddMinutes((double)ValueNumber()),
+            "addseconds" => TargetDate().AddSeconds((double)ValueNumber()),
+            "addmonths" => TargetDate().AddMonths((int)ValueNumber()),
+            "addyears" => TargetDate().AddYears((int)ValueNumber()),
+            "datediff" => (decimal)(TargetDate() - ValueConverter.ToDateTime(Value(), what: "--value")).TotalDays,
+            "parse" => ValueConverter.ToDateTime(Value(), command.Param("format") is null ? null : command.Text(context, "format"), "--value"),
+            "getpart" => GetPart(TargetDate(), command.Required("part")),
+
+            // ── Boolean ──
+            "toggle" => !ValueConverter.ToBoolean(Target(), $"${name}"),
+            "and" => ValueConverter.ToBoolean(Target(), $"${name}") && ValueConverter.ToBoolean(Value(), "--value"),
+            "or" => ValueConverter.ToBoolean(Target(), $"${name}") || ValueConverter.ToBoolean(Value(), "--value"),
+            "not" => !ValueConverter.ToBoolean(Target(), $"${name}"),
+
+            "addrow" or "removerow" or "getrow" or "rowcount" or "columncount" or "filter" =>
+                throw new CommandNotSupportedException($"Data table action '{action}' is not supported by this agent version yet"),
+            _ => throw new DslRuntimeException($"Unknown variable action '{action}'"),
+        };
+
+        var target = command.Param("output") ?? name ?? throw new DslRuntimeException("Missing --output");
+        context.SetVariable(target, result);
+        return Task.CompletedTask;
+    }
+
+    private static char PaddingChar(CommandNode command, TaskExecutionContext context)
+    {
+        var text = command.Text(context, "paddingchar", " ");
+        return text.Length == 1 ? text[0] : throw new DslRuntimeException("--paddingchar must be a single character");
+    }
+
+    private static object?[] FormatArgs(CommandNode command, TaskExecutionContext context, object? target)
+    {
+        var args = command.Param("args") is null ? [] : command.Text(context, "args").Split(',').Select(arg => (object?)arg.Trim());
+        return [ValueConverter.ToText(target), .. args];
+    }
+
+    private static string Substring(string text, int start, int? length)
+    {
+        if (start < 0 || start > text.Length) throw new DslRuntimeException($"--start {start} is outside the text (length {text.Length})");
+        return length is null ? text[start..] : text.Substring(start, Math.Min(length.Value, text.Length - start));
+    }
+
+    private static string Remove(string text, int start, int? length)
+    {
+        if (start < 0 || start > text.Length) throw new DslRuntimeException($"--start {start} is outside the text (length {text.Length})");
+        return length is null ? text.Remove(start) : text.Remove(start, Math.Min(length.Value, text.Length - start));
+    }
+
+    private static bool Same(object? a, object? b) =>
+        ValueConverter.TryToNumber(a, out var x) && ValueConverter.TryToNumber(b, out var y) && a is not string && b is not string
+            ? x == y
+            : ValueConverter.ToText(a) == ValueConverter.ToText(b);
+
+    private static int CompareItems(object? a, object? b) =>
+        ValueConverter.TryToNumber(a, out var x) && ValueConverter.TryToNumber(b, out var y)
+            ? x.CompareTo(y)
+            : string.Compare(ValueConverter.ToText(a), ValueConverter.ToText(b), StringComparison.OrdinalIgnoreCase);
+
+    private static List<object?> AddItem(List<object?> list, object? item) => [.. list, item];
+
+    private static List<object?> RemoveItem(List<object?> list, object? item)
+    {
+        var copy = list.ToList();
+        var index = copy.FindIndex(existing => Same(existing, item));
+        if (index >= 0) copy.RemoveAt(index);
+        return copy;
+    }
+
+    private static List<object?> InsertItem(List<object?> list, int index, object? item)
+    {
+        if (index < 0 || index > list.Count) throw new DslRuntimeException($"--index {index} is out of range (count {list.Count})");
+        var copy = list.ToList();
+        copy.Insert(index, item);
+        return copy;
+    }
+
+    private static List<object?> RemoveAt(List<object?> list, int index)
+    {
+        At(list, index);
+        var copy = list.ToList();
+        copy.RemoveAt(index);
+        return copy;
+    }
+
+    private static object? At(List<object?> list, int index) =>
+        index >= 0 && index < list.Count ? list[index] : throw new DslRuntimeException($"--index {index} is out of range (count {list.Count})");
+
+    private static List<object?> SetAt(List<object?> list, int index, object? value)
+    {
+        At(list, index);
+        var copy = list.ToList();
+        copy[index] = value;
+        return copy;
+    }
+
+    private static Dictionary<string, object?> With(Dictionary<string, object?> dictionary, Action<Dictionary<string, object?>> change)
+    {
+        var copy = new Dictionary<string, object?>(dictionary, StringComparer.OrdinalIgnoreCase);
+        change(copy);
+        return copy;
+    }
+
+    private static decimal GetPart(DateTime date, string part) => part.ToLowerInvariant() switch
+    {
+        "year" => date.Year,
+        "month" => date.Month,
+        "day" => date.Day,
+        "hour" => date.Hour,
+        "minute" => date.Minute,
+        "second" => date.Second,
+        "millisecond" => date.Millisecond,
+        "dayofweek" => (int)date.DayOfWeek,
+        "dayofyear" => date.DayOfYear,
+        _ => throw new DslRuntimeException($"Unknown date part '{part}'"),
+    };
+}

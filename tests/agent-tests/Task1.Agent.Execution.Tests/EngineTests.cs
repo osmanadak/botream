@@ -1,0 +1,215 @@
+using Task1.Agent.Core.Models;
+using static Task1.Agent.Execution.Tests.Dsl;
+
+namespace Task1.Agent.Execution.Tests;
+
+public class EngineTests
+{
+    [Fact]
+    public async Task Log_interpolates_variables_and_uses_the_level()
+    {
+        var (result, _, log) = await RunAsync(
+        [
+            Cmd("set", P("name", "user"), P("type", "record")),
+            Cmd("variable", P("action", "addkey"), P("name", "user"), P("key", "Name"), P("value", "Ali")),
+            Cmd("set", P("name", "items"), P("type", "list")),
+            Cmd("variable", P("action", "add"), P("name", "items"), P("value", "a")),
+            Cmd("log", P("message", "Hello $user.Name, first: $items[0], count: $items.Count"), P("level", "warning")),
+        ]);
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal("Hello Ali, first: a, count: 1", Assert.Single(log.Messages(ExecutionLogLevel.Warning)));
+    }
+
+    [Fact]
+    public async Task Set_converts_types_and_reassignment_keeps_the_type()
+    {
+        var (_, context, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "count"), P("type", "number"), P("value", "5")),
+            Cmd("set", P("name", "count"), P("value", "7.5")),
+            Cmd("set", P("name", "ok"), P("type", "boolean"), P("value", "true")),
+            Cmd("set", P("name", "win"), P("type", "window"), P("path", "C:\\Windows\\notepad.exe"), P("title", "*Notepad*")),
+        ]);
+
+        Assert.Equal(7.5m, context.GetVariable("count"));
+        Assert.Equal(true, context.GetVariable("ok"));
+        Assert.Equal("*Notepad*", ((Dictionary<string, object?>)context.GetVariable("win")!)["Title"]);
+    }
+
+    [Theory]
+    [InlineData("5", "big")]
+    [InlineData("2", "medium")]
+    [InlineData("0", "small")]
+    public async Task If_elseif_else_picks_the_first_matching_branch(string value, string expected)
+    {
+        var (_, context, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "n"), P("type", "number"), P("value", value)),
+            Block("if", [P("condition", "$n > 3")], [Cmd("set", P("name", "size"), P("value", "big"))],
+                Clause("elseif", [P("type", "number"), P("left", "$n"), P("operator", ">="), P("right", "1")], Cmd("set", P("name", "size"), P("value", "medium"))),
+                Clause("else", [], Cmd("set", P("name", "size"), P("value", "small")))),
+        ]);
+
+        Assert.Equal(expected, context.GetVariable("size"));
+    }
+
+    [Fact]
+    public async Task Range_loop_supports_break_and_continue()
+    {
+        var (_, context, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "sum"), P("type", "number"), P("value", "0")),
+            Block("loop", [P("type", "range"), P("from", "1"), P("to", "10"), P("variable", "i")],
+            [
+                Block("if", [P("condition", "$i = 3")], [Cmd("continue")]),
+                Block("if", [P("condition", "$i > 5")], [Cmd("break")]),
+                Cmd("variable", P("action", "add"), P("name", "sum"), P("value", "$i")),
+            ]),
+        ]);
+
+        Assert.Equal(1m + 2 + 4 + 5, context.GetVariable("sum"));
+    }
+
+    [Fact]
+    public async Task List_loop_iterates_items_and_condition_loop_runs_while_true()
+    {
+        var (_, context, log) = await RunAsync(
+        [
+            Cmd("set", P("name", "names"), P("type", "list")),
+            Cmd("variable", P("action", "add"), P("name", "names"), P("value", "x")),
+            Cmd("variable", P("action", "add"), P("name", "names"), P("value", "y")),
+            Block("loop", [P("type", "list"), P("list", "$names"), P("variable", "item")], [Cmd("log", P("message", "item $item"))]),
+            Cmd("set", P("name", "c"), P("type", "number"), P("value", "0")),
+            Block("loop", [P("type", "condition"), P("condition", "$c < 3")], [Cmd("variable", P("action", "increment"), P("name", "c"))]),
+        ]);
+
+        Assert.Equal(["item x", "item y"], log.Messages(ExecutionLogLevel.Info));
+        Assert.Equal(3m, context.GetVariable("c"));
+    }
+
+    [Fact]
+    public async Task Eachfile_loop_exposes_file_records()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        File.WriteAllText(Path.Combine(folder, "b.xlsx"), "12345");
+        File.WriteAllText(Path.Combine(folder, "a.xlsx"), "1");
+        File.WriteAllText(Path.Combine(folder, "skip.txt"), "");
+
+        var (_, _, log) = await RunAsync(
+        [
+            Block("loop", [P("type", "eachfile"), P("folder", folder), P("filter", "*.xlsx"), P("variable", "file")],
+                [Cmd("log", P("message", "$file.NameWithoutExtension $file.Extension $file.Size"))]),
+        ]);
+
+        Assert.Equal(["a .xlsx 1", "b .xlsx 5"], log.Messages(ExecutionLogLevel.Info));
+        Directory.Delete(folder, true);
+    }
+
+    [Fact]
+    public async Task Try_catch_exposes_error_details_and_catch_variables()
+    {
+        var failing = Cmd("variable", P("action", "divide"), P("name", "n"), P("value", "0"));
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "n"), P("type", "number"), P("value", "1")),
+            Block("try", [], [failing],
+                Clause("catch", [P("errormessage", "msg"), P("errorline", "line")], Cmd("log", P("message", "Caught $error.Message at $error.CommandLine ($error.CommandType)")))),
+        ]);
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal("Division by zero", context.GetVariable("msg"));
+        Assert.Equal((decimal)failing.Line!, context.GetVariable("line"));
+        Assert.Equal("variable", ((Dictionary<string, object?>)context.GetVariable("error")!)["CommandType"]);
+    }
+
+    [Fact]
+    public async Task Unhandled_errors_fail_the_run_with_the_failing_line()
+    {
+        var failing = Cmd("log", P("message", "$missing"));
+        var (result, _, log) = await RunAsync([Cmd("comment", P("text", "start")), failing]);
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Equal(failing.Line, result.Error!.CommandLine);
+        Assert.Equal("log", result.Error.CommandType);
+        Assert.Contains("'$missing' is not defined", result.Error.Message);
+        Assert.Single(log.Messages(ExecutionLogLevel.Error));
+    }
+
+    [Fact]
+    public async Task Retry_repeats_a_failing_command()
+    {
+        var flaky = new FlakyExecutor { FailuresBeforeSuccess = 2 };
+        var (result, _, log) = await RunAsync([Cmd("flaky", P("retry", "2"), P("retryinterval", "0"))], engine: CreateEngine(flaky));
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal(3, flaky.Calls);
+        Assert.Equal(2, log.Messages(ExecutionLogLevel.Warning).Count());
+    }
+
+    [Fact]
+    public async Task Retry_gives_up_after_the_last_attempt()
+    {
+        var flaky = new FlakyExecutor { FailuresBeforeSuccess = 5 };
+        var (result, _, _) = await RunAsync([Cmd("flaky", P("retry", "1"), P("retryinterval", "0"))], engine: CreateEngine(flaky));
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Equal(2, flaky.Calls);
+    }
+
+    [Fact]
+    public async Task Inputs_defaults_required_inputs_and_outputs()
+    {
+        var commands = new[]
+        {
+            Cmd("input", P("name", "orderId"), P("type", "string")),
+            Cmd("input", P("name", "retries"), P("type", "number"), P("default", "3"), P("required", "false")),
+            Cmd("output", P("name", "total"), P("type", "number")),
+            Cmd("set", P("name", "total"), P("value", "$retries")),
+            Cmd("variable", P("action", "multiply"), P("name", "total"), P("value", "2")),
+        };
+
+        var (ok, _, _) = await RunAsync(commands, new Dictionary<string, object?> { ["OrderId"] = "A1" });
+        Assert.Equal(ExecutionStatus.Completed, ok.Status);
+        Assert.Equal(6m, ok.Outputs["total"]);
+
+        var (missing, _, _) = await RunAsync(commands);
+        Assert.Equal(ExecutionStatus.Failed, missing.Status);
+        Assert.Contains("Required input 'orderId'", missing.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Unsupported_commands_fail_clearly()
+    {
+        var (result, _, _) = await RunAsync([Cmd("excel", P("action", "open"))]);
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Contains("not supported by this agent version", result.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Cancellation_stops_the_run()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        var (result, _, _) = await RunAsync([Cmd("delay", P("seconds", "30"))], cancellationToken: cancellation.Token);
+        Assert.Equal(ExecutionStatus.Cancelled, result.Status);
+    }
+
+    [Fact]
+    public async Task Logtofile_appends_lines_with_optional_timestamp()
+    {
+        var file = Path.Combine(Directory.CreateTempSubdirectory().FullName, "logs", "run.log");
+        await RunAsync(
+        [
+            Cmd("logtofile", P("file", file), P("text", "first")),
+            Cmd("logtofile", P("file", file), P("text", "second"), P("timestamp", "true"), P("timestampformat", "yyyy")),
+        ]);
+
+        var lines = File.ReadAllLines(file);
+        Assert.Equal("first", lines[0]);
+        Assert.Equal($"{DateTime.Now:yyyy} second", lines[1]);
+        Assert.NotEqual(0xEF, File.ReadAllBytes(file)[0]); // no UTF-8 BOM
+
+        await RunAsync([Cmd("logtofile", P("file", file), P("text", "only"), P("append", "false"))]);
+        Assert.Equal(["only"], File.ReadAllLines(file));
+    }
+}

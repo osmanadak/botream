@@ -1,0 +1,107 @@
+using System.Collections;
+using System.Globalization;
+using System.Text.Json;
+using Task1.Agent.Execution.Engine;
+
+namespace Task1.Agent.Execution.Variables;
+
+/// <summary>
+/// Conversions between DSL values. Runtime values are: null, string, decimal, bool, DateTime,
+/// <see cref="List{T}"/> of object (list), and <see cref="Dictionary{TKey,TValue}"/> (dictionary/record).
+/// </summary>
+public static class ValueConverter
+{
+    public const string DateTimeFormat = "yyyy-MM-dd HH:mm:ss";
+    private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+    public static Dictionary<string, object?> NewRecord() => new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Text form used for interpolation, logs and string operations.</summary>
+    public static string ToText(object? value) => value switch
+    {
+        null => string.Empty,
+        string text => text,
+        bool flag => flag ? "true" : "false",
+        decimal number => number.ToString(Invariant),
+        double number => number.ToString(Invariant),
+        int number => number.ToString(Invariant),
+        long number => number.ToString(Invariant),
+        DateTime date => date.ToString(DateTimeFormat, Invariant),
+        IDictionary or IList => JsonSerializer.Serialize(value),
+        _ => Convert.ToString(value, Invariant) ?? string.Empty,
+    };
+
+    public static bool TryToNumber(object? value, out decimal number)
+    {
+        switch (value)
+        {
+            case decimal d:
+                number = d;
+                return true;
+            case int or long or double or float:
+                number = Convert.ToDecimal(value, Invariant);
+                return true;
+            case bool:
+                number = 0;
+                return false;
+            default:
+                return decimal.TryParse(ToText(value).Trim(), NumberStyles.Float, Invariant, out number);
+        }
+    }
+
+    public static decimal ToNumber(object? value, string what = "value") =>
+        TryToNumber(value, out var number)
+            ? number
+            : throw new DslRuntimeException($"Expected a number for {what}, got '{ToText(value)}'");
+
+    public static bool ToBoolean(object? value, string what = "value")
+    {
+        if (value is bool flag) return flag;
+        var text = ToText(value).Trim();
+        if (text.Equals("true", StringComparison.OrdinalIgnoreCase)) return true;
+        if (text.Equals("false", StringComparison.OrdinalIgnoreCase)) return false;
+        throw new DslRuntimeException($"Expected true or false for {what}, got '{text}'");
+    }
+
+    public static DateTime ToDateTime(object? value, string? format = null, string what = "value")
+    {
+        if (value is DateTime date) return date;
+        var text = ToText(value).Trim();
+        if (text.Equals("now", StringComparison.OrdinalIgnoreCase)) return DateTime.Now;
+        var parsed = string.IsNullOrEmpty(format)
+            ? DateTime.TryParse(text, Invariant, DateTimeStyles.None, out date)
+            : DateTime.TryParseExact(text, format, Invariant, DateTimeStyles.None, out date);
+        return parsed ? date : throw new DslRuntimeException($"Expected a date/time for {what}, got '{text}'");
+    }
+
+    /// <summary>Truthiness for bare operands in conditions (<c>if --condition:$flag</c>).</summary>
+    public static bool IsTruthy(object? value) => value switch
+    {
+        null => false,
+        bool flag => flag,
+        decimal number => number != 0,
+        string text => text.Length > 0 && !text.Equals("false", StringComparison.OrdinalIgnoreCase) && text != "0",
+        ICollection collection => collection.Count > 0,
+        _ => true,
+    };
+
+    /// <summary>Converts a value to a declared DSL variable type (set/input).</summary>
+    public static object? ToType(object? value, string type) => type.ToLowerInvariant() switch
+    {
+        "string" => ToText(value),
+        "number" => value is null || ToText(value) == string.Empty ? 0m : ToNumber(value),
+        "boolean" => value is not null && ToText(value) != string.Empty && ToBoolean(value),
+        "datetime" => value is null || ToText(value) == string.Empty ? DateTime.Now : ToDateTime(value),
+        "list" => value switch
+        {
+            null => new List<object?>(),
+            IEnumerable<object?> items when value is not string => items.ToList(),
+            string text when text.Length == 0 => new List<object?>(),
+            _ => new List<object?> { value },
+        },
+        "dictionary" or "record" => value is IDictionary<string, object?> dictionary
+            ? new Dictionary<string, object?>(dictionary, StringComparer.OrdinalIgnoreCase)
+            : NewRecord(),
+        _ => value,
+    };
+}

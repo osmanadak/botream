@@ -1,0 +1,20 @@
+namespace Task1.Agent.Execution.Engine;
+
+/// <summary>
+/// An error raised while running a task. The engine fills in <see cref="Line"/> and
+/// <see cref="CommandType"/> so <c>$error</c> and logs point at the failing command.
+/// </summary>
+public class DslRuntimeException : Exception
+{
+    public DslRuntimeException(string message, Exception? inner = null)
+        : base(message, inner)
+    {
+    }
+
+    public int? Line { get; internal set; }
+
+    public string? CommandType { get; internal set; }
+}
+
+/// <summary>A command that this agent version cannot execute yet.</summary>
+public sealed class CommandNotSupportedException(string message) : DslRuntimeException(message);

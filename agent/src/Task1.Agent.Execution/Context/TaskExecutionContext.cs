@@ -1,0 +1,96 @@
+using System.Collections;
+using System.Text.RegularExpressions;
+using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Engine;
+using Task1.Agent.Execution.Variables;
+
+namespace Task1.Agent.Execution.Context;
+
+/// <summary>
+/// State of one task run: variables, inputs/outputs and the log sink. Variable names are
+/// case-insensitive, matching the DSL validator.
+/// </summary>
+public sealed partial class TaskExecutionContext
+{
+    private readonly Dictionary<string, object?> _variables = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IExecutionLogSink _logSink;
+
+    public TaskExecutionContext(IExecutionLogSink logSink, IReadOnlyDictionary<string, object?>? inputs = null)
+    {
+        _logSink = logSink;
+        Inputs = inputs ?? new Dictionary<string, object?>();
+    }
+
+    /// <summary>Values passed in by the caller (schedule, runtask, manual run).</summary>
+    public IReadOnlyDictionary<string, object?> Inputs { get; }
+
+    /// <summary>Names declared with <c>output</c>; their values form the task result.</summary>
+    public List<string> DeclaredOutputs { get; } = [];
+
+    /// <summary>The command being executed (for log line numbers).</summary>
+    public CommandNode? CurrentCommand { get; internal set; }
+
+    public IReadOnlyDictionary<string, object?> Variables => _variables;
+
+    [GeneratedRegex(@"\$[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*")]
+    private static partial Regex ReferencePattern();
+
+    public void Log(ExecutionLogLevel level, string message) =>
+        _logSink.Write(new ExecutionLogEntry(DateTimeOffset.Now, level, message, CurrentCommand?.Line, CurrentCommand?.Type));
+
+    public bool HasVariable(string name) => _variables.ContainsKey(name);
+
+    public void SetVariable(string name, object? value) => _variables[name] = value;
+
+    public object? GetVariable(string name) =>
+        _variables.TryGetValue(name, out var value) ? value : throw new DslRuntimeException($"Variable '${name}' is not defined");
+
+    /// <summary>Resolves <c>$name</c>, <c>$record.Property</c> and <c>$list[0]</c> (any combination).</summary>
+    public object? ResolveReference(string reference)
+    {
+        var match = Regex.Match(reference, @"^\$([A-Za-z_][A-Za-z0-9_]*)(.*)$");
+        if (!match.Success) throw new DslRuntimeException($"'{reference}' is not a variable reference");
+
+        var value = GetVariable(match.Groups[1].Value);
+        foreach (Match part in Regex.Matches(match.Groups[2].Value, @"\.([A-Za-z_][A-Za-z0-9_]*)|\[(\d+)\]"))
+        {
+            value = part.Groups[1].Success ? Member(value, part.Groups[1].Value, reference) : Index(value, int.Parse(part.Groups[2].Value), reference);
+        }
+        return value;
+    }
+
+    private static object? Member(object? target, string name, string reference)
+    {
+        if (target is IDictionary<string, object?> record)
+        {
+            if (record.TryGetValue(name, out var value)) return value;
+            var match = record.Keys.FirstOrDefault(key => key.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (match is not null) return record[match];
+        }
+        if (target is IList list && name.Equals("Count", StringComparison.OrdinalIgnoreCase)) return (decimal)list.Count;
+        if (target is string text && name.Equals("Length", StringComparison.OrdinalIgnoreCase)) return (decimal)text.Length;
+        throw new DslRuntimeException($"'{reference}': property '{name}' does not exist");
+    }
+
+    private static object? Index(object? target, int index, string reference) => target switch
+    {
+        IList list when index < list.Count => list[index],
+        IList list => throw new DslRuntimeException($"'{reference}': index {index} is out of range (count {list.Count})"),
+        _ => throw new DslRuntimeException($"'{reference}' is not a list"),
+    };
+
+    /// <summary>
+    /// Value of a raw parameter: a lone reference (<c>$items</c>) returns the object itself,
+    /// anything else is text with references interpolated.
+    /// </summary>
+    public object? Evaluate(string raw)
+    {
+        var match = ReferencePattern().Match(raw);
+        return match.Success && match.Index == 0 && match.Length == raw.Length ? ResolveReference(raw) : Interpolate(raw);
+    }
+
+    /// <summary>Replaces every <c>$reference</c> in the text with its text value.</summary>
+    public string Interpolate(string raw) =>
+        raw.Contains('$') ? ReferencePattern().Replace(raw, match => ValueConverter.ToText(ResolveReference(match.Value))) : raw;
+}
