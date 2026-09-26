@@ -1,3 +1,4 @@
+using Task1.Agent.Core.Interfaces;
 using System.Text;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Context;
@@ -57,6 +58,48 @@ public sealed class LogToFileExecutor : ICommandExecutor
         var line = text + Environment.NewLine;
         if (command.Bool(context, "append", true)) await File.AppendAllTextAsync(path, line, encoding, cancellationToken);
         else await File.WriteAllTextAsync(path, line, encoding, cancellationToken);
+    }
+}
+
+/// <summary>
+/// <c>messagebox --title --message --buttons:ok|yesno|okcancel|yesnocancel --autoclose --output</c>: waits for the
+/// person at the machine; the output is <c>ok</c>, <c>yes</c>, <c>no</c>, <c>cancel</c> or <c>timeout</c>.
+/// </summary>
+public sealed class MessageBoxExecutor(IUserPrompt? prompt = null) : ICommandExecutor
+{
+    public string CommandType => "messagebox";
+
+    public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        if (prompt is null)
+        {
+            throw new CommandNotSupportedException("messagebox needs the Task1 Agent tray app; the Windows service has no desktop to show dialogs on");
+        }
+        var buttons = command.Text(context, "buttons", "ok").ToLowerInvariant() switch
+        {
+            "ok" => MessageButtons.Ok,
+            "yesno" => MessageButtons.YesNo,
+            "okcancel" => MessageButtons.OkCancel,
+            "yesnocancel" => MessageButtons.YesNoCancel,
+            var other => throw new DslRuntimeException($"Unknown --buttons '{other}'. Use ok, yesno, okcancel or yesnocancel"),
+        };
+        TimeSpan? autoClose = null;
+        if (command.Param("autoclose") is not null)
+        {
+            var seconds = command.Number(context, "autoclose");
+            if (seconds <= 0) throw new DslRuntimeException("--autoclose must be a number of seconds greater than 0");
+            autoClose = TimeSpan.FromSeconds((double)seconds);
+        }
+        var choice = await prompt.ShowMessageAsync(Title(command, context), command.Text(context, "message"), buttons, autoClose, cancellationToken);
+        context.Log(ExecutionLogLevel.Info, $"Message box answered: {choice}");
+        if (command.Param("output") is { } output) context.SetVariable(output, choice);
+    }
+
+    /// <summary>An empty or omitted --title shows "Message Box".</summary>
+    private static string Title(CommandNode command, TaskExecutionContext context)
+    {
+        var title = command.Text(context, "title", string.Empty).Trim();
+        return title.Length > 0 ? title : "Message Box";
     }
 }
 

@@ -258,9 +258,10 @@ const definitions: readonly CommandDefinition[] = [
     kind: 'simple',
     description: 'Displays a message dialog on the agent machine.',
     params: [
-      required('title', 'string'),
+      optional('title', 'string', { default: 'Message Box' }),
       required('message', 'string'),
       oneOf('buttons', ['ok', 'yesno', 'okcancel', 'yesnocancel'], { default: 'ok' }),
+      optional('autoclose', 'number', { description: 'Close automatically after this many seconds; the answer is then "timeout"' }),
       OUTPUT,
     ],
   },

@@ -104,7 +104,8 @@ public sealed class ExecutionHostTests
             Cmd("d", "log", new { message = "done" }, 5),
         ]), channel));
 
-        await Task.Delay(100);
+        // Wait until the loop body runs rather than sleeping a fixed time (keeps the test stable on busy machines).
+        for (var i = 0; i < 200 && host.Progress?.Line != 3; i++) await Task.Delay(10);
         Assert.True(host.Pause());
         Assert.False(host.Pause());
         var paused = host.Progress!;

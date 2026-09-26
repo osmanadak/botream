@@ -22,6 +22,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, LogExecutor>();
         services.AddSingleton<ICommandExecutor, LogToFileExecutor>();
         services.AddSingleton<ICommandExecutor, DelayExecutor>();
+        // Hosts in the user's desktop session register IUserPrompt (the tray app).
+        services.AddSingleton<ICommandExecutor>(provider => new MessageBoxExecutor(provider.GetService<IUserPrompt>()));
         services.AddSingleton<ICommandExecutor, SetExecutor>();
         services.AddSingleton<ICommandExecutor, InputExecutor>();
         services.AddSingleton<ICommandExecutor, OutputExecutor>();

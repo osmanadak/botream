@@ -35,6 +35,7 @@ const LABELS: Record<string, string> = {
   keys: 'Keys to send',
   interval: 'Interval between keys (ms)',
   activate: 'Activate window first',
+  autoclose: 'Auto close after (s)',
 };
 
 export function paramLabel(name: string): string {
