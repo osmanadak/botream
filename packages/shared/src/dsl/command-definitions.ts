@@ -403,7 +403,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Web',
     kind: 'simple',
     description: 'Interacts with a web page element.',
-    params: [required('dompath', 'string', { description: 'XPath or CSS selector' }), TIMEOUT(30), ...RETRY],
+    params: [required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' }), TIMEOUT(30), ...RETRY],
     discriminator: {
       param: 'action',
       required: true,
@@ -433,7 +433,7 @@ const definitions: readonly CommandDefinition[] = [
       param: 'type',
       required: true,
       variants: {
-        element: { params: [required('dompath', 'string')] },
+        element: { params: [required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' })] },
         pageload: { params: [] },
         url: { params: [required('value', 'string', { description: 'URL pattern (wildcards allowed)' })] },
       },

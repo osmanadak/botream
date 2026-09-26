@@ -1,6 +1,176 @@
-// Service worker entry point. Element capture and agent communication are implemented in Phase 12.
-chrome.runtime.onInstalled.addListener(() => {
-  console.info('Task1 Element Capture installed');
+/**
+ * Service worker: keeps a WebSocket to the local Task1 Agent and runs captures. During a capture
+ * the picker is shown in the active tab of every window except the Task1 editor itself, and in
+ * any tab the user switches to; after a pick the editor tab is brought back to the front.
+ */
+import type {
+  AgentToExtension,
+  CapturedElement,
+  ExtensionStatus,
+  ExtensionToAgent,
+  PickerStartReply,
+  PickerToBackground,
+  PopupToBackground,
+} from '../shared/protocol';
+import { AGENT_URL } from '../shared/protocol';
+
+interface ActiveCapture {
+  captureId: string;
+  /** Tabs where the picker is showing. */
+  tabs: Set<number>;
+  editorTab?: { tabId: number; windowId: number };
+}
+
+const RECONNECT_DELAY_MS = 5000;
+let socket: WebSocket | null = null;
+let connected = false;
+let capture: ActiveCapture | null = null;
+let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+
+// ─── Agent connection ─────────────────────────────────────────────────
+
+function connect(): void {
+  if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
+  clearTimeout(reconnectTimer);
+  const ws = new WebSocket(AGENT_URL);
+  socket = ws;
+  ws.onopen = () => {
+    connected = true;
+    send({ type: 'hello', version: chrome.runtime.getManifest().version, browser: navigator.userAgent });
+    void updateIndicator();
+  };
+  ws.onmessage = (event) => {
+    try {
+      void handleAgentMessage(JSON.parse(String(event.data)) as AgentToExtension);
+    } catch {
+      // Ignore malformed messages.
+    }
+  };
+  ws.onclose = () => {
+    if (socket !== ws) return;
+    socket = null;
+    connected = false;
+    if (capture) void stopCapture();
+    void updateIndicator();
+    reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
+  };
+  // An error is always followed by close; nothing else to do.
+  ws.onerror = () => undefined;
+}
+
+function send(message: ExtensionToAgent): void {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+}
+
+async function handleAgentMessage(message: AgentToExtension): Promise<void> {
+  switch (message.type) {
+    case 'ping':
+      send({ type: 'pong' });
+      break;
+    case 'capture:start':
+      await startCapture(message.captureId);
+      break;
+    case 'capture:cancel':
+      if (capture?.captureId === message.captureId) await stopCapture();
+      break;
+  }
+}
+
+// ─── Capture ──────────────────────────────────────────────────────────
+
+async function startCapture(captureId: string): Promise<void> {
+  if (capture) finish({ status: 'cancelled', message: 'A new capture was started' });
+  capture = { captureId, tabs: new Set() };
+  void updateIndicator();
+  const windows = await chrome.windows.getAll({ windowTypes: ['normal'], populate: true });
+  // The last focused window first, so its tab is armed before the user moves the mouse.
+  windows.sort((a, b) => Number(b.focused) - Number(a.focused));
+  for (const window of windows) {
+    const tab = window.tabs?.find((candidate) => candidate.active);
+    if (tab?.id !== undefined) await armTab(tab.id, window.id!);
+  }
+}
+
+/** Injects the picker (idempotent) and starts it, unless the tab is the Task1 editor. */
+async function armTab(tabId: number, windowId: number): Promise<void> {
+  const active = capture;
+  if (!active || active.tabs.has(tabId) || active.editorTab?.tabId === tabId) return;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+    const reply = (await chrome.tabs.sendMessage(tabId, { type: 'picker:start' })) as PickerStartReply | undefined;
+    if (capture !== active) return;
+    if (reply?.isEditor) active.editorTab = { tabId, windowId };
+    else if (reply?.started) active.tabs.add(tabId);
+  } catch {
+    // chrome:// pages, the Web Store and PDFs cannot be scripted; the user can switch tabs.
+  }
+}
+
+function finish(result: { status: 'captured'; element: CapturedElement } | { status: 'cancelled' | 'failed'; message: string }): void {
+  if (!capture) return;
+  send({ type: 'capture:result', captureId: capture.captureId, ...result });
+  void stopCapture(true);
+}
+
+async function stopCapture(returnToEditor = false): Promise<void> {
+  const ended = capture;
+  if (!ended) return;
+  capture = null;
+  void updateIndicator();
+  for (const tabId of ended.tabs) {
+    void chrome.tabs.sendMessage(tabId, { type: 'picker:stop' }).catch(() => undefined);
+  }
+  if (returnToEditor && ended.editorTab) {
+    await chrome.tabs.update(ended.editorTab.tabId, { active: true }).catch(() => undefined);
+    await chrome.windows.update(ended.editorTab.windowId, { focused: true }).catch(() => undefined);
+  }
+}
+
+chrome.tabs.onActivated.addListener(({ tabId, windowId }) => void armTab(tabId, windowId));
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
+  // A navigation removes the picker; arm the new page once it has loaded.
+  if (!capture || info.status !== 'complete' || !tab.active) return;
+  capture.tabs.delete(tabId);
+  void armTab(tabId, tab.windowId);
 });
 
-export {};
+// ─── Messages from the picker and the popup ───────────────────────────
+
+chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackground, sender, reply: (status: ExtensionStatus) => void) => {
+  switch (message.type) {
+    case 'picker:result':
+      if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) finish({ status: 'captured', element: message.element });
+      return false;
+    case 'picker:cancel':
+      finish({ status: 'cancelled', message: 'Cancelled in the browser' });
+      return false;
+    case 'reconnect':
+      connect();
+      return false;
+    case 'status':
+      reply({ agentConnected: connected, capturing: capture !== null });
+      return false;
+  }
+  return false;
+});
+
+// ─── Indicator and lifetime ───────────────────────────────────────────
+
+async function updateIndicator(): Promise<void> {
+  await chrome.action.setBadgeBackgroundColor({ color: capture ? '#4f46e5' : '#dc2626' });
+  await chrome.action.setBadgeText({ text: capture ? 'PICK' : connected ? '' : '!' });
+  await chrome.action.setTitle({
+    title: capture ? 'Task1: click an element to capture it' : connected ? 'Task1 Element Capture: connected to the agent' : 'Task1 Element Capture: agent not running',
+  });
+}
+
+// The agent pings every 20 s, which keeps this worker alive while connected; the alarm brings
+// it back to reconnect after Chrome has stopped it.
+chrome.alarms.create('reconnect', { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'reconnect' && !connected) connect();
+});
+chrome.runtime.onStartup.addListener(connect);
+chrome.runtime.onInstalled.addListener(connect);
+connect();
+void updateIndicator();

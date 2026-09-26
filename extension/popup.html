@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Task1 Element Capture</title>
+    <style>
+      body { margin: 0; width: 300px; font: 13px/1.5 'Segoe UI', system-ui, sans-serif; color: #374151; background: #fff; }
+      header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #eceef2; }
+      header img { width: 24px; height: 24px; }
+      header strong { color: #111827; font-size: 14px; }
+      main { padding: 14px 16px 16px; }
+      .status { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #111827; }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; }
+      .dot.ok { background: #16a34a; }
+      .dot.bad { background: #dc2626; }
+      .dot.busy { background: #4f46e5; }
+      p { margin: 8px 0 0; color: #6b7280; }
+      button { margin-top: 12px; padding: 6px 14px; font: inherit; color: #374151; background: #fff;
+               border: 1px solid #e2e5ea; border-radius: 8px; cursor: pointer; }
+      button:hover { background: #f7f8fa; }
+      button[hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="/icons/icon-48.png" alt="" />
+      <strong>Task1 Element Capture</strong>
+    </header>
+    <main>
+      <div class="status"><span id="dot" class="dot"></span><span id="status">Checking…</span></div>
+      <p id="hint"></p>
+      <button id="reconnect" hidden>Try again</button>
+    </main>
+    <script type="module" src="/src/popup/popup.ts"></script>
+  </body>
+</html>

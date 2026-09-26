@@ -7,6 +7,7 @@ import { authPlugin } from './plugins/auth.js';
 import { errorHandlerPlugin } from './plugins/error-handler.js';
 import { prismaPlugin } from './plugins/prisma.js';
 import { authRoutes } from './routes/auth.js';
+import { captureRoutes } from './routes/captures.js';
 import { executionRoutes } from './routes/executions.js';
 import { folderRoutes } from './routes/folders.js';
 import { systemRoutes } from './routes/system.js';
@@ -14,6 +15,7 @@ import { taskRoutes } from './routes/tasks.js';
 import { userRoutes } from './routes/users.js';
 import { AgentService } from './services/agent-service.js';
 import { AuditService } from './services/audit-service.js';
+import { CaptureService } from './services/capture-service.js';
 import { ExecutionService } from './services/execution-service.js';
 import { AuthService } from './services/auth-service.js';
 import { FolderService } from './services/folder-service.js';
@@ -80,6 +82,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const agentService = new AgentService(app.prisma, hub);
   const executionService = new ExecutionService(app.prisma, hub, auditService);
   await app.register(executionRoutes, { prefix: '/api', agentService, executionService });
+  const captureService = new CaptureService(app.prisma, hub);
+  await app.register(captureRoutes, { prefix: '/api', captureService });
 
   if (options.realtime !== false) {
     // Nothing survives a restart: agents reconnect and in-flight executions lost their agent.
@@ -92,6 +96,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       hub,
       agentService,
       executionService,
+      captureService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');

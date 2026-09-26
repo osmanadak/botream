@@ -5,6 +5,7 @@ packages:
   - extension
   - tests/shared-tests
   - tests/server-tests
+  - tests/extension-tests
 
 # pnpm 10+ blocks dependency install scripts unless explicitly allowed.
 onlyBuiltDependencies:

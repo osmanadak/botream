@@ -30,6 +30,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
     private readonly AgentSettingsStore _store;
     private readonly ExecutionHost _host;
+    private readonly WebCaptureBridge _webCapture;
     private readonly AgentActivityLog _activity;
     private readonly ILogger<AgentConnection> _logger;
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
@@ -37,13 +38,21 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private Task _loop = Task.CompletedTask;
     private SocketIO? _client;
 
-    public AgentConnection(AgentSettingsStore store, ExecutionHost host, AgentActivityLog activity, ILogger<AgentConnection> logger)
+    public AgentConnection(AgentSettingsStore store, ExecutionHost host, WebCaptureBridge webCapture, AgentActivityLog activity, ILogger<AgentConnection> logger)
     {
         _store = store;
         _host = host;
+        _webCapture = webCapture;
         _activity = activity;
         _logger = logger;
         Settings = store.Load();
+        webCapture.CaptureFinished += result => _ = EmitAsync(AgentEvents.CaptureWebResult, new
+        {
+            captureId = result.CaptureId,
+            status = result.Status,
+            element = result.Element,
+            message = result.Message,
+        }, CancellationToken.None);
     }
 
     /// <summary>Raised (on a background thread) when <see cref="State"/> or <see cref="LastError"/> changes.</summary>
@@ -215,6 +224,23 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             var accepted = _host.Cancel(executionId);
             if (accepted) _activity.Add(ExecutionLogLevel.Warning, $"Cancel requested for execution {executionId}");
             await context.SendAckDataAsync([new { accepted }]);
+        });
+
+        client.On(AgentEvents.CaptureWebStart, async context =>
+        {
+            var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
+            var reason = !_webCapture.IsRunning
+                ? "Web capture needs the Task1 Agent tray app on the computer where Chrome runs"
+                : !_webCapture.IsExtensionConnected
+                    ? "The Task1 Chrome extension is not connected to this agent. Install it and keep Chrome open"
+                    : null;
+            if (reason is null && !await _webCapture.StartCaptureAsync(captureId)) reason = "Could not reach the Chrome extension";
+            await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
+        });
+        client.On(AgentEvents.CaptureWebCancel, async context =>
+        {
+            var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
+            await _webCapture.CancelCaptureAsync(captureId);
         });
 
         try

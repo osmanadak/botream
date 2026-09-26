@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
-import { FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { AimOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { collectSessions, humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
 import { VariablePickerModal } from './VariablePickerModal';
+import { WebCaptureModal } from './WebCaptureModal';
 
 const LABELS: Record<string, string> = {
   dompath: 'Selector',
@@ -84,6 +85,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const [pickerOpen, setPickerOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const currentTaskId = useEditorStore((state) => state.taskId);
   const commands = useEditorStore((state) => state.commands);
   const sessionKind = definition.session;
@@ -224,6 +226,15 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             placeholder={sessionOptions[0]?.value ?? 'Session name'}
             onChange={(next: string) => set(next)}
           />
+        ) : definition.picker === 'webElement' ? (
+          <Space.Compact className="w-full">
+            {input}
+            <Tooltip title="Click the element in Chrome to capture its selector">
+              <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
+                Capture
+              </Button>
+            </Tooltip>
+          </Space.Compact>
         ) : definition.picker === 'task' ? (
           <Space.Compact className="w-full">
             {input}
@@ -264,6 +275,9 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onPick={(task) => set(task.name)}
           onClose={() => setTaskPickerOpen(false)}
         />
+      )}
+      {definition.picker === 'webElement' && (
+        <WebCaptureModal open={captureOpen} onPick={(element) => set(element.selector)} onClose={() => setCaptureOpen(false)} />
       )}
       {definition.pathType && (
         <PathBrowserModal

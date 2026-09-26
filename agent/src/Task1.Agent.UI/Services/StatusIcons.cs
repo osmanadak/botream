@@ -24,12 +24,16 @@ public static class StatusIcons
         _ => System.Drawing.Color.FromArgb(0x9C, 0xA3, 0xAF),
     };
 
+    /// <summary>
+    /// A new icon for the state. Always a copy: the tray icon disposes the icon it is replacing,
+    /// so handing out the cached instance would crash the next time that state comes back.
+    /// </summary>
     public static Icon For(ConnectionState state)
     {
         lock (Cache)
         {
             if (!Cache.TryGetValue(state, out var icon)) Cache[state] = icon = Draw(DotColor(state));
-            return icon;
+            return (Icon)icon.Clone();
         }
     }
 

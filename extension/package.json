@@ -2,14 +2,16 @@
   "name": "@task1/extension",
   "version": "0.1.0",
   "private": true,
-  "description": "Task1 Chrome extension for web element capture (Manifest V3)",
+  "description": "Task1 Chrome extension for web element capture (Manifest V3). Load dist/ as an unpacked extension.",
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "vite build && vite build -c vite.content.config.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@types/chrome": "^0.0.300",
-    "typescript": "^5.8.0"
+    "@types/chrome": "^0.3.0",
+    "@types/node": "22.13.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.3.0"
   }
 }

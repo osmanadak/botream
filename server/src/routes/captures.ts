@@ -1,0 +1,26 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { startWebCaptureRequestSchema } from '@task1/shared';
+import type { CaptureService, WebCaptureOutcome } from '../services/capture-service.js';
+import { parseOrThrow } from '../utils/errors.js';
+
+export interface CaptureRoutesOptions {
+  captureService: CaptureService;
+}
+
+/** Element capture for the editor: Admin and Developer. */
+export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (app, { captureService }) => {
+  app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
+
+  /**
+   * Waits until the user picks an element in the browser (or cancels, or it times out). Closing
+   * the request cancels the capture on the agent.
+   */
+  app.post('/captures/web', async (request, reply): Promise<WebCaptureOutcome> => {
+    const body = parseOrThrow(startWebCaptureRequestSchema, request.body ?? {});
+    const aborted = new AbortController();
+    reply.raw.on('close', () => {
+      if (!reply.raw.writableEnded) aborted.abort();
+    });
+    return captureService.captureWebElement(body.agentId, aborted.signal);
+  });
+};

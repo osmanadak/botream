@@ -24,6 +24,9 @@ public static class AgentEvents
     public const string Status = "task:status";
     public const string Log = "task:log";
     public const string Complete = "task:complete";
+    public const string CaptureWebStart = "capture:web:start";
+    public const string CaptureWebCancel = "capture:web:cancel";
+    public const string CaptureWebResult = "capture:web:result";
 }
 
 public sealed record RunningExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt);

@@ -1,12 +1,11 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023", "DOM"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["chrome"],
-    "rootDir": "src",
-    "outDir": "dist"
+    "types": ["chrome", "node"],
+    "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "vite.config.ts", "vite.content.config.ts"]
 }

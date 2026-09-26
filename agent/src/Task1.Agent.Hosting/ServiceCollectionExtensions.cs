@@ -18,6 +18,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(settingsStore);
         services.AddSingleton<AgentActivityLog>();
         services.AddSingleton<ExecutionHost>();
+        // Started only by hosts in the user's session (the tray app): Chrome runs there.
+        services.AddSingleton<WebCaptureBridge>();
         services.AddSingleton<AgentConnection>();
         return services;
     }

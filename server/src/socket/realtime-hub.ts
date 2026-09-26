@@ -50,6 +50,24 @@ export class RealtimeHub {
     }
   }
 
+  /** Emits to an agent and returns its acknowledgement payload; null when offline or timed out. */
+  async requestFromAgent(agentId: number, event: string, payload: unknown, timeoutMs = 10_000): Promise<unknown> {
+    const socket = this.agentSockets.get(agentId);
+    if (!socket) return null;
+    try {
+      return (await socket.timeout(timeoutMs).emitWithAck(event, payload)) as unknown;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Fire-and-forget emit to an agent (false when it is offline). */
+  emitToAgent(agentId: number, event: string, payload: unknown): boolean {
+    const socket = this.agentSockets.get(agentId);
+    socket?.emit(event, payload);
+    return socket !== undefined;
+  }
+
   notifyExecution(executionId: string, event: string, payload: unknown): void {
     this.monitorNamespace?.to(executionRoom(executionId)).emit(event, payload);
   }

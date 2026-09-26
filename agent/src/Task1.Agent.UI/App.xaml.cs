@@ -51,8 +51,16 @@ public partial class App : Application
         _host = builder.Build();
         await _host.StartAsync();
 
+        // A UI glitch must not take the agent (and a running task) down with it.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Services.GetRequiredService<AgentActivityLog>().Add(Task1.Agent.Core.Models.ExecutionLogLevel.Error, $"UI error: {args.Exception.Message}");
+            args.Handled = true;
+        };
+
         Services.GetRequiredService<TrayIconService>().Create();
         Services.GetRequiredService<ProgressWindowService>().Start();
+        Services.GetRequiredService<WebCaptureBridge>().Start();
         ListenForShowRequests();
 
         var connection = Services.GetRequiredService<AgentConnection>();

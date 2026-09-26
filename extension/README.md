@@ -1,0 +1,37 @@
+# Task1 Element Capture (Chrome extension)
+
+Picks elements on web pages and sends their selectors to the Task1 editor
+(the **Capture** button next to a *Selector* field).
+
+```
+Editor ──REST──▶ Server ──Socket.io──▶ Task1 Agent (tray app) ──WebSocket 127.0.0.1:17311──▶ Extension
+```
+
+## Install (development)
+
+1. Build: `pnpm -C extension build` (output in `extension/dist`).
+2. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**.
+3. **Load unpacked** and choose the `extension/dist` folder.
+4. Keep the Task1 Agent tray app running on the same computer. The extension icon shows a red
+   `!` while it cannot reach the agent; the popup shows the connection state.
+
+After rebuilding, press the reload button of the extension on `chrome://extensions`.
+
+## Use
+
+1. In the editor, select a Capture or Wait command and click **Capture** next to *Selector*.
+2. Switch to the tab with your page: elements are highlighted as you move the mouse.
+3. Click the element. The click does not reach the page, the selector is filled in and the
+   editor tab comes back to the front. **Esc** cancels.
+
+The recommended selector is a stable CSS selector (id, `data-testid`, `name`, `aria-label`, …)
+when there is one, otherwise an XPath using the element's text, otherwise the shorter
+positional path. Generated ids and classes (React `:r1:`, CSS-module hashes, counters) are
+avoided.
+
+## Limits
+
+- Elements inside iframes are not supported yet (the iframe itself is selected).
+- Browser pages (`chrome://`, the Web Store, the PDF viewer) cannot be captured.
+- The agent accepts connections only from `chrome-extension://` origins on the loopback
+  interface, so web pages cannot use it.

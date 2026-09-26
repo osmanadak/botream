@@ -5,6 +5,7 @@ export * from './schemas/api-schemas.js';
 export * from './schemas/command-schemas.js';
 export * from './schemas/task-schemas.js';
 export * from './schemas/execution-schemas.js';
+export * from './schemas/capture-schemas.js';
 
 // DSL
 export * from './dsl/command-definitions.js';

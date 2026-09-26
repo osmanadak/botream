@@ -1,0 +1,111 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
+using Task1.Agent.Hosting;
+
+namespace Task1.Agent.Execution.Tests;
+
+public sealed class WebCaptureBridgeTests : IAsyncDisposable
+{
+    private readonly int _port = FreePort();
+    private readonly WebCaptureBridge _bridge;
+
+    public WebCaptureBridgeTests()
+    {
+        _bridge = new WebCaptureBridge(new AgentActivityLog(), NullLogger<WebCaptureBridge>.Instance, _port);
+        Assert.True(_bridge.Start());
+    }
+
+    public ValueTask DisposeAsync() => _bridge.DisposeAsync();
+
+    private static int FreePort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
+
+    private async Task<ClientWebSocket> ConnectAsync(string origin)
+    {
+        var client = new ClientWebSocket();
+        client.Options.SetRequestHeader("Origin", origin);
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{_port}/"), CancellationToken.None);
+        return client;
+    }
+
+    private static async Task<JsonElement> ReceiveAsync(ClientWebSocket client)
+    {
+        var buffer = new byte[4096];
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var result = await client.ReceiveAsync(buffer, timeout.Token);
+        return JsonSerializer.Deserialize<JsonElement>(buffer.AsSpan(0, result.Count));
+    }
+
+    private static Task SendAsync(ClientWebSocket client, object message) =>
+        client.SendAsync(JsonSerializer.SerializeToUtf8Bytes(message), WebSocketMessageType.Text, true, CancellationToken.None);
+
+    private async Task WaitUntil(Func<bool> condition)
+    {
+        for (var i = 0; i < 100 && !condition(); i++) await Task.Delay(20);
+        Assert.True(condition());
+    }
+
+    [Fact]
+    public async Task Relays_a_capture_between_agent_and_extension()
+    {
+        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+
+        var finished = new TaskCompletionSource<WebCaptureResult>();
+        _bridge.CaptureFinished += result => finished.TrySetResult(result);
+        Assert.True(await _bridge.StartCaptureAsync("cap-1"));
+
+        var start = await ReceiveAsync(extension);
+        Assert.Equal("capture:start", start.GetProperty("type").GetString());
+        Assert.Equal("cap-1", start.GetProperty("captureId").GetString());
+
+        // A result for some other capture is ignored.
+        await SendAsync(extension, new { type = "capture:result", captureId = "other", status = "captured", element = new { selector = "#x" } });
+        await SendAsync(extension, new { type = "capture:result", captureId = "cap-1", status = "captured", element = new { selector = "#submit", tagName = "button" } });
+        var result = await finished.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("captured", result.Status);
+        Assert.Equal("#submit", result.Element!.Value.GetProperty("selector").GetString());
+    }
+
+    [Fact]
+    public async Task Reports_failure_when_the_extension_disconnects_mid_capture()
+    {
+        var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+        var finished = new TaskCompletionSource<WebCaptureResult>();
+        _bridge.CaptureFinished += result => finished.TrySetResult(result);
+        await _bridge.StartCaptureAsync("cap-2");
+
+        extension.Abort();
+        var result = await finished.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("failed", result.Status);
+        Assert.False(_bridge.IsExtensionConnected);
+    }
+
+    [Theory]
+    [InlineData("https://evil.example")]
+    [InlineData("null")]
+    public async Task Refuses_web_pages(string origin)
+    {
+        await Assert.ThrowsAsync<WebSocketException>(() => ConnectAsync(origin));
+        Assert.False(_bridge.IsExtensionConnected);
+    }
+
+    [Fact]
+    public async Task Refuses_plain_http_requests()
+    {
+        using var http = new HttpClient();
+        var response = await http.GetAsync($"http://127.0.0.1:{_port}/");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@task1/extension-tests",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unit tests for the Task1 Chrome extension (selector generation)",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "jsdom": "^30.1.1",
+    "typescript": "^5.8.0",
+    "vitest": "^5.0.2"
+  }
+}

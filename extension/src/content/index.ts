@@ -1,0 +1,145 @@
+/**
+ * Element picker, injected into a tab on demand. While active it highlights the element under
+ * the mouse; a click captures it (the page never receives that click), Esc cancels. All UI lives
+ * in a closed shadow root so page styles cannot affect it.
+ */
+import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBackground } from '../shared/protocol';
+import { EDITOR_MARKER } from '../shared/protocol';
+import { buildSelectors, normalizeTarget, visibleText } from './selectors';
+
+declare global {
+  interface Window {
+    __task1PickerInstalled?: boolean;
+  }
+}
+
+const STYLE = `
+  :host { all: initial; }
+  .box { position: fixed; pointer-events: none; border: 2px solid #4f46e5; background: rgba(79, 70, 229, 0.12);
+         border-radius: 3px; transition: all 60ms ease-out; z-index: 2147483647; display: none; }
+  .label { position: fixed; pointer-events: none; z-index: 2147483647; display: none; max-width: 480px;
+           font: 12px/1.4 Consolas, 'Cascadia Code', monospace; color: #fff; background: #111827;
+           padding: 3px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+           box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  .banner { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2147483647;
+            pointer-events: none; font: 600 13px/1.4 'Segoe UI', system-ui, sans-serif; color: #fff;
+            background: #4f46e5; padding: 8px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(79,70,229,.35); }
+  .banner span { font-weight: 400; opacity: .85; margin-left: 8px; }
+`;
+
+function describe(element: Element): string {
+  const id = element.id ? `#${element.id}` : '';
+  const classes = [...element.classList].slice(0, 2).map((name) => `.${name}`).join('');
+  return `${element.localName}${id}${classes}`;
+}
+
+class Picker {
+  private readonly host = document.createElement('task1-picker');
+  private readonly box: HTMLDivElement;
+  private readonly label: HTMLDivElement;
+  private current: Element | null = null;
+
+  constructor() {
+    const root = this.host.attachShadow({ mode: 'closed' });
+    root.innerHTML = `<style>${STYLE}</style><div class="banner">Task1: click an element to capture it<span>Esc to cancel</span></div><div class="box"></div><div class="label"></div>`;
+    this.box = root.querySelector('.box')!;
+    this.label = root.querySelector('.label')!;
+  }
+
+  start(): void {
+    if (this.host.isConnected) return;
+    document.documentElement.appendChild(this.host);
+    window.addEventListener('mousemove', this.onMove, true);
+    window.addEventListener('keydown', this.onKey, true);
+    window.addEventListener('scroll', this.onScroll, true);
+    // Swallow the whole click so pages do not navigate, submit or open menus.
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu'] as const) {
+      window.addEventListener(type, this.onPointer, true);
+    }
+  }
+
+  stop(): void {
+    window.removeEventListener('mousemove', this.onMove, true);
+    window.removeEventListener('keydown', this.onKey, true);
+    window.removeEventListener('scroll', this.onScroll, true);
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu'] as const) {
+      window.removeEventListener(type, this.onPointer, true);
+    }
+    this.host.remove();
+    this.current = null;
+  }
+
+  private readonly onMove = (event: MouseEvent) => {
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    if (!target || target === this.host) return;
+    this.highlight(normalizeTarget(target));
+  };
+
+  private readonly onScroll = () => {
+    if (this.current) this.highlight(this.current);
+  };
+
+  private readonly onKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.stop();
+    send({ type: 'picker:cancel' });
+  };
+
+  private readonly onPointer = (event: Event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type !== 'click' || !this.current) return;
+    const element = this.current;
+    this.stop();
+    send({ type: 'picker:result', element: capture(element) });
+  };
+
+  private highlight(element: Element): void {
+    this.current = element;
+    const rect = element.getBoundingClientRect();
+    Object.assign(this.box.style, {
+      display: 'block',
+      left: `${rect.left - 2}px`,
+      top: `${rect.top - 2}px`,
+      width: `${rect.width + 4}px`,
+      height: `${rect.height + 4}px`,
+    });
+    this.label.textContent = describe(element);
+    const labelTop = rect.top > 30 ? rect.top - 28 : rect.bottom + 6;
+    Object.assign(this.label.style, { display: 'block', left: `${Math.max(4, rect.left)}px`, top: `${labelTop}px` });
+  }
+}
+
+function capture(element: Element): CapturedElement {
+  const selectors = buildSelectors(element);
+  const value = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : '';
+  return {
+    ...selectors,
+    tagName: element.localName,
+    text: (visibleText(element) ?? value ?? '').slice(0, 200),
+    url: location.href.slice(0, 2000),
+    pageTitle: document.title.slice(0, 500),
+  };
+}
+
+function send(message: PickerToBackground): void {
+  void chrome.runtime.sendMessage(message).catch(() => undefined);
+}
+
+// Injected again on every capture; only the first injection installs the listener.
+if (!window.__task1PickerInstalled) {
+  window.__task1PickerInstalled = true;
+  const picker = new Picker();
+  chrome.runtime.onMessage.addListener((message: BackgroundToPicker, _sender, reply: (response: PickerStartReply) => void) => {
+    if (message.type === 'picker:start') {
+      const isEditor = document.querySelector(EDITOR_MARKER) !== null;
+      if (!isEditor) picker.start();
+      reply({ started: !isEditor, isEditor });
+    } else if (message.type === 'picker:stop') {
+      picker.stop();
+    }
+    return false;
+  });
+}

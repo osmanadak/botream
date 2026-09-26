@@ -11,10 +11,13 @@ import {
   agentHeartbeatSchema,
   agentLogPayloadSchema,
   agentStatusPayloadSchema,
+  CAPTURE_EVENTS,
+  webCaptureResultPayloadSchema,
 } from '@task1/shared';
 import type { ZodType } from 'zod';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { AgentService } from '../services/agent-service.js';
+import type { CaptureService } from '../services/capture-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
 import { AppError } from '../utils/errors.js';
 import { verifyAccessToken, type AuthUser } from '../utils/jwt.js';
@@ -27,6 +30,7 @@ export interface SocketOptions {
   hub: RealtimeHub;
   agentService: AgentService;
   executionService: ExecutionService;
+  captureService: CaptureService;
   auditService: AuditService;
 }
 
@@ -62,7 +66,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
 }
 
 function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
-  const { hub, agentService, executionService } = options;
+  const { hub, agentService, executionService, captureService } = options;
 
   agents.use((socket, next) => {
     void (async () => {
@@ -127,6 +131,8 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       await executionService.complete(agentId, payload);
       await agentService.setStatus(agentId, 'Online');
     });
+
+    on(CAPTURE_EVENTS.webResult, webCaptureResultPayloadSchema, async (payload) => captureService.handleResult(agentId, payload));
 
     socket.on('disconnect', (reason) => {
       if (!hub.removeAgent(agentId, socket)) return; // replaced by a newer connection
