@@ -92,6 +92,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
         const agent = await agentService.register(handshake.data, socket.handshake.address);
         socket.data.agentId = agent.id;
         socket.data.agentName = agent.name;
+        socket.data.approvalStatus = agent.approvalStatus;
         next();
       } catch (error) {
         next(new Error(error instanceof AppError ? error.message : 'Agent registration failed'));
@@ -106,6 +107,8 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
     previous?.disconnect(true);
     log.info('Agent connected');
     hub.notifyAgentsChanged();
+    // Unapproved agents stay connected (so administrators see them) and are told why no task comes.
+    socket.emit(AGENT_EVENTS.approval, { status: socket.data.approvalStatus as string });
 
     /** Validates an agent message and runs its handler; bad messages are logged, never thrown. */
     const on = <T>(event: string, schema: ZodType<T>, handler: (payload: T) => Promise<void>) => {

@@ -125,6 +125,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         (StatusText, StatusBrush) = state switch
         {
             ConnectionState.Connected => ("Connected", Success),
+            ConnectionState.AwaitingApproval => ("Waiting for approval", Warning),
             ConnectionState.Connecting when _connection.FailedAttempts > 0 => ($"Reconnecting… (attempt {_connection.FailedAttempts + 1})", Warning),
             ConnectionState.Connecting => ("Connecting…", Warning),
             ConnectionState.Disconnected => (retry is null ? "Disconnected" : $"Disconnected · retrying {retry}", Danger),
@@ -134,6 +135,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         StatusDetail = state switch
         {
             ConnectionState.Connected => $"Ready to run tasks from {settings.ServerUrl}",
+            ConnectionState.AwaitingApproval =>
+                $"Connected to {settings.ServerUrl}, but an administrator has to approve this agent (Administration → Agents in the web app) before it runs tasks.",
             ConnectionState.Refused when _connection.LastError is { } reason =>
                 $"{reason}. {ReconnectPolicy.AdviceFor(reason)}{(retry is null ? string.Empty : $" Trying again {retry}.")}",
             _ => _connection.LastError,

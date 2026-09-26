@@ -1,4 +1,4 @@
-import type { AdminAgentDto, AgentApprovalStatus, AgentDto, AgentHandshake, AgentStatus, UpdateAgentRequest } from '@task1/shared';
+import { AGENT_EVENTS, type AdminAgentDto, type AgentApprovalStatus, type AgentDto, type AgentHandshake, type AgentStatus, type UpdateAgentRequest } from '@task1/shared';
 import type { Agent, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
@@ -140,6 +140,9 @@ export class AgentService {
       await this.audit.record({ userId: actor.id, action, entityType: 'Agent', entityId: id, details: { name: agent.name }, ipAddress });
     }
     if (input.approvalStatus === 'Rejected' || input.isActive === false) this.hub.disconnectAgent(id);
+    else if (input.approvalStatus !== undefined && input.approvalStatus !== agent.approvalStatus) {
+      this.hub.emitToAgent(id, AGENT_EVENTS.approval, { status: input.approvalStatus });
+    }
     this.hub.notifyAgentsChanged();
 
     const updated = (await this.adminList()).find((entry) => entry.id === id);

@@ -25,6 +25,8 @@ let baseUrl: string;
 let admin: string;
 let developer: string;
 const sockets: Socket[] = [];
+/** Approval statuses each fake agent was told, in order. */
+const approvals = new Map<Socket, string[]>();
 
 /** Messages "sent" through the fake SMTP transport; `mailError` makes the next sends fail. */
 const sentMail: { host: string; message: MailMessage }[] = [];
@@ -74,6 +76,8 @@ function connectAgent(name: string, onExecute: AgentBehaviour = finishWith('Comp
     reconnection: false,
   });
   sockets.push(socket);
+  approvals.set(socket, []);
+  socket.on(AGENT_EVENTS.approval, (payload: { status: string }) => approvals.get(socket)?.push(payload.status));
   socket.on(AGENT_EVENTS.execute, (payload: ExecuteTaskPayload, ack: (reply: unknown) => void) => {
     ack({ accepted: true });
     onExecute(socket, payload);
@@ -243,7 +247,7 @@ describe('agent administration', () => {
   it('holds new agents for approval when required, then runs on them once approved', async () => {
     await connectAgent('Robot-Old');
     await saveSettings({ 'agents.requireApproval': true });
-    await connectAgent('Robot-New');
+    const newAgent = await connectAgent('Robot-New');
     expect((await agentByName('Robot-Old')).approvalStatus).toBe('Approved'); // known before the setting
     const pending = await agentByName('Robot-New');
     expect(pending).toMatchObject({ approvalStatus: 'Pending', status: 'Online', isActive: true });
@@ -254,7 +258,11 @@ describe('agent administration', () => {
     expect(refused.json<{ message: string }>().message).toBe("Agent 'Robot-New' is not approved");
 
     expect((await call(developer, 'PUT', `/api/admin/agents/${pending.id}`, { approvalStatus: 'Approved' })).statusCode).toBe(403);
+    await waitFor(async () => approvals.get(newAgent) ?? [], (told) => told.length > 0, 'the approval notice');
+    expect(approvals.get(newAgent)).toEqual(['Pending']);
     const approved = await call(admin, 'PUT', `/api/admin/agents/${pending.id}`, { approvalStatus: 'Approved' });
+    await waitFor(async () => approvals.get(newAgent) ?? [], (told) => told.length > 1, 'the approval change');
+    expect(approvals.get(newAgent)).toEqual(['Pending', 'Approved']);
     expect(approved.json<AdminAgentDto>().approvalStatus).toBe('Approved');
     const run = (await call(developer, 'POST', '/api/executions', { taskId: task.id, agentId: pending.id })).json<ExecutionDto>();
     expect((await waitForFinished(run.id)).status).toBe('Completed');

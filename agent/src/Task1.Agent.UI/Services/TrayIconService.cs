@@ -15,6 +15,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
     private TaskbarIcon? _icon;
     private MenuItem? _statusItem;
     private string? _notifiedRefusal;
+    private bool _notifiedApproval;
 
     public void Create()
     {
@@ -76,9 +77,18 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
         });
     }
 
-    /// <summary>A permanent refusal needs a person: say so once per reason instead of retrying silently.</summary>
+    /// <summary>A refusal or a pending approval needs a person: say so once instead of waiting silently.</summary>
     private void NotifyRefusal()
     {
+        if (connection.State == ConnectionState.AwaitingApproval)
+        {
+            if (_notifiedApproval) return;
+            _notifiedApproval = true;
+            _icon?.ShowNotification("Task1 Agent is waiting for approval", "An administrator has to approve this agent under Administration → Agents before it runs tasks.");
+            return;
+        }
+        if (connection.State == ConnectionState.Connected) _notifiedApproval = false;
+
         if (connection.State != ConnectionState.Refused || connection.LastError is not { } reason)
         {
             if (connection.State == ConnectionState.Connected) _notifiedRefusal = null;
@@ -96,6 +106,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
         {
             ConnectionState.Connected when running is not null => $"Running {running.TaskName}",
             ConnectionState.Connected => "Connected",
+            ConnectionState.AwaitingApproval => "Waiting for administrator approval",
             ConnectionState.Connecting => connection.FailedAttempts > 0 ? "Reconnecting…" : "Connecting…",
             ConnectionState.Disconnected => "Disconnected, retrying",
             ConnectionState.Refused => $"Refused: {connection.LastError}",

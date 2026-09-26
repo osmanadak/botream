@@ -13,6 +13,8 @@ public enum ConnectionState
     Stopped,
     Connecting,
     Connected,
+    /// <summary>Connected, but an administrator has not approved this agent yet: no task is sent to it.</summary>
+    AwaitingApproval,
     /// <summary>Lost or unreachable; retrying with backoff.</summary>
     Disconnected,
     /// <summary>The server refused this agent (rejected, deactivated, wrong token); retrying slowly.</summary>
@@ -43,6 +45,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private CancellationTokenSource? _stop;
     private Task _loop = Task.CompletedTask;
     private SocketIO? _client;
+    /// <summary>The approval status the server last reported ("Pending", "Approved"); null for servers that never send it.</summary>
+    private volatile string? _approval;
+    private string? _announcedApproval;
+    private readonly object _approvalGate = new();
 
     public AgentConnection(
         AgentSettingsStore store,
@@ -265,6 +271,14 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
         var closed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         string? refusal = null;
+        _approval = null;
+        // Sent right after connecting and whenever an administrator approves the agent.
+        client.On(AgentEvents.Approval, context =>
+        {
+            _approval = context.GetValue<JsonElement>(0).GetProperty("status").GetString();
+            if (_client is not null) ApplyApproval();
+            return Task.CompletedTask;
+        });
         client.OnDisconnected += (_, reason) => closed.TrySetResult(reason);
         client.OnError += (_, message) =>
         {
@@ -360,8 +374,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         }
 
         _client = client;
-        SetState(ConnectionState.Connected, null);
         _activity.Add(ExecutionLogLevel.Info, $"Connected to {settings.ServerUrl} as '{settings.AgentName}'");
+        ApplyApproval();
         using var heartbeatStop = CancellationTokenSource.CreateLinkedTokenSource(stop);
         var heartbeats = HeartbeatAsync(heartbeatStop.Token);
         try
@@ -442,8 +456,25 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             ? $"The server at {settings.ServerUrl} is not reachable"
             : message;
 
+    /// <summary>Connected or waiting for approval, as the server last said; logs each change once.</summary>
+    private void ApplyApproval()
+    {
+        var approval = _approval;
+        SetState(approval == "Pending" ? ConnectionState.AwaitingApproval : ConnectionState.Connected, null);
+        lock (_approvalGate)
+        {
+            if (approval is null || approval == _announcedApproval) return;
+            var first = _announcedApproval is null;
+            _announcedApproval = approval;
+            if (approval == "Pending")
+                _activity.Add(ExecutionLogLevel.Warning, "Waiting for an administrator to approve this agent (Administration → Agents). No task runs until then.");
+            else if (approval == "Approved" && !first)
+                _activity.Add(ExecutionLogLevel.Info, "An administrator approved this agent: it now runs tasks");
+        }
+    }
+
     private void SetState(ConnectionState state, string? error) =>
-        SetState(state, error, state == ConnectionState.Connected ? 0 : FailedAttempts, null);
+        SetState(state, error, state is ConnectionState.Connected or ConnectionState.AwaitingApproval ? 0 : FailedAttempts, null);
 
     private void SetState(ConnectionState state, string? error, int failedAttempts, DateTimeOffset? nextRetryAt)
     {

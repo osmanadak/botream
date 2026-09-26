@@ -21,6 +21,8 @@ export const AGENT_EVENTS = {
   log: 'task:log',
   /** Agent → server: the execution finished (Completed, Failed or Cancelled). */
   complete: 'task:complete',
+  /** Server → agent: the agent's approval status (on connect and whenever an administrator changes it). */
+  approval: 'agent:approval',
 } as const;
 
 export const MONITOR_EVENTS = {
