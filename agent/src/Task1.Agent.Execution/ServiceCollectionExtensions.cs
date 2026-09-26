@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Task1.Agent.Automation.Desktop;
 using Task1.Agent.Automation.Web;
 using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Execution.Commands;
@@ -32,6 +33,13 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, BrowserExecutor>();
         services.AddSingleton<ICommandExecutor, CaptureExecutor>();
         services.AddSingleton<ICommandExecutor, WaitExecutor>();
+
+        // Desktop automation (FlaUI). The window probe for conditions is one long-lived instance.
+        services.TryAddSingleton<IDesktopAutomationFactory, FlaUiDesktopAutomationFactory>();
+        services.TryAddSingleton<IWindowProbe>(_ => new FlaUiDesktopAutomation());
+        services.AddSingleton<ICommandExecutor, WindowExecutor>();
+        services.AddSingleton<ICommandExecutor, DesktopExecutor>();
+        services.AddSingleton<ICommandExecutor, SendKeysExecutor>();
         services.AddSingleton(provider => new ConditionEvaluator(provider.GetService<IWindowProbe>()));
         services.AddSingleton<ExecutionEngine>();
         return services;

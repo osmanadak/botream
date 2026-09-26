@@ -1,0 +1,190 @@
+using Task1.Agent.Core.Input;
+using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Context;
+using Task1.Agent.Execution.Engine;
+using Task1.Agent.Execution.Variables;
+
+namespace Task1.Agent.Execution.Commands;
+
+/// <summary>Shared helpers for desktop commands.</summary>
+public static class DesktopParams
+{
+    /// <summary>
+    /// A window reference: the record created by <c>set --type:window</c> (Path/Title, wildcards
+    /// allowed) or plain text, which is treated as a title pattern.
+    /// </summary>
+    public static WindowQuery ToWindowQuery(object? value)
+    {
+        if (value is IDictionary<string, object?> record)
+        {
+            string? Part(string key) => record.TryGetValue(key, out var part) && ValueConverter.ToText(part) is { Length: > 0 } text ? text : null;
+            var query = new WindowQuery(Part("Path"), Part("Title"));
+            return query.Path is null && query.Title is null ? throw new DslRuntimeException("The window variable has neither a path nor a title") : query;
+        }
+        var title = ValueConverter.ToText(value);
+        return title.Length > 0 ? new WindowQuery(null, title) : throw new DslRuntimeException("--window is empty");
+    }
+
+    public static WindowQuery Window(CommandNode command, TaskExecutionContext context) =>
+        ToWindowQuery(command.Value(context, "window") ?? throw new DslRuntimeException("Missing required parameter --window"));
+
+    internal static IDesktopAutomation Session(TaskExecutionContext context, IDesktopAutomationFactory factory) =>
+        context.GetOrAddResource(factory.Create);
+
+    internal static TimeSpan Timeout(CommandNode command, TaskExecutionContext context, double defaultSeconds) =>
+        TimeSpan.FromSeconds((double)command.Number(context, "timeout", (decimal)defaultSeconds));
+
+    internal static Dictionary<string, object?> ToRecord(WindowInfo window)
+    {
+        var record = ValueConverter.NewRecord();
+        record["Title"] = window.Title;
+        record["Path"] = window.Path;
+        record["ProcessId"] = (decimal)window.ProcessId;
+        record["X"] = (decimal)window.X;
+        record["Y"] = (decimal)window.Y;
+        record["Width"] = (decimal)window.Width;
+        record["Height"] = (decimal)window.Height;
+        record["IsMinimized"] = window.IsMinimized;
+        record["IsMaximized"] = window.IsMaximized;
+        return record;
+    }
+}
+
+/// <summary><c>window --action:activate|close|maximize|minimize|restore|resize|move|exists|wait|getproperty|list</c></summary>
+public sealed class WindowExecutor(IDesktopAutomationFactory factory) : ICommandExecutor
+{
+    /// <summary>How long actions wait for the window to appear (wait uses --timeout, default 30s).</summary>
+    private const double ActionTimeoutSeconds = 5;
+
+    public string CommandType => "window";
+
+    public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var desktop = DesktopParams.Session(context, factory);
+        var action = command.Required("action").ToLowerInvariant();
+        if (action == "list")
+        {
+            var windows = await desktop.ListWindowsAsync(cancellationToken);
+            Web.SetOutput(command, context, windows.Select(window => (object?)DesktopParams.ToRecord(window)).ToList(), required: true);
+            return;
+        }
+
+        var window = DesktopParams.Window(command, context);
+        var timeout = DesktopParams.Timeout(command, context, action == "wait" ? 30 : ActionTimeoutSeconds);
+        switch (action)
+        {
+            case "activate": await desktop.WindowActionAsync(window, WindowAction.Activate, timeout, cancellationToken); break;
+            case "close": await desktop.WindowActionAsync(window, WindowAction.Close, timeout, cancellationToken); break;
+            case "maximize": await desktop.WindowActionAsync(window, WindowAction.Maximize, timeout, cancellationToken); break;
+            case "minimize": await desktop.WindowActionAsync(window, WindowAction.Minimize, timeout, cancellationToken); break;
+            case "restore": await desktop.WindowActionAsync(window, WindowAction.Restore, timeout, cancellationToken); break;
+            case "resize":
+                await desktop.ResizeWindowAsync(window, (int)command.Number(context, "width"), (int)command.Number(context, "height"), timeout, cancellationToken);
+                break;
+            case "move":
+                await desktop.MoveWindowAsync(window, (int)command.Number(context, "x"), (int)command.Number(context, "y"), timeout, cancellationToken);
+                break;
+            case "wait":
+                await desktop.WaitForWindowAsync(window, timeout, cancellationToken);
+                break;
+            case "exists":
+                Web.SetOutput(command, context, await desktop.WaitForWindowStateAsync(window, true, TimeSpan.Zero, cancellationToken), required: true);
+                break;
+            case "getproperty":
+                var info = DesktopParams.ToRecord(await desktop.WaitForWindowAsync(window, timeout, cancellationToken));
+                var property = command.Text(context, "property");
+                Web.SetOutput(command, context, info.TryGetValue(property, out var value)
+                    ? value
+                    : throw new DslRuntimeException($"Unknown window property '{property}'. Use one of: {string.Join(", ", info.Keys)}"), required: true);
+                break;
+            default:
+                throw new DslRuntimeException($"Unknown window action '{command.Param("action")}'");
+        }
+    }
+}
+
+/// <summary><c>desktop --action:... --window --by --target</c>: UI Automation element actions.</summary>
+public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : ICommandExecutor
+{
+    public string CommandType => "desktop";
+
+    public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var desktop = DesktopParams.Session(context, factory);
+        var locatorName = command.Required("by");
+        if (!Enum.TryParse<ElementLocator>(locatorName, ignoreCase: true, out var locator))
+        {
+            throw new DslRuntimeException($"Unknown locator '{locatorName}'. Use automationid, name, classname, xpath or index.");
+        }
+        var element = new ElementQuery(DesktopParams.Window(command, context), locator, command.Text(context, "target"));
+        var timeout = DesktopParams.Timeout(command, context, 30);
+        var ct = cancellationToken;
+
+        switch (command.Required("action").ToLowerInvariant())
+        {
+            case "click": await desktop.ElementActionAsync(element, ElementAction.Click, null, timeout, ct); break;
+            case "doubleclick": await desktop.ElementActionAsync(element, ElementAction.DoubleClick, null, timeout, ct); break;
+            case "rightclick": await desktop.ElementActionAsync(element, ElementAction.RightClick, null, timeout, ct); break;
+            case "type": await desktop.ElementActionAsync(element, ElementAction.Type, command.Text(context, "value"), timeout, ct); break;
+            case "clear": await desktop.ElementActionAsync(element, ElementAction.Clear, null, timeout, ct); break;
+            case "select": await desktop.ElementActionAsync(element, ElementAction.Select, command.Text(context, "value"), timeout, ct); break;
+            case "check": await desktop.ElementActionAsync(element, ElementAction.Check, null, timeout, ct); break;
+            case "uncheck": await desktop.ElementActionAsync(element, ElementAction.Uncheck, null, timeout, ct); break;
+            case "hover": await desktop.ElementActionAsync(element, ElementAction.Hover, null, timeout, ct); break;
+            case "focus": await desktop.ElementActionAsync(element, ElementAction.Focus, null, timeout, ct); break;
+            case "expandcollapse": await desktop.ElementActionAsync(element, ElementAction.ExpandCollapse, null, timeout, ct); break;
+            case "scrollto": await desktop.ElementActionAsync(element, ElementAction.ScrollTo, null, timeout, ct); break;
+            case "waitfor": await desktop.ElementActionAsync(element, ElementAction.WaitFor, null, timeout, ct); break;
+            case "getproperty":
+                Web.SetOutput(command, context, await desktop.GetElementPropertyAsync(element, command.Text(context, "property"), timeout, ct), required: true);
+                break;
+            case "setproperty":
+                await desktop.SetElementPropertyAsync(element, command.Text(context, "property"), command.Text(context, "value"), timeout, ct);
+                break;
+            case "exists":
+                Web.SetOutput(command, context, await desktop.ElementExistsAsync(element, TimeSpan.FromSeconds(2), ct), required: true);
+                break;
+            case "getchildren":
+                var children = await desktop.GetChildrenAsync(element, timeout, ct);
+                Web.SetOutput(command, context, children.Select(child =>
+                {
+                    var record = ValueConverter.NewRecord();
+                    record["Name"] = child.Name;
+                    record["AutomationId"] = child.AutomationId;
+                    record["ClassName"] = child.ClassName;
+                    record["ControlType"] = child.ControlType;
+                    return (object?)record;
+                }).ToList(), required: true);
+                break;
+            default:
+                throw new DslRuntimeException($"Unknown desktop action '{command.Param("action")}'");
+        }
+    }
+}
+
+/// <summary><c>sendkeys --window --keys --interval --activate</c></summary>
+public sealed class SendKeysExecutor(IDesktopAutomationFactory factory) : ICommandExecutor
+{
+    public string CommandType => "sendkeys";
+
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<KeyToken> keys;
+        try
+        {
+            keys = KeySequence.Parse(command.Text(context, "keys"));
+        }
+        catch (FormatException exception)
+        {
+            throw new DslRuntimeException(exception.Message);
+        }
+        return DesktopParams.Session(context, factory).SendKeysAsync(
+            DesktopParams.Window(command, context),
+            keys,
+            TimeSpan.FromMilliseconds((double)command.Number(context, "interval", 0)),
+            command.Bool(context, "activate", true),
+            DesktopParams.Timeout(command, context, 10),
+            cancellationToken);
+    }
+}

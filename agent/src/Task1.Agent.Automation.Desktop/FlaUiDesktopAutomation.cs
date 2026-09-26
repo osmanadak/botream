@@ -1,0 +1,359 @@
+using System.Diagnostics;
+using System.Text.RegularExpressions;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
+using FlaUI.UIA3;
+using Task1.Agent.Core.Input;
+using Task1.Agent.Core.Interfaces;
+
+namespace Task1.Agent.Automation.Desktop;
+
+public sealed class FlaUiDesktopAutomationFactory : IDesktopAutomationFactory
+{
+    public IDesktopAutomation Create() => new FlaUiDesktopAutomation();
+}
+
+/// <summary>
+/// FlaUI (UIA3) implementation of <see cref="IDesktopAutomation"/>. Prefers UI Automation
+/// patterns (Invoke, Value, Toggle...) over simulated mouse/keyboard input.
+/// </summary>
+public sealed class FlaUiDesktopAutomation : IDesktopAutomation
+{
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
+    private readonly UIA3Automation _automation = new();
+
+    // ─── Windows ───────────────────────────────────────────────────────
+
+    public async Task<bool> WaitForWindowStateAsync(WindowQuery window, bool shouldExist, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var found = await PollAsync(() => (FindWindow(window) is not null) == shouldExist ? true : (bool?)null, timeout, cancellationToken);
+        return found ?? false;
+    }
+
+    public async Task<WindowInfo> WaitForWindowAsync(WindowQuery window, TimeSpan timeout, CancellationToken cancellationToken) =>
+        Describe(await RequireWindowAsync(window, timeout, cancellationToken));
+
+    public async Task WindowActionAsync(WindowQuery query, WindowAction action, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var window = (await RequireWindowAsync(query, timeout, cancellationToken)).AsWindow();
+        switch (action)
+        {
+            case WindowAction.Activate:
+                if (VisualState(window) == WindowVisualState.Minimized) SetVisualState(window, WindowVisualState.Normal);
+                window.SetForeground();
+                break;
+            case WindowAction.Close:
+                window.Close();
+                break;
+            case WindowAction.Maximize:
+                SetVisualState(window, WindowVisualState.Maximized);
+                break;
+            case WindowAction.Minimize:
+                SetVisualState(window, WindowVisualState.Minimized);
+                break;
+            case WindowAction.Restore:
+                SetVisualState(window, WindowVisualState.Normal);
+                break;
+        }
+    }
+
+    public async Task ResizeWindowAsync(WindowQuery query, int width, int height, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var window = await RequireWindowAsync(query, timeout, cancellationToken);
+        SetVisualState(window.AsWindow(), WindowVisualState.Normal);
+        window.Patterns.Transform.Pattern.Resize(width, height);
+    }
+
+    public async Task MoveWindowAsync(WindowQuery query, int x, int y, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var window = await RequireWindowAsync(query, timeout, cancellationToken);
+        SetVisualState(window.AsWindow(), WindowVisualState.Normal);
+        window.Patterns.Transform.Pattern.Move(x, y);
+    }
+
+    public Task<IReadOnlyList<WindowInfo>> ListWindowsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<WindowInfo>>(TopLevelWindows().Where(window => !string.IsNullOrEmpty(window.Name)).Select(Describe).ToList());
+
+    // ─── Elements ──────────────────────────────────────────────────────
+
+    public async Task ElementActionAsync(ElementQuery query, ElementAction action, string? value, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = await RequireElementAsync(query, timeout, cancellationToken);
+        switch (action)
+        {
+            case ElementAction.WaitFor:
+                return;
+            case ElementAction.Click:
+                if (element.Patterns.Invoke.IsSupported) element.Patterns.Invoke.Pattern.Invoke();
+                else element.Click();
+                break;
+            case ElementAction.DoubleClick:
+                element.DoubleClick();
+                break;
+            case ElementAction.RightClick:
+                element.RightClick();
+                break;
+            case ElementAction.Type:
+                SetText(element, value ?? string.Empty);
+                break;
+            case ElementAction.Clear:
+                SetText(element, string.Empty);
+                break;
+            case ElementAction.Select:
+                Select(element, value ?? throw new ArgumentException("Select needs a value"));
+                break;
+            case ElementAction.Check:
+            case ElementAction.Uncheck:
+                SetToggle(element, action == ElementAction.Check);
+                break;
+            case ElementAction.Hover:
+                Mouse.MoveTo(element.GetClickablePoint());
+                break;
+            case ElementAction.Focus:
+                element.Focus();
+                break;
+            case ElementAction.ExpandCollapse:
+                var expandCollapse = element.Patterns.ExpandCollapse.Pattern;
+                if (expandCollapse.ExpandCollapseState.Value == ExpandCollapseState.Expanded) expandCollapse.Collapse();
+                else expandCollapse.Expand();
+                break;
+            case ElementAction.ScrollTo:
+                element.Patterns.ScrollItem.Pattern.ScrollIntoView();
+                break;
+        }
+    }
+
+    public async Task<string?> GetElementPropertyAsync(ElementQuery query, string property, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = await RequireElementAsync(query, timeout, cancellationToken);
+        var p = element.Properties;
+        return property.ToLowerInvariant() switch
+        {
+            "value" => element.Patterns.Value.IsSupported ? element.Patterns.Value.Pattern.Value.ValueOrDefault : p.Name.ValueOrDefault,
+            "name" or "text" => p.Name.ValueOrDefault,
+            "automationid" => p.AutomationId.ValueOrDefault,
+            "classname" => p.ClassName.ValueOrDefault,
+            "controltype" => p.ControlType.ValueOrDefault.ToString(),
+            "isenabled" => p.IsEnabled.ValueOrDefault ? "true" : "false",
+            "isoffscreen" => p.IsOffscreen.ValueOrDefault ? "true" : "false",
+            "ischecked" => element.Patterns.Toggle.IsSupported && element.Patterns.Toggle.Pattern.ToggleState.Value == ToggleState.On ? "true" : "false",
+            "helptext" => p.HelpText.ValueOrDefault,
+            _ => throw new ArgumentException($"Unknown desktop property '{property}'"),
+        };
+    }
+
+    public async Task SetElementPropertyAsync(ElementQuery query, string property, string value, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        if (!property.Equals("value", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException($"Only 'value' can be set on desktop elements, not '{property}'");
+        SetText(await RequireElementAsync(query, timeout, cancellationToken), value);
+    }
+
+    public async Task<bool> ElementExistsAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var window = await PollAsync(() => FindWindow(query.Window), timeout, cancellationToken);
+        return window is not null && FindElement(window, query) is not null;
+    }
+
+    public async Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = await RequireElementAsync(query, timeout, cancellationToken);
+        return element.FindAllChildren().Select(child => new ElementInfo(
+            child.Properties.Name.ValueOrDefault ?? string.Empty,
+            child.Properties.AutomationId.ValueOrDefault ?? string.Empty,
+            child.Properties.ClassName.ValueOrDefault ?? string.Empty,
+            child.Properties.ControlType.ValueOrDefault.ToString())).ToList();
+    }
+
+    // ─── Keyboard ──────────────────────────────────────────────────────
+
+    public async Task SendKeysAsync(WindowQuery query, IReadOnlyList<KeyToken> keys, TimeSpan interval, bool activate, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var window = await RequireWindowAsync(query, timeout, cancellationToken);
+        if (activate)
+        {
+            window.AsWindow().SetForeground();
+            await Task.Delay(150, cancellationToken); // let the window take focus
+        }
+
+        foreach (var token in keys)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (token.Text is { } text)
+            {
+                if (interval <= TimeSpan.Zero) Keyboard.Type(text);
+                else
+                {
+                    foreach (var character in text)
+                    {
+                        Keyboard.Type(character);
+                        await Task.Delay(interval, cancellationToken);
+                    }
+                }
+                continue;
+            }
+
+            var combination = token.Modifiers.Select(ToVirtualKey).Append(ToVirtualKey(token.Key!)).ToArray();
+            if (combination.Length == 1) Keyboard.Type(combination[0]);
+            else Keyboard.TypeSimultaneously(combination);
+            if (interval > TimeSpan.Zero) await Task.Delay(interval, cancellationToken);
+        }
+        Wait.UntilInputIsProcessed();
+    }
+
+    private static VirtualKeyShort ToVirtualKey(string key) => key switch
+    {
+        "ENTER" => VirtualKeyShort.RETURN,
+        "TAB" => VirtualKeyShort.TAB,
+        "ESC" => VirtualKeyShort.ESCAPE,
+        "SPACE" => VirtualKeyShort.SPACE,
+        "BACKSPACE" => VirtualKeyShort.BACK,
+        "DELETE" => VirtualKeyShort.DELETE,
+        "INSERT" => VirtualKeyShort.INSERT,
+        "HOME" => VirtualKeyShort.HOME,
+        "END" => VirtualKeyShort.END,
+        "PAGEUP" => VirtualKeyShort.PRIOR,
+        "PAGEDOWN" => VirtualKeyShort.NEXT,
+        "UP" => VirtualKeyShort.UP,
+        "DOWN" => VirtualKeyShort.DOWN,
+        "LEFT" => VirtualKeyShort.LEFT,
+        "RIGHT" => VirtualKeyShort.RIGHT,
+        "CAPSLOCK" => VirtualKeyShort.CAPITAL,
+        "NUMLOCK" => VirtualKeyShort.NUMLOCK,
+        "SCROLLLOCK" => VirtualKeyShort.SCROLL,
+        "PRINTSCREEN" => VirtualKeyShort.SNAPSHOT,
+        "PAUSE" => VirtualKeyShort.PAUSE,
+        "APPS" => VirtualKeyShort.APPS,
+        "CTRL" => VirtualKeyShort.CONTROL,
+        "ALT" => VirtualKeyShort.ALT,
+        "SHIFT" => VirtualKeyShort.SHIFT,
+        "WIN" => VirtualKeyShort.LWIN,
+        _ when key.Length > 1 && key[0] == 'F' => Enum.Parse<VirtualKeyShort>(key),
+        _ when key.Length == 1 => Enum.Parse<VirtualKeyShort>($"KEY_{key}"),
+        _ => throw new ArgumentException($"Unsupported key '{key}'"),
+    };
+
+    // ─── Lookup helpers ────────────────────────────────────────────────
+
+    private AutomationElement[] TopLevelWindows() => _automation.GetDesktop().FindAllChildren();
+
+    private AutomationElement? FindWindow(WindowQuery query)
+    {
+        var title = query.Title is null ? null : WildcardRegex(query.Title);
+        foreach (var window in TopLevelWindows())
+        {
+            if (title is not null && !title.IsMatch(window.Properties.Name.ValueOrDefault ?? string.Empty)) continue;
+            if (query.Path is not null && !PathMatches(window, query.Path)) continue;
+            return window;
+        }
+        return null;
+    }
+
+    private static bool PathMatches(AutomationElement window, string pattern)
+    {
+        var path = ProcessPath(window.Properties.ProcessId.ValueOrDefault);
+        if (path is null) return false;
+        var candidate = pattern.Contains('\\') ? path : System.IO.Path.GetFileName(path);
+        return WildcardRegex(pattern).IsMatch(candidate);
+    }
+
+    private static string? ProcessPath(int processId)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(processId);
+            return process.MainModule?.FileName;
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
+        {
+            return null; // elevated or exited process
+        }
+    }
+
+    private static AutomationElement? FindElement(AutomationElement window, ElementQuery query) => query.By switch
+    {
+        ElementLocator.AutomationId => window.FindFirstDescendant(cf => cf.ByAutomationId(query.Target)),
+        ElementLocator.Name => window.FindFirstDescendant(cf => cf.ByName(query.Target)),
+        ElementLocator.ClassName => window.FindFirstDescendant(cf => cf.ByClassName(query.Target)),
+        ElementLocator.XPath => window.FindFirstByXPath(query.Target),
+        ElementLocator.Index => int.TryParse(query.Target, out var index) && index >= 0
+            ? window.FindAllDescendants().ElementAtOrDefault(index)
+            : throw new ArgumentException($"Index '{query.Target}' is not a non-negative number"),
+        _ => null,
+    };
+
+    private async Task<AutomationElement> RequireWindowAsync(WindowQuery query, TimeSpan timeout, CancellationToken cancellationToken) =>
+        await PollAsync(() => FindWindow(query), timeout, cancellationToken)
+        ?? throw new TimeoutException($"No window matches {query} (waited {timeout.TotalSeconds:0.#}s)");
+
+    private async Task<AutomationElement> RequireElementAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken) =>
+        await PollAsync(() => FindWindow(query.Window) is { } window ? FindElement(window, query) : null, timeout, cancellationToken)
+        ?? throw new TimeoutException($"No element with {query.By.ToString().ToLowerInvariant()} '{query.Target}' in window {query.Window} (waited {timeout.TotalSeconds:0.#}s)");
+
+    /// <summary>Calls <paramref name="probe"/> until it returns a value or the timeout passes (at least once).</summary>
+    private static async Task<T?> PollAsync<T>(Func<T?> probe, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = probe();
+            if (result is not null || DateTime.UtcNow >= deadline) return result;
+            await Task.Delay(PollInterval, cancellationToken);
+        }
+    }
+
+    public static Regex WildcardRegex(string pattern) =>
+        new("^" + Regex.Escape(pattern).Replace("\\*", ".*").Replace("\\?", ".") + "$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+
+    private static WindowInfo Describe(AutomationElement window)
+    {
+        var bounds = window.BoundingRectangle;
+        var state = window.Patterns.Window.PatternOrDefault?.WindowVisualState.ValueOrDefault;
+        var processId = window.Properties.ProcessId.ValueOrDefault;
+        return new WindowInfo(window.Properties.Name.ValueOrDefault ?? string.Empty, ProcessPath(processId), processId,
+            bounds.X, bounds.Y, bounds.Width, bounds.Height, state == WindowVisualState.Minimized, state == WindowVisualState.Maximized);
+    }
+
+    private static WindowVisualState? VisualState(Window window) => window.Patterns.Window.PatternOrDefault?.WindowVisualState.ValueOrDefault;
+
+    private static void SetVisualState(Window window, WindowVisualState state) =>
+        (window.Patterns.Window.PatternOrDefault ?? throw new InvalidOperationException("The window cannot be minimized/maximized"))
+            .SetWindowVisualState(state);
+
+    /// <summary>Uses the Value pattern when available; otherwise focuses and types (replacing the text).</summary>
+    private static void SetText(AutomationElement element, string text)
+    {
+        if (element.Patterns.Value.IsSupported && !element.Patterns.Value.Pattern.IsReadOnly.ValueOrDefault)
+        {
+            element.Patterns.Value.Pattern.SetValue(text);
+            return;
+        }
+        element.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        if (text.Length == 0) Keyboard.Type(VirtualKeyShort.DELETE);
+        else Keyboard.Type(text);
+    }
+
+    private static void SetToggle(AutomationElement element, bool on)
+    {
+        var toggle = element.Patterns.Toggle.Pattern;
+        for (var i = 0; i < 3 && (toggle.ToggleState.Value == ToggleState.On) != on; i++) toggle.Toggle();
+    }
+
+    private static void Select(AutomationElement element, string value)
+    {
+        if (element.Properties.ControlType.ValueOrDefault == ControlType.ComboBox)
+        {
+            element.AsComboBox().Select(value);
+            return;
+        }
+        var item = element.FindFirstDescendant(cf => cf.ByName(value))
+            ?? throw new InvalidOperationException($"Item '{value}' not found");
+        if (item.Patterns.SelectionItem.IsSupported) item.Patterns.SelectionItem.Pattern.Select();
+        else item.Click();
+    }
+
+    public void Dispose() => _automation.Dispose();
+}

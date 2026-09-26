@@ -53,8 +53,9 @@ public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null)
             case "windownotexists":
                 if (windowProbe is null) throw new CommandNotSupportedException("Window conditions need desktop automation, which this agent does not provide yet");
                 var timeout = TimeSpan.FromSeconds((double)ValueConverter.ToNumber(Value("timeout") ?? 0m, "--timeout"));
-                var exists = await windowProbe.ExistsAsync(Value("window") ?? throw new DslRuntimeException("Missing --window"), timeout, cancellationToken);
-                return type == "windowexists" ? exists : !exists;
+                var window = Commands.DesktopParams.ToWindowQuery(Value("window") ?? throw new DslRuntimeException("Missing --window"));
+                // windowexists waits for it to appear, windownotexists waits for it to close.
+                return await windowProbe.WaitForWindowStateAsync(window, shouldExist: type == "windowexists", timeout, cancellationToken);
             default:
                 throw new DslRuntimeException($"Unknown condition type '{type}'");
         }
