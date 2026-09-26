@@ -14,6 +14,21 @@ body,
   margin: 0;
 }
 
+/*
+ * Monaco renders its context menu next to (not inside) the .monaco-editor element, where the
+ * theme's color variables are not defined. Provide them on the wrapper so the menu inherits them.
+ */
+.task1-code-editor {
+  --vscode-menu-background: #ffffff;
+  --vscode-menu-foreground: #374151;
+  --vscode-menu-selectionBackground: #eef2ff;
+  --vscode-menu-selectionForeground: #111827;
+  --vscode-menu-separatorBackground: #eceef2;
+  --vscode-menu-border: #e2e5ea;
+  --vscode-widget-shadow: rgba(16, 24, 40, 0.12);
+  --vscode-keybindingLabel-foreground: #6b7280;
+}
+
 body {
   background: #f7f8fa;
   color: #374151;

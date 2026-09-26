@@ -67,6 +67,8 @@ export interface ParamDefinition {
   values?: readonly string[];
   /** Value used by the agent when the param is omitted. */
   default?: string;
+  /** The value is a path on the agent machine; editors offer a Browse button. */
+  pathType?: 'file' | 'folder';
   description?: string;
 }
 

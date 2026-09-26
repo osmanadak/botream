@@ -1,13 +1,18 @@
 import type { CreateFolderRequest, FolderDto, UpdateFolderRequest } from '@task1/shared';
-import type { PrismaClient, TaskFolder } from '../generated/prisma/client.js';
+import type { Prisma, PrismaClient, TaskFolder } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 
-function toFolderDto(folder: TaskFolder): FolderDto {
+const WITH_COUNTS = { _count: { select: { tasks: true, subFolders: true } } } satisfies Prisma.TaskFolderInclude;
+type FolderWithCounts = Prisma.TaskFolderGetPayload<{ include: typeof WITH_COUNTS }>;
+
+function toFolderDto(folder: FolderWithCounts): FolderDto {
   return {
     id: folder.id,
     name: folder.name,
     parentFolderId: folder.parentFolderId,
+    taskCount: folder._count.tasks,
+    subFolderCount: folder._count.subFolders,
     createdAt: folder.createdAt.toISOString(),
   };
 }
@@ -17,7 +22,7 @@ export class FolderService {
 
   /** All folders as a flat list; clients build the tree. */
   async list(): Promise<FolderDto[]> {
-    const folders = await this.prisma.taskFolder.findMany({ orderBy: { name: 'asc' } });
+    const folders = await this.prisma.taskFolder.findMany({ include: WITH_COUNTS, orderBy: { name: 'asc' } });
     return folders.map(toFolderDto);
   }
 
@@ -26,6 +31,7 @@ export class FolderService {
     await this.assertNameFree(input.name, input.parentFolderId);
     const folder = await this.prisma.taskFolder.create({
       data: { name: input.name, parentFolderId: input.parentFolderId, createdById: actor.id },
+      include: WITH_COUNTS,
     });
     return toFolderDto(folder);
   }
@@ -43,7 +49,7 @@ export class FolderService {
       await this.assertNameFree(name, parentFolderId, id);
     }
 
-    const updated = await this.prisma.taskFolder.update({ where: { id }, data: { name, parentFolderId } });
+    const updated = await this.prisma.taskFolder.update({ where: { id }, data: { name, parentFolderId }, include: WITH_COUNTS });
     return toFolderDto(updated);
   }
 

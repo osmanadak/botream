@@ -172,7 +172,7 @@ class CommandValidator {
       this.report(
         command,
         'missing-param',
-        `'${command.type}' requires one of: ${definition.requiresOneOf.map((name) => `--${name}`).join(', ')}`,
+        `Set ${definition.requiresOneOf.map((name) => `--${name}`).join(' or ')}`,
       );
     }
   }
@@ -201,7 +201,8 @@ class CommandValidator {
 
     for (const definition of allowed) {
       if (definition.required && params[definition.name] === undefined) {
-        this.report(node, 'missing-param', `Missing required parameter --${definition.name}`);
+        // `param` lets editors show the error on the right field; the span falls back to the keyword.
+        this.report(node, 'missing-param', `Missing required parameter --${definition.name}`, definition.name);
       }
     }
   }

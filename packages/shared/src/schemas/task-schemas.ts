@@ -14,6 +14,10 @@ export const folderDtoSchema = z.object({
   id: z.number().int(),
   name: z.string(),
   parentFolderId: z.number().int().nullable(),
+  /** Tasks directly in this folder. */
+  taskCount: z.number().int(),
+  /** Direct subfolders. A folder can be deleted only when both counts are 0. */
+  subFolderCount: z.number().int(),
   createdAt: z.string(),
 });
 export type FolderDto = z.infer<typeof folderDtoSchema>;

@@ -51,7 +51,7 @@ export const themeConfig: ThemeConfig = {
       headerBg: palette.surface,
       siderBg: palette.surface,
       headerHeight: 64,
-      headerPadding: '0 32px',
+      headerPadding: '0 16px',
     },
     Menu: {
       itemBg: 'transparent',

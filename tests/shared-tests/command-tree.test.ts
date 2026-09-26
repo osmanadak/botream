@@ -148,8 +148,8 @@ describe('summarizeCommand', () => {
     ['set --name:counter --type:number --value:0', 'counter (number) = 0'],
     ['loop --type:range --from:1 --to:10 --variable:i\nendloop', 'i from 1 to 10'],
     ['loop --type:list --list:$items --variable:item\nendloop', 'item in $items'],
-    ['browser --action:open --url:"https://example.com" --output:session', 'open · https://example.com · → session'],
-    ['capture --action:click --dompath://button', 'click · //button'],
+    ['browser --action:open --url:"https://example.com" --output:session', 'Open · https://example.com → session'],
+    ['capture --action:click --dompath://button', 'Click · //button'],
     ['delay --milliseconds:500', '500 ms'],
   ])('%s → %s', (source, expected) => {
     expect(summarizeCommand(parse(source)[0]!)).toBe(expected);

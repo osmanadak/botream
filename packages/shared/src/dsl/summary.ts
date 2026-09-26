@@ -1,5 +1,6 @@
 import type { Command, CommandClause } from '../types/commands.js';
 import { COMMAND_DEFINITIONS, isCommandName } from './command-definitions.js';
+import { humanizeIdentifier } from './labels.js';
 
 const MAX_LENGTH = 80;
 
@@ -25,7 +26,8 @@ export function summarizeCommand(node: Command | CommandClause): string {
     case 'elseif':
       return truncate(p.condition ?? '');
     case 'delay':
-      return p.milliseconds ? `${p.milliseconds} ms` : `${p.seconds ?? '?'} s`;
+      if (p.milliseconds) return `${p.milliseconds} ms`;
+      return p.seconds ? `${p.seconds} s` : '';
     case 'input':
     case 'output':
       return truncate(`${p.name ?? '?'}: ${p.type ?? '?'}${p.default !== undefined ? ` = ${p.default}` : ''}`);
@@ -53,9 +55,9 @@ export function summarizeCommand(node: Command | CommandClause): string {
   if (!isCommandName(node.type)) return '';
   const discriminator = COMMAND_DEFINITIONS[node.type].discriminator?.param;
   const parts: string[] = [];
-  if (discriminator && p[discriminator]) parts.push(p[discriminator]!);
+  if (discriminator && p[discriminator]) parts.push(humanizeIdentifier(p[discriminator]!));
   const primary = PRIMARY_PARAMS.find((name) => name !== discriminator && p[name]);
   if (primary) parts.push(p[primary]!);
-  if (p.output) parts.push(`→ ${p.output}`);
-  return truncate(parts.join(' · '));
+  const text = parts.join(' · ');
+  return truncate(p.output ? `${text} → ${p.output}` : text);
 }

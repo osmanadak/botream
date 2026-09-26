@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Button, Dropdown, Layout, Menu, type MenuProps } from 'antd';
+import { Button, Dropdown, Layout, Menu, Spin, type MenuProps } from 'antd';
 import {
   AppstoreOutlined,
   DownOutlined,
@@ -8,12 +8,14 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   TeamOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import type { RoleName } from '@task1/shared';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { BrandMark } from './BrandMark';
+import { ErrorBoundary } from './ErrorBoundary';
 import { UserAvatar } from './UserAvatar';
 
 const { Header, Sider, Content } = Layout;
@@ -33,7 +35,10 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Workspace',
-    items: [{ path: '/dashboard', label: 'Dashboard', icon: <AppstoreOutlined /> }],
+    items: [
+      { path: '/dashboard', label: 'Dashboard', icon: <AppstoreOutlined /> },
+      { path: '/tasks', label: 'Tasks', icon: <ThunderboltOutlined />, roles: ['Admin', 'Developer'] },
+    ],
   },
   {
     label: 'Administration',
@@ -47,6 +52,16 @@ export function AppLayout() {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const hasRole = useAuthStore((state) => state.hasRole);
+
+  // The task editor uses the full width; give it room by collapsing the sidebar.
+  const isFullBleed = /^\/tasks\/\d+/.test(location.pathname);
+  useEffect(() => {
+    if (isFullBleed) setCollapsed(true);
+  }, [isFullBleed]);
+
+  const activeKey = NAV_GROUPS.flatMap((group) => group.items)
+    .map((item) => item.path)
+    .find((path) => location.pathname === path || location.pathname.startsWith(`${path}/`));
 
   const menuItems: MenuProps['items'] = NAV_GROUPS.map((group) => ({
     type: 'group' as const,
@@ -85,7 +100,7 @@ export function AppLayout() {
         </div>
         <Menu
           mode="inline"
-          selectedKeys={[location.pathname]}
+          selectedKeys={activeKey ? [activeKey] : []}
           items={menuItems}
           onClick={({ key }) => navigate(key)}
           style={{ borderInlineEnd: 'none', marginTop: 8 }}
@@ -114,10 +129,24 @@ export function AppLayout() {
             </button>
           </Dropdown>
         </Header>
-        <Content className="overflow-auto">
-          <div className="mx-auto w-full max-w-7xl px-8 py-8">
-            <Outlet />
-          </div>
+        <Content className={isFullBleed ? 'overflow-hidden' : 'overflow-auto'}>
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center">
+                <Spin />
+              </div>
+            }
+          >
+            <ErrorBoundary key={location.pathname} area="page">
+              {isFullBleed ? (
+                <Outlet />
+              ) : (
+                <div className="w-full px-4 py-5">
+                  <Outlet />
+                </div>
+              )}
+            </ErrorBoundary>
+          </Suspense>
         </Content>
       </Layout>
     </Layout>

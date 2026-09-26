@@ -1,0 +1,66 @@
+import type { Command } from '../types/commands.js';
+import type { VariableType } from '../types/enums.js';
+import { VARIABLE_TYPES } from '../constants/index.js';
+
+export interface DeclaredVariable {
+  name: string;
+  /** Known type, when it can be inferred from the declaration. */
+  type?: VariableType;
+  /** Where the variable comes from, e.g. "set", "input", "loop", "browser output". */
+  source: string;
+}
+
+const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
+  range: 'number',
+  excelrows: 'record',
+  eachfile: 'record',
+  eachfolder: 'record',
+};
+
+function asVariableType(value: string | undefined): VariableType | undefined {
+  return value && (VARIABLE_TYPES as readonly string[]).includes(value) ? (value as VariableType) : undefined;
+}
+
+/**
+ * Every variable a task declares, in first-seen order: `set`, `input`/`output`, loop variables,
+ * `--output` targets, `runtask` output mappings (`--xTo:var`) and the built-in `$error`.
+ */
+export function collectVariables(commands: readonly Command[]): DeclaredVariable[] {
+  const found = new Map<string, DeclaredVariable>();
+  const add = (name: string | undefined, source: string, type?: VariableType) => {
+    if (!name || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return;
+    const existing = found.get(name);
+    if (!existing) found.set(name, { name, source, ...(type ? { type } : {}) });
+    else if (!existing.type && type) existing.type = type;
+  };
+
+  const visit = (list: readonly Command[]): void => {
+    for (const command of list) {
+      const p = command.params;
+      switch (command.type) {
+        case 'set':
+          add(p.name, 'set', asVariableType(p.type));
+          break;
+        case 'input':
+        case 'output':
+          add(p.name, command.type, asVariableType(p.type));
+          break;
+        case 'loop':
+          add(p.variable, 'loop', p.type ? LOOP_VARIABLE_TYPES[p.type] : undefined);
+          break;
+        case 'runtask':
+          for (const [key, value] of Object.entries(p)) {
+            if (key.endsWith('To') && key.length > 2) add(value, 'runtask output');
+          }
+          break;
+      }
+      if (p.output) add(p.output, `${command.type} output`, command.type === 'restapi' ? 'record' : undefined);
+      if (command.body) visit(command.body);
+      for (const clause of command.branches ?? []) visit(clause.body);
+    }
+  };
+
+  visit(commands);
+  add('error', 'catch (built-in)', 'record');
+  return [...found.values()];
+}

@@ -116,8 +116,8 @@ const DESKTOP_ELEMENT_SIMPLE_ACTIONS = [
 const WINDOW = required('window', 'variable', { description: 'Window variable' });
 const EXCEL_SOURCE = required('source', 'variable', { description: 'Workbook variable' });
 const NAME = required('name', 'identifier', { description: 'Variable to operate on' });
-const FILE_PATH = required('path', 'string', { description: 'File path' });
-const FOLDER_PATH = required('path', 'string', { description: 'Folder path' });
+const FILE_PATH = required('path', 'string', { description: 'File path', pathType: 'file' });
+const FOLDER_PATH = required('path', 'string', { description: 'Folder path', pathType: 'folder' });
 const SUBFOLDER = optional('subfolder', 'boolean', { default: 'false', description: 'Include subfolders' });
 const DB_CONNECTION = required('connection', 'variable', { description: 'Connection variable' });
 const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs' });
@@ -151,7 +151,7 @@ const definitions: readonly CommandDefinition[] = [
         ),
         window: {
           params: [
-            optional('path', 'string', { description: 'Application executable path (wildcards allowed)' }),
+            optional('path', 'string', { description: 'Application executable path (wildcards allowed)', pathType: 'file' }),
             optional('title', 'string', { description: 'Window title (wildcards allowed)' }),
           ],
         },
@@ -243,13 +243,13 @@ const definitions: readonly CommandDefinition[] = [
         excelrows: { params: [EXCEL_SOURCE, required('variable', 'identifier')] },
         eachfile: {
           params: [
-            required('folder', 'string'),
+            required('folder', 'string', { pathType: 'folder' }),
             optional('filter', 'string', { default: '*.*' }),
             SUBFOLDER,
             required('variable', 'identifier'),
           ],
         },
-        eachfolder: { params: [required('folder', 'string'), SUBFOLDER, required('variable', 'identifier')] },
+        eachfolder: { params: [required('folder', 'string', { pathType: 'folder' }), SUBFOLDER, required('variable', 'identifier')] },
       },
     },
   },
@@ -292,7 +292,7 @@ const definitions: readonly CommandDefinition[] = [
         open: { params: [optional('url', 'string'), optional('headless', 'boolean', { default: 'false' }), OUTPUT] },
         navigate: { params: [required('url', 'string')] },
         ...variantsWith(['close', 'refresh', 'back', 'forward'], []),
-        screenshot: { params: [required('screenshot', 'string', { description: 'Screenshot file path' })] },
+        screenshot: { params: [required('screenshot', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
         ...variantsWith(['getcurrenturl', 'gettitle'], [OUTPUT_REQUIRED]),
         executejs: { params: [required('script', 'string'), OUTPUT] },
       },
@@ -319,7 +319,7 @@ const definitions: readonly CommandDefinition[] = [
         setproperty: { params: [required('property', 'string'), required('value', 'string')] },
         getattribute: { params: [required('property', 'string'), OUTPUT_REQUIRED] },
         ...variantsWith(['gettext', 'exists'], [OUTPUT_REQUIRED]),
-        screenshot: { params: [required('path', 'string', { description: 'Screenshot file path' })] },
+        screenshot: { params: [required('path', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
       },
     },
   },
@@ -486,7 +486,7 @@ const definitions: readonly CommandDefinition[] = [
       param: 'action',
       required: true,
       variants: {
-        open: { params: [required('file', 'string'), optional('sheet', 'string'), OUTPUT_REQUIRED] },
+        open: { params: [required('file', 'string', { pathType: 'file' }), optional('sheet', 'string'), OUTPUT_REQUIRED] },
         readcell: { params: [EXCEL_SOURCE, required('row', 'number'), required('col', 'value'), OUTPUT_REQUIRED] },
         writecell: { params: [EXCEL_SOURCE, required('row', 'number'), required('col', 'value'), required('value', 'value')] },
         readrow: { params: [EXCEL_SOURCE, required('row', 'number'), OUTPUT_REQUIRED] },
@@ -499,7 +499,7 @@ const definitions: readonly CommandDefinition[] = [
         ...variantsWith(['getrowcount', 'getcolumncount', 'getsheets'], [EXCEL_SOURCE, OUTPUT_REQUIRED]),
         ...variantsWith(['createsheet', 'deletesheet', 'activatesheet'], [EXCEL_SOURCE, required('sheet', 'string')]),
         ...variantsWith(['save', 'close'], [EXCEL_SOURCE]),
-        saveas: { params: [EXCEL_SOURCE, required('file', 'string')] },
+        saveas: { params: [EXCEL_SOURCE, required('file', 'string', { pathType: 'file' })] },
       },
     },
   },
@@ -550,7 +550,7 @@ const definitions: readonly CommandDefinition[] = [
             required('subject', 'string'),
             required('body', 'string'),
             oneOf('bodytype', ['text', 'html'], { default: 'text' }),
-            optional('attachment', 'string', { description: 'Comma-separated file paths' }),
+            optional('attachment', 'string', { description: 'Comma-separated file paths', pathType: 'file' }),
             optional('credential', 'variable'),
           ],
         },
@@ -567,7 +567,7 @@ const definitions: readonly CommandDefinition[] = [
       optional('headers', 'string', { description: 'Comma-separated Key=Value pairs' }),
       optional('body', 'value'),
       oneOf('bodytype', ['json', 'xml', 'text', 'formdata', 'urlencoded'], { default: 'json' }),
-      optional('file', 'string'),
+      optional('file', 'string', { description: 'File to upload (formdata)', pathType: 'file' }),
       optional('credential', 'variable'),
       oneOf('authtype', ['basic', 'bearer', 'apikey']),
       optional('apikey', 'string', { default: 'X-API-Key', description: 'API key header name' }),
@@ -597,7 +597,7 @@ const definitions: readonly CommandDefinition[] = [
       variants: {
         ...variantsWith(
           ['copy', 'move'],
-          [required('source', 'string'), required('destination', 'string'), optional('overwrite', 'boolean', { default: 'false' })],
+          [required('source', 'string', { pathType: 'file' }), required('destination', 'string', { pathType: 'file' }), optional('overwrite', 'boolean', { default: 'false' })],
         ),
         rename: { params: [FILE_PATH, required('newname', 'string')] },
         delete: { params: [FILE_PATH] },
@@ -627,7 +627,7 @@ const definitions: readonly CommandDefinition[] = [
       required: true,
       variants: {
         ...variantsWith(['create', 'empty'], [FOLDER_PATH]),
-        ...variantsWith(['copy', 'move'], [required('source', 'string'), required('destination', 'string')]),
+        ...variantsWith(['copy', 'move'], [required('source', 'string', { pathType: 'folder' }), required('destination', 'string', { pathType: 'folder' })]),
         rename: { params: [FOLDER_PATH, required('newname', 'string')] },
         delete: { params: [FOLDER_PATH, optional('force', 'boolean', { default: 'false' })] },
         ...variantsWith(['exists', 'getinfo'], [FOLDER_PATH, OUTPUT_REQUIRED]),
@@ -644,9 +644,9 @@ const definitions: readonly CommandDefinition[] = [
     kind: 'simple',
     description: 'Executes an external program or system command.',
     params: [
-      required('program', 'string'),
+      required('program', 'string', { pathType: 'file' }),
       optional('arguments', 'string'),
-      optional('workingdir', 'string'),
+      optional('workingdir', 'string', { pathType: 'folder' }),
       optional('waitforexit', 'boolean', { default: 'true' }),
       TIMEOUT(60),
       optional('captureoutput', 'boolean', { default: 'false' }),

@@ -11,7 +11,7 @@ interface PageHeaderProps {
 /** Consistent title block at the top of every page. */
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 650, color: palette.textStrong, letterSpacing: '-0.02em' }}>
           {title}

@@ -9,6 +9,8 @@ import { useAuthStore } from '@/store/authStore';
 
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const UsersPage = lazy(() => import('@/pages/UsersPage'));
+const TaskListPage = lazy(() => import('@/pages/TaskListPage'));
+const TaskEditorPage = lazy(() => import('@/pages/TaskEditorPage'));
 
 function FullScreenSpinner() {
   return (
@@ -41,6 +43,22 @@ export default function App() {
             }
           >
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/tasks"
+              element={
+                <RequireAuth roles={['Admin', 'Developer']}>
+                  <TaskListPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/tasks/:id"
+              element={
+                <RequireAuth roles={['Admin', 'Developer']}>
+                  <TaskEditorPage />
+                </RequireAuth>
+              }
+            />
             <Route
               path="/admin/users"
               element={

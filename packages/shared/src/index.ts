@@ -27,3 +27,5 @@ export {
 } from './dsl/validator.js';
 export * from './dsl/command-tree.js';
 export { summarizeCommand } from './dsl/summary.js';
+export { humanizeIdentifier } from './dsl/labels.js';
+export { collectVariables, type DeclaredVariable } from './dsl/variables.js';

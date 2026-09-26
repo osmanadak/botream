@@ -1,0 +1,162 @@
+import { useMemo, useState } from 'react';
+import { Badge, Button, Input, Popover, Space, Tag, Tooltip } from 'antd';
+import {
+  ArrowLeftOutlined,
+  CheckCircleFilled,
+  CloseCircleFilled,
+  ExclamationCircleFilled,
+  HistoryOutlined,
+  SaveOutlined,
+} from '@ant-design/icons';
+import { analyzeDsl, validateCommands, type DslDiagnostic, type TaskDetailDto } from '@task1/shared';
+import { selectIsDirty, useEditorStore } from '@/store/editorStore';
+import { palette } from '@/theme/themeConfig';
+
+interface EditorToolbarProps {
+  task: TaskDetailDto;
+  saving: boolean;
+  onBack: () => void;
+  onSave: (notes: string | null) => void;
+  onOpenHistory: () => void;
+}
+
+function ProblemList({ problems, onPick }: { problems: DslDiagnostic[]; onPick: (problem: DslDiagnostic) => void }) {
+  return (
+    <ul className="m-0 max-h-80 w-96 list-none overflow-auto p-0">
+      {problems.map((problem, index) => (
+        <li key={index}>
+          <button
+            type="button"
+            onClick={() => onPick(problem)}
+            className="flex w-full cursor-pointer items-start gap-2 rounded-md border-0 bg-transparent px-2 py-1.5 text-left hover:bg-gray-100"
+          >
+            {problem.code === 'missing-param' ? (
+              <ExclamationCircleFilled style={{ color: palette.warning, marginTop: 3 }} />
+            ) : (
+              <CloseCircleFilled style={{ color: palette.danger, marginTop: 3 }} />
+            )}
+            <span style={{ color: palette.text, fontSize: 13 }}>
+              {problem.message}
+              {problem.line > 0 && <span style={{ color: palette.textSubtle }}> · line {problem.line}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory }: EditorToolbarProps) {
+  const commands = useEditorStore((state) => state.commands);
+  const code = useEditorStore((state) => state.code);
+  const codeHasSyntaxErrors = useEditorStore((state) => state.codeHasSyntaxErrors);
+  const isDirty = useEditorStore(selectIsDirty);
+  const baseVersionNumber = useEditorStore((state) => state.baseVersionNumber);
+  const [notes, setNotes] = useState('');
+  const [problemsOpen, setProblemsOpen] = useState(false);
+
+  const problems = useMemo(
+    () => (codeHasSyntaxErrors ? analyzeDsl(code).diagnostics : validateCommands(commands)),
+    [codeHasSyntaxErrors, code, commands],
+  );
+
+  const pickProblem = (problem: DslDiagnostic) => {
+    const store = useEditorStore.getState();
+    if (codeHasSyntaxErrors) store.setMode('code');
+    else if (problem.commandId) {
+      store.setMode('blocks');
+      store.select(problem.commandId);
+    }
+    setProblemsOpen(false);
+  };
+
+  const onlyIncomplete = problems.length > 0 && problems.every((problem) => problem.code === 'missing-param');
+  const problemColor = onlyIncomplete ? palette.warning : palette.danger;
+  const canSave = isDirty && problems.length === 0 && !saving;
+  const saveBlockedReason =
+    problems.length > 0 ? 'Fix the problems before saving' : !isDirty ? 'No unsaved changes' : undefined;
+
+  return (
+    <div
+      className="flex h-14 shrink-0 items-center gap-3 px-4"
+      style={{ background: palette.surface, borderBottom: `1px solid ${palette.border}` }}
+    >
+      <Tooltip title="Back to tasks">
+        <Button type="text" icon={<ArrowLeftOutlined />} onClick={onBack} aria-label="Back to tasks" />
+      </Tooltip>
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="truncate" style={{ fontWeight: 650, color: palette.textStrong, fontSize: 15 }}>
+            {task.name}
+          </span>
+          <Tag bordered={false} style={{ marginInlineEnd: 0 }}>
+            {baseVersionNumber ? `v${baseVersionNumber}` : 'Not saved yet'}
+          </Tag>
+          {isDirty && (
+            <span className="inline-flex items-center gap-1.5" style={{ color: palette.warning, fontSize: 12 }}>
+              <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: palette.warning }} />
+              Unsaved changes
+            </span>
+          )}
+        </div>
+      </div>
+
+      <Space className="ml-auto" size={8}>
+        {problems.length > 0 ? (
+          <Popover
+            open={problemsOpen}
+            onOpenChange={setProblemsOpen}
+            trigger="click"
+            placement="bottomRight"
+            title={onlyIncomplete ? 'Fields to complete' : `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`}
+            content={<ProblemList problems={problems} onPick={pickProblem} />}
+          >
+            <Button type="text">
+              <Badge count={problems.length} size="small" color={problemColor} offset={[6, -2]}>
+                <span style={{ color: problemColor }}>{onlyIncomplete ? 'To complete' : 'Problems'}</span>
+              </Badge>
+            </Button>
+          </Popover>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 px-2" style={{ color: palette.success, fontSize: 13 }}>
+            <CheckCircleFilled /> No problems
+          </span>
+        )}
+        <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>
+          History
+        </Button>
+        <Popover
+          trigger="hover"
+          placement="bottomRight"
+          content={
+            <div className="w-72">
+              <div style={{ fontSize: 12, color: palette.textMuted, marginBottom: 6 }}>Version note (optional)</div>
+              <Input.TextArea
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                autoSize={{ minRows: 2, maxRows: 4 }}
+                maxLength={1000}
+                placeholder="What changed?"
+              />
+            </div>
+          }
+        >
+          <Tooltip title={saveBlockedReason}>
+            <Button
+              type="primary"
+              icon={<SaveOutlined />}
+              loading={saving}
+              disabled={!canSave}
+              onClick={() => {
+                onSave(notes.trim() || null);
+                setNotes('');
+              }}
+            >
+              Save
+            </Button>
+          </Tooltip>
+        </Popover>
+      </Space>
+    </div>
+  );
+}

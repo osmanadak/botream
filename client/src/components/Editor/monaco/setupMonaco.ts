@@ -1,0 +1,249 @@
+import { loader } from '@monaco-editor/react';
+import * as monaco from 'monaco-editor';
+// monaco-editor ≥0.55 maps `monaco-editor/*` to `esm/vs/*.js`.
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
+import {
+  BLOCK_END_KEYWORDS,
+  CLAUSE_NAMES,
+  collectVariables,
+  COMMAND_DEFINITIONS,
+  COMMAND_NAMES,
+  getCommandParams,
+  parseDsl,
+  tokenizeLine,
+  type CommandName,
+  type ParamDefinition,
+} from '@task1/shared';
+
+export const DSL_LANGUAGE_ID = 'task1-dsl';
+export const DSL_THEME = 'task1-light';
+
+const BLOCK_KEYWORDS = ['if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'endtry', 'break', 'continue'];
+
+let initialized = false;
+
+/** Bundles Monaco locally (no CDN) and registers the Task1 DSL language, theme and completions. */
+export function setupMonaco(): void {
+  if (initialized) return;
+  initialized = true;
+
+  self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
+  loader.config({ monaco });
+
+  monaco.languages.register({ id: DSL_LANGUAGE_ID });
+  monaco.languages.setMonarchTokensProvider(DSL_LANGUAGE_ID, {
+    blockKeywords: BLOCK_KEYWORDS,
+    tokenizer: {
+      root: [
+        [/^\s*([a-zA-Z_]\w*)/, { cases: { '$1@blockKeywords': 'keyword.control', '@default': 'keyword' } }],
+        [/--[A-Za-z_]\w*:/, 'attribute.name'],
+        [/"/, 'string', '@string'],
+        [/\$[A-Za-z_][\w]*(?:\.[A-Za-z_]\w*|\[\d+\])*/, 'variable'],
+        [/-?\d+(?:\.\d+)?(?=\s|$)/, 'number'],
+        [/\b(?:true|false|null)\b/, 'constant'],
+        [/\b(?:and|or)\b/, 'operator'],
+      ],
+      string: [
+        [/`./, 'string.escape'],
+        [/\$[A-Za-z_][\w]*(?:\.[A-Za-z_]\w*|\[\d+\])*/, 'variable'],
+        [/[^"`$]+/, 'string'],
+        [/"/, 'string', '@pop'],
+        [/./, 'string'],
+      ],
+    },
+  } as monaco.languages.IMonarchLanguage);
+
+  monaco.languages.setLanguageConfiguration(DSL_LANGUAGE_ID, {
+    brackets: [],
+    autoClosingPairs: [{ open: '"', close: '"' }],
+    indentationRules: {
+      increaseIndentPattern: /^\s*(if|elseif|else|loop|try|catch)\b.*$/,
+      decreaseIndentPattern: /^\s*(elseif|else|endif|endloop|catch|endtry)\b.*$/,
+    },
+  });
+
+  monaco.editor.defineTheme(DSL_THEME, {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: 'keyword', foreground: '4f46e5', fontStyle: 'bold' },
+      { token: 'keyword.control', foreground: '7c3aed', fontStyle: 'bold' },
+      { token: 'attribute.name', foreground: '0e7490' },
+      { token: 'string', foreground: '067647' },
+      { token: 'string.escape', foreground: 'c026d3' },
+      { token: 'variable', foreground: 'b45309' },
+      { token: 'number', foreground: 'b42318' },
+      { token: 'constant', foreground: 'b42318' },
+      { token: 'operator', foreground: '7c3aed' },
+    ],
+    colors: {
+      'editor.background': '#ffffff',
+      'editor.lineHighlightBackground': '#f7f8fa',
+      'editorLineNumber.foreground': '#c0c5ce',
+      'editorLineNumber.activeForeground': '#667085',
+      'editorIndentGuide.background1': '#eef0f3',
+      'editor.selectionBackground': '#e0e7ff',
+    },
+  });
+
+  monaco.languages.registerCompletionItemProvider(DSL_LANGUAGE_ID, {
+    triggerCharacters: ['-', ':', '$'],
+    provideCompletionItems: (model, position) => {
+      const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+      const word = model.getWordUntilPosition(position);
+      const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
+
+      if (/\$[\w.]*$/.test(linePrefix)) return { suggestions: variableSuggestions(model, position, linePrefix) };
+      if (/^\s*[a-zA-Z_]*$/.test(linePrefix)) return { suggestions: keywordSuggestions(range) };
+
+      const line = tokenizeLine(model.getLineContent(position.lineNumber), 1).line;
+      const keyword = line?.keyword.toLowerCase();
+      if (!keyword || !(COMMAND_NAMES as readonly string[]).includes(keyword)) return { suggestions: [] };
+      const command = keyword as CommandName;
+
+      const valueMatch = /--([A-Za-z_]\w*):[^\s"]*$/.exec(linePrefix);
+      if (valueMatch) return { suggestions: valueSuggestions(command, valueMatch[1]!, line, range) };
+
+      if (/(?:^|\s)-{1,2}[A-Za-z_]*$/.test(linePrefix)) {
+        const dashes = /-{1,2}[A-Za-z_]*$/.exec(linePrefix)![0];
+        const paramRange = new monaco.Range(position.lineNumber, position.column - dashes.length, position.lineNumber, position.column);
+        return { suggestions: paramSuggestions(command, line, paramRange) };
+      }
+      return { suggestions: [] };
+    },
+  });
+
+  monaco.languages.registerHoverProvider(DSL_LANGUAGE_ID, {
+    provideHover: (model, position) => {
+      const word = model.getWordAtPosition(position);
+      if (!word) return null;
+      const lineText = model.getLineContent(position.lineNumber);
+      const isKeyword = lineText.slice(0, word.startColumn - 1).trim() === '';
+      if (isKeyword && (COMMAND_NAMES as readonly string[]).includes(word.word)) {
+        const definition = COMMAND_DEFINITIONS[word.word as CommandName];
+        return { contents: [{ value: `**${definition.name}** — ${definition.category}` }, { value: definition.description }] };
+      }
+      const line = tokenizeLine(lineText, 1).line;
+      const keyword = line?.keyword.toLowerCase();
+      if (keyword && (COMMAND_NAMES as readonly string[]).includes(keyword) && lineText[word.startColumn - 2] === '-') {
+        const param = paramsFor(keyword as CommandName, line).find((candidate) => candidate.name === word.word);
+        if (param) return { contents: [{ value: describeParam(param) }] };
+      }
+      return null;
+    },
+  });
+}
+
+type Line = ReturnType<typeof tokenizeLine>['line'];
+
+function paramsFor(command: CommandName, line: Line): readonly ParamDefinition[] {
+  const discriminator = COMMAND_DEFINITIONS[command].discriminator;
+  const value = discriminator ? line?.params.find((param) => param.name === discriminator.param)?.value : undefined;
+  const params = getCommandParams(command, value);
+  return discriminator ? [{ name: discriminator.param, kind: 'enum', required: discriminator.required, values: Object.keys(discriminator.variants) }, ...params] : params;
+}
+
+function describeParam(param: ParamDefinition): string {
+  const parts = [`**--${param.name}**`, param.required ? '(required)' : '(optional)'];
+  if (param.description) parts.push(`— ${param.description}`);
+  if (param.values) parts.push(`\n\nValues: ${param.values.join(', ')}`);
+  if (param.default !== undefined) parts.push(`\n\nDefault: \`${param.default}\``);
+  return parts.join(' ');
+}
+
+function keywordSuggestions(range: monaco.IRange): monaco.languages.CompletionItem[] {
+  const commands = COMMAND_NAMES.map((name, index): monaco.languages.CompletionItem => {
+    const definition = COMMAND_DEFINITIONS[name];
+    const snippetParts: string[] = [name];
+    let tab = 1;
+    if (definition.discriminator?.required) {
+      snippetParts.push(`--${definition.discriminator.param}:\${${tab++}|${Object.keys(definition.discriminator.variants).join(',')}|}`);
+    }
+    for (const param of definition.params.filter((candidate) => candidate.required)) {
+      snippetParts.push(`--${param.name}:\${${tab++}}`);
+    }
+    let insertText = snippetParts.join(' ');
+    if (definition.kind === 'block') {
+      const end = BLOCK_END_KEYWORDS[name as keyof typeof BLOCK_END_KEYWORDS];
+      const middle = name === 'try' ? '\n\t$0\ncatch\n\t' : '\n\t$0';
+      insertText += `${middle}\n${end}`;
+    }
+    return {
+      label: name,
+      kind: monaco.languages.CompletionItemKind.Keyword,
+      detail: definition.category,
+      documentation: definition.description,
+      insertText,
+      insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+      range,
+      sortText: String(index).padStart(3, '0'),
+    };
+  });
+  const clauses = [...CLAUSE_NAMES, ...Object.values(BLOCK_END_KEYWORDS)].map((name) => ({
+    label: name,
+    kind: monaco.languages.CompletionItemKind.Keyword,
+    insertText: name === 'elseif' ? 'elseif --condition:$0' : name,
+    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+    range,
+    sortText: `zz${name}`,
+  }));
+  return [...commands, ...clauses];
+}
+
+function paramSuggestions(command: CommandName, line: Line, range: monaco.IRange): monaco.languages.CompletionItem[] {
+  const used = new Set(line?.params.map((param) => param.name));
+  return paramsFor(command, line)
+    .filter((param) => !used.has(param.name))
+    .map((param, index) => ({
+      label: `--${param.name}`,
+      kind: monaco.languages.CompletionItemKind.Property,
+      detail: param.required ? 'required' : 'optional',
+      documentation: { value: describeParam(param) },
+      insertText: `--${param.name}:`,
+      range,
+      sortText: `${param.required ? 0 : 1}${String(index).padStart(3, '0')}`,
+      command: { id: 'editor.action.triggerSuggest', title: 'Suggest values' },
+    }));
+}
+
+function valueSuggestions(command: CommandName, paramName: string, line: Line, range: monaco.IRange): monaco.languages.CompletionItem[] {
+  const param = paramsFor(command, line).find((candidate) => candidate.name === paramName);
+  if (!param) return [];
+  const values = param.kind === 'boolean' ? ['true', 'false'] : (param.values ?? []);
+  return values.map((value) => ({ label: value, kind: monaco.languages.CompletionItemKind.EnumMember, insertText: value, range }));
+}
+
+/** Variables declared in the document (parsed even when other lines have errors) plus `$error`. */
+function variableSuggestions(
+  model: monaco.editor.ITextModel,
+  position: monaco.Position,
+  linePrefix: string,
+): monaco.languages.CompletionItem[] {
+  const typed = /\$([\w.]*)$/.exec(linePrefix)![1]!;
+  const range = new monaco.Range(position.lineNumber, position.column - typed.length, position.lineNumber, position.column);
+  return collectVariables(parseDsl(model.getValue()).commands).map((variable, index) => ({
+    label: { label: `$${variable.name}`, description: [variable.type, variable.source].filter(Boolean).join(' · ') },
+    kind: monaco.languages.CompletionItemKind.Variable,
+    insertText: variable.name,
+    filterText: variable.name,
+    sortText: String(index).padStart(4, '0'),
+    range,
+  }));
+}
+
+/** F2 opens the variable list at the cursor (replaces Monaco's default rename, which has no meaning here). */
+export function registerVariableHotkey(editor: monaco.editor.IStandaloneCodeEditor): void {
+  editor.addAction({
+    id: 'task1.insertVariable',
+    label: 'Insert variable',
+    keybindings: [monaco.KeyCode.F2],
+    run: (target) => {
+      const position = target.getPosition();
+      const model = target.getModel();
+      if (!position || !model) return;
+      const before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+      if (!/\$[\w.]*$/.test(before)) target.trigger('keyboard', 'type', { text: '$' });
+      target.trigger('keyboard', 'editor.action.triggerSuggest', {});
+    },
+  });
+}

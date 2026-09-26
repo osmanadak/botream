@@ -1,0 +1,260 @@
+import type { CSSProperties } from 'react';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
+import { Button, Dropdown, Tooltip, type MenuProps } from 'antd';
+import { CopyOutlined, DeleteOutlined, HolderOutlined, MoreOutlined, PlusOutlined } from '@ant-design/icons';
+import { COMMAND_DEFINITIONS, summarizeCommand, type DslDiagnostic } from '@task1/shared';
+import { palette } from '@/theme/themeConfig';
+import { dropDepth, type BlockRow } from './blockRows';
+import { CommandIconTile, commandColors, commandLabel } from './commandVisuals';
+import { editorActions, useDragStore } from './editorActions';
+
+const INDENT = 22;
+const ROW_GAP = 6;
+
+interface CommandBlockProps {
+  row: BlockRow;
+  selected: boolean;
+  diagnostics: readonly DslDiagnostic[];
+  onSelect: (id: string) => void;
+}
+
+/** Vertical guide lines that show nesting. */
+function IndentGuides({ depth }: { depth: number }) {
+  return (
+    <>
+      {Array.from({ length: depth }, (_, level) => (
+        <span
+          key={level}
+          className="pointer-events-none absolute top-0 bottom-0"
+          style={{ left: 14 + level * INDENT + 12, width: 1, background: palette.border }}
+        />
+      ))}
+    </>
+  );
+}
+
+function DropIndicator({ depth, position }: { depth: number; position: 'before' | 'after' }) {
+  return (
+    <span
+      className="pointer-events-none absolute right-2 z-10"
+      style={{
+        left: 14 + depth * INDENT,
+        [position === 'before' ? 'top' : 'bottom']: -ROW_GAP / 2 - 1,
+        height: 2,
+        borderRadius: 2,
+        background: palette.primary,
+        boxShadow: `0 0 0 2px ${palette.primarySoft}`,
+      }}
+    />
+  );
+}
+
+function ErrorTooltipText({ diagnostics }: { diagnostics: readonly DslDiagnostic[] }) {
+  return (
+    <ul style={{ margin: 0, paddingLeft: 16 }}>
+      {diagnostics.map((diagnostic, index) => (
+        <li key={index}>{diagnostic.message}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBlockProps) {
+  const draggableId = row.kind === 'command' ? row.id : `static:${row.id}`;
+  const { setNodeRef: setDragRef, listeners, attributes, isDragging } = useDraggable({
+    id: draggableId,
+    data: { source: 'block', id: row.id },
+    disabled: row.kind !== 'command',
+  });
+  const { setNodeRef: setDropRef } = useDroppable({ id: `row:${row.id}`, data: { row } });
+  const target = useDragStore((state) => (state.target?.rowId === row.id ? state.target.position : null));
+
+  const hasErrors = diagnostics.length > 0;
+  // A block whose only problem is unfilled required fields is "incomplete", not broken.
+  const isIncomplete = hasErrors && diagnostics.every((diagnostic) => diagnostic.code === 'missing-param');
+  const outerStyle: CSSProperties = { paddingLeft: 14 + row.depth * INDENT, paddingRight: 8, marginBottom: ROW_GAP };
+
+  if (row.kind === 'empty') {
+    return (
+      <div ref={setDropRef} className="relative" style={outerStyle}>
+        <IndentGuides depth={row.depth} />
+        <div
+          className="flex h-9 items-center rounded-lg px-3"
+          style={{
+            border: `1px dashed ${target ? palette.primary : '#d8dce3'}`,
+            background: target ? palette.primarySoft : 'transparent',
+            color: palette.textSubtle,
+            fontSize: 13,
+          }}
+        >
+          Drop commands here
+        </div>
+      </div>
+    );
+  }
+
+  if (row.kind === 'end') {
+    return (
+      <div ref={setDropRef} className="relative" style={{ ...outerStyle, marginBottom: ROW_GAP + 4 }}>
+        <IndentGuides depth={row.depth} />
+        {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
+        <div className="flex h-5 items-center gap-2 pl-3" style={{ color: palette.textSubtle, fontSize: 12 }}>
+          <span className="inline-block h-px w-3" style={{ background: '#d0d5dd' }} />
+          End {commandLabel(row.block.type).toLowerCase()}
+        </div>
+      </div>
+    );
+  }
+
+  if (row.kind === 'clause') {
+    const optional = row.clause.type !== 'catch';
+    const summary = summarizeCommand(row.clause);
+    return (
+      <div ref={setDropRef} className="group relative" style={outerStyle}>
+        <IndentGuides depth={row.depth} />
+        {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onSelect(row.id)}
+          onKeyDown={(event) => event.key === 'Enter' && onSelect(row.id)}
+          className="flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3"
+          style={{
+            background: selected ? palette.primarySoft : 'transparent',
+            border: `1px solid ${selected ? palette.primary : hasErrors ? palette.danger : 'transparent'}`,
+          }}
+        >
+          <span
+            className="rounded-md px-2 py-0.5"
+            style={{ background: '#f3effe', color: '#6d28d9', fontSize: 12, fontWeight: 600 }}
+          >
+            {commandLabel(row.clause.type)}
+          </span>
+          <span className="truncate" style={{ color: palette.textMuted, fontSize: 13 }}>
+            {summary}
+          </span>
+          {optional && (
+            <Button
+              size="small"
+              type="text"
+              aria-label={`Remove ${row.clause.type}`}
+              icon={<DeleteOutlined />}
+              className="ml-auto opacity-0 group-hover:opacity-100"
+              onClick={(event) => {
+                event.stopPropagation();
+                editorActions.remove(row.id);
+              }}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const { command } = row;
+  const definition = COMMAND_DEFINITIONS[command.type];
+  const summary = summarizeCommand(command);
+  const colors = commandColors(command.type);
+  const isBlock = definition.kind === 'block';
+
+  const menuItems: MenuProps['items'] = [
+    ...(command.type === 'if'
+      ? [
+          { key: 'elseif', icon: <PlusOutlined />, label: 'Add else if', onClick: () => editorActions.addClause(command.id, 'elseif') },
+          {
+            key: 'else',
+            icon: <PlusOutlined />,
+            label: 'Add else',
+            disabled: command.branches?.some((clause) => clause.type === 'else'),
+            onClick: () => editorActions.addClause(command.id, 'else'),
+          },
+          { type: 'divider' as const },
+        ]
+      : []),
+    { key: 'duplicate', icon: <CopyOutlined />, label: 'Duplicate', extra: 'Ctrl+D', onClick: () => editorActions.duplicate(command.id) },
+    { key: 'delete', icon: <DeleteOutlined />, label: 'Delete', extra: 'Del', danger: true, onClick: () => editorActions.remove(command.id) },
+  ];
+
+  const card = (
+    <div
+      ref={setDragRef}
+      {...attributes}
+      {...listeners}
+      role="button"
+      tabIndex={0}
+      aria-selected={selected}
+      onClick={() => onSelect(command.id)}
+      className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5 transition-shadow"
+      style={{
+        background: selected ? '#fbfbff' : palette.surface,
+        border: `1px solid ${selected ? palette.primary : isIncomplete ? '#fedf89' : hasErrors ? '#fda29b' : palette.border}`,
+        // Block commands get a colored accent on the left edge.
+        boxShadow: [
+          isBlock ? `inset 3px 0 0 ${colors.color}` : null,
+          selected ? `0 0 0 3px ${palette.primarySoft}` : '0 1px 2px rgba(16,24,40,0.04)',
+        ]
+          .filter(Boolean)
+          .join(', '),
+        opacity: isDragging ? 0.4 : 1,
+      }}
+    >
+      <HolderOutlined className="opacity-0 group-hover:opacity-60" style={{ color: palette.textSubtle, fontSize: 12 }} />
+      <CommandIconTile type={command.type} />
+      <span style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13, whiteSpace: 'nowrap' }}>
+        {commandLabel(command.type)}
+      </span>
+      <span
+        className="min-w-0 flex-1 truncate"
+        style={{
+          color: command.type === 'comment' ? '#667085' : palette.textMuted,
+          fontStyle: command.type === 'comment' ? 'italic' : undefined,
+          fontSize: 13,
+        }}
+      >
+        {summary}
+      </span>
+      {isIncomplete ? (
+        <span
+          className="shrink-0 rounded-full px-2 py-0.5"
+          style={{ background: '#fffaeb', color: '#b54708', fontSize: 11, fontWeight: 600 }}
+        >
+          Needs setup
+        </span>
+      ) : (
+        hasErrors && (
+          <span
+            className="shrink-0 rounded-full px-2 py-0.5"
+            style={{ background: '#fef3f2', color: palette.danger, fontSize: 11, fontWeight: 600 }}
+          >
+            {diagnostics.length} {diagnostics.length === 1 ? 'issue' : 'issues'}
+          </span>
+        )
+      )}
+      <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+        <Button
+          size="small"
+          type="text"
+          aria-label={`More actions for ${command.type}`}
+          icon={<MoreOutlined />}
+          className="shrink-0 opacity-0 group-hover:opacity-100"
+          onClick={(event) => event.stopPropagation()}
+          onPointerDown={(event) => event.stopPropagation()}
+        />
+      </Dropdown>
+    </div>
+  );
+
+  return (
+    <div ref={setDropRef} className="group relative" style={outerStyle} data-row-id={command.id}>
+      <IndentGuides depth={row.depth} />
+      {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
+      {hasErrors ? (
+        <Tooltip title={<ErrorTooltipText diagnostics={diagnostics} />} placement="topLeft" mouseEnterDelay={0.4}>
+          {card}
+        </Tooltip>
+      ) : (
+        card
+      )}
+    </div>
+  );
+}

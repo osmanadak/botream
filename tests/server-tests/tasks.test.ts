@@ -65,6 +65,15 @@ describe('folders', () => {
     expect(child.parentFolderId).toBe(parent.id);
   });
 
+  it('reports task and subfolder counts so the UI knows which folders can be deleted', async () => {
+    const parent = (await call('POST', '/api/folders', { name: 'Finance' })).json<FolderDto>();
+    await call('POST', '/api/folders', { name: 'Archive', parentFolderId: parent.id });
+    await createTask('Report', { folderId: parent.id });
+    const folders = (await call('GET', '/api/folders')).json<FolderDto[]>();
+    expect(folders.find((folder) => folder.name === 'Finance')).toMatchObject({ taskCount: 1, subFolderCount: 1 });
+    expect(folders.find((folder) => folder.name === 'Archive')).toMatchObject({ taskCount: 0, subFolderCount: 0 });
+  });
+
   it('rejects duplicate names in the same parent', async () => {
     await call('POST', '/api/folders', { name: 'Finance' });
     expect((await call('POST', '/api/folders', { name: 'Finance' })).statusCode).toBe(409);
