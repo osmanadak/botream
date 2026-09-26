@@ -1,0 +1,226 @@
+import { nextRunTimes, type CreateScheduleRequest, type ScheduleDto, type createScheduleRequestSchema, type updateScheduleRequestSchema } from '@task1/shared';
+import type { z } from 'zod';
+import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import { AppError } from '../utils/errors.js';
+import type { AuthUser } from '../utils/jwt.js';
+import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
+import type { ExecutionService } from './execution-service.js';
+import type { ScheduledJob, Scheduler, TriggerReason } from './scheduler.js';
+
+type CreateInput = z.output<typeof createScheduleRequestSchema>;
+type UpdateInput = z.output<typeof updateScheduleRequestSchema>;
+
+const SCHEDULE_INCLUDE = {
+  task: { select: { name: true } },
+  agent: { select: { name: true } },
+  createdBy: { select: { username: true } },
+  executions: { select: { id: true }, orderBy: { id: 'desc' }, take: 1 },
+} satisfies Prisma.ScheduleInclude;
+
+type ScheduleWithRelations = Prisma.ScheduleGetPayload<{ include: typeof SCHEDULE_INCLUDE }>;
+
+/** Missed runs older than this are not caught up (a restart a day later should not replay). */
+const MISSED_RUN_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function parseInputs(json: string | null): Record<string, unknown> {
+  if (!json) return {};
+  try {
+    const value: unknown = JSON.parse(json);
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function toDto(schedule: ScheduleWithRelations): ScheduleDto {
+  return {
+    id: schedule.id,
+    name: schedule.name,
+    taskId: schedule.taskId,
+    taskName: schedule.task.name,
+    agentId: schedule.agentId,
+    agentName: schedule.agent?.name ?? null,
+    cronExpression: schedule.cronExpression,
+    inputs: parseInputs(schedule.inputValuesJson),
+    isActive: schedule.isActive,
+    missedExecutionPolicy: schedule.missedExecutionPolicy === 'RunOnce' ? 'RunOnce' : 'Skip',
+    nextRunAt: schedule.isActive ? (schedule.nextRunAt?.toISOString() ?? null) : null,
+    lastRunAt: schedule.lastRunAt?.toISOString() ?? null,
+    lastStatus: schedule.lastStatus === 'Started' || schedule.lastStatus === 'Skipped' || schedule.lastStatus === 'Failed' ? schedule.lastStatus : null,
+    lastMessage: schedule.lastMessage,
+    lastExecutionId: schedule.executions[0]?.id.toString() ?? null,
+    createdBy: schedule.createdBy.username,
+    createdAt: schedule.createdAt.toISOString(),
+  };
+}
+
+/**
+ * Schedules in the database plus their cron jobs in the scheduler. A trigger starts an execution
+ * on behalf of the schedule's creator, or records why it could not (no free agent, previous run
+ * still going, task gone).
+ */
+export class ScheduleService {
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly executions: ExecutionService,
+    private readonly scheduler: Scheduler,
+    private readonly audit: AuditService,
+    private readonly timeZone: string,
+  ) {}
+
+  get schedulerAvailable(): boolean {
+    return this.scheduler.available;
+  }
+
+  async list(): Promise<ScheduleDto[]> {
+    const schedules = await this.prisma.schedule.findMany({ include: SCHEDULE_INCLUDE, orderBy: { name: 'asc' } });
+    return schedules.map(toDto);
+  }
+
+  async get(id: number): Promise<ScheduleDto> {
+    return toDto(await this.getOrThrow(id));
+  }
+
+  async create(input: CreateInput | CreateScheduleRequest, actor: AuthUser, ipAddress: string): Promise<ScheduleDto> {
+    const data = input as CreateInput;
+    await this.assertTarget(data.taskId, data.agentId ?? null);
+    const schedule = await this.prisma.schedule.create({
+      data: {
+        name: data.name,
+        taskId: data.taskId,
+        agentId: data.agentId ?? null,
+        cronExpression: data.cronExpression,
+        inputValuesJson: JSON.stringify(data.inputs ?? {}),
+        isActive: data.isActive,
+        missedExecutionPolicy: data.missedExecutionPolicy,
+        nextRunAt: this.nextRun(data.cronExpression),
+        createdById: actor.id,
+      },
+    });
+    await this.scheduler.upsert(schedule);
+    await this.audit.record({
+      userId: actor.id,
+      action: AUDIT_ACTIONS.scheduleCreate,
+      entityType: 'Schedule',
+      entityId: schedule.id,
+      details: { name: schedule.name, taskId: schedule.taskId, cron: schedule.cronExpression },
+      ipAddress,
+    });
+    return this.get(schedule.id);
+  }
+
+  async update(id: number, input: UpdateInput, actor: AuthUser, ipAddress: string): Promise<ScheduleDto> {
+    const existing = await this.getOrThrow(id);
+    const taskId = input.taskId ?? existing.taskId;
+    const agentId = input.agentId !== undefined ? input.agentId : existing.agentId;
+    if (input.taskId !== undefined || input.agentId !== undefined) await this.assertTarget(taskId, agentId);
+    const cronExpression = input.cronExpression ?? existing.cronExpression;
+    const schedule = await this.prisma.schedule.update({
+      where: { id },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        taskId,
+        agentId,
+        cronExpression,
+        ...(input.inputs !== undefined ? { inputValuesJson: JSON.stringify(input.inputs) } : {}),
+        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        ...(input.missedExecutionPolicy !== undefined ? { missedExecutionPolicy: input.missedExecutionPolicy } : {}),
+        nextRunAt: this.nextRun(cronExpression),
+      },
+    });
+    await this.scheduler.upsert(schedule);
+    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.scheduleUpdate, entityType: 'Schedule', entityId: id, details: { changedFields: Object.keys(input) }, ipAddress });
+    return this.get(id);
+  }
+
+  /** Past executions keep their history; they just lose the link to the schedule. */
+  async delete(id: number, actor: AuthUser, ipAddress: string): Promise<void> {
+    const schedule = await this.getOrThrow(id);
+    await this.scheduler.remove(id);
+    await this.prisma.schedule.delete({ where: { id } });
+    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.scheduleDelete, entityType: 'Schedule', entityId: id, details: { name: schedule.name }, ipAddress });
+  }
+
+  async runNow(id: number, actor: AuthUser, ipAddress: string): Promise<void> {
+    await this.getOrThrow(id);
+    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.scheduleRunNow, entityType: 'Schedule', entityId: id, ipAddress });
+    await this.scheduler.runNow(id);
+  }
+
+  /** Called by the scheduler when a schedule fires (or is run by hand / caught up). */
+  async trigger(id: number, reason: TriggerReason): Promise<void> {
+    const schedule = await this.prisma.schedule.findUnique({ where: { id }, include: { task: { select: { isActive: true, currentVersionId: true } } } });
+    if (!schedule) {
+      await this.scheduler.remove(id); // left over in Redis
+      return;
+    }
+    if (!schedule.isActive && reason !== 'manual') return;
+
+    let status: 'Started' | 'Skipped' | 'Failed';
+    let message: string | null = null;
+    if (!schedule.task.isActive || !schedule.task.currentVersionId) {
+      status = 'Failed';
+      message = schedule.task.isActive ? 'The task has never been saved' : 'The task has been deleted';
+    } else if (await this.executions.hasActiveRun(id)) {
+      status = 'Skipped';
+      message = 'The previous run is still going';
+    } else {
+      try {
+        const execution = await this.executions.startForSchedule({
+          id,
+          taskId: schedule.taskId,
+          agentId: schedule.agentId,
+          inputs: parseInputs(schedule.inputValuesJson),
+          createdById: schedule.createdById,
+        });
+        status = 'Started';
+        message = `${reason === 'missed' ? 'Missed run caught up' : reason === 'manual' ? 'Run by hand' : 'Run'} on ${execution.agentName}`;
+      } catch (error) {
+        // No free agent, agent offline, ... : the schedule tries again at its next time.
+        status = error instanceof AppError && error.statusCode === 409 ? 'Skipped' : 'Failed';
+        message = error instanceof Error ? error.message : 'The run could not start';
+      }
+    }
+
+    await this.prisma.schedule.update({
+      where: { id },
+      data: { lastRunAt: new Date(), lastStatus: status, lastMessage: message?.slice(0, 500) ?? null, nextRunAt: this.nextRun(schedule.cronExpression) },
+    });
+  }
+
+  /**
+   * The active schedules for the scheduler's sync after every Redis (re)connect. Refreshes
+   * next-run times and catches up missed runs of `RunOnce` schedules (once, within a day).
+   */
+  async activeForSync(): Promise<ScheduledJob[]> {
+    const active = await this.prisma.schedule.findMany({ where: { isActive: true } });
+    const now = Date.now();
+    for (const schedule of active) {
+      const missed = schedule.nextRunAt && schedule.nextRunAt.getTime() < now - 30_000;
+      if (missed && schedule.missedExecutionPolicy === 'RunOnce' && now - schedule.nextRunAt!.getTime() < MISSED_RUN_WINDOW_MS) {
+        await this.scheduler.runMissed(schedule.id);
+      }
+      if (missed) await this.prisma.schedule.update({ where: { id: schedule.id }, data: { nextRunAt: this.nextRun(schedule.cronExpression) } });
+    }
+    return active.map((schedule) => ({ id: schedule.id, cronExpression: schedule.cronExpression }));
+  }
+
+  private nextRun(cronExpression: string): Date | null {
+    return nextRunTimes(cronExpression, 1, new Date(), this.timeZone)[0] ?? null;
+  }
+
+  private async getOrThrow(id: number): Promise<ScheduleWithRelations> {
+    const schedule = await this.prisma.schedule.findUnique({ where: { id }, include: SCHEDULE_INCLUDE });
+    if (!schedule) throw AppError.notFound('Schedule not found');
+    return schedule;
+  }
+
+  private async assertTarget(taskId: number, agentId: number | null): Promise<void> {
+    const task = await this.prisma.task.findFirst({ where: { id: taskId, isActive: true } });
+    if (!task) throw AppError.notFound('Task not found');
+    if (!task.currentVersionId) throw AppError.badRequest('Save the task before scheduling it');
+    if (agentId !== null && !(await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } }))) {
+      throw AppError.notFound('Agent not found');
+    }
+  }
+}

@@ -1,0 +1,27 @@
+import { scheduleDtoSchema, scheduleListSchema, type CreateScheduleRequest, type ScheduleDto, type UpdateScheduleRequest } from '@task1/shared';
+import { httpClient } from './httpClient';
+
+export const scheduleService = {
+  async list(): Promise<ScheduleDto[]> {
+    const { data } = await httpClient.get<unknown>('/schedules');
+    return scheduleListSchema.parse(data);
+  },
+  async status(): Promise<{ schedulerAvailable: boolean }> {
+    const { data } = await httpClient.get<{ schedulerAvailable: boolean }>('/schedules/status');
+    return data;
+  },
+  async create(request: CreateScheduleRequest): Promise<ScheduleDto> {
+    const { data } = await httpClient.post<unknown>('/schedules', request);
+    return scheduleDtoSchema.parse(data);
+  },
+  async update(id: number, request: UpdateScheduleRequest): Promise<ScheduleDto> {
+    const { data } = await httpClient.put<unknown>(`/schedules/${id}`, request);
+    return scheduleDtoSchema.parse(data);
+  },
+  async remove(id: number): Promise<void> {
+    await httpClient.delete(`/schedules/${id}`);
+  },
+  async runNow(id: number): Promise<void> {
+    await httpClient.post(`/schedules/${id}/run`);
+  },
+};

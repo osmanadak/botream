@@ -10,6 +10,7 @@ import { useAuthStore } from '@/store/authStore';
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const UsersPage = lazy(() => import('@/pages/UsersPage'));
 const VaultsPage = lazy(() => import('@/pages/VaultsPage'));
+const SchedulesPage = lazy(() => import('@/pages/SchedulesPage'));
 const TaskListPage = lazy(() => import('@/pages/TaskListPage'));
 const TaskEditorPage = lazy(() => import('@/pages/TaskEditorPage'));
 
@@ -44,6 +45,14 @@ export default function App() {
             }
           >
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/schedules"
+              element={
+                <RequireAuth roles={['Admin', 'Developer']}>
+                  <SchedulesPage />
+                </RequireAuth>
+              }
+            />
             <Route
               path="/vaults"
               element={

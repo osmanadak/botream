@@ -7,6 +7,8 @@ export * from './schemas/task-schemas.js';
 export * from './schemas/execution-schemas.js';
 export * from './schemas/capture-schemas.js';
 export * from './schemas/vault-schemas.js';
+export * from './schemas/schedule-schemas.js';
+export { cronError, describeCron, nextRunTimes } from './schedule/cron.js';
 
 // DSL
 export * from './dsl/command-definitions.js';

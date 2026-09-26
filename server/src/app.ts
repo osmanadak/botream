@@ -9,6 +9,7 @@ import { prismaPlugin } from './plugins/prisma.js';
 import { authRoutes } from './routes/auth.js';
 import { captureRoutes } from './routes/captures.js';
 import { credentialRoutes } from './routes/credentials.js';
+import { scheduleRoutes } from './routes/schedules.js';
 import { executionRoutes } from './routes/executions.js';
 import { folderRoutes } from './routes/folders.js';
 import { systemRoutes } from './routes/system.js';
@@ -24,6 +25,8 @@ import { FolderService } from './services/folder-service.js';
 import { TaskService } from './services/task-service.js';
 import { UserService } from './services/user-service.js';
 import { VaultService } from './services/vault-service.js';
+import { ScheduleService } from './services/schedule-service.js';
+import { Scheduler } from './services/scheduler.js';
 import { SecretBox } from './utils/secret-box.js';
 import { attachSocketServer } from './socket/index.js';
 import { RealtimeHub } from './socket/realtime-hub.js';
@@ -43,6 +46,8 @@ function buildLoggerOptions(env: Env): FastifyServerOptions['logger'] {
 export interface BuildAppOptions {
   /** Socket.io for agents and live monitoring (default true; tests that only call routes turn it off). */
   realtime?: boolean;
+  /** BullMQ schedules (default true). */
+  scheduler?: boolean;
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -90,6 +95,15 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(vaultRoutes, { prefix: '/api', vaultService });
   await app.register(credentialRoutes, { prefix: '/api', vaultService });
 
+  // Cron times are evaluated in the server's time zone, in Redis and when showing next runs.
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const scheduler = new Scheduler(env.REDIS_URL, env.QUEUE_PREFIX, timeZone, app.log);
+  const scheduleService = new ScheduleService(app.prisma, executionService, scheduler, auditService, timeZone);
+  await app.register(scheduleRoutes, { prefix: '/api', scheduleService });
+  app.addHook('onClose', async () => {
+    await scheduler.close();
+  });
+
   const captureService = new CaptureService(app.prisma, hub);
   await app.register(captureRoutes, { prefix: '/api', captureService });
 
@@ -109,6 +123,9 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');
+  }
+  if (options.scheduler !== false) {
+    await scheduler.start((id, reason) => scheduleService.trigger(id, reason), () => scheduleService.activeForSync());
   }
 
   return app;

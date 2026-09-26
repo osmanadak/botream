@@ -85,6 +85,38 @@ export class ExecutionService {
   ) {}
 
   async start(taskId: number, agentId: number | undefined, inputs: Record<string, unknown>, actor: AuthUser, ipAddress: string): Promise<ExecutionDto> {
+    return this.launch({ taskId, agentId, inputs, triggeredById: actor.id, scheduleId: null, ipAddress });
+  }
+
+  /**
+   * A run started by a schedule, on behalf of the user who created the schedule (their access
+   * applies, e.g. to vaults).
+   */
+  async startForSchedule(schedule: { id: number; taskId: number; agentId: number | null; inputs: Record<string, unknown>; createdById: number }): Promise<ExecutionDto> {
+    return this.launch({
+      taskId: schedule.taskId,
+      agentId: schedule.agentId ?? undefined,
+      inputs: schedule.inputs,
+      triggeredById: schedule.createdById,
+      scheduleId: schedule.id,
+      ipAddress: null,
+    });
+  }
+
+  /** True while an execution started by this schedule is pending or running. */
+  async hasActiveRun(scheduleId: number): Promise<boolean> {
+    return (await this.prisma.execution.count({ where: { scheduleId, status: { in: ACTIVE_STATUSES } } })) > 0;
+  }
+
+  private async launch(request: {
+    taskId: number;
+    agentId: number | undefined;
+    inputs: Record<string, unknown>;
+    triggeredById: number;
+    scheduleId: number | null;
+    ipAddress: string | null;
+  }): Promise<ExecutionDto> {
+    const { taskId, agentId, inputs } = request;
     const task = await this.prisma.task.findFirst({ where: { id: taskId, isActive: true }, include: { currentVersion: true } });
     if (!task) throw AppError.notFound('Task not found');
     if (!task.currentVersion) throw AppError.badRequest('Save the task before running it');
@@ -100,18 +132,19 @@ export class ExecutionService {
         agentId: agent,
         status: 'Pending',
         inputValuesJson: JSON.stringify(inputs),
-        triggeredById: actor.id,
+        triggeredById: request.triggeredById,
+        scheduleId: request.scheduleId,
       },
       include: EXECUTION_INCLUDE,
     });
     const executionId = execution.id.toString();
     await this.audit.record({
-      userId: actor.id,
+      userId: request.triggeredById,
       action: AUDIT_ACTIONS.executionStart,
       entityType: 'Execution',
       entityId: executionId,
-      details: { taskId: task.id, taskName: task.name, agentId: agent },
-      ipAddress,
+      details: { taskId: task.id, taskName: task.name, agentId: agent, ...(request.scheduleId ? { scheduleId: request.scheduleId } : {}) },
+      ipAddress: request.ipAddress,
     });
 
     const payload: ExecuteTaskPayload = { executionId, taskName: task.name, commands, inputs, tasks };

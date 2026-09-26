@@ -21,6 +21,8 @@
     "@task1/shared": "workspace:*",
     "antd": "^5.24.0",
     "axios": "^1.8.0",
+    "cron-parser": "^5.10.1",
+    "dayjs": "^1.11.23",
     "monaco-editor": "^0.57.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

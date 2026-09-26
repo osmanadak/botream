@@ -24,6 +24,10 @@ export const AUDIT_ACTIONS = {
   credentialDelete: 'CREDENTIAL_DELETE',
   credentialAccess: 'CREDENTIAL_ACCESS',
   credentialAccessDenied: 'CREDENTIAL_ACCESS_DENIED',
+  scheduleCreate: 'SCHEDULE_CREATE',
+  scheduleUpdate: 'SCHEDULE_UPDATE',
+  scheduleDelete: 'SCHEDULE_DELETE',
+  scheduleRunNow: 'SCHEDULE_RUN_NOW',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

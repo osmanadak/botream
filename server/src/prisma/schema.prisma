@@ -331,6 +331,9 @@ model Schedule {
   missedExecutionPolicy String    @default("Skip") @db.VarChar(50)
   nextRunAt             DateTime?
   lastRunAt             DateTime?
+  /// Outcome of the last trigger: Started, Skipped or Failed
+  lastStatus            String?   @db.VarChar(20)
+  lastMessage           String?   @db.NVarChar(500)
   createdById           Int
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt

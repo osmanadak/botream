@@ -22,6 +22,10 @@ const envSchema = z.object({
   CREDENTIAL_ENCRYPTION_KEY: z
     .string()
     .refine((value) => Buffer.from(value, 'base64').length === 32, 'CREDENTIAL_ENCRYPTION_KEY must be 32 bytes, base64 encoded'),
+  /** Redis for schedules (BullMQ). Schedules are stored anyway; they only fire while Redis is reachable. */
+  REDIS_URL: z.string().default('redis://127.0.0.1:6379'),
+  /** Key prefix of the schedule queue in Redis (tests use their own). */
+  QUEUE_PREFIX: z.string().regex(/^[A-Za-z0-9_-]+$/).default('task1'),
   /** Shared secret agents present when connecting. Unset: agent connections are refused. */
   AGENT_REGISTRATION_TOKEN: z.string().min(24, 'AGENT_REGISTRATION_TOKEN must be at least 24 characters').optional(),
 });

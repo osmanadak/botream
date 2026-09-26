@@ -20,6 +20,8 @@ export async function createTestApp(): Promise<FastifyInstance> {
     LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
     AGENT_REGISTRATION_TOKEN: TEST_AGENT_TOKEN,
     CREDENTIAL_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    // Own Redis keys, so tests never touch the development schedule queue.
+    QUEUE_PREFIX: 'task1test',
   });
   const app = await buildApp(env);
   await app.ready();
@@ -31,6 +33,7 @@ export async function resetData(app: FastifyInstance): Promise<void> {
   const { prisma } = app;
   await prisma.vault.deleteMany(); // cascades credentials and grants
   await prisma.execution.deleteMany(); // cascades logs
+  await prisma.schedule.deleteMany();
   await prisma.agent.deleteMany();
   await prisma.task.updateMany({ data: { currentVersionId: null } });
   await prisma.task.deleteMany(); // cascades versions, inputs, outputs
