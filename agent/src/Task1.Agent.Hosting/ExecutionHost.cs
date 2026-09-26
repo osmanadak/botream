@@ -1,0 +1,234 @@
+using System.Text.Json;
+using System.Threading.Channels;
+using Microsoft.Extensions.Logging;
+using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Context;
+using Task1.Agent.Execution.Engine;
+
+namespace Task1.Agent.Hosting;
+
+/// <summary>Where execution events go: the server connection (or a fake in tests).</summary>
+public interface IAgentChannel
+{
+    /// <summary>Emits an event and waits for the server's acknowledgement; false when it failed.</summary>
+    Task<bool> EmitAsync(string eventName, object payload, CancellationToken cancellationToken);
+}
+
+/// <summary>Protocol event names; must match AGENT_EVENTS in @task1/shared.</summary>
+public static class AgentEvents
+{
+    public const string Heartbeat = "agent:heartbeat";
+    public const string Execute = "task:execute";
+    public const string Cancel = "task:cancel";
+    public const string Status = "task:status";
+    public const string Log = "task:log";
+    public const string Complete = "task:complete";
+}
+
+public sealed record RunningExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt);
+
+public sealed record FinishedExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt, TimeSpan Duration, ExecutionStatus Status, string? Error);
+
+/// <summary>
+/// Runs tasks sent by the server, one at a time (desktop automation cannot share the screen),
+/// streams their logs and reports the result.
+/// </summary>
+public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activity, ILogger<ExecutionHost> logger)
+{
+    private const int MaxRecent = 20;
+    private readonly object _gate = new();
+    private readonly List<FinishedExecution> _recent = [];
+    private CancellationTokenSource? _cancellation;
+    private Task _running = Task.CompletedTask;
+
+    /// <summary>Raised (on a background thread) when <see cref="Current"/> or <see cref="Recent"/> changes.</summary>
+    public event Action? Changed;
+
+    public RunningExecution? Current { get; private set; }
+
+    public IReadOnlyList<FinishedExecution> Recent
+    {
+        get
+        {
+            lock (_gate) return [.. _recent];
+        }
+    }
+
+    /// <summary>Starts the execution in the background; false when busy or the payload is invalid.</summary>
+    public bool TryStart(JsonElement payload, IAgentChannel channel)
+    {
+        ExecutionRequest request;
+        try
+        {
+            request = ExecutionRequest.Parse(payload);
+        }
+        catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            logger.LogWarning(exception, "Rejected an invalid task:execute payload");
+            return false;
+        }
+
+        lock (_gate)
+        {
+            if (Current is not null) return false;
+            Current = new RunningExecution(request.ExecutionId, request.TaskName, DateTimeOffset.Now);
+            _cancellation = new CancellationTokenSource();
+            var token = _cancellation.Token;
+            _running = Task.Run(() => RunAsync(request, channel, token));
+        }
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool Cancel(string executionId)
+    {
+        lock (_gate)
+        {
+            if (Current?.ExecutionId != executionId) return false;
+            _cancellation?.Cancel();
+            return true;
+        }
+    }
+
+    /// <summary>Stops whatever runs (connection lost, agent exiting) and waits for it to wind down.</summary>
+    public async Task CancelAllAsync(string reason)
+    {
+        Task running;
+        lock (_gate)
+        {
+            if (Current is null) return;
+            activity.Add(ExecutionLogLevel.Warning, $"Stopping '{Current.TaskName}': {reason}");
+            _cancellation?.Cancel();
+            running = _running;
+        }
+        await running;
+    }
+
+    private async Task RunAsync(ExecutionRequest request, IAgentChannel channel, CancellationToken cancellationToken)
+    {
+        var started = DateTimeOffset.Now;
+        ExecutionResult result;
+        activity.Add(ExecutionLogLevel.Info, $"Running '{request.TaskName}' (execution {request.ExecutionId})");
+        await channel.EmitAsync(AgentEvents.Status, new { executionId = request.ExecutionId, status = "Running" }, CancellationToken.None);
+
+        var sink = new StreamingLogSink(channel, request.ExecutionId, activity);
+        try
+        {
+            // The called tasks plus the task itself, so it may call itself recursively.
+            ExecutionScopeTaskResolver.Use(request.Tasks.Append(new ResolvedTask(request.TaskName, request.Commands)));
+            var context = new TaskExecutionContext(sink, request.Inputs);
+            result = await engine.RunAsync(request.Commands, context, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            // The engine reports task errors itself; this is a bug or an unexpected host failure.
+            logger.LogError(exception, "Execution {ExecutionId} crashed", request.ExecutionId);
+            result = new ExecutionResult(ExecutionStatus.Failed, new Dictionary<string, object?>(), new ExecutionError($"Agent error: {exception.Message}", null, null, DateTimeOffset.Now));
+        }
+
+        await sink.CompleteAsync();
+        var error = result.Error;
+        var reported = await channel.EmitAsync(AgentEvents.Complete, new
+        {
+            executionId = request.ExecutionId,
+            status = result.Status.ToString(),
+            outputs = result.Status == ExecutionStatus.Completed ? JsonValues.ToJson(result.Outputs) : null,
+            error = error is null ? null : new { message = error.Message, line = error.CommandLine, commandType = error.CommandType },
+        }, CancellationToken.None);
+        if (!reported) logger.LogWarning("Could not report the result of execution {ExecutionId}", request.ExecutionId);
+
+        var finished = new FinishedExecution(request.ExecutionId, request.TaskName, started, DateTimeOffset.Now - started, result.Status, error?.Message);
+        activity.Add(
+            result.Status == ExecutionStatus.Completed ? ExecutionLogLevel.Info : ExecutionLogLevel.Warning,
+            $"'{request.TaskName}' {result.Status.ToString().ToLowerInvariant()}{(error is null ? string.Empty : $": {error.Message}")}");
+        lock (_gate)
+        {
+            _recent.Insert(0, finished);
+            if (_recent.Count > MaxRecent) _recent.RemoveAt(_recent.Count - 1);
+            Current = null;
+            _cancellation?.Dispose();
+            _cancellation = null;
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>The <c>task:execute</c> payload (see executeTaskPayloadSchema in @task1/shared).</summary>
+    private sealed record ExecutionRequest(
+        string ExecutionId,
+        string TaskName,
+        IReadOnlyList<CommandNode> Commands,
+        IReadOnlyDictionary<string, object?> Inputs,
+        IReadOnlyList<ResolvedTask> Tasks)
+    {
+        public static ExecutionRequest Parse(JsonElement payload) => new(
+            payload.GetProperty("executionId").GetString() ?? throw new InvalidOperationException("executionId is missing"),
+            payload.GetProperty("taskName").GetString() ?? string.Empty,
+            CommandTree.Parse(payload.GetProperty("commands").GetRawText()),
+            payload.TryGetProperty("inputs", out var inputs) ? JsonValues.RecordFromJson(inputs) : new Dictionary<string, object?>(),
+            payload.TryGetProperty("tasks", out var tasks)
+                ? tasks.EnumerateArray().Select(task => new ResolvedTask(
+                    task.GetProperty("name").GetString() ?? string.Empty,
+                    CommandTree.Parse(task.GetProperty("commands").GetRawText()))).ToList()
+                : []);
+    }
+}
+
+/// <summary>
+/// Buffers log entries and sends them in order, in batches, so a chatty task never waits on the
+/// network. Entries are mirrored to the local activity log.
+/// </summary>
+internal sealed class StreamingLogSink : IExecutionLogSink
+{
+    private const int MaxBatch = 200;
+    private readonly Channel<ExecutionLogEntry> _entries = Channel.CreateUnbounded<ExecutionLogEntry>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly IAgentChannel _channel;
+    private readonly string _executionId;
+    private readonly AgentActivityLog _activity;
+    private readonly Task _pump;
+
+    public StreamingLogSink(IAgentChannel channel, string executionId, AgentActivityLog activity)
+    {
+        _channel = channel;
+        _executionId = executionId;
+        _activity = activity;
+        _pump = Task.Run(PumpAsync);
+    }
+
+    public void Write(ExecutionLogEntry entry)
+    {
+        _activity.Add(entry.Level, entry.Line is null ? entry.Message : $"[line {entry.Line}] {entry.Message}");
+        _entries.Writer.TryWrite(entry);
+    }
+
+    /// <summary>Flushes everything written so far.</summary>
+    public Task CompleteAsync()
+    {
+        _entries.Writer.TryComplete();
+        return _pump;
+    }
+
+    private async Task PumpAsync()
+    {
+        var batch = new List<ExecutionLogEntry>(MaxBatch);
+        while (await _entries.Reader.WaitToReadAsync())
+        {
+            // Give quick successive entries a moment to join the batch.
+            await Task.Delay(100);
+            while (batch.Count < MaxBatch && _entries.Reader.TryRead(out var entry)) batch.Add(entry);
+            await _channel.EmitAsync(AgentEvents.Log, new
+            {
+                executionId = _executionId,
+                entries = batch.Select(entry => new
+                {
+                    timestamp = entry.Timestamp.ToString("O"),
+                    level = entry.Level.ToString(),
+                    message = entry.Message.Length > 10_000 ? entry.Message[..10_000] : entry.Message,
+                    line = entry.Line,
+                    commandType = entry.CommandType,
+                }).ToList(),
+            }, CancellationToken.None);
+            batch.Clear();
+        }
+    }
+}

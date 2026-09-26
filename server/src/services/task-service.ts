@@ -41,7 +41,7 @@ function toSummary(task: TaskWithRelations): TaskSummaryDto {
   };
 }
 
-function parseStoredCommands(json: string): Command[] {
+export function parseStoredCommands(json: string): Command[] {
   return JSON.parse(json) as Command[];
 }
 

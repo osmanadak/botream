@@ -1,0 +1,130 @@
+import { useEffect } from 'react';
+import { App, Form, Input, Modal, Select, Tag } from 'antd';
+import type { AgentDto, ExecutionDto, TaskDetailDto } from '@task1/shared';
+import { useAgents, useExecutionMutations } from '@/hooks/useExecutions';
+import { palette } from '@/theme/themeConfig';
+import { getErrorMessage } from '@/utils/apiError';
+
+const ANY_AGENT = 'any';
+
+const STATUS_COLORS: Record<AgentDto['status'], string> = {
+  Online: palette.success,
+  Busy: palette.warning,
+  Offline: palette.textSubtle,
+  Error: palette.danger,
+};
+
+function AgentOption({ agent }: { agent: AgentDto }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLORS[agent.status] }} />
+      <span className="truncate">{agent.name}</span>
+      <span className="ml-auto" style={{ color: palette.textSubtle, fontSize: 12 }}>
+        {agent.status}
+      </span>
+    </span>
+  );
+}
+
+interface RunTaskModalProps {
+  task: TaskDetailDto;
+  open: boolean;
+  onClose: () => void;
+  onStarted: (execution: ExecutionDto) => void;
+}
+
+/** Chooses the agent and fills the task's inputs, then starts the saved version. */
+export function RunTaskModal({ task, open, onClose, onStarted }: RunTaskModalProps) {
+  const [form] = Form.useForm<Record<string, string | undefined>>();
+  const { message } = App.useApp();
+  const { data: agents = [], isPending: agentsLoading } = useAgents(open);
+  const { start } = useExecutionMutations();
+  const available = agents.filter((agent) => agent.status === 'Online');
+
+  useEffect(() => {
+    if (!open) return;
+    form.resetFields();
+    form.setFieldsValue({
+      agent: ANY_AGENT,
+      ...Object.fromEntries(task.inputs.map((input) => [`input:${input.name}`, input.defaultValue ?? undefined])),
+    });
+  }, [open, task, form]);
+
+  const submit = async () => {
+    const values = await form.validateFields();
+    const inputs = Object.fromEntries(
+      task.inputs
+        .map((input) => [input.name, values[`input:${input.name}`]] as const)
+        .filter(([, value]) => value !== undefined && value !== ''),
+    );
+    try {
+      const execution = await start.mutateAsync({
+        taskId: task.id,
+        agentId: values.agent === ANY_AGENT ? undefined : Number(values.agent),
+        inputs,
+      });
+      onStarted(execution);
+      onClose();
+    } catch (error) {
+      message.error(getErrorMessage(error, 'Could not start the task'));
+    }
+  };
+
+  return (
+    <Modal
+      title={`Run ${task.name}`}
+      open={open}
+      onCancel={onClose}
+      onOk={() => void submit()}
+      okText="Run"
+      okButtonProps={{ loading: start.isPending, disabled: !agentsLoading && available.length === 0 }}
+      destroyOnHidden
+    >
+      <Form form={form} layout="vertical" requiredMark="optional" className="pt-2">
+        <Form.Item
+          name="agent"
+          label="Agent"
+          extra={!agentsLoading && available.length === 0 ? 'No agent is online. Start the Task1 Agent on a machine first.' : undefined}
+        >
+          <Select
+            loading={agentsLoading}
+            options={[
+              { value: ANY_AGENT, label: `Any available agent (${available.length} online)` },
+              ...agents.map((agent) => ({
+                value: String(agent.id),
+                label: <AgentOption agent={agent} />,
+                disabled: agent.status !== 'Online',
+              })),
+            ]}
+          />
+        </Form.Item>
+        {task.inputs.length > 0 && (
+          <div className="mb-2 mt-4" style={{ fontSize: 12, fontWeight: 600, color: palette.textMuted, letterSpacing: 0.3 }}>
+            INPUTS
+          </div>
+        )}
+        {task.inputs.map((input) => (
+          <Form.Item
+            key={input.name}
+            name={`input:${input.name}`}
+            label={
+              <span className="flex items-center gap-2">
+                {input.name}
+                <Tag bordered={false} style={{ marginInlineEnd: 0, fontSize: 11 }}>
+                  {input.type}
+                </Tag>
+              </span>
+            }
+            rules={input.isRequired && input.defaultValue === null ? [{ required: true, message: `${input.name} is required` }] : []}
+          >
+            {input.type === 'boolean' ? (
+              <Select allowClear options={[{ value: 'true', label: 'Yes (true)' }, { value: 'false', label: 'No (false)' }]} />
+            ) : (
+              <Input placeholder={input.type === 'number' ? '0' : undefined} />
+            )}
+          </Form.Item>
+        ))}
+      </Form>
+    </Modal>
+  );
+}

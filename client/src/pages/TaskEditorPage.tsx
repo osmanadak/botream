@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { App, Button, Result, Spin } from 'antd';
 import { validateCommands } from '@task1/shared';
 import { EditorToolbar } from '@/components/Editor/EditorToolbar';
+import { ExecutionDrawer } from '@/components/Execution/ExecutionDrawer';
+import { RunTaskModal } from '@/components/Execution/RunTaskModal';
 import { IdeLayout } from '@/components/Editor/IdeLayout';
 import { VersionHistoryDrawer } from '@/components/Editor/VersionHistoryDrawer';
 import { useTask, useTaskMutations } from '@/hooks/useTasks';
@@ -17,6 +19,8 @@ export default function TaskEditorPage() {
   const { saveVersion } = useTaskMutations();
   const loadedTaskId = useEditorStore((state) => state.taskId);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [runOpen, setRunOpen] = useState(false);
+  const [executionId, setExecutionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (task && task.id !== useEditorStore.getState().taskId) useEditorStore.getState().load(task);
@@ -110,11 +114,14 @@ export default function TaskEditorPage() {
         onBack={goBack}
         onSave={(notes) => void save(notes)}
         onOpenHistory={() => setHistoryOpen(true)}
+        onRun={() => setRunOpen(true)}
       />
       <div className="min-h-0 flex-1">
         <IdeLayout />
       </div>
       <VersionHistoryDrawer taskId={taskId} open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      <RunTaskModal task={task} open={runOpen} onClose={() => setRunOpen(false)} onStarted={(execution) => setExecutionId(execution.id)} />
+      <ExecutionDrawer executionId={executionId} onClose={() => setExecutionId(null)} />
     </div>
   );
 }

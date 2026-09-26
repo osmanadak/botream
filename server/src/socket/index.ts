@@ -1,0 +1,162 @@
+import { timingSafeEqual } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { Server, type Socket } from 'socket.io';
+import {
+  AGENT_EVENTS,
+  AGENT_NAMESPACE,
+  MONITOR_EVENTS,
+  MONITOR_NAMESPACE,
+  agentCompletePayloadSchema,
+  agentHandshakeSchema,
+  agentHeartbeatSchema,
+  agentLogPayloadSchema,
+  agentStatusPayloadSchema,
+} from '@task1/shared';
+import type { ZodType } from 'zod';
+import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
+import type { AgentService } from '../services/agent-service.js';
+import type { ExecutionService } from '../services/execution-service.js';
+import { AppError } from '../utils/errors.js';
+import { verifyAccessToken, type AuthUser } from '../utils/jwt.js';
+import { executionRoom, type RealtimeHub } from './realtime-hub.js';
+
+export interface SocketOptions {
+  corsOrigins: string[];
+  accessSecret: string;
+  agentRegistrationToken: string | undefined;
+  hub: RealtimeHub;
+  agentService: AgentService;
+  executionService: ExecutionService;
+  auditService: AuditService;
+}
+
+/** Roles that may watch executions live (the same roles that may start them). */
+const MONITOR_ROLES = new Set(['Admin', 'Developer', 'Runner']);
+
+function tokensMatch(expected: string, actual: string): boolean {
+  const a = Buffer.from(expected);
+  const b = Buffer.from(actual);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * Socket.io on the Fastify HTTP server: `/agents` for agents (registration token + machine
+ * key) and `/monitor` for the web UI (access token). Closed together with Fastify.
+ */
+export function attachSocketServer(app: FastifyInstance, options: SocketOptions): Server {
+  const io = new Server(app.server, {
+    cors: { origin: options.corsOrigins, credentials: true },
+    // Log batches and task payloads can be larger than the 1 MB default.
+    maxHttpBufferSize: 10 * 1024 * 1024,
+  });
+  const agents = io.of(AGENT_NAMESPACE);
+  const monitor = io.of(MONITOR_NAMESPACE);
+  options.hub.attach(agents, monitor);
+  app.addHook('onClose', async () => {
+    await io.close();
+  });
+
+  registerAgentNamespace(app, agents, options);
+  registerMonitorNamespace(monitor, options.accessSecret);
+  return io;
+}
+
+function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
+  const { hub, agentService, executionService } = options;
+
+  agents.use((socket, next) => {
+    void (async () => {
+      const handshake = agentHandshakeSchema.safeParse(socket.handshake.auth);
+      const expected = options.agentRegistrationToken;
+      if (!expected) return next(new Error('Agent connections are disabled on this server (AGENT_REGISTRATION_TOKEN is not set)'));
+      if (!handshake.success || !tokensMatch(expected, handshake.data.token)) {
+        await options.auditService.record({
+          userId: null,
+          action: AUDIT_ACTIONS.agentConnectRejected,
+          entityType: 'Agent',
+          details: { reason: handshake.success ? 'invalid token' : 'invalid handshake', name: handshake.success ? handshake.data.name : null },
+          ipAddress: socket.handshake.address,
+        });
+        return next(new Error('Invalid agent credentials'));
+      }
+      try {
+        const agent = await agentService.register(handshake.data, socket.handshake.address);
+        socket.data.agentId = agent.id;
+        socket.data.agentName = agent.name;
+        next();
+      } catch (error) {
+        next(new Error(error instanceof AppError ? error.message : 'Agent registration failed'));
+      }
+    })();
+  });
+
+  agents.on('connection', (socket) => {
+    const agentId = socket.data.agentId as number;
+    const log = app.log.child({ agentId, agentName: socket.data.agentName as string });
+    const previous = hub.addAgent(agentId, socket);
+    previous?.disconnect(true);
+    log.info('Agent connected');
+    hub.notifyAgentsChanged();
+
+    /** Validates an agent message and runs its handler; bad messages are logged, never thrown. */
+    const on = <T>(event: string, schema: ZodType<T>, handler: (payload: T) => Promise<void>) => {
+      socket.on(event, (raw: unknown, ack?: (reply: unknown) => void) => {
+        const parsed = schema.safeParse(raw);
+        if (!parsed.success) {
+          log.warn({ event }, 'Ignored invalid agent message');
+          ack?.({ ok: false });
+          return;
+        }
+        handler(parsed.data).then(
+          () => ack?.({ ok: true }),
+          (error: unknown) => {
+            log.error({ err: error, event }, 'Agent message handler failed');
+            ack?.({ ok: false });
+          },
+        );
+      });
+    };
+
+    on(AGENT_EVENTS.heartbeat, agentHeartbeatSchema, (payload) => agentService.heartbeat(agentId, payload.runningExecutions));
+    on(AGENT_EVENTS.status, agentStatusPayloadSchema, async (payload) => {
+      await executionService.markRunning(agentId, payload.executionId);
+      await agentService.setStatus(agentId, 'Busy');
+    });
+    on(AGENT_EVENTS.log, agentLogPayloadSchema, (payload) => executionService.appendLogs(agentId, payload));
+    on(AGENT_EVENTS.complete, agentCompletePayloadSchema, async (payload) => {
+      await executionService.complete(agentId, payload);
+      await agentService.setStatus(agentId, 'Online');
+    });
+
+    socket.on('disconnect', (reason) => {
+      if (!hub.removeAgent(agentId, socket)) return; // replaced by a newer connection
+      log.info({ reason }, 'Agent disconnected');
+      void (async () => {
+        await executionService.failActiveOnAgent(agentId, 'The agent disconnected during the execution');
+        await agentService.setStatus(agentId, 'Offline');
+      })().catch((error: unknown) => log.error({ err: error }, 'Agent disconnect cleanup failed'));
+    });
+  });
+}
+
+function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecret: string): void {
+  monitor.use((socket, next) => {
+    const token: unknown = socket.handshake.auth.token;
+    const user = typeof token === 'string' ? verifyAccessToken(token, accessSecret) : null;
+    if (!user) return next(new Error('Authentication required'));
+    if (!MONITOR_ROLES.has(user.role)) return next(new Error('You do not have permission to monitor executions'));
+    socket.data.user = user satisfies AuthUser;
+    next();
+  });
+
+  monitor.on('connection', (socket: Socket) => {
+    socket.on(MONITOR_EVENTS.subscribe, (executionId: unknown, ack?: (reply: unknown) => void) => {
+      if (typeof executionId !== 'string' || !/^\d+$/.test(executionId)) return ack?.({ ok: false });
+      void socket.join(executionRoom(executionId));
+      ack?.({ ok: true });
+    });
+    socket.on(MONITOR_EVENTS.unsubscribe, (executionId: unknown) => {
+      if (typeof executionId === 'string') void socket.leave(executionRoom(executionId));
+    });
+  });
+}

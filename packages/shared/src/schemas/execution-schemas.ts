@@ -1,0 +1,170 @@
+import { z } from 'zod';
+import { commandSchema } from './command-schemas.js';
+
+// ─── Real-time events ─────────────────────────────────────────────────
+
+/** Socket.io namespace agents connect to (auth: registration token + machine key). */
+export const AGENT_NAMESPACE = '/agents';
+/** Socket.io namespace the web UI connects to (auth: access token). */
+export const MONITOR_NAMESPACE = '/monitor';
+
+export const AGENT_EVENTS = {
+  /** Agent → server, every 30 s: status and machine info. */
+  heartbeat: 'agent:heartbeat',
+  /** Server → agent: run a task (ack: accepted or not). */
+  execute: 'task:execute',
+  /** Server → agent: stop a running execution. */
+  cancel: 'task:cancel',
+  /** Agent → server: the execution started. */
+  status: 'task:status',
+  /** Agent → server: a batch of log entries. */
+  log: 'task:log',
+  /** Agent → server: the execution finished (Completed, Failed or Cancelled). */
+  complete: 'task:complete',
+} as const;
+
+export const MONITOR_EVENTS = {
+  /** Client → server: receive live updates of one execution (ack: ok or error). */
+  subscribe: 'execution:subscribe',
+  unsubscribe: 'execution:unsubscribe',
+  /** Server → client: new log entries of a subscribed execution. */
+  log: 'execution:log',
+  /** Server → client: the execution changed status. */
+  status: 'execution:status',
+  /** Server → client: an agent came online, went offline or changed status. */
+  agents: 'agents:changed',
+} as const;
+
+// ─── Agents ───────────────────────────────────────────────────────────
+
+export const AGENT_STATUSES = ['Online', 'Offline', 'Busy', 'Error'] as const;
+export type AgentStatus = (typeof AGENT_STATUSES)[number];
+
+export const agentDtoSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  machineName: z.string().nullable(),
+  ipAddress: z.string().nullable(),
+  osVersion: z.string().nullable(),
+  agentVersion: z.string().nullable(),
+  status: z.enum(AGENT_STATUSES),
+  lastHeartbeatAt: z.string().nullable(),
+});
+export type AgentDto = z.infer<typeof agentDtoSchema>;
+export const agentListSchema = z.array(agentDtoSchema);
+
+/** Handshake `auth` payload of an agent connection. */
+export const agentHandshakeSchema = z.object({
+  token: z.string().min(1),
+  machineKey: z.string().min(16).max(255),
+  name: z.string().trim().min(1).max(100),
+  machineName: z.string().max(255).optional(),
+  osVersion: z.string().max(100).optional(),
+  agentVersion: z.string().max(50).optional(),
+});
+export type AgentHandshake = z.infer<typeof agentHandshakeSchema>;
+
+export const agentHeartbeatSchema = z.object({
+  runningExecutions: z.number().int().nonnegative().default(0),
+});
+
+// ─── Executions ───────────────────────────────────────────────────────
+
+export const EXECUTION_STATUSES = ['Pending', 'Running', 'Completed', 'Failed', 'Cancelled'] as const;
+export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
+export const FINISHED_EXECUTION_STATUSES: readonly ExecutionStatus[] = ['Completed', 'Failed', 'Cancelled'];
+
+export const LOG_ENTRY_LEVELS = ['Debug', 'Info', 'Warning', 'Error'] as const;
+
+/** Input values are sent as text or JSON values; the agent converts them to the declared type. */
+const inputValuesSchema = z.record(z.string(), z.unknown());
+
+export const startExecutionRequestSchema = z.object({
+  taskId: z.number().int().positive(),
+  /** Omitted: the first online agent that is not busy. */
+  agentId: z.number().int().positive().optional(),
+  inputs: inputValuesSchema.default({}),
+});
+export type StartExecutionRequest = z.input<typeof startExecutionRequestSchema>;
+
+export const listExecutionsQuerySchema = z.object({
+  taskId: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+});
+export type ListExecutionsQuery = z.input<typeof listExecutionsQuerySchema>;
+
+export const executionDtoSchema = z.object({
+  /** BigInt in the database, so a string on the wire. */
+  id: z.string(),
+  taskId: z.number().int(),
+  taskName: z.string(),
+  versionNumber: z.number().int(),
+  agentId: z.number().int(),
+  agentName: z.string(),
+  status: z.enum(EXECUTION_STATUSES),
+  inputs: inputValuesSchema,
+  outputs: inputValuesSchema.nullable(),
+  errorMessage: z.string().nullable(),
+  triggeredBy: z.string().nullable(),
+  createdAt: z.string(),
+  startedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+  durationMs: z.number().int().nullable(),
+});
+export type ExecutionDto = z.infer<typeof executionDtoSchema>;
+export const executionListSchema = z.array(executionDtoSchema);
+
+export const executionLogDtoSchema = z.object({
+  id: z.string(),
+  timestamp: z.string(),
+  level: z.enum(LOG_ENTRY_LEVELS),
+  message: z.string(),
+  lineNumber: z.number().int().nullable(),
+  commandType: z.string().nullable(),
+});
+export type ExecutionLogDto = z.infer<typeof executionLogDtoSchema>;
+export const executionLogListSchema = z.array(executionLogDtoSchema);
+
+// ─── Agent protocol payloads ──────────────────────────────────────────
+
+/** `task:execute`: the task plus every task it calls through runtask. */
+export const executeTaskPayloadSchema = z.object({
+  executionId: z.string(),
+  taskName: z.string(),
+  commands: z.array(commandSchema),
+  inputs: inputValuesSchema,
+  tasks: z.array(z.object({ name: z.string(), commands: z.array(commandSchema) })),
+});
+export type ExecuteTaskPayload = z.infer<typeof executeTaskPayloadSchema>;
+
+export const agentStatusPayloadSchema = z.object({
+  executionId: z.string().regex(/^\d+$/),
+  status: z.literal('Running'),
+});
+
+export const agentLogPayloadSchema = z.object({
+  executionId: z.string().regex(/^\d+$/),
+  entries: z
+    .array(
+      z.object({
+        timestamp: z.string(),
+        level: z.enum(LOG_ENTRY_LEVELS),
+        message: z.string().max(10_000),
+        line: z.number().int().nullable().optional(),
+        commandType: z.string().max(100).nullable().optional(),
+      }),
+    )
+    .max(500),
+});
+export type AgentLogPayload = z.infer<typeof agentLogPayloadSchema>;
+
+export const agentCompletePayloadSchema = z.object({
+  executionId: z.string().regex(/^\d+$/),
+  status: z.enum(['Completed', 'Failed', 'Cancelled']),
+  outputs: inputValuesSchema.nullable().optional(),
+  error: z
+    .object({ message: z.string(), line: z.number().int().nullable().optional(), commandType: z.string().nullable().optional() })
+    .nullable()
+    .optional(),
+});
+export type AgentCompletePayload = z.infer<typeof agentCompletePayloadSchema>;

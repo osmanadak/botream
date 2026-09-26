@@ -1,0 +1,68 @@
+import type { Namespace, Socket } from 'socket.io';
+import { MONITOR_EVENTS } from '@task1/shared';
+
+/**
+ * The seam between services and Socket.io: services push to agents and to watching browsers
+ * through this hub without knowing about sockets. Until `attach` is called (tests, scripts)
+ * nothing is connected and every send reports failure.
+ */
+export class RealtimeHub {
+  private agentsNamespace: Namespace | null = null;
+  private monitorNamespace: Namespace | null = null;
+  private readonly agentSockets = new Map<number, Socket>();
+
+  attach(agents: Namespace, monitor: Namespace): void {
+    this.agentsNamespace = agents;
+    this.monitorNamespace = monitor;
+  }
+
+  /** Remembers the live socket of an agent; a newer connection replaces an older one. */
+  addAgent(agentId: number, socket: Socket): Socket | undefined {
+    const previous = this.agentSockets.get(agentId);
+    this.agentSockets.set(agentId, socket);
+    return previous;
+  }
+
+  /** Forgets the socket unless a newer connection of the same agent already replaced it. */
+  removeAgent(agentId: number, socket: Socket): boolean {
+    if (this.agentSockets.get(agentId) !== socket) return false;
+    this.agentSockets.delete(agentId);
+    return true;
+  }
+
+  isAgentConnected(agentId: number): boolean {
+    return this.agentSockets.has(agentId);
+  }
+
+  connectedAgentIds(): number[] {
+    return [...this.agentSockets.keys()];
+  }
+
+  /** Emits to an agent and waits for its acknowledgement; false when offline, rejected or timed out. */
+  async sendToAgent(agentId: number, event: string, payload: unknown, timeoutMs = 10_000): Promise<boolean> {
+    const socket = this.agentSockets.get(agentId);
+    if (!socket) return false;
+    try {
+      const reply: unknown = await socket.timeout(timeoutMs).emitWithAck(event, payload);
+      return typeof reply === 'object' && reply !== null && (reply as { accepted?: unknown }).accepted === true;
+    } catch {
+      return false;
+    }
+  }
+
+  notifyExecution(executionId: string, event: string, payload: unknown): void {
+    this.monitorNamespace?.to(executionRoom(executionId)).emit(event, payload);
+  }
+
+  notifyAgentsChanged(): void {
+    this.monitorNamespace?.emit(MONITOR_EVENTS.agents);
+  }
+
+  get attached(): boolean {
+    return this.agentsNamespace !== null;
+  }
+}
+
+export function executionRoom(executionId: string): string {
+  return `execution:${executionId}`;
+}

@@ -2,6 +2,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Task1.Agent.Core\Task1.Agent.Core.csproj" />
+    <ProjectReference Include="..\Task1.Agent.Hosting\Task1.Agent.Hosting.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.3.2" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 
   <PropertyGroup>

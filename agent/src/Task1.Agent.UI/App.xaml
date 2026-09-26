@@ -1,9 +1,37 @@
-﻿<Application x:Class="Task1.Agent.UI.App"
+<Application x:Class="Task1.Agent.UI.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:Task1.Agent.UI"
-             StartupUri="MainWindow.xaml">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-         
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Light" />
+                <ui:ControlsDictionary />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Task1 palette (matches the web UI). -->
+            <SolidColorBrush x:Key="Task1Primary" Color="#4F46E5" />
+            <SolidColorBrush x:Key="Task1Success" Color="#16A34A" />
+            <SolidColorBrush x:Key="Task1Warning" Color="#D97706" />
+            <SolidColorBrush x:Key="Task1Danger" Color="#DC2626" />
+            <SolidColorBrush x:Key="Task1Muted" Color="#6B7280" />
+            <SolidColorBrush x:Key="Task1Subtle" Color="#9CA3AF" />
+
+            <Style x:Key="SectionLabel" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{StaticResource Task1Muted}" />
+                <Setter Property="Margin" Value="0,0,0,8" />
+            </Style>
+            <Style x:Key="FieldLabel" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource Task1Muted}" />
+                <Setter Property="Margin" Value="0,3,16,3" />
+            </Style>
+            <Style x:Key="FieldValue" TargetType="TextBlock">
+                <Setter Property="Margin" Value="0,3,0,3" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

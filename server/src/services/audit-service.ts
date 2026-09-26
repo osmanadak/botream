@@ -12,6 +12,9 @@ export const AUDIT_ACTIONS = {
   taskUpdate: 'TASK_UPDATE',
   taskDelete: 'TASK_DELETE',
   taskVersionCreate: 'TASK_VERSION_CREATE',
+  executionStart: 'EXECUTION_START',
+  executionCancel: 'EXECUTION_CANCEL',
+  agentConnectRejected: 'AGENT_CONNECT_REJECTED',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

@@ -1,0 +1,193 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { io, type Socket } from 'socket.io-client';
+import {
+  AGENT_EVENTS,
+  AGENT_NAMESPACE,
+  MONITOR_EVENTS,
+  MONITOR_NAMESPACE,
+  type AgentDto,
+  type Command,
+  type ExecuteTaskPayload,
+  type ExecutionDto,
+  type ExecutionLogDto,
+  type TaskDetailDto,
+} from '@task1/shared';
+import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
+
+let app: FastifyInstance;
+let baseUrl: string;
+let token: string;
+const sockets: Socket[] = [];
+
+beforeAll(async () => {
+  app = await createTestApp();
+  await app.listen({ host: '127.0.0.1', port: 0 });
+  const address = app.server.address();
+  if (typeof address !== 'object' || address === null) throw new Error('Server is not listening');
+  baseUrl = `http://127.0.0.1:${address.port}`;
+});
+
+afterAll(async () => {
+  await app.close();
+});
+
+beforeEach(async () => {
+  await resetData(app);
+  token = (await login(app, 'developer')).body.accessToken;
+});
+
+afterEach(() => {
+  for (const socket of sockets.splice(0)) socket.disconnect();
+});
+
+function call(method: 'GET' | 'POST', url: string, payload?: object) {
+  return app.inject({ method, url, headers: bearer(token), ...(payload ? { payload } : {}) });
+}
+
+/** A fake agent; `onExecute` decides what it does with a task (default: complete it). */
+function connectAgent(
+  name: string,
+  onExecute: (socket: Socket, payload: ExecuteTaskPayload) => void = complete,
+  authToken = TEST_AGENT_TOKEN,
+): Promise<Socket> {
+  const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
+    auth: { token: authToken, machineKey: `machine-key-of-${name}`.padEnd(24, '0'), name, machineName: 'TEST-PC', agentVersion: '1.0.0' },
+    transports: ['websocket'],
+    reconnection: false,
+  });
+  sockets.push(socket);
+  socket.on(AGENT_EVENTS.execute, (payload: ExecuteTaskPayload, ack: (reply: unknown) => void) => {
+    ack({ accepted: true });
+    onExecute(socket, payload);
+  });
+  return new Promise((resolve, reject) => {
+    socket.once('connect', () => resolve(socket));
+    socket.once('connect_error', reject);
+  });
+}
+
+function complete(socket: Socket, payload: ExecuteTaskPayload): void {
+  const { executionId } = payload;
+  void (async () => {
+    await socket.emitWithAck(AGENT_EVENTS.status, { executionId, status: 'Running' });
+    await socket.emitWithAck(AGENT_EVENTS.log, {
+      executionId,
+      entries: [{ timestamp: new Date().toISOString(), level: 'Info', message: `Ran ${payload.commands.length} commands`, line: 1, commandType: 'log' }],
+    });
+    await socket.emitWithAck(AGENT_EVENTS.complete, { executionId, status: 'Completed', outputs: { total: 42 } });
+  })();
+}
+
+async function createSavedTask(name: string, commands: Command[]): Promise<TaskDetailDto> {
+  const created = await call('POST', '/api/tasks', { name });
+  const task = created.json<TaskDetailDto>();
+  const saved = await call('POST', `/api/tasks/${task.id}/versions`, { commands, baseVersionNumber: null });
+  expect(saved.statusCode).toBe(201);
+  return saved.json<TaskDetailDto>();
+}
+
+async function waitForStatus(id: string, status: ExecutionDto['status']): Promise<ExecutionDto> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const execution = (await call('GET', `/api/executions/${id}`)).json<ExecutionDto>();
+    if (execution.status === status) return execution;
+    await sleep(50);
+  }
+  throw new Error(`Execution ${id} never reached ${status}`);
+}
+
+const LOG_ONLY: Command[] = [{ id: 'a', type: 'log', params: { message: 'hello' } }];
+
+describe('agents and executions', () => {
+  it('dispatches a task with its runtask dependencies and records logs and outputs', async () => {
+    await createSavedTask('Child', LOG_ONLY);
+    const parent = await createSavedTask('Parent', [{ id: 'r', type: 'runtask', params: { name: 'Child' } }]);
+    let received: ExecuteTaskPayload | undefined;
+    await connectAgent('Robot-1', (socket, payload) => {
+      received = payload;
+      complete(socket, payload);
+    });
+
+    const agents = (await call('GET', '/api/agents')).json<AgentDto[]>();
+    expect(agents).toMatchObject([{ name: 'Robot-1', status: 'Online', machineName: 'TEST-PC' }]);
+
+    const started = await call('POST', '/api/executions', { taskId: parent.id, inputs: { orderId: '7' } });
+    expect(started.statusCode).toBe(201);
+    const execution = await waitForStatus(started.json<ExecutionDto>().id, 'Completed');
+
+    expect(received?.taskName).toBe('Parent');
+    expect(received?.inputs).toEqual({ orderId: '7' });
+    expect(received?.commands[0]?.line).toBe(1);
+    expect(received?.tasks.map((task) => task.name)).toEqual(['Child']);
+    expect(execution).toMatchObject({ agentName: 'Robot-1', outputs: { total: 42 }, triggeredBy: 'developer' });
+    expect(execution.durationMs).toBeGreaterThanOrEqual(0);
+
+    const logs = (await call('GET', `/api/executions/${execution.id}/logs`)).json<ExecutionLogDto[]>();
+    expect(logs).toMatchObject([{ level: 'Info', message: 'Ran 1 commands', lineNumber: 1, commandType: 'log' }]);
+  });
+
+  it('streams status changes to subscribed monitors', async () => {
+    const task = await createSavedTask('Watched', LOG_ONLY);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await connectAgent('Robot-2', (socket, payload) => void gate.then(() => complete(socket, payload)));
+
+    const started = (await call('POST', '/api/executions', { taskId: task.id })).json<ExecutionDto>();
+    const monitor = io(`${baseUrl}${MONITOR_NAMESPACE}`, { auth: { token }, transports: ['websocket'], reconnection: false });
+    sockets.push(monitor);
+    const statuses: string[] = [];
+    const logs: unknown[] = [];
+    monitor.on(MONITOR_EVENTS.status, (execution: ExecutionDto) => statuses.push(execution.status));
+    monitor.on(MONITOR_EVENTS.log, (batch: unknown) => logs.push(batch));
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.subscribe, started.id)).toEqual({ ok: true });
+
+    release();
+    await waitForStatus(started.id, 'Completed');
+    await sleep(50);
+    expect(statuses).toEqual(['Running', 'Completed']);
+    expect(logs).toHaveLength(1);
+  });
+
+  it('fails the execution when the agent disconnects mid-run', async () => {
+    const task = await createSavedTask('Unlucky', LOG_ONLY);
+    await connectAgent('Robot-3', (socket, payload) => {
+      void socket.emitWithAck(AGENT_EVENTS.status, { executionId: payload.executionId, status: 'Running' }).then(() => socket.disconnect());
+    });
+    const started = (await call('POST', '/api/executions', { taskId: task.id })).json<ExecutionDto>();
+    const failed = await waitForStatus(started.id, 'Failed');
+    expect(failed.errorMessage).toContain('disconnected');
+  });
+
+  it('refuses to run without a free agent, and busy agents', async () => {
+    const task = await createSavedTask('Lonely', LOG_ONLY);
+    const noAgent = await call('POST', '/api/executions', { taskId: task.id });
+    expect(noAgent.statusCode).toBe(409);
+    expect(noAgent.json<{ message: string }>().message).toBe('No agent is online');
+
+    await connectAgent('Robot-4', () => undefined); // accepts but never finishes
+    expect((await call('POST', '/api/executions', { taskId: task.id })).statusCode).toBe(201);
+    const busy = await call('POST', '/api/executions', { taskId: task.id });
+    expect(busy.statusCode).toBe(409);
+    expect(busy.json<{ message: string }>().message).toBe('All online agents are busy');
+  });
+
+  it('cancels through the agent', async () => {
+    const task = await createSavedTask('Long', LOG_ONLY);
+    const agent = await connectAgent('Robot-5', () => undefined);
+    agent.on(AGENT_EVENTS.cancel, (payload: { executionId: string }, ack: (reply: unknown) => void) => {
+      ack({ accepted: true });
+      void agent.emitWithAck(AGENT_EVENTS.complete, { executionId: payload.executionId, status: 'Cancelled' });
+    });
+    const started = (await call('POST', '/api/executions', { taskId: task.id })).json<ExecutionDto>();
+    expect((await call('POST', `/api/executions/${started.id}/cancel`)).statusCode).toBe(200);
+    await waitForStatus(started.id, 'Cancelled');
+  });
+
+  it('rejects agents with a wrong token and unsaved tasks', async () => {
+    await expect(connectAgent('Intruder', complete, 'wrong-token')).rejects.toThrow('Invalid agent credentials');
+    const draft = (await call('POST', '/api/tasks', { name: 'Draft' })).json<TaskDetailDto>();
+    const response = await call('POST', '/api/executions', { taskId: draft.id });
+    expect(response.statusCode).toBe(400);
+    expect(response.json<{ message: string }>().message).toBe('Save the task before running it');
+  });
+});

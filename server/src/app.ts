@@ -7,15 +7,20 @@ import { authPlugin } from './plugins/auth.js';
 import { errorHandlerPlugin } from './plugins/error-handler.js';
 import { prismaPlugin } from './plugins/prisma.js';
 import { authRoutes } from './routes/auth.js';
+import { executionRoutes } from './routes/executions.js';
 import { folderRoutes } from './routes/folders.js';
 import { systemRoutes } from './routes/system.js';
 import { taskRoutes } from './routes/tasks.js';
 import { userRoutes } from './routes/users.js';
+import { AgentService } from './services/agent-service.js';
 import { AuditService } from './services/audit-service.js';
+import { ExecutionService } from './services/execution-service.js';
 import { AuthService } from './services/auth-service.js';
 import { FolderService } from './services/folder-service.js';
 import { TaskService } from './services/task-service.js';
 import { UserService } from './services/user-service.js';
+import { attachSocketServer } from './socket/index.js';
+import { RealtimeHub } from './socket/realtime-hub.js';
 
 function buildLoggerOptions(env: Env): FastifyServerOptions['logger'] {
   const redact = ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'];
@@ -29,7 +34,12 @@ function buildLoggerOptions(env: Env): FastifyServerOptions['logger'] {
   return { level: env.LOG_LEVEL, redact };
 }
 
-export async function buildApp(env: Env): Promise<FastifyInstance> {
+export interface BuildAppOptions {
+  /** Socket.io for agents and live monitoring (default true; tests that only call routes turn it off). */
+  realtime?: boolean;
+}
+
+export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: buildLoggerOptions(env) });
 
   await app.register(errorHandlerPlugin);
@@ -65,6 +75,27 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
   const taskService = new TaskService(app.prisma, folderService, auditService);
   await app.register(folderRoutes, { prefix: '/api', folderService });
   await app.register(taskRoutes, { prefix: '/api', taskService });
+
+  const hub = new RealtimeHub();
+  const agentService = new AgentService(app.prisma, hub);
+  const executionService = new ExecutionService(app.prisma, hub, auditService);
+  await app.register(executionRoutes, { prefix: '/api', agentService, executionService });
+
+  if (options.realtime !== false) {
+    // Nothing survives a restart: agents reconnect and in-flight executions lost their agent.
+    await agentService.markAllOffline();
+    await executionService.failAllActive('The server restarted during the execution');
+    attachSocketServer(app, {
+      corsOrigins: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
+      accessSecret: env.JWT_ACCESS_SECRET,
+      agentRegistrationToken: env.AGENT_REGISTRATION_TOKEN,
+      hub,
+      agentService,
+      executionService,
+      auditService,
+    });
+    if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');
+  }
 
   return app;
 }

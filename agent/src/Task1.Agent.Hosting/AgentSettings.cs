@@ -1,0 +1,112 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Task1.Agent.Hosting;
+
+/// <summary>What the agent needs to connect. <see cref="RegistrationToken"/> is a secret.</summary>
+public sealed class AgentSettings
+{
+    public string ServerUrl { get; set; } = "http://localhost:3000";
+
+    public string AgentName { get; set; } = Environment.MachineName;
+
+    /// <summary>The server's AGENT_REGISTRATION_TOKEN. Stored encrypted (DPAPI) on disk.</summary>
+    public string RegistrationToken { get; set; } = string.Empty;
+
+    /// <summary>Identifies this installation to the server; generated once, never shown.</summary>
+    public string MachineKey { get; set; } = string.Empty;
+
+    /// <summary>Start the tray app when the user signs in.</summary>
+    public bool StartWithWindows { get; set; } = true;
+
+    public bool IsComplete =>
+        Uri.TryCreate(ServerUrl, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+        && !string.IsNullOrWhiteSpace(AgentName)
+        && !string.IsNullOrWhiteSpace(RegistrationToken);
+
+    public AgentSettings Clone() => (AgentSettings)MemberwiseClone();
+}
+
+/// <summary>
+/// Reads and writes <see cref="AgentSettings"/> as JSON. The registration token is protected with
+/// DPAPI so that only this Windows account (or machine, for the service) can read it.
+/// </summary>
+public sealed class AgentSettingsStore(string path, DataProtectionScope scope = DataProtectionScope.CurrentUser)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Task1.Agent.RegistrationToken");
+
+    /// <summary>%LOCALAPPDATA%\Task1\agent.json — the tray app's settings.</summary>
+    public static AgentSettingsStore ForCurrentUser() =>
+        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Task1", "agent.json"));
+
+    /// <summary>%ProgramData%\Task1\agent.json — the Windows service's settings.</summary>
+    public static AgentSettingsStore ForMachine() =>
+        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Task1", "agent.json"), DataProtectionScope.LocalMachine);
+
+    public string FilePath => path;
+
+    public AgentSettings Load()
+    {
+        var settings = new AgentSettings();
+        if (File.Exists(path))
+        {
+            var stored = JsonSerializer.Deserialize<StoredSettings>(File.ReadAllText(path)) ?? new StoredSettings();
+            settings.ServerUrl = stored.ServerUrl ?? settings.ServerUrl;
+            settings.AgentName = stored.AgentName ?? settings.AgentName;
+            settings.MachineKey = stored.MachineKey ?? string.Empty;
+            settings.StartWithWindows = stored.StartWithWindows ?? settings.StartWithWindows;
+            settings.RegistrationToken = Unprotect(stored.ProtectedToken);
+        }
+        if (string.IsNullOrEmpty(settings.MachineKey))
+        {
+            settings.MachineKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+            Save(settings);
+        }
+        return settings;
+    }
+
+    public void Save(AgentSettings settings)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var stored = new StoredSettings
+        {
+            ServerUrl = settings.ServerUrl.Trim(),
+            AgentName = settings.AgentName.Trim(),
+            MachineKey = settings.MachineKey,
+            StartWithWindows = settings.StartWithWindows,
+            ProtectedToken = settings.RegistrationToken.Length == 0
+                ? null
+                : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(settings.RegistrationToken), Entropy, scope)),
+        };
+        File.WriteAllText(path, JsonSerializer.Serialize(stored, JsonOptions));
+    }
+
+    private string Unprotect(string? protectedToken)
+    {
+        if (string.IsNullOrEmpty(protectedToken)) return string.Empty;
+        try
+        {
+            return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(protectedToken), Entropy, scope));
+        }
+        catch (Exception exception) when (exception is CryptographicException or FormatException)
+        {
+            // Copied from another account or machine: the token has to be entered again.
+            return string.Empty;
+        }
+    }
+
+    private sealed class StoredSettings
+    {
+        public string? ServerUrl { get; set; }
+
+        public string? AgentName { get; set; }
+
+        public string? MachineKey { get; set; }
+
+        public bool? StartWithWindows { get; set; }
+
+        public string? ProtectedToken { get; set; }
+    }
+}

@@ -18,6 +18,8 @@ const envSchema = z.object({
   REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().nonnegative().default(10),
   COOKIE_SECURE: booleanString.default(false),
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  /** Shared secret agents present when connecting. Unset: agent connections are refused. */
+  AGENT_REGISTRATION_TOKEN: z.string().min(24, 'AGENT_REGISTRATION_TOKEN must be at least 24 characters').optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

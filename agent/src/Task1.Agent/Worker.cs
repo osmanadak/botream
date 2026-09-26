@@ -1,23 +1,43 @@
+using Task1.Agent.Core.Models;
+using Task1.Agent.Hosting;
+
 namespace Task1.Agent;
 
-public class Worker : BackgroundService
+/// <summary>Keeps the server connection open for the lifetime of the host and mirrors agent activity to the log.</summary>
+public sealed class Worker(AgentConnection connection, AgentActivityLog activity, AgentSettingsStore store, ILogger<Worker> logger) : BackgroundService
 {
-    private readonly ILogger<Worker> _logger;
-
-    public Worker(ILogger<Worker> logger)
-    {
-        _logger = logger;
-    }
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        activity.Added += Mirror;
+        try
         {
-            if (_logger.IsEnabled(LogLevel.Information))
+            await connection.StartAsync();
+            if (!connection.Settings.IsComplete)
             {
-                _logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
+                logger.LogError("Agent settings are incomplete ({Error}). Edit {Path}", connection.LastError, store.FilePath);
             }
-            await Task.Delay(1000, stoppingToken);
+            await Task.Delay(Timeout.Infinite, stoppingToken);
         }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Host shutting down.
+        }
+        finally
+        {
+            activity.Added -= Mirror;
+            await connection.StopAsync();
+        }
+    }
+
+    private void Mirror(AgentActivity entry)
+    {
+        var level = entry.Level switch
+        {
+            ExecutionLogLevel.Debug => LogLevel.Debug,
+            ExecutionLogLevel.Warning => LogLevel.Warning,
+            ExecutionLogLevel.Error => LogLevel.Error,
+            _ => LogLevel.Information,
+        };
+        logger.Log(level, "{Message}", entry.Message);
     }
 }

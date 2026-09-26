@@ -1,0 +1,94 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Task1.Agent.Execution.Engine;
+using Task1.Agent.Hosting;
+
+namespace Task1.Agent.Execution.Tests;
+
+public sealed class ExecutionHostTests
+{
+    /// <summary>Records emitted events; every emit is acknowledged.</summary>
+    private sealed class FakeChannel : IAgentChannel
+    {
+        public ConcurrentQueue<(string Event, JsonElement Payload)> Sent { get; } = new();
+
+        public TaskCompletionSource<JsonElement> Completed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<bool> EmitAsync(string eventName, object payload, CancellationToken cancellationToken)
+        {
+            var json = JsonSerializer.SerializeToElement(payload);
+            Sent.Enqueue((eventName, json));
+            if (eventName == AgentEvents.Complete) Completed.TrySetResult(json);
+            return Task.FromResult(true);
+        }
+    }
+
+    /// <summary>The real DI setup the agent hosts use, so runtask resolution is covered too.</summary>
+    private static ExecutionHost CreateHost()
+    {
+        var services = new ServiceCollection().AddLogging();
+        services.AddTask1AgentHost(new AgentSettingsStore(Path.Combine(Path.GetTempPath(), $"task1-host-{Guid.NewGuid():N}.json")));
+        var provider = services.BuildServiceProvider();
+        return new ExecutionHost(provider.GetRequiredService<ExecutionEngine>(), new AgentActivityLog(), NullLogger<ExecutionHost>.Instance);
+    }
+
+    private static JsonElement Payload(string id, object[] commands, object? inputs = null, object[]? tasks = null) =>
+        JsonSerializer.SerializeToElement(new { executionId = id, taskName = "Main", commands, inputs = inputs ?? new { }, tasks = tasks ?? [] });
+
+    private static object Cmd(string id, string type, object parameters, int line) => new { id, type, @params = parameters, line };
+
+    [Fact]
+    public async Task Runs_a_bundle_and_reports_status_logs_and_outputs_in_order()
+    {
+        var host = CreateHost();
+        var channel = new FakeChannel();
+        var child = new { name = "Child", commands = new[] { Cmd("c1", "input", new { name = "x", type = "number" }, 1), Cmd("c2", "output", new { name = "y", type = "number" }, 2), Cmd("c3", "set", new { name = "y", value = "$x" }, 3) } };
+        var accepted = host.TryStart(Payload("7", [
+            Cmd("m1", "input", new { name = "who", type = "string" }, 1),
+            Cmd("m2", "output", new { name = "result", type = "number" }, 2),
+            Cmd("m3", "log", new { message = "Hi $who" }, 3),
+            Cmd("m4", "runtask", new { name = "Child", x = "5", yTo = "result" }, 4),
+        ], new { who = "Ali" }, [child]), channel);
+
+        Assert.True(accepted);
+        var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Completed", complete.GetProperty("status").GetString());
+        Assert.Equal(5m, complete.GetProperty("outputs").GetProperty("result").GetDecimal());
+
+        var events = channel.Sent.Select(sent => sent.Event).ToList();
+        Assert.Equal(AgentEvents.Status, events[0]);
+        Assert.Equal(AgentEvents.Complete, events[^1]);
+        var messages = channel.Sent.Where(sent => sent.Event == AgentEvents.Log)
+            .SelectMany(sent => sent.Payload.GetProperty("entries").EnumerateArray())
+            .Select(entry => entry.GetProperty("message").GetString())
+            .ToList();
+        Assert.Equal("Hi Ali", messages[0]);
+        Assert.Contains("Calling task 'Child'", messages);
+    }
+
+    [Fact]
+    public async Task Rejects_a_second_task_while_busy_and_can_cancel()
+    {
+        var host = CreateHost();
+        var channel = new FakeChannel();
+        Assert.True(host.TryStart(Payload("1", [Cmd("d", "delay", new { seconds = "30" }, 1)]), channel));
+        Assert.False(host.TryStart(Payload("2", [Cmd("l", "log", new { message = "x" }, 1)]), channel));
+        Assert.False(host.Cancel("unknown"));
+
+        Assert.True(host.Cancel("1"));
+        var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Cancelled", complete.GetProperty("status").GetString());
+        Assert.Null(host.Current);
+        Assert.Equal(Core.Models.ExecutionStatus.Cancelled, Assert.Single(host.Recent).Status);
+    }
+
+    [Fact]
+    public void Rejects_invalid_payloads()
+    {
+        var host = CreateHost();
+        Assert.False(host.TryStart(JsonSerializer.SerializeToElement(new { taskName = "No id" }), new FakeChannel()));
+        Assert.Null(host.Current);
+    }
+}

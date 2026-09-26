@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\agent\src\Task1.Agent.Execution\Task1.Agent.Execution.csproj" />
+    <ProjectReference Include="..\..\..\agent\src\Task1.Agent.Hosting\Task1.Agent.Hosting.csproj" />
   </ItemGroup>
 
 </Project>

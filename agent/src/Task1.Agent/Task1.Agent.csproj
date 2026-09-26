@@ -7,11 +7,13 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Task1.Agent.Core\Task1.Agent.Core.csproj" />
     <ProjectReference Include="..\Task1.Agent.Execution\Task1.Agent.Execution.csproj" />
+    <ProjectReference Include="..\Task1.Agent.Hosting\Task1.Agent.Hosting.csproj" />
   </ItemGroup>
 </Project>
 

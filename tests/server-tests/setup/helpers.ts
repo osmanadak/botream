@@ -8,6 +8,7 @@ import { getTestDatabaseUrl } from './test-database.js';
 
 export const TEST_PASSWORD = 'Passw0rd-Test';
 export const GRACE_SECONDS = 1;
+export const TEST_AGENT_TOKEN = 'test-agent-token-'.padEnd(32, 'x');
 
 export async function createTestApp(): Promise<FastifyInstance> {
   const env = loadEnv({
@@ -17,6 +18,7 @@ export async function createTestApp(): Promise<FastifyInstance> {
     JWT_ACCESS_SECRET: 'test-only-secret-'.padEnd(48, 'x'),
     REFRESH_REUSE_GRACE_SECONDS: String(GRACE_SECONDS),
     LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
+    AGENT_REGISTRATION_TOKEN: TEST_AGENT_TOKEN,
   });
   const app = await buildApp(env);
   await app.ready();
@@ -26,6 +28,8 @@ export async function createTestApp(): Promise<FastifyInstance> {
 /** Wipes test data and seeds roles plus one active user per role (username = lowercase role name). */
 export async function resetData(app: FastifyInstance): Promise<void> {
   const { prisma } = app;
+  await prisma.execution.deleteMany(); // cascades logs
+  await prisma.agent.deleteMany();
   await prisma.task.updateMany({ data: { currentVersionId: null } });
   await prisma.task.deleteMany(); // cascades versions, inputs, outputs
   await prisma.taskFolder.deleteMany();

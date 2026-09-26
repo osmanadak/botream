@@ -1,0 +1,29 @@
+using System.Windows;
+using Task1.Agent.UI.Services;
+using Task1.Agent.UI.ViewModels;
+using Wpf.Ui.Controls;
+
+namespace Task1.Agent.UI.Views;
+
+public partial class SettingsWindow : FluentWindow
+{
+    private readonly SettingsViewModel _viewModel;
+
+    public SettingsWindow(SettingsViewModel viewModel)
+    {
+        InitializeComponent();
+        _viewModel = viewModel;
+        DataContext = viewModel;
+        Icon = StatusIcons.WindowIcon;
+        viewModel.Saved += Close;
+    }
+
+    private async void OnSave(object sender, RoutedEventArgs e)
+    {
+        // The token goes straight from the PasswordBox to the view model, never through bindings.
+        _viewModel.NewToken = TokenBox.Password;
+        await _viewModel.SaveCommand.ExecuteAsync(null);
+    }
+
+    private void OnCancel(object sender, RoutedEventArgs e) => Close();
+}

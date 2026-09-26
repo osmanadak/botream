@@ -5,6 +5,7 @@ import {
   CheckCircleFilled,
   CloseCircleFilled,
   ExclamationCircleFilled,
+  CaretRightFilled,
   HistoryOutlined,
   SaveOutlined,
 } from '@ant-design/icons';
@@ -18,6 +19,7 @@ interface EditorToolbarProps {
   onBack: () => void;
   onSave: (notes: string | null) => void;
   onOpenHistory: () => void;
+  onRun: () => void;
 }
 
 function ProblemList({ problems, onPick }: { problems: DslDiagnostic[]; onPick: (problem: DslDiagnostic) => void }) {
@@ -46,7 +48,7 @@ function ProblemList({ problems, onPick }: { problems: DslDiagnostic[]; onPick: 
   );
 }
 
-export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory }: EditorToolbarProps) {
+export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onRun }: EditorToolbarProps) {
   const commands = useEditorStore((state) => state.commands);
   const code = useEditorStore((state) => state.code);
   const codeHasSyntaxErrors = useEditorStore((state) => state.codeHasSyntaxErrors);
@@ -75,6 +77,8 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory }: E
   const canSave = isDirty && problems.length === 0 && !saving;
   const saveBlockedReason =
     problems.length > 0 ? 'Fix the problems before saving' : !isDirty ? 'No unsaved changes' : undefined;
+  // Agents run the saved version, so running unsaved edits would be misleading.
+  const runBlockedReason = !baseVersionNumber ? 'Save the task before running it' : isDirty ? 'Save your changes first: agents run the saved version' : undefined;
 
   return (
     <div
@@ -125,6 +129,11 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory }: E
         <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>
           History
         </Button>
+        <Tooltip title={runBlockedReason}>
+          <Button icon={<CaretRightFilled />} disabled={runBlockedReason !== undefined} onClick={onRun}>
+            Run
+          </Button>
+        </Tooltip>
         <Popover
           trigger="hover"
           placement="bottomRight"
