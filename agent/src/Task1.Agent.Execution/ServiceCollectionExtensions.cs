@@ -26,6 +26,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, InputExecutor>();
         services.AddSingleton<ICommandExecutor, OutputExecutor>();
         services.AddSingleton<ICommandExecutor, VariableExecutor>();
+        services.AddSingleton<ICommandExecutor, ExcelExecutor>();
+        services.AddSingleton<ICommandExecutor, XmlExecutor>();
 
         // Web automation (hosts may register their own IWebAutomationFactory / options first).
         services.TryAddSingleton(new WebAutomationOptions());

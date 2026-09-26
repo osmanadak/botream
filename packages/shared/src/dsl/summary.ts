@@ -10,7 +10,7 @@ function truncate(text: string): string {
 }
 
 /** Params worth showing first for a command, in priority order. */
-const PRIMARY_PARAMS = ['text', 'message', 'condition', 'name', 'url', 'dompath', 'target', 'window', 'path', 'source', 'file', 'program', 'query', 'to', 'folder'];
+const PRIMARY_PARAMS = ['text', 'message', 'condition', 'name', 'url', 'dompath', 'target', 'window', 'path', 'source', 'file', 'program', 'query', 'to', 'folder', 'xpath', 'range'];
 
 const STRING_OPERATORS: Readonly<Record<string, string>> = {
   equals: '=',
@@ -82,7 +82,7 @@ export function summarizeCommand(node: Command | CommandClause): string {
         case 'condition':
           return truncate(`while ${p.condition ?? '?'}`);
         case 'excelrows':
-          return truncate(`${p.variable ?? 'row'} in rows of ${p.source ?? '?'}`);
+          return truncate(`${p.variable ?? 'row'} in rows of ${p.session ?? '?'}`);
         case 'eachfile':
           return truncate(`${p.variable ?? 'file'} in ${p.folder ?? '?'}${p.filter ? ` (${p.filter})` : ''}`);
         case 'eachfolder':
@@ -98,6 +98,7 @@ export function summarizeCommand(node: Command | CommandClause): string {
   if (discriminator && p[discriminator]) parts.push(humanizeIdentifier(p[discriminator]!));
   const primary = PRIMARY_PARAMS.find((name) => name !== discriminator && p[name]);
   if (primary) parts.push(p[primary]!);
-  const text = parts.join(' · ');
+  // Session commands (excel, xml) lead with the session name: "Invoices: Read cell · 2".
+  const text = (p.session ? `${p.session}: ` : '') + parts.join(' · ');
   return truncate(p.output ? `${text} → ${p.output}` : text);
 }

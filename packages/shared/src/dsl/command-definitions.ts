@@ -39,6 +39,7 @@ export const COMMAND_NAMES = [
   // Data
   'variable',
   'excel',
+  'xml',
   'database',
   // Communication
   'mail',
@@ -118,7 +119,10 @@ const DESKTOP_ELEMENT_SIMPLE_ACTIONS = [
 ] as const;
 
 const WINDOW = required('window', 'variable', { description: 'Window variable' });
-const EXCEL_SOURCE = required('source', 'variable', { description: 'Workbook variable' });
+/** Name given at excel --action:open; later commands refer to the workbook by it. */
+const EXCEL_SESSION = required('session', 'string', { session: 'excel', description: 'Session name given when the workbook was opened' });
+const XML_SESSION = required('session', 'string', { session: 'xml', description: 'Session name given when the document was opened' });
+const XPATH = required('xpath', 'string', { description: 'XPath, e.g. /Orders/Order[@id="7"]/Total' });
 const NAME = required('name', 'identifier', { description: 'Variable to operate on' });
 const FILE_PATH = required('path', 'string', { description: 'File path', pathType: 'file' });
 const FOLDER_PATH = required('path', 'string', { description: 'Folder path', pathType: 'folder' });
@@ -318,7 +322,14 @@ const definitions: readonly CommandDefinition[] = [
         },
         list: { params: [required('list', 'variable'), required('variable', 'identifier')] },
         condition: { params: [required('condition', 'expression')] },
-        excelrows: { params: [EXCEL_SOURCE, required('variable', 'identifier')] },
+        excelrows: {
+          params: [
+            EXCEL_SESSION,
+            optional('sheet', 'string', { description: 'Defaults to the active sheet' }),
+            optional('header', 'boolean', { default: 'true', description: 'First row holds column names' }),
+            required('variable', 'identifier'),
+          ],
+        },
         eachfile: {
           params: [
             required('folder', 'string', { pathType: 'folder' }),
@@ -587,20 +598,100 @@ const definitions: readonly CommandDefinition[] = [
       param: 'action',
       required: true,
       variants: {
-        open: { params: [required('file', 'string', { pathType: 'file' }), optional('sheet', 'string'), OUTPUT_REQUIRED] },
-        readcell: { params: [EXCEL_SOURCE, required('row', 'number'), required('col', 'value'), OUTPUT_REQUIRED] },
-        writecell: { params: [EXCEL_SOURCE, required('row', 'number'), required('col', 'value'), required('value', 'value')] },
-        readrow: { params: [EXCEL_SOURCE, required('row', 'number'), OUTPUT_REQUIRED] },
-        writerow: { params: [EXCEL_SOURCE, required('row', 'number'), required('data', 'variable')] },
-        readcolumn: { params: [EXCEL_SOURCE, required('col', 'value'), OUTPUT_REQUIRED] },
-        readrange: { params: [EXCEL_SOURCE, required('range', 'string'), OUTPUT_REQUIRED] },
-        writerange: { params: [EXCEL_SOURCE, required('range', 'string'), required('data', 'variable')] },
-        deleterow: { params: [EXCEL_SOURCE, required('row', 'number')] },
-        insertrow: { params: [EXCEL_SOURCE, required('row', 'number'), optional('data', 'variable')] },
-        ...variantsWith(['getrowcount', 'getcolumncount', 'getsheets'], [EXCEL_SOURCE, OUTPUT_REQUIRED]),
-        ...variantsWith(['createsheet', 'deletesheet', 'activatesheet'], [EXCEL_SOURCE, required('sheet', 'string')]),
-        ...variantsWith(['save', 'close'], [EXCEL_SOURCE]),
-        saveas: { params: [EXCEL_SOURCE, required('file', 'string', { pathType: 'file' })] },
+        open: {
+          params: [
+            required('file', 'string', { pathType: 'file' }),
+            required('session', 'string', { description: 'Name for this workbook, used by the following excel commands' }),
+            optional('sheet', 'string', { description: 'Sheet to activate' }),
+            optional('create', 'boolean', { default: 'false', description: 'Create the file when it does not exist' }),
+          ],
+        },
+        readcell: { params: [EXCEL_SESSION, required('row', 'number'), required('col', 'value'), OUTPUT_REQUIRED] },
+        writecell: { params: [EXCEL_SESSION, required('row', 'number'), required('col', 'value'), required('value', 'value')] },
+        readrow: { params: [EXCEL_SESSION, required('row', 'number'), OUTPUT_REQUIRED] },
+        writerow: { params: [EXCEL_SESSION, required('row', 'number'), required('data', 'variable')] },
+        readcolumn: { params: [EXCEL_SESSION, required('col', 'value'), OUTPUT_REQUIRED] },
+        readrange: {
+          params: [
+            EXCEL_SESSION,
+            optional('range', 'string', { description: 'e.g. A1:D10; defaults to the used range' }),
+            optional('header', 'boolean', { default: 'true', description: 'First row holds column names (rows become records)' }),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        writerange: {
+          params: [
+            EXCEL_SESSION,
+            required('range', 'string', { description: 'Top-left cell, e.g. A1' }),
+            required('data', 'variable'),
+            optional('header', 'boolean', { default: 'true', description: 'Write column names first (for record rows)' }),
+          ],
+        },
+        formatcell: {
+          params: [
+            EXCEL_SESSION,
+            required('range', 'string', { description: 'Cell or range, e.g. B2 or A1:D1' }),
+            optional('bold', 'boolean'),
+            optional('italic', 'boolean'),
+            optional('fontsize', 'number'),
+            optional('fontcolor', 'string', { description: 'Hex color, e.g. #FF0000' }),
+            optional('backcolor', 'string', { description: 'Hex color, e.g. #FFFF00' }),
+            optional('numberformat', 'string', { description: 'e.g. 0.00 or dd.MM.yyyy' }),
+          ],
+        },
+        deleterow: { params: [EXCEL_SESSION, required('row', 'number')] },
+        insertrow: { params: [EXCEL_SESSION, required('row', 'number'), optional('data', 'variable')] },
+        ...variantsWith(['getrowcount', 'getcolumncount', 'getsheets'], [EXCEL_SESSION, OUTPUT_REQUIRED]),
+        ...variantsWith(['createsheet', 'deletesheet', 'activatesheet'], [EXCEL_SESSION, required('sheet', 'string')]),
+        save: { params: [EXCEL_SESSION] },
+        saveas: { params: [EXCEL_SESSION, required('file', 'string', { pathType: 'file' })] },
+        close: { params: [EXCEL_SESSION, optional('save', 'boolean', { default: 'false', description: 'Save changes before closing' })] },
+      },
+    },
+  },
+  {
+    name: 'xml',
+    category: 'Data',
+    kind: 'simple',
+    description: 'Reads and edits XML documents with XPath.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        open: {
+          params: [
+            required('file', 'string', { pathType: 'file' }),
+            required('session', 'string', { description: 'Name for this document, used by the following xml commands' }),
+          ],
+        },
+        create: {
+          params: [
+            required('session', 'string', { description: 'Name for this document, used by the following xml commands' }),
+            optional('root', 'string', { description: 'Root element name' }),
+            optional('text', 'string', { description: 'XML text to load instead of an empty document' }),
+          ],
+        },
+        getvalue: { params: [XML_SESSION, XPATH, OUTPUT_REQUIRED] },
+        setvalue: { params: [XML_SESSION, XPATH, required('value', 'value')] },
+        getattribute: { params: [XML_SESSION, XPATH, required('attribute', 'string'), OUTPUT_REQUIRED] },
+        setattribute: { params: [XML_SESSION, XPATH, required('attribute', 'string'), required('value', 'value')] },
+        removeattribute: { params: [XML_SESSION, XPATH, required('attribute', 'string')] },
+        getnodes: { params: [XML_SESSION, XPATH, OUTPUT_REQUIRED] },
+        count: { params: [XML_SESSION, XPATH, OUTPUT_REQUIRED] },
+        addnode: {
+          params: [
+            XML_SESSION,
+            required('xpath', 'string', { description: 'Parent element XPath' }),
+            required('name', 'string', { description: 'New element name' }),
+            optional('value', 'value'),
+          ],
+        },
+        deletenode: { params: [XML_SESSION, XPATH] },
+        getxml: { params: [XML_SESSION, optional('xpath', 'string', { description: 'Element to return; whole document when empty' }), OUTPUT_REQUIRED] },
+        save: { params: [XML_SESSION] },
+        saveas: { params: [XML_SESSION, required('file', 'string', { pathType: 'file' })] },
+        close: { params: [XML_SESSION, optional('save', 'boolean', { default: 'false', description: 'Save changes before closing' })] },
       },
     },
   },

@@ -1,7 +1,7 @@
-import { useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
 import { FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { collectSessions, humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
@@ -84,6 +84,12 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const [browseOpen, setBrowseOpen] = useState(false);
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
   const currentTaskId = useEditorStore((state) => state.taskId);
+  const commands = useEditorStore((state) => state.commands);
+  const sessionKind = definition.session;
+  const sessionOptions = useMemo(
+    () => (sessionKind ? collectSessions(commands, sessionKind).map((name) => ({ value: name })) : []),
+    [commands, sessionKind],
+  );
   const selection = useRef<{ start: number; end: number } | null>(null);
   const set = (next: string | undefined) => onChange(next === undefined || next === '' ? undefined : next);
 
@@ -210,7 +216,14 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             suffix={variableButton}
           />
         );
-        control = definition.picker === 'task' ? (
+        control = sessionKind ? (
+          <AutoComplete
+            value={value}
+            options={sessionOptions}
+            placeholder={sessionOptions[0]?.value ?? 'Session name'}
+            onChange={(next: string) => set(next)}
+          />
+        ) : definition.picker === 'task' ? (
           <Space.Compact className="w-full">
             {input}
             <Button icon={<ThunderboltOutlined />} onClick={() => setTaskPickerOpen(true)}>

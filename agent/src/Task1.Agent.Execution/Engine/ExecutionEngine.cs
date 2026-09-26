@@ -200,7 +200,13 @@ public sealed class ExecutionEngine
                 }
                 break;
             case "excelrows":
-                throw new CommandNotSupportedException("Excel row loops are not supported by this agent version yet");
+                var workbook = context.GetSession<ExcelSession>(ExcelSession.Kind, command.Text(context, "session"));
+                var rowSheet = command.Param("sheet") is null ? workbook.Sheet : Excel.Sheet(workbook.Workbook, command.Text(context, "sheet"));
+                foreach (var row in Excel.Rows(rowSheet, command.Bool(context, "header", true)))
+                {
+                    if (!await IterationAsync(row)) break;
+                }
+                break;
             default:
                 throw new DslRuntimeException($"Unknown loop type '{command.Param("type")}'");
         }

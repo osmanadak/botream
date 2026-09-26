@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Icon from '@ant-design/icons';
 import {
   AimOutlined,
+  ApartmentOutlined,
   ApiOutlined,
   BranchesOutlined,
   ChromeOutlined,
@@ -74,6 +75,7 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   sendkeys: <KeyboardOutlined />,
   variable: <EditOutlined />,
   excel: <FileExcelOutlined />,
+  xml: <ApartmentOutlined />,
   database: <DatabaseOutlined />,
   mail: <MailOutlined />,
   restapi: <ApiOutlined />,

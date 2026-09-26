@@ -51,10 +51,39 @@ public sealed partial class TaskExecutionContext
         return resource;
     }
 
-    /// <summary>Disposes every per-run resource; failures are logged, never thrown.</summary>
+    private readonly Dictionary<string, object> _sessions = new(StringComparer.OrdinalIgnoreCase);
+
+    private static string SessionKey(string kind, string name) => kind + ":" + name;
+
+    /// <summary>
+    /// Registers a named session (<c>excel --action:open --session:Invoices</c>). Several sessions of
+    /// the same kind may be open at once; names are case-insensitive and unique per kind.
+    /// </summary>
+    public void OpenSession(string kind, string name, object session)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new DslRuntimeException("--session must not be empty");
+        if (!_sessions.TryAdd(SessionKey(kind, name), session))
+        {
+            throw new DslRuntimeException($"A {kind} session named '{name}' is already open. Close it first or choose another name");
+        }
+    }
+
+    public T GetSession<T>(string kind, string name)
+        where T : class =>
+        _sessions.TryGetValue(SessionKey(kind, name), out var session)
+            ? (T)session
+            : throw new DslRuntimeException($"No open {kind} session named '{name}'. Open it first with {kind} --action:open --session:{name}");
+
+    /// <summary>Forgets a session and disposes it (unsaved changes are discarded).</summary>
+    public void CloseSession(string kind, string name)
+    {
+        if (_sessions.Remove(SessionKey(kind, name), out var session) && session is IDisposable disposable) disposable.Dispose();
+    }
+
+    /// <summary>Disposes every per-run resource and open session; failures are logged, never thrown.</summary>
     public async ValueTask DisposeResourcesAsync()
     {
-        foreach (var resource in _resources.Values)
+        foreach (var resource in _resources.Values.Concat(_sessions.Values))
         {
             try
             {
@@ -67,6 +96,7 @@ public sealed partial class TaskExecutionContext
             }
         }
         _resources.Clear();
+        _sessions.Clear();
     }
 
     public void Log(ExecutionLogLevel level, string message) =>

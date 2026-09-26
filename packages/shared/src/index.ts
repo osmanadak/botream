@@ -35,4 +35,4 @@ export {
   type KeySequenceResult,
   type KeyToken,
 } from './dsl/keys.js';
-export { collectVariables, type DeclaredVariable } from './dsl/variables.js';
+export { collectSessions, collectVariables, type DeclaredVariable } from './dsl/variables.js';

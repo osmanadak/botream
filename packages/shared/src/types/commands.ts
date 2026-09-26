@@ -73,6 +73,8 @@ export interface ParamDefinition {
   pathType?: 'file' | 'folder';
   /** The value names another entity; editors offer a picker (e.g. `runtask --name`). */
   picker?: 'task';
+  /** The value names a session opened earlier by this command (excel/xml --action:open); editors suggest the names. */
+  session?: 'excel' | 'xml';
   description?: string;
 }
 

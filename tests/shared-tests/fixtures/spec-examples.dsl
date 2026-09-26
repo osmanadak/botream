@@ -33,7 +33,7 @@ endloop
 loop --type:condition --condition:$counter<100
     variable --action:increment --name:counter --by:1
 endloop
-loop --type:excelrows --source:$workbook --variable:row
+loop --type:excelrows --session:Invoices --variable:row
     log --message:"Name: $row.Name, Email: $row.Email"
 endloop
 loop --type:eachfile --folder:"C:\Reports" --filter:"*.xlsx" --subfolder:true --variable:file
@@ -85,25 +85,40 @@ desktop --action:click --window:$notepadWin --by:automationid --target:"btnSave"
 desktop --action:type --window:$notepadWin --by:name --target:"Text Editor" --value:"Hello World"
 desktop --action:getproperty --window:$notepadWin --by:automationid --target:"statusBar" --property:value --output:statusText
 desktop --action:exists --window:$notepadWin --by:name --target:"Save" --output:saveExists
-excel --action:open --file:"C:\data.xlsx" --sheet:"Sheet1" --output:workbook
-excel --action:readcell --source:$workbook --row:1 --col:2 --output:cellValue
-excel --action:writecell --source:$workbook --row:1 --col:2 --value:"Updated"
-excel --action:readrow --source:$workbook --row:1 --output:rowData
-excel --action:writerow --source:$workbook --row:1 --data:$rowRecord
-excel --action:readcolumn --source:$workbook --col:"A" --output:colData
-excel --action:readrange --source:$workbook --range:"A1:D10" --output:tableData
-excel --action:writerange --source:$workbook --range:"A1" --data:$dataTable
-excel --action:deleterow --source:$workbook --row:5
-excel --action:insertrow --source:$workbook --row:3 --data:$rowRecord
-excel --action:getrowcount --source:$workbook --output:rowCount
-excel --action:getcolumncount --source:$workbook --output:colCount
-excel --action:createsheet --source:$workbook --sheet:"NewSheet"
-excel --action:deletesheet --source:$workbook --sheet:"OldSheet"
-excel --action:activatesheet --source:$workbook --sheet:"Sheet2"
-excel --action:getsheets --source:$workbook --output:sheetList
-excel --action:save --source:$workbook
-excel --action:saveas --source:$workbook --file:"C:\output.xlsx"
-excel --action:close --source:$workbook
+excel --action:open --file:"C:\data.xlsx" --session:Invoices --sheet:"Sheet1"
+excel --action:readcell --session:Invoices --row:1 --col:2 --output:cellValue
+excel --action:writecell --session:Invoices --row:1 --col:2 --value:"Updated"
+excel --action:readrow --session:Invoices --row:1 --output:rowData
+excel --action:writerow --session:Invoices --row:1 --data:$rowRecord
+excel --action:readcolumn --session:Invoices --col:"A" --output:colData
+excel --action:readrange --session:Invoices --range:"A1:D10" --output:tableData
+excel --action:writerange --session:Invoices --range:"A1" --data:$dataTable
+excel --action:deleterow --session:Invoices --row:5
+excel --action:insertrow --session:Invoices --row:3 --data:$rowRecord
+excel --action:getrowcount --session:Invoices --output:rowCount
+excel --action:getcolumncount --session:Invoices --output:colCount
+excel --action:createsheet --session:Invoices --sheet:"NewSheet"
+excel --action:deletesheet --session:Invoices --sheet:"OldSheet"
+excel --action:activatesheet --session:Invoices --sheet:"Sheet2"
+excel --action:getsheets --session:Invoices --output:sheetList
+excel --action:save --session:Invoices
+excel --action:saveas --session:Invoices --file:"C:\output.xlsx"
+excel --action:close --session:Invoices
+xml --action:open --file:"C:\orders.xml" --session:Orders
+xml --action:create --session:Report --root:"Report"
+xml --action:getvalue --session:Orders --xpath:"/Orders/Order[1]/Total" --output:total
+xml --action:setvalue --session:Orders --xpath:"/Orders/Order[1]/Status" --value:"Shipped"
+xml --action:getattribute --session:Orders --xpath:"/Orders/Order[1]" --attribute:"id" --output:orderId
+xml --action:setattribute --session:Orders --xpath:"/Orders/Order[1]" --attribute:"checked" --value:"true"
+xml --action:removeattribute --session:Orders --xpath:"/Orders/Order[1]" --attribute:"checked"
+xml --action:getnodes --session:Orders --xpath:"/Orders/Order" --output:orders
+xml --action:count --session:Orders --xpath:"/Orders/Order" --output:orderCount
+xml --action:addnode --session:Report --xpath:"/Report" --name:"Line" --value:$total
+xml --action:deletenode --session:Orders --xpath:"/Orders/Order[@cancelled='true']"
+xml --action:getxml --session:Report --output:reportXml
+xml --action:save --session:Orders
+xml --action:saveas --session:Report --file:"C:\report.xml"
+xml --action:close --session:Orders
 variable --action:assign --name:strVar --value:"test"
 variable --action:substring --name:strVar --start:0 --length:2 --output:res
 variable --action:replace --name:strVar --old:"t" --new:"x" --output:res

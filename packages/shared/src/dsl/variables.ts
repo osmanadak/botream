@@ -72,3 +72,18 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
   add('error', 'catch (built-in)', 'record');
   return [...found.values()];
 }
+
+/** Session names opened in a task by `<kind> --action:open` (or `xml --action:create`), in first-seen order. */
+export function collectSessions(commands: readonly Command[], kind: 'excel' | 'xml'): string[] {
+  const names = new Set<string>();
+  const visit = (list: readonly Command[]): void => {
+    for (const command of list) {
+      const { action, session } = command.params;
+      if (command.type === kind && (action === 'open' || action === 'create') && session) names.add(session);
+      if (command.body) visit(command.body);
+      for (const clause of command.branches ?? []) visit(clause.body);
+    }
+  };
+  visit(commands);
+  return [...names];
+}

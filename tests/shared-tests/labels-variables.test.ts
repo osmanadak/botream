@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, collectVariables, humanizeIdentifier } from '@task1/shared';
+import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, collectSessions, collectVariables, humanizeIdentifier } from '@task1/shared';
 import { parse } from './helpers.js';
 
 describe('humanizeIdentifier', () => {
@@ -84,5 +84,22 @@ describe('collectVariables', () => {
       { name: 'result', source: 'runtask output', commandId: 'n6' },
       { name: 'error', type: 'record', source: 'catch (built-in)' },
     ]);
+  });
+});
+
+describe('collectSessions', () => {
+  it('lists session names opened by excel/xml open (and xml create) per kind', () => {
+    const commands = parse(
+      [
+        'excel --action:open --file:"C:\\a.xlsx" --session:Orders',
+        'if --condition:$x',
+        '  excel --action:open --file:"C:\\b.xlsx" --session:Report',
+        'endif',
+        'excel --action:readcell --session:Other --row:1 --col:A --output:v',
+        'xml --action:create --session:Doc --root:Root',
+      ].join('\n'),
+    );
+    expect(collectSessions(commands, 'excel')).toEqual(['Orders', 'Report']);
+    expect(collectSessions(commands, 'xml')).toEqual(['Doc']);
   });
 });
