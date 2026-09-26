@@ -41,6 +41,16 @@ export function useExecutionMutations() {
 
 let nextLiveLogId = 0;
 
+/** How often the status is re-read while a run is active, in case live updates are missed. */
+const STATUS_POLL_MS = 2000;
+
+const STATUS_RANK: Record<ExecutionDto['status'], number> = { Pending: 0, Running: 1, Completed: 2, Failed: 2, Cancelled: 2 };
+
+/** Keeps the more advanced of two views of an execution (updates can arrive out of order). */
+function newer(current: ExecutionDto | null, update: ExecutionDto): ExecutionDto {
+  return current && STATUS_RANK[current.status] > STATUS_RANK[update.status] ? current : update;
+}
+
 /**
  * An execution with its logs, kept live over the monitor socket: the REST snapshot first, then
  * streamed entries and status changes (the subscription is made before the snapshot is loaded,
@@ -74,7 +84,7 @@ export function useExecutionMonitor(executionId: string | null) {
       else pending.push(...entries);
     };
     const onStatus = (update: ExecutionDto) => {
-      if (update.id === executionId) setExecution(update);
+      if (update.id === executionId) setExecution((current) => newer(current, update));
     };
     const subscribe = () => void socket.emit(MONITOR_EVENTS.subscribe, executionId);
 
@@ -86,14 +96,30 @@ export function useExecutionMonitor(executionId: string | null) {
     void Promise.all([executionService.get(executionId), executionService.logs(executionId)]).then(([snapshot, stored]) => {
       if (!active) return;
       snapshotLoaded = true;
-      setExecution((current) => current ?? snapshot);
+      setExecution((current) => newer(current, snapshot));
       // Live entries that arrived while loading and are not yet in the stored snapshot.
       const storedKeys = new Set(stored.map((log) => `${log.timestamp}|${log.message}`));
       setLogs([...stored, ...pending.filter((log) => !storedKeys.has(`${log.timestamp}|${log.message}`))]);
     });
 
+    // Live updates are the fast path; polling guarantees the end is noticed even when the
+    // socket is down or an update was missed.
+    let finishedSeen = false;
+    const poll = window.setInterval(() => {
+      if (finishedSeen) return;
+      void executionService.get(executionId).then(
+        (latest) => {
+          if (!active) return;
+          finishedSeen = FINISHED_EXECUTION_STATUSES.includes(latest.status);
+          setExecution((current) => newer(current, latest));
+        },
+        () => undefined,
+      );
+    }, STATUS_POLL_MS);
+
     return () => {
       active = false;
+      window.clearInterval(poll);
       socket.off(MONITOR_EVENTS.log, onLog);
       socket.off(MONITOR_EVENTS.status, onStatus);
       socket.off('connect', subscribe);
