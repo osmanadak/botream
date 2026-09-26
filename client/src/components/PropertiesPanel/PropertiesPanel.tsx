@@ -6,14 +6,16 @@ import {
   collectVariables,
   COMMAND_DEFINITIONS,
   findNode,
-  getCommandParams,
+  getSpecParams,
   validateCommands,
   type Command,
   type CommandClause,
-  type CommandParams, humanizeIdentifier,
+  humanizeIdentifier,
+  type CommandParams,
   type DeclaredVariable,
   type DslDiagnostic,
   type ParamDefinition,
+  type ParamSpec,
 } from '@task1/shared';
 import { CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
@@ -113,16 +115,17 @@ function PanelHeader({ title, description, icon }: { title: string; description?
   );
 }
 
+
 interface NodePropertiesProps {
   diagnostics: DslDiagnostic[];
   variables: readonly DeclaredVariable[];
 }
 
-function CommandProperties({ command, diagnostics, variables }: NodePropertiesProps & { command: Command }) {
-  const definition = COMMAND_DEFINITIONS[command.type];
-  const { discriminator } = definition;
-  const discriminatorValue = discriminator ? command.params[discriminator.param] : undefined;
-  const params = getCommandParams(command.type, discriminatorValue);
+/** Type/action selector + generated fields for any command or clause spec. */
+function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps & { node: Command | CommandClause; spec: ParamSpec }) {
+  const { discriminator } = spec;
+  const discriminatorValue = discriminator ? node.params[discriminator.param] : undefined;
+  const params = getSpecParams(spec, discriminatorValue);
   const required = params.filter((param) => param.required);
   const optional = params.filter((param) => !param.required);
 
@@ -143,26 +146,87 @@ function CommandProperties({ command, diagnostics, variables }: NodePropertiesPr
   }
 
   const setParam = (name: string, value: string | undefined) => {
-    const next = { ...command.params };
+    const next = { ...node.params };
     if (value === undefined) delete next[name];
     else next[name] = value;
-    editorActions.setParams(command.id, next);
+    editorActions.setParams(node.id, next);
   };
 
   const changeVariant = (value: string | undefined) => {
     // Keep only params that still apply to the new variant.
-    const allowed = new Set(getCommandParams(command.type, value).map((param) => param.name));
+    const allowed = new Set(getSpecParams(spec, value).map((param) => param.name));
     const next: CommandParams = {};
     if (discriminator && value !== undefined) next[discriminator.param] = value;
-    for (const [name, paramValue] of Object.entries(command.params)) {
-      if (allowed.has(name) || definition.allowsExtraParams) next[name] = paramValue;
+    for (const [name, paramValue] of Object.entries(node.params)) {
+      if (name !== discriminator?.param && (allowed.has(name) || spec.allowsExtraParams)) next[name] = paramValue;
     }
-    editorActions.setParams(command.id, next);
+    editorActions.setParams(node.id, next);
   };
+
+  if (!discriminator && params.length === 0 && !spec.allowsExtraParams) return null;
 
   const variantNames = discriminator ? Object.keys(discriminator.variants) : [];
   const variantDescription = discriminatorValue ? discriminator?.variants[discriminatorValue]?.description : undefined;
 
+  return (
+    <Form layout="vertical" className="px-5 pt-4" requiredMark>
+      {missingCount > 0 && (
+        <div className="mb-4 rounded-lg px-3 py-2" style={{ background: '#fffaeb', color: '#b54708', fontSize: 13 }}>
+          {toComplete.length > 0 ? toComplete.join(' ') : 'Fill in the required fields (*) to complete this block.'}
+        </div>
+      )}
+      {general.map((message) => (
+        <div key={message} className="mb-3 rounded-lg px-3 py-2" style={{ background: '#fef3f2', color: palette.danger, fontSize: 13 }}>
+          {message}
+        </div>
+      ))}
+      {discriminator && (
+        <Form.Item
+          label={paramLabel(discriminator.param)}
+          required={discriminator.required}
+          validateStatus={errors.has(discriminator.param) ? 'error' : undefined}
+          help={errors.get(discriminator.param) ?? variantDescription}
+          className="mb-4"
+        >
+          <Select
+            showSearch
+            value={discriminatorValue}
+            allowClear={!discriminator.required}
+            placeholder={discriminator.required ? 'Select…' : (discriminator.omittedLabel ?? 'Default')}
+            options={variantNames.map((name) => ({ value: name, label: humanizeIdentifier(name) }))}
+            onChange={(value: string | undefined) => changeVariant(value)}
+          />
+        </Form.Item>
+      )}
+      <FieldList definitions={required} params={node.params} errors={errors} variables={variables} onChange={setParam} />
+      {spec.allowsExtraParams && (
+        <ExtraParams
+          params={node.params}
+          known={new Set(params.map((param) => param.name))}
+          onChange={(next) => editorActions.setParams(node.id, next)}
+        />
+      )}
+      {optional.length > 0 && (
+        <Collapse
+          ghost
+          size="small"
+          className="-mx-4 mb-2"
+          defaultActiveKey={optional.some((param) => node.params[param.name] !== undefined || errors.has(param.name)) ? ['optional'] : []}
+          items={[
+            {
+              key: 'optional',
+              label: <span style={{ fontWeight: 500, color: palette.textMuted }}>Optional settings ({optional.length})</span>,
+              children: <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} onChange={setParam} />,
+            },
+          ]}
+        />
+      )}
+    </Form>
+  );
+}
+
+function CommandProperties({ command, diagnostics, variables }: NodePropertiesProps & { command: Command }) {
+  const definition = COMMAND_DEFINITIONS[command.type];
   return (
     <>
       <PanelHeader
@@ -170,62 +234,8 @@ function CommandProperties({ command, diagnostics, variables }: NodePropertiesPr
         description={definition.description}
         icon={<CommandIconTile type={command.type} size={34} />}
       />
-      <Form layout="vertical" className="px-5 pt-4" requiredMark>
-        {missingCount > 0 && (
-          <div className="mb-4 rounded-lg px-3 py-2" style={{ background: '#fffaeb', color: '#b54708', fontSize: 13 }}>
-            {toComplete.length > 0 ? toComplete.join(' ') : 'Fill in the required fields (*) to complete this block.'}
-          </div>
-        )}
-        {general.map((message) => (
-          <div key={message} className="mb-3 rounded-lg px-3 py-2" style={{ background: '#fef3f2', color: palette.danger, fontSize: 13 }}>
-            {message}
-          </div>
-        ))}
-        {discriminator && (
-          <Form.Item
-            label={paramLabel(discriminator.param)}
-            required={discriminator.required}
-            validateStatus={errors.has(discriminator.param) ? 'error' : undefined}
-            help={errors.get(discriminator.param) ?? variantDescription}
-            className="mb-4"
-          >
-            <Select
-              showSearch
-              value={discriminatorValue}
-              allowClear={!discriminator.required}
-              placeholder={discriminator.required ? 'Select…' : 'Keep existing type'}
-              options={variantNames.map((name) => ({ value: name, label: humanizeIdentifier(name) }))}
-              onChange={(value: string | undefined) => changeVariant(value)}
-            />
-          </Form.Item>
-        )}
-        <FieldList definitions={required} params={command.params} errors={errors} variables={variables} onChange={setParam} />
-        {definition.allowsExtraParams && (
-          <ExtraParams
-            params={command.params}
-            known={new Set(params.map((param) => param.name))}
-            onChange={(next) => editorActions.setParams(command.id, next)}
-          />
-        )}
-        {optional.length > 0 && (
-          <Collapse
-            ghost
-            size="small"
-            className="-mx-4 mb-2"
-            defaultActiveKey={optional.some((param) => command.params[param.name] !== undefined || errors.has(param.name)) ? ['optional'] : []}
-            items={[
-              {
-                key: 'optional',
-                label: <span style={{ fontWeight: 500, color: palette.textMuted }}>Optional settings ({optional.length})</span>,
-                children: (
-                  <FieldList definitions={optional} params={command.params} errors={errors} variables={variables} onChange={setParam} />
-                ),
-              },
-            ]}
-          />
-        )}
-      </Form>
-      <div className="flex gap-2 px-5 pb-6">
+      <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} />
+      <div className="flex gap-2 px-5 pt-2 pb-6">
         <Button icon={<CopyOutlined />} onClick={() => editorActions.duplicate(command.id)}>
           Duplicate
         </Button>
@@ -237,35 +247,18 @@ function CommandProperties({ command, diagnostics, variables }: NodePropertiesPr
   );
 }
 
+const CLAUSE_DESCRIPTIONS: Record<CommandClause['type'], string> = {
+  catch: 'Runs when a command inside the try section fails. $error holds Message, CommandLine, CommandType and Timestamp.',
+  else: 'Runs when no previous condition matched.',
+  elseif: 'Checked when the previous conditions did not match.',
+};
+
 function ClauseProperties({ clause, diagnostics, variables }: NodePropertiesProps & { clause: CommandClause }) {
   const definition = CLAUSE_DEFINITIONS[clause.type];
-  const errors = new Map(diagnostics.filter((d) => d.param).map((d) => [d.param!, d.message.replace(/^--\w+: /, '')]));
-  const description =
-    clause.type === 'catch'
-      ? 'Runs when a command inside the try section fails. $error holds Message, CommandLine, CommandType and Timestamp.'
-      : clause.type === 'else'
-        ? 'Runs when no previous condition matched.'
-        : 'Checked when the previous conditions did not match.';
-
   return (
     <>
-      <PanelHeader title={commandLabel(clause.type)} description={description} />
-      {definition.params.length > 0 && (
-        <Form layout="vertical" className="px-5 pt-4" requiredMark>
-          <FieldList
-            definitions={definition.params}
-            params={clause.params}
-            errors={errors}
-            variables={variables}
-            onChange={(name, value) => {
-              const next = { ...clause.params };
-              if (value === undefined) delete next[name];
-              else next[name] = value;
-              editorActions.setParams(clause.id, next);
-            }}
-          />
-        </Form>
-      )}
+      <PanelHeader title={commandLabel(clause.type)} description={CLAUSE_DESCRIPTIONS[clause.type]} />
+      <ParamsForm node={clause} spec={definition} diagnostics={diagnostics} variables={variables} />
       {!definition.required && (
         <div className="px-5 pt-2 pb-6">
           <Button danger icon={<DeleteOutlined />} onClick={() => editorActions.remove(clause.id)}>

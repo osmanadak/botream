@@ -25,7 +25,11 @@ const WORDS = [
   'min', 'key', 'pad', 'put', 'for', 'col', 'all', 'end', 'ok', 'no', 'or', 'to', 'at', 'as', 'of', 'js', 'by', 'id',
 ].sort((a, b) => b.length - a.length);
 
-const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', json: 'JSON', xml: 'XML', id: 'ID', xpath: 'XPath', sqlserver: 'SQL Server', postgresql: 'PostgreSQL', mysql: 'MySQL', sqlite: 'SQLite', apikey: 'API key', automationid: 'Automation ID', classname: 'Class name', formdata: 'Form data', urlencoded: 'URL-encoded', pageload: 'Page load', datatable: 'Data table', datetime: 'Date time', dayofweek: 'Day of week', dayofyear: 'Day of year', yesnocancel: 'Yes / No / Cancel', okcancel: 'OK / Cancel', excelrows: 'Excel rows', regexmatch: 'Regex match', containskey: 'Contains key' };
+const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', json: 'JSON', xml: 'XML', id: 'ID', xpath: 'XPath', sqlserver: 'SQL Server', postgresql: 'PostgreSQL', mysql: 'MySQL', sqlite: 'SQLite', apikey: 'API key', automationid: 'Automation ID', classname: 'Class name', formdata: 'Form data', urlencoded: 'URL-encoded', pageload: 'Page load', datatable: 'Data table', datetime: 'Date time', dayofweek: 'Day of week', dayofyear: 'Day of year', yesnocancel: 'Yes / No / Cancel', okcancel: 'OK / Cancel', excelrows: 'Excel rows', regexmatch: 'Regex match', containskey: 'Contains key',
+  fileexists: 'File exists', filenotexists: 'File does not exist', folderexists: 'Folder exists',
+  foldernotexists: 'Folder does not exist', windowexists: 'Window exists', windownotexists: 'Window does not exist',
+  notequals: 'Does not equal', notcontains: 'Does not contain', isempty: 'Is empty', isnotempty: 'Is not empty',
+  ignorecase: 'Ignore case' };
 
 /** Greedy longest-match split into known words; unknown chunks are kept as-is. */
 function splitWords(value: string): string[] {

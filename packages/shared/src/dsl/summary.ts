@@ -12,6 +12,38 @@ function truncate(text: string): string {
 /** Params worth showing first for a command, in priority order. */
 const PRIMARY_PARAMS = ['text', 'message', 'condition', 'name', 'url', 'dompath', 'target', 'window', 'path', 'source', 'file', 'program', 'query', 'to', 'folder'];
 
+const STRING_OPERATORS: Readonly<Record<string, string>> = {
+  equals: '=',
+  notequals: '≠',
+  contains: 'contains',
+  notcontains: 'does not contain',
+  startswith: 'starts with',
+  endswith: 'ends with',
+  matches: 'matches',
+};
+
+/** `if`/`elseif` conditions in plain words, e.g. "File exists: C:\a.txt", "$count >= 10". */
+function summarizeCondition(p: Readonly<Record<string, string>>): string {
+  switch (p.type) {
+    case undefined:
+    case 'expression':
+      return p.condition ?? '';
+    case 'string':
+      if (p.operator === 'isempty') return `${p.left ?? '?'} is empty`;
+      if (p.operator === 'isnotempty') return `${p.left ?? '?'} is not empty`;
+      return `${p.left ?? '?'} ${STRING_OPERATORS[p.operator ?? ''] ?? p.operator ?? '?'} "${p.right ?? ''}"${p.ignorecase === 'true' ? ' (ignore case)' : ''}`;
+    case 'number':
+      return `${p.left ?? '?'} ${p.operator ?? '?'} ${p.right ?? '?'}`;
+    case 'boolean':
+      return `${p.value ?? '?'} is ${p.is ?? 'true'}`;
+    case 'windowexists':
+    case 'windownotexists':
+      return `${humanizeIdentifier(p.type)}: ${p.window ?? '?'}${p.timeout && p.timeout !== '0' ? ` (wait ${p.timeout}s)` : ''}`;
+    default:
+      return `${humanizeIdentifier(p.type)}: ${p.path ?? '?'}`;
+  }
+}
+
 /** One-line, human-friendly description of a block for the blocks editor. */
 export function summarizeCommand(node: Command | CommandClause): string {
   const p = node.params;
@@ -24,7 +56,7 @@ export function summarizeCommand(node: Command | CommandClause): string {
       return truncate(`${p.message ?? ''}${p.level && p.level !== 'info' ? ` · ${p.level}` : ''}`);
     case 'if':
     case 'elseif':
-      return truncate(p.condition ?? '');
+      return truncate(summarizeCondition(p));
     case 'delay':
       if (p.milliseconds) return `${p.milliseconds} ms`;
       return p.seconds ? `${p.seconds} s` : '';

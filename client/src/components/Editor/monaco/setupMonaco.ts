@@ -8,10 +8,13 @@ import {
   collectVariables,
   COMMAND_DEFINITIONS,
   COMMAND_NAMES,
-  getCommandParams,
+  getSpecParams,
+  isClauseName,
+  specFor,
   parseDsl,
   SPECIAL_KEYS,
   tokenizeLine,
+  type ClauseName,
   type CommandName,
   type ParamDefinition,
 } from '@task1/shared';
@@ -104,8 +107,8 @@ export function setupMonaco(): void {
 
       const line = tokenizeLine(model.getLineContent(position.lineNumber), 1).line;
       const keyword = line?.keyword.toLowerCase();
-      if (!keyword || !(COMMAND_NAMES as readonly string[]).includes(keyword)) return { suggestions: [] };
-      const command = keyword as CommandName;
+      if (!keyword || !isParamKeyword(keyword)) return { suggestions: [] };
+      const command = keyword;
 
       const valueMatch = /--([A-Za-z_]\w*):[^\s"]*$/.exec(linePrefix);
       if (valueMatch) return { suggestions: valueSuggestions(command, valueMatch[1]!, line, range) };
@@ -142,10 +145,16 @@ export function setupMonaco(): void {
 
 type Line = ReturnType<typeof tokenizeLine>['line'];
 
-function paramsFor(command: CommandName, line: Line): readonly ParamDefinition[] {
-  const discriminator = COMMAND_DEFINITIONS[command].discriminator;
+/** Line keywords whose params we can complete: commands and clauses with params (elseif). */
+function isParamKeyword(keyword: string): keyword is CommandName | ClauseName {
+  return (COMMAND_NAMES as readonly string[]).includes(keyword) || isClauseName(keyword);
+}
+
+function paramsFor(command: CommandName | ClauseName, line: Line): readonly ParamDefinition[] {
+  const spec = specFor(command);
+  const { discriminator } = spec;
   const value = discriminator ? line?.params.find((param) => param.name === discriminator.param)?.value : undefined;
-  const params = getCommandParams(command, value);
+  const params = getSpecParams(spec, value);
   return discriminator ? [{ name: discriminator.param, kind: 'enum', required: discriminator.required, values: Object.keys(discriminator.variants) }, ...params] : params;
 }
 
@@ -165,7 +174,9 @@ function keywordSuggestions(range: monaco.IRange): monaco.languages.CompletionIt
     if (definition.discriminator?.required) {
       snippetParts.push(`--${definition.discriminator.param}:\${${tab++}|${Object.keys(definition.discriminator.variants).join(',')}|}`);
     }
-    for (const param of definition.params.filter((candidate) => candidate.required)) {
+    // Optional discriminators (if, set) snippet their default form, e.g. `if --condition:`.
+    const omitted = definition.discriminator && !definition.discriminator.required ? (definition.discriminator.whenOmitted?.params ?? []) : [];
+    for (const param of [...definition.params, ...omitted].filter((candidate) => candidate.required)) {
       snippetParts.push(`--${param.name}:\${${tab++}}`);
     }
     let insertText = snippetParts.join(' ');
@@ -196,7 +207,7 @@ function keywordSuggestions(range: monaco.IRange): monaco.languages.CompletionIt
   return [...commands, ...clauses];
 }
 
-function paramSuggestions(command: CommandName, line: Line, range: monaco.IRange): monaco.languages.CompletionItem[] {
+function paramSuggestions(command: CommandName | ClauseName, line: Line, range: monaco.IRange): monaco.languages.CompletionItem[] {
   const used = new Set(line?.params.map((param) => param.name));
   return paramsFor(command, line)
     .filter((param) => !used.has(param.name))
@@ -212,7 +223,7 @@ function paramSuggestions(command: CommandName, line: Line, range: monaco.IRange
     }));
 }
 
-function valueSuggestions(command: CommandName, paramName: string, line: Line, range: monaco.IRange): monaco.languages.CompletionItem[] {
+function valueSuggestions(command: CommandName | ClauseName, paramName: string, line: Line, range: monaco.IRange): monaco.languages.CompletionItem[] {
   const param = paramsFor(command, line).find((candidate) => candidate.name === paramName);
   if (!param) return [];
   const values = param.kind === 'boolean' ? ['true', 'false'] : (param.values ?? []);

@@ -4,8 +4,9 @@ import type {
   CommandDefinition,
   CommandParams,
   ParamDefinition,
+  ParamSpec,
 } from '../types/commands.js';
-import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getCommandParams, isClauseName, isCommandName } from './command-definitions.js';
+import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getSpecParams, isClauseName, isCommandName } from './command-definitions.js';
 import { didYouMean, sortDiagnostics, type DslDiagnostic, type SourceSpan } from './diagnostics.js';
 import { parseKeySequence } from './keys.js';
 import { parseDsl, type ParseOptions, type ParseResult, type SourceMap } from './parser.js';
@@ -126,11 +127,11 @@ class CommandValidator {
 
   private validateClauseParams(clause: CommandClause): void {
     if (this.sourceMap?.[clause.id]?.hasSyntaxError) return;
-    const definition = CLAUSE_DEFINITIONS[clause.type];
-    this.checkParams(clause, clause.params, definition.params, false, `'${clause.type}'`);
+    this.validateParams(clause, CLAUSE_DEFINITIONS[clause.type]);
   }
 
-  private validateParams(command: Command, definition: CommandDefinition): void {
+  /** Checks params of a command or clause against its spec (discriminator, kinds, required). */
+  private validateParams(command: Command | CommandClause, definition: ParamSpec): void {
     const { discriminator } = definition;
     let allowed: readonly ParamDefinition[] = definition.params;
     let label = `'${command.type}'`;
@@ -148,7 +149,7 @@ class CommandValidator {
           );
           skipUnknownCheck = true;
         } else {
-          allowed = getCommandParams(command.type);
+          allowed = getSpecParams(definition);
         }
       } else if (!discriminator.variants[value]) {
         this.report(
@@ -159,7 +160,7 @@ class CommandValidator {
         );
         skipUnknownCheck = true;
       } else {
-        allowed = getCommandParams(command.type, value);
+        allowed = getSpecParams(definition, value);
         label = `'${command.type} --${discriminator.param}:${value}'`;
       }
       // The discriminator value itself was checked above; list it only so it is not flagged as unknown.

@@ -81,35 +81,43 @@ export interface CommandVariant {
 
 export type CommandKind = 'simple' | 'block';
 
-export interface CommandDefinition {
-  name: CommandName;
-  category: CommandCategory;
-  kind: CommandKind;
-  description: string;
+/** A param (`--action`, `--type`) that selects which other params apply. */
+export interface DiscriminatorDefinition {
+  param: string;
+  /** When false the discriminator may be omitted (e.g. `set` re-assigning an existing variable). */
+  required: boolean;
+  variants: Readonly<Record<string, CommandVariant>>;
+  /** Extra params accepted when an optional discriminator is omitted. */
+  whenOmitted?: CommandVariant;
+  /** How editors label the "omitted" choice (e.g. "Expression" for `if`). */
+  omittedLabel?: string;
+}
+
+/** What a command or clause accepts; shared by validation and editors. */
+export interface ParamSpec {
   /** Params valid for every variant. */
   params: readonly ParamDefinition[];
-  /** Commands whose params depend on `--action` or `--type`. */
-  discriminator?: {
-    param: string;
-    /** When false the discriminator may be omitted (e.g. `set` re-assigning an existing variable). */
-    required: boolean;
-    variants: Readonly<Record<string, CommandVariant>>;
-    /** Extra params accepted when an optional discriminator is omitted. */
-    whenOmitted?: CommandVariant;
-  };
+  /** Present when params depend on `--action` or `--type`. */
+  discriminator?: DiscriminatorDefinition;
   /** Accepts params not listed in the definition (`runtask` input/output mappings). */
   allowsExtraParams?: boolean;
-  /** Clauses this block command accepts, in the order they must appear. */
-  clauses?: readonly ClauseName[];
   /** At least one of these params must be present (e.g. `delay`). */
   requiresOneOf?: readonly string[];
 }
 
-export interface ClauseDefinition {
+export interface CommandDefinition extends ParamSpec {
+  name: CommandName;
+  category: CommandCategory;
+  kind: CommandKind;
+  description: string;
+  /** Clauses this block command accepts, in the order they must appear. */
+  clauses?: readonly ClauseName[];
+}
+
+export interface ClauseDefinition extends ParamSpec {
   name: ClauseName;
   /** The block command this clause belongs to. */
   parent: CommandName;
-  params: readonly ParamDefinition[];
   /** May appear more than once (`elseif`). */
   repeatable: boolean;
   /** Must be present (`catch` in `try`). */

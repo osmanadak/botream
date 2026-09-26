@@ -5,7 +5,9 @@ import type {
   CommandDefinition,
   CommandName,
   CommandVariant,
+  DiscriminatorDefinition,
   ParamDefinition,
+  ParamSpec,
   ParamKind,
 } from '../types/commands.js';
 
@@ -124,6 +126,64 @@ const SUBFOLDER = optional('subfolder', 'boolean', { default: 'false', descripti
 const DB_CONNECTION = required('connection', 'variable', { description: 'Connection variable' });
 const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs' });
 
+/**
+ * Condition kinds shared by `if` and `elseif`. Omitting --type keeps the classic
+ * expression form (`if --condition:$a>5`), so existing tasks stay valid.
+ */
+const EXPRESSION = required('condition', 'expression', { description: 'e.g. $count > 5 and $status = "ok"' });
+const WILDCARD_PATH = (pathType: 'file' | 'folder') =>
+  required('path', 'string', {
+    pathType,
+    description:
+      pathType === 'file'
+        ? 'File path; wildcards allowed, e.g. C:\\Reports\\*.xlsx (any matching file in the folder)'
+        : 'Folder path; wildcards allowed, e.g. C:\\Projects\\2026* (any matching subfolder)',
+  });
+const CONDITION_DISCRIMINATOR: DiscriminatorDefinition = {
+  param: 'type',
+  required: false,
+  omittedLabel: 'Expression',
+  whenOmitted: { params: [EXPRESSION] },
+  variants: {
+    expression: { description: 'A free-form condition expression.', params: [EXPRESSION] },
+    string: {
+      description: 'Compares text.',
+      params: [
+        required('left', 'value', { description: 'Text or $variable to test' }),
+        oneOf('operator', ['equals', 'notequals', 'contains', 'notcontains', 'startswith', 'endswith', 'matches', 'isempty', 'isnotempty'], {
+          required: true,
+        }),
+        optional('right', 'value', { description: 'Value to compare with (not used by isempty/isnotempty; regex for matches)' }),
+        optional('ignorecase', 'boolean', { default: 'false' }),
+      ],
+    },
+    number: {
+      description: 'Compares numbers.',
+      params: [
+        required('left', 'number'),
+        oneOf('operator', ['=', '!=', '>', '<', '>=', '<='], { required: true }),
+        required('right', 'number'),
+      ],
+    },
+    boolean: {
+      description: 'Checks a true/false value.',
+      params: [required('value', 'boolean', { description: '$variable, true or false' }), oneOf('is', ['true', 'false'], { default: 'true' })],
+    },
+    fileexists: { description: 'True when the file (or a file matching the wildcard) exists.', params: [WILDCARD_PATH('file')] },
+    filenotexists: { description: 'True when no matching file exists.', params: [WILDCARD_PATH('file')] },
+    folderexists: { description: 'True when the folder (or a matching folder) exists.', params: [WILDCARD_PATH('folder')] },
+    foldernotexists: { description: 'True when no matching folder exists.', params: [WILDCARD_PATH('folder')] },
+    windowexists: {
+      description: 'True when the window is open (optionally waiting up to --timeout seconds).',
+      params: [WINDOW, optional('timeout', 'number', { default: '0', description: 'Seconds to wait for the window' })],
+    },
+    windownotexists: {
+      description: 'True when the window is not open (optionally waiting up to --timeout seconds for it to close).',
+      params: [WINDOW, optional('timeout', 'number', { default: '0', description: 'Seconds to wait for the window to close' })],
+    },
+  },
+};
+
 const definitions: readonly CommandDefinition[] = [
   // ── General ──
   {
@@ -142,6 +202,7 @@ const definitions: readonly CommandDefinition[] = [
     discriminator: {
       param: 'type',
       required: false,
+      omittedLabel: 'Keep existing type',
       whenOmitted: {
         description: 'Updates an already declared variable.',
         params: [required('value', 'value', { description: 'New value' })],
@@ -232,8 +293,9 @@ const definitions: readonly CommandDefinition[] = [
     name: 'if',
     category: 'Flow Control',
     kind: 'block',
-    description: 'Conditional execution block.',
-    params: [required('condition', 'expression')],
+    description: 'Runs the enclosed commands when a condition is true.',
+    params: [],
+    discriminator: CONDITION_DISCRIMINATOR,
     clauses: ['elseif', 'else'],
   },
   {
@@ -689,7 +751,7 @@ export const COMMAND_DEFINITIONS: Readonly<Record<CommandName, CommandDefinition
 ) as Record<CommandName, CommandDefinition>;
 
 export const CLAUSE_DEFINITIONS: Readonly<Record<ClauseName, ClauseDefinition>> = {
-  elseif: { name: 'elseif', parent: 'if', params: [required('condition', 'expression')], repeatable: true, required: false },
+  elseif: { name: 'elseif', parent: 'if', params: [], discriminator: CONDITION_DISCRIMINATOR, repeatable: true, required: false },
   else: { name: 'else', parent: 'if', params: [], repeatable: false, required: false },
   catch: { name: 'catch', parent: 'try', params: [], repeatable: false, required: true },
 };
@@ -703,17 +765,29 @@ export function isClauseName(value: string): value is ClauseName {
 }
 
 /**
- * Params accepted by a command for a given discriminator value (common + variant).
+ * Params accepted by a command or clause spec for a given discriminator value (common + variant).
  * With no value, an optional discriminator's `whenOmitted` params apply.
  */
-export function getCommandParams(name: CommandName, discriminatorValue?: string): readonly ParamDefinition[] {
-  const definition = COMMAND_DEFINITIONS[name];
-  const { discriminator } = definition;
+export function getSpecParams(spec: ParamSpec, discriminatorValue?: string): readonly ParamDefinition[] {
+  const { discriminator } = spec;
   const variant =
     discriminatorValue === undefined
       ? discriminator && !discriminator.required
         ? discriminator.whenOmitted
         : undefined
       : discriminator?.variants[discriminatorValue];
-  return variant ? [...definition.params, ...variant.params] : definition.params;
+  return variant ? [...spec.params, ...variant.params] : spec.params;
+}
+
+export function getCommandParams(name: CommandName, discriminatorValue?: string): readonly ParamDefinition[] {
+  return getSpecParams(COMMAND_DEFINITIONS[name], discriminatorValue);
+}
+
+export function getClauseParams(name: ClauseName, discriminatorValue?: string): readonly ParamDefinition[] {
+  return getSpecParams(CLAUSE_DEFINITIONS[name], discriminatorValue);
+}
+
+/** The definition (command or clause) that describes a node's params. */
+export function specFor(type: CommandName | ClauseName): ParamSpec {
+  return isClauseName(type) ? CLAUSE_DEFINITIONS[type] : COMMAND_DEFINITIONS[type];
 }

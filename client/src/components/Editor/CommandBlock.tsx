@@ -121,7 +121,7 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
           className="flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3"
           style={{
             background: selected ? palette.primarySoft : 'transparent',
-            border: `1px solid ${selected ? palette.primary : hasErrors ? palette.danger : 'transparent'}`,
+            border: `1px solid ${selected ? palette.primary : isIncomplete ? '#fedf89' : hasErrors ? palette.danger : 'transparent'}`,
           }}
         >
           <span
@@ -230,7 +230,12 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
           </span>
         )
       )}
-      <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+      <Dropdown
+        // Menu clicks bubble through the React tree to the card, which would re-select this block.
+        menu={{ items: menuItems, onClick: ({ domEvent }) => domEvent.stopPropagation() }}
+        trigger={['click']}
+        placement="bottomRight"
+      >
         <Button
           size="small"
           type="text"
