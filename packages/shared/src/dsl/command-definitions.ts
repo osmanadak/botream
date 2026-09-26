@@ -119,6 +119,8 @@ const DESKTOP_ELEMENT_SIMPLE_ACTIONS = [
 ] as const;
 
 const WINDOW = required('window', 'variable', { description: 'Window variable' });
+/** Which page a web command acts on: the variable from rowser --action:open --output:x. */
+const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser from browser --action:open --output (default: the page used last)' });
 /** Name given at excel --action:open; later commands refer to the workbook by it. */
 const EXCEL_SESSION = required('session', 'string', { session: 'excel', description: 'Session name given when the workbook was opened' });
 const XML_SESSION = required('session', 'string', { session: 'xml', description: 'Session name given when the document was opened' });
@@ -387,14 +389,14 @@ const definitions: readonly CommandDefinition[] = [
               description: "Browser to open; 'default' uses the agent machine's default browser",
             }),
             optional('headless', 'boolean', { default: 'false' }),
-            OUTPUT,
+            optional('output', 'identifier', { description: 'Variable for this browser; other web commands target it with --browser:$name' }),
           ],
         },
-        navigate: { params: [required('url', 'string')] },
-        ...variantsWith(['close', 'refresh', 'back', 'forward'], []),
-        screenshot: { params: [required('screenshot', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
-        ...variantsWith(['getcurrenturl', 'gettitle'], [OUTPUT_REQUIRED]),
-        executejs: { params: [required('script', 'string'), OUTPUT] },
+        navigate: { params: [BROWSER_TARGET, required('url', 'string')] },
+        ...variantsWith(['close', 'refresh', 'back', 'forward'], [BROWSER_TARGET]),
+        screenshot: { params: [BROWSER_TARGET, required('screenshot', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
+        ...variantsWith(['getcurrenturl', 'gettitle'], [BROWSER_TARGET, OUTPUT_REQUIRED]),
+        executejs: { params: [BROWSER_TARGET, required('script', 'string'), OUTPUT] },
       },
     },
   },
@@ -403,7 +405,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Web',
     kind: 'simple',
     description: 'Interacts with a web page element.',
-    params: [required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' }), TIMEOUT(30), ...RETRY],
+    params: [BROWSER_TARGET, required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' }), TIMEOUT(30), ...RETRY],
     discriminator: {
       param: 'action',
       required: true,
@@ -428,7 +430,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Web',
     kind: 'simple',
     description: 'Waits for a web condition.',
-    params: [TIMEOUT(30)],
+    params: [BROWSER_TARGET, TIMEOUT(30)],
     discriminator: {
       param: 'type',
       required: true,

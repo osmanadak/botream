@@ -19,6 +19,13 @@ const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
   eachfolder: 'record',
 };
 
+/** Known type of a command's --output. */
+function outputType(command: Command): VariableType | undefined {
+  if (command.type === 'restapi') return 'record';
+  if (command.type === 'browser' && command.params.action === 'open') return 'browser';
+  return undefined;
+}
+
 function asVariableType(value: string | undefined): VariableType | undefined {
   return value && (VARIABLE_TYPES as readonly string[]).includes(value) ? (value as VariableType) : undefined;
 }
@@ -56,7 +63,7 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
           }
           break;
       }
-      if (p.output) add(p.output, `${command.type} output`, command.type === 'restapi' ? 'record' : undefined, command.id);
+      if (p.output) add(p.output, `${command.type} output`, outputType(command), command.id);
       if (command.body) visit(command.body);
       for (const clause of command.branches ?? []) {
         if (clause.type === 'catch') {

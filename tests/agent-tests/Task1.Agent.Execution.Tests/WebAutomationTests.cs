@@ -151,5 +151,55 @@ public sealed class WebAutomationTests : IDisposable
         Assert.Contains("No browser is open", result.Error!.Message);
     }
 
+    [Fact]
+    public async Task Browser_variables_target_separate_pages()
+    {
+        var form = new Uri(_page1).AbsoluteUri;
+        var second = new Uri(_page2).AbsoluteUri;
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", second), P("headless", "true"), P("output", "source")),
+            Cmd("browser", P("action", "open"), P("url", form), P("headless", "true"), P("output", "target")),
+            // Reads from the first page although the second one was opened last.
+            Cmd("capture", P("browser", "$source"), P("action", "gettext"), P("dompath", "h1"), P("output", "heading")),
+            Cmd("capture", P("browser", "$target"), P("action", "type"), P("dompath", "#name"), P("value", "$heading")),
+            Cmd("capture", P("browser", "$target"), P("action", "getproperty"), P("dompath", "#name"), P("property", "value"), P("output", "typed")),
+            Cmd("browser", P("browser", "$source"), P("action", "gettitle"), P("output", "sourceTitle")),
+            // Without --browser the page used last ($source) is the target.
+            Cmd("browser", P("action", "gettitle"), P("output", "lastTitle")),
+            Cmd("wait", P("browser", "$target"), P("type", "element"), P("dompath", "#submit"), P("timeout", "5")),
+            Cmd("browser", P("browser", "$source"), P("action", "close")),
+            Cmd("browser", P("browser", "$target"), P("action", "gettitle"), P("output", "targetTitle")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        Assert.Equal("Page two", context.GetVariable("heading"));
+        Assert.Equal("Page two", context.GetVariable("typed"));
+        Assert.Equal("Second", context.GetVariable("sourceTitle"));
+        Assert.Equal("Second", context.GetVariable("lastTitle"));
+        Assert.Equal("Order form", context.GetVariable("targetTitle"));
+        // The browser actually opened (this machine's default), never the requested "default".
+        Assert.Contains(((Dictionary<string, object?>)context.GetVariable("target")!)["Browser"], new object?[] { "chrome", "edge", "firefox" });
+    }
+
+    [Fact]
+    public async Task Closed_or_wrong_browser_variables_fail_clearly()
+    {
+        var (closed, _, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("headless", "true"), P("output", "page")),
+            Cmd("browser", P("browser", "$page"), P("action", "close")),
+            Cmd("browser", P("browser", "$page"), P("action", "gettitle"), P("output", "title")),
+        ], engine: WebEngine());
+        Assert.Contains("This browser has been closed", closed.Error!.Message);
+
+        var (wrong, _, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "text"), P("value", "hello")),
+            Cmd("capture", P("browser", "$text"), P("action", "click"), P("dompath", "#x")),
+        ], engine: WebEngine());
+        Assert.Contains("--browser must be a variable from browser --action:open", wrong.Error!.Message);
+    }
+
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 }

@@ -242,3 +242,9 @@ logtofile --file:"C:\Logs\run.log" --text:"Order $orderId processed" --timestamp
 logtofile --file:"C:\Logs\summary.txt" --text:"Done" --timestamp:true --timestampformat:"dd.MM.yyyy HH:mm" --append:false
 browser --action:open --url:"https://example.com" --browser:chrome --headless:true --output:chromeSession
 browser --action:open --browser:firefox
+browser --action:open --url:"https://shop.example.com" --browser:edge --output:shop
+browser --action:open --url:"https://erp.local" --output:erp
+capture --browser:$shop --action:gettext --dompath:"#price" --output:price
+capture --browser:$erp --action:type --dompath:"#amount" --value:$price
+wait --browser:$erp --type:element --dompath:"//button[.='Save']"
+browser --browser:$shop --action:close

@@ -13,6 +13,32 @@ internal static class Web
     public static IWebAutomation Session(TaskExecutionContext context, IWebAutomationFactory factory) =>
         context.GetOrAddResource(factory.Create);
 
+    /// <summary>
+    /// The automation with the page from <c>--browser:$var</c> made current; without the param the
+    /// page used last stays current.
+    /// </summary>
+    public static IWebAutomation Target(CommandNode command, TaskExecutionContext context, IWebAutomationFactory factory)
+    {
+        var web = Session(context, factory);
+        if (command.Param("browser") is null) return web;
+        var value = command.Value(context, "browser");
+        if (value is not IDictionary<string, object?> record
+            || !(record.TryGetValue("Kind", out var kind) && ValueConverter.ToText(kind) == "browser")
+            || !record.TryGetValue("SessionId", out var id))
+        {
+            throw new DslRuntimeException($"--browser must be a variable from browser --action:open --output (got '{command.Param("browser")}')");
+        }
+        try
+        {
+            web.Use(ValueConverter.ToText(id));
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new DslRuntimeException($"{exception.Message} ({command.Param("browser")})");
+        }
+        return web;
+    }
+
     public static TimeSpan Timeout(CommandNode command, TaskExecutionContext context) =>
         TimeSpan.FromSeconds((double)command.Number(context, "timeout", 30));
 
@@ -30,8 +56,10 @@ public sealed class BrowserExecutor(IWebAutomationFactory factory) : ICommandExe
 
     public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var web = Web.Session(context, factory);
-        switch (command.Required("action").ToLowerInvariant())
+        var action = command.Required("action").ToLowerInvariant();
+        // For open, --browser is the browser type (edge, chrome, ...); elsewhere it is the target page.
+        var web = action == "open" ? Web.Session(context, factory) : Web.Target(command, context, factory);
+        switch (action)
         {
             case "open":
                 var url = command.Param("url") is null ? null : command.Text(context, "url");
@@ -45,6 +73,7 @@ public sealed class BrowserExecutor(IWebAutomationFactory factory) : ICommandExe
                 var session = ValueConverter.NewRecord();
                 session["Kind"] = "browser";
                 session["SessionId"] = sessionId;
+                session["Browser"] = web.Resolve(browser).ToString().ToLowerInvariant();
                 session["Url"] = await web.GetUrlAsync(cancellationToken);
                 Web.SetOutput(command, context, session);
                 context.Log(ExecutionLogLevel.Debug, $"Browser opened{(url is null ? string.Empty : $" at {url}")}");
@@ -89,7 +118,7 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
 
     public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var web = Web.Session(context, factory);
+        var web = Web.Target(command, context, factory);
         var selector = command.Text(context, "dompath");
         var timeout = Web.Timeout(command, context);
         var ct = cancellationToken;
@@ -136,7 +165,7 @@ public sealed class WaitExecutor(IWebAutomationFactory factory) : ICommandExecut
 
     public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var web = Web.Session(context, factory);
+        var web = Web.Target(command, context, factory);
         var timeout = Web.Timeout(command, context);
         return command.Required("type").ToLowerInvariant() switch
         {

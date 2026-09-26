@@ -78,7 +78,7 @@ describe('collectVariables', () => {
     expect(collectVariables(commands)).toEqual([
       { name: 'orderId', type: 'string', source: 'input', commandId: 'n1' },
       { name: 'total', type: 'number', source: 'set', commandId: 'n2' },
-      { name: 'session', source: 'browser output', commandId: 'n3' },
+      { name: 'session', type: 'browser', source: 'browser output', commandId: 'n3' },
       { name: 'i', type: 'number', source: 'loop', commandId: 'n4' },
       { name: 'response', type: 'record', source: 'restapi output', commandId: 'n5' },
       { name: 'result', source: 'runtask output', commandId: 'n6' },

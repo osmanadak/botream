@@ -27,6 +27,16 @@ public interface IWebAutomation : IAsyncDisposable
     /// <summary>Opens a new browser session and makes it current. Returns its id.</summary>
     Task<string> OpenAsync(string? url, BrowserKind browser, bool headless, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Makes the session with this id current (the target of the following commands). Throws
+    /// <see cref="InvalidOperationException"/> when it was closed.
+    /// </summary>
+    void Use(string sessionId);
+
+    /// <summary>The browser actually used for a requested kind (<see cref="BrowserKind.Default"/> becomes the machine's default).</summary>
+    BrowserKind Resolve(BrowserKind kind);
+
+    /// <summary>Closes the current session; the most recently opened remaining one becomes current.</summary>
     Task CloseAsync(CancellationToken cancellationToken);
 
     Task NavigateAsync(string url, TimeSpan timeout, CancellationToken cancellationToken);

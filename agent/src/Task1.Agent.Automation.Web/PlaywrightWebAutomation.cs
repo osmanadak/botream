@@ -22,7 +22,7 @@ public sealed class PlaywrightWebAutomationFactory(WebAutomationOptions options)
 /// </summary>
 public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWebAutomation
 {
-    private readonly List<(IBrowser Browser, IPage Page)> _sessions = [];
+    private readonly List<(string Id, IBrowser Browser, IPage Page)> _sessions = [];
     private IPlaywright? _playwright;
     private IPage? _current;
 
@@ -33,10 +33,17 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         _playwright ??= await Playwright.CreateAsync();
         var browser = await LaunchAsync(_playwright, Resolve(kind), headless);
         var page = await browser.NewPageAsync();
-        _sessions.Add((browser, page));
+        var id = Guid.NewGuid().ToString("N");
+        _sessions.Add((id, browser, page));
         _current = page;
         if (!string.IsNullOrWhiteSpace(url)) await page.GotoAsync(url);
-        return Guid.NewGuid().ToString("N");
+        return id;
+    }
+
+    public void Use(string sessionId)
+    {
+        var session = _sessions.Find(entry => entry.Id == sessionId);
+        _current = session.Page ?? throw new InvalidOperationException("This browser has been closed");
     }
 
     /// <summary>Turns <see cref="BrowserKind.Default"/> into the machine's default browser.</summary>
@@ -194,7 +201,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var (browser, _) in _sessions)
+        foreach (var (_, browser, _) in _sessions)
         {
             try
             {
