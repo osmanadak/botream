@@ -1,4 +1,4 @@
-import type { Command } from '../types/commands.js';
+import type { Command, SessionKind } from '../types/commands.js';
 import type { VariableType } from '../types/enums.js';
 import { VARIABLE_TYPES } from '../constants/index.js';
 
@@ -73,13 +73,13 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
   return [...found.values()];
 }
 
-/** Session names opened in a task by `<kind> --action:open` (or `xml --action:create`), in first-seen order. */
-export function collectSessions(commands: readonly Command[], kind: 'excel' | 'xml'): string[] {
+/** Session names opened in a task by `open` (excel, xml), `create` (xml) or `connect` (database), in first-seen order. */
+export function collectSessions(commands: readonly Command[], kind: SessionKind): string[] {
   const names = new Set<string>();
   const visit = (list: readonly Command[]): void => {
     for (const command of list) {
       const { action, session } = command.params;
-      if (command.type === kind && (action === 'open' || action === 'create') && session) names.add(session);
+      if (command.type === kind && (action === 'open' || action === 'create' || action === 'connect') && session) names.add(session);
       if (command.body) visit(command.body);
       for (const clause of command.branches ?? []) visit(clause.body);
     }

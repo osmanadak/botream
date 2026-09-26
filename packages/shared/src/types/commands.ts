@@ -61,6 +61,9 @@ export type ParamKind =
   /** Text with special keys in brackets, e.g. `Hello[ENTER]`, `[CTRL+A]` (see dsl/keys.ts). */
   | 'keys';
 
+/** Commands whose open/connect action names a session that later commands refer to. */
+export type SessionKind = 'excel' | 'xml' | 'database';
+
 export interface ParamDefinition {
   name: string;
   kind: ParamKind;
@@ -73,8 +76,8 @@ export interface ParamDefinition {
   pathType?: 'file' | 'folder';
   /** The value names another entity; editors offer a picker (e.g. `runtask --name`). */
   picker?: 'task';
-  /** The value names a session opened earlier by this command (excel/xml --action:open); editors suggest the names. */
-  session?: 'excel' | 'xml';
+  /** The value names a session opened earlier by this command (excel/xml open, database connect); editors suggest the names. */
+  session?: SessionKind;
   description?: string;
 }
 

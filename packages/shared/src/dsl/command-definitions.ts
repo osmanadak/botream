@@ -127,8 +127,8 @@ const NAME = required('name', 'identifier', { description: 'Variable to operate 
 const FILE_PATH = required('path', 'string', { description: 'File path', pathType: 'file' });
 const FOLDER_PATH = required('path', 'string', { description: 'Folder path', pathType: 'folder' });
 const SUBFOLDER = optional('subfolder', 'boolean', { default: 'false', description: 'Include subfolders' });
-const DB_CONNECTION = required('connection', 'variable', { description: 'Connection variable' });
-const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs' });
+const DB_SESSION = required('session', 'string', { session: 'database', description: 'Session name given when connecting' });
+const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs, e.g. id=$id,status=active' });
 
 /**
  * Condition kinds shared by `if` and `elseif`. Omitting --type keeps the classic
@@ -709,12 +709,12 @@ const definitions: readonly CommandDefinition[] = [
           params: [
             oneOf('provider', ['sqlserver', 'mysql', 'postgresql', 'oracle', 'sqlite'], { required: true }),
             required('connectionstring', 'string'),
-            OUTPUT_REQUIRED,
+            required('session', 'string', { description: 'Name for this connection, used by the following database commands' }),
           ],
         },
-        disconnect: { params: [DB_CONNECTION] },
-        ...variantsWith(['query', 'execute'], [DB_CONNECTION, required('query', 'string'), DB_PARAMS, OUTPUT]),
-        callprocedure: { params: [DB_CONNECTION, required('procedure', 'string'), DB_PARAMS, OUTPUT] },
+        disconnect: { params: [DB_SESSION] },
+        ...variantsWith(['query', 'execute'], [DB_SESSION, required('query', 'string'), DB_PARAMS, OUTPUT]),
+        callprocedure: { params: [DB_SESSION, required('procedure', 'string'), DB_PARAMS, OUTPUT] },
       },
     },
   },

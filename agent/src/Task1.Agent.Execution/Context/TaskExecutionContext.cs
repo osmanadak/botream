@@ -22,6 +22,15 @@ public sealed partial class TaskExecutionContext
         Inputs = inputs ?? new Dictionary<string, object?>();
     }
 
+    /// <summary>0 for the main task, +1 for every nested <c>runtask</c>.</summary>
+    public int CallDepth { get; private init; }
+
+    /// <summary>
+    /// Context for a task called by <c>runtask</c>: same log, own variables, sessions and resources.
+    /// </summary>
+    public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs) =>
+        new(_logSink, inputs) { CallDepth = CallDepth + 1 };
+
     /// <summary>Values passed in by the caller (schedule, runtask, manual run).</summary>
     public IReadOnlyDictionary<string, object?> Inputs { get; }
 

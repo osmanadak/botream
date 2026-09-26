@@ -28,6 +28,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, VariableExecutor>();
         services.AddSingleton<ICommandExecutor, ExcelExecutor>();
         services.AddSingleton<ICommandExecutor, XmlExecutor>();
+        services.AddSingleton<ICommandExecutor, DatabaseExecutor>();
+        services.AddSingleton<ICommandExecutor, FileExecutor>();
+        services.AddSingleton<ICommandExecutor, FolderExecutor>();
+        services.AddSingleton<ICommandExecutor, RunExecutor>();
+
+        // Hosts register ICredentialProvider / ITaskResolver when they can reach the server.
+        services.AddSingleton<ICommandExecutor>(provider => new MailExecutor(provider.GetService<ICredentialProvider>()));
+        services.AddSingleton<ICommandExecutor>(provider => new RestApiExecutor(provider.GetService<ICredentialProvider>()));
+        services.AddSingleton<ICommandExecutor>(provider =>
+            new RunTaskExecutor(provider.GetRequiredService<ExecutionEngine>, provider.GetService<ITaskResolver>()));
 
         // Web automation (hosts may register their own IWebAutomationFactory / options first).
         services.TryAddSingleton(new WebAutomationOptions());

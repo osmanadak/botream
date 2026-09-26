@@ -220,11 +220,11 @@ folder --action:getinfo --path:"C:\Reports" --output:folderInfo
 folder --action:listfiles --path:"C:\Reports" --filter:"*.pdf" --subfolder:false --output:fileList
 folder --action:listfolders --path:"C:\Projects" --output:folderList
 folder --action:empty --path:"C:\Temp"
-database --action:connect --provider:sqlserver --connectionstring:"Server=...;Database=...;" --output:dbConn
-database --action:query --connection:$dbConn --query:"SELECT * FROM Users WHERE Status=@status" --params:"status=active" --output:resultTable
-database --action:execute --connection:$dbConn --query:"UPDATE Users SET Status=@status WHERE Id=@id" --params:"status=inactive,id=5" --output:affectedRows
-database --action:callprocedure --connection:$dbConn --procedure:"sp_ProcessOrder" --params:"orderId=123" --output:procResult
-database --action:disconnect --connection:$dbConn
+database --action:connect --provider:sqlserver --connectionstring:"Server=...;Database=...;" --session:Crm
+database --action:query --session:Crm --query:"SELECT * FROM Users WHERE Status=@status" --params:"status=active" --output:resultTable
+database --action:execute --session:Crm --query:"UPDATE Users SET Status=@status WHERE Id=@id" --params:"status=inactive,id=5" --output:affectedRows
+database --action:callprocedure --session:Crm --procedure:"sp_ProcessOrder" --params:"orderId=123" --output:procResult
+database --action:disconnect --session:Crm
 mail --action:send --smtp:"smtp.gmail.com" --port:587 --ssl:true --from:"bot@company.com" --to:"admin@company.com" --cc:"manager@company.com" --subject:"RPA Report" --body:$reportContent --bodytype:html --attachment:"C:\report.pdf" --credential:$mailCred
 restapi --action:get --url:"https://api.example.com/users" --headers:"Content-Type=application/json,Authorization=Bearer $token" --output:response
 restapi --action:post --url:"https://api.example.com/users" --headers:"Content-Type=application/json" --body:$jsonBody --output:response
