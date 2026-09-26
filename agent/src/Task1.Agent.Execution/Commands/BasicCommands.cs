@@ -118,12 +118,16 @@ public sealed class DelayExecutor : ICommandExecutor
     }
 }
 
-/// <summary><c>set --name --type --value</c> (plus window/credential references).</summary>
-public sealed class SetExecutor : ICommandExecutor
+/// <summary>
+/// <c>set --name --type --value</c> (plus window/credential references). A credential is fetched
+/// from its vault when the set runs (through the server) and its password is registered as a
+/// secret, so it is masked in logs, errors and outputs.
+/// </summary>
+public sealed class SetExecutor(ICredentialProvider? credentials = null) : ICommandExecutor
 {
     public string CommandType => "set";
 
-    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
         var name = command.Required("name");
         var type = command.Param("type")?.ToLowerInvariant();
@@ -138,11 +142,19 @@ public sealed class SetExecutor : ICommandExecutor
                 value = window;
                 break;
             case "credential":
-                // Resolved just-in-time from the vault when a command uses it (credential phase).
                 var credential = ValueConverter.NewRecord();
                 credential["Kind"] = "credential";
                 credential["Vault"] = command.Text(context, "vault");
                 credential["Credential"] = command.Text(context, "credential");
+                // Without a server connection the reference stays unresolved; using it then fails clearly.
+                if (credentials is not null)
+                {
+                    var secret = await credentials.GetAsync((string)credential["Vault"]!, (string)credential["Credential"]!, cancellationToken);
+                    context.Secrets.Add(secret.Password);
+                    credential["Username"] = secret.Username;
+                    credential["Password"] = secret.Password;
+                    context.Log(ExecutionLogLevel.Debug, $"Credential '{credential["Credential"]}' read from vault '{credential["Vault"]}'");
+                }
                 value = credential;
                 break;
             case null:
@@ -155,7 +167,6 @@ public sealed class SetExecutor : ICommandExecutor
                 break;
         }
         context.SetVariable(name, value);
-        return Task.CompletedTask;
     }
 
     private static object? ConvertLike(object? existing, object? value) => existing switch

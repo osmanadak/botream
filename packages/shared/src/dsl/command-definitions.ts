@@ -226,8 +226,8 @@ const definitions: readonly CommandDefinition[] = [
         },
         credential: {
           params: [
-            required('vault', 'string', { description: 'Vault name' }),
-            required('credential', 'string', { description: 'Credential name within the vault' }),
+            required('vault', 'string', { description: 'Vault name', picker: 'vault' }),
+            required('credential', 'string', { description: 'Credential name within the vault', picker: 'vaultCredential' }),
           ],
         },
       },

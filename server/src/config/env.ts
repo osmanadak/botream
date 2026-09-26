@@ -18,6 +18,10 @@ const envSchema = z.object({
   REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().nonnegative().default(10),
   COOKIE_SECURE: booleanString.default(false),
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  /** 32 random bytes, base64: encrypts credential passwords (AES-256-GCM). Losing it makes stored passwords unreadable. */
+  CREDENTIAL_ENCRYPTION_KEY: z
+    .string()
+    .refine((value) => Buffer.from(value, 'base64').length === 32, 'CREDENTIAL_ENCRYPTION_KEY must be 32 bytes, base64 encoded'),
   /** Shared secret agents present when connecting. Unset: agent connections are refused. */
   AGENT_REGISTRATION_TOKEN: z.string().min(24, 'AGENT_REGISTRATION_TOKEN must be at least 24 characters').optional(),
 });

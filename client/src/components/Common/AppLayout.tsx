@@ -7,6 +7,7 @@ import {
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
+  SafetyCertificateOutlined,
   TeamOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
@@ -38,6 +39,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/dashboard', label: 'Dashboard', icon: <AppstoreOutlined /> },
       { path: '/tasks', label: 'Tasks', icon: <ThunderboltOutlined />, roles: ['Admin', 'Developer'] },
+      { path: '/vaults', label: 'Vaults', icon: <SafetyCertificateOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
     ],
   },
   {

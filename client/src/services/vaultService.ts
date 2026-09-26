@@ -1,0 +1,57 @@
+import {
+  credentialDtoSchema,
+  credentialListSchema,
+  vaultDtoSchema,
+  vaultListSchema,
+  vaultPermissionListSchema,
+  type CreateCredentialRequest,
+  type CreateVaultRequest,
+  type CredentialDto,
+  type ReplaceVaultPermissionsRequest,
+  type UpdateCredentialRequest,
+  type UpdateVaultRequest,
+  type VaultDto,
+  type VaultPermissionDto,
+} from '@task1/shared';
+import { httpClient } from './httpClient';
+
+export const vaultService = {
+  async list(): Promise<VaultDto[]> {
+    const { data } = await httpClient.get<unknown>('/vaults');
+    return vaultListSchema.parse(data);
+  },
+  async create(request: CreateVaultRequest): Promise<VaultDto> {
+    const { data } = await httpClient.post<unknown>('/vaults', request);
+    return vaultDtoSchema.parse(data);
+  },
+  async update(id: number, request: UpdateVaultRequest): Promise<VaultDto> {
+    const { data } = await httpClient.put<unknown>(`/vaults/${id}`, request);
+    return vaultDtoSchema.parse(data);
+  },
+  async remove(id: number): Promise<void> {
+    await httpClient.delete(`/vaults/${id}`);
+  },
+  async listPermissions(id: number): Promise<VaultPermissionDto[]> {
+    const { data } = await httpClient.get<unknown>(`/vaults/${id}/permissions`);
+    return vaultPermissionListSchema.parse(data);
+  },
+  async replacePermissions(id: number, request: ReplaceVaultPermissionsRequest): Promise<VaultPermissionDto[]> {
+    const { data } = await httpClient.put<unknown>(`/vaults/${id}/permissions`, request);
+    return vaultPermissionListSchema.parse(data);
+  },
+  async listCredentials(vaultId: number): Promise<CredentialDto[]> {
+    const { data } = await httpClient.get<unknown>(`/vaults/${vaultId}/credentials`);
+    return credentialListSchema.parse(data);
+  },
+  async createCredential(vaultId: number, request: CreateCredentialRequest): Promise<CredentialDto> {
+    const { data } = await httpClient.post<unknown>(`/vaults/${vaultId}/credentials`, request);
+    return credentialDtoSchema.parse(data);
+  },
+  async updateCredential(id: number, request: UpdateCredentialRequest): Promise<CredentialDto> {
+    const { data } = await httpClient.put<unknown>(`/credentials/${id}`, request);
+    return credentialDtoSchema.parse(data);
+  },
+  async removeCredential(id: number): Promise<void> {
+    await httpClient.delete(`/credentials/${id}`);
+  },
+};

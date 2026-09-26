@@ -19,6 +19,7 @@ export async function createTestApp(): Promise<FastifyInstance> {
     REFRESH_REUSE_GRACE_SECONDS: String(GRACE_SECONDS),
     LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
     AGENT_REGISTRATION_TOKEN: TEST_AGENT_TOKEN,
+    CREDENTIAL_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   });
   const app = await buildApp(env);
   await app.ready();
@@ -28,6 +29,7 @@ export async function createTestApp(): Promise<FastifyInstance> {
 /** Wipes test data and seeds roles plus one active user per role (username = lowercase role name). */
 export async function resetData(app: FastifyInstance): Promise<void> {
   const { prisma } = app;
+  await prisma.vault.deleteMany(); // cascades credentials and grants
   await prisma.execution.deleteMany(); // cascades logs
   await prisma.agent.deleteMany();
   await prisma.task.updateMany({ data: { currentVersionId: null } });

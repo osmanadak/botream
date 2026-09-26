@@ -150,6 +150,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         {
             // The called tasks plus the task itself, so it may call itself recursively.
             ExecutionScopeTaskResolver.Use(request.Tasks.Append(new ResolvedTask(request.TaskName, request.Commands)));
+            ExecutionScope.ExecutionId = request.ExecutionId;
             var totalLines = Math.Max(1, CommandDescriber.CountLines(request.Commands));
             _progress = new ExecutionProgress(request.ExecutionId, request.TaskName, started, 0, totalLines, "Starting…", false);
             var context = new TaskExecutionContext(sink, request.Inputs)

@@ -152,6 +152,28 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         }
     }
 
+    /// <summary>Emits an event and returns the server's acknowledgement payload; null when it failed.</summary>
+    public async Task<JsonElement?> RequestAsync(string eventName, object payload, CancellationToken cancellationToken)
+    {
+        var client = _client;
+        if (client is not { Connected: true }) return null;
+        var reply = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            await client.EmitAsync(eventName, [payload], ack =>
+            {
+                reply.TrySetResult(ack.GetValue<JsonElement>(0));
+                return Task.CompletedTask;
+            }, cancellationToken);
+            return await reply.Task.WaitAsync(AckTimeout, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(exception, "Request {Event} failed", eventName);
+            return null;
+        }
+    }
+
     private async Task StopCoreAsync()
     {
         if (_stop is null) return;

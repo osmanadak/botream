@@ -8,11 +8,13 @@ import { errorHandlerPlugin } from './plugins/error-handler.js';
 import { prismaPlugin } from './plugins/prisma.js';
 import { authRoutes } from './routes/auth.js';
 import { captureRoutes } from './routes/captures.js';
+import { credentialRoutes } from './routes/credentials.js';
 import { executionRoutes } from './routes/executions.js';
 import { folderRoutes } from './routes/folders.js';
 import { systemRoutes } from './routes/system.js';
 import { taskRoutes } from './routes/tasks.js';
 import { userRoutes } from './routes/users.js';
+import { vaultRoutes } from './routes/vaults.js';
 import { AgentService } from './services/agent-service.js';
 import { AuditService } from './services/audit-service.js';
 import { CaptureService } from './services/capture-service.js';
@@ -21,6 +23,8 @@ import { AuthService } from './services/auth-service.js';
 import { FolderService } from './services/folder-service.js';
 import { TaskService } from './services/task-service.js';
 import { UserService } from './services/user-service.js';
+import { VaultService } from './services/vault-service.js';
+import { SecretBox } from './utils/secret-box.js';
 import { attachSocketServer } from './socket/index.js';
 import { RealtimeHub } from './socket/realtime-hub.js';
 
@@ -82,6 +86,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const agentService = new AgentService(app.prisma, hub);
   const executionService = new ExecutionService(app.prisma, hub, auditService);
   await app.register(executionRoutes, { prefix: '/api', agentService, executionService });
+  const vaultService = new VaultService(app.prisma, new SecretBox(env.CREDENTIAL_ENCRYPTION_KEY), auditService);
+  await app.register(vaultRoutes, { prefix: '/api', vaultService });
+  await app.register(credentialRoutes, { prefix: '/api', vaultService });
+
   const captureService = new CaptureService(app.prisma, hub);
   await app.register(captureRoutes, { prefix: '/api', captureService });
 
@@ -97,6 +105,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       agentService,
       executionService,
       captureService,
+      vaultService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');

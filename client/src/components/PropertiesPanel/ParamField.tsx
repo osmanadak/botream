@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { App, AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
 import { AimOutlined, AppstoreOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { collectSessions, humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { collectSessions, findNode, humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
+import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
@@ -93,6 +94,20 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const currentTaskId = useEditorStore((state) => state.taskId);
   const commands = useEditorStore((state) => state.commands);
   const sessionKind = definition.session;
+  // Vault suggestions for set --type:credential (the credential list follows the chosen vault).
+  const isVaultField = definition.picker === 'vault' || definition.picker === 'vaultCredential';
+  const { data: vaults } = useVaults(isVaultField);
+  const chosenVault = useEditorStore((state) =>
+    definition.picker === 'vaultCredential' && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.vault : undefined,
+  );
+  const { data: vaultCredentials } = useVaultCredentials(vaults?.find((vault) => vault.name === chosenVault)?.id);
+  const vaultOptions =
+    definition.picker === 'vault'
+      ? (vaults ?? []).map((vault) => ({ value: vault.name, label: vault.name }))
+      : (vaultCredentials ?? []).map((credential) => ({
+          value: credential.name,
+          label: credential.username ? `${credential.name}  ·  ${credential.username}` : credential.name,
+        }));
   const sessionOptions = useMemo(
     () => (sessionKind ? collectSessions(commands, sessionKind).map((name) => ({ value: name })) : []),
     [commands, sessionKind],
@@ -223,7 +238,15 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             suffix={variableButton}
           />
         );
-        control = sessionKind ? (
+        control = isVaultField ? (
+          <AutoComplete
+            value={value}
+            options={vaultOptions}
+            placeholder={definition.picker === 'vault' ? 'Vault name' : chosenVault ? 'Credential name' : 'Choose the vault first'}
+            onChange={(next: string) => set(next)}
+            filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
+          />
+        ) : sessionKind ? (
           <AutoComplete
             value={value}
             options={sessionOptions}

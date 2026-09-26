@@ -29,7 +29,10 @@ public sealed partial class TaskExecutionContext
     /// Context for a task called by <c>runtask</c>: same log, own variables, sessions and resources.
     /// </summary>
     public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs) =>
-        new(_logSink, inputs) { CallDepth = CallDepth + 1, Control = Control };
+        new(_logSink, inputs) { CallDepth = CallDepth + 1, Control = Control, Secrets = Secrets };
+
+    /// <summary>Passwords seen by this run; masked in everything the run reports.</summary>
+    public SecretRegistry Secrets { get; private init; } = new();
 
     /// <summary>Pause/resume of this run (shared with called tasks).</summary>
     public ExecutionControl Control { get; init; } = new();
@@ -118,7 +121,7 @@ public sealed partial class TaskExecutionContext
     }
 
     public void Log(ExecutionLogLevel level, string message) =>
-        _logSink.Write(new ExecutionLogEntry(DateTimeOffset.Now, level, message, CurrentCommand?.Line, CurrentCommand?.Type));
+        _logSink.Write(new ExecutionLogEntry(DateTimeOffset.Now, level, Secrets.Redact(message), CurrentCommand?.Line, CurrentCommand?.Type));
 
     public bool HasVariable(string name) => _variables.ContainsKey(name);
 
@@ -148,6 +151,12 @@ public sealed partial class TaskExecutionContext
             if (record.TryGetValue(name, out var value)) return value;
             var match = record.Keys.FirstOrDefault(key => key.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (match is not null) return record[match];
+        }
+        if (target is IDictionary<string, object?> credential
+            && credential.TryGetValue("Kind", out var kind) && Equals(kind, "credential")
+            && (name.Equals("Password", StringComparison.OrdinalIgnoreCase) || name.Equals("Username", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DslRuntimeException($"'{reference}': vault credentials need a connection to the Task1 server");
         }
         if (target is IList list && name.Equals("Count", StringComparison.OrdinalIgnoreCase)) return (decimal)list.Count;
         if (target is string text && name.Equals("Length", StringComparison.OrdinalIgnoreCase)) return (decimal)text.Length;

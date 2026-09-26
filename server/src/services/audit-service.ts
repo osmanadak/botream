@@ -15,6 +15,15 @@ export const AUDIT_ACTIONS = {
   executionStart: 'EXECUTION_START',
   executionCancel: 'EXECUTION_CANCEL',
   agentConnectRejected: 'AGENT_CONNECT_REJECTED',
+  vaultCreate: 'VAULT_CREATE',
+  vaultUpdate: 'VAULT_UPDATE',
+  vaultDelete: 'VAULT_DELETE',
+  vaultPermissionsChange: 'VAULT_PERMISSIONS_CHANGE',
+  credentialCreate: 'CREDENTIAL_CREATE',
+  credentialUpdate: 'CREDENTIAL_UPDATE',
+  credentialDelete: 'CREDENTIAL_DELETE',
+  credentialAccess: 'CREDENTIAL_ACCESS',
+  credentialAccessDenied: 'CREDENTIAL_ACCESS_DENIED',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

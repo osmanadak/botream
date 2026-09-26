@@ -14,6 +14,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddTask1AgentHost(this IServiceCollection services, AgentSettingsStore settingsStore)
     {
         services.TryAddSingleton<ITaskResolver, ExecutionScopeTaskResolver>();
+        services.TryAddSingleton<ICredentialProvider, ServerCredentialProvider>();
         services.AddTask1Execution();
         services.AddSingleton(settingsStore);
         services.AddSingleton<AgentActivityLog>();

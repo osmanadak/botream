@@ -40,7 +40,7 @@ public sealed class ExecutionEngine
             await ExecuteBlockAsync(commands, context, cancellationToken);
             var outputs = context.DeclaredOutputs.ToDictionary(
                 name => name,
-                name => context.HasVariable(name) ? context.GetVariable(name) : null,
+                name => context.Secrets.RedactValue(context.HasVariable(name) ? context.GetVariable(name) : null),
                 StringComparer.OrdinalIgnoreCase);
             return new ExecutionResult(ExecutionStatus.Completed, outputs, null);
         }
@@ -51,9 +51,10 @@ public sealed class ExecutionEngine
         }
         catch (DslRuntimeException exception)
         {
-            var error = new ExecutionError(exception.Message, exception.Line, exception.CommandType, DateTimeOffset.Now);
-            context.Log(ExecutionLogLevel.Error, $"Failed at line {exception.Line?.ToString() ?? "?"} ({exception.CommandType}): {exception.Message}");
-            _logger.LogWarning("Task failed at line {Line}: {Message}", exception.Line, exception.Message);
+            var message = context.Secrets.Redact(exception.Message);
+            var error = new ExecutionError(message, exception.Line, exception.CommandType, DateTimeOffset.Now);
+            context.Log(ExecutionLogLevel.Error, $"Failed at line {exception.Line?.ToString() ?? "?"} ({exception.CommandType}): {message}");
+            _logger.LogWarning("Task failed at line {Line}: {Message}", exception.Line, message);
             return new ExecutionResult(ExecutionStatus.Failed, new Dictionary<string, object?>(), error);
         }
         finally
@@ -263,13 +264,14 @@ public sealed class ExecutionEngine
             var handler = command.Branches?.FirstOrDefault(clause => clause.Type == "catch");
             if (handler is null) throw;
 
+            var message = context.Secrets.Redact(exception.Message);
             var error = ValueConverter.NewRecord();
-            error["Message"] = exception.Message;
+            error["Message"] = message;
             error["CommandLine"] = exception.Line is { } line ? (decimal)line : null;
             error["CommandType"] = exception.CommandType;
             error["Timestamp"] = DateTime.Now;
             context.SetVariable("error", error);
-            if (handler.Param("errormessage") is { } messageVariable) context.SetVariable(messageVariable, exception.Message);
+            if (handler.Param("errormessage") is { } messageVariable) context.SetVariable(messageVariable, message);
             if (handler.Param("errorline") is { } lineVariable) context.SetVariable(lineVariable, error["CommandLine"]);
 
             context.CurrentCommand = handler;

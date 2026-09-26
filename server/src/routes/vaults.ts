@@ -1,0 +1,69 @@
+import type { FastifyPluginAsync } from 'fastify';
+import { z } from 'zod';
+import {
+  createCredentialRequestSchema,
+  createVaultRequestSchema,
+  replaceVaultPermissionsRequestSchema,
+  updateVaultRequestSchema,
+  type CredentialDto,
+  type VaultDto,
+  type VaultPermissionDto,
+} from '@task1/shared';
+import { requireUser } from '../plugins/auth.js';
+import type { VaultService } from '../services/vault-service.js';
+import { parseOrThrow } from '../utils/errors.js';
+
+const idParamsSchema = z.object({ id: z.coerce.number().int().positive() });
+
+export interface VaultRoutesOptions {
+  vaultService: VaultService;
+}
+
+/**
+ * Vaults: Admins manage vaults and their access; Admins, Developers and Runners see the vaults
+ * granted to them and their credentials (never passwords).
+ */
+export const vaultRoutes: FastifyPluginAsync<VaultRoutesOptions> = async (app, { vaultService }) => {
+  app.addHook('preHandler', app.requireRole('Admin', 'Developer', 'Runner'));
+  const adminOnly = { preHandler: app.requireRole('Admin') };
+
+  app.get('/vaults', async (request): Promise<VaultDto[]> => vaultService.list(requireUser(request)));
+
+  app.post('/vaults', adminOnly, async (request, reply): Promise<VaultDto> => {
+    const vault = await vaultService.create(parseOrThrow(createVaultRequestSchema, request.body), requireUser(request), request.ip);
+    reply.status(201);
+    return vault;
+  });
+
+  app.put('/vaults/:id', adminOnly, async (request): Promise<VaultDto> => {
+    const { id } = parseOrThrow(idParamsSchema, request.params);
+    return vaultService.update(id, parseOrThrow(updateVaultRequestSchema, request.body), requireUser(request), request.ip);
+  });
+
+  app.delete('/vaults/:id', adminOnly, async (request, reply) => {
+    const { id } = parseOrThrow(idParamsSchema, request.params);
+    await vaultService.delete(id, requireUser(request), request.ip);
+    return reply.status(204).send();
+  });
+
+  app.get('/vaults/:id/permissions', adminOnly, async (request): Promise<VaultPermissionDto[]> => {
+    return vaultService.listPermissions(parseOrThrow(idParamsSchema, request.params).id);
+  });
+
+  app.put('/vaults/:id/permissions', adminOnly, async (request): Promise<VaultPermissionDto[]> => {
+    const { id } = parseOrThrow(idParamsSchema, request.params);
+    const { permissions } = parseOrThrow(replaceVaultPermissionsRequestSchema, request.body);
+    return vaultService.replacePermissions(id, permissions, requireUser(request), request.ip);
+  });
+
+  app.get('/vaults/:id/credentials', async (request): Promise<CredentialDto[]> => {
+    return vaultService.listCredentials(parseOrThrow(idParamsSchema, request.params).id, requireUser(request));
+  });
+
+  app.post('/vaults/:id/credentials', async (request, reply): Promise<CredentialDto> => {
+    const { id } = parseOrThrow(idParamsSchema, request.params);
+    const credential = await vaultService.createCredential(id, parseOrThrow(createCredentialRequestSchema, request.body), requireUser(request), request.ip);
+    reply.status(201);
+    return credential;
+  });
+};

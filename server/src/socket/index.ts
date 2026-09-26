@@ -12,6 +12,8 @@ import {
   agentLogPayloadSchema,
   agentStatusPayloadSchema,
   CAPTURE_EVENTS,
+  CREDENTIAL_EVENTS,
+  credentialRequestPayloadSchema,
   webCaptureResultPayloadSchema,
   desktopCaptureResultPayloadSchema,
 } from '@task1/shared';
@@ -20,6 +22,7 @@ import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { AgentService } from '../services/agent-service.js';
 import type { CaptureService } from '../services/capture-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
+import type { VaultService } from '../services/vault-service.js';
 import { AppError } from '../utils/errors.js';
 import { verifyAccessToken, type AuthUser } from '../utils/jwt.js';
 import { executionRoom, type RealtimeHub } from './realtime-hub.js';
@@ -32,6 +35,7 @@ export interface SocketOptions {
   agentService: AgentService;
   executionService: ExecutionService;
   captureService: CaptureService;
+  vaultService: VaultService;
   auditService: AuditService;
 }
 
@@ -67,7 +71,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
 }
 
 function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
-  const { hub, agentService, executionService, captureService } = options;
+  const { hub, agentService, executionService, captureService, vaultService } = options;
 
   agents.use((socket, next) => {
     void (async () => {
@@ -135,6 +139,17 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
 
     on(CAPTURE_EVENTS.webResult, webCaptureResultPayloadSchema, async (payload) => captureService.handleResult('web', agentId, payload));
     on(CAPTURE_EVENTS.desktopResult, desktopCaptureResultPayloadSchema, async (payload) => captureService.handleResult('desktop', agentId, payload));
+
+    // Secrets go back only in the acknowledgement of this socket (never broadcast, never logged).
+    socket.on(CREDENTIAL_EVENTS.get, (raw: unknown, ack?: (reply: unknown) => void) => {
+      if (!ack) return;
+      const parsed = credentialRequestPayloadSchema.safeParse(raw);
+      if (!parsed.success) return ack({ ok: false, reason: 'Invalid credential request' });
+      vaultService.resolveForExecution(agentId, parsed.data).then(
+        (secret) => ack({ ok: true, ...secret }),
+        (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The credential could not be read' }),
+      );
+    });
 
     socket.on('disconnect', (reason) => {
       if (!hub.removeAgent(agentId, socket)) return; // replaced by a newer connection
