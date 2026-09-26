@@ -221,7 +221,7 @@ const definitions: readonly CommandDefinition[] = [
         window: {
           params: [
             optional('path', 'string', { description: 'Application executable path (wildcards allowed)', pathType: 'file' }),
-            optional('title', 'string', { description: 'Window title (wildcards allowed)' }),
+            optional('title', 'string', { description: 'Window title (wildcards allowed)', picker: 'window' }),
           ],
         },
         credential: {
@@ -466,7 +466,7 @@ const definitions: readonly CommandDefinition[] = [
         attach: {
           description: 'Binds an already open window to a variable.',
           params: [
-            optional('title', 'string', { description: 'Window title (wildcards: *Invoice*)' }),
+            optional('title', 'string', { description: 'Window title (wildcards: *Invoice*)', picker: 'window' }),
             optional('path', 'string', { pathType: 'file', description: 'Program (wildcards), e.g. erp.exe' }),
             TIMEOUT(30),
             required('output', 'identifier', { description: 'Variable for this window; desktop commands target it with --window:$name' }),

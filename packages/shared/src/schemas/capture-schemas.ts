@@ -15,6 +15,8 @@ export const CAPTURE_EVENTS = {
   desktopStart: 'capture:desktop:start',
   desktopCancel: 'capture:desktop:cancel',
   desktopResult: 'capture:desktop:result',
+  /** Server → agent (ack: { windows }): the titled top-level windows open on the agent machine. */
+  windowsList: 'windows:list',
 } as const;
 
 export type CaptureKind = 'web' | 'desktop';
@@ -82,3 +84,17 @@ export const desktopCaptureResultPayloadSchema = z.object({
   message: z.string().max(500).nullish(),
 });
 export type DesktopCaptureResultPayload = z.infer<typeof desktopCaptureResultPayloadSchema>;
+// ─── Open windows (for choosing a window variable) ────────────────────
+
+export const openWindowSchema = z.object({
+  title: z.string().max(500),
+  /** Executable path; null for store apps and elevated processes. */
+  path: z.string().max(1000).nullish(),
+  processName: z.string().max(260),
+});
+export type OpenWindow = z.infer<typeof openWindowSchema>;
+export const openWindowListSchema = z.array(openWindowSchema);
+
+export const listWindowsQuerySchema = z.object({
+  agentId: z.coerce.number().int().positive().optional(),
+});

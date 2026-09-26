@@ -2,7 +2,9 @@ import {
   WEB_CAPTURE_TIMEOUT_SECONDS,
   capturedDesktopElementSchema,
   capturedWebElementSchema,
+  openWindowListSchema,
   type CaptureKind,
+  type OpenWindow,
   type CapturedDesktopElement,
   type CapturedWebElement,
 } from '@task1/shared';
@@ -22,6 +24,12 @@ export type WebCaptureOutcome = CaptureOutcome<'web'>;
 const ELEMENT_SCHEMAS = { web: capturedWebElementSchema, desktop: capturedDesktopElementSchema } as const;
 
 export const captureService = {
+  /** Titled windows open on the agent machine. */
+  async listWindows(agentId: number | undefined): Promise<OpenWindow[]> {
+    const { data } = await httpClient.get<unknown>('/captures/windows', { params: agentId === undefined ? {} : { agentId } });
+    return openWindowListSchema.parse(data);
+  },
+
   /** Resolves when the user has picked an element (in Chrome or on the desktop), cancelled, or the time is up. */
   async capture<K extends CaptureKind>(kind: K, agentId: number | undefined, signal: AbortSignal): Promise<CaptureOutcome<K>> {
     const { data } = await httpClient.post<{ status: string; element?: unknown; message?: string | null }>(

@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { App, AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
-import { AimOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { AimOutlined, AppstoreOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { collectSessions, humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
 import { VariablePickerModal } from './VariablePickerModal';
-import { applyDesktopCapture } from './desktopCapture';
+import { applyDesktopCapture, applyWindowChoice } from './desktopCapture';
+import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
 
 const LABELS: Record<string, string> = {
@@ -87,6 +88,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const [browseOpen, setBrowseOpen] = useState(false);
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [windowPickerOpen, setWindowPickerOpen] = useState(false);
   const { message } = App.useApp();
   const currentTaskId = useEditorStore((state) => state.taskId);
   const commands = useEditorStore((state) => state.commands);
@@ -228,6 +230,15 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             placeholder={sessionOptions[0]?.value ?? 'Session name'}
             onChange={(next: string) => set(next)}
           />
+        ) : definition.picker === 'window' ? (
+          <Space.Compact className="w-full">
+            {input}
+            <Tooltip title="Choose from the windows open on the agent machine (fills Title and Path)">
+              <Button icon={<AppstoreOutlined />} onClick={() => setWindowPickerOpen(true)}>
+                Choose
+              </Button>
+            </Tooltip>
+          </Space.Compact>
         ) : definition.picker === 'desktopElement' ? (
           <Space.Compact className="w-full">
             {input}
@@ -286,6 +297,9 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onPick={(task) => set(task.name)}
           onClose={() => setTaskPickerOpen(false)}
         />
+      )}
+      {definition.picker === 'window' && (
+        <WindowPickerModal open={windowPickerOpen} onPick={applyWindowChoice} onClose={() => setWindowPickerOpen(false)} />
       )}
       {definition.picker === 'webElement' && (
         <ElementCaptureModal kind="web" open={captureOpen} onPick={(element) => set(element.selector)} onClose={() => setCaptureOpen(false)} />

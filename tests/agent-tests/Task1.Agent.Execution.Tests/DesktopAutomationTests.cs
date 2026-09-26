@@ -155,8 +155,8 @@ public sealed class DesktopAutomationTests : IDisposable
         _processes.Add(window.ProcessId);
         using var automation = new FlaUI.UIA3.UIA3Automation();
         var root = automation.FromHandle(new IntPtr(window.Handle));
-        var edit = root.FindFirstDescendant(cf => cf.ByClassName("Edit"));
-        var menu = root.FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.MenuItem));
+        var edit = root.FindFirstDescendant(cf => cf.ByClassName("Edit"))!;
+        var menu = root.FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.MenuItem))!;
         var bounds = edit.BoundingRectangle;
         var center = new System.Drawing.Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
 

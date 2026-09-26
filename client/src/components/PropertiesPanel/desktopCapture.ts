@@ -1,4 +1,4 @@
-import { collectVariables, findNode, insertCommand, isWithin, updateParams, type CapturedDesktopElement, type Command } from '@task1/shared';
+import { collectVariables, findNode, insertCommand, isWithin, updateParams, type CapturedDesktopElement, type Command, type OpenWindow } from '@task1/shared';
 import { newId } from '@/components/Editor/editorActions';
 import { useEditorStore } from '@/store/editorStore';
 
@@ -37,6 +37,22 @@ function variableName(commands: readonly Command[], source: string): string {
   let name = stem;
   for (let suffix = 2; taken.has(name.toLowerCase()); suffix++) name = `${stem}${suffix}`;
   return name;
+}
+
+/**
+ * Fills --title and --path of the selected window command from an open window. The path is
+ * reduced to the program name so the task works on other machines too; store apps (no path)
+ * are identified by title only.
+ */
+export function applyWindowChoice(window: OpenWindow): void {
+  const { commands, selectedId, setCommands } = useEditorStore.getState();
+  if (!selectedId) return;
+  const found = findNode(commands, selectedId);
+  if (!found) return;
+  const params: Record<string, string> = { ...found.node.params, title: window.title };
+  if (window.path) params.path = fileName(window.path);
+  else delete params.path;
+  setCommands(updateParams(commands, selectedId, params), selectedId);
 }
 
 /**

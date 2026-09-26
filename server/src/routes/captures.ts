@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { startWebCaptureRequestSchema } from '@task1/shared';
+import { listWindowsQuerySchema, startWebCaptureRequestSchema, type OpenWindow } from '@task1/shared';
 import type { CaptureService, DesktopCaptureOutcome, WebCaptureOutcome } from '../services/capture-service.js';
 import { parseOrThrow } from '../utils/errors.js';
 
@@ -22,6 +22,11 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
       if (!reply.raw.writableEnded) aborted.abort();
     });
     return captureService.captureWebElement(body.agentId, aborted.signal);
+  });
+
+  /** Windows open on the agent machine, to fill in a window variable. */
+  app.get('/captures/windows', async (request): Promise<OpenWindow[]> => {
+    return captureService.listWindows(parseOrThrow(listWindowsQuerySchema, request.query).agentId);
   });
 
   /** Same for desktop elements: the agent shows its picker over the user's desktop. */

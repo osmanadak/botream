@@ -77,9 +77,10 @@ export interface ParamDefinition {
   /**
    * Editors offer a picker: `task` chooses another task (`runtask --name`), `webElement`
    * captures a selector by clicking the element in Chrome (through the agent and extension),
-   * `desktopElement` captures --by/--target with the agent's desktop picker.
+   * `desktopElement` captures --by/--target with the agent's desktop picker, `window` fills
+   * --title/--path from the windows open on the agent machine.
    */
-  picker?: 'task' | 'webElement' | 'desktopElement';
+  picker?: 'task' | 'webElement' | 'desktopElement' | 'window';
   /** The value names a session opened earlier by this command (excel/xml open, database connect); editors suggest the names. */
   session?: SessionKind;
   description?: string;

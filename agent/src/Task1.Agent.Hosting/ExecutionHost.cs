@@ -30,6 +30,7 @@ public static class AgentEvents
     public const string CaptureDesktopStart = "capture:desktop:start";
     public const string CaptureDesktopCancel = "capture:desktop:cancel";
     public const string CaptureDesktopResult = "capture:desktop:result";
+    public const string WindowsList = "windows:list";
 }
 
 public sealed record RunningExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt);

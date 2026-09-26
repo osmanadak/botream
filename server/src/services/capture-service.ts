@@ -6,7 +6,9 @@ import {
   type CapturedDesktopElement,
   type CapturedWebElement,
   type DesktopCaptureResultPayload,
+  type OpenWindow,
   type WebCaptureResultPayload,
+  openWindowListSchema,
 } from '@task1/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
@@ -55,6 +57,18 @@ export class CaptureService {
 
   captureDesktopElement(agentId: number | undefined, aborted: AbortSignal): Promise<DesktopCaptureOutcome> {
     return this.capture('desktop', agentId, aborted);
+  }
+
+  /** The titled windows open on the agent machine (for choosing a window variable). */
+  async listWindows(agentId: number | undefined): Promise<OpenWindow[]> {
+    const agent = await this.pickAgent(agentId);
+    const reply = await this.hub.requestFromAgent(agent, CAPTURE_EVENTS.windowsList, {});
+    if (typeof reply !== 'object' || reply === null) throw AppError.conflict('The agent did not respond');
+    const { windows, reason } = reply as { windows?: unknown; reason?: unknown };
+    if (typeof reason === 'string') throw AppError.conflict(reason);
+    const parsed = openWindowListSchema.safeParse(windows);
+    if (!parsed.success) throw AppError.conflict('The agent sent an invalid window list');
+    return parsed.data;
   }
 
   /** From the agent; ignored unless that agent owns a capture of this kind with this id. */

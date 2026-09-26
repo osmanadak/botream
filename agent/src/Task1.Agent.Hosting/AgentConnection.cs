@@ -32,6 +32,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private readonly ExecutionHost _host;
     private readonly WebCaptureBridge _webCapture;
     private readonly IDesktopElementPicker? _desktopPicker;
+    private readonly Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? _desktop;
     private readonly AgentActivityLog _activity;
     private readonly object _pickGate = new();
     private (string CaptureId, CancellationTokenSource Cancel)? _desktopPick;
@@ -47,8 +48,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         WebCaptureBridge webCapture,
         AgentActivityLog activity,
         ILogger<AgentConnection> logger,
-        IDesktopElementPicker? desktopPicker = null)
+        IDesktopElementPicker? desktopPicker = null,
+        Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? desktop = null)
     {
+        _desktop = desktop;
         _store = store;
         _host = host;
         _webCapture = webCapture;
@@ -261,6 +264,33 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 if (_desktopPick is { } pick && pick.CaptureId == captureId) pick.Cancel.Cancel();
             }
             return Task.CompletedTask;
+        });
+        client.On(AgentEvents.WindowsList, async context =>
+        {
+            object reply;
+            if (_desktopPicker is null || _desktop is null)
+            {
+                reply = new { reason = "Listing windows needs the Task1 Agent tray app (the Windows service has no desktop)" };
+            }
+            else
+            {
+                using var desktop = _desktop.Create();
+                var ownProcess = Environment.ProcessId;
+                var windows = (await desktop.ListWindowsAsync(CancellationToken.None))
+                    .Where(window => window.ProcessId != ownProcess && !string.IsNullOrWhiteSpace(window.Title))
+                    .Select(window => new
+                    {
+                        title = window.Title,
+                        // Store apps run in ApplicationFrameHost: its path would match every store app.
+                        path = window.Path is { } path && !path.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase) ? path : null,
+                        processName = window.Path is null ? string.Empty : Path.GetFileNameWithoutExtension(window.Path),
+                    })
+                    .DistinctBy(window => (window.title, window.path))
+                    .OrderBy(window => window.title, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList();
+                reply = new { windows };
+            }
+            await context.SendAckDataAsync([reply]);
         });
         client.On(AgentEvents.CaptureWebCancel, async context =>
         {
