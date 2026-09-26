@@ -30,27 +30,49 @@ public sealed class KeySequenceTests
     public void Rejects_invalid_sequences(string keys) => Assert.Throws<FormatException>(() => KeySequence.Parse(keys));
 }
 
+/// <summary>Desktop tests share the one interactive desktop, so they never run in parallel with anything.</summary>
+[CollectionDefinition("Desktop", DisableParallelization = true)]
+public sealed class DesktopCollection;
+
 /// <summary>
-/// Drives a real Notepad through FlaUI. Opt-in (TASK1_TEST_DESKTOP=1) because it opens a window
-/// and sends keystrokes to the interactive desktop.
+/// Drives real Notepad windows through FlaUI. Opt-in (TASK1_TEST_DESKTOP=1) because it opens
+/// windows and sends keystrokes to the interactive desktop. Every test opens its own windows and
+/// addresses them through pinned window variables, so windows of other tests cannot interfere.
 /// </summary>
+[Collection("Desktop")]
 public sealed class DesktopAutomationTests : IDisposable
 {
     private static readonly bool Enabled = Environment.GetEnvironmentVariable("TASK1_TEST_DESKTOP") == "1";
-    private readonly Process? _notepad;
-
-    public DesktopAutomationTests()
-    {
-        if (Enabled) _notepad = Process.Start("notepad.exe");
-    }
+    private readonly List<int> _processes = [];
 
     public void Dispose()
     {
-        if (_notepad is { HasExited: false }) _notepad.Kill();
-        _notepad?.Dispose();
+        foreach (var id in _processes)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(id);
+                process.Kill();
+                process.WaitForExit(5000);
+            }
+            catch (ArgumentException)
+            {
+                // Already gone.
+            }
+        }
     }
 
-    private string Title => "*Notepad";
+    /// <summary>Kills the windows' processes on dispose.</summary>
+    private void Track(TaskExecutionContext context, params string[] windowVariables)
+    {
+        foreach (var name in windowVariables)
+        {
+            if (context.HasVariable(name) && context.GetVariable(name) is Dictionary<string, object?> window)
+            {
+                _processes.Add((int)(decimal)window["ProcessId"]!);
+            }
+        }
+    }
 
     [Fact]
     public async Task Types_reads_and_manages_a_notepad_window()
@@ -58,20 +80,22 @@ public sealed class DesktopAutomationTests : IDisposable
         if (!Enabled) return;
         var factory = new FlaUiDesktopAutomationFactory();
         var engine = CreateEngine(new WindowExecutor(factory), new DesktopExecutor(factory), new SendKeysExecutor(factory));
+        const string np = "$np";
         var (result, context, log) = await RunAsync(
         [
-            Cmd("window", P("action", "wait"), P("window", Title), P("timeout", "10")),
-            Cmd("window", P("action", "restore"), P("window", Title)),
-            Cmd("window", P("action", "resize"), P("window", Title), P("width", "640"), P("height", "480")),
-            Cmd("window", P("action", "getproperty"), P("window", Title), P("property", "Width"), P("output", "width")),
-            Cmd("sendkeys", P("window", Title), P("keys", "Hello[ENTER]World [[1]")),
-            Cmd("desktop", P("action", "getproperty"), P("window", Title), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "typed")),
-            Cmd("desktop", P("action", "type"), P("window", Title), P("by", "classname"), P("target", "Edit"), P("value", "Replaced")),
-            Cmd("desktop", P("action", "getproperty"), P("window", Title), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "replaced")),
-            Cmd("desktop", P("action", "exists"), P("window", Title), P("by", "automationid"), P("target", "does-not-exist"), P("output", "missing")),
-            Cmd("window", P("action", "exists"), P("window", Title), P("output", "exists")),
+            Cmd("window", P("action", "open"), P("path", "notepad.exe"), P("output", "np")),
+            Cmd("window", P("action", "restore"), P("window", np)),
+            Cmd("window", P("action", "resize"), P("window", np), P("width", "640"), P("height", "480")),
+            Cmd("window", P("action", "getproperty"), P("window", np), P("property", "Width"), P("output", "width")),
+            Cmd("sendkeys", P("window", np), P("keys", "Hello[ENTER]World [[1]")),
+            Cmd("desktop", P("action", "getproperty"), P("window", np), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "typed")),
+            Cmd("desktop", P("action", "type"), P("window", np), P("by", "classname"), P("target", "Edit"), P("value", "Replaced")),
+            Cmd("desktop", P("action", "getproperty"), P("window", np), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "replaced")),
+            Cmd("desktop", P("action", "exists"), P("window", np), P("by", "automationid"), P("target", "does-not-exist"), P("output", "missing")),
+            Cmd("window", P("action", "exists"), P("window", np), P("output", "exists")),
             Cmd("window", P("action", "list"), P("output", "windows")),
         ], engine: engine);
+        Track(context, "np");
 
         Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
         Assert.Equal(640m, context.GetVariable("width"));
@@ -80,6 +104,89 @@ public sealed class DesktopAutomationTests : IDisposable
         Assert.Equal(false, context.GetVariable("missing"));
         Assert.Equal(true, context.GetVariable("exists"));
         Assert.NotEmpty((List<object?>)context.GetVariable("windows")!);
+    }
+
+    [Fact]
+    public async Task Window_variables_pin_separate_instances_of_the_same_app()
+    {
+        if (!Enabled) return;
+        var factory = new FlaUiDesktopAutomationFactory();
+        var engine = CreateEngine(new WindowExecutor(factory), new DesktopExecutor(factory), new SendKeysExecutor(factory));
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("window", P("action", "open"), P("path", "notepad.exe"), P("output", "first")),
+            Cmd("window", P("action", "open"), P("path", "notepad.exe"), P("output", "second")),
+            // Both windows match "*Notepad"; the variables still address one each.
+            Cmd("desktop", P("action", "type"), P("window", "$first"), P("by", "classname"), P("target", "Edit"), P("value", "one")),
+            Cmd("desktop", P("action", "type"), P("window", "$second"), P("by", "classname"), P("target", "Edit"), P("value", "two")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "$first"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "a")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "$second"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "b")),
+            Cmd("window", P("action", "attach"), P("title", "*Notepad"), P("output", "attached")),
+        ], engine: engine);
+
+        Track(context, "first", "second");
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        var first = (Dictionary<string, object?>)context.GetVariable("first")!;
+        var second = (Dictionary<string, object?>)context.GetVariable("second")!;
+        Assert.Equal("one", context.GetVariable("a"));
+        Assert.Equal("two", context.GetVariable("b"));
+        Assert.NotEqual(first["Handle"], second["Handle"]);
+        Assert.NotEqual(0m, ((Dictionary<string, object?>)context.GetVariable("attached")!)["Handle"]);
+
+        using (var process = Process.GetProcessById((int)(decimal)first["ProcessId"]!))
+        {
+            process.Kill();
+            process.WaitForExit(5000);
+        }
+        var (closed, _, _) = await RunAsync(
+        [
+            Cmd("input", P("name", "w"), P("type", "record")),
+            Cmd("desktop", P("action", "click"), P("window", "$w"), P("by", "classname"), P("target", "Edit")),
+        ], new Dictionary<string, object?> { ["w"] = first }, engine);
+        Assert.Contains("has been closed", closed.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Inspector_produces_locators_that_find_the_element_again()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var window = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), default);
+        _processes.Add(window.ProcessId);
+        using var automation = new FlaUI.UIA3.UIA3Automation();
+        var root = automation.FromHandle(new IntPtr(window.Handle));
+        var edit = root.FindFirstDescendant(cf => cf.ByClassName("Edit"));
+        var menu = root.FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.MenuItem));
+        var bounds = edit.BoundingRectangle;
+        var center = new System.Drawing.Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+
+        using var inspector = new DesktopElementInspector();
+        var picked = inspector.ElementAt(center.X, center.Y);
+        Assert.NotNull(picked);
+        var inspected = inspector.Inspect(picked!);
+        Assert.Equal("Edit", inspected.ClassName);
+        Assert.Equal("notepad", inspected.Window.ProcessName, ignoreCase: true);
+        Assert.EndsWith("notepad.exe", inspected.Window.Path, StringComparison.OrdinalIgnoreCase);
+
+        // The recommended locator works with the desktop command.
+        var factory = new FlaUiDesktopAutomationFactory();
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("input", P("name", "w"), P("type", "record")),
+            Cmd("desktop", P("action", "type"), P("window", "$w"), P("by", inspected.By), P("target", inspected.Target), P("value", "picked")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "$w"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "text")),
+        ], new Dictionary<string, object?> { ["w"] = new Dictionary<string, object?> { ["Kind"] = "window", ["Handle"] = (decimal)window.Handle } },
+            CreateEngine(new DesktopExecutor(factory)));
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        Assert.Equal("picked", context.GetVariable("text"));
+
+        // XPaths from the window find the same elements.
+        foreach (var element in new[] { edit, menu })
+        {
+            var xpath = inspector.XPathTo(element);
+            Assert.StartsWith("/", xpath);
+            Assert.True(root.FindFirstByXPath(xpath)?.Equals(element), $"{xpath} did not find the element");
+        }
     }
 
     [Fact]
@@ -92,10 +199,19 @@ public sealed class DesktopAutomationTests : IDisposable
         Dictionary<string, string> Condition(string type, string window, string timeout = "10") =>
             new() { ["type"] = type, ["window"] = window, ["timeout"] = timeout };
 
-        Assert.True(await evaluator.EvaluateAsync(Condition("windowexists", Title), context, default));
+        // A uniquely named file gives a window title no other window can have.
+        var file = Path.Combine(Path.GetTempPath(), $"task1-cond-{Guid.NewGuid():N}.txt");
+        File.WriteAllText(file, "x");
+        using var notepad = Process.Start("notepad.exe", file);
+        _processes.Add(notepad.Id);
+        // Notepad hides ".txt" when Explorer hides known extensions, so match without it.
+        var title = Path.GetFileNameWithoutExtension(file) + "*";
+
+        Assert.True(await evaluator.EvaluateAsync(Condition("windowexists", title), context, default));
         Assert.False(await evaluator.EvaluateAsync(Condition("windowexists", "No such window 42*", "0"), context, default));
 
-        _notepad!.Kill();
-        Assert.True(await evaluator.EvaluateAsync(Condition("windownotexists", Title), context, default));
+        notepad.Kill();
+        Assert.True(await evaluator.EvaluateAsync(Condition("windownotexists", title), context, default));
+        File.Delete(file);
     }
 }

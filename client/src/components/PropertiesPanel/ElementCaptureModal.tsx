@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, App, Button, Modal, Select, Spin } from 'antd';
-import { AimOutlined, ChromeOutlined, LoadingOutlined } from '@ant-design/icons';
-import type { CapturedWebElement } from '@task1/shared';
+import { AimOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined } from '@ant-design/icons';
+import type { CaptureKind, CapturedDesktopElement, CapturedWebElement } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
 import { captureService } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
@@ -9,17 +9,49 @@ import { getErrorMessage, toApiError } from '@/utils/apiError';
 
 type Stage = { name: 'choose-agent' } | { name: 'waiting' } | { name: 'error'; message: string };
 
-interface WebCaptureModalProps {
+interface CapturedElements {
+  web: CapturedWebElement;
+  desktop: CapturedDesktopElement;
+}
+
+const TEXTS: Record<CaptureKind, { title: string; icon: ReactNode; instruction: string; hint: string; requirement: string }> = {
+  web: {
+    title: 'Capture web element',
+    icon: <ChromeOutlined />,
+    instruction: 'Switch to Chrome and click the element',
+    hint: 'Open the page in another tab or window. Elements are highlighted as you move the mouse; press Esc in the page to cancel.',
+    requirement: 'The Task1 Agent must run on this computer and the Task1 Element Capture extension must be installed in Chrome.',
+  },
+  desktop: {
+    title: 'Capture desktop element',
+    icon: <DesktopOutlined />,
+    instruction: 'Switch to the application and click the element',
+    hint: 'Elements are highlighted as you move the mouse. The click is not passed to the application. Esc or a right-click cancels.',
+    requirement: 'The Task1 Agent tray app must run on this computer.',
+  },
+};
+
+function describe(kind: CaptureKind, element: CapturedWebElement | CapturedDesktopElement): string {
+  if (kind === 'web') {
+    const { tagName, text } = element as CapturedWebElement;
+    return `<${tagName}>${text ? ` "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"` : ''}`;
+  }
+  const { controlType, name, window } = element as CapturedDesktopElement;
+  return `${controlType}${name ? ` "${name.length > 40 ? `${name.slice(0, 40)}…` : name}"` : ''} in ${window.title || window.processName}`;
+}
+
+interface ElementCaptureModalProps<K extends CaptureKind> {
+  kind: K;
   open: boolean;
-  onPick: (element: CapturedWebElement) => void;
+  onPick: (element: CapturedElements[K]) => void;
   onClose: () => void;
 }
 
 /**
- * Runs a web element capture: the agent on this computer tells the Task1 Chrome extension to
- * show its picker; the user clicks the element in Chrome and the selector comes back here.
+ * Runs an element capture on the agent of this computer: in Chrome through the Task1 extension
+ * (web) or with the agent's desktop picker (desktop). The picked element comes back here.
  */
-export function WebCaptureModal({ open, onPick, onClose }: WebCaptureModalProps) {
+export function ElementCaptureModal<K extends CaptureKind>({ kind, open, onPick, onClose }: ElementCaptureModalProps<K>) {
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const online = agents.filter((agent) => agent.status !== 'Offline');
@@ -29,6 +61,7 @@ export function WebCaptureModal({ open, onPick, onClose }: WebCaptureModalProps)
   // Parents pass new callbacks on every render; the running capture must not restart because of that.
   const callbacks = useRef({ onPick, onClose });
   callbacks.current = { onPick, onClose };
+  const texts = TEXTS[kind];
 
   const start = useCallback(
     async (chosenAgentId: number | undefined) => {
@@ -37,13 +70,12 @@ export function WebCaptureModal({ open, onPick, onClose }: WebCaptureModalProps)
       abort.current = controller;
       setStage({ name: 'waiting' });
       try {
-        const outcome = await captureService.captureWebElement(chosenAgentId, controller.signal);
+        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal);
         if (controller.signal.aborted) return;
         const { onPick, onClose } = callbacks.current;
         if (outcome.status === 'captured') {
           onPick(outcome.element);
-          const { tagName, text } = outcome.element;
-          message.success(`Captured <${tagName}>${text ? ` "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"` : ''}`);
+          message.success(`Captured ${describe(kind, outcome.element)}`);
           onClose();
         } else if (outcome.status === 'cancelled') {
           message.info(outcome.message ?? 'Capture cancelled');
@@ -58,7 +90,7 @@ export function WebCaptureModal({ open, onPick, onClose }: WebCaptureModalProps)
         else setStage({ name: 'error', message: getErrorMessage(error, 'The capture could not start') });
       }
     },
-    [message],
+    [kind, message],
   );
 
   // Start as soon as the dialog opens; the server asks for an agent only when it cannot choose.
@@ -80,7 +112,7 @@ export function WebCaptureModal({ open, onPick, onClose }: WebCaptureModalProps)
       onCancel={cancel}
       title={
         <span className="flex items-center gap-2">
-          <AimOutlined style={{ color: palette.primary }} /> Capture web element
+          <AimOutlined style={{ color: palette.primary }} /> {texts.title}
         </span>
       }
       footer={
@@ -111,11 +143,9 @@ export function WebCaptureModal({ open, onPick, onClose }: WebCaptureModalProps)
         <div className="flex flex-col items-center gap-3 py-6 text-center">
           <Spin indicator={<LoadingOutlined style={{ fontSize: 28, color: palette.primary }} spin />} />
           <div style={{ fontWeight: 600, color: palette.textStrong, fontSize: 15 }}>
-            <ChromeOutlined /> Switch to Chrome and click the element
+            {texts.icon} {texts.instruction}
           </div>
-          <div style={{ color: palette.textMuted, fontSize: 13, maxWidth: 360 }}>
-            Open the page in another tab or window. Elements are highlighted as you move the mouse; press Esc in the page to cancel.
-          </div>
+          <div style={{ color: palette.textMuted, fontSize: 13, maxWidth: 360 }}>{texts.hint}</div>
         </div>
       )}
       {stage.name === 'choose-agent' && (
@@ -131,15 +161,7 @@ export function WebCaptureModal({ open, onPick, onClose }: WebCaptureModalProps)
           />
         </div>
       )}
-      {stage.name === 'error' && (
-        <Alert
-          type="warning"
-          showIcon
-          message={stage.message}
-          description="The Task1 Agent must run on this computer and the Task1 Element Capture extension must be installed in Chrome."
-          className="my-2"
-        />
-      )}
+      {stage.name === 'error' && <Alert type="warning" showIcon message={stage.message} description={texts.requirement} className="my-2" />}
     </Modal>
   );
 }

@@ -19,8 +19,12 @@ public static class DesktopParams
         if (value is IDictionary<string, object?> record)
         {
             string? Part(string key) => record.TryGetValue(key, out var part) && ValueConverter.ToText(part) is { Length: > 0 } text ? text : null;
-            var query = new WindowQuery(Part("Path"), Part("Title"));
-            return query.Path is null && query.Title is null ? throw new DslRuntimeException("The window variable has neither a path nor a title") : query;
+            // Variables from window open/attach carry the handle of that one window.
+            long? handle = Part("Handle") is { } raw && long.TryParse(raw, out var parsed) && parsed != 0 ? parsed : null;
+            var query = new WindowQuery(Part("Path"), Part("Title"), handle);
+            return query.Path is null && query.Title is null && query.Handle is null
+                ? throw new DslRuntimeException("The window variable has neither a path nor a title")
+                : query;
         }
         var title = ValueConverter.ToText(value);
         return title.Length > 0 ? new WindowQuery(null, title) : throw new DslRuntimeException("--window is empty");
@@ -38,6 +42,7 @@ public static class DesktopParams
     internal static Dictionary<string, object?> ToRecord(WindowInfo window)
     {
         var record = ValueConverter.NewRecord();
+        record["Kind"] = "window";
         record["Title"] = window.Title;
         record["Path"] = window.Path;
         record["ProcessId"] = (decimal)window.ProcessId;
@@ -47,6 +52,7 @@ public static class DesktopParams
         record["Height"] = (decimal)window.Height;
         record["IsMinimized"] = window.IsMinimized;
         record["IsMaximized"] = window.IsMaximized;
+        record["Handle"] = (decimal)window.Handle;
         return record;
     }
 }
@@ -67,6 +73,21 @@ public sealed class WindowExecutor(IDesktopAutomationFactory factory) : ICommand
         {
             var windows = await desktop.ListWindowsAsync(cancellationToken);
             Web.SetOutput(command, context, windows.Select(window => (object?)DesktopParams.ToRecord(window)).ToList(), required: true);
+            return;
+        }
+
+        if (action is "open" or "attach")
+        {
+            var info = action == "open"
+                ? await desktop.LaunchAsync(
+                    command.Text(context, "path"),
+                    command.Param("arguments") is null ? null : command.Text(context, "arguments"),
+                    command.Param("title") is null ? null : command.Text(context, "title"),
+                    DesktopParams.Timeout(command, context, 30),
+                    cancellationToken)
+                : await desktop.WaitForWindowAsync(AttachQuery(command, context), DesktopParams.Timeout(command, context, 30), cancellationToken);
+            Web.SetOutput(command, context, DesktopParams.ToRecord(info), required: true);
+            context.Log(ExecutionLogLevel.Debug, $"Window '{info.Title}' {(action == "open" ? "opened" : "attached")}");
             return;
         }
 
@@ -101,6 +122,16 @@ public sealed class WindowExecutor(IDesktopAutomationFactory factory) : ICommand
             default:
                 throw new DslRuntimeException($"Unknown window action '{command.Param("action")}'");
         }
+    }
+
+    /// <summary><c>attach --title --path</c>: patterns for an already open window (at least one).</summary>
+    private static WindowQuery AttachQuery(CommandNode command, TaskExecutionContext context)
+    {
+        var title = command.Param("title") is null ? null : command.Text(context, "title");
+        var path = command.Param("path") is null ? null : command.Text(context, "path");
+        return string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(path)
+            ? throw new DslRuntimeException("window --action:attach needs --title or --path")
+            : new WindowQuery(path, title);
     }
 }
 

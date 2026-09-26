@@ -1,19 +1,44 @@
 import { randomUUID } from 'node:crypto';
-import { CAPTURE_EVENTS, WEB_CAPTURE_TIMEOUT_SECONDS, type WebCaptureResultPayload } from '@task1/shared';
+import {
+  CAPTURE_EVENTS,
+  WEB_CAPTURE_TIMEOUT_SECONDS,
+  type CaptureKind,
+  type CapturedDesktopElement,
+  type CapturedWebElement,
+  type DesktopCaptureResultPayload,
+  type WebCaptureResultPayload,
+} from '@task1/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
 
-export type WebCaptureOutcome = Omit<WebCaptureResultPayload, 'captureId'>;
+interface CapturedElements {
+  web: CapturedWebElement;
+  desktop: CapturedDesktopElement;
+}
+
+export type CaptureOutcome<K extends CaptureKind> =
+  | { status: 'captured'; element: CapturedElements[K] }
+  | { status: 'cancelled' | 'failed'; message?: string };
+
+export type WebCaptureOutcome = CaptureOutcome<'web'>;
+export type DesktopCaptureOutcome = CaptureOutcome<'desktop'>;
+
+const EVENTS: Record<CaptureKind, { start: string; cancel: string }> = {
+  web: { start: CAPTURE_EVENTS.webStart, cancel: CAPTURE_EVENTS.webCancel },
+  desktop: { start: CAPTURE_EVENTS.desktopStart, cancel: CAPTURE_EVENTS.desktopCancel },
+};
 
 interface PendingCapture {
+  kind: CaptureKind;
   agentId: number;
-  finish: (outcome: WebCaptureOutcome) => void;
+  finish: (outcome: CaptureOutcome<CaptureKind>) => void;
 }
 
 /**
- * Element captures in flight. The REST request that starts a capture waits for the outcome, so
- * the IDE gets the selector as the response; closing the request cancels the capture.
+ * Element captures in flight (web through the Chrome extension, desktop through the agent's
+ * picker). The REST request that starts a capture waits for the outcome, so the editor gets the
+ * element as the response; closing the request cancels the capture.
  */
 export class CaptureService {
   private readonly pending = new Map<string, PendingCapture>();
@@ -24,28 +49,49 @@ export class CaptureService {
     private readonly timeoutMs = WEB_CAPTURE_TIMEOUT_SECONDS * 1000,
   ) {}
 
-  async captureWebElement(agentId: number | undefined, aborted: AbortSignal): Promise<WebCaptureOutcome> {
+  captureWebElement(agentId: number | undefined, aborted: AbortSignal): Promise<WebCaptureOutcome> {
+    return this.capture('web', agentId, aborted);
+  }
+
+  captureDesktopElement(agentId: number | undefined, aborted: AbortSignal): Promise<DesktopCaptureOutcome> {
+    return this.capture('desktop', agentId, aborted);
+  }
+
+  /** From the agent; ignored unless that agent owns a capture of this kind with this id. */
+  handleResult(kind: CaptureKind, agentId: number, payload: WebCaptureResultPayload | DesktopCaptureResultPayload): void {
+    const capture = this.pending.get(payload.captureId);
+    if (!capture || capture.agentId !== agentId || capture.kind !== kind) return;
+    if (payload.status === 'captured') {
+      if (payload.element) capture.finish({ status: 'captured', element: payload.element });
+      else capture.finish({ status: 'failed', message: 'The agent reported a capture without an element' });
+      return;
+    }
+    capture.finish({ status: payload.status, ...(payload.message ? { message: payload.message } : {}) });
+  }
+
+  private async capture<K extends CaptureKind>(kind: K, agentId: number | undefined, aborted: AbortSignal): Promise<CaptureOutcome<K>> {
     const agent = await this.pickAgent(agentId);
     const captureId = randomUUID();
+    const events = EVENTS[kind];
 
-    const outcome = new Promise<WebCaptureOutcome>((resolve) => {
-      const finish = (result: WebCaptureOutcome) => {
+    const outcome = new Promise<CaptureOutcome<K>>((resolve) => {
+      const finish = (result: CaptureOutcome<CaptureKind>) => {
         if (!this.pending.delete(captureId)) return;
         clearTimeout(timer);
         aborted.removeEventListener('abort', onAbort);
-        resolve(result);
+        resolve(result as CaptureOutcome<K>);
       };
       const cancelOnAgent = (message: string) => {
-        this.hub.emitToAgent(agent, CAPTURE_EVENTS.webCancel, { captureId });
+        this.hub.emitToAgent(agent, events.cancel, { captureId });
         finish({ status: 'cancelled', message });
       };
       const timer = setTimeout(() => cancelOnAgent('No element was picked in time'), this.timeoutMs);
       const onAbort = () => cancelOnAgent('Cancelled in the editor');
       aborted.addEventListener('abort', onAbort, { once: true });
-      this.pending.set(captureId, { agentId: agent, finish });
+      this.pending.set(captureId, { kind, agentId: agent, finish });
     });
 
-    const reply = await this.hub.requestFromAgent(agent, CAPTURE_EVENTS.webStart, { captureId });
+    const reply = await this.hub.requestFromAgent(agent, events.start, { captureId });
     const accepted = typeof reply === 'object' && reply !== null && (reply as { accepted?: unknown }).accepted === true;
     if (!accepted) {
       this.pending.get(captureId)?.finish({ status: 'failed' });
@@ -54,17 +100,6 @@ export class CaptureService {
     }
     if (aborted.aborted) this.pending.get(captureId)?.finish({ status: 'cancelled' });
     return outcome;
-  }
-
-  /** From the agent; ignored unless that agent owns the capture. */
-  handleResult(agentId: number, payload: WebCaptureResultPayload): void {
-    const capture = this.pending.get(payload.captureId);
-    if (!capture || capture.agentId !== agentId) return;
-    capture.finish({
-      status: payload.status,
-      ...(payload.element ? { element: payload.element } : {}),
-      ...(payload.message ? { message: payload.message } : {}),
-    });
   }
 
   /** The requested agent, or the only online one. */

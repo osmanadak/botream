@@ -23,6 +23,7 @@ const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
 function outputType(command: Command): VariableType | undefined {
   if (command.type === 'restapi') return 'record';
   if (command.type === 'browser' && command.params.action === 'open') return 'browser';
+  if (command.type === 'window' && (command.params.action === 'open' || command.params.action === 'attach')) return 'window';
   return undefined;
 }
 

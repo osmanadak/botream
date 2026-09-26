@@ -31,18 +31,28 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private readonly AgentSettingsStore _store;
     private readonly ExecutionHost _host;
     private readonly WebCaptureBridge _webCapture;
+    private readonly IDesktopElementPicker? _desktopPicker;
     private readonly AgentActivityLog _activity;
+    private readonly object _pickGate = new();
+    private (string CaptureId, CancellationTokenSource Cancel)? _desktopPick;
     private readonly ILogger<AgentConnection> _logger;
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private CancellationTokenSource? _stop;
     private Task _loop = Task.CompletedTask;
     private SocketIO? _client;
 
-    public AgentConnection(AgentSettingsStore store, ExecutionHost host, WebCaptureBridge webCapture, AgentActivityLog activity, ILogger<AgentConnection> logger)
+    public AgentConnection(
+        AgentSettingsStore store,
+        ExecutionHost host,
+        WebCaptureBridge webCapture,
+        AgentActivityLog activity,
+        ILogger<AgentConnection> logger,
+        IDesktopElementPicker? desktopPicker = null)
     {
         _store = store;
         _host = host;
         _webCapture = webCapture;
+        _desktopPicker = desktopPicker;
         _activity = activity;
         _logger = logger;
         Settings = store.Load();
@@ -237,6 +247,21 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             if (reason is null && !await _webCapture.StartCaptureAsync(captureId)) reason = "Could not reach the Chrome extension";
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
+        client.On(AgentEvents.CaptureDesktopStart, async context =>
+        {
+            var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
+            var reason = StartDesktopPick(captureId);
+            await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
+        });
+        client.On(AgentEvents.CaptureDesktopCancel, context =>
+        {
+            var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString();
+            lock (_pickGate)
+            {
+                if (_desktopPick is { } pick && pick.CaptureId == captureId) pick.Cancel.Cancel();
+            }
+            return Task.CompletedTask;
+        });
         client.On(AgentEvents.CaptureWebCancel, async context =>
         {
             var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
@@ -280,6 +305,45 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             if (client.Connected) await client.DisconnectAsync(CancellationToken.None);
         }
         return true;
+    }
+
+    /// <summary>Starts the desktop picker in the background; returns why it cannot, or null.</summary>
+    private string? StartDesktopPick(string captureId)
+    {
+        if (_desktopPicker is null) return "Desktop capture needs the Task1 Agent tray app (the Windows service has no desktop)";
+        if (_host.Current is not null) return "The agent is running a task; try again when it has finished";
+        var cancel = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        lock (_pickGate)
+        {
+            if (_desktopPick is not null) return "A desktop capture is already in progress on this agent";
+            _desktopPick = (captureId, cancel);
+        }
+        _activity.Add(ExecutionLogLevel.Info, "Desktop capture started: click the element");
+        _ = Task.Run(async () =>
+        {
+            DesktopPickResult result;
+            try
+            {
+                result = await _desktopPicker.PickAsync(cancel.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                result = DesktopPickResult.Cancelled("Cancelled in the editor");
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Desktop picker failed");
+                result = new DesktopPickResult("failed", null, exception.Message);
+            }
+            finally
+            {
+                lock (_pickGate) _desktopPick = null;
+                cancel.Dispose();
+            }
+            _activity.Add(ExecutionLogLevel.Info, result.Status == "captured" ? "Desktop element captured" : $"Desktop capture {result.Status}");
+            await EmitAsync(AgentEvents.CaptureDesktopResult, new { captureId, status = result.Status, element = result.Element, message = result.Message }, CancellationToken.None);
+        });
+        return null;
     }
 
     private async Task HeartbeatAsync(CancellationToken cancellationToken)

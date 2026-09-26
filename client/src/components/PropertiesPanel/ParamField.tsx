@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
-import { AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
+import { App, AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
 import { AimOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { collectSessions, humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
@@ -7,7 +7,8 @@ import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
 import { VariablePickerModal } from './VariablePickerModal';
-import { WebCaptureModal } from './WebCaptureModal';
+import { applyDesktopCapture } from './desktopCapture';
+import { ElementCaptureModal } from './ElementCaptureModal';
 
 const LABELS: Record<string, string> = {
   dompath: 'Selector',
@@ -86,6 +87,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const [browseOpen, setBrowseOpen] = useState(false);
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
+  const { message } = App.useApp();
   const currentTaskId = useEditorStore((state) => state.taskId);
   const commands = useEditorStore((state) => state.commands);
   const sessionKind = definition.session;
@@ -226,6 +228,15 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             placeholder={sessionOptions[0]?.value ?? 'Session name'}
             onChange={(next: string) => set(next)}
           />
+        ) : definition.picker === 'desktopElement' ? (
+          <Space.Compact className="w-full">
+            {input}
+            <Tooltip title="Click the element on the desktop to capture how to find it">
+              <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
+                Capture
+              </Button>
+            </Tooltip>
+          </Space.Compact>
         ) : definition.picker === 'webElement' ? (
           <Space.Compact className="w-full">
             {input}
@@ -277,7 +288,18 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         />
       )}
       {definition.picker === 'webElement' && (
-        <WebCaptureModal open={captureOpen} onPick={(element) => set(element.selector)} onClose={() => setCaptureOpen(false)} />
+        <ElementCaptureModal kind="web" open={captureOpen} onPick={(element) => set(element.selector)} onClose={() => setCaptureOpen(false)} />
+      )}
+      {definition.picker === 'desktopElement' && (
+        <ElementCaptureModal
+          kind="desktop"
+          open={captureOpen}
+          onPick={(element) => {
+            const added = applyDesktopCapture(element);
+            if (added) message.info(`Added ${added} for ${element.window.title || element.window.processName}`);
+          }}
+          onClose={() => setCaptureOpen(false)}
+        />
       )}
       {definition.pathType && (
         <PathBrowserModal

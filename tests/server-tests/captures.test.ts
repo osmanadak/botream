@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
-import { AGENT_NAMESPACE, CAPTURE_EVENTS, type CapturedWebElement } from '@task1/shared';
+import { AGENT_NAMESPACE, CAPTURE_EVENTS, type CapturedDesktopElement, type CapturedWebElement } from '@task1/shared';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 let app: FastifyInstance;
@@ -60,6 +60,39 @@ function capture(payload: object = {}) {
   return app.inject({ method: 'POST', url: '/api/captures/web', headers: bearer(token), payload });
 }
 
+const DESKTOP_ELEMENT: CapturedDesktopElement = {
+  by: 'automationid',
+  target: 'num7Button',
+  automationId: 'num7Button',
+  name: 'Seven',
+  className: 'Button',
+  controlType: 'Button',
+  window: { title: 'Calculator', path: null, processName: 'ApplicationFrameHost' },
+};
+
+describe('desktop element capture', () => {
+  it('returns the element picked with the desktop picker', async () => {
+    const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
+      auth: { token: TEST_AGENT_TOKEN, machineKey: 'machine-key-of-desktop'.padEnd(24, '0'), name: 'Desk' },
+      transports: ['websocket'],
+      reconnection: false,
+    });
+    sockets.push(socket);
+    socket.on(CAPTURE_EVENTS.desktopStart, (payload: { captureId: string }, ack: (reply: unknown) => void) => {
+      ack({ accepted: true });
+      // A web result with the same id must not complete a desktop capture.
+      socket.emit(CAPTURE_EVENTS.webResult, { captureId: payload.captureId, status: 'captured', element: ELEMENT });
+      setTimeout(() => socket.emit(CAPTURE_EVENTS.desktopResult, { captureId: payload.captureId, status: 'captured', element: DESKTOP_ELEMENT, message: null }), 50);
+    });
+    await new Promise((resolve, reject) => {
+      socket.once('connect', () => resolve(undefined));
+      socket.once('connect_error', reject);
+    });
+    const response = await app.inject({ method: 'POST', url: '/api/captures/desktop', headers: bearer(token), payload: {} });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'captured', element: DESKTOP_ELEMENT });
+  });
+});
 describe('web element capture', () => {
   it('returns the element the user picked on the agent', async () => {
     await connectAgent('Picker', (socket, captureId, ack) => {

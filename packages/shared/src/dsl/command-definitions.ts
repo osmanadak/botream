@@ -118,7 +118,7 @@ const DESKTOP_ELEMENT_SIMPLE_ACTIONS = [
   'waitfor',
 ] as const;
 
-const WINDOW = required('window', 'variable', { description: 'Window variable' });
+const WINDOW = required('window', 'variable', { description: 'Window from window --action:open/attach, or a set --type:window pattern' });
 /** Which page a web command acts on: the variable from rowser --action:open --output:x. */
 const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser from browser --action:open --output (default: the page used last)' });
 /** Name given at excel --action:open; later commands refer to the workbook by it. */
@@ -453,6 +453,25 @@ const definitions: readonly CommandDefinition[] = [
       param: 'action',
       required: true,
       variants: {
+        open: {
+          description: 'Starts a program and binds its window to a variable.',
+          params: [
+            required('path', 'string', { pathType: 'file', description: 'Program, e.g. notepad.exe or C:\\Apps\\erp.exe' }),
+            optional('arguments', 'string'),
+            optional('title', 'string', { description: 'Title of the window to wait for (wildcards); for launchers that open another program' }),
+            TIMEOUT(30),
+            required('output', 'identifier', { description: 'Variable for this window; desktop commands target it with --window:$name' }),
+          ],
+        },
+        attach: {
+          description: 'Binds an already open window to a variable.',
+          params: [
+            optional('title', 'string', { description: 'Window title (wildcards: *Invoice*)' }),
+            optional('path', 'string', { pathType: 'file', description: 'Program (wildcards), e.g. erp.exe' }),
+            TIMEOUT(30),
+            required('output', 'identifier', { description: 'Variable for this window; desktop commands target it with --window:$name' }),
+          ],
+        },
         ...variantsWith(['activate', 'close', 'maximize', 'minimize', 'restore'], [WINDOW]),
         resize: { params: [WINDOW, required('width', 'number'), required('height', 'number')] },
         move: { params: [WINDOW, required('x', 'number'), required('y', 'number')] },
@@ -471,7 +490,7 @@ const definitions: readonly CommandDefinition[] = [
     params: [
       WINDOW,
       oneOf('by', ['automationid', 'name', 'classname', 'xpath', 'index'], { required: true }),
-      required('target', 'string', { description: 'Identifier value' }),
+      required('target', 'string', { description: 'Identifier value', picker: 'desktopElement' }),
       TIMEOUT(30),
       ...RETRY,
     ],

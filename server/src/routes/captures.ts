@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { startWebCaptureRequestSchema } from '@task1/shared';
-import type { CaptureService, WebCaptureOutcome } from '../services/capture-service.js';
+import type { CaptureService, DesktopCaptureOutcome, WebCaptureOutcome } from '../services/capture-service.js';
 import { parseOrThrow } from '../utils/errors.js';
 
 export interface CaptureRoutesOptions {
@@ -22,5 +22,15 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
       if (!reply.raw.writableEnded) aborted.abort();
     });
     return captureService.captureWebElement(body.agentId, aborted.signal);
+  });
+
+  /** Same for desktop elements: the agent shows its picker over the user's desktop. */
+  app.post('/captures/desktop', async (request, reply): Promise<DesktopCaptureOutcome> => {
+    const body = parseOrThrow(startWebCaptureRequestSchema, request.body ?? {});
+    const aborted = new AbortController();
+    reply.raw.on('close', () => {
+      if (!reply.raw.writableEnded) aborted.abort();
+    });
+    return captureService.captureDesktopElement(body.agentId, aborted.signal);
   });
 };

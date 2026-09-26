@@ -1,19 +1,37 @@
-import { WEB_CAPTURE_TIMEOUT_SECONDS, capturedWebElementSchema, type CapturedWebElement } from '@task1/shared';
+import {
+  WEB_CAPTURE_TIMEOUT_SECONDS,
+  capturedDesktopElementSchema,
+  capturedWebElementSchema,
+  type CaptureKind,
+  type CapturedDesktopElement,
+  type CapturedWebElement,
+} from '@task1/shared';
 import { httpClient } from './httpClient';
 
-export type WebCaptureOutcome =
-  | { status: 'captured'; element: CapturedWebElement }
+interface CapturedElements {
+  web: CapturedWebElement;
+  desktop: CapturedDesktopElement;
+}
+
+export type CaptureOutcome<K extends CaptureKind> =
+  | { status: 'captured'; element: CapturedElements[K] }
   | { status: 'cancelled' | 'failed'; message?: string };
 
+export type WebCaptureOutcome = CaptureOutcome<'web'>;
+
+const ELEMENT_SCHEMAS = { web: capturedWebElementSchema, desktop: capturedDesktopElementSchema } as const;
+
 export const captureService = {
-  /** Resolves when the user has picked an element in Chrome, cancelled, or the time is up. */
-  async captureWebElement(agentId: number | undefined, signal: AbortSignal): Promise<WebCaptureOutcome> {
-    const { data } = await httpClient.post<{ status: string; element?: unknown; message?: string }>(
-      '/captures/web',
+  /** Resolves when the user has picked an element (in Chrome or on the desktop), cancelled, or the time is up. */
+  async capture<K extends CaptureKind>(kind: K, agentId: number | undefined, signal: AbortSignal): Promise<CaptureOutcome<K>> {
+    const { data } = await httpClient.post<{ status: string; element?: unknown; message?: string | null }>(
+      `/captures/${kind}`,
       agentId === undefined ? {} : { agentId },
       { signal, timeout: (WEB_CAPTURE_TIMEOUT_SECONDS + 15) * 1000 },
     );
-    if (data.status === 'captured') return { status: 'captured', element: capturedWebElementSchema.parse(data.element) };
-    return { status: data.status === 'failed' ? 'failed' : 'cancelled', message: data.message };
+    if (data.status === 'captured') {
+      return { status: 'captured', element: ELEMENT_SCHEMAS[kind].parse(data.element) as CapturedElements[K] };
+    }
+    return { status: data.status === 'failed' ? 'failed' : 'cancelled', message: data.message ?? undefined };
   },
 };

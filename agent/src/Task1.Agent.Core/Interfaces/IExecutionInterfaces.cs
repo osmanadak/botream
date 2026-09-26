@@ -9,13 +9,18 @@ public interface IExecutionLogSink
 }
 
 /// <summary>
-/// Identifies top-level windows. Both parts are optional and support * and ? wildcards:
-/// <see cref="Title"/> matches the window title, <see cref="Path"/> the process executable
-/// (full path, or just the file name such as <c>notepad.exe</c>).
+/// Identifies top-level windows. <see cref="Title"/> and <see cref="Path"/> are patterns with * and
+/// ? wildcards (title of the window; process executable as a full path or a file name such as
+/// <c>notepad.exe</c>). <see cref="Handle"/> pins one specific window, as returned by
+/// <c>window --action:open/attach</c>: that exact window is used, even when others match the patterns.
 /// </summary>
-public sealed record WindowQuery(string? Path, string? Title)
+public sealed record WindowQuery(string? Path, string? Title, long? Handle = null)
 {
-    public override string ToString() => string.Join(" ", new[] { Title is null ? null : $"title '{Title}'", Path is null ? null : $"path '{Path}'" }.Where(part => part is not null));
+    public override string ToString()
+    {
+        var parts = string.Join(" ", new[] { Title is null ? null : $"title '{Title}'", Path is null ? null : $"path '{Path}'" }.Where(part => part is not null));
+        return Handle is null ? parts : $"{(parts.Length > 0 ? parts : "window")} (handle {Handle})";
+    }
 }
 
 /// <summary>Answers window conditions for <c>if --type:windowexists / windownotexists</c>.</summary>

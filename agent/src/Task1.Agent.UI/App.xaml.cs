@@ -41,6 +41,7 @@ public partial class App : Application
         var settingsPath = builder.Configuration["settings"];
         builder.Services.AddTask1AgentHost(settingsPath is null ? AgentSettingsStore.ForCurrentUser() : new AgentSettingsStore(System.IO.Path.GetFullPath(settingsPath)));
         builder.Services.AddSingleton<Task1.Agent.Core.Interfaces.IUserPrompt, WpfUserPrompt>();
+        builder.Services.AddSingleton<IDesktopElementPicker, DesktopPicker>();
         builder.Services.AddSingleton<WindowService>();
         builder.Services.AddSingleton<TrayIconService>();
         builder.Services.AddSingleton<ProgressWindowService>();

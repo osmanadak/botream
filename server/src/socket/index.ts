@@ -13,6 +13,7 @@ import {
   agentStatusPayloadSchema,
   CAPTURE_EVENTS,
   webCaptureResultPayloadSchema,
+  desktopCaptureResultPayloadSchema,
 } from '@task1/shared';
 import type { ZodType } from 'zod';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
@@ -132,7 +133,8 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       await agentService.setStatus(agentId, 'Online');
     });
 
-    on(CAPTURE_EVENTS.webResult, webCaptureResultPayloadSchema, async (payload) => captureService.handleResult(agentId, payload));
+    on(CAPTURE_EVENTS.webResult, webCaptureResultPayloadSchema, async (payload) => captureService.handleResult('web', agentId, payload));
+    on(CAPTURE_EVENTS.desktopResult, desktopCaptureResultPayloadSchema, async (payload) => captureService.handleResult('desktop', agentId, payload));
 
     socket.on('disconnect', (reason) => {
       if (!hub.removeAgent(agentId, socket)) return; // replaced by a newer connection

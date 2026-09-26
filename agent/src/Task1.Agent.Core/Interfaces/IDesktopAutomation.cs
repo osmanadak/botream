@@ -40,7 +40,7 @@ public enum ElementAction
 /// <summary>An element inside a window, located by UI Automation property, XPath or index.</summary>
 public sealed record ElementQuery(WindowQuery Window, ElementLocator By, string Target);
 
-public sealed record WindowInfo(string Title, string? Path, int ProcessId, int X, int Y, int Width, int Height, bool IsMinimized, bool IsMaximized);
+public sealed record WindowInfo(string Title, string? Path, int ProcessId, int X, int Y, int Width, int Height, bool IsMinimized, bool IsMaximized, long Handle = 0);
 
 public sealed record ElementInfo(string Name, string AutomationId, string ClassName, string ControlType);
 
@@ -52,6 +52,13 @@ public sealed record ElementInfo(string Name, string AutomationId, string ClassN
 public interface IDesktopAutomation : IWindowProbe, IDisposable
 {
     Task<WindowInfo> WaitForWindowAsync(WindowQuery window, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Starts a program and waits for the window it opens. Launchers that hand over to another
+    /// process (e.g. calc.exe on Windows 10) are followed: the first new window is taken, or the
+    /// first new one matching <paramref name="title"/> when given.
+    /// </summary>
+    Task<WindowInfo> LaunchAsync(string path, string? arguments, string? title, TimeSpan timeout, CancellationToken cancellationToken);
 
     Task WindowActionAsync(WindowQuery window, WindowAction action, TimeSpan timeout, CancellationToken cancellationToken);
 

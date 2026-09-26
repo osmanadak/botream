@@ -35,9 +35,69 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
     public async Task<WindowInfo> WaitForWindowAsync(WindowQuery window, TimeSpan timeout, CancellationToken cancellationToken) =>
         Describe(await RequireWindowAsync(window, timeout, cancellationToken));
 
+    public async Task<WindowInfo> LaunchAsync(string path, string? arguments, string? title, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var before = TopLevelWindows().Select(Handle).ToHashSet();
+        Process? process;
+        try
+        {
+            process = Process.Start(new ProcessStartInfo(path) { Arguments = arguments ?? string.Empty, UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            throw new InvalidOperationException($"Could not start '{path}': {exception.Message}", exception);
+        }
+        using var started = process;
+        var processId = process?.Id;
+        var titleRegex = title is null ? null : WildcardRegex(title);
+
+        // A new, titled window of the started process. Other new windows only count when the
+        // started process is gone (a launcher handed over, as calc.exe does) or a title was given,
+        // so an unrelated window that happens to open meanwhile is never taken.
+        var window = await PollAsync(() =>
+        {
+            var fresh = TopLevelWindows()
+                .Where(candidate => !before.Contains(Handle(candidate)) && !string.IsNullOrEmpty(candidate.Properties.Name.ValueOrDefault))
+                .Where(candidate => titleRegex is null || titleRegex.IsMatch(candidate.Properties.Name.ValueOrDefault ?? string.Empty))
+                .ToList();
+            var own = fresh.FirstOrDefault(candidate => candidate.Properties.ProcessId.ValueOrDefault == processId);
+            if (own is not null) return own;
+            var handedOver = started is null || HasExited(started) || titleRegex is not null;
+            return handedOver ? fresh.FirstOrDefault() : null;
+        }, timeout, cancellationToken);
+        return window is null
+            ? throw new TimeoutException($"'{path}' did not open a window{(title is null ? string.Empty : $" titled '{title}'")} within {timeout.TotalSeconds:0.#}s")
+            : Describe(window);
+    }
+
     public async Task WindowActionAsync(WindowQuery query, WindowAction action, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var window = (await RequireWindowAsync(query, timeout, cancellationToken)).AsWindow();
+        await RetryTransientAsync(() => ApplyWindowAction(window, action), cancellationToken);
+    }
+
+    /// <summary>
+    /// UI Automation calls on a window that is still being created (or re-laid out) sometimes fail
+    /// with a transient COM error; a short retry makes window actions right after open reliable.
+    /// </summary>
+    private static async Task RetryTransientAsync(Action action, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (System.Runtime.InteropServices.COMException) when (attempt < 4)
+            {
+                await Task.Delay(200 * attempt, cancellationToken);
+            }
+        }
+    }
+
+    private static void ApplyWindowAction(Window window, WindowAction action)
+    {
         switch (action)
         {
             case WindowAction.Activate:
@@ -62,15 +122,21 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
     public async Task ResizeWindowAsync(WindowQuery query, int width, int height, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var window = await RequireWindowAsync(query, timeout, cancellationToken);
-        SetVisualState(window.AsWindow(), WindowVisualState.Normal);
-        window.Patterns.Transform.Pattern.Resize(width, height);
+        await RetryTransientAsync(() =>
+        {
+            SetVisualState(window.AsWindow(), WindowVisualState.Normal);
+            window.Patterns.Transform.Pattern.Resize(width, height);
+        }, cancellationToken);
     }
 
     public async Task MoveWindowAsync(WindowQuery query, int x, int y, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var window = await RequireWindowAsync(query, timeout, cancellationToken);
-        SetVisualState(window.AsWindow(), WindowVisualState.Normal);
-        window.Patterns.Transform.Pattern.Move(x, y);
+        await RetryTransientAsync(() =>
+        {
+            SetVisualState(window.AsWindow(), WindowVisualState.Normal);
+            window.Patterns.Transform.Pattern.Move(x, y);
+        }, cancellationToken);
     }
 
     public Task<IReadOnlyList<WindowInfo>> ListWindowsAsync(CancellationToken cancellationToken) =>
@@ -238,8 +304,23 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
 
     private AutomationElement[] TopLevelWindows() => _automation.GetDesktop().FindAllChildren();
 
+    private static bool HasExited(Process process)
+    {
+        try
+        {
+            return process.HasExited;
+        }
+        catch (InvalidOperationException)
+        {
+            return true;
+        }
+    }
+
+    private static long Handle(AutomationElement window) => window.Properties.NativeWindowHandle.ValueOrDefault.ToInt64();
+
     private AutomationElement? FindWindow(WindowQuery query)
     {
+        if (query.Handle is { } handle) return TopLevelWindows().FirstOrDefault(window => Handle(window) == handle);
         var title = query.Title is null ? null : WildcardRegex(query.Title);
         foreach (var window in TopLevelWindows())
         {
@@ -283,13 +364,23 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
         _ => null,
     };
 
-    private async Task<AutomationElement> RequireWindowAsync(WindowQuery query, TimeSpan timeout, CancellationToken cancellationToken) =>
-        await PollAsync(() => FindWindow(query), timeout, cancellationToken)
-        ?? throw new TimeoutException($"No window matches {query} (waited {timeout.TotalSeconds:0.#}s)");
+    private async Task<AutomationElement> RequireWindowAsync(WindowQuery query, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        // A pinned window that is gone never comes back: fail at once instead of waiting.
+        if (query.Handle is not null && FindWindow(query) is null) throw ClosedWindow(query);
+        return await PollAsync(() => FindWindow(query), timeout, cancellationToken)
+            ?? throw new TimeoutException($"No window matches {query} (waited {timeout.TotalSeconds:0.#}s)");
+    }
 
-    private async Task<AutomationElement> RequireElementAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken) =>
-        await PollAsync(() => FindWindow(query.Window) is { } window ? FindElement(window, query) : null, timeout, cancellationToken)
-        ?? throw new TimeoutException($"No element with {query.By.ToString().ToLowerInvariant()} '{query.Target}' in window {query.Window} (waited {timeout.TotalSeconds:0.#}s)");
+    private async Task<AutomationElement> RequireElementAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        if (query.Window.Handle is not null && FindWindow(query.Window) is null) throw ClosedWindow(query.Window);
+        return await PollAsync(() => FindWindow(query.Window) is { } window ? FindElement(window, query) : null, timeout, cancellationToken)
+            ?? throw new TimeoutException($"No element with {query.By.ToString().ToLowerInvariant()} '{query.Target}' in window {query.Window} (waited {timeout.TotalSeconds:0.#}s)");
+    }
+
+    private static InvalidOperationException ClosedWindow(WindowQuery query) =>
+        new($"The window {(query.Title is null ? string.Empty : $"'{query.Title}' ")}has been closed");
 
     /// <summary>Calls <paramref name="probe"/> until it returns a value or the timeout passes (at least once).</summary>
     private static async Task<T?> PollAsync<T>(Func<T?> probe, TimeSpan timeout, CancellationToken cancellationToken)
@@ -313,7 +404,7 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
         var state = window.Patterns.Window.PatternOrDefault?.WindowVisualState.ValueOrDefault;
         var processId = window.Properties.ProcessId.ValueOrDefault;
         return new WindowInfo(window.Properties.Name.ValueOrDefault ?? string.Empty, ProcessPath(processId), processId,
-            bounds.X, bounds.Y, bounds.Width, bounds.Height, state == WindowVisualState.Minimized, state == WindowVisualState.Maximized);
+            bounds.X, bounds.Y, bounds.Width, bounds.Height, state == WindowVisualState.Minimized, state == WindowVisualState.Maximized, Handle(window));
     }
 
     private static WindowVisualState? VisualState(Window window) => window.Patterns.Window.PatternOrDefault?.WindowVisualState.ValueOrDefault;
