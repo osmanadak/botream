@@ -6,17 +6,25 @@ import type { Env } from './config/env.js';
 import { authPlugin } from './plugins/auth.js';
 import { errorHandlerPlugin } from './plugins/error-handler.js';
 import { prismaPlugin } from './plugins/prisma.js';
+import { agentRoutes } from './routes/agents.js';
+import { auditRoutes } from './routes/audit.js';
 import { authRoutes } from './routes/auth.js';
 import { captureRoutes } from './routes/captures.js';
 import { credentialRoutes } from './routes/credentials.js';
 import { scheduleRoutes } from './routes/schedules.js';
 import { executionRoutes } from './routes/executions.js';
 import { folderRoutes } from './routes/folders.js';
+import { settingsRoutes } from './routes/settings.js';
 import { systemRoutes } from './routes/system.js';
 import { taskRoutes } from './routes/tasks.js';
 import { userRoutes } from './routes/users.js';
 import { vaultRoutes } from './routes/vaults.js';
+import { AgentGroupService } from './services/agent-group-service.js';
 import { AgentService } from './services/agent-service.js';
+import { HealthService } from './services/health-service.js';
+import { MailService, type MailTransport } from './services/mail-service.js';
+import { MaintenanceService } from './services/maintenance-service.js';
+import { SettingsService } from './services/settings-service.js';
 import { DashboardService } from './services/dashboard-service.js';
 import { AuditService } from './services/audit-service.js';
 import { CaptureService } from './services/capture-service.js';
@@ -49,6 +57,8 @@ export interface BuildAppOptions {
   realtime?: boolean;
   /** BullMQ schedules (default true). */
   scheduler?: boolean;
+  /** Replaces SMTP delivery (tests). */
+  mailTransport?: MailTransport;
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -65,6 +75,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET });
 
   const auditService = new AuditService(app.prisma);
+  const secretBox = new SecretBox(env.CREDENTIAL_ENCRYPTION_KEY);
+  const settingsService = new SettingsService(app.prisma, secretBox, auditService);
+  const mailService = new MailService(settingsService, auditService, options.mailTransport);
+  const maintenanceService = new MaintenanceService(app.prisma, settingsService, mailService, auditService, app.log);
   const userService = new UserService(app.prisma, auditService);
   const authService = new AuthService(app.prisma, auditService, {
     accessSecret: env.JWT_ACCESS_SECRET,
@@ -73,7 +87,6 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     refreshReuseGraceSeconds: env.REFRESH_REUSE_GRACE_SECONDS,
   });
 
-  await app.register(systemRoutes, { prefix: '/api/system' });
   await app.register(authRoutes, {
     prefix: '/api/auth',
     authService,
@@ -82,6 +95,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     loginRateLimitPerMinute: env.LOGIN_RATE_LIMIT_PER_MINUTE,
   });
   await app.register(userRoutes, { prefix: '/api', userService });
+  await app.register(settingsRoutes, { prefix: '/api', settingsService, mailService, maintenanceService });
+  await app.register(auditRoutes, { prefix: '/api', auditService });
 
   const folderService = new FolderService(app.prisma);
   const taskService = new TaskService(app.prisma, folderService, auditService);
@@ -89,11 +104,13 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(taskRoutes, { prefix: '/api', taskService });
 
   const hub = new RealtimeHub();
-  const agentService = new AgentService(app.prisma, hub);
-  const executionService = new ExecutionService(app.prisma, hub, auditService);
+  const agentService = new AgentService(app.prisma, hub, settingsService, auditService);
+  const executionService = new ExecutionService(app.prisma, hub, auditService, settingsService);
+  executionService.onFinished((execution) => void maintenanceService.onExecutionFinished(execution));
+  await app.register(agentRoutes, { prefix: '/api', agentService, agentGroupService: new AgentGroupService(app.prisma, auditService) });
   const dashboardService = new DashboardService(app.prisma, agentService);
   await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService });
-  const vaultService = new VaultService(app.prisma, new SecretBox(env.CREDENTIAL_ENCRYPTION_KEY), auditService);
+  const vaultService = new VaultService(app.prisma, secretBox, auditService);
   await app.register(vaultRoutes, { prefix: '/api', vaultService });
   await app.register(credentialRoutes, { prefix: '/api', vaultService });
 
@@ -102,7 +119,11 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const scheduler = new Scheduler(env.REDIS_URL, env.QUEUE_PREFIX, timeZone, app.log);
   const scheduleService = new ScheduleService(app.prisma, executionService, scheduler, auditService, timeZone);
   await app.register(scheduleRoutes, { prefix: '/api', scheduleService });
+  const healthService = new HealthService(app.prisma, scheduler, hub, options.scheduler !== false);
+  await app.register(systemRoutes, { prefix: '/api/system', healthService });
   app.addHook('onClose', async () => {
+    maintenanceService.stop();
+    healthService.stop();
     await scheduler.close();
   });
 
@@ -127,6 +148,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');
   }
   if (options.scheduler !== false) {
+    maintenanceService.start();
     await scheduler.start((id, reason) => scheduleService.trigger(id, reason), () => scheduleService.activeForSync());
   }
 

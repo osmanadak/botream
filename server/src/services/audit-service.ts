@@ -1,4 +1,6 @@
-import type { PrismaClient } from '../generated/prisma/client.js';
+import type { AuditFacets, PaginatedAuditLogs, listAuditLogsQuerySchema } from '@task1/shared';
+import type { z } from 'zod';
+import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 
 export const AUDIT_ACTIONS = {
   loginSuccess: 'LOGIN_SUCCESS',
@@ -28,6 +30,17 @@ export const AUDIT_ACTIONS = {
   scheduleUpdate: 'SCHEDULE_UPDATE',
   scheduleDelete: 'SCHEDULE_DELETE',
   scheduleRunNow: 'SCHEDULE_RUN_NOW',
+  settingsUpdate: 'SETTINGS_UPDATE',
+  mailTest: 'MAIL_TEST',
+  retentionRun: 'RETENTION_RUN',
+  roleUpdate: 'ROLE_UPDATE',
+  agentApprove: 'AGENT_APPROVE',
+  agentReject: 'AGENT_REJECT',
+  agentActivate: 'AGENT_ACTIVATE',
+  agentDeactivate: 'AGENT_DEACTIVATE',
+  agentGroupCreate: 'AGENT_GROUP_CREATE',
+  agentGroupUpdate: 'AGENT_GROUP_UPDATE',
+  agentGroupDelete: 'AGENT_GROUP_DELETE',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
@@ -42,8 +55,66 @@ export interface AuditEntry {
   ipAddress?: string | null;
 }
 
+function parseDetails(json: string | null): Record<string, unknown> | null {
+  if (!json) return null;
+  try {
+    const value: unknown = JSON.parse(json);
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : { value };
+  } catch {
+    return { text: json };
+  }
+}
+
 export class AuditService {
   constructor(private readonly prisma: PrismaClient) {}
+
+  /** Newest first, filtered. */
+  async list(query: z.output<typeof listAuditLogsQuerySchema>): Promise<PaginatedAuditLogs> {
+    const where: Prisma.AuditLogWhereInput = {
+      ...(query.userId ? { userId: query.userId } : {}),
+      ...(query.action ? { action: query.action } : {}),
+      ...(query.entityType ? { entityType: query.entityType } : {}),
+      ...(query.from || query.to
+        ? { timestamp: { ...(query.from ? { gte: new Date(query.from) } : {}), ...(query.to ? { lte: new Date(query.to) } : {}) } }
+        : {}),
+      ...(query.search ? { OR: [{ entityId: query.search }, { details: { contains: query.search } }, { ipAddress: query.search }] } : {}),
+    };
+    const [total, entries] = await Promise.all([
+      this.prisma.auditLog.count({ where }),
+      this.prisma.auditLog.findMany({
+        where,
+        include: { user: { select: { username: true } } },
+        orderBy: { id: 'desc' },
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+    ]);
+    return {
+      items: entries.map((entry) => ({
+        id: entry.id.toString(),
+        timestamp: entry.timestamp.toISOString(),
+        userId: entry.userId,
+        username: entry.user?.username ?? null,
+        action: entry.action,
+        entityType: entry.entityType,
+        entityId: entry.entityId,
+        details: parseDetails(entry.details),
+        ipAddress: entry.ipAddress,
+      })),
+      total,
+      page: query.page,
+      pageSize: query.pageSize,
+    };
+  }
+
+  /** The actions and entity types that occur, for the filters. */
+  async facets(): Promise<AuditFacets> {
+    const [actions, entityTypes] = await Promise.all([
+      this.prisma.auditLog.findMany({ distinct: ['action'], select: { action: true }, orderBy: { action: 'asc' } }),
+      this.prisma.auditLog.findMany({ distinct: ['entityType'], select: { entityType: true }, orderBy: { entityType: 'asc' } }),
+    ]);
+    return { actions: actions.map((row) => row.action), entityTypes: entityTypes.map((row) => row.entityType) };
+  }
 
   async record(entry: AuditEntry): Promise<void> {
     await this.prisma.auditLog.create({

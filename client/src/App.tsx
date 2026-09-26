@@ -9,6 +9,11 @@ import { useAuthStore } from '@/store/authStore';
 
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const UsersPage = lazy(() => import('@/pages/UsersPage'));
+const RolesPage = lazy(() => import('@/pages/admin/RolesPage'));
+const AgentsPage = lazy(() => import('@/pages/admin/AgentsPage'));
+const SettingsPage = lazy(() => import('@/pages/admin/SettingsPage'));
+const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage'));
+const SystemHealthPage = lazy(() => import('@/pages/admin/SystemHealthPage'));
 const VaultsPage = lazy(() => import('@/pages/VaultsPage'));
 const SchedulesPage = lazy(() => import('@/pages/SchedulesPage'));
 const ExecutionHistoryPage = lazy(() => import('@/pages/ExecutionHistoryPage'));
@@ -100,6 +105,46 @@ export default function App() {
               element={
                 <RequireAuth roles={['Admin']}>
                   <UsersPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/roles"
+              element={
+                <RequireAuth roles={['Admin']}>
+                  <RolesPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/agents"
+              element={
+                <RequireAuth roles={['Admin']}>
+                  <AgentsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/settings"
+              element={
+                <RequireAuth roles={['Admin']}>
+                  <SettingsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/audit"
+              element={
+                <RequireAuth roles={['Admin']}>
+                  <AuditLogPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/health"
+              element={
+                <RequireAuth roles={['Admin']}>
+                  <SystemHealthPage />
                 </RequireAuth>
               }
             />

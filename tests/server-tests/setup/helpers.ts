@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import type { AuthResponse } from '@task1/shared';
-import { buildApp } from '../../../server/src/app.js';
+import { buildApp, type BuildAppOptions } from '../../../server/src/app.js';
 import { loadEnv } from '../../../server/src/config/env.js';
 import { REFRESH_COOKIE } from '../../../server/src/routes/auth.js';
 import { getTestDatabaseUrl } from './test-database.js';
@@ -10,7 +10,7 @@ export const TEST_PASSWORD = 'Passw0rd-Test';
 export const GRACE_SECONDS = 1;
 export const TEST_AGENT_TOKEN = 'test-agent-token-'.padEnd(32, 'x');
 
-export async function createTestApp(): Promise<FastifyInstance> {
+export async function createTestApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const env = loadEnv({
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
@@ -23,7 +23,7 @@ export async function createTestApp(): Promise<FastifyInstance> {
     // Own Redis keys, so tests never touch the development schedule queue.
     QUEUE_PREFIX: 'task1test',
   });
-  const app = await buildApp(env);
+  const app = await buildApp(env, options);
   await app.ready();
   return app;
 }
@@ -34,6 +34,8 @@ export async function resetData(app: FastifyInstance): Promise<void> {
   await prisma.vault.deleteMany(); // cascades credentials and grants
   await prisma.execution.deleteMany(); // cascades logs
   await prisma.schedule.deleteMany();
+  await prisma.agentGroup.deleteMany(); // cascades members
+  await prisma.systemSetting.deleteMany();
   await prisma.agent.deleteMany();
   await prisma.task.updateMany({ data: { currentVersionId: null } });
   await prisma.task.deleteMany(); // cascades versions, inputs, outputs

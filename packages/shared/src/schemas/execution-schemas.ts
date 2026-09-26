@@ -51,6 +51,8 @@ export const agentDtoSchema = z.object({
   agentVersion: z.string().nullable(),
   status: z.enum(AGENT_STATUSES),
   lastHeartbeatAt: z.string().nullable(),
+  /** Only Approved agents run tasks (see the agents.requireApproval setting). */
+  approvalStatus: z.enum(['Pending', 'Approved', 'Rejected']),
   /** What the agent is running right now. */
   currentExecution: z.object({ id: z.string(), taskName: z.string(), startedAt: z.string().nullable() }).nullable(),
 });

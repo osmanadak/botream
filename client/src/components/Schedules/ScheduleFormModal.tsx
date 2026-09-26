@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { App, Form, Input, Modal, Radio, Select, Switch, Tag } from 'antd';
 import type { ScheduleDto } from '@task1/shared';
+import { useAgentGroups } from '@/hooks/useAdmin';
 import { useAgents } from '@/hooks/useExecutions';
 import { useScheduleMutations } from '@/hooks/useSchedules';
 import { useTaskInterface, useTaskList } from '@/hooks/useTasks';
@@ -8,7 +9,15 @@ import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { CronBuilder } from './CronBuilder';
 
+/** Target select values: 'any', 'agent:<id>' or 'group:<id>'. */
 const ANY_AGENT = 'any';
+
+function targetOf(value: string): { agentId: number | null; agentGroupId: number | null } {
+  const [kind, id] = value.split(':');
+  if (kind === 'agent') return { agentId: Number(id), agentGroupId: null };
+  if (kind === 'group') return { agentId: null, agentGroupId: Number(id) };
+  return { agentId: null, agentGroupId: null };
+}
 
 interface Values {
   name: string;
@@ -32,6 +41,7 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
   const { message } = App.useApp();
   const { data: tasks = [] } = useTaskList({});
   const { data: agents = [] } = useAgents(open);
+  const { data: groups = [] } = useAgentGroups(open);
   const taskId = Form.useWatch('taskId', form);
   const { data: taskInterface } = useTaskInterface(taskId);
   const { create, update } = useScheduleMutations();
@@ -42,7 +52,7 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
     form.setFieldsValue({
       name: schedule?.name ?? '',
       taskId: schedule?.taskId,
-      agent: schedule?.agentId ? String(schedule.agentId) : ANY_AGENT,
+      agent: schedule?.agentId ? `agent:${schedule.agentId}` : schedule?.agentGroupId ? `group:${schedule.agentGroupId}` : ANY_AGENT,
       cronExpression: schedule?.cronExpression ?? '',
       missedExecutionPolicy: schedule?.missedExecutionPolicy ?? 'Skip',
       isActive: schedule?.isActive ?? true,
@@ -60,7 +70,7 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
     const request = {
       name: values.name.trim(),
       taskId: values.taskId!,
-      agentId: values.agent === ANY_AGENT ? null : Number(values.agent),
+      ...targetOf(values.agent),
       cronExpression: values.cronExpression,
       missedExecutionPolicy: values.missedExecutionPolicy,
       isActive: values.isActive,
@@ -105,11 +115,22 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
               }))}
             />
           </Form.Item>
-          <Form.Item name="agent" label="Agent">
+          <Form.Item name="agent" label="Runs on">
             <Select
+              showSearch
+              optionFilterProp="label"
               options={[
                 { value: ANY_AGENT, label: 'Any available agent' },
-                ...agents.map((agent) => ({ value: String(agent.id), label: `${agent.name}${agent.status === 'Offline' ? ' (offline)' : ''}` })),
+                ...(groups.length > 0
+                  ? [{ label: 'Agent groups', options: groups.map((group) => ({ value: `group:${group.id}`, label: `${group.name} (${group.agents.length} agents)` })) }]
+                  : []),
+                {
+                  label: 'Agents',
+                  options: agents.map((agent) => ({
+                    value: `agent:${agent.id}`,
+                    label: `${agent.name}${agent.approvalStatus !== 'Approved' ? ' (not approved)' : agent.status === 'Offline' ? ' (offline)' : ''}`,
+                  })),
+                },
               ]}
             />
           </Form.Item>

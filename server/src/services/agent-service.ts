@@ -1,7 +1,10 @@
-import type { AgentDto, AgentHandshake, AgentStatus } from '@task1/shared';
+import type { AdminAgentDto, AgentApprovalStatus, AgentDto, AgentHandshake, AgentStatus, UpdateAgentRequest } from '@task1/shared';
 import type { Agent, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
+import type { AuthUser } from '../utils/jwt.js';
+import { AUDIT_ACTIONS, type AuditAction, type AuditService } from './audit-service.js';
+import type { SettingsService } from './settings-service.js';
 
 type CurrentExecution = AgentDto['currentExecution'];
 
@@ -16,6 +19,7 @@ function toDto(agent: Agent, connected: boolean, current: CurrentExecution = nul
     // The database may still say Online after a crash; the live socket is the truth.
     status: connected ? (agent.status as AgentStatus) : 'Offline',
     lastHeartbeatAt: agent.lastHeartbeatAt?.toISOString() ?? null,
+    approvalStatus: agent.approvalStatus as AgentApprovalStatus,
     currentExecution: connected ? current : null,
   };
 }
@@ -25,6 +29,8 @@ export class AgentService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly hub: RealtimeHub,
+    private readonly settings: SettingsService,
+    private readonly audit: AuditService,
   ) {}
 
   async list(): Promise<AgentDto[]> {
@@ -52,6 +58,7 @@ export class AgentService {
   async register(handshake: AgentHandshake, ipAddress: string): Promise<Agent> {
     const existing = await this.prisma.agent.findUnique({ where: { machineKey: handshake.machineKey } });
     if (existing && !existing.isActive) throw AppError.forbidden('This agent has been deactivated');
+    if (existing?.approvalStatus === 'Rejected') throw AppError.forbidden('This agent was rejected by an administrator');
 
     const nameOwner = await this.prisma.agent.findUnique({ where: { name: handshake.name } });
     if (nameOwner && nameOwner.machineKey !== handshake.machineKey) {
@@ -69,7 +76,8 @@ export class AgentService {
     };
     return this.prisma.agent.upsert({
       where: { machineKey: handshake.machineKey },
-      create: { machineKey: handshake.machineKey, ...details },
+      // New agents wait for an administrator when approval is required.
+      create: { machineKey: handshake.machineKey, approvalStatus: (await this.settings.get('agents.requireApproval')) ? 'Pending' : 'Approved', ...details },
       update: details,
     });
   }
@@ -82,6 +90,61 @@ export class AgentService {
     const before = await this.prisma.agent.findUnique({ where: { id: agentId }, select: { status: true } });
     await this.prisma.agent.update({ where: { id: agentId }, data: { status, lastHeartbeatAt: new Date() } });
     if (before?.status !== status) this.hub.notifyAgentsChanged();
+  }
+
+  /** Every agent, including deactivated and unapproved ones, with its groups and run count. */
+  async adminList(): Promise<AdminAgentDto[]> {
+    const [base, agents] = await Promise.all([
+      this.list(),
+      this.prisma.agent.findMany({
+        orderBy: { name: 'asc' },
+        include: { groupMembers: { include: { group: { select: { id: true, name: true } } } }, _count: { select: { executions: true } } },
+      }),
+    ]);
+    const live = new Map(base.map((agent) => [agent.id, agent]));
+    return agents.map((agent) => ({
+      ...(live.get(agent.id) ?? toDto(agent, false)),
+      // The machine key identifies the installation; only its end is shown.
+      machineKeyHint: `…${agent.machineKey.slice(-6)}`,
+      isActive: agent.isActive,
+      groups: agent.groupMembers.map((member) => member.group).sort((a, b) => a.name.localeCompare(b.name)),
+      executionCount: agent._count.executions,
+      createdAt: agent.createdAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Approves, rejects, deactivates or re-activates an agent. A rejected or deactivated agent is
+   * disconnected at once (its running execution fails) and may not reconnect.
+   */
+  async update(id: number, input: UpdateAgentRequest, actor: AuthUser, ipAddress: string): Promise<AdminAgentDto> {
+    const agent = await this.prisma.agent.findUnique({ where: { id } });
+    if (!agent) throw AppError.notFound('Agent not found');
+    await this.prisma.agent.update({
+      where: { id },
+      data: {
+        ...(input.approvalStatus !== undefined ? { approvalStatus: input.approvalStatus } : {}),
+        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+      },
+    });
+
+    const actions: AuditAction[] = [];
+    if (input.approvalStatus !== undefined && input.approvalStatus !== agent.approvalStatus) {
+      if (input.approvalStatus === 'Approved') actions.push(AUDIT_ACTIONS.agentApprove);
+      if (input.approvalStatus === 'Rejected') actions.push(AUDIT_ACTIONS.agentReject);
+    }
+    if (input.isActive !== undefined && input.isActive !== agent.isActive) {
+      actions.push(input.isActive ? AUDIT_ACTIONS.agentActivate : AUDIT_ACTIONS.agentDeactivate);
+    }
+    for (const action of actions) {
+      await this.audit.record({ userId: actor.id, action, entityType: 'Agent', entityId: id, details: { name: agent.name }, ipAddress });
+    }
+    if (input.approvalStatus === 'Rejected' || input.isActive === false) this.hub.disconnectAgent(id);
+    this.hub.notifyAgentsChanged();
+
+    const updated = (await this.adminList()).find((entry) => entry.id === id);
+    if (!updated) throw AppError.notFound('Agent not found');
+    return updated;
   }
 
   /** On server start nobody is connected yet. */

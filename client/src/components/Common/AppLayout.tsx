@@ -4,12 +4,17 @@ import { Button, Dropdown, Layout, Menu, Spin, type MenuProps } from 'antd';
 import {
   AppstoreOutlined,
   ClockCircleOutlined,
+  DesktopOutlined,
+  FileSearchOutlined,
+  HeartOutlined,
+  IdcardOutlined,
   DownOutlined,
   HistoryOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   SafetyCertificateOutlined,
+  SettingOutlined,
   TeamOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
@@ -48,7 +53,14 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Administration',
-    items: [{ path: '/admin/users', label: 'Users', icon: <TeamOutlined />, roles: ['Admin'] }],
+    items: [
+      { path: '/admin/users', label: 'Users', icon: <TeamOutlined />, roles: ['Admin'] },
+      { path: '/admin/roles', label: 'Roles', icon: <IdcardOutlined />, roles: ['Admin'] },
+      { path: '/admin/agents', label: 'Agents', icon: <DesktopOutlined />, roles: ['Admin'] },
+      { path: '/admin/settings', label: 'Settings', icon: <SettingOutlined />, roles: ['Admin'] },
+      { path: '/admin/audit', label: 'Audit log', icon: <FileSearchOutlined />, roles: ['Admin'] },
+      { path: '/admin/health', label: 'System health', icon: <HeartOutlined />, roles: ['Admin'] },
+    ],
   },
 ];
 

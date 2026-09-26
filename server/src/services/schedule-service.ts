@@ -13,6 +13,7 @@ type UpdateInput = z.output<typeof updateScheduleRequestSchema>;
 const SCHEDULE_INCLUDE = {
   task: { select: { name: true } },
   agent: { select: { name: true } },
+  agentGroup: { select: { name: true } },
   createdBy: { select: { username: true } },
   executions: { select: { id: true }, orderBy: { id: 'desc' }, take: 1 },
 } satisfies Prisma.ScheduleInclude;
@@ -40,6 +41,8 @@ function toDto(schedule: ScheduleWithRelations): ScheduleDto {
     taskName: schedule.task.name,
     agentId: schedule.agentId,
     agentName: schedule.agent?.name ?? null,
+    agentGroupId: schedule.agentGroupId,
+    agentGroupName: schedule.agentGroup?.name ?? null,
     cronExpression: schedule.cronExpression,
     inputs: parseInputs(schedule.inputValuesJson),
     isActive: schedule.isActive,
@@ -83,12 +86,13 @@ export class ScheduleService {
 
   async create(input: CreateInput | CreateScheduleRequest, actor: AuthUser, ipAddress: string): Promise<ScheduleDto> {
     const data = input as CreateInput;
-    await this.assertTarget(data.taskId, data.agentId ?? null);
+    await this.assertTarget(data.taskId, data.agentId ?? null, data.agentGroupId ?? null);
     const schedule = await this.prisma.schedule.create({
       data: {
         name: data.name,
         taskId: data.taskId,
         agentId: data.agentId ?? null,
+        agentGroupId: data.agentGroupId ?? null,
         cronExpression: data.cronExpression,
         inputValuesJson: JSON.stringify(data.inputs ?? {}),
         isActive: data.isActive,
@@ -113,7 +117,8 @@ export class ScheduleService {
     const existing = await this.getOrThrow(id);
     const taskId = input.taskId ?? existing.taskId;
     const agentId = input.agentId !== undefined ? input.agentId : existing.agentId;
-    if (input.taskId !== undefined || input.agentId !== undefined) await this.assertTarget(taskId, agentId);
+    const agentGroupId = input.agentGroupId !== undefined ? input.agentGroupId : existing.agentGroupId;
+    if (input.taskId !== undefined || input.agentId !== undefined || input.agentGroupId !== undefined) await this.assertTarget(taskId, agentId, agentGroupId);
     const cronExpression = input.cronExpression ?? existing.cronExpression;
     const schedule = await this.prisma.schedule.update({
       where: { id },
@@ -121,6 +126,7 @@ export class ScheduleService {
         ...(input.name !== undefined ? { name: input.name } : {}),
         taskId,
         agentId,
+        agentGroupId,
         cronExpression,
         ...(input.inputs !== undefined ? { inputValuesJson: JSON.stringify(input.inputs) } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
@@ -170,6 +176,7 @@ export class ScheduleService {
           id,
           taskId: schedule.taskId,
           agentId: schedule.agentId,
+          agentGroupId: schedule.agentGroupId,
           inputs: parseInputs(schedule.inputValuesJson),
           createdById: schedule.createdById,
         });
@@ -215,12 +222,16 @@ export class ScheduleService {
     return schedule;
   }
 
-  private async assertTarget(taskId: number, agentId: number | null): Promise<void> {
+  private async assertTarget(taskId: number, agentId: number | null, agentGroupId: number | null): Promise<void> {
+    if (agentId !== null && agentGroupId !== null) throw AppError.badRequest('Choose an agent or an agent group, not both');
     const task = await this.prisma.task.findFirst({ where: { id: taskId, isActive: true } });
     if (!task) throw AppError.notFound('Task not found');
     if (!task.currentVersionId) throw AppError.badRequest('Save the task before scheduling it');
     if (agentId !== null && !(await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } }))) {
       throw AppError.notFound('Agent not found');
+    }
+    if (agentGroupId !== null && !(await this.prisma.agentGroup.findUnique({ where: { id: agentGroupId } }))) {
+      throw AppError.notFound('Agent group not found');
     }
   }
 }

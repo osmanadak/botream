@@ -29,6 +29,9 @@ export const scheduleDtoSchema = z.object({
   /** Null: any available agent. */
   agentId: z.number().int().nullable(),
   agentName: z.string().nullable(),
+  /** Runs on the first free agent of this group (instead of a single agent). */
+  agentGroupId: z.number().int().nullable(),
+  agentGroupName: z.string().nullable(),
   cronExpression: z.string(),
   inputs: z.record(z.string(), z.unknown()),
   isActive: z.boolean(),
@@ -49,6 +52,7 @@ export const createScheduleRequestSchema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(100),
   taskId: z.number().int().positive(),
   agentId: z.number().int().positive().nullable().optional(),
+  agentGroupId: z.number().int().positive().nullable().optional(),
   cronExpression: cronExpressionSchema,
   inputs: z.record(z.string(), z.unknown()).default({}),
   isActive: z.boolean().default(true),
@@ -60,6 +64,7 @@ export const updateScheduleRequestSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   taskId: z.number().int().positive().optional(),
   agentId: z.number().int().positive().nullable().optional(),
+  agentGroupId: z.number().int().positive().nullable().optional(),
   cronExpression: cronExpressionSchema.optional(),
   inputs: z.record(z.string(), z.unknown()).optional(),
   isActive: z.boolean().optional(),

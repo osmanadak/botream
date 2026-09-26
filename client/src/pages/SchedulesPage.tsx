@@ -90,7 +90,8 @@ export default function SchedulesPage() {
     {
       title: 'Agent',
       key: 'agent',
-      render: (_, schedule) => schedule.agentName ?? <span style={{ color: palette.textMuted }}>Any available</span>,
+      render: (_, schedule) =>
+        schedule.agentName ?? (schedule.agentGroupName ? `${schedule.agentGroupName} (group)` : <span style={{ color: palette.textMuted }}>Any available</span>),
     },
     {
       title: 'Next run',

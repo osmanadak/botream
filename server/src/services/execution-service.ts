@@ -18,6 +18,7 @@ import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
+import type { SettingsService } from './settings-service.js';
 import { parseStoredCommands } from './task-service.js';
 
 type ListExecutionsInput = z.output<typeof listExecutionsQuerySchema>;
@@ -91,20 +92,29 @@ export class ExecutionService {
     private readonly prisma: PrismaClient,
     private readonly hub: RealtimeHub,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
+  private readonly finishListeners: ((execution: ExecutionDto) => void)[] = [];
+
+  /** Called after every execution reaches a final status (notifications, metrics). */
+  onFinished(listener: (execution: ExecutionDto) => void): void {
+    this.finishListeners.push(listener);
+  }
+
   async start(taskId: number, agentId: number | undefined, inputs: Record<string, unknown>, actor: AuthUser, ipAddress: string): Promise<ExecutionDto> {
-    return this.launch({ taskId, agentId, inputs, triggeredById: actor.id, scheduleId: null, ipAddress });
+    return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress });
   }
 
   /**
    * A run started by a schedule, on behalf of the user who created the schedule (their access
    * applies, e.g. to vaults).
    */
-  async startForSchedule(schedule: { id: number; taskId: number; agentId: number | null; inputs: Record<string, unknown>; createdById: number }): Promise<ExecutionDto> {
+  async startForSchedule(schedule: { id: number; taskId: number; agentId: number | null; agentGroupId: number | null; inputs: Record<string, unknown>; createdById: number }): Promise<ExecutionDto> {
     return this.launch({
       taskId: schedule.taskId,
       agentId: schedule.agentId ?? undefined,
+      agentGroupId: schedule.agentGroupId,
       inputs: schedule.inputs,
       triggeredById: schedule.createdById,
       scheduleId: schedule.id,
@@ -120,6 +130,7 @@ export class ExecutionService {
   private async launch(request: {
     taskId: number;
     agentId: number | undefined;
+    agentGroupId: number | null;
     inputs: Record<string, unknown>;
     triggeredById: number;
     scheduleId: number | null;
@@ -132,7 +143,7 @@ export class ExecutionService {
 
     const commands = withCanonicalLineNumbers(parseStoredCommands(task.currentVersion.commandsJson));
     const tasks = await this.collectCalledTasks(task.name, commands);
-    const agent = await this.pickAgent(agentId);
+    const agent = await this.pickAgent(agentId, request.agentGroupId);
 
     const execution = await this.prisma.execution.create({
       data: {
@@ -239,9 +250,11 @@ export class ExecutionService {
 
   async appendLogs(agentId: number, payload: AgentLogPayload): Promise<void> {
     const execution = await this.prisma.execution.findFirst({ where: { id: BigInt(payload.executionId), agentId }, select: { id: true } });
-    if (!execution || payload.entries.length === 0) return;
+    if (!execution) return;
+    const entries = (await this.settings.get('executions.storeDebugLogs')) ? payload.entries : payload.entries.filter((entry) => entry.level !== 'Debug');
+    if (entries.length === 0) return;
     await this.prisma.executionLog.createMany({
-      data: payload.entries.map((entry) => ({
+      data: entries.map((entry) => ({
         executionId: execution.id,
         timestamp: new Date(entry.timestamp),
         logLevel: entry.level,
@@ -250,7 +263,7 @@ export class ExecutionService {
         commandType: entry.commandType ?? null,
       })),
     });
-    this.hub.notifyExecution(payload.executionId, MONITOR_EVENTS.log, { executionId: payload.executionId, entries: payload.entries });
+    this.hub.notifyExecution(payload.executionId, MONITOR_EVENTS.log, { executionId: payload.executionId, entries });
   }
 
   async complete(agentId: number, payload: AgentCompletePayload): Promise<void> {
@@ -291,32 +304,40 @@ export class ExecutionService {
       },
     });
     if (updated.count > 0) {
-      this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, await this.get(executionId));
+      const finished = await this.get(executionId);
+      this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, finished);
       this.hub.notifyExecutionsChanged();
+      for (const listener of this.finishListeners) listener(finished);
     }
   }
 
-  /** The requested agent, or the first connected one without an active execution. */
-  private async pickAgent(agentId: number | undefined): Promise<number> {
+  /**
+   * The requested agent, or the first connected, approved agent without an active execution
+   * (of the group, when one is given).
+   */
+  private async pickAgent(agentId: number | undefined, agentGroupId: number | null): Promise<number> {
     const busy = new Set(
       (await this.prisma.execution.findMany({ where: { status: { in: ACTIVE_STATUSES } }, select: { agentId: true } })).map((e) => e.agentId),
     );
     if (agentId !== undefined) {
       const agent = await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } });
       if (!agent) throw AppError.notFound('Agent not found');
+      if (agent.approvalStatus !== 'Approved') throw AppError.conflict(`Agent '${agent.name}' is not approved`);
       if (!this.hub.isAgentConnected(agentId)) throw AppError.conflict(`Agent '${agent.name}' is offline`);
       if (busy.has(agentId)) throw AppError.conflict(`Agent '${agent.name}' is already running a task`);
       return agentId;
     }
     const connected = this.hub.connectedAgentIds();
     const candidates = await this.prisma.agent.findMany({
-      where: { id: { in: connected }, isActive: true },
+      where: { id: { in: connected }, isActive: true, approvalStatus: 'Approved', ...(agentGroupId !== null ? { groupMembers: { some: { agentGroupId } } } : {}) },
       orderBy: { name: 'asc' },
       select: { id: true },
     });
     const free = candidates.find((agent) => !busy.has(agent.id));
     if (free) return free.id;
-    throw AppError.conflict(connected.length === 0 ? 'No agent is online' : 'All online agents are busy');
+    if (agentGroupId !== null) throw AppError.conflict(candidates.length === 0 ? 'No agent of the group is online' : 'All online agents of the group are busy');
+    if (connected.length === 0) throw AppError.conflict('No agent is online');
+    throw AppError.conflict(candidates.length === 0 ? 'No approved agent is online' : 'All online agents are busy');
   }
 
   /** Current versions of every task reachable through runtask, so the agent can run them offline. */

@@ -116,15 +116,19 @@ export class CaptureService {
     return outcome;
   }
 
-  /** The requested agent, or the only online one. */
+  /** The requested agent, or the only online approved one. */
   private async pickAgent(agentId: number | undefined): Promise<number> {
     if (agentId !== undefined) {
       const agent = await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } });
       if (!agent) throw AppError.notFound('Agent not found');
+      if (agent.approvalStatus !== 'Approved') throw AppError.conflict(`Agent '${agent.name}' is not approved`);
       if (!this.hub.isAgentConnected(agentId)) throw AppError.conflict(`Agent '${agent.name}' is offline`);
       return agentId;
     }
-    const online = this.hub.connectedAgentIds();
+    const connected = this.hub.connectedAgentIds();
+    const online = (
+      await this.prisma.agent.findMany({ where: { id: { in: connected }, isActive: true, approvalStatus: 'Approved' }, select: { id: true } })
+    ).map((agent) => agent.id);
     if (online.length === 1) return online[0]!;
     throw AppError.conflict(online.length === 0 ? 'No agent is online' : 'Several agents are online: choose the one on your computer');
   }

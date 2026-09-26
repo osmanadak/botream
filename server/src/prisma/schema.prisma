@@ -87,6 +87,7 @@ model AuditLog {
 
   @@index([userId])
   @@index([entityType, entityId])
+  @@index([timestamp])
 }
 
 // ─── Vault & Secrets ──────────────────────────────────────────────────
@@ -281,6 +282,7 @@ model Agent {
   osVersion       String?   @db.VarChar(100)
   agentVersion    String?   @db.VarChar(50)
   status          String    @default("Offline") @db.VarChar(20) // Online, Offline, Busy, Error
+  approvalStatus  String    @default("Approved") @db.VarChar(20) // Pending, Approved, Rejected
   lastHeartbeatAt DateTime?
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
@@ -377,6 +379,7 @@ model Execution {
   @@index([taskVersionId])
   @@index([agentId])
   @@index([scheduleId])
+  @@index([createdAt])
 }
 
 model ExecutionLog {

@@ -18,7 +18,10 @@ export function useRoles() {
 
 export function useUserMutations() {
   const queryClient = useQueryClient();
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: usersKey });
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: usersKey });
+    await queryClient.invalidateQueries({ queryKey: ['roles'] }); // user counts
+  };
 
   return {
     create: useMutation({

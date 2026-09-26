@@ -20,7 +20,7 @@ function AgentOption({ agent }: { agent: AgentDto }) {
       <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLORS[agent.status] }} />
       <span className="truncate">{agent.name}</span>
       <span className="ml-auto" style={{ color: palette.textSubtle, fontSize: 12 }}>
-        {agent.status}
+        {agent.approvalStatus === 'Approved' ? agent.status : 'Not approved'}
       </span>
     </span>
   );
@@ -39,7 +39,7 @@ export function RunTaskModal({ task, open, onClose, onStarted }: RunTaskModalPro
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const { start } = useExecutionMutations();
-  const available = agents.filter((agent) => agent.status === 'Online');
+  const available = agents.filter((agent) => agent.status === 'Online' && agent.approvalStatus === 'Approved');
 
   useEffect(() => {
     if (!open) return;
@@ -93,7 +93,7 @@ export function RunTaskModal({ task, open, onClose, onStarted }: RunTaskModalPro
               ...agents.map((agent) => ({
                 value: String(agent.id),
                 label: <AgentOption agent={agent} />,
-                disabled: agent.status !== 'Online',
+                disabled: agent.status !== 'Online' || agent.approvalStatus !== 'Approved',
               })),
             ]}
           />

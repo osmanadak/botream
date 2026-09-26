@@ -4,6 +4,7 @@ import { EditOutlined, MoreOutlined, PlusOutlined, SearchOutlined, StopOutlined 
 import type { RoleName, UserDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { UserAvatar } from '@/components/Common/UserAvatar';
+import { RoleBadge } from '@/components/Users/RoleBadge';
 import { UserFormModal } from '@/components/Users/UserFormModal';
 import { useUserMutations, useUsers } from '@/hooks/useUsers';
 import { useAuthStore } from '@/store/authStore';
@@ -11,26 +12,7 @@ import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
 
-const ROLE_STYLES: Record<RoleName, { color: string; background: string }> = {
-  Admin: { color: '#b42318', background: '#fef3f2' },
-  Developer: { color: '#4338ca', background: '#eef2ff' },
-  Runner: { color: '#067647', background: '#ecfdf3' },
-  User: { color: '#475467', background: '#f2f4f7' },
-};
-
 const DEFAULT_PAGE_SIZE = 20;
-
-function RoleBadge({ role }: { role: RoleName }) {
-  const style = ROLE_STYLES[role];
-  return (
-    <span
-      className="inline-flex items-center rounded-full px-2.5 py-0.5"
-      style={{ ...style, fontSize: 12, fontWeight: 500 }}
-    >
-      {role}
-    </span>
-  );
-}
 
 function StatusIndicator({ active }: { active: boolean }) {
   return (

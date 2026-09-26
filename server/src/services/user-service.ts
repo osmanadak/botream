@@ -72,12 +72,24 @@ export class UserService {
   }
 
   async listRoles(): Promise<RoleDto[]> {
-    const roles = await this.prisma.role.findMany({ orderBy: { id: 'asc' } });
+    const roles = await this.prisma.role.findMany({ orderBy: { id: 'asc' }, include: { _count: { select: { users: { where: { isActive: true } } } } } });
     return roles.map((role) => ({
       id: role.id,
       name: roleNameSchema.parse(role.name),
       description: role.description,
+      userCount: role._count.users,
     }));
+  }
+
+  /** Roles are built in; only their description can change. */
+  async updateRole(id: number, description: string | null, actor: AuthUser, ipAddress: string): Promise<RoleDto> {
+    const role = await this.prisma.role.findUnique({ where: { id } });
+    if (!role) throw AppError.notFound('Role not found');
+    await this.prisma.role.update({ where: { id }, data: { description: description || null } });
+    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.roleUpdate, entityType: 'Role', entityId: id, details: { name: role.name, description }, ipAddress });
+    const updated = (await this.listRoles()).find((entry) => entry.id === id);
+    if (!updated) throw AppError.notFound('Role not found');
+    return updated;
   }
 
   async create(input: CreateUserInput, actor: AuthUser, ipAddress: string): Promise<UserDto> {

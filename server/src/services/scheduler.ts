@@ -74,6 +74,12 @@ export class Scheduler {
     return this.connected;
   }
 
+  /** Round trip to Redis (throws while it is unreachable). */
+  async ping(): Promise<void> {
+    if (!this.connected) throw new Error('Not connected to Redis');
+    await this.queueConnection.ping();
+  }
+
   /**
    * Starts the worker and the connection. `trigger` runs a schedule; `loadActive` lists the
    * active schedules for the re-sync on every (re)connect.

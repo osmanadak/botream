@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   createUserRequestSchema,
   listUsersQuerySchema,
+  updateRoleRequestSchema,
   updateUserRequestSchema,
   type PaginatedUsers,
   type RoleDto,
@@ -53,4 +54,10 @@ export const userRoutes: FastifyPluginAsync<UserRoutesOptions> = async (app, { u
   });
 
   app.get('/roles', async (): Promise<RoleDto[]> => userService.listRoles());
+
+  app.put('/roles/:id', async (request): Promise<RoleDto> => {
+    const { id } = parseOrThrow(idParamsSchema, request.params);
+    const body = parseOrThrow(updateRoleRequestSchema, request.body);
+    return userService.updateRole(id, body.description, requireUser(request), request.ip);
+  });
 };

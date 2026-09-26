@@ -1,0 +1,101 @@
+import { useEffect } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MONITOR_EVENTS, type ListAuditLogsQuery, type SaveAgentGroupRequest, type UpdateAgentRequest } from '@task1/shared';
+import { adminService } from '@/services/adminService';
+import { getMonitorSocket } from '@/services/monitorSocket';
+
+export const adminKeys = {
+  settings: ['admin', 'settings'] as const,
+  audit: (query: ListAuditLogsQuery) => ['admin', 'audit', query] as const,
+  auditFacets: ['admin', 'audit', 'facets'] as const,
+  agents: ['admin', 'agents'] as const,
+  agentGroups: ['agent-groups'] as const,
+  health: ['admin', 'health'] as const,
+};
+
+export function useSettings() {
+  return useQuery({ queryKey: adminKeys.settings, queryFn: adminService.settings });
+}
+
+export function useSettingsMutations() {
+  const queryClient = useQueryClient();
+  return {
+    save: useMutation({
+      mutationFn: (values: Record<string, boolean | number | string>) => adminService.saveSettings(values),
+      onSuccess: (settings) => queryClient.setQueryData(adminKeys.settings, settings),
+    }),
+    testEmail: useMutation({ mutationFn: (to: string) => adminService.sendTestEmail(to) }),
+    runRetention: useMutation({ mutationFn: adminService.runRetention }),
+  };
+}
+
+export function useAuditLogs(query: ListAuditLogsQuery) {
+  return useQuery({ queryKey: adminKeys.audit(query), queryFn: () => adminService.auditLogs(query), placeholderData: keepPreviousData });
+}
+
+export function useAuditFacets() {
+  return useQuery({ queryKey: adminKeys.auditFacets, queryFn: adminService.auditFacets });
+}
+
+export function useRoleMutations() {
+  const queryClient = useQueryClient();
+  return {
+    update: useMutation({
+      mutationFn: ({ id, description }: { id: number; description: string | null }) => adminService.updateRole(id, description),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['roles'] }),
+    }),
+  };
+}
+
+/** All agents for administration, refreshed live when agents connect, disconnect or change. */
+export function useAdminAgents() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const socket = getMonitorSocket();
+    const refresh = () => void queryClient.invalidateQueries({ queryKey: adminKeys.agents });
+    socket.on(MONITOR_EVENTS.agents, refresh);
+    return () => {
+      socket.off(MONITOR_EVENTS.agents, refresh);
+    };
+  }, [queryClient]);
+  return useQuery({ queryKey: adminKeys.agents, queryFn: adminService.agents });
+}
+
+export function useAgentMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: adminKeys.agents });
+    await queryClient.invalidateQueries({ queryKey: ['agents'] });
+    await queryClient.invalidateQueries({ queryKey: adminKeys.agentGroups });
+  };
+  return {
+    update: useMutation({
+      mutationFn: ({ id, request }: { id: number; request: UpdateAgentRequest }) => adminService.updateAgent(id, request),
+      onSuccess: invalidate,
+    }),
+  };
+}
+
+export function useAgentGroups(enabled = true) {
+  return useQuery({ queryKey: adminKeys.agentGroups, queryFn: adminService.agentGroups, enabled });
+}
+
+export function useAgentGroupMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: adminKeys.agentGroups });
+    await queryClient.invalidateQueries({ queryKey: adminKeys.agents });
+  };
+  return {
+    create: useMutation({ mutationFn: (request: SaveAgentGroupRequest) => adminService.createAgentGroup(request), onSuccess: invalidate }),
+    update: useMutation({
+      mutationFn: ({ id, request }: { id: number; request: SaveAgentGroupRequest }) => adminService.updateAgentGroup(id, request),
+      onSuccess: invalidate,
+    }),
+    remove: useMutation({ mutationFn: (id: number) => adminService.deleteAgentGroup(id), onSuccess: invalidate }),
+  };
+}
+
+export function useSystemHealth() {
+  return useQuery({ queryKey: adminKeys.health, queryFn: adminService.health, refetchInterval: 10_000 });
+}

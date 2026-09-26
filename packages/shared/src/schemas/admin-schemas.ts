@@ -1,0 +1,357 @@
+import { z } from 'zod';
+import type { RoleName } from '../types/enums.js';
+import { agentDtoSchema } from './execution-schemas.js';
+
+// ─── System settings ─────────────────────────────────────────────────
+
+export const SETTING_CATEGORIES = ['Agents', 'Executions', 'Notifications', 'Mail (SMTP)', 'Audit'] as const;
+export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
+
+interface SettingBase<T> {
+  category: SettingCategory;
+  label: string;
+  description: string;
+  defaultValue: T;
+}
+export interface BooleanSetting extends SettingBase<boolean> {
+  type: 'boolean';
+}
+export interface NumberSetting extends SettingBase<number> {
+  type: 'number';
+  min: number;
+  max: number;
+  unit?: string;
+}
+export interface StringSetting extends SettingBase<string> {
+  type: 'string';
+  maxLength: number;
+  placeholder?: string;
+  /** `email`: one address; `emails`: comma separated addresses. */
+  format?: 'email' | 'emails';
+}
+/** Stored encrypted and never returned by the API (only whether it is set). */
+export interface SecretSetting extends SettingBase<string> {
+  type: 'secret';
+  maxLength: number;
+}
+export type SettingDefinition = BooleanSetting | NumberSetting | StringSetting | SecretSetting;
+
+/**
+ * Every global setting with its type, default and validation. Settings live in the
+ * SystemSetting table; a key without a row has its default value.
+ */
+export const SETTING_DEFINITIONS = {
+  'agents.requireApproval': {
+    type: 'boolean',
+    category: 'Agents',
+    label: 'Require approval for new agents',
+    description: 'Agents connecting for the first time wait until an administrator approves them. Until then no task runs on them.',
+    defaultValue: false,
+  },
+  'executions.storeDebugLogs': {
+    type: 'boolean',
+    category: 'Executions',
+    label: 'Keep debug log lines',
+    description: 'When off, Debug lines sent by agents are discarded (not stored, not streamed). Info, warnings and errors are always kept.',
+    defaultValue: true,
+  },
+  'executions.retentionDays': {
+    type: 'number',
+    category: 'Executions',
+    label: 'Keep execution history for',
+    description: 'Finished executions and their logs older than this are deleted automatically. 0 keeps them forever.',
+    defaultValue: 90,
+    min: 0,
+    max: 3650,
+    unit: 'days',
+  },
+  'audit.retentionDays': {
+    type: 'number',
+    category: 'Audit',
+    label: 'Keep audit log for',
+    description: 'Audit entries older than this are deleted automatically. 0 keeps them forever; otherwise at least 30 days.',
+    defaultValue: 0,
+    min: 0,
+    max: 3650,
+    unit: 'days',
+  },
+  'notifications.scheduleFailureEmails': {
+    type: 'string',
+    category: 'Notifications',
+    label: 'Email when a scheduled run fails',
+    description: 'Comma separated addresses that get an email whenever a run started by a schedule fails. Needs the mail settings below.',
+    defaultValue: '',
+    maxLength: 1000,
+    placeholder: 'ops@company.com, lead@company.com',
+    format: 'emails',
+  },
+  'smtp.host': {
+    type: 'string',
+    category: 'Mail (SMTP)',
+    label: 'SMTP server',
+    description: 'Host name of the mail server the platform sends notifications through.',
+    defaultValue: '',
+    maxLength: 255,
+    placeholder: 'smtp.company.com',
+  },
+  'smtp.port': {
+    type: 'number',
+    category: 'Mail (SMTP)',
+    label: 'Port',
+    description: 'Usually 587 (STARTTLS) or 465 (TLS).',
+    defaultValue: 587,
+    min: 1,
+    max: 65535,
+  },
+  'smtp.secure': {
+    type: 'boolean',
+    category: 'Mail (SMTP)',
+    label: 'Use TLS from the start',
+    description: 'On for port 465. Off uses STARTTLS when the server offers it.',
+    defaultValue: false,
+  },
+  'smtp.username': {
+    type: 'string',
+    category: 'Mail (SMTP)',
+    label: 'Username',
+    description: 'Leave empty when the server does not need authentication.',
+    defaultValue: '',
+    maxLength: 255,
+  },
+  'smtp.password': {
+    type: 'secret',
+    category: 'Mail (SMTP)',
+    label: 'Password',
+    description: 'Stored encrypted; it is never shown again.',
+    defaultValue: '',
+    maxLength: 500,
+  },
+  'smtp.from': {
+    type: 'string',
+    category: 'Mail (SMTP)',
+    label: 'Sender address',
+    description: 'The From address of notification emails.',
+    defaultValue: '',
+    maxLength: 255,
+    placeholder: 'robots@company.com',
+    format: 'email',
+  },
+} as const satisfies Record<string, SettingDefinition>;
+
+export type SettingKey = keyof typeof SETTING_DEFINITIONS;
+export const SETTING_KEYS = Object.keys(SETTING_DEFINITIONS) as SettingKey[];
+
+type ValueOf<D> = D extends { type: 'boolean' } ? boolean : D extends { type: 'number' } ? number : string;
+export type SettingValues = { [K in SettingKey]: ValueOf<(typeof SETTING_DEFINITIONS)[K]> };
+
+const emailSchema = z.string().email('Enter a valid email address');
+
+/** The zod schema of one setting's value. */
+export function settingValueSchema(definition: SettingDefinition): z.ZodType<boolean | number | string> {
+  switch (definition.type) {
+    case 'boolean':
+      return z.boolean();
+    case 'number':
+      return z.number().int().min(definition.min).max(definition.max);
+    case 'secret':
+      return z.string().max(definition.maxLength);
+    case 'string': {
+      const text = z.string().trim().max(definition.maxLength);
+      if (definition.format === 'email') return text.refine((value) => value === '' || emailSchema.safeParse(value).success, 'Enter a valid email address');
+      if (definition.format === 'emails') {
+        return text.refine(
+          (value) => splitEmails(value).every((address) => emailSchema.safeParse(address).success),
+          'Enter valid email addresses separated by commas',
+        );
+      }
+      return text;
+    }
+  }
+}
+
+export function splitEmails(value: string): string[] {
+  return value
+    .split(/[,;]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+export const settingDtoSchema = z.object({
+  key: z.string(),
+  /** Null for secrets (see `hasValue`). */
+  value: z.union([z.boolean(), z.number(), z.string()]).nullable(),
+  hasValue: z.boolean(),
+  isDefault: z.boolean(),
+  updatedAt: z.string().nullable(),
+  updatedBy: z.string().nullable(),
+});
+export type SettingDto = z.infer<typeof settingDtoSchema>;
+export const settingListSchema = z.array(settingDtoSchema);
+
+/**
+ * Changed settings only. For a secret, an empty string clears it; leaving it out keeps it.
+ * Values are validated against their definitions on the server.
+ */
+export const updateSettingsRequestSchema = z.object({
+  values: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])),
+});
+export type UpdateSettingsRequest = z.infer<typeof updateSettingsRequestSchema>;
+
+export const testEmailRequestSchema = z.object({ to: emailSchema });
+export type TestEmailRequest = z.infer<typeof testEmailRequestSchema>;
+
+export const retentionResultSchema = z.object({
+  executionsDeleted: z.number().int(),
+  logsDeleted: z.number().int(),
+  auditEntriesDeleted: z.number().int(),
+});
+export type RetentionResult = z.infer<typeof retentionResultSchema>;
+
+// ─── Agents ──────────────────────────────────────────────────────────
+
+export const AGENT_APPROVAL_STATUSES = ['Pending', 'Approved', 'Rejected'] as const;
+export type AgentApprovalStatus = (typeof AGENT_APPROVAL_STATUSES)[number];
+
+export const adminAgentDtoSchema = agentDtoSchema.extend({
+  machineKeyHint: z.string(),
+  isActive: z.boolean(),
+  groups: z.array(z.object({ id: z.number().int(), name: z.string() })),
+  executionCount: z.number().int(),
+  createdAt: z.string(),
+});
+export type AdminAgentDto = z.infer<typeof adminAgentDtoSchema>;
+export const adminAgentListSchema = z.array(adminAgentDtoSchema);
+
+export const updateAgentRequestSchema = z
+  .object({
+    approvalStatus: z.enum(AGENT_APPROVAL_STATUSES).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => body.approvalStatus !== undefined || body.isActive !== undefined, 'Nothing to change');
+export type UpdateAgentRequest = z.infer<typeof updateAgentRequestSchema>;
+
+export const agentGroupDtoSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  description: z.string().nullable(),
+  agents: z.array(z.object({ id: z.number().int(), name: z.string() })),
+  scheduleCount: z.number().int(),
+  createdBy: z.string(),
+  createdAt: z.string(),
+});
+export type AgentGroupDto = z.infer<typeof agentGroupDtoSchema>;
+export const agentGroupListSchema = z.array(agentGroupDtoSchema);
+
+export const saveAgentGroupRequestSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name').max(100),
+  description: z.string().trim().max(500).nullable().optional(),
+  agentIds: z.array(z.number().int().positive()).max(500).default([]),
+});
+export type SaveAgentGroupRequest = z.input<typeof saveAgentGroupRequestSchema>;
+
+// ─── Audit log ───────────────────────────────────────────────────────
+
+export const listAuditLogsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+  userId: z.coerce.number().int().positive().optional(),
+  action: z.string().trim().max(100).optional(),
+  entityType: z.string().trim().max(100).optional(),
+  from: z.string().datetime({ offset: true }).optional(),
+  to: z.string().datetime({ offset: true }).optional(),
+  /** Matches the entity id or the details text. */
+  search: z.string().trim().max(100).optional(),
+});
+export type ListAuditLogsQuery = z.input<typeof listAuditLogsQuerySchema>;
+
+export const auditLogDtoSchema = z.object({
+  id: z.string(),
+  timestamp: z.string(),
+  userId: z.number().int().nullable(),
+  username: z.string().nullable(),
+  action: z.string(),
+  entityType: z.string(),
+  entityId: z.string().nullable(),
+  details: z.record(z.string(), z.unknown()).nullable(),
+  ipAddress: z.string().nullable(),
+});
+export type AuditLogDto = z.infer<typeof auditLogDtoSchema>;
+
+export const paginatedAuditLogsSchema = z.object({
+  items: z.array(auditLogDtoSchema),
+  total: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+});
+export type PaginatedAuditLogs = z.infer<typeof paginatedAuditLogsSchema>;
+
+export const auditFacetsSchema = z.object({
+  actions: z.array(z.string()),
+  entityTypes: z.array(z.string()),
+});
+export type AuditFacets = z.infer<typeof auditFacetsSchema>;
+
+// ─── Roles ───────────────────────────────────────────────────────────
+
+export const updateRoleRequestSchema = z.object({
+  description: z.string().trim().max(255).nullable(),
+});
+export type UpdateRoleRequest = z.infer<typeof updateRoleRequestSchema>;
+
+export interface RoleCapability {
+  area: string;
+  capability: string;
+  roles: readonly RoleName[];
+}
+
+/**
+ * What each role may do. Roles are built in: this table documents the checks the server
+ * enforces and is shown on the Roles page.
+ */
+export const ROLE_CAPABILITIES: readonly RoleCapability[] = [
+  { area: 'Tasks', capability: 'Create, edit and delete tasks and folders', roles: ['Admin', 'Developer'] },
+  { area: 'Tasks', capability: 'Capture web and desktop elements', roles: ['Admin', 'Developer'] },
+  { area: 'Executions', capability: 'Start and stop task runs', roles: ['Admin', 'Developer', 'Runner'] },
+  { area: 'Executions', capability: 'See every execution and its live log', roles: ['Admin', 'Developer'] },
+  { area: 'Executions', capability: 'See the executions they started', roles: ['Admin', 'Developer', 'Runner'] },
+  { area: 'Schedules', capability: 'Create, change and run schedules (API)', roles: ['Admin', 'Developer', 'Runner'] },
+  { area: 'Schedules', capability: 'Schedules page in the web UI', roles: ['Admin', 'Developer'] },
+  { area: 'Vaults', capability: 'Create vaults and grant access to them', roles: ['Admin'] },
+  { area: 'Vaults', capability: 'Use or manage credentials (per vault grant)', roles: ['Admin', 'Developer', 'Runner'] },
+  { area: 'Vaults', capability: 'Access every vault without a grant', roles: ['Admin'] },
+  { area: 'Administration', capability: 'Manage users and roles', roles: ['Admin'] },
+  { area: 'Administration', capability: 'Approve agents and manage agent groups', roles: ['Admin'] },
+  { area: 'Administration', capability: 'System settings, audit log and system health', roles: ['Admin'] },
+  { area: 'Account', capability: 'Sign in and see the dashboard', roles: ['Admin', 'Developer', 'Runner', 'User'] },
+];
+
+// ─── System health ───────────────────────────────────────────────────
+
+export const HEALTH_STATES = ['ok', 'degraded', 'down', 'disabled'] as const;
+export type HealthState = (typeof HEALTH_STATES)[number];
+
+const componentHealthSchema = z.object({
+  status: z.enum(HEALTH_STATES),
+  latencyMs: z.number().nullable(),
+  message: z.string().nullable(),
+});
+export type ComponentHealth = z.infer<typeof componentHealthSchema>;
+
+export const systemHealthSchema = z.object({
+  status: z.enum(HEALTH_STATES),
+  checkedAt: z.string(),
+  database: componentHealthSchema,
+  redis: componentHealthSchema,
+  process: z.object({
+    nodeVersion: z.string(),
+    platform: z.string(),
+    pid: z.number().int(),
+    uptimeSeconds: z.number(),
+    memory: z.object({ rssBytes: z.number(), heapUsedBytes: z.number(), heapTotalBytes: z.number() }),
+    cpuPercent: z.number(),
+    eventLoopDelayMs: z.number(),
+  }),
+  realtime: z.object({ connectedAgents: z.number().int(), monitorClients: z.number().int() }),
+  scheduler: z.object({ available: z.boolean(), activeSchedules: z.number().int() }),
+});
+export type SystemHealth = z.infer<typeof systemHealthSchema>;

@@ -99,6 +99,7 @@ export const roleDtoSchema = z.object({
   id: z.number().int(),
   name: roleNameSchema,
   description: z.string().nullable(),
+  userCount: z.number().int(),
 });
 
 export type RoleDto = z.infer<typeof roleDtoSchema>;

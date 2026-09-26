@@ -38,6 +38,16 @@ export class RealtimeHub {
     return [...this.agentSockets.keys()];
   }
 
+  /** Closes an agent's connection (rejected or deactivated by an administrator). */
+  disconnectAgent(agentId: number): void {
+    this.agentSockets.get(agentId)?.disconnect(true);
+  }
+
+  /** Browsers connected to the monitor namespace. */
+  monitorClientCount(): number {
+    return this.monitorNamespace?.sockets.size ?? 0;
+  }
+
   /** Emits to an agent and waits for its acknowledgement; false when offline, rejected or timed out. */
   async sendToAgent(agentId: number, event: string, payload: unknown, timeoutMs = 10_000): Promise<boolean> {
     const socket = this.agentSockets.get(agentId);

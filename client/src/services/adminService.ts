@@ -1,0 +1,88 @@
+import {
+  adminAgentDtoSchema,
+  adminAgentListSchema,
+  agentGroupDtoSchema,
+  agentGroupListSchema,
+  auditFacetsSchema,
+  paginatedAuditLogsSchema,
+  retentionResultSchema,
+  roleDtoSchema,
+  settingListSchema,
+  systemHealthSchema,
+  type AdminAgentDto,
+  type AgentGroupDto,
+  type AuditFacets,
+  type ListAuditLogsQuery,
+  type PaginatedAuditLogs,
+  type RetentionResult,
+  type RoleDto,
+  type SaveAgentGroupRequest,
+  type SettingDto,
+  type SystemHealth,
+  type UpdateAgentRequest,
+} from '@task1/shared';
+import { httpClient } from './httpClient';
+
+/** Administration API: settings, audit log, roles, agents, agent groups and system health. */
+export const adminService = {
+  async settings(): Promise<SettingDto[]> {
+    const { data } = await httpClient.get<unknown>('/settings');
+    return settingListSchema.parse(data);
+  },
+  async saveSettings(values: Record<string, boolean | number | string>): Promise<SettingDto[]> {
+    const { data } = await httpClient.put<unknown>('/settings', { values });
+    return settingListSchema.parse(data);
+  },
+  async sendTestEmail(to: string): Promise<void> {
+    await httpClient.post('/settings/mail/test', { to });
+  },
+  async runRetention(): Promise<RetentionResult> {
+    const { data } = await httpClient.post<unknown>('/settings/retention/run');
+    return retentionResultSchema.parse(data);
+  },
+
+  async auditLogs(query: ListAuditLogsQuery): Promise<PaginatedAuditLogs> {
+    const { data } = await httpClient.get<unknown>('/audit-logs', { params: query });
+    return paginatedAuditLogsSchema.parse(data);
+  },
+  async auditFacets(): Promise<AuditFacets> {
+    const { data } = await httpClient.get<unknown>('/audit-logs/facets');
+    return auditFacetsSchema.parse(data);
+  },
+
+  async updateRole(id: number, description: string | null): Promise<RoleDto> {
+    const { data } = await httpClient.put<unknown>(`/roles/${id}`, { description });
+    return roleDtoSchema.parse(data);
+  },
+
+  async agents(): Promise<AdminAgentDto[]> {
+    const { data } = await httpClient.get<unknown>('/admin/agents');
+    return adminAgentListSchema.parse(data);
+  },
+  async updateAgent(id: number, request: UpdateAgentRequest): Promise<AdminAgentDto> {
+    const { data } = await httpClient.put<unknown>(`/admin/agents/${id}`, request);
+    return adminAgentDtoSchema.parse(data);
+  },
+
+  async agentGroups(): Promise<AgentGroupDto[]> {
+    const { data } = await httpClient.get<unknown>('/agent-groups');
+    return agentGroupListSchema.parse(data);
+  },
+  async createAgentGroup(request: SaveAgentGroupRequest): Promise<AgentGroupDto> {
+    const { data } = await httpClient.post<unknown>('/agent-groups', request);
+    return agentGroupDtoSchema.parse(data);
+  },
+  async updateAgentGroup(id: number, request: SaveAgentGroupRequest): Promise<AgentGroupDto> {
+    const { data } = await httpClient.put<unknown>(`/agent-groups/${id}`, request);
+    return agentGroupDtoSchema.parse(data);
+  },
+  async deleteAgentGroup(id: number): Promise<void> {
+    await httpClient.delete(`/agent-groups/${id}`);
+  },
+
+  /** A 503 still carries the health report (the database is down). */
+  async health(): Promise<SystemHealth> {
+    const { data } = await httpClient.get<unknown>('/system/health/details', { validateStatus: (status) => status === 200 || status === 503 });
+    return systemHealthSchema.parse(data);
+  },
+};
