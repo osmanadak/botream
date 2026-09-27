@@ -28,6 +28,8 @@ if (WindowsServiceHelpers.IsWindowsService() && settingsPath is null)
     builder.Services.AddSingleton(new SupervisorOptions(Path.GetFullPath(trayExecutable), () => store.Load().Unattended));
     builder.Services.AddSingleton<SessionSupervisor>();
     builder.Services.AddHostedService<SupervisorService>();
+    builder.Services.AddSingleton(store);
+    builder.Services.AddHostedService<Task1.Agent.Updates.AgentUpdater>();
 }
 else
 {

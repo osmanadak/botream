@@ -39,10 +39,24 @@ namespace Task1.Agent.Setup
         {
             foreach (var path in PolicyKeys)
             {
-                using var key = Registry.LocalMachine.OpenSubKey(path, writable: true);
-                if (key is null) continue;
-                foreach (var name in key.GetValueNames().Where(name => IsOurs(key, name, extensionId)).ToList()) key.DeleteValue(name);
+                using (var key = Registry.LocalMachine.OpenSubKey(path, writable: true))
+                {
+                    if (key is null) continue;
+                    foreach (var name in key.GetValueNames().Where(name => IsOurs(key, name, extensionId)).ToList()) key.DeleteValue(name);
+                }
+                // Empty policy keys left behind make browsers say they are "managed by your organization".
+                DeleteIfEmpty(path);
+                DeleteIfEmpty(path.Substring(0, path.LastIndexOf('\\')));
             }
+        }
+
+        private static void DeleteIfEmpty(string path)
+        {
+            using (var key = Registry.LocalMachine.OpenSubKey(path))
+            {
+                if (key is null || key.ValueCount > 0 || key.SubKeyCount > 0) return;
+            }
+            Registry.LocalMachine.DeleteSubKey(path, throwOnMissingSubKey: false);
         }
 
         private static bool IsOurs(RegistryKey key, string name, string extensionId) =>

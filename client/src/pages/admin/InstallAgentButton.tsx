@@ -8,6 +8,21 @@ import { getErrorMessage } from '@/utils/apiError';
 
 const CODE_STYLE = { background: '#f8f9fb', fontFamily: "'Cascadia Code', Consolas, monospace", wordBreak: 'break-all' } as const;
 
+/** The agent installer this server offers (also the version installed agents update to). */
+export function useAgentInstaller(enabled = true) {
+  return useQuery({ queryKey: ['admin', 'agent-installer'], queryFn: () => adminService.agentInstaller(), enabled, staleTime: 60_000 });
+}
+
+/** Whether x.y.z version `a` is older than `b`. */
+export function isOlderVersion(a: string, b: string): boolean {
+  const parse = (version: string) => version.split(/[.+-]/).slice(0, 3).map((part) => Number.parseInt(part, 10) || 0);
+  const [x, y] = [parse(a), parse(b)];
+  for (let i = 0; i < 3; i++) {
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  }
+  return false;
+}
+
 function formatSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(0)} MB`;
 }
@@ -44,7 +59,7 @@ export function InstallAgentButton() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [loadingToken, setLoadingToken] = useState(false);
   const [mode, setMode] = useState<'workstation' | 'robot'>('workstation');
-  const installer = useQuery({ queryKey: ['admin', 'agent-installer'], queryFn: () => adminService.agentInstaller(), enabled: open });
+  const installer = useAgentInstaller(open);
 
   const serverUrl = window.location.origin;
   const fileName = installer.data?.fileName ?? 'Task1-Agent.msi';
@@ -77,7 +92,8 @@ export function InstallAgentButton() {
       <Modal open={open} title="Install an agent" footer={null} onCancel={close} width={660} destroyOnHidden>
         <div className="flex flex-col gap-5 pt-2">
           <p style={{ color: palette.textMuted, margin: 0 }}>
-            The agent runs tasks on a Windows machine. It installs as a service that starts with Windows, and connects to this server.
+            The agent runs tasks on a Windows machine. It installs as a service that starts with Windows, and connects to this server. Installed
+            agents update themselves to the installer offered here (Settings → Agents).
           </p>
 
           <Section number={1} title="Download the installer">

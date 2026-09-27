@@ -16,7 +16,7 @@ import { useAdminAgents, useAgentGroupMutations, useAgentGroups, useAgentMutatio
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
-import { InstallAgentButton } from './InstallAgentButton';
+import { InstallAgentButton, isOlderVersion, useAgentInstaller } from './InstallAgentButton';
 
 const STATUS_DOT: Record<AdminAgentDto['status'], string> = { Online: palette.success, Busy: palette.warning, Offline: '#d0d5dd', Error: palette.danger };
 
@@ -30,6 +30,7 @@ function AgentsTab() {
   const { message, modal } = App.useApp();
   const { data: agents = [], isPending } = useAdminAgents();
   const { update } = useAgentMutations();
+  const latest = useAgentInstaller().data?.version;
   const pendingCount = agents.filter((agent) => agent.isActive && agent.approvalStatus === 'Pending').length;
 
   const change = async (agent: AdminAgentDto, request: Parameters<typeof update.mutateAsync>[0]['request'], done: string) => {
@@ -109,11 +110,20 @@ function AgentsTab() {
     {
       title: 'Version',
       key: 'version',
-      width: 150,
+      width: 210,
       render: (_, agent) => (
-        <Tooltip title={agent.osVersion}>
-          <span style={{ color: palette.textMuted }}>{agent.agentVersion ?? '–'}</span>
-        </Tooltip>
+        <span className="inline-flex items-center gap-2">
+          <Tooltip title={agent.osVersion}>
+            <span style={{ color: palette.textMuted }}>{agent.agentVersion ?? '–'}</span>
+          </Tooltip>
+          {latest && agent.agentVersion && isOlderVersion(agent.agentVersion, latest) && (
+            <Tooltip title={`This server offers ${latest}. Installed agents update themselves while idle, unless automatic updates are off in Settings.`}>
+              <Tag color="processing" style={{ marginInlineEnd: 0 }}>
+                Update to {latest}
+              </Tag>
+            </Tooltip>
+          )}
+        </span>
       ),
     },
     { title: 'Runs', dataIndex: 'executionCount', width: 80, align: 'right' },

@@ -68,6 +68,8 @@ public partial class App : Application
         {
             RobotSession.Apply(connection.Settings.Unattended);
             Services.GetRequiredService<SettingsFileWatcher>().Start();
+            // The service does not update the agent while this says a task runs.
+            Services.GetRequiredService<ExecutionBusySignal>().Start();
         }
         await connection.StartAsync();
         if (!connection.Settings.IsComplete) Services.GetRequiredService<WindowService>().ShowSettings();
@@ -105,6 +107,7 @@ public partial class App : Application
         builder.Services.AddSingleton<TrayIconService>();
         builder.Services.AddSingleton<ProgressWindowService>();
         builder.Services.AddSingleton<SettingsFileWatcher>();
+        builder.Services.AddSingleton<ExecutionBusySignal>();
         builder.Services.AddSingleton<DashboardViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<DashboardWindow>();

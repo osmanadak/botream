@@ -271,6 +271,13 @@ describe('agent administration', () => {
     expect((await call(developer, 'GET', '/api/admin/agents/installer')).statusCode).toBe(403);
   });
 
+  it('tells self-updating agents whether to update, without a user', async () => {
+    const update = () => app.inject({ method: 'GET', url: '/api/agents/update' });
+    expect((await update()).json()).toEqual({ autoUpdate: true, installer: null });
+    await saveSettings({ 'agents.autoUpdate': false });
+    expect((await update()).json()).toEqual({ autoUpdate: false, installer: null });
+  });
+
   it('holds new agents for approval when required, then runs on them once approved', async () => {
     await connectAgent('Robot-Old');
     await saveSettings({ 'agents.requireApproval': true });

@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { findAgentInstaller } from '../../server/src/routes/agents.js';
+import { AgentInstallerHashes, findAgentInstaller } from '../../server/src/services/agent-installer.js';
 
 describe('agent installer download', () => {
   let dir: string | null = null;
@@ -17,7 +17,19 @@ describe('agent installer download', () => {
     for (const name of ['Task1-Agent-0.9.0.msi', 'Task1-Agent-0.10.2.msi', 'Task1-Agent-0.10.10.msi', 'Task1-Server-9.0.0.msi', 'notes.txt']) {
       writeFileSync(join(dir, name), 'x'.repeat(5));
     }
-    expect(await findAgentInstaller(dir)).toEqual({ fileName: 'Task1-Agent-0.10.10.msi', url: '/downloads/Task1-Agent-0.10.10.msi', sizeBytes: 5 });
+    expect(await findAgentInstaller(dir)).toEqual({ fileName: 'Task1-Agent-0.10.10.msi', version: '0.10.10', url: '/downloads/Task1-Agent-0.10.10.msi', sizeBytes: 5 });
+  });
+
+  it('hashes the installer once per file version', async () => {
+    dir = mkdtempSync(join(tmpdir(), 'task1-downloads-'));
+    writeFileSync(join(dir, 'Task1-Agent-1.0.0.msi'), 'abc');
+    const hashes = new AgentInstallerHashes(dir);
+    const installer = (await findAgentInstaller(dir))!;
+    expect(await hashes.sha256(installer)).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+
+    writeFileSync(join(dir, 'Task1-Agent-1.0.0.msi'), 'abcd');
+    utimesSync(join(dir, 'Task1-Agent-1.0.0.msi'), new Date(), new Date(Date.now() + 5000));
+    expect(await hashes.sha256((await findAgentInstaller(dir))!)).toBe('88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589');
   });
 
   it('offers nothing without a downloads folder', async () => {

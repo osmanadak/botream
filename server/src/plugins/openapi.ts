@@ -115,6 +115,12 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'GET /api/captures/windows': { summary: 'Windows open on the agent machine', query: shared.listWindowsQuerySchema, response: shared.openWindowListSchema, roles: EDITORS },
   'GET /api/admin/agents/registration-token': { summary: 'The agent registration token (audited)', response: shared.agentRegistrationTokenSchema, roles: ADMIN },
   'GET /api/admin/agents/installer': { summary: 'The agent installer offered for download', response: shared.agentInstallerInfoSchema, roles: ADMIN },
+  'GET /api/agents/update': {
+    summary: 'The newest agent installer, for self-updating agents',
+    description: 'Polled by the Task1Agent service; the SHA-256 is checked before it installs the MSI.',
+    response: shared.agentUpdateInfoSchema,
+    public: true,
+  },
   'POST /api/agents/installation-check': {
     summary: "The agent installer's connection test",
     description: 'Checks the registration token and whether the agent name is free. Rate limited; failures are audited.',

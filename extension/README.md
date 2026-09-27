@@ -17,6 +17,26 @@ Editor ──REST──▶ Server ──Socket.io──▶ Task1 Agent (tray app
 
 After rebuilding, press the reload button of the extension on `chrome://extensions`.
 
+## Distribution (installed agents)
+
+The agent installer adds the extension to the Chrome and Edge `ExtensionInstallForcelist`
+policies, so users never install it by hand. Two sources:
+
+- **The Task1 server (default).** `installer/build-server.ps1` signs the extension with
+  `extension/dist.pem` (`installer/scripts/pack-extension.mjs`) and the server hosts the CRX and
+  `/extension/update.xml`; the agent installer points the policy at `<server>/extension/update.xml`.
+  Browsers accept extensions from outside the Web Store only on **managed** Windows machines
+  (joined to an Active Directory domain, or enrolled in Chrome Browser Cloud Management / Intune).
+  New versions reach the browsers from the server by themselves.
+- **The Chrome Web Store (any machine).** Publish the `task1-extension-<version>.zip` that
+  `build-server.ps1` leaves in `installer/out` as an *unlisted* item (developer account, one-time
+  fee, Google review), then build the agent installer with
+  `installer/build-agent.ps1 -ExtensionStoreId <store id>`. Edge installs Chrome Web Store
+  extensions through the same policy. Upload new versions to the store to update them.
+
+**Keep `extension/dist.pem` safe and out of git**: the extension id derives from it. A new key
+means a new id, and agents installed with the old id keep asking for the old one.
+
 ## Use
 
 1. In the editor, select a Capture or Wait command and click **Capture** next to *Selector*.

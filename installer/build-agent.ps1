@@ -13,13 +13,20 @@
 .PARAMETER Version
   Product version (major.minor.build). Defaults to the version in the root package.json.
 
-.PARAMETER ExtensionId
-  Chrome Web Store id of the Task1 extension. When given, the installer adds it to the Chrome and
-  Edge ExtensionInstallForcelist policies (unless installed with EXTENSION=0).
+.PARAMETER ExtensionKey
+  Private key of the browser extension (default extension\dist.pem, the same one build-server.ps1
+  signs with). The installer puts the extension id derived from it into the Chrome and Edge
+  ExtensionInstallForcelist policies, pointing at <server>/extension/update.xml. Browsers accept
+  such self-hosted extensions on managed machines (joined to a domain or enrolled in management).
+
+.PARAMETER ExtensionStoreId
+  Chrome Web Store id of the published extension: installs from the store instead, which works on
+  every machine. Takes precedence over ExtensionKey.
 #>
 param(
   [string]$Version,
-  [string]$ExtensionId = ''
+  [string]$ExtensionKey,
+  [string]$ExtensionStoreId = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,7 +46,20 @@ if (-not $Version) {
   $Version = (Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
 }
 $Version = ($Version -split '-')[0]
-if ($ExtensionId -and $ExtensionId -notmatch '^[a-p]{32}$') { throw "ExtensionId must be a 32-letter Chrome extension id (a-p)" }
+$ExtensionId = ''
+$ExtensionUpdateUrl = ''
+if ($ExtensionStoreId) {
+  if ($ExtensionStoreId -notmatch '^[a-p]{32}$') { throw 'ExtensionStoreId must be a 32-letter Chrome extension id (a-p)' }
+  $ExtensionId = $ExtensionStoreId
+  $ExtensionUpdateUrl = 'https://clients2.google.com/service/update2/crx'
+}
+else {
+  if (-not $ExtensionKey) { $ExtensionKey = Join-Path $root 'extension\dist.pem' }
+  if (Test-Path $ExtensionKey) {
+    # Left empty, the installer uses <SERVER>/extension/update.xml.
+    $ExtensionId = (& node (Join-Path $PSScriptRoot 'scripts\pack-extension.mjs') --id $ExtensionKey).Trim()
+  }
+}
 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
@@ -61,10 +81,10 @@ $msi = Join-Path $out "Task1-Agent-$Version.msi"
 Invoke-Step "Build $msi" {
   wix build (Join-Path $PSScriptRoot 'agent\Package.wxs') -arch x64 `
     -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
-    -d "StageDir=$stage" -d "CaDll=$caDll" -d "ProductVersion=$Version" -d "ExtensionId=$ExtensionId" `
+    -d "StageDir=$stage" -d "CaDll=$caDll" -d "ProductVersion=$Version" -d "ExtensionId=$ExtensionId" -d "ExtensionUpdateUrl=$ExtensionUpdateUrl" `
     -o $msi
 }
 Remove-Item (Join-Path $out "Task1-Agent-$Version.wixpdb") -ErrorAction SilentlyContinue
 
 $size = (Get-Item $msi).Length / 1MB
-Write-Host ("Done: {0} ({1:N1} MB){2}" -f $msi, $size, $(if ($ExtensionId) { ", extension $ExtensionId" } else { ', without the browser extension policy' })) -ForegroundColor Green
+Write-Host ("Done: {0} ({1:N1} MB){2}" -f $msi, $size, $(if ($ExtensionId) { ", extension $ExtensionId from $(if ($ExtensionUpdateUrl) { 'the Chrome Web Store' } else { 'the Task1 server' })" } else { ', without the browser extension policy' })) -ForegroundColor Green

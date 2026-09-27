@@ -48,6 +48,14 @@ export const SETTING_DEFINITIONS = {
     description: 'Agents connecting for the first time wait until an administrator approves them. Until then no task runs on them.',
     defaultValue: false,
   },
+  'agents.autoUpdate': {
+    type: 'boolean',
+    category: 'Agents',
+    label: 'Update agents automatically',
+    description:
+      'When this server offers a newer agent installer (Administration → Agents → Install an agent), installed agents download and install it themselves while no task runs.',
+    defaultValue: true,
+  },
   'executions.storeDebugLogs': {
     type: 'boolean',
     category: 'Executions',
@@ -316,18 +324,29 @@ export const agentInstallationCheckResponseSchema = z.object({
 });
 export type AgentInstallationCheckResponse = z.infer<typeof agentInstallationCheckResponseSchema>;
 
-/** The agent installer (MSI) this server offers for download, if it has one. */
-export const agentInstallerInfoSchema = z.object({
-  installer: z
-    .object({
-      fileName: z.string(),
-      /** Relative to the server, e.g. /downloads/Task1-Agent-0.1.0.msi */
-      url: z.string(),
-      sizeBytes: z.number().int(),
-    })
-    .nullable(),
+export const agentInstallerSchema = z.object({
+  fileName: z.string(),
+  /** x.y.z, from the file name. */
+  version: z.string(),
+  /** Relative to the server, e.g. /downloads/Task1-Agent-0.1.0.msi */
+  url: z.string(),
+  sizeBytes: z.number().int(),
 });
+export type AgentInstallerDto = z.infer<typeof agentInstallerSchema>;
+
+/** The agent installer (MSI) this server offers for download, if it has one. */
+export const agentInstallerInfoSchema = z.object({ installer: agentInstallerSchema.nullable() });
 export type AgentInstallerInfoDto = z.infer<typeof agentInstallerInfoSchema>;
+
+/**
+ * What installed agents poll to update themselves. Public like the download itself; the SHA-256
+ * lets the agent verify the file before its service installs it.
+ */
+export const agentUpdateInfoSchema = z.object({
+  autoUpdate: z.boolean(),
+  installer: agentInstallerSchema.extend({ sha256: z.string() }).nullable(),
+});
+export type AgentUpdateInfoDto = z.infer<typeof agentUpdateInfoSchema>;
 
 export const updateAgentRequestSchema = z
   .object({

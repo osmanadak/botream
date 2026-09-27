@@ -150,7 +150,9 @@ msiexec /i Task1-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<to
         [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
 ```
 
-With `build-agent.ps1 -ExtensionId <Chrome Web Store id>` the installer also force-installs the Task1 extension in Chrome and Edge (ExtensionInstallForcelist policy). Uninstalling removes the service, the policy and an automatic sign-in the installer set up, and keeps the machine's agent identity (`%ProgramData%\Task1\agent.json`).
+The installer also adds the Task1 browser extension to the Chrome and Edge ExtensionInstallForcelist policies: by default from the Task1 server (`<server>/extension/update.xml`, signed with `extension/dist.pem`; browsers accept this on domain-joined or otherwise managed machines), or from the Chrome Web Store with `build-agent.ps1 -ExtensionStoreId <id>` (any machine). See `extension/README.md`. Uninstalling removes the service, the policy and an automatic sign-in the installer set up, and keeps the machine's agent identity (`%ProgramData%\Task1\agent.json`).
+
+**Automatic updates.** The Task1Agent service asks the server every 30 minutes (`GET /api/agents/update`). When the server offers a newer agent MSI (the newest `Task1-Agent-x.y.z.msi` in its `downloads` folder) and no task is running, the service downloads it into `%ProgramData%\Task1\updates` (SYSTEM and administrators only), checks its SHA-256 and installs it silently; settings and identity are kept. So to update every agent, install the new server MSI built after `build-agent.ps1`, or copy the new agent MSI into `<server install>\web\downloads`. **Administration → Settings → Update agents automatically** turns it off; the Agents list marks agents that are behind. Serve Task1 over HTTPS when agents reach it across untrusted networks.
 
 Server settings and logs live in `%ProgramData%\Task1\Server` (readable only by SYSTEM, Administrators and the service); logs rotate daily and are kept 14 days. Uninstalling keeps that folder, so a reinstall or upgrade finds its settings again.
 

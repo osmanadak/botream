@@ -9,7 +9,8 @@
   Silent:  msiexec /i Task1-Agent.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token>
            [AGENTNAME=<name>] [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
   Upgrades and repairs keep the saved settings; a new TOKEN or ROBOTPASSWORD replaces the saved one.
-  Built by installer/build-agent.ps1 (it stages the files and passes StageDir, CaDll, ProductVersion, ExtensionId).
+  Built by installer/build-agent.ps1 (it stages the files and passes StageDir, CaDll, ProductVersion,
+  ExtensionId and ExtensionUpdateUrl).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
@@ -41,7 +42,12 @@
 <?if $(var.ExtensionId) != "" ?>
     <Property Id="EXTENSIONID" Value="$(var.ExtensionId)" Secure="yes" />
 <?endif?>
-    <Property Id="EXTENSIONUPDATEURL" Value="https://clients2.google.com/service/update2/crx" Secure="yes" />
+    <!-- Empty: the Task1 server hosts the extension (<SERVER>/extension/update.xml); else the Chrome Web Store. -->
+<?if $(var.ExtensionUpdateUrl) != "" ?>
+    <Property Id="EXTENSIONUPDATEURL" Value="$(var.ExtensionUpdateUrl)" Secure="yes" />
+<?else?>
+    <Property Id="EXTENSIONUPDATEURL" Secure="yes" />
+<?endif?>
     <!-- Set from what is already installed (execute sequence too, for silent upgrades). -->
     <Property Id="EXISTINGTOKEN" Secure="yes" />
     <Property Id="WASROBOT" Secure="yes" />

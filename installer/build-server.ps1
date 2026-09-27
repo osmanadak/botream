@@ -16,10 +16,17 @@
 
 .PARAMETER SkipBuild
   Reuse the existing build output (dist folders) instead of running `pnpm build`.
+
+.PARAMETER ExtensionKey
+  Private key the browser extension is signed with (default extension\dist.pem, never committed).
+  The server then hosts the signed extension and /extension/update.xml for the Chrome and Edge
+  policies the agent installer sets. The same key must be used for every release: the
+  extension id derives from it.
 #>
 param(
   [string]$Version,
-  [switch]$SkipBuild
+  [switch]$SkipBuild,
+  [string]$ExtensionKey
 )
 
 $ErrorActionPreference = 'Stop'
@@ -68,6 +75,17 @@ try {
 
   Invoke-Step 'Stage the web app' {
     Copy-Item (Join-Path $root 'client\dist') (Join-Path $stage 'web') -Recurse
+  }
+
+  if (-not $ExtensionKey) { $ExtensionKey = Join-Path $root 'extension\dist.pem' }
+  if (Test-Path $ExtensionKey) {
+    # The .zip next to the MSIs is what to upload to the Chrome Web Store.
+    Invoke-Step 'Pack the browser extension' {
+      node (Join-Path $PSScriptRoot 'scripts\pack-extension.mjs') (Join-Path $root 'extension\dist') $ExtensionKey (Join-Path $stage 'web\extension') $out
+    }
+  }
+  else {
+    Write-Host "    No extension key at $ExtensionKey: the server will not host the browser extension" -ForegroundColor Yellow
   }
 
   # The web app offers it under Administration > Agents > Install an agent (build-agent.ps1 makes it).

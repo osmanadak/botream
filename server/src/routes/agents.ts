@@ -1,5 +1,3 @@
-import { readdir, stat } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import {
@@ -11,11 +9,14 @@ import {
   type AgentInstallationCheckResponse,
   type AgentInstallerInfoDto,
   type AgentRegistrationTokenDto,
+  type AgentUpdateInfoDto,
 } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { AgentGroupService } from '../services/agent-group-service.js';
 import type { AgentService } from '../services/agent-service.js';
+import { AgentInstallerHashes, findAgentInstaller } from '../services/agent-installer.js';
+import type { SettingsService } from '../services/settings-service.js';
 import { secretsMatch } from '../utils/crypto.js';
 import { AppError, parseOrThrow } from '../utils/errors.js';
 
@@ -29,37 +30,17 @@ export interface AgentRoutesOptions {
   agentRegistrationToken: string | null;
   /** `<web root>/downloads`, where the server installer puts the agent MSI (null: no web app served). */
   downloadsDir: string | null;
+  settingsService: SettingsService;
 }
 
 const INSTALLATION_CHECKS_PER_MINUTE = 20;
-const AGENT_INSTALLER = /^Task1-Agent-(\d+)\.(\d+)\.(\d+)\.msi$/i;
-
-/** The newest Task1-Agent-x.y.z.msi in the downloads folder. */
-export async function findAgentInstaller(downloadsDir: string | null): Promise<AgentInstallerInfoDto['installer']> {
-  if (!downloadsDir) return null;
-  let names: string[];
-  try {
-    names = await readdir(downloadsDir);
-  } catch {
-    return null;
-  }
-  const version = (name: string) => (AGENT_INSTALLER.exec(name) ?? []).slice(1).map(Number);
-  const newest = names
-    .filter((name) => AGENT_INSTALLER.test(name))
-    .sort((a, b) => {
-      const [x, y] = [version(a), version(b)];
-      return (y[0]! - x[0]!) || (y[1]! - x[1]!) || (y[2]! - x[2]!);
-    })[0];
-  if (!newest) return null;
-  const { size } = await stat(join(downloadsDir, newest));
-  return { fileName: newest, url: `/downloads/${encodeURIComponent(newest)}`, sizeBytes: size };
-}
+const UPDATE_CHECKS_PER_MINUTE = 60;
 
 /**
  * Agent administration (approval, deactivation) and agent groups. Groups can be read by the
  * roles that create schedules; everything else is Admin only.
  */
-export const agentRoutes: FastifyPluginAsync<AgentRoutesOptions> = async (app, { agentService, agentGroupService, auditService, agentRegistrationToken, downloadsDir }) => {
+export const agentRoutes: FastifyPluginAsync<AgentRoutesOptions> = async (app, { agentService, agentGroupService, auditService, agentRegistrationToken, downloadsDir, settingsService }) => {
   const adminOnly = { preHandler: app.requireRole('Admin') };
 
   app.get('/admin/agents', adminOnly, async (): Promise<AdminAgentDto[]> => agentService.adminList());
@@ -96,6 +77,19 @@ export const agentRoutes: FastifyPluginAsync<AgentRoutesOptions> = async (app, {
 
   /** The agent MSI in the web app's downloads folder (put there by the server installer). */
   app.get('/admin/agents/installer', adminOnly, async (): Promise<AgentInstallerInfoDto> => ({ installer: await findAgentInstaller(downloadsDir) }));
+
+  /** Polled by the Task1Agent service of installed agents (no user, like the download itself). */
+  const hashes = downloadsDir ? new AgentInstallerHashes(downloadsDir) : null;
+  app.get(
+    '/agents/update',
+    { config: { public: true, rateLimit: { max: UPDATE_CHECKS_PER_MINUTE, timeWindow: '1 minute' } } },
+    async (): Promise<AgentUpdateInfoDto> => {
+      const autoUpdate = Boolean(await settingsService.get('agents.autoUpdate'));
+      const installer = await findAgentInstaller(downloadsDir);
+      if (!installer || !hashes) return { autoUpdate, installer: null };
+      return { autoUpdate, installer: { ...installer, sha256: await hashes.sha256(installer) } };
+    },
+  );
 
   app.put('/admin/agents/:id', adminOnly, async (request): Promise<AdminAgentDto> => {
     const { id } = parseOrThrow(idParamsSchema, request.params);

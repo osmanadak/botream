@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
@@ -47,7 +48,46 @@ export const webAppPlugin = fp<{ root: string }>(
         response.header('cache-control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
       },
     });
+    // Chrome/Edge poll this for the Task1 extension the agent installer adds to their policies.
+    app.get('/extension/update.xml', { config: { public: true } }, async (request, reply) => {
+      const extension = await readExtensionInfo(root);
+      if (!extension) return reply.status(404).type('text/plain').send('No extension package on this server');
+      const origin = `${request.protocol}://${request.headers.host ?? 'localhost'}`;
+      return reply.header('cache-control', 'no-cache').type('application/xml').send(updateManifest(extension, origin));
+    });
     app.log.info({ root }, 'Serving the web app');
   },
   { name: 'web-app' },
 );
+
+export interface ExtensionInfo {
+  id: string;
+  version: string;
+  file: string;
+}
+
+/** `<web root>/extension/extension.json`, written by installer/scripts/pack-extension.mjs. */
+export async function readExtensionInfo(root: string): Promise<ExtensionInfo | null> {
+  try {
+    const info = JSON.parse(await readFile(join(root, 'extension', 'extension.json'), 'utf8')) as Partial<ExtensionInfo>;
+    const valid = /^[a-p]{32}$/.test(info.id ?? '') && /^\d+(\.\d+){0,3}$/.test(info.version ?? '') && /^[\w.-]+\.crx$/.test(info.file ?? '');
+    return valid ? (info as ExtensionInfo) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Chrome's update manifest (gupdate) pointing at the CRX on this server. */
+export function updateManifest(extension: ExtensionInfo, origin: string): string {
+  const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/'/g, '&apos;').replace(/</g, '&lt;');
+  const codebase = `${origin}/extension/${encodeURIComponent(extension.file)}`;
+  return [
+    "<?xml version='1.0' encoding='UTF-8'?>",
+    "<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>",
+    `  <app appid='${extension.id}'>`,
+    `    <updatecheck codebase='${escape(codebase)}' version='${extension.version}' />`,
+    '  </app>',
+    '</gupdate>',
+    '',
+  ].join('\n');
+}

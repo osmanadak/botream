@@ -13,6 +13,11 @@ beforeAll(async () => {
   mkdirSync(join(webRoot, 'assets'));
   writeFileSync(join(webRoot, 'index.html'), '<!doctype html><title>Task1</title><div id="root"></div>');
   writeFileSync(join(webRoot, 'assets', 'app-3f2a.js'), 'console.log("app")');
+  mkdirSync(join(webRoot, 'extension'));
+  writeFileSync(join(webRoot, 'extension', 'extension.json'), JSON.stringify({ id: 'knkljfdmgidmlglompdlhdadajkonodp', version: '0.2.0', file: 'task1-extension-0.2.0.crx' }));
+  writeFileSync(join(webRoot, 'extension', 'task1-extension-0.2.0.crx'), 'Cr24');
+  mkdirSync(join(webRoot, 'downloads'));
+  writeFileSync(join(webRoot, 'downloads', 'Task1-Agent-0.3.0.msi'), 'abc');
   app = await createTestApp({ realtime: false, scheduler: false }, { WEB_ROOT: webRoot });
 });
 
@@ -58,5 +63,29 @@ describe('web app on the API port', () => {
     const missingAsset = await get('/assets/old-1a2b.js');
     expect(missingAsset.statusCode).toBe(404);
     expect(missingAsset.body).not.toContain('<div id="root">');
+  });
+
+  it('serves the browser extension and its update manifest for Chrome/Edge policies', async () => {
+    const manifest = await app.inject({ method: 'GET', url: '/extension/update.xml', headers: { host: 'rpa-server:3000' } });
+    expect(manifest.statusCode).toBe(200);
+    expect(manifest.headers['content-type']).toContain('application/xml');
+    expect(manifest.body).toContain("<app appid='knkljfdmgidmlglompdlhdadajkonodp'>");
+    expect(manifest.body).toContain("codebase='http://rpa-server:3000/extension/task1-extension-0.2.0.crx' version='0.2.0'");
+    expect((await get('/extension/task1-extension-0.2.0.crx')).body).toBe('Cr24');
+  });
+
+  it('offers the agent installer in downloads to self-updating agents, with its SHA-256', async () => {
+    const update = await get('/api/agents/update');
+    expect(update.json()).toEqual({
+      autoUpdate: true,
+      installer: {
+        fileName: 'Task1-Agent-0.3.0.msi',
+        version: '0.3.0',
+        url: '/downloads/Task1-Agent-0.3.0.msi',
+        sizeBytes: 3,
+        sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      },
+    });
+    expect((await get('/downloads/Task1-Agent-0.3.0.msi')).body).toBe('abc');
   });
 });

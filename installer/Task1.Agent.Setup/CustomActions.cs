@@ -94,7 +94,8 @@ namespace Task1.Agent.Setup
             {
                 ["Enabled"] = session["EXTENSION"] == "1" ? "1" : "0",
                 ["Id"] = session["EXTENSIONID"].Trim(),
-                ["Url"] = session["EXTENSIONUPDATEURL"].Trim(),
+                // Default: the extension the Task1 server hosts (installer/scripts/pack-extension.mjs).
+                ["Url"] = session["EXTENSIONUPDATEURL"].Trim() is { Length: > 0 } url ? url : server + "/extension/update.xml",
             }.ToString();
             return ActionResult.Success;
         }
