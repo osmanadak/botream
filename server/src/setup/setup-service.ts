@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnection } from '@task1/shared';
 import type { completeSetupRequestSchema } from '@task1/shared';
 import type { z } from 'zod';
-import { writeServerConfig } from '../config/server-config.js';
+import { readServerConfig, writeServerConfig } from '../config/server-config.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaClient } from '../prisma/client.js';
 import { AppError } from '../utils/errors.js';
@@ -85,6 +85,8 @@ export class SetupService {
     const encryptionKey = request.encryptionKey || randomBytes(32).toString('base64');
     const agentRegistrationToken = randomBytes(32).toString('base64url');
     writeServerConfig(this.configPath, {
+      // Keep what the installer or an administrator put there (e.g. PORT).
+      ...readServerConfig(this.configPath),
       DATABASE_URL: databaseUrl,
       JWT_ACCESS_SECRET: randomBytes(48).toString('base64url'),
       CREDENTIAL_ENCRYPTION_KEY: encryptionKey,

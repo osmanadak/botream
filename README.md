@@ -111,11 +111,23 @@ node server/dist/index.js                   # API, web app and scheduler on one 
 
 One process serves everything: the API, Socket.io, the scheduler and the web app (`client/dist`, or `WEB_ROOT`). It applies pending database migrations itself at start-up, so no Prisma CLI is needed on the server.
 
-**First run.** Without a configuration the server starts in setup mode: open `http://localhost:3000` **in a browser on the server** (setup requests from the network are refused). The wizard tests the SQL Server connection, creates the database and its tables, creates the first administrator and generates the secrets. Settings are saved to `%ProgramData%\Task1\server.json` (`TASK1_CONFIG` overrides the path) and the server switches to normal mode without a restart. Environment variables and `server/.env` still override the file, which is how development works. The agent registration token can be looked up later under **Administration → Agents → Registration token**.
+**First run.** Without a configuration the server starts in setup mode: open `http://localhost:3000` **in a browser on the server** (setup requests from the network are refused). The wizard tests the SQL Server connection, creates the database and its tables, creates the first administrator and generates the secrets. Settings are saved to `%ProgramData%\Task1\Server\server.json` (`TASK1_CONFIG` overrides the path) and the server switches to normal mode without a restart. Environment variables and `server/.env` still override the file, which is how development works. The agent registration token can be looked up later under **Administration → Agents → Registration token**.
 
 Set `COOKIE_SECURE=true` when the server is reached over HTTPS.
 
 Publish the agent with `dotnet publish agent/src/Task1.Agent.UI -c Release -r win-x64`.
+
+### Server installer (MSI)
+
+```powershell
+.\installer\build-server.ps1     # -> installer\out\Task1-Server-<version>.msi  (-SkipBuild reuses dist)
+```
+
+Needs the .NET 8 SDK and the WiX 5 tool (`dotnet tool install -g wix --version 5.0.2`, then `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2 WixToolset.Firewall.wixext/5.0.2`). The package carries its own Node.js, the server with only the files it loads (traced by `installer/scripts/trace-server.mjs`), the web app and `Task1.ServerHost.exe`.
+
+The installer asks for the folder and the port (default 3000), registers the **Task1Server** Windows service (Local Service account, automatic start, restarted on failure), opens the port in the Windows firewall and finally opens the setup wizard in the browser. Only SQL Server is needed besides it. Silent install: `msiexec /i Task1-Server-<version>.msi /qn PORT=3000`.
+
+Settings and logs live in `%ProgramData%\Task1\Server` (readable only by SYSTEM, Administrators and the service); logs rotate daily and are kept 14 days. Uninstalling keeps that folder, so a reinstall or upgrade finds its settings again.
 
 ## Configuration
 

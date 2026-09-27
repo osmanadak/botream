@@ -4,6 +4,9 @@
   "private": true,
   "description": "Task1 API server (Fastify)",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "dev": "tsx watch --conditions=@task1/source src/index.ts",
     "build": "prisma generate && tsc -p tsconfig.build.json && node -e \"require('fs').cpSync('src/prisma/migrations','dist/prisma/migrations',{recursive:true})\"",

@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { databaseConnectionSchema, type CompleteSetupResponse, type DatabaseCheck, type DatabaseConnectionInput } from '@task1/shared';
 import { buildApp } from '../../server/src/app.js';
 import { loadEnv } from '../../server/src/config/env.js';
-import { readServerConfig } from '../../server/src/config/server-config.js';
+import { readServerConfig, writeServerConfig } from '../../server/src/config/server-config.js';
 import { createPrismaClient } from '../../server/src/prisma/client.js';
 import { buildDatabaseUrl } from '../../server/src/setup/database-url.js';
 import { applyMigrations } from '../../server/src/setup/migrator.js';
@@ -38,6 +38,8 @@ const onComplete = vi.fn();
 beforeAll(async () => {
   await dropDatabase();
   configDir = mkdtempSync(join(tmpdir(), 'task1-setup-'));
+  // What the installer writes before setup; setup must keep it.
+  writeServerConfig(join(configDir, 'server.json'), { PORT: '3456' });
   app = await buildSetupApp({ configPath: join(configDir, 'server.json'), webRoot: null, logLevel: 'silent', onComplete });
 }, 60_000);
 
@@ -94,6 +96,7 @@ describe('first-run setup', () => {
     expect(config.CREDENTIAL_ENCRYPTION_KEY).toBe(result.encryptionKey);
     expect(config.AGENT_REGISTRATION_TOKEN).toBe(result.agentRegistrationToken);
     expect(config.JWT_ACCESS_SECRET!.length).toBeGreaterThanOrEqual(32);
+    expect(config.PORT).toBe('3456');
     expect(existsSync(`${result.configPath}.tmp`)).toBe(false);
 
     // The configured server starts and the new administrator can sign in.

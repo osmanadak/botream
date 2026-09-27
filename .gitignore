@@ -31,6 +31,11 @@ agent/**/obj/
 agent/**/.vs/
 tests/agent-tests/**/bin/
 tests/agent-tests/**/obj/
+installer/**/bin/
+installer/**/obj/
+
+# Installer build output (staged files and MSI packages)
+installer/out/
 *.user
 TestResults/
 

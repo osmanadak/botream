@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Task1 Server installer (MSI). Installs the Node.js runtime, the server, the web app and the
+  service host into Program Files, registers the "Task1Server" Windows service (LocalService,
+  automatic start), opens the chosen port in the firewall and finally opens the first-run
+  setup wizard in the browser. Silent: msiexec /i Task1-Server.msi /qn PORT=3000
+  Built by installer/build-server.ps1 (it stages the files and passes StageDir/ProductVersion).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+
+  <Package Name="Task1 Server"
+           Manufacturer="Task1"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="6E2F6C39-9D0B-4C58-9F57-3A0C7B8D2E11"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Task1 Server is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="Task1.ico" SourceFile="$(var.StageDir)\Task1.ServerHost.exe" />
+    <Property Id="ARPPRODUCTICON" Value="Task1.ico" />
+    <SetProperty Id="ARPURLINFOABOUT" Value="http://localhost:[PORT]/" After="CostFinalize" Sequence="execute" />
+
+    <!-- The port the server listens on; an upgrade keeps the one chosen before. -->
+    <Property Id="PORT" Value="3000" Secure="yes">
+      <RegistrySearch Id="ExistingPort" Root="HKLM" Key="SOFTWARE\Task1\Server" Name="Port" Type="raw" Bitness="always64" />
+    </Property>
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Task1 Server" />
+    </StandardDirectory>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAROOT" Name="Task1">
+        <Directory Id="DATAFOLDER" Name="Server" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Server" Title="Task1 Server" Level="1">
+      <ComponentGroupRef Id="ServerFiles" />
+      <ComponentRef Id="ServiceHost" />
+      <ComponentRef Id="Settings" />
+      <ComponentRef Id="DataFolder" />
+    </Feature>
+
+    <!-- Welcome, folder, port, confirm; the last page opens the setup wizard in the browser. -->
+    <UI>
+      <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+      <DialogRef Id="PortDlg" />
+      <!-- Skip the license page and put the port page after the folder page. -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="PortDlg" Order="5" Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID=&quot;1&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="PortDlg" Order="3" Condition="NOT Installed" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenSetupInBrowser" Order="1"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Task1 in the browser to finish the setup" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+
+    <!-- Waits until the service answers, then opens http://localhost:[PORT]/ as the signed-in user. -->
+    <CustomAction Id="OpenSetupInBrowser" FileRef="ServiceHostExe" ExeCommand="open-browser" Return="asyncNoWait" Impersonate="yes" />
+  </Package>
+
+  <Fragment>
+    <!-- Everything staged except the service exe, which has its own component below. -->
+    <ComponentGroup Id="ServerFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageDir)\**">
+        <Exclude Files="$(var.StageDir)\Task1.ServerHost.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="ServiceHost" Directory="INSTALLFOLDER" Guid="3B8C0E52-4E7A-4C1B-8B8C-5B6B9F0D1A21">
+      <File Id="ServiceHostExe" Source="$(var.StageDir)\Task1.ServerHost.exe" KeyPath="yes" />
+      <ServiceInstall Id="Task1ServerService"
+                      Name="Task1Server"
+                      DisplayName="Task1 Server"
+                      Description="Task1 RPA server: web app, API, scheduler and agent connections."
+                      Type="ownProcess"
+                      Start="auto"
+                      ErrorControl="normal"
+                      Account="NT AUTHORITY\LocalService"
+                      Vital="yes">
+        <!-- If SQL Server is not up yet at boot, the host restarts Node with a backoff until it is. -->
+        <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="10" ResetPeriodInDays="1" />
+      </ServiceInstall>
+      <ServiceControl Id="Task1ServerControl" Name="Task1Server" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      <fw:FirewallException Id="Task1ServerPort" Name="Task1 Server" Port="[PORT]" Protocol="tcp" Scope="any" Profile="all"
+                            Description="Web app and agent connections of Task1 Server" />
+    </Component>
+
+    <!-- Read by the service host; kept here so an upgrade and the ARP entry know the port. -->
+    <Component Id="Settings" Directory="INSTALLFOLDER" Guid="9A6E4B1D-2C7F-4F3E-A1B5-7D2C8E4F6A10">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Task1\Server" Name="Port" Type="string" Value="[PORT]" KeyPath="yes" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Task1\Server" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" />
+    </Component>
+
+    <!--
+      Settings (with secrets) and logs. Only SYSTEM, Administrators and the service account
+      (LocalService) may open it; it is kept on uninstall so a reinstall finds its settings.
+    -->
+    <Component Id="DataFolder" Directory="DATAFOLDER" Guid="C0F1D2E3-4B5A-4C6D-8E7F-9A0B1C2D3E4F" Permanent="yes">
+      <CreateFolder>
+        <PermissionEx Sddl="O:BAG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;LS)" />
+      </CreateFolder>
+    </Component>
+  </Fragment>
+
+  <Fragment>
+    <!-- Port page, in the style of the standard WixUI dialogs. -->
+    <UI>
+      <Dialog Id="PortDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Condition="PORT &gt;= 1 AND PORT &lt;= 65535" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="InstallDirDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Port" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
+                 Text="The port browsers and agents use to reach Task1." />
+        <Control Id="PortLabel" Type="Text" X="20" Y="60" Width="290" Height="15" NoPrefix="yes" Text="&amp;Port (default 3000):" />
+        <Control Id="PortEdit" Type="Edit" X="20" Y="76" Width="80" Height="18" Property="PORT" Integer="yes" />
+        <Control Id="Hint" Type="Text" X="20" Y="104" Width="330" Height="60" NoPrefix="yes"
+                 Text="Choose another port if 3000 is already used on this server. The Windows firewall is opened for it so agents on other machines can connect. After the installation Task1 opens in the browser to finish the setup." />
+      </Dialog>
+    </UI>
+  </Fragment>
+</Wix>
