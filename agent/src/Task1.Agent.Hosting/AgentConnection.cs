@@ -144,6 +144,25 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         await StartAsync();
     }
 
+    /// <summary>
+    /// Picks up settings changed by someone else (the installer, an administrator's settings
+    /// window, <c>Task1.Agent.exe configure</c>). Reconnects only when the connection itself changes.
+    /// </summary>
+    /// <returns>True when the settings differed.</returns>
+    public async Task<bool> ReloadSettingsAsync()
+    {
+        var loaded = _store.Load();
+        var reconnect = !loaded.SameConnectionAs(Settings);
+        var changed = reconnect || loaded.Unattended != Settings.Unattended || loaded.StartWithWindows != Settings.StartWithWindows;
+        Settings = loaded;
+        if (reconnect)
+        {
+            _activity.Add(ExecutionLogLevel.Info, "Settings were changed; reconnecting");
+            await StartAsync();
+        }
+        return changed;
+    }
+
     public async Task StopAsync()
     {
         await _lifecycle.WaitAsync();

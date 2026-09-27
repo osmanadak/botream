@@ -11,6 +11,9 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageReference Include="SocketIOClient" Version="4.0.5" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.12" />
+    <!-- The 10.x event log provider needs this 10.x assembly; without the reference a self-contained
+         .NET 8 publish ships the runtime's 8.0 copy and every event log write throws. -->
+    <PackageReference Include="System.Threading.AccessControl" Version="10.0.12" />
   </ItemGroup>
 
   <ItemGroup>

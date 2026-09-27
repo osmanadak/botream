@@ -10,7 +10,8 @@ namespace Task1.Agent.UI;
 
 /// <summary>
 /// The tray app: runs in the signed-in user's session, so it can drive the desktop, and hosts the
-/// agent connection and execution engine for this machine. One instance per user.
+/// agent connection and execution engine for this machine. One instance per user — or, for an
+/// installed agent (see <see cref="AgentUiMode"/>), one per machine.
 /// </summary>
 public partial class App : Application
 {
@@ -24,32 +25,28 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        _singleInstance = new Mutex(true, SingleInstanceName, out var isFirst);
-        if (!isFirst)
-        {
-            // Already running: ask that instance to show its dashboard and quit.
-            if (EventWaitHandle.TryOpenExisting(SingleInstanceName + ".Show", out var signal)) signal.Set();
-            Shutdown();
-            return;
-        }
+        var mode = AgentUiMode.FromArgs(e.Args, out var hostArgs);
 
         // Same indigo accent as the web app.
         Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(System.Windows.Media.Color.FromRgb(0x4F, 0x46, 0xE5), Wpf.Ui.Appearance.ApplicationTheme.Light);
 
-        var builder = Host.CreateApplicationBuilder(e.Args);
-        // --settings <file> points a development instance at another server without touching the real settings.
-        var settingsPath = builder.Configuration["settings"];
-        builder.Services.AddTask1AgentHost(settingsPath is null ? AgentSettingsStore.ForCurrentUser() : new AgentSettingsStore(System.IO.Path.GetFullPath(settingsPath)));
-        builder.Services.AddSingleton<Task1.Agent.Core.Interfaces.IUserPrompt, WpfUserPrompt>();
-        builder.Services.AddSingleton<IDesktopElementPicker, DesktopPicker>();
-        builder.Services.AddSingleton<WindowService>();
-        builder.Services.AddSingleton<TrayIconService>();
-        builder.Services.AddSingleton<ProgressWindowService>();
-        builder.Services.AddSingleton<DashboardViewModel>();
-        builder.Services.AddTransient<SettingsViewModel>();
-        builder.Services.AddTransient<DashboardWindow>();
-        builder.Services.AddTransient<SettingsWindow>();
-        _host = builder.Build();
+        if (mode.EditSettings)
+        {
+            ShowSettingsEditor(mode, hostArgs);
+            return;
+        }
+
+        // An installed agent is one agent per machine, whoever is signed in.
+        var instanceName = mode.Machine ? $@"Global\{SingleInstanceName}.Machine" : SingleInstanceName;
+        if (!TryBecomeSingleInstance(instanceName))
+        {
+            // Already running: ask that instance to show its dashboard and quit.
+            if (EventWaitHandle.TryOpenExisting(instanceName + ".Show", out var signal)) signal.Set();
+            Shutdown();
+            return;
+        }
+
+        _host = BuildHost(mode, hostArgs);
         await _host.StartAsync();
 
         // A UI glitch must not take the agent (and a running task) down with it.
@@ -62,10 +59,16 @@ public partial class App : Application
         Services.GetRequiredService<TrayIconService>().Create();
         Services.GetRequiredService<ProgressWindowService>().Start();
         Services.GetRequiredService<WebCaptureBridge>().Start();
-        ListenForShowRequests();
+        ListenForShowRequests(instanceName);
 
         var connection = Services.GetRequiredService<AgentConnection>();
-        AutoStart.Apply(connection.Settings.StartWithWindows);
+        // The Task1Agent service starts an installed agent; the Run key is only for per-user copies.
+        AutoStart.Apply(!mode.Machine && connection.Settings.StartWithWindows);
+        if (mode.Machine)
+        {
+            RobotSession.Apply(connection.Settings.Unattended);
+            Services.GetRequiredService<SettingsFileWatcher>().Start();
+        }
         await connection.StartAsync();
         if (!connection.Settings.IsComplete) Services.GetRequiredService<WindowService>().ShowSettings();
     }
@@ -86,9 +89,60 @@ public partial class App : Application
         Shutdown();
     }
 
-    private void ListenForShowRequests()
+    private static IHost BuildHost(AgentUiMode mode, string[] hostArgs)
     {
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, SingleInstanceName + ".Show");
+        var builder = Host.CreateApplicationBuilder(hostArgs);
+        // --settings <file> points a development instance at another server without touching the real settings.
+        var settingsPath = builder.Configuration["settings"];
+        var store = mode.Machine ? AgentSettingsStore.ForMachine()
+            : settingsPath is null ? AgentSettingsStore.ForCurrentUser()
+            : new AgentSettingsStore(System.IO.Path.GetFullPath(settingsPath));
+        builder.Services.AddTask1AgentHost(store);
+        builder.Services.AddSingleton(mode);
+        builder.Services.AddSingleton<Task1.Agent.Core.Interfaces.IUserPrompt, WpfUserPrompt>();
+        builder.Services.AddSingleton<IDesktopElementPicker, DesktopPicker>();
+        builder.Services.AddSingleton<WindowService>();
+        builder.Services.AddSingleton<TrayIconService>();
+        builder.Services.AddSingleton<ProgressWindowService>();
+        builder.Services.AddSingleton<SettingsFileWatcher>();
+        builder.Services.AddSingleton<DashboardViewModel>();
+        builder.Services.AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<DashboardWindow>();
+        builder.Services.AddTransient<SettingsWindow>();
+        return builder.Build();
+    }
+
+    /// <summary>The elevated copy started by "Change as administrator": only the settings window, no connection.</summary>
+    private void ShowSettingsEditor(AgentUiMode mode, string[] hostArgs)
+    {
+        _host = BuildHost(mode, hostArgs);
+        var window = Services.GetRequiredService<SettingsWindow>();
+        window.Closed += (_, _) =>
+        {
+            _host.Dispose();
+            Shutdown();
+        };
+        window.Show();
+        window.Activate();
+    }
+
+    private bool TryBecomeSingleInstance(string name)
+    {
+        try
+        {
+            _singleInstance = new Mutex(true, name, out var isFirst);
+            return isFirst;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Held by another user's session of this machine.
+            return false;
+        }
+    }
+
+    private void ListenForShowRequests(string instanceName)
+    {
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, instanceName + ".Show");
         var thread = new Thread(() =>
         {
             while (_showSignal.WaitOne())

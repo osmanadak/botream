@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using Task1.Agent.UI.Services;
 using Task1.Agent.UI.ViewModels;
 using Wpf.Ui.Controls;
@@ -15,7 +15,7 @@ public partial class SettingsWindow : FluentWindow
         _viewModel = viewModel;
         DataContext = viewModel;
         Icon = StatusIcons.WindowIcon;
-        viewModel.Saved += Close;
+        viewModel.CloseRequested += Close;
     }
 
     private async void OnSave(object sender, RoutedEventArgs e)

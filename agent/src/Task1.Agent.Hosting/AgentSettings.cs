@@ -17,13 +17,23 @@ public sealed class AgentSettings
     /// <summary>Identifies this installation to the server; generated once, never shown.</summary>
     public string MachineKey { get; set; } = string.Empty;
 
-    /// <summary>Start the tray app when the user signs in.</summary>
+    /// <summary>Start the tray app when the user signs in (per-user installs; the service does it otherwise).</summary>
     public bool StartWithWindows { get; set; } = true;
+
+    /// <summary>
+    /// Unattended robot machine: Windows signs in automatically, the agent is restarted whenever it
+    /// exits, the display is kept on and a disconnected remote session is moved back to the console.
+    /// </summary>
+    public bool Unattended { get; set; }
 
     public bool IsComplete =>
         Uri.TryCreate(ServerUrl, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
         && !string.IsNullOrWhiteSpace(AgentName)
         && !string.IsNullOrWhiteSpace(RegistrationToken);
+
+    /// <summary>Whether a connection made with <paramref name="other"/> would differ from one made with these settings.</summary>
+    public bool SameConnectionAs(AgentSettings other) =>
+        ServerUrl == other.ServerUrl && AgentName == other.AgentName && RegistrationToken == other.RegistrationToken && MachineKey == other.MachineKey;
 
     public AgentSettings Clone() => (AgentSettings)MemberwiseClone();
 }
@@ -41,11 +51,17 @@ public sealed class AgentSettingsStore(string path, DataProtectionScope scope = 
     public static AgentSettingsStore ForCurrentUser() =>
         new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Task1", "agent.json"));
 
-    /// <summary>%ProgramData%\Task1\agent.json — the Windows service's settings.</summary>
+    /// <summary>
+    /// %ProgramData%\Task1\agent.json — one identity for the whole machine, used by an installed
+    /// agent. Written by the service and the installer (administrators); every user of the machine
+    /// can read it, which is also why the token is protected for the machine, not for one account.
+    /// </summary>
     public static AgentSettingsStore ForMachine() =>
         new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Task1", "agent.json"), DataProtectionScope.LocalMachine);
 
     public string FilePath => path;
+
+    public bool IsMachineWide => scope == DataProtectionScope.LocalMachine;
 
     public AgentSettings Load()
     {
@@ -57,12 +73,21 @@ public sealed class AgentSettingsStore(string path, DataProtectionScope scope = 
             settings.AgentName = stored.AgentName ?? settings.AgentName;
             settings.MachineKey = stored.MachineKey ?? string.Empty;
             settings.StartWithWindows = stored.StartWithWindows ?? settings.StartWithWindows;
+            settings.Unattended = stored.Unattended ?? false;
             settings.RegistrationToken = Unprotect(stored.ProtectedToken);
         }
         if (string.IsNullOrEmpty(settings.MachineKey))
         {
             settings.MachineKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-            Save(settings);
+            try
+            {
+                Save(settings);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Machine settings opened by a standard user before the service created them: the
+                // key lives in memory until an administrator (or the service) saves the settings.
+            }
         }
         return settings;
     }
@@ -76,6 +101,7 @@ public sealed class AgentSettingsStore(string path, DataProtectionScope scope = 
             AgentName = settings.AgentName.Trim(),
             MachineKey = settings.MachineKey,
             StartWithWindows = settings.StartWithWindows,
+            Unattended = settings.Unattended,
             ProtectedToken = settings.RegistrationToken.Length == 0
                 ? null
                 : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(settings.RegistrationToken), Entropy, scope)),
@@ -106,6 +132,8 @@ public sealed class AgentSettingsStore(string path, DataProtectionScope scope = 
         public string? MachineKey { get; set; }
 
         public bool? StartWithWindows { get; set; }
+
+        public bool? Unattended { get; set; }
 
         public string? ProtectedToken { get; set; }
     }

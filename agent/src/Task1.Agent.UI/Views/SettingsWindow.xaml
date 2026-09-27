@@ -13,18 +13,24 @@
         <StackPanel Margin="24,8,24,24">
             <TextBlock Text="Connect this machine to your Task1 server." Foreground="{StaticResource Task1Muted}" Margin="0,0,0,16" />
 
-            <TextBlock Text="Server address" FontWeight="SemiBold" Margin="0,0,0,6" />
-            <ui:TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="http://rpa-server:3000" Margin="0,0,0,14" />
+            <ui:InfoBar Title="Machine settings" Message="{Binding MachineNote}" Severity="Informational" IsClosable="False" IsOpen="True" Margin="0,0,0,16"
+                        Visibility="{Binding ShowMachineNote, Converter={StaticResource BoolToVisibility}}" />
 
-            <TextBlock Text="Agent name" FontWeight="SemiBold" Margin="0,0,0,6" />
-            <ui:TextBox Text="{Binding AgentName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. FINANCE-PC-01" Margin="0,0,0,4" />
-            <TextBlock Text="Shown in the web app when choosing where a task runs." Foreground="{StaticResource Task1Subtle}" FontSize="12" Margin="0,0,0,14" />
+            <StackPanel IsEnabled="{Binding CanEdit}">
+                <TextBlock Text="Server address" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <ui:TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="http://rpa-server:3000" Margin="0,0,0,14" />
 
-            <TextBlock Text="Registration token" FontWeight="SemiBold" Margin="0,0,0,6" />
-            <ui:PasswordBox x:Name="TokenBox" PlaceholderText="{Binding TokenPlaceholder}" Margin="0,0,0,4" />
-            <TextBlock Text="Ask your administrator. It is stored encrypted for your Windows account." Foreground="{StaticResource Task1Subtle}" FontSize="12" Margin="0,0,0,16" />
+                <TextBlock Text="Agent name" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <ui:TextBox Text="{Binding AgentName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="e.g. FINANCE-PC-01" Margin="0,0,0,4" />
+                <TextBlock Text="Shown in the web app when choosing where a task runs." Foreground="{StaticResource Task1Subtle}" FontSize="12" Margin="0,0,0,14" />
 
-            <ui:ToggleSwitch Content="Start Task1 Agent when I sign in to Windows" IsChecked="{Binding StartWithWindows}" Margin="0,0,0,16" />
+                <TextBlock Text="Registration token" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <ui:PasswordBox x:Name="TokenBox" PlaceholderText="{Binding TokenPlaceholder}" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding TokenHint}" Foreground="{StaticResource Task1Subtle}" FontSize="12" Margin="0,0,0,16" />
+
+                <ui:ToggleSwitch Content="Start Task1 Agent when I sign in to Windows" IsChecked="{Binding StartWithWindows}" Margin="0,0,0,16"
+                                 Visibility="{Binding ShowStartWithWindows, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
 
             <ui:InfoBar Title="Check the settings" Message="{Binding Error}" Severity="Error" IsClosable="False" Margin="0,0,0,16">
                 <ui:InfoBar.Style>
@@ -42,7 +48,11 @@
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <ui:Button Content="Cancel" Click="OnCancel" Margin="0,0,8,0" MinWidth="96" />
-                <ui:Button Content="Save and connect" Appearance="Primary" Click="OnSave" MinWidth="140" />
+                <ui:Button Content="Save and connect" Appearance="Primary" Click="OnSave" MinWidth="140"
+                           Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}" />
+                <ui:Button Content="Change as administrator" Appearance="Primary" Command="{Binding ChangeAsAdministratorCommand}" MinWidth="180"
+                           Icon="{ui:SymbolIcon Shield24}"
+                           Visibility="{Binding ShowChangeAsAdministrator, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
         </StackPanel>
     </StackPanel>
