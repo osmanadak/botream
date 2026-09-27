@@ -3,6 +3,7 @@ import type { FastifyError } from 'fastify';
 import type { ApiError } from '@task1/shared';
 import { Prisma } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
+import { isPagePath } from './web-app.js';
 
 function toApiError(error: FastifyError | Error): ApiError | null {
   if (error instanceof AppError) {
@@ -24,8 +25,13 @@ function toApiError(error: FastifyError | Error): ApiError | null {
   return null;
 }
 
-export const errorHandlerPlugin = fp(
-  async (app) => {
+export interface ErrorHandlerOptions {
+  /** The web app is served: unknown page paths get its index.html (client-side routing). */
+  serveWebApp?: boolean;
+}
+
+export const errorHandlerPlugin = fp<ErrorHandlerOptions>(
+  async (app, { serveWebApp = false }) => {
     app.setErrorHandler((error: FastifyError, request, reply) => {
       const apiError = toApiError(error);
       if (apiError) {
@@ -37,6 +43,10 @@ export const errorHandlerPlugin = fp(
     });
 
     app.setNotFoundHandler((request, reply) => {
+      // /tasks/12, /admin/settings, ... are pages of the web app, which routes them itself.
+      if (serveWebApp && (request.method === 'GET' || request.method === 'HEAD') && isPagePath(request.url)) {
+        return reply.header('cache-control', 'no-cache').sendFile('index.html');
+      }
       const body: ApiError = {
         statusCode: 404,
         code: 'NOT_FOUND',

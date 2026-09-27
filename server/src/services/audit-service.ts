@@ -32,6 +32,7 @@ export const AUDIT_ACTIONS = {
   scheduleRunNow: 'SCHEDULE_RUN_NOW',
   settingsUpdate: 'SETTINGS_UPDATE',
   aiGenerateTask: 'AI_GENERATE_TASK',
+  agentTokenView: 'AGENT_TOKEN_VIEW',
   mailTest: 'MAIL_TEST',
   retentionRun: 'RETENTION_RUN',
   roleUpdate: 'ROLE_UPDATE',

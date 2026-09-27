@@ -27,7 +27,7 @@ async function timed(check: () => Promise<unknown>): Promise<ComponentHealth> {
   }
 }
 
-/** Detailed health for administrators: SQL Server, Redis, the Node process and live connections. */
+/** Detailed health for administrators: SQL Server, the scheduler, the Node process and live connections. */
 export class HealthService {
   private readonly loopDelay: IntervalHistogram;
   private lastCpu = process.cpuUsage();
@@ -48,7 +48,7 @@ export class HealthService {
   }
 
   async check(): Promise<SystemHealth> {
-    const [database, redis, activeSchedules] = await Promise.all([
+    const [database, scheduler, activeSchedules] = await Promise.all([
       timed(() => this.prisma.$queryRaw`SELECT 1`),
       this.schedulerEnabled
         ? timed(() => this.scheduler.ping())
@@ -61,10 +61,9 @@ export class HealthService {
     const loopDelayMs = Number.isFinite(this.loopDelay.mean) ? Math.round((this.loopDelay.mean / 1e6) * 10) / 10 : 0;
     this.loopDelay.reset();
     return {
-      status: overall([database.status, redis.status]),
+      status: overall([database.status, scheduler.status]),
       checkedAt: new Date().toISOString(),
       database,
-      redis,
       process: {
         nodeVersion: process.version,
         platform: `${process.platform} ${process.arch}`,
@@ -75,7 +74,7 @@ export class HealthService {
         eventLoopDelayMs: loopDelayMs,
       },
       realtime: { connectedAgents: this.hub.connectedAgentIds().length, monitorClients: this.hub.monitorClientCount() },
-      scheduler: { available: this.scheduler.available, activeSchedules },
+      scheduler: { ...scheduler, activeSchedules },
     };
   }
 
@@ -90,9 +89,9 @@ export class HealthService {
   }
 }
 
-/** The database is essential; Redis only affects schedules. */
-function overall([database, redis]: [HealthState, HealthState]): HealthState {
+/** The database is essential; the scheduler only affects schedules. */
+function overall([database, scheduler]: [HealthState, HealthState]): HealthState {
   if (database === 'down') return 'down';
-  if (database === 'degraded' || redis === 'down' || redis === 'degraded') return 'degraded';
+  if (database === 'degraded' || scheduler === 'down' || scheduler === 'degraded') return 'degraded';
   return 'ok';
 }

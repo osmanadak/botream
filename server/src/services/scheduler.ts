@@ -1,180 +1,100 @@
-import { Queue, Worker, type Job } from 'bullmq';
-import { Redis } from 'ioredis';
 import type { FastifyBaseLogger } from 'fastify';
 
 export type TriggerReason = 'schedule' | 'manual' | 'missed';
 
-export interface ScheduledJob {
-  id: number;
-  cronExpression: string;
-}
-
-interface JobData {
-  scheduleId: number;
-  reason: TriggerReason;
-}
-
-const QUEUE_NAME = 'schedules';
-const OPERATION_TIMEOUT_MS = 3000;
-
-function schedulerId(scheduleId: number): string {
-  return `schedule-${scheduleId}`;
-}
-
-async function withTimeout<T>(operation: Promise<T>, what: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what} timed out (is Redis running?)`)), OPERATION_TIMEOUT_MS);
-  });
-  try {
-    return await Promise.race([operation, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
+/** Longest pause between two checks, so a change made elsewhere (another server, SQL) is picked up. */
+const MAX_WAIT_MS = 30_000;
+/** Shortest pause, so a stream of due schedules never turns into a busy loop. */
+const MIN_WAIT_MS = 200;
+/** The scheduler counts as unavailable when its checks keep failing for this long. */
+const STALE_AFTER_MS = 3 * MAX_WAIT_MS;
 
 /**
- * BullMQ side of schedules: one job scheduler (repeatable cron job) per active schedule, and a
- * worker that turns each fired job into a trigger. The database is the source of truth; every
- * time Redis (re)connects, the job schedulers are re-synced from it, so Redis being down only
- * delays triggers and never loses schedules.
+ * Timer loop of the schedules. It sleeps until the next schedule is due (at most 30 s), then
+ * lets `processDue` start whatever is due; `wake()` shortens the wait after a schedule changed.
+ * Schedules live only in SQL Server, so there is nothing else to install or keep in sync.
  */
 export class Scheduler {
-  private readonly queueConnection: Redis;
-  private readonly workerConnection: Redis;
-  private readonly queue: Queue<JobData>;
-  private worker: Worker<JobData> | null = null;
-  private trigger: ((scheduleId: number, reason: TriggerReason) => Promise<void>) | null = null;
-  private loadActive: (() => Promise<ScheduledJob[]>) | null = null;
-  private connected = false;
-  private warnedOffline = false;
+  private timer: NodeJS.Timeout | null = null;
+  private running: Promise<void> | null = null;
+  private processDue: (() => Promise<Date | null>) | null = null;
+  private stopped = false;
+  private lastSuccessAt = 0;
+  private lastError: string | null = null;
 
-  constructor(
-    redisUrl: string,
-    prefix: string,
-    private readonly timeZone: string,
-    private readonly log: FastifyBaseLogger,
-  ) {
-    // The producer fails fast while Redis is down (API calls must not hang); the worker waits.
-    this.queueConnection = new Redis(redisUrl, { maxRetriesPerRequest: null, enableOfflineQueue: false, lazyConnect: true });
-    this.workerConnection = new Redis(redisUrl, { maxRetriesPerRequest: null, lazyConnect: true });
-    this.queue = new Queue<JobData>(QUEUE_NAME, { connection: this.queueConnection, prefix });
-    this.queue.on('error', (error) => this.onRedisError(error));
-    this.queueConnection.on('ready', () => void this.onReady());
-    this.queueConnection.on('close', () => {
-      if (this.connected) this.log.warn('Scheduler lost its Redis connection; schedules resume when it is back');
-      this.connected = false;
-    });
-    this.prefix = prefix;
-  }
+  constructor(private readonly log: FastifyBaseLogger) {}
 
-  private readonly prefix: string;
-
+  /** The loop runs and its last check succeeded recently. */
   get available(): boolean {
-    return this.connected;
+    return this.processDue !== null && !this.stopped && Date.now() - this.lastSuccessAt < STALE_AFTER_MS;
   }
 
-  /** Round trip to Redis (throws while it is unreachable). */
-  async ping(): Promise<void> {
-    if (!this.connected) throw new Error('Not connected to Redis');
-    await this.queueConnection.ping();
+  /** Throws with the reason when the scheduler is not working (for the health page). */
+  ping(): Promise<void> {
+    if (this.processDue === null || this.stopped) return Promise.reject(new Error('The scheduler is not running'));
+    if (!this.available) return Promise.reject(new Error(this.lastError ?? 'The scheduler has not checked for due schedules recently'));
+    return Promise.resolve();
   }
 
   /**
-   * Starts the worker and the connection. `trigger` runs a schedule; `loadActive` lists the
-   * active schedules for the re-sync on every (re)connect.
+   * Starts the loop. `processDue` starts the due schedules and returns when the next one is
+   * due (null: none), which is when the loop looks again.
    */
-  async start(trigger: (scheduleId: number, reason: TriggerReason) => Promise<void>, loadActive: () => Promise<ScheduledJob[]>): Promise<void> {
-    this.trigger = trigger;
-    this.loadActive = loadActive;
-    this.worker = new Worker<JobData>(QUEUE_NAME, (job) => this.process(job), {
-      connection: this.workerConnection,
-      prefix: this.prefix,
-      concurrency: 5,
-    });
-    this.worker.on('error', (error) => this.onRedisError(error));
-    this.worker.on('failed', (job, error) => this.log.error({ err: error, scheduleId: job?.data.scheduleId }, 'Schedule trigger failed'));
-    await Promise.allSettled([this.queueConnection.connect(), this.workerConnection.connect()]);
+  async start(processDue: () => Promise<Date | null>): Promise<void> {
+    this.processDue = processDue;
+    this.stopped = false;
+    await this.tick();
   }
 
-  /** Creates or replaces the cron job of a schedule (removes it when inactive). */
-  async upsert(schedule: ScheduledJob & { isActive: boolean }): Promise<void> {
-    if (!schedule.isActive) return this.remove(schedule.id);
-    if (!this.connected) return; // synced on reconnect
-    try {
-      await withTimeout(
-        this.queue.upsertJobScheduler(
-          schedulerId(schedule.id),
-          { pattern: schedule.cronExpression, tz: this.timeZone },
-          { name: 'run', data: { scheduleId: schedule.id, reason: 'schedule' }, opts: { removeOnComplete: 100, removeOnFail: 100 } },
-        ),
-        'Updating the schedule in Redis',
-      );
-    } catch (error) {
-      this.log.warn({ err: error, scheduleId: schedule.id }, 'Could not update the schedule in Redis; it is re-synced on reconnect');
+  /** Checks again right away (a schedule was created, changed or resumed). */
+  wake(): void {
+    if (!this.processDue || this.stopped) return;
+    if (this.running) {
+      // A check is in progress: look again as soon as it has finished.
+      void this.running.then(() => this.wake());
+      return;
     }
-  }
-
-  async remove(scheduleId: number): Promise<void> {
-    if (!this.connected) return;
-    try {
-      await withTimeout(this.queue.removeJobScheduler(schedulerId(scheduleId)), 'Removing the schedule from Redis');
-    } catch (error) {
-      this.log.warn({ err: error, scheduleId }, 'Could not remove the schedule from Redis; it is re-synced on reconnect');
-    }
-  }
-
-  /** Runs a schedule now, through the queue when possible (otherwise directly). */
-  async runNow(scheduleId: number): Promise<void> {
-    if (this.connected) {
-      try {
-        await withTimeout(this.queue.add('run', { scheduleId, reason: 'manual' }, { removeOnComplete: 100, removeOnFail: 100 }), 'Queueing the run');
-        return;
-      } catch (error) {
-        this.log.warn({ err: error, scheduleId }, 'Could not queue the run; running it directly');
-      }
-    }
-    await this.trigger?.(scheduleId, 'manual');
-  }
-
-  /** Queues a catch-up run for a trigger that was missed while the server or Redis was down. */
-  async runMissed(scheduleId: number): Promise<void> {
-    await withTimeout(this.queue.add('run', { scheduleId, reason: 'missed' }, { removeOnComplete: 100, removeOnFail: 100 }), 'Queueing the missed run');
+    this.plan(0);
   }
 
   async close(): Promise<void> {
-    await Promise.allSettled([this.worker?.close(), this.queue.close()]);
-    this.queueConnection.disconnect();
-    this.workerConnection.disconnect();
+    this.stopped = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    await this.running;
   }
 
-  private async process(job: Job<JobData>): Promise<void> {
-    await this.trigger?.(job.data.scheduleId, job.data.reason);
+  private plan(delayMs: number): void {
+    if (this.stopped) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.tick(), Math.min(Math.max(delayMs, 0), MAX_WAIT_MS));
+    this.timer.unref();
   }
 
-  /** Makes Redis match the database: one job scheduler per active schedule, nothing else. */
-  private async onReady(): Promise<void> {
-    this.connected = true;
-    this.warnedOffline = false;
-    if (!this.loadActive) return;
+  private async tick(): Promise<void> {
+    const processDue = this.processDue;
+    if (!processDue || this.stopped || this.running) return;
+    const check = this.check(processDue);
+    this.running = check.then(() => undefined);
+    const next = await check;
+    this.running = null;
+    if (this.lastError) this.plan(MAX_WAIT_MS / 3);
+    else this.plan(next === null ? MAX_WAIT_MS : Math.max(next.getTime() - Date.now(), MIN_WAIT_MS));
+  }
+
+  /** One pass over the due schedules; returns when the next one is due. */
+  private async check(processDue: () => Promise<Date | null>): Promise<Date | null> {
     try {
-      const active = await this.loadActive();
-      const wanted = new Set(active.map((schedule) => schedulerId(schedule.id)));
-      const existing = await withTimeout(this.queue.getJobSchedulers(0, -1), 'Reading the schedules in Redis');
-      for (const scheduler of existing) {
-        if (scheduler.key && !wanted.has(scheduler.key)) await this.queue.removeJobScheduler(scheduler.key);
-      }
-      for (const schedule of active) await this.upsert({ ...schedule, isActive: true });
-      this.log.info({ schedules: active.length }, 'Scheduler connected to Redis');
+      const next = await processDue();
+      if (this.lastError) this.log.info('Scheduler works again');
+      this.lastSuccessAt = Date.now();
+      this.lastError = null;
+      return next;
     } catch (error) {
-      this.log.error({ err: error }, 'Scheduler sync failed');
+      // Say it once, not on every retry (e.g. while SQL Server is down).
+      if (this.lastError === null) this.log.error({ err: error }, 'Scheduler could not check the schedules; it keeps retrying');
+      this.lastError = error instanceof Error ? error.message : String(error);
+      return null;
     }
-  }
-
-  private onRedisError(error: Error): void {
-    // ioredis keeps reconnecting; say it once instead of on every attempt.
-    if (this.warnedOffline) return;
-    this.warnedOffline = true;
-    this.log.warn({ err: error.message }, 'Scheduler cannot reach Redis; schedules will not fire until it is available');
   }
 }

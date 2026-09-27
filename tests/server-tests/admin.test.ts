@@ -347,11 +347,13 @@ describe('audit log, roles and health', () => {
     expect((await call(developer, 'PUT', `/api/roles/${runner.id}`, { description: 'x' })).statusCode).toBe(403);
   });
 
-  it('reports database, Redis and process health to admins', async () => {
+  it('reports database, scheduler and process health to admins', async () => {
     const response = await call(admin, 'GET', '/api/system/health/details');
     expect(response.statusCode).toBe(200);
     const health = response.json<SystemHealth>();
     expect(health.database.status).toMatch(/ok|degraded/);
+    expect(health).not.toHaveProperty('redis');
+    expect(health.scheduler).toMatchObject({ status: expect.stringMatching(/ok|disabled/), activeSchedules: expect.any(Number) });
     expect(health.process.pid).toBe(process.pid);
     expect(health.process.memory.rssBytes).toBeGreaterThan(0);
     expect(health.realtime.connectedAgents).toBeGreaterThanOrEqual(0);

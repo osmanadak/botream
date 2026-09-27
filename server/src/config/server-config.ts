@@ -1,0 +1,50 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+/**
+ * Settings written by the first-run setup (database, secrets). Environment variables and
+ * server/.env still win, so development keeps working unchanged.
+ */
+export interface ServerConfigFile {
+  DATABASE_URL?: string;
+  JWT_ACCESS_SECRET?: string;
+  CREDENTIAL_ENCRYPTION_KEY?: string;
+  AGENT_REGISTRATION_TOKEN?: string;
+  PORT?: string;
+}
+
+/** TASK1_CONFIG, or %ProgramData%\Task1\server.json on Windows (~/.task1/server.json elsewhere). */
+export function serverConfigPath(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.TASK1_CONFIG) return env.TASK1_CONFIG;
+  if (process.platform === 'win32') return join(env.ProgramData ?? 'C:\\ProgramData', 'Task1', 'server.json');
+  return join(homedir(), '.task1', 'server.json');
+}
+
+export function readServerConfig(path: string): ServerConfigFile {
+  if (!existsSync(path)) return {};
+  const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  if (typeof parsed !== 'object' || parsed === null) return {};
+  // Only string values; anything else in the file is ignored.
+  return Object.fromEntries(Object.entries(parsed).filter(([, value]) => typeof value === 'string')) as ServerConfigFile;
+}
+
+/** Writes atomically (temp file + rename), so a crash never leaves half a config behind. */
+export function writeServerConfig(path: string, config: ServerConfigFile): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const temp = `${path}.tmp`;
+  writeFileSync(temp, `${JSON.stringify(config, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
+  renameSync(temp, path);
+}
+
+/** The environment the server runs with: the config file, overridden by real environment variables. */
+export function withServerConfig(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return { ...readServerConfig(serverConfigPath(env)), ...env };
+}
+
+/** What setup must provide before the server can start normally. */
+export const REQUIRED_SETTINGS = ['DATABASE_URL', 'JWT_ACCESS_SECRET', 'CREDENTIAL_ENCRYPTION_KEY'] as const;
+
+export function needsSetup(env: NodeJS.ProcessEnv): boolean {
+  return REQUIRED_SETTINGS.some((key) => !env[key]);
+}

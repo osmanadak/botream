@@ -1,0 +1,320 @@
+import { useState, type ReactNode } from 'react';
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Result, Steps, Typography } from 'antd';
+import { CheckCircleFilled, DatabaseOutlined, LoadingOutlined, UserOutlined } from '@ant-design/icons';
+import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnectionInput } from '@task1/shared';
+import { BrandMark } from '@/components/Common/BrandMark';
+import { setupService } from '@/services/setupService';
+import { palette } from '@/theme/themeConfig';
+import { getErrorMessage } from '@/utils/apiError';
+
+interface AdminValues {
+  username: string;
+  email: string;
+  password: string;
+  confirm: string;
+}
+
+const DEFAULT_CONNECTION: DatabaseConnectionInput = {
+  host: 'localhost',
+  port: 1433,
+  database: 'Task1',
+  username: 'sa',
+  password: '',
+  trustServerCertificate: true,
+};
+
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="rounded-2xl px-8 py-8"
+      style={{ background: palette.surface, border: `1px solid ${palette.border}`, boxShadow: '0 12px 32px rgba(16,24,40,0.06)' }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Opens the normal server once it has taken over from setup (a few seconds). */
+async function openTask1(): Promise<void> {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (!(await setupService.status()).setupRequired) break;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  window.location.assign('/login');
+}
+
+/**
+ * First-run setup wizard, shown instead of the app until the server is configured: SQL Server
+ * connection, first administrator, then the keys to note down. Only works in a browser on the
+ * server itself (the server refuses setup requests from the network).
+ */
+export default function SetupPage({ fromThisMachine }: { fromThisMachine: boolean }) {
+  const [step, setStep] = useState(0);
+  const [connectionForm] = Form.useForm<DatabaseConnectionInput>();
+  const [adminForm] = Form.useForm<AdminValues>();
+  const [check, setCheck] = useState<DatabaseCheck | null>(null);
+  /** Connection values the successful check was made with (a change needs a new check). */
+  const [checkedWith, setCheckedWith] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [keepUsers, setKeepUsers] = useState(true);
+  const [encryptionKey, setEncryptionKey] = useState('');
+  const [finishing, setFinishing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<CompleteSetupResponse | null>(null);
+  const [opening, setOpening] = useState(false);
+  // Re-render on every edit: a successful test only counts for the values it was made with.
+  Form.useWatch([], connectionForm);
+
+  if (!fromThisMachine) {
+    return (
+      <Shell>
+        <Card>
+          <Result
+            status="info"
+            title="Task1 is not set up yet"
+            subTitle={`For security, the first-run setup only works in a browser on the server itself. Open http://localhost:${window.location.port || '80'} there.`}
+          />
+        </Card>
+      </Shell>
+    );
+  }
+
+  const connection = () => connectionForm.getFieldsValue(true) as DatabaseConnectionInput;
+  const fingerprint = (value: DatabaseConnectionInput) => JSON.stringify(value);
+  const checkIsCurrent = check?.ok === true && checkedWith === fingerprint(connection());
+  const existingUsers = checkIsCurrent && check.hasTask1Data && check.userCount > 0;
+
+  const testConnection = async () => {
+    await connectionForm.validateFields();
+    const values = connection();
+    setTesting(true);
+    setError(null);
+    try {
+      const outcome = await setupService.testDatabase(values);
+      setCheck(outcome);
+      setCheckedWith(outcome.ok ? fingerprint(values) : null);
+    } catch (caught) {
+      setError(getErrorMessage(caught, 'The connection could not be tested'));
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const finish = async () => {
+    const useExisting = existingUsers && keepUsers;
+    let admin: AdminValues | undefined;
+    if (!useExisting) admin = await adminForm.validateFields();
+    setFinishing(true);
+    setError(null);
+    try {
+      setResult(
+        await setupService.complete({
+          database: connection(),
+          ...(admin ? { admin: { username: admin.username, email: admin.email, password: admin.password } } : {}),
+          encryptionKey: encryptionKey.trim(),
+        }),
+      );
+      setStep(2);
+    } catch (caught) {
+      setError(getErrorMessage(caught, 'Setup failed'));
+    } finally {
+      setFinishing(false);
+    }
+  };
+
+  return (
+    <Shell>
+      <Steps
+        size="small"
+        current={step}
+        className="mb-6"
+        items={[
+          { title: 'Database', icon: <DatabaseOutlined /> },
+          { title: 'Administrator', icon: <UserOutlined /> },
+          { title: 'Done', icon: <CheckCircleFilled /> },
+        ]}
+      />
+      {error && <Alert type="error" showIcon message={error} className="mb-4" closable onClose={() => setError(null)} />}
+
+      <div hidden={step !== 0}>
+        <Card>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Connect to SQL Server</h1>
+          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>
+            Task1 keeps everything in one SQL Server database. It is created if it does not exist yet.
+          </p>
+          {/* Named forms: both have a password field, and ids must stay unique on the page. */}
+          <Form form={connectionForm} name="connection" layout="vertical" requiredMark={false} initialValues={DEFAULT_CONNECTION}>
+            <div className="flex gap-3">
+              <Form.Item name="host" label="Server" className="flex-1" rules={[{ required: true, message: 'Enter the SQL Server host' }]} extra="Host name or IP; for a named instance use its TCP port">
+                <Input placeholder="localhost" autoFocus />
+              </Form.Item>
+              <Form.Item name="port" label="Port" className="w-28" rules={[{ required: true }]}>
+                <InputNumber min={1} max={65535} className="w-full" />
+              </Form.Item>
+            </div>
+            <Form.Item name="database" label="Database" rules={[{ required: true, message: 'Enter a database name' }, { pattern: /^[A-Za-z_][A-Za-z0-9_]*$/, message: 'Letters, digits and _ only' }]}>
+              <Input placeholder="Task1" />
+            </Form.Item>
+            <div className="flex gap-3">
+              <Form.Item name="username" label="SQL login" className="flex-1" rules={[{ required: true, message: 'Enter the login' }]}>
+                <Input autoComplete="off" />
+              </Form.Item>
+              <Form.Item name="password" label="Password" className="flex-1" rules={[{ required: true, message: 'Enter the password' }]}>
+                <Input.Password autoComplete="new-password" />
+              </Form.Item>
+            </div>
+            <Form.Item name="trustServerCertificate" valuePropName="checked" className="mb-4">
+              <Checkbox>Trust the server certificate (usual for SQL Server on the company network)</Checkbox>
+            </Form.Item>
+          </Form>
+
+          {check && checkedWith !== null && checkIsCurrent && (
+            <Alert
+              type={check.hasTask1Data ? 'warning' : 'success'}
+              showIcon
+              className="mb-4"
+              message={`Connected to SQL Server ${check.serverVersion}`}
+              description={
+                !check.databaseExists
+                  ? 'The database does not exist yet; setup creates it.'
+                  : check.hasTask1Data
+                    ? `This database already holds Task1 data (${check.userCount} ${check.userCount === 1 ? 'user' : 'users'}). It is updated and kept.`
+                    : 'The database exists and is empty; setup creates the tables.'
+              }
+            />
+          )}
+          {check && !check.ok && <Alert type="error" showIcon className="mb-4" message="Cannot connect" description={check.message} />}
+
+          <div className="flex justify-between gap-2">
+            <Button onClick={() => void testConnection()} loading={testing}>
+              Test connection
+            </Button>
+            <Button type="primary" disabled={!checkIsCurrent} onClick={() => setStep(1)}>
+              Next
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      <div hidden={step !== 1}>
+        <Card>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Administrator</h1>
+          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>The first account, with full access. More users are added later under Administration → Users.</p>
+
+          {existingUsers && (
+            <div className="mb-5">
+              <Checkbox checked={keepUsers} onChange={(event) => setKeepUsers(event.target.checked)}>
+                Keep the existing accounts (sign in with an existing administrator)
+              </Checkbox>
+              <div className="mt-3">
+                <div style={{ fontSize: 13, color: palette.textMuted, marginBottom: 4 }}>Encryption key of the previous installation (optional)</div>
+                <Input.Password value={encryptionKey} onChange={(event) => setEncryptionKey(event.target.value)} placeholder="44 characters, ends with =" />
+                <div style={{ fontSize: 12, color: palette.textSubtle, marginTop: 4 }}>
+                  Without it, stored passwords (vaults, mail, AI key) cannot be read and must be entered again.
+                </div>
+              </div>
+            </div>
+          )}
+
+          <Form form={adminForm} name="admin" layout="vertical" requiredMark={false} initialValues={{ username: 'admin' }} disabled={existingUsers && keepUsers}>
+            <div className="flex gap-3">
+              <Form.Item name="username" label="Username" className="flex-1" rules={[{ required: true, min: 3, message: 'At least 3 characters' }, { pattern: /^[A-Za-z0-9._-]+$/, message: 'Letters, digits, . _ - only' }]}>
+                <Input autoComplete="off" />
+              </Form.Item>
+              <Form.Item name="email" label="Email" className="flex-1" rules={[{ required: true, type: 'email', message: 'Enter a valid email address' }]}>
+                <Input autoComplete="off" />
+              </Form.Item>
+            </div>
+            <div className="flex gap-3">
+              <Form.Item name="password" label="Password" className="flex-1" rules={[{ required: true, min: 8, message: 'At least 8 characters' }]}>
+                <Input.Password autoComplete="new-password" />
+              </Form.Item>
+              <Form.Item
+                name="confirm"
+                label="Repeat password"
+                className="flex-1"
+                dependencies={['password']}
+                rules={[
+                  { required: true, message: 'Repeat the password' },
+                  ({ getFieldValue }) => ({
+                    validator: (_, value: string) => (value === getFieldValue('password') ? Promise.resolve() : Promise.reject(new Error('The passwords differ'))),
+                  }),
+                ]}
+              >
+                <Input.Password autoComplete="new-password" />
+              </Form.Item>
+            </div>
+          </Form>
+
+          <div className="flex justify-between gap-2">
+            <Button onClick={() => setStep(0)} disabled={finishing}>
+              Back
+            </Button>
+            <Button type="primary" onClick={() => void finish()} loading={finishing}>
+              {finishing ? 'Setting up the database…' : 'Finish setup'}
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      {step === 2 && result && (
+        <Card>
+          <Result status="success" title="Task1 is ready" subTitle="Note down the two keys below; they are not shown again." className="pb-2" />
+          <div className="flex flex-col gap-4">
+            <KeyField
+              label="Agent registration token"
+              value={result.agentRegistrationToken}
+              help="Enter it when installing an agent on a client machine (it is also under Administration → Agents)."
+            />
+            <KeyField
+              label="Encryption key"
+              value={result.encryptionKey}
+              help="Keep a copy somewhere safe: a reinstall needs it to read stored passwords."
+            />
+            <div style={{ fontSize: 12, color: palette.textSubtle }}>Settings saved to {result.configPath}</div>
+          </div>
+          <Button
+            type="primary"
+            block
+            size="large"
+            className="mt-6"
+            icon={opening ? <LoadingOutlined /> : undefined}
+            disabled={opening}
+            onClick={() => {
+              setOpening(true);
+              void openTask1();
+            }}
+          >
+            {opening ? 'Starting Task1…' : 'Open Task1'}
+          </Button>
+        </Card>
+      )}
+    </Shell>
+  );
+}
+
+function KeyField({ label, value, help }: { label: string; value: string; help: string }) {
+  return (
+    <div>
+      <div style={{ fontWeight: 600, color: palette.textStrong, marginBottom: 4 }}>{label}</div>
+      <Typography.Paragraph copyable={{ text: value }} className="mb-1 rounded-lg px-3 py-2" style={{ background: '#f8f9fb', fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 13, wordBreak: 'break-all' }}>
+        {value}
+      </Typography.Paragraph>
+      <div style={{ fontSize: 12, color: palette.textMuted }}>{help}</div>
+    </div>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-full flex-col items-center px-4 py-10" style={{ background: palette.pageBg }}>
+      <div className="w-full max-w-[560px]">
+        <div className="mb-6 flex flex-col items-center gap-2">
+          <BrandMark size={40} />
+          <div style={{ color: palette.textMuted }}>First-time setup</div>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

@@ -10,6 +10,9 @@ import { prismaPlugin } from './plugins/prisma.js';
 import { agentRoutes } from './routes/agents.js';
 import { auditRoutes } from './routes/audit.js';
 import { authRoutes } from './routes/auth.js';
+import type { SetupStatus } from '@task1/shared';
+import { resolveWebRoot, webAppPlugin } from './plugins/web-app.js';
+import { isFromThisMachine } from './setup/setup-app.js';
 import { aiRoutes } from './routes/ai.js';
 import { captureRoutes } from './routes/captures.js';
 import { credentialRoutes } from './routes/credentials.js';
@@ -58,7 +61,7 @@ function buildLoggerOptions(env: Env): FastifyServerOptions['logger'] {
 export interface BuildAppOptions {
   /** Socket.io for agents and live monitoring (default true; tests that only call routes turn it off). */
   realtime?: boolean;
-  /** BullMQ schedules (default true). */
+  /** Runs schedules when they are due (default true). */
   scheduler?: boolean;
   /** Replaces SMTP delivery (tests). */
   mailTransport?: MailTransport;
@@ -69,7 +72,8 @@ export interface BuildAppOptions {
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: buildLoggerOptions(env) });
 
-  await app.register(errorHandlerPlugin);
+  const webRoot = resolveWebRoot(env.WEB_ROOT);
+  await app.register(errorHandlerPlugin, { serveWebApp: webRoot !== null });
   await app.register(cors, {
     origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
     credentials: true,
@@ -80,6 +84,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET });
   // Before the routes: it documents every route registered after it.
   if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.0' });
+  if (webRoot) await app.register(webAppPlugin, { root: webRoot });
 
   const auditService = new AuditService(app.prisma);
   const secretBox = new SecretBox(env.CREDENTIAL_ENCRYPTION_KEY);
@@ -101,6 +106,11 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     cookieSecure: env.COOKIE_SECURE,
     loginRateLimitPerMinute: env.LOGIN_RATE_LIMIT_PER_MINUTE,
   });
+  // The web app asks this first; while the server is not set up, the setup app answers it instead.
+  app.get('/api/setup/status', { config: { public: true } }, async (request): Promise<SetupStatus> => ({
+    setupRequired: false,
+    fromThisMachine: isFromThisMachine(request),
+  }));
   await app.register(userRoutes, { prefix: '/api', userService });
   await app.register(settingsRoutes, { prefix: '/api', settingsService, mailService, maintenanceService });
   await app.register(auditRoutes, { prefix: '/api', auditService });
@@ -114,16 +124,22 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const agentService = new AgentService(app.prisma, hub, settingsService, auditService);
   const executionService = new ExecutionService(app.prisma, hub, auditService, settingsService);
   executionService.onFinished((execution) => void maintenanceService.onExecutionFinished(execution));
-  await app.register(agentRoutes, { prefix: '/api', agentService, agentGroupService: new AgentGroupService(app.prisma, auditService) });
+  await app.register(agentRoutes, {
+    prefix: '/api',
+    agentService,
+    agentGroupService: new AgentGroupService(app.prisma, auditService),
+    auditService,
+    agentRegistrationToken: env.AGENT_REGISTRATION_TOKEN ?? null,
+  });
   const dashboardService = new DashboardService(app.prisma, agentService);
   await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService });
   const vaultService = new VaultService(app.prisma, secretBox, auditService);
   await app.register(vaultRoutes, { prefix: '/api', vaultService });
   await app.register(credentialRoutes, { prefix: '/api', vaultService });
 
-  // Cron times are evaluated in the server's time zone, in Redis and when showing next runs.
+  // Cron times are evaluated in the server's time zone, when running and when showing next runs.
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const scheduler = new Scheduler(env.REDIS_URL, env.QUEUE_PREFIX, timeZone, app.log);
+  const scheduler = new Scheduler(app.log);
   const scheduleService = new ScheduleService(app.prisma, executionService, scheduler, auditService, timeZone);
   await app.register(scheduleRoutes, { prefix: '/api', scheduleService });
   const healthService = new HealthService(app.prisma, scheduler, hub, options.scheduler !== false);
@@ -158,7 +174,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   }
   if (options.scheduler !== false) {
     maintenanceService.start();
-    await scheduler.start((id, reason) => scheduleService.trigger(id, reason), () => scheduleService.activeForSync());
+    await scheduler.start(() => scheduleService.processDue());
   }
 
   return app;

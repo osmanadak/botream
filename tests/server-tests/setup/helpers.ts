@@ -10,8 +10,9 @@ export const TEST_PASSWORD = 'Passw0rd-Test';
 export const GRACE_SECONDS = 1;
 export const TEST_AGENT_TOKEN = 'test-agent-token-'.padEnd(32, 'x');
 
-export async function createTestApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
-  const env = loadEnv({
+/** `env` adds or overrides environment settings (e.g. WEB_ROOT). */
+export async function createTestApp(options: BuildAppOptions = {}, env: Record<string, string> = {}): Promise<FastifyInstance> {
+  const settings = loadEnv({
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     DATABASE_URL: getTestDatabaseUrl(),
@@ -20,10 +21,9 @@ export async function createTestApp(options: BuildAppOptions = {}): Promise<Fast
     LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
     AGENT_REGISTRATION_TOKEN: TEST_AGENT_TOKEN,
     CREDENTIAL_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
-    // Own Redis keys, so tests never touch the development schedule queue.
-    QUEUE_PREFIX: 'task1test',
+    ...env,
   });
-  const app = await buildApp(env, options);
+  const app = await buildApp(settings, options);
   await app.ready();
   return app;
 }

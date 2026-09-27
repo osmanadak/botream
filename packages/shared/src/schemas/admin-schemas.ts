@@ -292,6 +292,10 @@ export const adminAgentDtoSchema = agentDtoSchema.extend({
 export type AdminAgentDto = z.infer<typeof adminAgentDtoSchema>;
 export const adminAgentListSchema = z.array(adminAgentDtoSchema);
 
+/** The shared secret agents register with (null: not configured, agents are refused). */
+export const agentRegistrationTokenSchema = z.object({ token: z.string().nullable() });
+export type AgentRegistrationTokenDto = z.infer<typeof agentRegistrationTokenSchema>;
+
 export const updateAgentRequestSchema = z
   .object({
     approvalStatus: z.enum(AGENT_APPROVAL_STATUSES).optional(),
@@ -411,7 +415,6 @@ export const systemHealthSchema = z.object({
   status: z.enum(HEALTH_STATES),
   checkedAt: z.string(),
   database: componentHealthSchema,
-  redis: componentHealthSchema,
   process: z.object({
     nodeVersion: z.string(),
     platform: z.string(),
@@ -422,6 +425,7 @@ export const systemHealthSchema = z.object({
     eventLoopDelayMs: z.number(),
   }),
   realtime: z.object({ connectedAgents: z.number().int(), monitorClients: z.number().int() }),
-  scheduler: z.object({ available: z.boolean(), activeSchedules: z.number().int() }),
+  /** Runs schedules (inside the API server, on SQL Server). */
+  scheduler: componentHealthSchema.extend({ activeSchedules: z.number().int() }),
 });
 export type SystemHealth = z.infer<typeof systemHealthSchema>;

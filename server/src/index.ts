@@ -1,24 +1,77 @@
+import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.js';
 import { loadEnv } from './config/env.js';
+import { needsSetup, serverConfigPath, withServerConfig } from './config/server-config.js';
+import { resolveWebRoot } from './plugins/web-app.js';
+import { createPrismaClient } from './prisma/client.js';
+import { applyMigrations } from './setup/migrator.js';
+import { buildSetupApp } from './setup/setup-app.js';
 
-async function main(): Promise<void> {
-  const env = loadEnv();
-  const app = await buildApp(env);
+let current: FastifyInstance | null = null;
 
-  const shutdown = async (signal: string): Promise<void> => {
-    app.log.info({ signal }, 'Shutting down server');
-    await app.close(); // also disconnects Prisma (onClose hook)
-    process.exit(0);
-  };
-  process.once('SIGINT', () => void shutdown('SIGINT'));
-  process.once('SIGTERM', () => void shutdown('SIGTERM'));
-
+async function listen(app: FastifyInstance, host: string, port: number): Promise<void> {
+  current = app;
   try {
-    await app.listen({ host: env.HOST, port: env.PORT });
+    await app.listen({ host, port });
   } catch (error) {
     app.log.fatal(error, 'Failed to start server');
     process.exit(1);
   }
 }
+
+/** Brings the database up to date before serving (a new version may bring migrations). */
+async function migrate(databaseUrl: string, log: FastifyInstance['log']): Promise<void> {
+  const prisma = createPrismaClient(databaseUrl);
+  try {
+    const { applied, modified } = await applyMigrations(prisma);
+    if (applied.length > 0) log.info({ migrations: applied }, 'Database updated');
+    if (modified.length > 0) log.warn({ migrations: modified }, 'Migrations changed after they were applied');
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function startServer(): Promise<void> {
+  const env = loadEnv(withServerConfig());
+  const app = await buildApp(env);
+  await migrate(env.DATABASE_URL, app.log);
+  await listen(app, env.HOST, env.PORT);
+}
+
+/**
+ * Starts the server, or the setup wizard when it is not configured yet (first run after
+ * installation). Setup saves the config, closes itself and the normal server takes over the
+ * same port without a restart.
+ */
+async function main(): Promise<void> {
+  const env = withServerConfig();
+  if (!needsSetup(env)) return startServer();
+
+  const host = env.HOST ?? '0.0.0.0';
+  const port = Number(env.PORT ?? 3000);
+  const setup = await buildSetupApp({
+    configPath: serverConfigPath(),
+    webRoot: resolveWebRoot(env.WEB_ROOT),
+    logLevel: env.LOG_LEVEL ?? 'info',
+    onComplete: () =>
+      void setup
+        .close()
+        .then(startServer)
+        .catch((error: unknown) => {
+          setup.log.fatal(error, 'The server could not start after setup');
+          process.exit(1);
+        }),
+  });
+  setup.log.warn(`Task1 is not set up yet: open http://localhost:${port} in a browser on this server`);
+  await listen(setup, host, port);
+}
+
+const shutdown = async (signal: string): Promise<void> => {
+  current?.log.info({ signal }, 'Shutting down server');
+  await current?.close(); // also disconnects Prisma (onClose hook)
+  process.exit(0);
+};
+process.once('SIGINT', () => void shutdown('SIGINT'));
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
 
 void main();

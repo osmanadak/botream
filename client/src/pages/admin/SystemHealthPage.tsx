@@ -64,7 +64,7 @@ export default function SystemHealthPage() {
     <div>
       <PageHeader
         title="System health"
-        description="SQL Server, Redis and the API server process. Refreshes every 10 seconds."
+        description="SQL Server, the scheduler and the API server process. Refreshes every 10 seconds."
         actions={
           <Tooltip title={dataUpdatedAt ? `Checked ${new Date(dataUpdatedAt).toLocaleTimeString()}` : undefined}>
             <Button icon={<ReloadOutlined />} loading={isFetching} onClick={() => void refetch()}>
@@ -85,14 +85,15 @@ export default function SystemHealthPage() {
                 {health.status === 'ok' ? 'All systems are working' : health.status === 'degraded' ? 'Some parts need attention' : 'The database is unreachable'}
               </span>
             </div>
-            {health.status === 'degraded' && health.redis.status === 'down' && (
-              <div style={{ color: STATE_VIEW.degraded.color, fontSize: 13, marginTop: 2 }}>Redis is down: schedules do not fire until it is back. Everything else works.</div>
+            {health.status === 'degraded' && health.scheduler.status === 'down' && (
+              <div style={{ color: STATE_VIEW.degraded.color, fontSize: 13, marginTop: 2 }}>
+                The scheduler is not working: schedules do not fire until it recovers. Everything else works.
+              </div>
             )}
           </Card>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-4">
             <ComponentCard title="SQL Server" icon={<DatabaseOutlined />} health={health.database} />
-            <ComponentCard title="Redis" icon={<ThunderboltOutlined />} health={health.redis}>
-              <Row label="Scheduler">{health.scheduler.available ? 'Connected' : 'Not connected'}</Row>
+            <ComponentCard title="Scheduler" icon={<ThunderboltOutlined />} health={health.scheduler}>
               <Row label="Active schedules">{health.scheduler.activeSchedules}</Row>
             </ComponentCard>
             <Card styles={{ body: { padding: 20 } }}>

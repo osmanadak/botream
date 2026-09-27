@@ -93,7 +93,7 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'GET /api/dashboard/stats': { summary: 'Dashboard metrics', query: shared.dashboardQuerySchema, response: shared.dashboardStatsSchema, roles: RUNNERS },
   // Schedules
   'GET /api/schedules': { summary: 'List schedules', response: shared.scheduleListSchema, roles: RUNNERS },
-  'GET /api/schedules/status': { summary: 'Whether the scheduler (Redis) is available', response: z.object({ schedulerAvailable: z.boolean() }), roles: RUNNERS },
+  'GET /api/schedules/status': { summary: 'Whether the scheduler is running', response: z.object({ schedulerAvailable: z.boolean() }), roles: RUNNERS },
   'POST /api/schedules': { summary: 'Create a schedule', body: shared.createScheduleRequestSchema, response: shared.scheduleDtoSchema, status: 201, roles: RUNNERS },
   'PUT /api/schedules/{id}': { summary: 'Change a schedule', params: id, body: shared.updateScheduleRequestSchema, response: shared.scheduleDtoSchema, roles: RUNNERS },
   'DELETE /api/schedules/{id}': { summary: 'Delete a schedule', params: id, status: 204, roles: RUNNERS },
@@ -113,11 +113,13 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'POST /api/captures/web': { summary: 'Capture a web element', description: 'Long request: waits until the user picks an element in the agent’s browser.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'POST /api/captures/desktop': { summary: 'Capture a desktop element', description: 'Long request: waits for the pick on the agent’s desktop.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'GET /api/captures/windows': { summary: 'Windows open on the agent machine', query: shared.listWindowsQuerySchema, response: shared.openWindowListSchema, roles: EDITORS },
+  'GET /api/admin/agents/registration-token': { summary: 'The agent registration token (audited)', response: shared.agentRegistrationTokenSchema, roles: ADMIN },
+  'GET /api/setup/status': { summary: 'Whether the server still needs its first-run setup', response: shared.setupStatusSchema, public: true },
   'POST /api/ai/generate-task': { summary: 'Generate task DSL from a description (AI Task Generator)', body: shared.generateTaskRequestSchema, response: shared.generateTaskResponseSchema, roles: EDITORS },
   'GET /api/captures/files': { summary: 'A folder (or the drives) on the agent machine', query: shared.listFilesQuerySchema, response: shared.directoryListingSchema, roles: EDITORS },
   // System
   'GET /api/system/health': { summary: 'Liveness probe', response: shared.healthResponseSchema, public: true },
-  'GET /api/system/health/details': { summary: 'SQL Server, Redis and process health', description: '503 when the database is down.', response: shared.systemHealthSchema, roles: ADMIN },
+  'GET /api/system/health/details': { summary: 'SQL Server, scheduler and process health', description: '503 when the database is down.', response: shared.systemHealthSchema, roles: ADMIN },
 };
 
 /**
@@ -177,6 +179,7 @@ const TAGS: Record<string, string> = {
   captures: 'Captures',
   ai: 'AI',
   system: 'System',
+  setup: 'Setup',
 };
 
 export const openApiPlugin = fp(

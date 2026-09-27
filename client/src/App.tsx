@@ -1,11 +1,15 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Spin } from 'antd';
+import type { SetupStatus } from '@task1/shared';
 import { AppLayout } from '@/components/Common/AppLayout';
 import { RequireAuth } from '@/components/Common/RequireAuth';
 import LoginPage from '@/pages/LoginPage';
 import { authService } from '@/services/authService';
+import { setupService } from '@/services/setupService';
 import { useAuthStore } from '@/store/authStore';
+
+const SetupPage = lazy(() => import('@/pages/SetupPage'));
 
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const UsersPage = lazy(() => import('@/pages/UsersPage'));
@@ -31,12 +35,24 @@ function FullScreenSpinner() {
 
 export default function App() {
   const status = useAuthStore((state) => state.status);
+  const [setup, setSetup] = useState<SetupStatus | null>(null);
 
-  // Try to restore the session from the refresh cookie once on startup.
+  // A fresh installation shows the setup wizard; otherwise restore the session from the refresh cookie.
   useEffect(() => {
-    void authService.restoreSession();
+    void setupService.status().then((result) => {
+      setSetup(result);
+      if (!result.setupRequired) void authService.restoreSession();
+    });
   }, []);
 
+  if (setup === null) return <FullScreenSpinner />;
+  if (setup.setupRequired) {
+    return (
+      <Suspense fallback={<FullScreenSpinner />}>
+        <SetupPage fromThisMachine={setup.fromThisMachine} />
+      </Suspense>
+    );
+  }
   if (status === 'unknown') return <FullScreenSpinner />;
 
   return (

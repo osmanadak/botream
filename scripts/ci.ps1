@@ -5,9 +5,8 @@
 
 .DESCRIPTION
   Needs SQL Server with a Task1_Test database reachable through server/.env (the tests derive the
-  test URL from it and refuse any other database), and Redis for the schedule tests
-  (scripts/start-redis.ps1). The .NET build fails while the tray app is running from the same
-  build output; stop it first.
+  test URL from it and refuse any other database). The .NET build fails while the tray app is
+  running from the same build output; stop it first.
 
 .EXAMPLE
   ./scripts/ci.ps1                 # everything

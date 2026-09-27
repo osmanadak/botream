@@ -5,7 +5,7 @@ import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { ExecutionService } from './execution-service.js';
-import type { ScheduledJob, Scheduler, TriggerReason } from './scheduler.js';
+import type { Scheduler, TriggerReason } from './scheduler.js';
 
 type CreateInput = z.output<typeof createScheduleRequestSchema>;
 type UpdateInput = z.output<typeof updateScheduleRequestSchema>;
@@ -22,6 +22,8 @@ type ScheduleWithRelations = Prisma.ScheduleGetPayload<{ include: typeof SCHEDUL
 
 /** Missed runs older than this are not caught up (a restart a day later should not replay). */
 const MISSED_RUN_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** A due run found later than this was missed rather than just picked up a little late. */
+const LATE_TOLERANCE_MS = 2 * 60 * 1000;
 
 function parseInputs(json: string | null): Record<string, unknown> {
   if (!json) return {};
@@ -58,9 +60,9 @@ function toDto(schedule: ScheduleWithRelations): ScheduleDto {
 }
 
 /**
- * Schedules in the database plus their cron jobs in the scheduler. A trigger starts an execution
- * on behalf of the schedule's creator, or records why it could not (no free agent, previous run
- * still going, task gone).
+ * Schedules in SQL Server; `processDue` (called by the Scheduler's timer loop) starts those whose
+ * next run time has come. A trigger starts an execution on behalf of the schedule's creator, or
+ * records why it could not (no free agent, previous run still going, task gone).
  */
 export class ScheduleService {
   constructor(
@@ -101,7 +103,7 @@ export class ScheduleService {
         createdById: actor.id,
       },
     });
-    await this.scheduler.upsert(schedule);
+    this.scheduler.wake();
     await this.audit.record({
       userId: actor.id,
       action: AUDIT_ACTIONS.scheduleCreate,
@@ -120,7 +122,7 @@ export class ScheduleService {
     const agentGroupId = input.agentGroupId !== undefined ? input.agentGroupId : existing.agentGroupId;
     if (input.taskId !== undefined || input.agentId !== undefined || input.agentGroupId !== undefined) await this.assertTarget(taskId, agentId, agentGroupId);
     const cronExpression = input.cronExpression ?? existing.cronExpression;
-    const schedule = await this.prisma.schedule.update({
+    await this.prisma.schedule.update({
       where: { id },
       data: {
         ...(input.name !== undefined ? { name: input.name } : {}),
@@ -134,7 +136,7 @@ export class ScheduleService {
         nextRunAt: this.nextRun(cronExpression),
       },
     });
-    await this.scheduler.upsert(schedule);
+    this.scheduler.wake();
     await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.scheduleUpdate, entityType: 'Schedule', entityId: id, details: { changedFields: Object.keys(input) }, ipAddress });
     return this.get(id);
   }
@@ -142,7 +144,6 @@ export class ScheduleService {
   /** Past executions keep their history; they just lose the link to the schedule. */
   async delete(id: number, actor: AuthUser, ipAddress: string): Promise<void> {
     const schedule = await this.getOrThrow(id);
-    await this.scheduler.remove(id);
     await this.prisma.schedule.delete({ where: { id } });
     await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.scheduleDelete, entityType: 'Schedule', entityId: id, details: { name: schedule.name }, ipAddress });
   }
@@ -150,16 +151,13 @@ export class ScheduleService {
   async runNow(id: number, actor: AuthUser, ipAddress: string): Promise<void> {
     await this.getOrThrow(id);
     await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.scheduleRunNow, entityType: 'Schedule', entityId: id, ipAddress });
-    await this.scheduler.runNow(id);
+    await this.trigger(id, 'manual');
   }
 
-  /** Called by the scheduler when a schedule fires (or is run by hand / caught up). */
+  /** Starts one run of a schedule (when due, by hand, or catching up a missed run). */
   async trigger(id: number, reason: TriggerReason): Promise<void> {
     const schedule = await this.prisma.schedule.findUnique({ where: { id }, include: { task: { select: { isActive: true, currentVersionId: true } } } });
-    if (!schedule) {
-      await this.scheduler.remove(id); // left over in Redis
-      return;
-    }
+    if (!schedule) return;
     if (!schedule.isActive && reason !== 'manual') return;
 
     let status: 'Started' | 'Skipped' | 'Failed';
@@ -196,24 +194,45 @@ export class ScheduleService {
   }
 
   /**
-   * The active schedules for the scheduler's sync after every Redis (re)connect. Refreshes
-   * next-run times and catches up missed runs of `RunOnce` schedules (once, within a day).
+   * Starts every active schedule whose next run time has come and returns when the next one is
+   * due. Each due schedule is claimed by moving its next run time forward only if nobody else
+   * did, so a run never starts twice (e.g. two servers on one database). A run that is late by
+   * more than a couple of minutes was missed (server stopped or asleep): `RunOnce` schedules
+   * catch up once within a day, others wait for their next time.
    */
-  async activeForSync(): Promise<ScheduledJob[]> {
-    const active = await this.prisma.schedule.findMany({ where: { isActive: true } });
-    const now = Date.now();
-    for (const schedule of active) {
-      const missed = schedule.nextRunAt && schedule.nextRunAt.getTime() < now - 30_000;
-      if (missed && schedule.missedExecutionPolicy === 'RunOnce' && now - schedule.nextRunAt!.getTime() < MISSED_RUN_WINDOW_MS) {
-        await this.scheduler.runMissed(schedule.id);
-      }
-      if (missed) await this.prisma.schedule.update({ where: { id: schedule.id }, data: { nextRunAt: this.nextRun(schedule.cronExpression) } });
+  async processDue(now = new Date()): Promise<Date | null> {
+    const due = await this.prisma.schedule.findMany({ where: { isActive: true, nextRunAt: { lte: now } } });
+    const runs: Promise<void>[] = [];
+    for (const schedule of due) {
+      const dueAt = schedule.nextRunAt!;
+      const claimed = await this.prisma.schedule.updateMany({
+        where: { id: schedule.id, nextRunAt: dueAt },
+        data: { nextRunAt: this.nextRun(schedule.cronExpression, now) },
+      });
+      if (claimed.count !== 1) continue;
+      const lateMs = now.getTime() - dueAt.getTime();
+      const reason: TriggerReason | null =
+        lateMs <= LATE_TOLERANCE_MS
+          ? 'schedule'
+          : schedule.missedExecutionPolicy === 'RunOnce' && lateMs < MISSED_RUN_WINDOW_MS
+            ? 'missed'
+            : null;
+      if (reason) runs.push(this.trigger(schedule.id, reason));
     }
-    return active.map((schedule) => ({ id: schedule.id, cronExpression: schedule.cronExpression }));
+    // Starting runs waits for agents; schedules due at the same time start side by side. A failure
+    // (e.g. the database) goes to the scheduler's log after the others have started.
+    const failed = (await Promise.allSettled(runs)).find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+    const next = await this.prisma.schedule.findFirst({
+      where: { isActive: true, nextRunAt: { not: null } },
+      orderBy: { nextRunAt: 'asc' },
+      select: { nextRunAt: true },
+    });
+    return next?.nextRunAt ?? null;
   }
 
-  private nextRun(cronExpression: string): Date | null {
-    return nextRunTimes(cronExpression, 1, new Date(), this.timeZone)[0] ?? null;
+  private nextRun(cronExpression: string, after = new Date()): Date | null {
+    return nextRunTimes(cronExpression, 1, after, this.timeZone)[0] ?? null;
   }
 
   private async getOrThrow(id: number): Promise<ScheduleWithRelations> {

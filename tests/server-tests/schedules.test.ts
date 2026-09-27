@@ -11,6 +11,9 @@ import {
   type ScheduleDto,
   type TaskDetailDto,
 } from '@task1/shared';
+import type { AuditService } from '../../server/src/services/audit-service.js';
+import type { ExecutionService } from '../../server/src/services/execution-service.js';
+import { ScheduleService } from '../../server/src/services/schedule-service.js';
 import { Scheduler } from '../../server/src/services/scheduler.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 
@@ -20,7 +23,8 @@ let token: string;
 const sockets: Socket[] = [];
 
 beforeAll(async () => {
-  app = await createTestApp();
+  // The tests drive due schedules themselves; the app's own loop would race them.
+  app = await createTestApp({ scheduler: false });
   await app.listen({ host: '127.0.0.1', port: 0 });
   const address = app.server.address();
   if (typeof address !== 'object' || address === null) throw new Error('Server is not listening');
@@ -84,7 +88,8 @@ describe('schedules', () => {
     const schedule = created.json<ScheduleDto>();
     expect(schedule).toMatchObject({ name: 'Every morning', taskName: 'Nightly import', agentId: null, isActive: true, missedExecutionPolicy: 'Skip', inputs: { day: 'today' } });
     expect(new Date(schedule.nextRunAt!).getHours()).toBe(7);
-    expect((await call('GET', '/api/schedules/status')).json()).toEqual({ schedulerAvailable: true });
+    // This app runs without the scheduler loop (see beforeAll), so it reports it as unavailable.
+    expect((await call('GET', '/api/schedules/status')).json()).toEqual({ schedulerAvailable: false });
 
     const invalid = await call('POST', '/api/schedules', { name: 'Bad', taskId: task.id, cronExpression: '61 * * * *' });
     expect(invalid.statusCode).toBe(400);
@@ -122,21 +127,105 @@ describe('schedules', () => {
   });
 });
 
-describe('Scheduler (BullMQ)', () => {
-  it('fires cron jobs through Redis and removes stale ones on sync', async () => {
-    const triggered: number[] = [];
-    const scheduler = new Scheduler('redis://127.0.0.1:6379', `task1test-${Date.now()}`, 'UTC', pino({ level: 'silent' }));
-    // Six fields (with seconds) are fine for BullMQ; the API only accepts five.
-    await scheduler.start(async (id) => void triggered.push(id), async () => [{ id: 7, cronExpression: '* * * * * *' }]);
-    try {
-      for (let attempt = 0; attempt < 50 && !triggered.includes(7); attempt++) await sleep(100);
-      expect(scheduler.available).toBe(true);
-      expect(triggered).toContain(7);
+describe('Scheduler loop', () => {
+  const log = pino({ level: 'silent' });
 
-      await scheduler.remove(7);
-      const count = triggered.length;
-      await sleep(2200);
-      expect(triggered.length).toBeLessThanOrEqual(count + 1); // at most one already queued
+  it('checks again when the next schedule is due, at once on wake(), and stops on close()', async () => {
+    const checks: number[] = [];
+    const started = Date.now();
+    const scheduler = new Scheduler(log);
+    // The first check says the next schedule is due in 300 ms; later ones say "nothing".
+    await scheduler.start(async () => {
+      checks.push(Date.now() - started);
+      return checks.length === 1 ? new Date(Date.now() + 300) : null;
+    });
+    try {
+      expect(scheduler.available).toBe(true);
+      await sleep(450);
+      expect(checks).toHaveLength(2);
+      expect(checks[1]).toBeGreaterThanOrEqual(280);
+
+      scheduler.wake();
+      await sleep(50);
+      expect(checks).toHaveLength(3);
+    } finally {
+      await scheduler.close();
+    }
+    expect(scheduler.available).toBe(false);
+    scheduler.wake();
+    await sleep(50);
+    expect(checks).toHaveLength(3);
+  });
+
+  it('reports failures and keeps trying', async () => {
+    const scheduler = new Scheduler(log);
+    await scheduler.start(async () => {
+      throw new Error('Database unreachable');
+    });
+    try {
+      // Never succeeded: unavailable, with the reason for the health page.
+      expect(scheduler.available).toBe(false);
+      await expect(scheduler.ping()).rejects.toThrow('Database unreachable');
+    } finally {
+      await scheduler.close();
+    }
+    await expect(scheduler.ping()).rejects.toThrow('The scheduler is not running');
+  });
+});
+
+describe('due schedules (SQL Server)', () => {
+  /** A service whose runs start on a pretend agent, so the outcome is predictable. */
+  function serviceWithFakeAgent(started: number[]): ScheduleService {
+    const executions = {
+      hasActiveRun: async () => false,
+      startForSchedule: async ({ id }: { id: number }) => {
+        started.push(id);
+        return { agentName: 'Robot' };
+      },
+    } as unknown as ExecutionService;
+    const audit = { record: async () => undefined } as unknown as AuditService;
+    return new ScheduleService(app.prisma, executions, new Scheduler(pino({ level: 'silent' })), audit, 'UTC');
+  }
+
+  async function scheduleDueAt(name: string, dueAt: Date, missedExecutionPolicy: 'Skip' | 'RunOnce' = 'Skip'): Promise<number> {
+    const task = await savedTask(`${name} task`);
+    const schedule = (await call('POST', '/api/schedules', { name, taskId: task.id, cronExpression: '0 3 * * *', missedExecutionPolicy })).json<ScheduleDto>();
+    await app.prisma.schedule.update({ where: { id: schedule.id }, data: { nextRunAt: dueAt } });
+    return schedule.id;
+  }
+
+  it('runs due schedules once, catches up missed RunOnce runs and skips the rest', async () => {
+    const started: number[] = [];
+    const service = serviceWithFakeAgent(started);
+    const now = new Date();
+    const due = await scheduleDueAt('Due', new Date(now.getTime() - 10_000));
+    const missedRunOnce = await scheduleDueAt('Missed once', new Date(now.getTime() - 60 * 60_000), 'RunOnce');
+    const missedSkip = await scheduleDueAt('Missed skip', new Date(now.getTime() - 60 * 60_000));
+    const later = await scheduleDueAt('Later', new Date(now.getTime() + 90_000));
+
+    // Two checks at the same time (e.g. two servers): every run still starts only once.
+    const [next] = await Promise.all([service.processDue(now), service.processDue(now)]);
+    expect(started.sort()).toEqual([due, missedRunOnce].sort());
+    expect(next?.getTime()).toBe(now.getTime() + 90_000);
+
+    const rows = await app.prisma.schedule.findMany({ where: { id: { in: [due, missedRunOnce, missedSkip, later] } } });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    expect(byId.get(due)).toMatchObject({ lastStatus: 'Started', lastMessage: 'Run on Robot' });
+    expect(byId.get(missedRunOnce)).toMatchObject({ lastStatus: 'Started', lastMessage: 'Missed run caught up on Robot' });
+    expect(byId.get(missedSkip)!.lastStatus).toBeNull();
+    for (const id of [due, missedRunOnce, missedSkip]) expect(byId.get(id)!.nextRunAt!.getTime()).toBeGreaterThan(now.getTime());
+  });
+
+  it('fires a schedule at its time through the loop', async () => {
+    const started: number[] = [];
+    const service = serviceWithFakeAgent(started);
+    const id = await scheduleDueAt('Soon', new Date(Date.now() + 1000));
+    const scheduler = new Scheduler(pino({ level: 'silent' }));
+    await scheduler.start(() => service.processDue());
+    try {
+      expect(started).toEqual([]);
+      for (let attempt = 0; attempt < 30 && started.length === 0; attempt++) await sleep(100);
+      expect(started).toEqual([id]);
     } finally {
       await scheduler.close();
     }

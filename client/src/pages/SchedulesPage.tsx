@@ -167,8 +167,8 @@ export default function SchedulesPage() {
           type="warning"
           showIcon
           className="mb-4"
-          message="The scheduler cannot reach Redis"
-          description="Schedules are saved but will not run until Redis is available again. Start it (scripts/start-redis.ps1 in development) and they resume automatically."
+          message="The scheduler is not working"
+          description="Schedules are saved but do not run right now, usually because the server cannot reach its database. They resume automatically; see Administration → System health for details."
         />
       )}
       <Card styles={{ body: { padding: 0 } }}>

@@ -4,8 +4,8 @@ Task1 is a web-based Robotic Process Automation platform. You build automations 
 
 ```
  Browser (React + antd)  ──REST / Socket.io──►  API server (Node.js, Fastify)  ──►  SQL Server (Prisma)
-                                                     │        │
- Chrome extension (element capture)                  │        └──►  Redis (BullMQ schedules)
+                                                     │  (also runs the schedules)
+ Chrome extension (element capture)                  │
             ▲                                        │ Socket.io (/agents)
             └────── local WebSocket ────  Windows agent (.NET 8: tray app + Windows service)
                                            Playwright · FlaUI · ClosedXML · MailKit
@@ -22,21 +22,20 @@ More detail: [architecture.md](architecture.md) (design, DSL reference, protocol
 | Path | What it is |
 |---|---|
 | `packages/shared` | `@task1/shared`: DSL tokenizer, parser, serializer and validator, command definitions, Zod schemas shared by server and client |
-| `server` | Fastify API, Socket.io hub, BullMQ scheduler, Prisma schema and migrations |
+| `server` | Fastify API, Socket.io hub, scheduler (on SQL Server), Prisma schema and migrations |
 | `client` | React 18 web app (antd 5, Tailwind, Zustand, TanStack Query, Monaco) |
 | `extension` | Chrome extension (Manifest V3) for web element capture |
 | `agent` | .NET 8 solution: execution engine, web/desktop automation, Windows service, WPF tray app |
 | `tests/shared-tests`, `tests/server-tests`, `tests/extension-tests` | Vitest suites |
 | `tests/agent-tests` | xUnit tests of the agent |
 | `e2e` | Playwright browser tests of the web UI |
-| `scripts` | `ci.ps1` (full check suite), `start-redis.ps1`, agent scaffolding |
+| `scripts` | `ci.ps1` (full check suite), agent scaffolding |
 
 ## Prerequisites
 
 - Windows 10/11 (the agent is Windows-only; the server and web app also run elsewhere)
 - Node.js 22+ and pnpm 10 (`corepack enable`; the repository pins `pnpm@10.34.5`)
-- SQL Server 2019+ (Express is fine) with SQL authentication
-- Redis 6+ for schedules (Docker `redis` image, or a native Windows build started with `scripts/start-redis.ps1`)
+- SQL Server 2019+ (Express is fine) with SQL authentication — the only external component
 - .NET 8 SDK for the agent
 - Google Chrome (element capture and the browser tests)
 
@@ -55,10 +54,6 @@ cd server
 npx prisma migrate deploy
 pnpm db:seed
 cd ..
-
-# Redis (either)
-docker run -d -p 6379:6379 redis
-./scripts/start-redis.ps1
 ```
 
 Back up `CREDENTIAL_ENCRYPTION_KEY`: vault passwords cannot be decrypted without it.
@@ -96,14 +91,14 @@ Load `extension/dist` as an unpacked extension in `chrome://extensions` (Develop
 
 | Command | What it runs |
 |---|---|
-| `pnpm test` | All Vitest suites: shared (DSL, schemas), server integration tests (real SQL Server + Redis), extension |
+| `pnpm test` | All Vitest suites: shared (DSL, schemas), server integration tests (real SQL Server), extension |
 | `pnpm test:coverage` | Shared and server suites with V8 coverage (HTML reports in `tests/*/coverage`) |
 | `pnpm test:e2e` | Playwright browser tests: starts an isolated API (port 3200) and web app (port 5175) |
 | `pnpm test:agent` | .NET xUnit tests (`dotnet test agent/Task1.Agent.sln`) |
 | `pnpm lint`, `pnpm typecheck` | ESLint and TypeScript across the monorepo |
 | `./scripts/ci.ps1` | Everything above plus the production web build, with a summary (`-SkipE2E`, `-SkipAgent`, `-Coverage`) |
 
-The server and browser tests use a separate database named **`Task1_Test`** on the server from `server/.env`. It is created by `prisma migrate deploy` on the first run and wiped between tests. The tests refuse to run against any other database. Test schedule queues use their own Redis prefix.
+The server and browser tests use a separate database named **`Task1_Test`** on the server from `server/.env`. It is created by `prisma migrate deploy` on the first run and wiped between tests. The tests refuse to run against any other database.
 
 Stop the tray app before running the .NET build or tests; it locks the build output.
 
@@ -111,10 +106,14 @@ Stop the tray app before running the .NET build or tests; it locks the build out
 
 ```powershell
 pnpm build                                  # shared, server (dist) and client (client/dist)
-cd server; npx prisma migrate deploy; node dist/index.js
+node server/dist/index.js                   # API, web app and scheduler on one port (default 3000)
 ```
 
-Serve `client/dist` from any static web server and proxy `/api` and `/socket.io` to the API. Set `NODE_ENV=production`, `COOKIE_SECURE=true` (HTTPS) and `CORS_ORIGIN` to the web origin.
+One process serves everything: the API, Socket.io, the scheduler and the web app (`client/dist`, or `WEB_ROOT`). It applies pending database migrations itself at start-up, so no Prisma CLI is needed on the server.
+
+**First run.** Without a configuration the server starts in setup mode: open `http://localhost:3000` **in a browser on the server** (setup requests from the network are refused). The wizard tests the SQL Server connection, creates the database and its tables, creates the first administrator and generates the secrets. Settings are saved to `%ProgramData%\Task1\server.json` (`TASK1_CONFIG` overrides the path) and the server switches to normal mode without a restart. Environment variables and `server/.env` still override the file, which is how development works. The agent registration token can be looked up later under **Administration → Agents → Registration token**.
+
+Set `COOKIE_SECURE=true` when the server is reached over HTTPS.
 
 Publish the agent with `dotnet publish agent/src/Task1.Agent.UI -c Release -r win-x64`.
 
@@ -133,5 +132,5 @@ Server settings come from environment variables (`server/.env`, validated at sta
 ## Troubleshooting
 
 - **"No agent is online"**: the tray app is not running, points to another server URL, or uses a wrong registration token. The tray tooltip and dashboard show the reason.
-- **Schedules do not fire**: Redis is not reachable. **Administration → System health** shows the Redis state.
+- **Schedules do not fire**: the scheduler runs inside the API server and needs SQL Server. **Administration → System health** shows its state and the last error.
 - **The web editor opens empty after many hot reloads**: restart `pnpm dev` and reload with Ctrl+F5.

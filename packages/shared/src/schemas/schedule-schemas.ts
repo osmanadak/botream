@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { cronError } from '../schedule/cron.js';
 
 /**
- * Schedules run a task on a cron expression. Missed runs (server or Redis down at the time):
+ * Schedules run a task on a cron expression. Missed runs (server down at the time):
  * `Skip` ignores them, `RunOnce` runs the task once when the server is back.
  */
 export const MISSED_EXECUTION_POLICIES = ['Skip', 'RunOnce'] as const;

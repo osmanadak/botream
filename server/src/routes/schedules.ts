@@ -17,7 +17,7 @@ export const scheduleRoutes: FastifyPluginAsync<ScheduleRoutesOptions> = async (
 
   app.get('/schedules', async (): Promise<ScheduleDto[]> => scheduleService.list());
 
-  /** Whether schedules fire right now (Redis reachable). */
+  /** Whether schedules fire right now (the scheduler's checks succeed). */
   app.get('/schedules/status', async (): Promise<{ schedulerAvailable: boolean }> => ({ schedulerAvailable: scheduleService.schedulerAvailable }));
 
   app.post('/schedules', async (request, reply): Promise<ScheduleDto> => {

@@ -169,7 +169,7 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
         <Form.Item
           name="missedExecutionPolicy"
           label="If a run is missed"
-          extra="A run is missed when the server or Redis was not running at the scheduled time."
+          extra="A run is missed when the server was not running at the scheduled time."
         >
           <Radio.Group
             options={[

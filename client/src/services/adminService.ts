@@ -1,6 +1,7 @@
 import {
   adminAgentDtoSchema,
   adminAgentListSchema,
+  agentRegistrationTokenSchema,
   agentGroupDtoSchema,
   agentGroupListSchema,
   auditFacetsSchema,
@@ -58,6 +59,11 @@ export const adminService = {
   async agents(): Promise<AdminAgentDto[]> {
     const { data } = await httpClient.get<unknown>('/admin/agents');
     return adminAgentListSchema.parse(data);
+  },
+  /** Audited on the server: only fetched when an administrator asks to see it. */
+  async agentRegistrationToken(): Promise<string | null> {
+    const { data } = await httpClient.get<unknown>('/admin/agents/registration-token');
+    return agentRegistrationTokenSchema.parse(data).token;
   },
   async updateAgent(id: number, request: UpdateAgentRequest): Promise<AdminAgentDto> {
     const { data } = await httpClient.put<unknown>(`/admin/agents/${id}`, request);

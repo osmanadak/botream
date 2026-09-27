@@ -6,6 +6,7 @@ export * from './schemas/command-schemas.js';
 export * from './schemas/task-schemas.js';
 export * from './schemas/execution-schemas.js';
 export * from './schemas/capture-schemas.js';
+export * from './schemas/setup-schemas.js';
 export * from './schemas/vault-schemas.js';
 export * from './schemas/schedule-schemas.js';
 export * from './schemas/admin-schemas.js';
