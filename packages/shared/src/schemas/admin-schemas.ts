@@ -296,6 +296,39 @@ export const adminAgentListSchema = z.array(adminAgentDtoSchema);
 export const agentRegistrationTokenSchema = z.object({ token: z.string().nullable() });
 export type AgentRegistrationTokenDto = z.infer<typeof agentRegistrationTokenSchema>;
 
+/**
+ * The agent installer's "Test" button: is this the Task1 server, is the token right and can this
+ * machine use the name. Public (the installer has no user), rate limited; the token is the proof.
+ */
+export const agentInstallationCheckRequestSchema = z.object({
+  token: z.string().min(1).max(512),
+  name: z.string().trim().min(1).max(100),
+  /** The machine's existing identity (reinstall or upgrade), so its own name counts as free. */
+  machineKey: z.string().max(255).optional(),
+});
+export type AgentInstallationCheckRequest = z.infer<typeof agentInstallationCheckRequestSchema>;
+
+export const agentInstallationCheckResponseSchema = z.object({
+  /** False when another machine already uses the name. */
+  nameAvailable: z.boolean(),
+  /** New agents wait for an administrator's approval before they get tasks. */
+  requiresApproval: z.boolean(),
+});
+export type AgentInstallationCheckResponse = z.infer<typeof agentInstallationCheckResponseSchema>;
+
+/** The agent installer (MSI) this server offers for download, if it has one. */
+export const agentInstallerInfoSchema = z.object({
+  installer: z
+    .object({
+      fileName: z.string(),
+      /** Relative to the server, e.g. /downloads/Task1-Agent-0.1.0.msi */
+      url: z.string(),
+      sizeBytes: z.number().int(),
+    })
+    .nullable(),
+});
+export type AgentInstallerInfoDto = z.infer<typeof agentInstallerInfoSchema>;
+
 export const updateAgentRequestSchema = z
   .object({
     approvalStatus: z.enum(AGENT_APPROVAL_STATUSES).optional(),

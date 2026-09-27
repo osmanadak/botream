@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import { Alert, App, Button, Modal, Segmented, Typography } from 'antd';
+import { CloudDownloadOutlined, DownloadOutlined, KeyOutlined } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
+import { adminService } from '@/services/adminService';
+import { palette } from '@/theme/themeConfig';
+import { getErrorMessage } from '@/utils/apiError';
+
+const CODE_STYLE = { background: '#f8f9fb', fontFamily: "'Cascadia Code', Consolas, monospace", wordBreak: 'break-all' } as const;
+
+function formatSize(bytes: number): string {
+  return `${(bytes / 1024 / 1024).toFixed(0)} MB`;
+}
+
+function isLoopback(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+}
+
+function Section({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex gap-3">
+      <div
+        className="flex shrink-0 items-center justify-center rounded-full"
+        style={{ width: 24, height: 24, background: palette.primary, color: '#fff', fontSize: 12, fontWeight: 600 }}
+      >
+        {number}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div style={{ fontWeight: 600, marginBottom: 6 }}>{title}</div>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Everything needed to add a machine: the agent installer from this server, the values its wizard
+ * asks for, and the silent command for software deployment tools. The token is only fetched
+ * (and audited) when the administrator asks to see it.
+ */
+export function InstallAgentButton() {
+  const { message } = App.useApp();
+  const [open, setOpen] = useState(false);
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [loadingToken, setLoadingToken] = useState(false);
+  const [mode, setMode] = useState<'workstation' | 'robot'>('workstation');
+  const installer = useQuery({ queryKey: ['admin', 'agent-installer'], queryFn: () => adminService.agentInstaller(), enabled: open });
+
+  const serverUrl = window.location.origin;
+  const fileName = installer.data?.fileName ?? 'Task1-Agent.msi';
+  const shownToken = token ?? '<token>';
+  const command =
+    `msiexec /i ${fileName} /qn SERVER=${serverUrl} TOKEN=${shownToken}` +
+    (mode === 'robot' ? ' MODE=robot ROBOTUSER=.\\robot ROBOTPASSWORD=<password>' : '');
+
+  const showToken = async () => {
+    setLoadingToken(true);
+    try {
+      setToken(await adminService.agentRegistrationToken());
+    } catch (error) {
+      message.error(getErrorMessage(error, 'The token could not be loaded'));
+    } finally {
+      setLoadingToken(false);
+    }
+  };
+
+  const close = () => {
+    setOpen(false);
+    setToken(undefined);
+  };
+
+  return (
+    <>
+      <Button type="primary" icon={<CloudDownloadOutlined />} onClick={() => setOpen(true)}>
+        Install an agent
+      </Button>
+      <Modal open={open} title="Install an agent" footer={null} onCancel={close} width={660} destroyOnHidden>
+        <div className="flex flex-col gap-5 pt-2">
+          <p style={{ color: palette.textMuted, margin: 0 }}>
+            The agent runs tasks on a Windows machine. It installs as a service that starts with Windows, and connects to this server.
+          </p>
+
+          <Section number={1} title="Download the installer">
+            {installer.data ? (
+              <Button icon={<DownloadOutlined />} href={installer.data.url} download={installer.data.fileName}>
+                {installer.data.fileName} ({formatSize(installer.data.sizeBytes)})
+              </Button>
+            ) : (
+              <Typography.Text type="secondary">
+                {installer.isLoading ? 'Looking for the installer…' : 'This server has no agent installer to offer. Build it with installer\\build-agent.ps1; the server installer then includes it.'}
+              </Typography.Text>
+            )}
+          </Section>
+
+          <Section number={2} title="Run it on the machine and enter">
+            <div className="flex flex-col gap-2">
+              <div>
+                <Typography.Text type="secondary">Server address</Typography.Text>
+                <Typography.Paragraph copyable={{ text: serverUrl }} className="rounded-lg px-3 py-1" style={{ ...CODE_STYLE, marginBottom: 0 }}>
+                  {serverUrl}
+                </Typography.Paragraph>
+                {isLoopback(window.location.hostname) && (
+                  <Alert
+                    className="mt-2"
+                    type="warning"
+                    showIcon
+                    message="Other machines cannot reach “localhost”: use this server's name or IP address instead, with the same port."
+                  />
+                )}
+              </div>
+              <div>
+                <Typography.Text type="secondary">Registration token</Typography.Text>
+                {token === undefined ? (
+                  <div>
+                    <Button size="small" icon={<KeyOutlined />} loading={loadingToken} onClick={() => void showToken()}>
+                      Show token
+                    </Button>
+                  </div>
+                ) : token ? (
+                  <Typography.Paragraph copyable={{ text: token }} className="rounded-lg px-3 py-1" style={{ ...CODE_STYLE, marginBottom: 0 }}>
+                    {token}
+                  </Typography.Paragraph>
+                ) : (
+                  <Typography.Paragraph type="danger" style={{ marginBottom: 0 }}>
+                    No token is configured on the server, so agents cannot connect.
+                  </Typography.Paragraph>
+                )}
+              </div>
+              <Typography.Text type="secondary">
+                The wizard also asks for the agent name and whether the machine is a workstation (the agent runs while someone is signed in) or an
+                unattended robot (Windows signs in automatically with the account you enter).
+              </Typography.Text>
+            </div>
+          </Section>
+
+          <Section number={3} title="Or install silently (software deployment)">
+            <Segmented
+              size="small"
+              className="mb-2"
+              value={mode}
+              onChange={(value) => setMode(value as 'workstation' | 'robot')}
+              options={[
+                { label: 'Workstation', value: 'workstation' },
+                { label: 'Unattended robot', value: 'robot' },
+              ]}
+            />
+            <Typography.Paragraph copyable={{ text: command }} className="rounded-lg px-3 py-2" style={{ ...CODE_STYLE, marginBottom: 4 }}>
+              {command}
+            </Typography.Paragraph>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Run it from an elevated prompt. Optional: AGENTNAME=… (default: the computer name), EXTENSION=0 to skip the browser extension.
+            </Typography.Text>
+          </Section>
+        </div>
+      </Modal>
+    </>
+  );
+}

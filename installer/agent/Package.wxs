@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Task1 Agent installer (MSI). Installs the agent (service + tray app) into Program Files,
+  registers the "Task1Agent" Windows service (LocalSystem, automatic start) and writes the
+  machine's agent settings. The wizard asks for the server address and registration token (with
+  a connection test), the agent name and whether the machine is a workstation or an unattended
+  robot (automatic Windows sign-in, account checked before installing).
+
+  Silent:  msiexec /i Task1-Agent.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token>
+           [AGENTNAME=<name>] [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
+  Upgrades and repairs keep the saved settings; a new TOKEN or ROBOTPASSWORD replaces the saved one.
+  Built by installer/build-agent.ps1 (it stages the files and passes StageDir, CaDll, ProductVersion, ExtensionId).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Package Name="Task1 Agent"
+           Manufacturer="Task1"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="4B7E0F2A-8C31-4D6E-9A57-1F3D2C6B8E90"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Task1 Agent is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="Task1Agent.ico" SourceFile="$(var.StageDir)\Task1.Agent.UI.exe" />
+    <Property Id="ARPPRODUCTICON" Value="Task1Agent.ico" />
+    <!-- Running agents are stopped by StopAgentApps; no Restart Manager prompt for them. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+
+    <!-- Wizard / command line values. Empty ones are filled from an earlier installation (ReadExistingSettings). -->
+    <Property Id="SERVER" Secure="yes" />
+    <Property Id="TOKEN" Secure="yes" Hidden="yes" />
+    <Property Id="AGENTNAME" Secure="yes" />
+    <Property Id="MODE" Secure="yes" />
+    <Property Id="ROBOTUSER" Secure="yes" />
+    <Property Id="ROBOTPASSWORD" Secure="yes" Hidden="yes" />
+    <Property Id="EXTENSION" Value="1" Secure="yes" />
+<?if $(var.ExtensionId) != "" ?>
+    <Property Id="EXTENSIONID" Value="$(var.ExtensionId)" Secure="yes" />
+<?endif?>
+    <Property Id="EXTENSIONUPDATEURL" Value="https://clients2.google.com/service/update2/crx" Secure="yes" />
+    <!-- Set from what is already installed (execute sequence too, for silent upgrades). -->
+    <Property Id="EXISTINGTOKEN" Secure="yes" />
+    <Property Id="WASROBOT" Secure="yes" />
+    <Property Id="AUTOLOGONENABLED" Secure="yes" />
+    <!-- Data of the deferred actions (holds the token and password): kept out of the log. -->
+    <Property Id="ConfigureAgent" Hidden="yes" />
+    <Property Id="ConfigureAutoLogon" Hidden="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Task1 Agent" />
+    </StandardDirectory>
+
+    <Feature Id="Agent" Title="Task1 Agent" Level="1">
+      <ComponentGroupRef Id="AgentFiles" />
+      <ComponentRef Id="ServiceHost" />
+      <ComponentRef Id="TrayApp" />
+      <ComponentRef Id="InstallationKey" />
+    </Feature>
+
+    <!-- Custom actions (installer/Task1.Agent.Setup). -->
+    <Binary Id="SetupCA" SourceFile="$(var.CaDll)" />
+    <CustomAction Id="ReadExistingSettings" BinaryRef="SetupCA" DllEntry="ReadExistingSettings" Execute="immediate" Return="check" />
+    <CustomAction Id="CheckServer" BinaryRef="SetupCA" DllEntry="CheckServer" Execute="immediate" Return="check" />
+    <CustomAction Id="CheckRobotAccount" BinaryRef="SetupCA" DllEntry="CheckRobotAccount" Execute="immediate" Return="check" />
+    <CustomAction Id="PrepareInstall" BinaryRef="SetupCA" DllEntry="PrepareInstall" Execute="immediate" Return="check" />
+    <CustomAction Id="PrepareRemove" BinaryRef="SetupCA" DllEntry="PrepareRemove" Execute="immediate" Return="check" />
+    <CustomAction Id="ConfigureAgent" BinaryRef="SetupCA" DllEntry="ConfigureAgent" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+    <CustomAction Id="ConfigureAutoLogon" BinaryRef="SetupCA" DllEntry="ConfigureAutoLogon" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+    <CustomAction Id="SetBrowserExtension" BinaryRef="SetupCA" DllEntry="SetBrowserExtension" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="StopAgentApps" BinaryRef="SetupCA" DllEntry="StopAgentApps" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="RemoveBrowserExtension" BinaryRef="SetupCA" DllEntry="RemoveBrowserExtension" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="RemoveAutoLogon" BinaryRef="SetupCA" DllEntry="RemoveAutoLogon" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <InstallUISequence>
+      <Custom Action="ReadExistingSettings" After="AppSearch" />
+    </InstallUISequence>
+    <InstallExecuteSequence>
+      <Custom Action="ReadExistingSettings" After="AppSearch" />
+      <Custom Action="PrepareInstall" After="CostFinalize" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="PrepareRemove" After="PrepareInstall" Condition="REMOVE~=&quot;ALL&quot;" />
+      <!-- Removing (also the old version during an upgrade): the service is stopped, then its tray apps. -->
+      <Custom Action="StopAgentApps" After="StopServices" Condition="REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="RemoveBrowserExtension" After="StopAgentApps" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RemoveAutoLogon" After="RemoveBrowserExtension" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <!-- Installing: settings are written before the service starts (StartServices). -->
+      <Custom Action="ConfigureAgent" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ConfigureAutoLogon" After="ConfigureAgent" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="SetBrowserExtension" After="ConfigureAutoLogon" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+
+    <!-- Welcome, folder, server, agent, (robot account), confirm. -->
+    <UI>
+      <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+      <DialogRef Id="ServerDlg" />
+      <DialogRef Id="AgentDlg" />
+      <DialogRef Id="RobotDlg" />
+      <DialogRef Id="CheckResultDlg" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="ServerDlg" Order="5" Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID=&quot;1&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="RobotDlg" Order="3" Condition="NOT Installed AND MODE = &quot;robot&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="AgentDlg" Order="4" Condition="NOT Installed AND MODE &lt;&gt; &quot;robot&quot;" />
+    </UI>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="The Task1 Agent service is running: the agent starts on the desktop of the signed-in user and connects to the server. On a robot machine, restart Windows to test the automatic sign-in." />
+  </Package>
+
+  <Fragment>
+    <!-- Everything staged except the two programs, which have their own components below. -->
+    <ComponentGroup Id="AgentFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageDir)\**">
+        <Exclude Files="$(var.StageDir)\Task1.Agent.exe" />
+        <Exclude Files="$(var.StageDir)\Task1.Agent.UI.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="ServiceHost" Directory="INSTALLFOLDER" Guid="7D1C4E90-2B6A-4F3D-8E15-9A0C3B7D5E21">
+      <File Id="AgentServiceExe" Source="$(var.StageDir)\Task1.Agent.exe" KeyPath="yes" />
+      <ServiceInstall Id="Task1AgentService"
+                      Name="Task1Agent"
+                      DisplayName="Task1 Agent"
+                      Description="Keeps the Task1 agent running on the signed-in user's desktop and signs robot machines in."
+                      Type="ownProcess"
+                      Start="auto"
+                      ErrorControl="normal"
+                      Vital="yes">
+        <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="10" ResetPeriodInDays="1" />
+      </ServiceInstall>
+      <ServiceControl Id="Task1AgentControl" Name="Task1Agent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+    </Component>
+
+    <Component Id="TrayApp" Directory="INSTALLFOLDER" Guid="E3A95B17-6C2D-4B8F-A0D4-58F1C92B7E36">
+      <File Id="TrayExe" Source="$(var.StageDir)\Task1.Agent.UI.exe" KeyPath="yes">
+        <Shortcut Id="TrayShortcut" Directory="ProgramMenuFolder" Name="Task1 Agent" Description="Status, logs and settings of the Task1 agent"
+                  WorkingDirectory="INSTALLFOLDER" Advertise="no" />
+      </File>
+    </Component>
+
+    <!-- Read by the tray app: a copy started from here uses the machine's settings. -->
+    <Component Id="InstallationKey" Directory="INSTALLFOLDER" Guid="5F2B8D63-1E4A-4C97-B306-D7E0A1C45B82">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Task1\Agent" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+    </Component>
+  </Fragment>
+
+  <Fragment>
+    <UI>
+      <TextStyle Id="Task1_Font_Note" FaceName="Segoe UI" Size="8" Italic="yes" />
+
+      <!-- Server address and registration token; Next tests them. -->
+      <Dialog Id="ServerDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Property="CHECKNAME" Value="{}" Order="1" />
+          <Publish Event="DoAction" Value="CheckServer" Order="2" />
+          <Publish Event="NewDialog" Value="AgentDlg" Order="3" Condition="CHECKOK = &quot;1&quot;" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="4" Condition="CHECKOK &lt;&gt; &quot;1&quot;" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="InstallDirDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Task1 server" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="The agent connects to this server to receive tasks." />
+
+        <Control Id="ServerLabel" Type="Text" X="20" Y="54" Width="320" Height="12" Text="&amp;Server address:" />
+        <Control Id="ServerEdit" Type="Edit" X="20" Y="67" Width="330" Height="18" Property="SERVER" Text="{255}" />
+        <Control Id="ServerHint" Type="Text" X="20" Y="88" Width="330" Height="12" NoPrefix="yes" Text="The address of the Task1 web app, for example http://rpa-server:3000" />
+
+        <Control Id="TokenLabel" Type="Text" X="20" Y="108" Width="320" Height="12" Text="Registration &amp;token:" />
+        <Control Id="TokenEdit" Type="Edit" X="20" Y="121" Width="330" Height="18" Property="TOKEN" Password="yes" Text="{512}" />
+        <Control Id="TokenHint" Type="Text" X="20" Y="142" Width="330" Height="24" NoPrefix="yes"
+                 Text="In the web app: Administration, Agents, Install an agent." />
+        <Control Id="TokenKeep" Type="Text" X="20" Y="154" Width="330" Height="12" NoPrefix="yes" Text="Leave it empty to keep the token this machine already has."
+                 HideCondition="EXISTINGTOKEN &lt;&gt; &quot;1&quot;" ShowCondition="EXISTINGTOKEN = &quot;1&quot;" />
+
+        <Control Id="Test" Type="PushButton" X="20" Y="176" Width="90" Height="17" Text="Test &amp;connection">
+          <Publish Property="CHECKNAME" Value="{}" Order="1" />
+          <Publish Event="DoAction" Value="CheckServer" Order="2" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="3" />
+        </Control>
+      </Dialog>
+
+      <!-- Agent name, workstation or robot, browser extension; Next checks the name on the server. -->
+      <Dialog Id="AgentDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Property="CHECKNAME" Value="1" Order="1" />
+          <Publish Event="DoAction" Value="CheckServer" Order="2" />
+          <Publish Event="NewDialog" Value="RobotDlg" Order="3" Condition="CHECKOK = &quot;1&quot; AND MODE = &quot;robot&quot;" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="4" Condition="CHECKOK = &quot;1&quot; AND MODE &lt;&gt; &quot;robot&quot;" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="5" Condition="CHECKOK &lt;&gt; &quot;1&quot;" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="ServerDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}This machine" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="How the agent appears in Task1 and how it runs." />
+
+        <Control Id="NameLabel" Type="Text" X="20" Y="54" Width="320" Height="12" Text="Agent &amp;name:" />
+        <Control Id="NameEdit" Type="Edit" X="20" Y="67" Width="200" Height="18" Property="AGENTNAME" Text="{100}" />
+        <Control Id="NameHint" Type="Text" X="20" Y="88" Width="330" Height="12" NoPrefix="yes" Text="Shown in the web app when choosing where a task runs." />
+
+        <Control Id="Mode" Type="RadioButtonGroup" X="20" Y="108" Width="330" Height="70" Property="MODE">
+          <RadioButtonGroup Property="MODE">
+            <RadioButton Value="workstation" X="0" Y="0" Width="330" Height="14" Text="&amp;Workstation" />
+            <RadioButton Value="robot" X="0" Y="34" Width="330" Height="14" Text="Unattended &amp;robot" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="WorkstationHint" Type="Text" X="33" Y="122" Width="317" Height="20" NoPrefix="yes"
+                 Text="The agent runs while someone is signed in to Windows." />
+        <Control Id="RobotHint" Type="Text" X="33" Y="156" Width="317" Height="20" NoPrefix="yes"
+                 Text="Windows signs in by itself at every start and the agent always runs: for machines that run schedules." />
+
+        <Control Id="Extension" Type="CheckBox" X="20" Y="190" Width="330" Height="14" Property="EXTENSION" CheckBoxValue="1"
+                 Text="Install the Task1 &amp;extension in Chrome and Edge (needed to capture web elements)"
+                 HideCondition="NOT EXTENSIONID" ShowCondition="EXTENSIONID" />
+      </Dialog>
+
+      <!-- The account a robot signs in with; Next verifies it with Windows. -->
+      <Dialog Id="RobotDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="DoAction" Value="CheckRobotAccount" Order="1" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="2" Condition="ROBOTOK = &quot;1&quot;" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="3" Condition="ROBOTOK &lt;&gt; &quot;1&quot;" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="AgentDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Automatic sign-in" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="The robot signs in to Windows with this account at every start." />
+
+        <Control Id="UserLabel" Type="Text" X="20" Y="54" Width="320" Height="12" Text="Windows &amp;account:" />
+        <Control Id="UserEdit" Type="Edit" X="20" Y="67" Width="200" Height="18" Property="ROBOTUSER" Text="{256}" />
+        <Control Id="UserHint" Type="Text" X="20" Y="88" Width="330" Height="18" NoPrefix="yes" Text="Local account: robot   Domain account: CONTOSO\robot   (ideally used only by the robot)" />
+
+        <Control Id="PasswordLabel" Type="Text" X="20" Y="108" Width="320" Height="12" Text="&amp;Password:" />
+        <Control Id="PasswordEdit" Type="Edit" X="20" Y="121" Width="200" Height="18" Property="ROBOTPASSWORD" Password="yes" Text="{256}" />
+        <Control Id="PasswordHint" Type="Text" X="20" Y="142" Width="330" Height="12" NoPrefix="yes" Text="Kept encrypted by Windows (as an LSA secret), never in a file or in the registry." />
+        <Control Id="PasswordKeep" Type="Text" X="20" Y="154" Width="330" Height="12" NoPrefix="yes" Text="Leave it empty to keep the current automatic sign-in."
+                 HideCondition="NOT (AUTOLOGONENABLED = &quot;1&quot; AND WASROBOT = &quot;1&quot;)" ShowCondition="AUTOLOGONENABLED = &quot;1&quot; AND WASROBOT = &quot;1&quot;" />
+
+        <Control Id="Note" Type="Text" X="20" Y="180" Width="330" Height="40" NoPrefix="yes"
+                 Text="{\Task1_Font_Note}Whoever can reach this machine's screen gets this account's desktop. Keep robot machines locked away, or use them only over Remote Desktop; when a Remote Desktop session ends, the agent moves the desktop back to the console." />
+      </Dialog>
+
+      <!-- The outcome of a check, shown over the page. -->
+      <Dialog Id="CheckResultDlg" Width="290" Height="110" Title="[ProductName]">
+        <Control Id="Message" Type="Text" X="15" Y="15" Width="260" Height="60" NoPrefix="yes" Text="[CHECKRESULT]" />
+        <Control Id="OK" Type="PushButton" X="219" Y="83" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIOK)">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+    </UI>
+  </Fragment>
+</Wix>

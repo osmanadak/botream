@@ -244,6 +244,33 @@ describe('system settings', () => {
 });
 
 describe('agent administration', () => {
+  it("answers the agent installer's connection test without a user, checking the token and the name", async () => {
+    const check = (payload: object) => app.inject({ method: 'POST', url: '/api/agents/installation-check', payload });
+    await connectAgent('Robot-Taken');
+
+    const wrong = await check({ token: 'not-the-token', name: 'Robot-X' });
+    expect(wrong.statusCode).toBe(401);
+    expect(wrong.json<{ message: string }>().message).toBe('The registration token is not correct');
+    const audit = (await call(admin, 'GET', '/api/audit-logs?action=AGENT_CONNECT_REJECTED')).json<PaginatedAuditLogs>();
+    expect(audit.items[0]?.details).toMatchObject({ reason: 'invalid token (installer check)', name: 'Robot-X' });
+
+    expect((await check({ token: TEST_AGENT_TOKEN, name: 'Robot-X' })).json()).toEqual({ nameAvailable: true, requiresApproval: false });
+    expect((await check({ token: TEST_AGENT_TOKEN, name: 'Robot-Taken' })).json()).toMatchObject({ nameAvailable: false });
+    // The same machine reinstalling keeps its name.
+    const own = await check({ token: TEST_AGENT_TOKEN, name: 'Robot-Taken', machineKey: 'machine-key-of-Robot-Taken'.padEnd(24, '0') });
+    expect(own.json()).toEqual({ nameAvailable: true, requiresApproval: false });
+
+    await saveSettings({ 'agents.requireApproval': true });
+    expect((await check({ token: TEST_AGENT_TOKEN, name: 'Robot-Y' })).json()).toMatchObject({ requiresApproval: true });
+    expect((await check({ token: TEST_AGENT_TOKEN })).statusCode).toBe(400);
+  });
+
+  it('offers no agent installer when the server has none to download', async () => {
+    const response = await call(admin, 'GET', '/api/admin/agents/installer');
+    expect(response.json()).toEqual({ installer: null });
+    expect((await call(developer, 'GET', '/api/admin/agents/installer')).statusCode).toBe(403);
+  });
+
   it('holds new agents for approval when required, then runs on them once approved', async () => {
     await connectAgent('Robot-Old');
     await saveSettings({ 'agents.requireApproval': true });

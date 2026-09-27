@@ -137,7 +137,22 @@ Needs the .NET 8 SDK and the WiX 5 tool (`dotnet tool install -g wix --version 5
 
 The installer asks for the folder and the port (default 3000), registers the **Task1Server** Windows service (Local Service account, automatic start, restarted on failure), opens the port in the Windows firewall and finally opens the setup wizard in the browser. Only SQL Server is needed besides it. Silent install: `msiexec /i Task1-Server-<version>.msi /qn PORT=3000`.
 
-Settings and logs live in `%ProgramData%\Task1\Server` (readable only by SYSTEM, Administrators and the service); logs rotate daily and are kept 14 days. Uninstalling keeps that folder, so a reinstall or upgrade finds its settings again.
+### Agent installer (MSI)
+
+```powershell
+.\installer\build-agent.ps1      # -> installer\out\Task1-Agent-<version>.msi  (run before build-server.ps1)
+```
+
+`build-server.ps1` puts the newest agent MSI into the web app's `downloads` folder, so administrators download it under **Administration → Agents → Install an agent**, which also shows the server address, the registration token and a ready-made silent command. The wizard asks for the server address and token (**Test connection**; Next checks them too), the agent name, and **Workstation** or **Unattended robot** (the robot account is verified with Windows before anything is installed). Upgrades and repairs keep the saved settings.
+
+```powershell
+msiexec /i Task1-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
+        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
+```
+
+With `build-agent.ps1 -ExtensionId <Chrome Web Store id>` the installer also force-installs the Task1 extension in Chrome and Edge (ExtensionInstallForcelist policy). Uninstalling removes the service, the policy and an automatic sign-in the installer set up, and keeps the machine's agent identity (`%ProgramData%\Task1\agent.json`).
+
+Server settings and logs live in `%ProgramData%\Task1\Server` (readable only by SYSTEM, Administrators and the service); logs rotate daily and are kept 14 days. Uninstalling keeps that folder, so a reinstall or upgrade finds its settings again.
 
 ## Configuration
 

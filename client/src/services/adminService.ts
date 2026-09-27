@@ -1,6 +1,7 @@
 import {
   adminAgentDtoSchema,
   adminAgentListSchema,
+  agentInstallerInfoSchema,
   agentRegistrationTokenSchema,
   agentGroupDtoSchema,
   agentGroupListSchema,
@@ -12,6 +13,7 @@ import {
   systemHealthSchema,
   type AdminAgentDto,
   type AgentGroupDto,
+  type AgentInstallerInfoDto,
   type AuditFacets,
   type ListAuditLogsQuery,
   type PaginatedAuditLogs,
@@ -64,6 +66,10 @@ export const adminService = {
   async agentRegistrationToken(): Promise<string | null> {
     const { data } = await httpClient.get<unknown>('/admin/agents/registration-token');
     return agentRegistrationTokenSchema.parse(data).token;
+  },
+  async agentInstaller(): Promise<AgentInstallerInfoDto['installer']> {
+    const { data } = await httpClient.get<unknown>('/admin/agents/installer');
+    return agentInstallerInfoSchema.parse(data).installer;
   },
   async updateAgent(id: number, request: UpdateAgentRequest): Promise<AdminAgentDto> {
     const { data } = await httpClient.put<unknown>(`/admin/agents/${id}`, request);

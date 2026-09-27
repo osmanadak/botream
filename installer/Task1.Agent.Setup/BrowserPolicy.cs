@@ -1,0 +1,51 @@
+using System;
+using System.Linq;
+using Microsoft.Win32;
+
+namespace Task1.Agent.Setup
+{
+    /// <summary>
+    /// Installs the Task1 extension in Chrome and Edge through their ExtensionInstallForcelist
+    /// policy ("id;update URL" in numbered values). Values of other extensions are left alone.
+    /// </summary>
+    internal static class BrowserPolicy
+    {
+        private static readonly string[] PolicyKeys =
+        {
+            @"SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist",
+            @"SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist",
+        };
+
+        public static void Add(string extensionId, string updateUrl)
+        {
+            var entry = $"{extensionId};{updateUrl}";
+            foreach (var path in PolicyKeys)
+            {
+                using var key = Registry.LocalMachine.CreateSubKey(path, writable: true);
+                var ours = key.GetValueNames().Where(name => IsOurs(key, name, extensionId)).ToList();
+                if (ours.Count > 0)
+                {
+                    // Reinstall: keep the slot, refresh the update URL.
+                    key.SetValue(ours[0], entry, RegistryValueKind.String);
+                    continue;
+                }
+                var next = 1;
+                while (key.GetValue(next.ToString()) is not null) next++;
+                key.SetValue(next.ToString(), entry, RegistryValueKind.String);
+            }
+        }
+
+        public static void Remove(string extensionId)
+        {
+            foreach (var path in PolicyKeys)
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(path, writable: true);
+                if (key is null) continue;
+                foreach (var name in key.GetValueNames().Where(name => IsOurs(key, name, extensionId)).ToList()) key.DeleteValue(name);
+            }
+        }
+
+        private static bool IsOurs(RegistryKey key, string name, string extensionId) =>
+            key.GetValue(name) is string value && value.StartsWith(extensionId + ";", StringComparison.OrdinalIgnoreCase);
+    }
+}

@@ -70,6 +70,18 @@ try {
     Copy-Item (Join-Path $root 'client\dist') (Join-Path $stage 'web') -Recurse
   }
 
+  # The web app offers it under Administration > Agents > Install an agent (build-agent.ps1 makes it).
+  $agentMsi = Get-ChildItem $out -Filter 'Task1-Agent-*.msi' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+  if ($agentMsi) {
+    Invoke-Step "Stage the agent installer ($($agentMsi.Name))" {
+      New-Item -ItemType Directory -Path (Join-Path $stage 'web\downloads') | Out-Null
+      Copy-Item $agentMsi.FullName (Join-Path $stage 'web\downloads')
+    }
+  }
+  else {
+    Write-Host '    No agent installer in installer\out (run build-agent.ps1 first to include it)' -ForegroundColor Yellow
+  }
+
   Invoke-Step 'Stage node.exe' {
     $node = (Get-Command node).Source
     New-Item -ItemType Directory -Path (Join-Path $stage 'node') | Out-Null

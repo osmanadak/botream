@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { Server, type Socket } from 'socket.io';
 import {
@@ -23,6 +22,7 @@ import type { AgentService } from '../services/agent-service.js';
 import type { CaptureService } from '../services/capture-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
 import type { VaultService } from '../services/vault-service.js';
+import { secretsMatch } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
 import { verifyAccessToken, type AuthUser } from '../utils/jwt.js';
 import { executionRoom, type RealtimeHub } from './realtime-hub.js';
@@ -41,12 +41,6 @@ export interface SocketOptions {
 
 /** Roles that may watch executions live (the same roles that may start them). */
 const MONITOR_ROLES = new Set(['Admin', 'Developer', 'Runner']);
-
-function tokensMatch(expected: string, actual: string): boolean {
-  const a = Buffer.from(expected);
-  const b = Buffer.from(actual);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 /**
  * Socket.io on the Fastify HTTP server: `/agents` for agents (registration token + machine
@@ -78,7 +72,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       const handshake = agentHandshakeSchema.safeParse(socket.handshake.auth);
       const expected = options.agentRegistrationToken;
       if (!expected) return next(new Error('Agent connections are disabled on this server (AGENT_REGISTRATION_TOKEN is not set)'));
-      if (!handshake.success || !tokensMatch(expected, handshake.data.token)) {
+      if (!handshake.success || !secretsMatch(expected, handshake.data.token)) {
         await options.auditService.record({
           userId: null,
           action: AUDIT_ACTIONS.agentConnectRejected,

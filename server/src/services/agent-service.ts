@@ -1,4 +1,13 @@
-import { AGENT_EVENTS, type AdminAgentDto, type AgentApprovalStatus, type AgentDto, type AgentHandshake, type AgentStatus, type UpdateAgentRequest } from '@task1/shared';
+import {
+  AGENT_EVENTS,
+  type AdminAgentDto,
+  type AgentApprovalStatus,
+  type AgentDto,
+  type AgentHandshake,
+  type AgentInstallationCheckResponse,
+  type AgentStatus,
+  type UpdateAgentRequest,
+} from '@task1/shared';
 import type { Agent, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
@@ -80,6 +89,16 @@ export class AgentService {
       create: { machineKey: handshake.machineKey, approvalStatus: (await this.settings.get('agents.requireApproval')) ? 'Pending' : 'Approved', ...details },
       update: details,
     });
+  }
+
+  /** For the agent installer: would {@link register} accept this name, and will the agent wait for approval. */
+  async installationCheck(name: string, machineKey: string | undefined): Promise<AgentInstallationCheckResponse> {
+    const [nameOwner, existing] = await Promise.all([
+      this.prisma.agent.findUnique({ where: { name }, select: { machineKey: true } }),
+      machineKey ? this.prisma.agent.findUnique({ where: { machineKey }, select: { approvalStatus: true } }) : null,
+    ]);
+    const requiresApproval = existing ? existing.approvalStatus !== 'Approved' : Boolean(await this.settings.get('agents.requireApproval'));
+    return { nameAvailable: !nameOwner || nameOwner.machineKey === machineKey, requiresApproval };
   }
 
   async heartbeat(agentId: number, runningExecutions: number): Promise<void> {

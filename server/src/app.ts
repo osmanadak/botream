@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
@@ -130,6 +131,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     agentGroupService: new AgentGroupService(app.prisma, auditService),
     auditService,
     agentRegistrationToken: env.AGENT_REGISTRATION_TOKEN ?? null,
+    downloadsDir: webRoot ? join(webRoot, 'downloads') : null,
   });
   const dashboardService = new DashboardService(app.prisma, agentService);
   await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService });

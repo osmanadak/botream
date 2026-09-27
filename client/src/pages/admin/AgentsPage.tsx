@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { App, Badge, Button, Card, Dropdown, Empty, Form, Input, Modal, Select, Table, Tabs, Tag, Tooltip, Typography, type MenuProps, type TableProps } from 'antd';
+import { App, Badge, Button, Card, Dropdown, Empty, Form, Input, Modal, Select, Table, Tabs, Tag, Tooltip, type MenuProps, type TableProps } from 'antd';
 import {
   CheckOutlined,
   CloseOutlined,
   DeleteOutlined,
   EditOutlined,
-  KeyOutlined,
   MoreOutlined,
   PlayCircleOutlined,
   PlusOutlined,
@@ -14,48 +13,10 @@ import {
 import type { AdminAgentDto, AgentApprovalStatus, AgentGroupDto, SaveAgentGroupRequest } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { useAdminAgents, useAgentGroupMutations, useAgentGroups, useAgentMutations } from '@/hooks/useAdmin';
-import { adminService } from '@/services/adminService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
-
-/** Shows the agent registration token on request (each look is audited), for installing agents. */
-function RegistrationTokenButton() {
-  const { message } = App.useApp();
-  const [token, setToken] = useState<string | null | undefined>(undefined);
-  const [loading, setLoading] = useState(false);
-
-  const show = async () => {
-    setLoading(true);
-    try {
-      setToken(await adminService.agentRegistrationToken());
-    } catch (error) {
-      message.error(getErrorMessage(error, 'The token could not be loaded'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <>
-      <Button icon={<KeyOutlined />} loading={loading} onClick={() => void show()}>
-        Registration token
-      </Button>
-      <Modal open={token !== undefined} title="Agent registration token" footer={null} onCancel={() => setToken(undefined)} destroyOnHidden>
-        {token ? (
-          <>
-            <p style={{ color: palette.textMuted }}>Enter it with this server's address when installing an agent on a client machine.</p>
-            <Typography.Paragraph copyable={{ text: token }} className="rounded-lg px-3 py-2" style={{ background: '#f8f9fb', fontFamily: "'Cascadia Code', Consolas, monospace", wordBreak: 'break-all' }}>
-              {token}
-            </Typography.Paragraph>
-          </>
-        ) : (
-          <p style={{ color: palette.textMuted }}>No token is configured on the server, so agents cannot connect.</p>
-        )}
-      </Modal>
-    </>
-  );
-}
+import { InstallAgentButton } from './InstallAgentButton';
 
 const STATUS_DOT: Record<AdminAgentDto['status'], string> = { Online: palette.success, Busy: palette.warning, Offline: '#d0d5dd', Error: palette.danger };
 
@@ -357,7 +318,7 @@ export default function AgentsPage() {
       <PageHeader
         title="Agents"
         description="The machines that run tasks: approve new ones, retire old ones and group them."
-        actions={<RegistrationTokenButton />}
+        actions={<InstallAgentButton />}
       />
       <Tabs
         items={[
