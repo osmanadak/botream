@@ -113,6 +113,7 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'POST /api/captures/web': { summary: 'Capture a web element', description: 'Long request: waits until the user picks an element in the agent’s browser.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'POST /api/captures/desktop': { summary: 'Capture a desktop element', description: 'Long request: waits for the pick on the agent’s desktop.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'GET /api/captures/windows': { summary: 'Windows open on the agent machine', query: shared.listWindowsQuerySchema, response: shared.openWindowListSchema, roles: EDITORS },
+  'GET /api/captures/files': { summary: 'A folder (or the drives) on the agent machine', query: shared.listFilesQuerySchema, response: shared.directoryListingSchema, roles: EDITORS },
   // System
   'GET /api/system/health': { summary: 'Liveness probe', response: shared.healthResponseSchema, public: true },
   'GET /api/system/health/details': { summary: 'SQL Server, Redis and process health', description: '503 when the database is down.', response: shared.systemHealthSchema, roles: ADMIN },

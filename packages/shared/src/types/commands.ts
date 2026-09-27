@@ -78,10 +78,13 @@ export interface ParamDefinition {
    * Editors offer a picker: `task` chooses another task (`runtask --name`), `webElement`
    * captures a selector by clicking the element in Chrome (through the agent and extension),
    * `desktopElement` captures --by/--target with the agent's desktop picker, `window` fills
-   * --title/--path from the windows open on the agent machine, `vault`/`vaultCredential` suggest
-   * the vaults (and their credentials) the user can use.
+   * --title/--path from the windows open on the agent machine, `windowVariable` suggests the
+   * task's window variables and creates a new one from an open window, `vault`/`vaultCredential`
+   * suggest the vaults (and their credentials) the user can use.
    */
-  picker?: 'task' | 'webElement' | 'desktopElement' | 'window' | 'vault' | 'vaultCredential';
+  picker?: 'task' | 'webElement' | 'desktopElement' | 'window' | 'windowVariable' | 'vault' | 'vaultCredential';
+  /** Optional, but editors show it with the required fields instead of under the optional settings. */
+  primary?: boolean;
   /** The value names a session opened earlier by this command (excel/xml open, database connect); editors suggest the names. */
   session?: SessionKind;
   description?: string;

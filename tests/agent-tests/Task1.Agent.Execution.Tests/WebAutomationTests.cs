@@ -201,5 +201,44 @@ public sealed class WebAutomationTests : IDisposable
         Assert.Contains("--browser must be a variable from browser --action:open", wrong.Error!.Message);
     }
 
+    [Fact]
+    public async Task Window_variables_pick_the_page_by_title()
+    {
+        var (result, context, log) = await RunAsync(
+        [
+            // Window titles as the window list shows them, with the browser name at the end.
+            Cmd("set", P("name", "window1"), P("type", "window"), P("title", "Second - Google Chrome")),
+            Cmd("set", P("name", "window2"), P("type", "window"), P("title", "Order*")),
+            Cmd("browser", P("action", "open"), P("url", new Uri(_page2).AbsoluteUri), P("headless", "true")),
+            Cmd("browser", P("action", "open"), P("url", new Uri(_page1).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("window", "$window1"), P("action", "gettext"), P("dompath", "h1"), P("output", "heading")),
+            Cmd("capture", P("window", "$window2"), P("action", "type"), P("dompath", "#name"), P("value", "$heading")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#name"), P("property", "value"), P("output", "typed")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        Assert.Equal("Page two", context.GetVariable("heading"));
+        Assert.Equal("Page two", context.GetVariable("typed"));
+
+        var (missing, _, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "window1"), P("type", "window"), P("title", "Invoices*")),
+            Cmd("browser", P("action", "open"), P("url", new Uri(_page2).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("window", "$window1"), P("action", "click"), P("dompath", "h1"), P("timeout", "1")),
+        ], engine: WebEngine());
+        Assert.Contains("No open browser page has the title 'Invoices*'", missing.Error!.Message);
+    }
+
+    [Theory]
+    [InlineData("Orders - Google Chrome", "Orders", true)]
+    [InlineData("*Orders* - Microsoft​ Edge", "My Orders", true)]
+    [InlineData("Orders and 2 more pages - Work - Microsoft​ Edge", "Orders", true)]
+    [InlineData("Orders - Shop - Google Chrome", "Orders - Shop", true)]
+    [InlineData("Orders — Mozilla Firefox", "Orders", true)]
+    [InlineData("Order?", "Orders", true)]
+    [InlineData("Orders - Google Chrome", "Invoices", false)]
+    public void Browser_window_titles_match_page_titles(string pattern, string pageTitle, bool matches) =>
+        Assert.Equal(matches, BrowserTitle.Patterns(pattern).Any(regex => regex.IsMatch(pageTitle)));
+
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 }

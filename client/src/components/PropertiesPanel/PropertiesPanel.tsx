@@ -90,8 +90,8 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
   const { discriminator } = spec;
   const discriminatorValue = discriminator ? node.params[discriminator.param] : undefined;
   const params = getSpecParams(spec, discriminatorValue);
-  const required = params.filter((param) => param.required);
-  const optional = params.filter((param) => !param.required);
+  const required = params.filter((param) => param.required || param.primary);
+  const optional = params.filter((param) => !param.required && !param.primary);
 
   // Unfilled required fields are shown as "to complete" (the * marker), not as red errors.
   const errors = new Map<string, string>();

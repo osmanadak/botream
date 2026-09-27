@@ -147,7 +147,8 @@ export function BlocksEditor() {
       <div
         ref={scrollRef}
         tabIndex={-1}
-        className="flex-1 overflow-auto py-4 outline-none"
+        // select-none: Shift+click selects a range of blocks and must not highlight their text.
+        className="flex-1 overflow-auto py-4 outline-none select-none"
         onClick={(event) => event.target === event.currentTarget && select(null)}
         style={{ pointerEvents: codeHasSyntaxErrors ? 'none' : undefined, opacity: codeHasSyntaxErrors ? 0.6 : 1 }}
       >

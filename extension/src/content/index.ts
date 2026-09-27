@@ -5,7 +5,7 @@
  */
 import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBackground } from '../shared/protocol';
 import { EDITOR_MARKER } from '../shared/protocol';
-import { buildSelectors, normalizeTarget, visibleText } from './selectors';
+import { buildCandidates, buildSelectors, normalizeTarget, visibleText } from './selectors';
 
 declare global {
   interface Window {
@@ -117,6 +117,7 @@ function capture(element: Element): CapturedElement {
   const value = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : '';
   return {
     ...selectors,
+    candidates: buildCandidates(element, selectors.selector),
     tagName: element.localName,
     text: (visibleText(element) ?? value ?? '').slice(0, 200),
     url: location.href.slice(0, 2000),

@@ -138,6 +138,7 @@ public partial class PickerOverlayWindow : Window
         className = element.ClassName,
         controlType = element.ControlType,
         window = new { title = element.Window.Title, path = element.Window.Path, processName = element.Window.ProcessName },
+        candidates = element.Candidates.Select(candidate => new { by = candidate.By, target = candidate.Target, unique = candidate.Unique }),
     }, null);
 
     /// <summary>Bounds arrive in physical pixels; the canvas works in device-independent units.</summary>

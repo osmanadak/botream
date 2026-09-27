@@ -1,5 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { listWindowsQuerySchema, startWebCaptureRequestSchema, type OpenWindow } from '@task1/shared';
+import {
+  listFilesQuerySchema,
+  listWindowsQuerySchema,
+  startWebCaptureRequestSchema,
+  type DirectoryListing,
+  type OpenWindow,
+} from '@task1/shared';
 import type { CaptureService, DesktopCaptureOutcome, WebCaptureOutcome } from '../services/capture-service.js';
 import { parseOrThrow } from '../utils/errors.js';
 
@@ -21,12 +27,17 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureWebElement(body.agentId, aborted.signal);
+    return captureService.captureWebElement(body.agentId, aborted.signal, body.window);
   });
 
   /** Windows open on the agent machine, to fill in a window variable. */
   app.get('/captures/windows', async (request): Promise<OpenWindow[]> => {
     return captureService.listWindows(parseOrThrow(listWindowsQuerySchema, request.query).agentId);
+  });
+
+  /** A folder on the agent machine (or its drives), for the Browse button of file and folder params. */
+  app.get('/captures/files', async (request): Promise<DirectoryListing> => {
+    return captureService.listFiles(parseOrThrow(listFilesQuerySchema, request.query));
   });
 
   /** Same for desktop elements: the agent shows its picker over the user's desktop. */
@@ -36,6 +47,6 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureDesktopElement(body.agentId, aborted.signal);
+    return captureService.captureDesktopElement(body.agentId, aborted.signal, body.window);
   });
 };

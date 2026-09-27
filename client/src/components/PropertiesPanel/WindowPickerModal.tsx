@@ -2,10 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Empty, Input, Modal, Select, Spin } from 'antd';
 import { AppstoreOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import type { OpenWindow } from '@task1/shared';
-import { useAgents } from '@/hooks/useExecutions';
-import { captureService } from '@/services/captureService';
+import { useOpenWindows } from '@/hooks/useOpenWindows';
 import { palette } from '@/theme/themeConfig';
-import { getErrorMessage, toApiError } from '@/utils/apiError';
 
 interface WindowPickerModalProps {
   open: boolean;
@@ -13,34 +11,10 @@ interface WindowPickerModalProps {
   onClose: () => void;
 }
 
-type State = { name: 'loading' } | { name: 'choose-agent' } | { name: 'loaded'; windows: OpenWindow[] } | { name: 'error'; message: string };
-
 /** Lists the windows open on the agent machine and returns the one the user chooses. */
 export function WindowPickerModal({ open, onPick, onClose }: WindowPickerModalProps) {
-  const { data: agents = [] } = useAgents(open);
-  const online = agents.filter((agent) => agent.status !== 'Offline');
-  const [agentId, setAgentId] = useState<number | undefined>();
-  const [state, setState] = useState<State>({ name: 'loading' });
+  const { state, agents, agentId, setAgentId, refresh } = useOpenWindows(open);
   const [search, setSearch] = useState('');
-  const [reload, setReload] = useState(0);
-
-  useEffect(() => {
-    if (!open) return;
-    let active = true;
-    setState({ name: 'loading' });
-    captureService.listWindows(agentId).then(
-      (windows) => active && setState({ name: 'loaded', windows }),
-      (error: unknown) => {
-        if (!active) return;
-        const apiError = toApiError(error);
-        if (apiError?.statusCode === 409 && apiError.message.startsWith('Several agents are online')) setState({ name: 'choose-agent' });
-        else setState({ name: 'error', message: getErrorMessage(error, 'Could not list the windows') });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [open, agentId, reload]);
 
   useEffect(() => {
     if (open) setSearch('');
@@ -62,7 +36,7 @@ export function WindowPickerModal({ open, onPick, onClose }: WindowPickerModalPr
         </span>
       }
       footer={
-        <Button icon={<ReloadOutlined />} onClick={() => setReload((value) => value + 1)} disabled={state.name === 'loading'}>
+        <Button icon={<ReloadOutlined />} onClick={refresh} disabled={state.name === 'loading'}>
           Refresh
         </Button>
       }
@@ -77,7 +51,7 @@ export function WindowPickerModal({ open, onPick, onClose }: WindowPickerModalPr
             placeholder="Agent"
             value={agentId}
             onChange={setAgentId}
-            options={online.map((agent) => ({ value: agent.id, label: `${agent.name}${agent.machineName ? ` (${agent.machineName})` : ''}` }))}
+            options={agents.map((agent) => ({ value: agent.id, label: `${agent.name}${agent.machineName ? ` (${agent.machineName})` : ''}` }))}
           />
         </div>
       )}

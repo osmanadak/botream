@@ -93,6 +93,77 @@ describe('desktop element capture', () => {
     expect(response.json()).toEqual({ status: 'captured', element: DESKTOP_ELEMENT });
   });
 });
+describe('capture window and locator candidates', () => {
+  it('forwards the window to bring to the front and returns every candidate', async () => {
+    const element: CapturedWebElement = {
+      ...ELEMENT,
+      candidates: [
+        { kind: 'id', label: 'Id (CSS)', selector: '#submit', unique: true },
+        { kind: 'domxpath', label: 'DOM XPath', selector: '/html/body/form/button[2]', unique: true },
+      ],
+    };
+    const starts: unknown[] = [];
+    const socket = await connectAgent('Windowed', () => undefined);
+    socket.off(CAPTURE_EVENTS.webStart);
+    socket.on(CAPTURE_EVENTS.webStart, (payload: { captureId: string }, ack: (reply: unknown) => void) => {
+      starts.push(payload);
+      ack({ accepted: true });
+      setTimeout(() => socket.emit(CAPTURE_EVENTS.webResult, { captureId: payload.captureId, status: 'captured', element }), 50);
+    });
+
+    const window = { title: 'Orders - Google Chrome', path: 'chrome.exe' };
+    const response = await capture({ window });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'captured', element });
+    expect(starts).toEqual([{ captureId: expect.any(String), window }]);
+  });
+});
+
+describe('agent file browsing', () => {
+  const LISTING = {
+    path: 'C:\\Reports',
+    parent: 'C:\\',
+    truncated: false,
+    entries: [
+      { name: '2026', path: 'C:\\Reports\\2026', kind: 'folder', size: null, modified: '2026-09-01T10:00:00.0000000Z' },
+      { name: 'invoice.xlsx', path: 'C:\\Reports\\invoice.xlsx', kind: 'file', size: 2048, modified: '2026-09-02T10:00:00.0000000Z' },
+    ],
+  };
+
+  async function connectFileAgent(reply: (request: unknown) => unknown): Promise<unknown[]> {
+    const requests: unknown[] = [];
+    const socket = await connectAgent('Files', () => undefined);
+    socket.on(CAPTURE_EVENTS.filesList, (request: unknown, ack: (reply: unknown) => void) => {
+      requests.push(request);
+      ack(reply(request));
+    });
+    return requests;
+  }
+
+  const listFiles = (query: string) => app.inject({ method: 'GET', url: `/api/captures/files?${query}`, headers: bearer(token) });
+
+  it('returns the folder listed by the agent', async () => {
+    const requests = await connectFileAgent(() => LISTING);
+    const response = await listFiles('path=C%3A%5CReports&type=folder');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(LISTING);
+    expect(requests).toEqual([{ path: 'C:\\Reports', type: 'folder' }]);
+  });
+
+  it('passes on why the agent cannot list the folder', async () => {
+    await connectFileAgent(() => ({ reason: 'Folder not found: C:\\Nope' }));
+    const response = await listFiles('path=C%3A%5CNope');
+    expect(response.statusCode).toBe(409);
+    expect(response.json().message).toBe('Folder not found: C:\\Nope');
+  });
+
+  it('needs an online agent', async () => {
+    const response = await listFiles('');
+    expect(response.statusCode).toBe(409);
+    expect(response.json().message).toBe('No agent is online');
+  });
+});
+
 describe('web element capture', () => {
   it('returns the element the user picked on the agent', async () => {
     await connectAgent('Picker', (socket, captureId, ack) => {

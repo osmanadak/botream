@@ -10,9 +10,13 @@ namespace Task1.Agent.Automation.Desktop;
 /// <summary>The window a picked element belongs to.</summary>
 public sealed record InspectedWindow(string Title, string? Path, string ProcessName);
 
+/// <summary>One way to find the element again; <see cref="Unique"/> when it matches only this element in its window.</summary>
+public sealed record LocatorCandidate(string By, string Target, bool Unique);
+
 /// <summary>
 /// A desktop element as the picker shows and returns it. <see cref="By"/>/<see cref="Target"/> is
-/// the recommended locator for <c>desktop --by --target</c>, unique within <see cref="Window"/>.
+/// the recommended locator for <c>desktop --by --target</c>, unique within <see cref="Window"/>;
+/// <see cref="Candidates"/> lists every locator found (recommended first, XPath always included).
 /// </summary>
 public sealed record InspectedElement(
     string By,
@@ -22,7 +26,8 @@ public sealed record InspectedElement(
     string ClassName,
     string ControlType,
     InspectedWindow Window,
-    Rectangle Bounds);
+    Rectangle Bounds,
+    IReadOnlyList<LocatorCandidate> Candidates);
 
 /// <summary>
 /// Finds the element under a screen point and works out how to address it again. Not thread
@@ -67,14 +72,23 @@ public sealed class DesktopElementInspector : IDisposable
         var name = element.Properties.Name.ValueOrDefault ?? string.Empty;
         var className = element.Properties.ClassName.ValueOrDefault ?? string.Empty;
 
-        (string By, string Target) locator;
-        if (element.Equals(window)) locator = ("xpath", "/");
-        else if (automationId.Length > 0 && IsUnique(window, element, cf => cf.ByAutomationId(automationId))) locator = ("automationid", automationId);
-        else if (name.Length > 0 && IsUnique(window, element, cf => cf.ByName(name))) locator = ("name", name);
-        else if (className.Length > 0 && IsUnique(window, element, cf => cf.ByClassName(className))) locator = ("classname", className);
-        else locator = ("xpath", BuildXPath(window, element));
+        var candidates = new List<LocatorCandidate>();
+        if (element.Equals(window))
+        {
+            candidates.Add(new LocatorCandidate("xpath", "/", true));
+        }
+        else
+        {
+            if (automationId.Length > 0) candidates.Add(new LocatorCandidate("automationid", automationId, IsUnique(window, element, cf => cf.ByAutomationId(automationId))));
+            if (name.Length > 0) candidates.Add(new LocatorCandidate("name", name, IsUnique(window, element, cf => cf.ByName(name))));
+            if (className.Length > 0) candidates.Add(new LocatorCandidate("classname", className, IsUnique(window, element, cf => cf.ByClassName(className))));
+            candidates.Add(new LocatorCandidate("xpath", BuildXPath(window, element), true));
+        }
 
-        return new InspectedElement(locator.By, locator.Target, automationId, name, className, ControlTypeName(element), DescribeWindow(window), element.BoundingRectangle);
+        // Recommended: the first unique one in the order above (the XPath always is).
+        var locator = candidates.First(candidate => candidate.Unique);
+        var ordered = candidates.Where(candidate => candidate != locator).Prepend(locator).ToList();
+        return new InspectedElement(locator.By, locator.Target, automationId, name, className, ControlTypeName(element), DescribeWindow(window), element.BoundingRectangle, ordered);
     }
 
     /// <summary>The XPath from the element's window (what Inspect falls back to).</summary>

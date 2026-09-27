@@ -33,6 +33,15 @@ public interface IWebAutomation : IAsyncDisposable
     /// </summary>
     void Use(string sessionId);
 
+    /// <summary>
+    /// Makes the open page (including tabs and pop-ups the site opened) whose title matches
+    /// <paramref name="titlePattern"/> current, waiting up to <paramref name="timeout"/> for it.
+    /// The pattern may use <c>*</c>/<c>?</c> wildcards and may end with the browser's window
+    /// suffix (e.g. <c> - Google Chrome</c>), as window titles do. Throws
+    /// <see cref="InvalidOperationException"/> when no page matches.
+    /// </summary>
+    Task UseByTitleAsync(string titlePattern, TimeSpan timeout, CancellationToken cancellationToken);
+
     /// <summary>The browser actually used for a requested kind (<see cref="BrowserKind.Default"/> becomes the machine's default).</summary>
     BrowserKind Resolve(BrowserKind kind);
 

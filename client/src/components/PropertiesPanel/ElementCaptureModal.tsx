@@ -1,17 +1,29 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, App, Button, Modal, Select, Spin } from 'antd';
+import { Alert, App, Button, Modal, Radio, Select, Spin, Tag, Tooltip } from 'antd';
 import { AimOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined } from '@ant-design/icons';
-import type { CaptureKind, CapturedDesktopElement, CapturedWebElement } from '@task1/shared';
+import type { CaptureKind, CaptureWindow, CapturedDesktopElement, CapturedWebElement } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
 import { captureService } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
 
-type Stage = { name: 'choose-agent' } | { name: 'waiting' } | { name: 'error'; message: string };
-
 interface CapturedElements {
   web: CapturedWebElement;
   desktop: CapturedDesktopElement;
+}
+
+type Stage<K extends CaptureKind> =
+  | { name: 'choose-agent' }
+  | { name: 'waiting' }
+  | { name: 'error'; message: string }
+  | { name: 'choose-locator'; element: CapturedElements[K]; options: LocatorOption[] };
+
+/** One selectable way to find the captured element (see withLocator). */
+interface LocatorOption {
+  key: string;
+  label: string;
+  value: string;
+  unique: boolean;
 }
 
 const TEXTS: Record<CaptureKind, { title: string; icon: ReactNode; instruction: string; hint: string; requirement: string }> = {
@@ -31,6 +43,13 @@ const TEXTS: Record<CaptureKind, { title: string; icon: ReactNode; instruction: 
   },
 };
 
+const DESKTOP_LABELS: Record<CapturedDesktopElement['by'], string> = {
+  automationid: 'AutomationId',
+  name: 'Name',
+  classname: 'Class name',
+  xpath: 'XPath',
+};
+
 function describe(kind: CaptureKind, element: CapturedWebElement | CapturedDesktopElement): string {
   if (kind === 'web') {
     const { tagName, text } = element as CapturedWebElement;
@@ -40,28 +59,65 @@ function describe(kind: CaptureKind, element: CapturedWebElement | CapturedDeskt
   return `${controlType}${name ? ` "${name.length > 40 ? `${name.slice(0, 40)}…` : name}"` : ''} in ${window.title || window.processName}`;
 }
 
+/** The locators the user can choose from; empty when the agent/extension sent only one. */
+function locatorOptions(kind: CaptureKind, element: CapturedWebElement | CapturedDesktopElement): LocatorOption[] {
+  if (kind === 'web') {
+    const candidates = (element as CapturedWebElement).candidates ?? [];
+    return candidates.map((candidate) => ({ key: candidate.selector, label: candidate.label, value: candidate.selector, unique: candidate.unique }));
+  }
+  const candidates = (element as CapturedDesktopElement).candidates ?? [];
+  return candidates.map((candidate) => ({
+    key: `${candidate.by}:${candidate.target}`,
+    label: DESKTOP_LABELS[candidate.by],
+    value: candidate.target,
+    unique: candidate.unique,
+  }));
+}
+
+/** The element with the chosen locator as its recommended one. */
+function withLocator<K extends CaptureKind>(kind: K, element: CapturedElements[K], key: string): CapturedElements[K] {
+  if (kind === 'web') return { ...(element as CapturedWebElement), selector: key } as CapturedElements[K];
+  const desktop = element as CapturedDesktopElement;
+  const chosen = desktop.candidates?.find((candidate) => `${candidate.by}:${candidate.target}` === key);
+  return (chosen ? { ...desktop, by: chosen.by, target: chosen.target } : desktop) as CapturedElements[K];
+}
+
 interface ElementCaptureModalProps<K extends CaptureKind> {
   kind: K;
   open: boolean;
+  /** The command's --window, brought to the front when the capture starts. */
+  window?: CaptureWindow;
   onPick: (element: CapturedElements[K]) => void;
   onClose: () => void;
 }
 
 /**
  * Runs an element capture on the agent of this computer: in Chrome through the Task1 extension
- * (web) or with the agent's desktop picker (desktop). The picked element comes back here.
+ * (web) or with the agent's desktop picker (desktop). The picked element comes back here, and
+ * when several locators were found the user chooses the one to use.
  */
-export function ElementCaptureModal<K extends CaptureKind>({ kind, open, onPick, onClose }: ElementCaptureModalProps<K>) {
+export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window, onPick, onClose }: ElementCaptureModalProps<K>) {
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const online = agents.filter((agent) => agent.status !== 'Offline');
-  const [stage, setStage] = useState<Stage>({ name: 'waiting' });
+  const [stage, setStage] = useState<Stage<K>>({ name: 'waiting' });
   const [agentId, setAgentId] = useState<number | undefined>();
+  const [chosen, setChosen] = useState<string>('');
   const abort = useRef<AbortController | null>(null);
-  // Parents pass new callbacks on every render; the running capture must not restart because of that.
-  const callbacks = useRef({ onPick, onClose });
-  callbacks.current = { onPick, onClose };
+  // Parents pass new callbacks (and window objects) on every render; the running capture must not restart because of that.
+  const callbacks = useRef({ onPick, onClose, window });
+  callbacks.current = { onPick, onClose, window };
   const texts = TEXTS[kind];
+
+  const finish = useCallback(
+    (element: CapturedElements[K]) => {
+      const { onPick, onClose } = callbacks.current;
+      onPick(element);
+      message.success(`Captured ${describe(kind, element)}`);
+      onClose();
+    },
+    [kind, message],
+  );
 
   const start = useCallback(
     async (chosenAgentId: number | undefined) => {
@@ -70,16 +126,19 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, onPick,
       abort.current = controller;
       setStage({ name: 'waiting' });
       try {
-        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal);
+        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window);
         if (controller.signal.aborted) return;
-        const { onPick, onClose } = callbacks.current;
         if (outcome.status === 'captured') {
-          onPick(outcome.element);
-          message.success(`Captured ${describe(kind, outcome.element)}`);
-          onClose();
+          const options = locatorOptions(kind, outcome.element);
+          if (options.length > 1) {
+            setChosen(options[0]!.key);
+            setStage({ name: 'choose-locator', element: outcome.element, options });
+          } else {
+            finish(outcome.element);
+          }
         } else if (outcome.status === 'cancelled') {
           message.info(outcome.message ?? 'Capture cancelled');
-          onClose();
+          callbacks.current.onClose();
         } else {
           setStage({ name: 'error', message: outcome.message ?? 'The capture failed' });
         }
@@ -90,7 +149,7 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, onPick,
         else setStage({ name: 'error', message: getErrorMessage(error, 'The capture could not start') });
       }
     },
-    [kind, message],
+    [kind, message, finish],
   );
 
   // Start as soon as the dialog opens; the server asks for an agent only when it cannot choose.
@@ -106,6 +165,34 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, onPick,
     callbacks.current.onClose();
   };
 
+  const footer =
+    stage.name === 'choose-agent' ? (
+      <>
+        <Button onClick={cancel}>Cancel</Button>
+        <Button type="primary" disabled={agentId === undefined} onClick={() => void start(agentId)}>
+          Start capture
+        </Button>
+      </>
+    ) : stage.name === 'error' ? (
+      <>
+        <Button onClick={cancel}>Close</Button>
+        <Button type="primary" onClick={() => void start(agentId)}>
+          Try again
+        </Button>
+      </>
+    ) : stage.name === 'choose-locator' ? (
+      <>
+        <Button onClick={() => void start(agentId)}>Capture again</Button>
+        <Button type="primary" onClick={() => finish(withLocator(kind, stage.element, chosen))}>
+          Use selected
+        </Button>
+      </>
+    ) : (
+      <Button danger onClick={cancel}>
+        Cancel
+      </Button>
+    );
+
   return (
     <Modal
       open={open}
@@ -115,28 +202,8 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, onPick,
           <AimOutlined style={{ color: palette.primary }} /> {texts.title}
         </span>
       }
-      footer={
-        stage.name === 'choose-agent' ? (
-          <>
-            <Button onClick={cancel}>Cancel</Button>
-            <Button type="primary" disabled={agentId === undefined} onClick={() => void start(agentId)}>
-              Start capture
-            </Button>
-          </>
-        ) : stage.name === 'error' ? (
-          <>
-            <Button onClick={cancel}>Close</Button>
-            <Button type="primary" onClick={() => void start(agentId)}>
-              Try again
-            </Button>
-          </>
-        ) : (
-          <Button danger onClick={cancel}>
-            Cancel
-          </Button>
-        )
-      }
-      width={460}
+      footer={footer}
+      width={stage.name === 'choose-locator' ? 640 : 460}
       destroyOnHidden
     >
       {stage.name === 'waiting' && (
@@ -159,6 +226,36 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, onPick,
             onChange={setAgentId}
             options={online.map((agent) => ({ value: agent.id, label: `${agent.name}${agent.machineName ? ` (${agent.machineName})` : ''}` }))}
           />
+        </div>
+      )}
+      {stage.name === 'choose-locator' && (
+        <div className="py-1">
+          <div style={{ color: palette.textMuted, marginBottom: 12 }}>
+            Captured {describe(kind, stage.element)}. Choose how the task finds it:
+          </div>
+          <Radio.Group className="flex w-full flex-col gap-1" value={chosen} onChange={(event) => setChosen(event.target.value as string)}>
+            {stage.options.map((option, index) => (
+              <Radio
+                key={option.key}
+                value={option.key}
+                className="m-0 w-full rounded-lg px-2 py-1.5"
+                style={{ background: chosen === option.key ? palette.primarySoft : undefined }}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="w-28 shrink-0" style={{ color: palette.textStrong, fontWeight: 500 }}>
+                    {option.label}
+                  </span>
+                  <Tooltip title={option.value} placement="topLeft">
+                    <code className="min-w-0 truncate" style={{ fontSize: 12, color: palette.textMuted, maxWidth: 380 }}>
+                      {option.value}
+                    </code>
+                  </Tooltip>
+                  {index === 0 && <Tag color="blue">Recommended</Tag>}
+                  {!option.unique && <Tag color="warning">Not unique</Tag>}
+                </div>
+              </Radio>
+            ))}
+          </Radio.Group>
         </div>
       )}
       {stage.name === 'error' && <Alert type="warning" showIcon message={stage.message} description={texts.requirement} className="my-2" />}

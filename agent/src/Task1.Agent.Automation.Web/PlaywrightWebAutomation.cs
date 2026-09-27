@@ -46,6 +46,35 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         _current = session.Page ?? throw new InvalidOperationException("This browser has been closed");
     }
 
+    public async Task UseByTitleAsync(string titlePattern, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        if (_sessions.Count == 0) throw new InvalidOperationException("No browser is open. Use browser --action:open first.");
+        var patterns = BrowserTitle.Patterns(titlePattern);
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            foreach (var page in _sessions.SelectMany(session => session.Browser.Contexts).SelectMany(context => context.Pages).Where(page => !page.IsClosed))
+            {
+                string title;
+                try
+                {
+                    title = await page.TitleAsync();
+                }
+                catch (PlaywrightException)
+                {
+                    continue; // Navigating or closing right now.
+                }
+                if (patterns.Any(pattern => pattern.IsMatch(title)))
+                {
+                    _current = page;
+                    return;
+                }
+            }
+            if (DateTime.UtcNow >= deadline) throw new InvalidOperationException($"No open browser page has the title '{titlePattern}'");
+            await Task.Delay(250, cancellationToken);
+        }
+    }
+
     /// <summary>Turns <see cref="BrowserKind.Default"/> into the machine's default browser.</summary>
     public BrowserKind Resolve(BrowserKind kind) =>
         kind == BrowserKind.Default ? DefaultBrowser.Detect() ?? options.Fallback : kind;
@@ -80,7 +109,8 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
 
     public async Task CloseAsync(CancellationToken cancellationToken)
     {
-        var session = _sessions.FindLast(entry => entry.Page == _current);
+        // The current page may also be a tab or pop-up of the session (see UseByTitleAsync).
+        var session = _sessions.FindLast(entry => entry.Page == _current || entry.Browser.Contexts.Any(context => context.Pages.Contains(_current)));
         if (session.Browser is null) return;
         _sessions.Remove(session);
         await session.Browser.CloseAsync();

@@ -3,6 +3,7 @@
  * stable as possible, plus the recommended one for --dompath. Stable means it does not depend on
  * generated ids/classes or on the position of the element when a better handle exists.
  */
+import type { SelectorCandidate } from '../shared/protocol';
 
 export interface SelectorSet {
   /** Recommended for --dompath. */
@@ -201,6 +202,65 @@ export function buildSelectors(element: Element): SelectorSet {
   else if (kind !== 'path') selector = xpath;
   else selector = css.length <= xpath.length ? css : xpath;
   return { selector, css, xpath };
+}
+
+/**
+ * The full DOM XPath from the document root, with a position on every step that has
+ * same-tag siblings: /html/body/div[2]/form/input[3]. Always matches exactly this element
+ * (as long as the page structure does not change).
+ */
+export function buildDomXPath(element: Element): string {
+  const steps: string[] = [];
+  for (let current: Element | null = element; current; current = current.parentElement) {
+    const position = positionAmongSameTag(current);
+    steps.unshift(position > 0 ? `${tagOf(current)}[${position}]` : tagOf(current));
+  }
+  return `/${steps.join('/')}`;
+}
+
+/**
+ * Every way found to address the element, for the user to choose from: the recommended
+ * selector first, then id, identifying attributes, text, class, the CSS path, the relative
+ * XPath, and always the full DOM XPath. Duplicates are dropped.
+ */
+export function buildCandidates(element: Element, recommended: string): SelectorCandidate[] {
+  const tag = tagOf(element);
+  const found: SelectorCandidate[] = [];
+  const add = (kind: SelectorCandidate['kind'], label: string, selector: string, unique: boolean) => {
+    if (!found.some((candidate) => candidate.selector === selector)) found.push({ kind, label, selector, unique });
+  };
+
+  const id = element.getAttribute('id');
+  if (id && id.length <= 100) {
+    add('id', 'Id (CSS)', `#${cssEscape(id)}`, isUniqueCss(element, `#${cssEscape(id)}`));
+    add('id', 'Id (XPath)', `//*[@id=${xpathLiteral(id)}]`, isUniqueXPath(element, `//*[@id=${xpathLiteral(id)}]`));
+  }
+  for (const attribute of STABLE_ATTRIBUTES) {
+    const value = usableAttribute(element, attribute);
+    if (!value) continue;
+    const css = `${tag}${cssAttribute(attribute, value)}`;
+    add('attribute', `Attribute ${attribute}`, css, isUniqueCss(element, css));
+  }
+  const text = visibleText(element);
+  if (text) {
+    const xpath = `//${tag}[normalize-space()=${xpathLiteral(text)}]`;
+    add('text', 'Text', xpath, isUniqueXPath(element, xpath));
+  }
+  for (const className of humanClasses(element).slice(0, 3)) {
+    const css = `${tag}.${cssEscape(className)}`;
+    add('class', `Class ${className}`, css, isUniqueCss(element, css));
+  }
+  const { css } = buildCss(element);
+  add('csspath', 'CSS path', css, isUniqueCss(element, css));
+  const { xpath } = buildXPath(element);
+  add('xpath', 'XPath', xpath, isUniqueXPath(element, xpath));
+  const domXPath = buildDomXPath(element);
+  add('domxpath', 'DOM XPath', domXPath, isUniqueXPath(element, domXPath));
+
+  // The recommended selector leads the list.
+  const index = found.findIndex((candidate) => candidate.selector === recommended);
+  if (index > 0) found.unshift(...found.splice(index, 1));
+  return found.slice(0, 20);
 }
 
 /**

@@ -118,7 +118,10 @@ const DESKTOP_ELEMENT_SIMPLE_ACTIONS = [
   'waitfor',
 ] as const;
 
-const WINDOW = required('window', 'variable', { description: 'Window from window --action:open/attach, or a set --type:window pattern' });
+const WINDOW = required('window', 'variable', {
+  description: 'Window from window --action:open/attach, or a set --type:window pattern',
+  picker: 'windowVariable',
+});
 /** Which page a web command acts on: the variable from rowser --action:open --output:x. */
 const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser from browser --action:open --output (default: the page used last)' });
 /** Name given at excel --action:open; later commands refer to the workbook by it. */
@@ -405,7 +408,17 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Web',
     kind: 'simple',
     description: 'Interacts with a web page element.',
-    params: [BROWSER_TARGET, required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' }), TIMEOUT(30), ...RETRY],
+    params: [
+      optional('window', 'variable', {
+        description: 'Browser window by title (a set --type:window variable); used when --browser is not given',
+        picker: 'windowVariable',
+        primary: true,
+      }),
+      BROWSER_TARGET,
+      required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' }),
+      TIMEOUT(30),
+      ...RETRY,
+    ],
     discriminator: {
       param: 'action',
       required: true,

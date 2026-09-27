@@ -3,12 +3,13 @@ import { App, AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, typ
 import { AimOutlined, AppstoreOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { collectSessions, findNode, humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
+import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
 import { VariablePickerModal } from './VariablePickerModal';
-import { applyDesktopCapture, applyWindowChoice } from './desktopCapture';
+import { applyDesktopCapture, applyWindowChoice, captureWindowFor } from './desktopCapture';
 import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
 
@@ -90,9 +91,20 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
+  const [newWindowOpen, setNewWindowOpen] = useState(false);
+  const windowVariables = useMemo(() => variables.filter((variable) => variable.type === 'window'), [variables]);
   const { message } = App.useApp();
   const currentTaskId = useEditorStore((state) => state.taskId);
   const commands = useEditorStore((state) => state.commands);
+  // Capture buttons bring the window of the command's --window variable to the front.
+  const isCapturePicker = definition.picker === 'webElement' || definition.picker === 'desktopElement';
+  const windowReference = useEditorStore((state) =>
+    isCapturePicker && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.window : undefined,
+  );
+  const captureWindow = useMemo(
+    () => (isCapturePicker ? captureWindowFor(commands, windowReference) : undefined),
+    [isCapturePicker, commands, windowReference],
+  );
   const sessionKind = definition.session;
   // Vault suggestions for set --type:credential (the credential list follows the chosen vault).
   const isVaultField = definition.picker === 'vault' || definition.picker === 'vaultCredential';
@@ -253,6 +265,24 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             placeholder={sessionOptions[0]?.value ?? 'Session name'}
             onChange={(next: string) => set(next)}
           />
+        ) : definition.picker === 'windowVariable' ? (
+          <Space.Compact className="w-full">
+            <AutoComplete
+              value={value}
+              allowClear
+              className="w-full"
+              style={MONOSPACE}
+              placeholder="$window1"
+              options={windowVariables.map((variable) => ({ value: `$${variable.name}` }))}
+              notFoundContent="No window variables yet - use New"
+              onChange={(next: string) => set(next)}
+            />
+            <Tooltip title="Create a window variable from one of the windows open on the agent machine">
+              <Button icon={<AppstoreOutlined />} onClick={() => setNewWindowOpen(true)}>
+                New
+              </Button>
+            </Tooltip>
+          </Space.Compact>
         ) : definition.picker === 'window' ? (
           <Space.Compact className="w-full">
             {input}
@@ -321,16 +351,32 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onClose={() => setTaskPickerOpen(false)}
         />
       )}
+      {definition.picker === 'windowVariable' && (
+        <AddVariableModal
+          open={newWindowOpen}
+          existing={variables}
+          lockedType="window"
+          onAdded={(name) => set(`$${name}`)}
+          onClose={() => setNewWindowOpen(false)}
+        />
+      )}
       {definition.picker === 'window' && (
         <WindowPickerModal open={windowPickerOpen} onPick={applyWindowChoice} onClose={() => setWindowPickerOpen(false)} />
       )}
       {definition.picker === 'webElement' && (
-        <ElementCaptureModal kind="web" open={captureOpen} onPick={(element) => set(element.selector)} onClose={() => setCaptureOpen(false)} />
+        <ElementCaptureModal
+          kind="web"
+          open={captureOpen}
+          window={captureWindow}
+          onPick={(element) => set(element.selector)}
+          onClose={() => setCaptureOpen(false)}
+        />
       )}
       {definition.picker === 'desktopElement' && (
         <ElementCaptureModal
           kind="desktop"
           open={captureOpen}
+          window={captureWindow}
           onPick={(element) => {
             const added = applyDesktopCapture(element);
             if (added) message.info(`Added ${added} for ${element.window.title || element.window.processName}`);

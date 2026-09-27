@@ -167,6 +167,10 @@ public sealed class DesktopAutomationTests : IDisposable
         Assert.Equal("Edit", inspected.ClassName);
         Assert.Equal("notepad", inspected.Window.ProcessName, ignoreCase: true);
         Assert.EndsWith("notepad.exe", inspected.Window.Path, StringComparison.OrdinalIgnoreCase);
+        // Every locator is offered: the recommended one first, the XPath always.
+        Assert.Equal((inspected.By, inspected.Target), (inspected.Candidates[0].By, inspected.Candidates[0].Target));
+        Assert.Contains(inspected.Candidates, candidate => candidate.By == "classname" && candidate.Target == "Edit");
+        Assert.Contains(inspected.Candidates, candidate => candidate.By == "xpath" && candidate.Unique);
 
         // The recommended locator works with the desktop command.
         var factory = new FlaUiDesktopAutomationFactory();

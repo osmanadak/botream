@@ -14,6 +14,31 @@ internal static class Web
         context.GetOrAddResource(factory.Create);
 
     /// <summary>
+    /// The automation with the page from <c>--browser:$var</c> made current, or else the page whose
+    /// title matches the <c>--window:$var</c> window variable; without either the page used last
+    /// stays current.
+    /// </summary>
+    public static async Task<IWebAutomation> TargetAsync(CommandNode command, TaskExecutionContext context, IWebAutomationFactory factory, CancellationToken cancellationToken)
+    {
+        if (command.Param("browser") is null && command.Param("window") is not null)
+        {
+            var web = Session(context, factory);
+            var window = DesktopParams.Window(command, context);
+            if (window.Title is null) throw new DslRuntimeException($"The window variable {command.Param("window")} needs a title to find the browser page");
+            try
+            {
+                await web.UseByTitleAsync(window.Title, Timeout(command, context), cancellationToken);
+            }
+            catch (InvalidOperationException exception)
+            {
+                throw new DslRuntimeException($"{exception.Message} ({command.Param("window")})");
+            }
+            return web;
+        }
+        return Target(command, context, factory);
+    }
+
+    /// <summary>
     /// The automation with the page from <c>--browser:$var</c> made current; without the param the
     /// page used last stays current.
     /// </summary>
@@ -118,7 +143,7 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
 
     public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var web = Web.Target(command, context, factory);
+        var web = await Web.TargetAsync(command, context, factory, cancellationToken);
         var selector = command.Text(context, "dompath");
         var timeout = Web.Timeout(command, context);
         var ct = cancellationToken;

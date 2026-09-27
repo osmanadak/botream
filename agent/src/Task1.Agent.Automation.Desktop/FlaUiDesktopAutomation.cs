@@ -96,13 +96,20 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
         }
     }
 
+    /// <summary>FlaUI's SetForeground, with the foreground-lock workaround when Windows refuses it.</summary>
+    private static void BringToFront(Window window)
+    {
+        window.SetForeground();
+        Foreground.Bring(window.Properties.NativeWindowHandle.ValueOrDefault);
+    }
+
     private static void ApplyWindowAction(Window window, WindowAction action)
     {
         switch (action)
         {
             case WindowAction.Activate:
                 if (VisualState(window) == WindowVisualState.Minimized) SetVisualState(window, WindowVisualState.Normal);
-                window.SetForeground();
+                BringToFront(window);
                 break;
             case WindowAction.Close:
                 window.Close();
@@ -239,7 +246,7 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
         var window = await RequireWindowAsync(query, timeout, cancellationToken);
         if (activate)
         {
-            window.AsWindow().SetForeground();
+            BringToFront(window.AsWindow());
             await Task.Delay(150, cancellationToken); // let the window take focus
         }
 

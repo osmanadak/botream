@@ -5,9 +5,12 @@ import {
   VARIABLE_TYPES,
   type CommandParams,
   type DeclaredVariable,
+  type OpenWindow,
   type VariableType,
 } from '@task1/shared';
 import { editorActions, newId } from '@/components/Editor/editorActions';
+import { OpenWindowSelect } from './OpenWindowSelect';
+import { nextNumberedName } from './variableNames';
 
 type DeclarationKind = 'set' | 'input' | 'output';
 
@@ -25,6 +28,12 @@ interface FormValues {
 interface AddVariableModalProps {
   open: boolean;
   existing: readonly DeclaredVariable[];
+  /**
+   * Creates a variable of this type only (no Input/Output choice), keeping the current block
+   * selection; used by fields such as --window that create the variable they refer to.
+   */
+  lockedType?: VariableType;
+  onAdded?: (name: string) => void;
   onClose: () => void;
 }
 
@@ -35,17 +44,28 @@ const KIND_HELP: Record<DeclarationKind, string> = {
 };
 
 /** Creates a variable by inserting the matching `set` / `input` / `output` command at the top of the task. */
-export function AddVariableModal({ open, existing, onClose }: AddVariableModalProps) {
+export function AddVariableModal({ open, existing, lockedType, onAdded, onClose }: AddVariableModalProps) {
   const [form] = Form.useForm<FormValues>();
   const kind = Form.useWatch('kind', form) ?? 'set';
-  const type = Form.useWatch('type', form) ?? 'string';
+  const type = Form.useWatch('type', form) ?? lockedType ?? 'string';
 
   useEffect(() => {
-    if (open) form.resetFields();
-  }, [open, form]);
+    if (!open) return;
+    form.resetFields();
+    if (lockedType === 'window') form.setFieldValue('name', nextNumberedName('window', existing));
+    // Only when the dialog opens; `existing` changes after every edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, form, lockedType]);
+
+  /** Fills path and title from an open window; both stay editable (e.g. to add wildcards). */
+  const pickWindow = (window: OpenWindow) => {
+    form.setFieldsValue({ path: window.path ?? undefined, title: window.title });
+    if (!form.getFieldValue('name')) form.setFieldValue('name', nextNumberedName('window', existing));
+  };
 
   const submit = (values: FormValues) => {
-    const params: CommandParams = { name: values.name.trim(), type: values.type };
+    const name = values.name.trim();
+    const params: CommandParams = { name, type: values.type };
     const optional = (key: keyof FormValues, param: string) => {
       const value = values[key]?.toString().trim();
       if (value) params[param] = value;
@@ -63,7 +83,8 @@ export function AddVariableModal({ open, existing, onClose }: AddVariableModalPr
     } else if (values.kind === 'input') {
       optional('value', 'default');
     }
-    editorActions.addDeclaration({ id: newId(), type: values.kind, params });
+    editorActions.addDeclaration({ id: newId(), type: values.kind, params }, { select: !lockedType });
+    onAdded?.(name);
     onClose();
   };
 
@@ -71,9 +92,23 @@ export function AddVariableModal({ open, existing, onClose }: AddVariableModalPr
   const valueLabel = kind === 'input' ? 'Default value' : 'Initial value';
 
   return (
-    <Modal open={open} title="Add variable" okText="Add" onOk={() => form.submit()} onCancel={onClose} destroyOnHidden>
-      <Form form={form} layout="vertical" requiredMark={false} onFinish={submit} initialValues={{ kind: 'set', type: 'string' }} className="pt-2">
-        <Form.Item name="kind" help={KIND_HELP[kind]} className="mb-5">
+    <Modal
+      open={open}
+      title={lockedType === 'window' ? 'New window variable' : 'Add variable'}
+      okText="Add"
+      onOk={() => form.submit()}
+      onCancel={onClose}
+      destroyOnHidden
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        onFinish={submit}
+        initialValues={{ kind: 'set', type: lockedType ?? 'string' }}
+        className="pt-2"
+      >
+        <Form.Item name="kind" help={KIND_HELP[kind]} className="mb-5" hidden={lockedType !== undefined}>
           <Segmented<DeclarationKind>
             block
             options={[
@@ -83,6 +118,11 @@ export function AddVariableModal({ open, existing, onClose }: AddVariableModalPr
             ]}
           />
         </Form.Item>
+        {isSet && type === 'window' && (
+          <Form.Item label="Window" extra="Choose one of the windows open on the agent machine; path and title are filled in from it.">
+            <OpenWindowSelect onPick={pickWindow} />
+          </Form.Item>
+        )}
         <div className="flex gap-3">
           <Form.Item
             name="name"
@@ -99,19 +139,31 @@ export function AddVariableModal({ open, existing, onClose }: AddVariableModalPr
               },
             ]}
           >
-            <Input autoFocus prefix="$" placeholder="orderId" style={{ fontFamily: "'Cascadia Code', Consolas, monospace" }} />
+            <Input autoFocus={!lockedType} prefix="$" placeholder="orderId" style={{ fontFamily: "'Cascadia Code', Consolas, monospace" }} />
           </Form.Item>
           <Form.Item name="type" label="Type" className="w-40" rules={[{ required: true }]}>
-            <Select options={VARIABLE_TYPES.map((value) => ({ value, label: value }))} />
+            <Select disabled={lockedType !== undefined} options={VARIABLE_TYPES.map((value) => ({ value, label: value }))} />
           </Form.Item>
         </div>
         {isSet && type === 'window' && (
           <>
+            <Form.Item
+              name="title"
+              label="Window title"
+              extra="Wildcards allowed, e.g. *Notepad* matches whatever document is open"
+              rules={[
+                {
+                  validator: () =>
+                    form.getFieldValue('title')?.trim() || form.getFieldValue('path')?.trim()
+                      ? Promise.resolve()
+                      : Promise.reject(new Error('Choose a window, or enter a title or path')),
+                },
+              ]}
+            >
+              <Input placeholder="*Notepad*" />
+            </Form.Item>
             <Form.Item name="path" label="Application path" extra="Wildcards allowed, e.g. C:\Program Files\*\EXCEL.EXE">
               <Input placeholder="C:\Windows\notepad.exe" />
-            </Form.Item>
-            <Form.Item name="title" label="Window title" extra="Wildcards allowed, e.g. *Notepad*">
-              <Input placeholder="*Notepad*" />
             </Form.Item>
           </>
         )}

@@ -89,6 +89,8 @@ const LABELS: Partial<Record<CommandName | ClauseName, string>> = {
   runtask: 'Run task',
   restapi: 'REST API',
   sendkeys: 'Send keys',
+  // Desktop element interaction; the DSL keyword stays `desktop` because `capture` is the web command.
+  desktop: 'Capture',
   logtofile: 'Log to file',
   elseif: 'Else if',
 };

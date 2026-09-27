@@ -300,7 +300,9 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
         client.On(AgentEvents.CaptureWebStart, async context =>
         {
-            var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
+            var request = context.GetValue<JsonElement>(0);
+            var captureId = request.GetProperty("captureId").GetString() ?? string.Empty;
+            await BringCaptureWindowToFrontAsync(request);
             var reason = !_webCapture.IsRunning
                 ? "Web capture needs the Task1 Agent tray app on the computer where Chrome runs"
                 : !_webCapture.IsExtensionConnected
@@ -311,7 +313,9 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         });
         client.On(AgentEvents.CaptureDesktopStart, async context =>
         {
-            var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
+            var request = context.GetValue<JsonElement>(0);
+            var captureId = request.GetProperty("captureId").GetString() ?? string.Empty;
+            if (_desktopPicker is not null && _host.Current is null) await BringCaptureWindowToFrontAsync(request);
             var reason = StartDesktopPick(captureId);
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
@@ -348,6 +352,29 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                     .OrderBy(window => window.title, StringComparer.CurrentCultureIgnoreCase)
                     .ToList();
                 reply = new { windows };
+            }
+            await context.SendAckDataAsync([reply]);
+        });
+        client.On(AgentEvents.FilesList, async context =>
+        {
+            var request = context.GetValue<JsonElement>(0);
+            var path = request.TryGetProperty("path", out var pathValue) ? pathValue.GetString() : null;
+            var foldersOnly = request.TryGetProperty("type", out var typeValue) && typeValue.GetString() == "folder";
+            object reply;
+            try
+            {
+                var listing = FileBrowser.List(path, foldersOnly);
+                reply = new
+                {
+                    path = listing.Path,
+                    parent = listing.Parent,
+                    truncated = listing.Truncated,
+                    entries = listing.Entries.Select(entry => new { name = entry.Name, path = entry.Path, kind = entry.Kind, size = entry.Size, modified = entry.Modified }),
+                };
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
+            {
+                reply = new { reason = exception is UnauthorizedAccessException ? $"Access denied: {path}" : exception.Message };
             }
             await context.SendAckDataAsync([reply]);
         });
@@ -394,6 +421,29 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             if (client.Connected) await client.DisconnectAsync(CancellationToken.None);
         }
         return true;
+    }
+
+    /// <summary>
+    /// Brings the window of the command's --window variable (sent as <c>window: { title, path }</c>)
+    /// to the front, so the user can capture in it right away. Best effort: when the window is not
+    /// open the capture still starts and the user switches by hand.
+    /// </summary>
+    private async Task BringCaptureWindowToFrontAsync(JsonElement request)
+    {
+        if (_desktop is null || !request.TryGetProperty("window", out var window) || window.ValueKind != JsonValueKind.Object) return;
+        static string? Part(JsonElement element, string name) =>
+            element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text : null;
+        var query = new Task1.Agent.Core.Interfaces.WindowQuery(Part(window, "path"), Part(window, "title"));
+        if (query.Path is null && query.Title is null) return;
+        try
+        {
+            using var desktop = _desktop.Create();
+            await desktop.WindowActionAsync(query, Task1.Agent.Core.Interfaces.WindowAction.Activate, TimeSpan.FromSeconds(2), CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            _activity.Add(ExecutionLogLevel.Warning, $"Could not bring {query} to the front: {exception.Message}");
+        }
     }
 
     /// <summary>Starts the desktop picker in the background; returns why it cannot, or null.</summary>

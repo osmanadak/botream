@@ -46,6 +46,14 @@ function insertionPoint(commands: readonly Command[], selectedId: string | null)
   return { container: found.container, index: found.index + 1 };
 }
 
+/** Inserts a declaration (`set`/`input`/`output`) after the task's leading comments and declarations. */
+export function insertDeclaration(commands: Command[], command: Command): Command[] {
+  const leading = new Set(['comment', 'input', 'output', ...(command.type === 'set' ? ['set'] : [])]);
+  let index = 0;
+  while (index < commands.length && leading.has(commands[index]!.type)) index++;
+  return insertCommand(commands, command, { container: null, index });
+}
+
 /** Top-level selected commands (document order) — what bulk operations act on. */
 function selectedCommands(): Command[] {
   const { commands, selectedIds } = useEditorStore.getState();
@@ -135,14 +143,12 @@ export const editorActions = {
 
   /**
    * Adds a declaration (`set`/`input`/`output`) at the top of the task, after any leading
-   * comments and existing declarations, and selects it.
+   * comments and existing declarations, and selects it (or keeps the selection, e.g. when a
+   * field of the selected command creates the variable it then refers to).
    */
-  addDeclaration(command: Command): void {
+  addDeclaration(command: Command, { select = true }: { select?: boolean } = {}): void {
     const { commands, setCommands } = useEditorStore.getState();
-    const leading = new Set(['comment', 'input', 'output', ...(command.type === 'set' ? ['set'] : [])]);
-    let index = 0;
-    while (index < commands.length && leading.has(commands[index]!.type)) index++;
-    setCommands(insertCommand(commands, command, { container: null, index }), command.id);
+    setCommands(insertDeclaration(commands, command), select ? command.id : undefined);
   },
 
   move(id: string, location: TreeLocation): void {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { buildSelectors, cssEscape, looksGenerated, normalizeTarget, xpathLiteral } from '../../extension/src/content/selectors';
+import { buildCandidates, buildDomXPath, buildSelectors, cssEscape, looksGenerated, normalizeTarget, xpathLiteral } from '../../extension/src/content/selectors';
 
 function page(html: string): void {
   document.body.innerHTML = html;
@@ -91,5 +91,32 @@ describe('helpers', () => {
   it('moves from SVG icons to the surrounding HTML element', () => {
     page('<button id="close"><svg><path d="M0 0"></path></svg></button>');
     expect(normalizeTarget($('path'))).toBe($('button'));
+  });
+});
+
+describe('buildCandidates', () => {
+  it('offers every selector, recommended first, always with the DOM XPath', () => {
+    page('<main><form><input name="q" placeholder="Search" class="field"><input id="email" name="email" class="field"></form></main>');
+    const element = $('#email');
+    const candidates = buildCandidates(element, buildSelectors(element).selector);
+
+    expect(candidates[0]).toEqual({ kind: 'id', label: 'Id (CSS)', selector: '#email', unique: true });
+    expect(candidates.map((candidate) => candidate.selector)).toEqual([
+      '#email',
+      '//*[@id="email"]',
+      'input[name="email"]',
+      'input.field',
+      '/html/body/main/form/input[2]',
+    ]);
+    expect(candidates.find((candidate) => candidate.selector === 'input.field')?.unique).toBe(false);
+    expect(candidates.at(-1)).toEqual({ kind: 'domxpath', label: 'DOM XPath', selector: '/html/body/main/form/input[2]', unique: true });
+  });
+
+  it('builds a DOM XPath with positions among same-tag siblings', () => {
+    page('<div><p>a</p></div><div><span>x</span><p>b</p><p>c</p></div>');
+    const element = $('div:nth-of-type(2) p:nth-of-type(2)');
+    const xpath = buildDomXPath(element);
+    expect(xpath).toBe('/html/body/div[2]/p[2]');
+    expect(document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue).toBe(element);
   });
 });

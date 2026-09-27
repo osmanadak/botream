@@ -3,11 +3,15 @@ import {
   CAPTURE_EVENTS,
   WEB_CAPTURE_TIMEOUT_SECONDS,
   type CaptureKind,
+  type CaptureWindow,
   type CapturedDesktopElement,
   type CapturedWebElement,
   type DesktopCaptureResultPayload,
+  type DirectoryListing,
+  type ListFilesQuery,
   type OpenWindow,
   type WebCaptureResultPayload,
+  directoryListingSchema,
   openWindowListSchema,
 } from '@task1/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
@@ -51,24 +55,38 @@ export class CaptureService {
     private readonly timeoutMs = WEB_CAPTURE_TIMEOUT_SECONDS * 1000,
   ) {}
 
-  captureWebElement(agentId: number | undefined, aborted: AbortSignal): Promise<WebCaptureOutcome> {
-    return this.capture('web', agentId, aborted);
+  captureWebElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow): Promise<WebCaptureOutcome> {
+    return this.capture('web', agentId, aborted, window);
   }
 
-  captureDesktopElement(agentId: number | undefined, aborted: AbortSignal): Promise<DesktopCaptureOutcome> {
-    return this.capture('desktop', agentId, aborted);
+  captureDesktopElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow): Promise<DesktopCaptureOutcome> {
+    return this.capture('desktop', agentId, aborted, window);
   }
 
   /** The titled windows open on the agent machine (for choosing a window variable). */
   async listWindows(agentId: number | undefined): Promise<OpenWindow[]> {
-    const agent = await this.pickAgent(agentId);
-    const reply = await this.hub.requestFromAgent(agent, CAPTURE_EVENTS.windowsList, {});
-    if (typeof reply !== 'object' || reply === null) throw AppError.conflict('The agent did not respond');
-    const { windows, reason } = reply as { windows?: unknown; reason?: unknown };
-    if (typeof reason === 'string') throw AppError.conflict(reason);
-    const parsed = openWindowListSchema.safeParse(windows);
+    const reply = await this.askAgent(agentId, CAPTURE_EVENTS.windowsList, {});
+    const parsed = openWindowListSchema.safeParse((reply as { windows?: unknown }).windows);
     if (!parsed.success) throw AppError.conflict('The agent sent an invalid window list');
     return parsed.data;
+  }
+
+  /** A folder (or the drives) on the agent machine, for choosing a file or folder path. */
+  async listFiles(query: ListFilesQuery): Promise<DirectoryListing> {
+    const reply = await this.askAgent(query.agentId, CAPTURE_EVENTS.filesList, { path: query.path ?? '', type: query.type });
+    const parsed = directoryListingSchema.safeParse(reply);
+    if (!parsed.success) throw AppError.conflict('The agent sent an invalid folder listing');
+    return parsed.data;
+  }
+
+  /** Sends a request to the agent; a `{ reason }` reply becomes a 409 with that message. */
+  private async askAgent(agentId: number | undefined, event: string, payload: object): Promise<object> {
+    const agent = await this.pickAgent(agentId);
+    const reply = await this.hub.requestFromAgent(agent, event, payload);
+    if (typeof reply !== 'object' || reply === null) throw AppError.conflict('The agent did not respond');
+    const { reason } = reply as { reason?: unknown };
+    if (typeof reason === 'string') throw AppError.conflict(reason);
+    return reply;
   }
 
   /** From the agent; ignored unless that agent owns a capture of this kind with this id. */
@@ -83,7 +101,12 @@ export class CaptureService {
     capture.finish({ status: payload.status, ...(payload.message ? { message: payload.message } : {}) });
   }
 
-  private async capture<K extends CaptureKind>(kind: K, agentId: number | undefined, aborted: AbortSignal): Promise<CaptureOutcome<K>> {
+  private async capture<K extends CaptureKind>(
+    kind: K,
+    agentId: number | undefined,
+    aborted: AbortSignal,
+    window: CaptureWindow | undefined,
+  ): Promise<CaptureOutcome<K>> {
     const agent = await this.pickAgent(agentId);
     const captureId = randomUUID();
     const events = EVENTS[kind];
@@ -105,7 +128,8 @@ export class CaptureService {
       this.pending.set(captureId, { kind, agentId: agent, finish });
     });
 
-    const reply = await this.hub.requestFromAgent(agent, events.start, { captureId });
+    // The agent brings the window to the front first (older agents ignore it).
+    const reply = await this.hub.requestFromAgent(agent, events.start, { captureId, ...(window ? { window } : {}) });
     const accepted = typeof reply === 'object' && reply !== null && (reply as { accepted?: unknown }).accepted === true;
     if (!accepted) {
       this.pending.get(captureId)?.finish({ status: 'failed' });

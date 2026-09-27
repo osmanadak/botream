@@ -2,6 +2,14 @@
 export const AGENT_PORT = 17311;
 export const AGENT_URL = `ws://127.0.0.1:${AGENT_PORT}/`;
 
+/** Same shape as webSelectorCandidateSchema in @task1/shared. */
+export interface SelectorCandidate {
+  kind: 'id' | 'attribute' | 'text' | 'class' | 'csspath' | 'xpath' | 'domxpath';
+  label: string;
+  selector: string;
+  unique: boolean;
+}
+
 /** Same shape as capturedWebElementSchema in @task1/shared. */
 export interface CapturedElement {
   selector: string;
@@ -11,6 +19,7 @@ export interface CapturedElement {
   text: string;
   url: string;
   pageTitle: string;
+  candidates: SelectorCandidate[];
 }
 
 // ─── Agent ↔ extension (WebSocket, JSON) ─────────────────────────────
