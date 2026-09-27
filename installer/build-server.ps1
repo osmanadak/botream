@@ -85,7 +85,7 @@ try {
     }
   }
   else {
-    Write-Host "    No extension key at $ExtensionKey: the server will not host the browser extension" -ForegroundColor Yellow
+    Write-Host "    No extension key at ${ExtensionKey}: the server will not host the browser extension" -ForegroundColor Yellow
   }
 
   # The web app offers it under Administration > Agents > Install an agent (build-agent.ps1 makes it).
@@ -112,11 +112,17 @@ try {
   }
   Get-ChildItem $stage -File -Filter '*.pdb' | Remove-Item -Force
 
+  # SQL Server detection, connection tests and local instance preparation (.NET Framework, x64).
+  Invoke-Step 'Build the custom actions' {
+    dotnet build (Join-Path $PSScriptRoot 'Task1.Server.Setup\Task1.Server.Setup.csproj') -c Release --nologo -v quiet
+  }
+  $caDll = Join-Path $PSScriptRoot 'Task1.Server.Setup\bin\x64\Release\net472\Task1.Server.Setup.CA.dll'
+
   $msi = Join-Path $out "Task1-Server-$Version.msi"
   Invoke-Step "Build $msi" {
     wix build (Join-Path $PSScriptRoot 'server\Package.wxs') -arch x64 `
       -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -ext WixToolset.Firewall.wixext `
-      -d "StageDir=$stage" -d "ProductVersion=$Version" `
+      -d "StageDir=$stage" -d "CaDll=$caDll" -d "ProductVersion=$Version" `
       -o $msi
   }
   Remove-Item (Join-Path $out "Task1-Server-$Version.wixpdb") -ErrorAction SilentlyContinue

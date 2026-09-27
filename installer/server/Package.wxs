@@ -2,9 +2,10 @@
 <!--
   Task1 Server installer (MSI). Installs the Node.js runtime, the server, the web app and the
   service host into Program Files, registers the "Task1Server" Windows service (LocalService,
-  automatic start), opens the chosen port in the firewall and finally opens the first-run
-  setup wizard in the browser. Silent: msiexec /i Task1-Server.msi /qn PORT=3000
-  Built by installer/build-server.ps1 (it stages the files and passes StageDir/ProductVersion).
+  automatic start), opens the chosen port in the firewall, sets up the SQL Server connection
+  (a local instance, another computer's, or later in the browser) and finally opens the first-run
+  setup in the browser. Silent: msiexec /i Task1-Server.msi /qn PORT=3000 [SQLMODE=... see below]
+  Built by installer/build-server.ps1 (it stages the files and passes StageDir, CaDll, ProductVersion).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
@@ -46,15 +47,58 @@
       <ComponentRef Id="DataFolder" />
     </Feature>
 
-    <!-- Welcome, folder, port, confirm; the last page opens the setup wizard in the browser. -->
+    <!--
+      Where the SQL Server database is (installer/Task1.Server.Setup). Silent:
+        SQLMODE=local  [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Task1] [SQLUSER=... SQLPASSWORD=...]
+        SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Task1] SQLUSER=... SQLPASSWORD=... [SQLTRUSTCERT=0]
+        SQLMODE=later  (default) the browser setup asks
+    -->
+    <Property Id="SQLMODE" Secure="yes" />
+    <Property Id="SQLINSTANCE" Secure="yes" />
+    <Property Id="SQLDATABASE" Value="Task1" Secure="yes" />
+    <Property Id="SQLAUTH" Secure="yes" />
+    <Property Id="SQLSERVER" Secure="yes" />
+    <Property Id="SQLPORT" Value="1433" Secure="yes" />
+    <Property Id="SQLUSER" Secure="yes" />
+    <Property Id="SQLPASSWORD" Secure="yes" Hidden="yes" />
+    <Property Id="SQLTRUSTCERT" Value="1" Secure="yes" />
+    <!-- Holds the database password: kept out of the log. -->
+    <Property Id="WriteDatabaseConfig" Hidden="yes" />
+
+    <Binary Id="SetupCA" SourceFile="$(var.CaDll)" />
+    <CustomAction Id="FindSqlInstances" BinaryRef="SetupCA" DllEntry="FindSqlInstances" Execute="immediate" Return="check" />
+    <CustomAction Id="CheckDatabase" BinaryRef="SetupCA" DllEntry="CheckDatabase" Execute="immediate" Return="check" />
+    <CustomAction Id="PrepareDatabase" BinaryRef="SetupCA" DllEntry="PrepareDatabase" Execute="immediate" Return="check" />
+    <CustomAction Id="ConfigureLocalSql" BinaryRef="SetupCA" DllEntry="ConfigureLocalSql" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="WriteDatabaseConfig" BinaryRef="SetupCA" DllEntry="WriteDatabaseConfig" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+
+    <InstallUISequence>
+      <Custom Action="FindSqlInstances" After="AppSearch" />
+    </InstallUISequence>
+    <InstallExecuteSequence>
+      <Custom Action="FindSqlInstances" After="AppSearch" />
+      <!-- As the installing user: a local instance is prepared with their Windows account. -->
+      <Custom Action="PrepareDatabase" After="CostFinalize" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ConfigureLocalSql" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot; AND SQLMODE=&quot;local&quot;" />
+      <!-- Before StartServices, so the server starts with the connection. -->
+      <Custom Action="WriteDatabaseConfig" After="ConfigureLocalSql" Condition="NOT REMOVE~=&quot;ALL&quot; AND (SQLMODE=&quot;local&quot; OR SQLMODE=&quot;remote&quot;)" />
+    </InstallExecuteSequence>
+
+    <!-- Welcome, folder, port, database (+ local or remote details), confirm; the last page opens the setup in the browser. -->
     <UI>
       <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
       <DialogRef Id="PortDlg" />
+      <DialogRef Id="DatabaseDlg" />
+      <DialogRef Id="LocalSqlDlg" />
+      <DialogRef Id="RemoteSqlDlg" />
+      <DialogRef Id="CheckResultDlg" />
       <!-- Skip the license page and put the port page after the folder page. -->
       <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
       <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
       <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="PortDlg" Order="5" Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID=&quot;1&quot;" />
-      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="PortDlg" Order="3" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="LocalSqlDlg" Order="3" Condition="NOT Installed AND SQLMODE = &quot;local&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="RemoteSqlDlg" Order="4" Condition="NOT Installed AND SQLMODE = &quot;remote&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="DatabaseDlg" Order="5" Condition="NOT Installed AND SQLMODE = &quot;later&quot;" />
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenSetupInBrowser" Order="1"
                Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
     </UI>
@@ -115,7 +159,7 @@
     <UI>
       <Dialog Id="PortDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
         <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
-          <Publish Event="NewDialog" Value="VerifyReadyDlg" Condition="PORT &gt;= 1 AND PORT &lt;= 65535" />
+          <Publish Event="NewDialog" Value="DatabaseDlg" Condition="PORT &gt;= 1 AND PORT &lt;= 65535" />
         </Control>
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
           <Publish Event="NewDialog" Value="InstallDirDlg" />
@@ -134,6 +178,138 @@
         <Control Id="Hint" Type="Text" X="20" Y="104" Width="330" Height="60" NoPrefix="yes"
                  Text="Choose another port if 3000 is already used on this server. The Windows firewall is opened for it so agents on other machines can connect. After the installation Task1 opens in the browser to finish the setup." />
       </Dialog>
+
+      <!-- Where the database is. -->
+      <Dialog Id="DatabaseDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="NewDialog" Value="LocalSqlDlg" Order="1" Condition="SQLMODE = &quot;local&quot; AND SQLINSTANCECOUNT &lt;&gt; &quot;0&quot;" />
+          <Publish Property="CHECKRESULT" Value="No SQL Server is installed on this computer. Choose another computer's SQL Server, or install SQL Server (for example the free Express edition) first." Order="2"
+                   Condition="SQLMODE = &quot;local&quot; AND SQLINSTANCECOUNT = &quot;0&quot;" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="3" Condition="SQLMODE = &quot;local&quot; AND SQLINSTANCECOUNT = &quot;0&quot;" />
+          <Publish Event="NewDialog" Value="RemoteSqlDlg" Order="4" Condition="SQLMODE = &quot;remote&quot;" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="5" Condition="SQLMODE = &quot;later&quot;" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="PortDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Database" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="Task1 keeps its data in a SQL Server database. Where is SQL Server?" />
+        <Control Id="Mode" Type="RadioButtonGroup" X="20" Y="56" Width="330" Height="150" Property="SQLMODE">
+          <RadioButtonGroup Property="SQLMODE">
+            <RadioButton Value="local" X="0" Y="0" Width="330" Height="14" Text="On &amp;this computer" />
+            <RadioButton Value="remote" X="0" Y="48" Width="330" Height="14" Text="On &amp;another computer" />
+            <RadioButton Value="later" X="0" Y="96" Width="330" Height="14" Text="&amp;Decide later, in the browser" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="LocalHint" Type="Text" X="33" Y="71" Width="317" Height="28" NoPrefix="yes"
+                 Text="Setup finds the installed instances and, with your Windows account, creates the database and a SQL login for Task1, turning on TCP/IP and SQL Server logins if needed." />
+        <Control Id="NoLocal" Type="Text" X="33" Y="71" Width="317" Height="28" NoPrefix="yes" Text="(No SQL Server is installed on this computer.)"
+                 HideCondition="SQLINSTANCECOUNT &lt;&gt; &quot;0&quot;" ShowCondition="SQLINSTANCECOUNT = &quot;0&quot;" />
+        <Control Id="RemoteHint" Type="Text" X="33" Y="119" Width="317" Height="20" NoPrefix="yes"
+                 Text="A SQL Server on the network: you enter its address and a SQL login that may create the database." />
+        <Control Id="LaterHint" Type="Text" X="33" Y="167" Width="317" Height="20" NoPrefix="yes"
+                 Text="The setup page that opens after the installation asks for the connection." />
+      </Dialog>
+
+      <!-- An instance on this computer. -->
+      <Dialog Id="LocalSqlDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="DoAction" Value="CheckDatabase" Order="1" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="2" Condition="CHECKOK = &quot;1&quot;" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="3" Condition="CHECKOK &lt;&gt; &quot;1&quot;" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="DatabaseDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}SQL Server on this computer" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="Choose the instance and how setup signs in to it." />
+
+        <Control Id="InstanceLabel" Type="Text" X="20" Y="52" Width="150" Height="12" Text="&amp;Instance:" />
+        <Control Id="Instance" Type="ComboBox" X="20" Y="64" Width="330" Height="16" Property="SQLINSTANCE" ComboList="yes" Sorted="no" />
+        <Control Id="DatabaseLabel" Type="Text" X="20" Y="86" Width="150" Height="12" Text="&amp;Database:" />
+        <Control Id="DatabaseEdit" Type="Edit" X="20" Y="98" Width="150" Height="18" Property="SQLDATABASE" Text="{128}" />
+
+        <Control Id="Auth" Type="RadioButtonGroup" X="20" Y="124" Width="330" Height="30" Property="SQLAUTH">
+          <RadioButtonGroup Property="SQLAUTH">
+            <RadioButton Value="windows" X="0" Y="0" Width="330" Height="14" Text="&amp;My Windows account ([LogonUser]): setup creates a SQL login for Task1" />
+            <RadioButton Value="sql" X="0" Y="15" Width="330" Height="14" Text="A SQL Server &amp;login:" />
+          </RadioButtonGroup>
+        </Control>
+        <Control Id="UserLabel" Type="Text" X="33" Y="158" Width="60" Height="12" Text="L&amp;ogin:" />
+        <Control Id="UserEdit" Type="Edit" X="95" Y="156" Width="120" Height="16" Property="SQLUSER" Text="{128}"
+                 DisableCondition="SQLAUTH &lt;&gt; &quot;sql&quot;" EnableCondition="SQLAUTH = &quot;sql&quot;" />
+        <Control Id="PasswordLabel" Type="Text" X="33" Y="178" Width="60" Height="12" Text="&amp;Password:" />
+        <Control Id="PasswordEdit" Type="Edit" X="95" Y="176" Width="120" Height="16" Property="SQLPASSWORD" Password="yes" Text="{128}"
+                 DisableCondition="SQLAUTH &lt;&gt; &quot;sql&quot;" EnableCondition="SQLAUTH = &quot;sql&quot;" />
+
+        <Control Id="Test" Type="PushButton" X="20" Y="206" Width="90" Height="17" Text="&amp;Test connection">
+          <Publish Event="DoAction" Value="CheckDatabase" Order="1" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="2" />
+        </Control>
+      </Dialog>
+
+      <!-- SQL Server on the network. -->
+      <Dialog Id="RemoteSqlDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="DoAction" Value="CheckDatabase" Order="1" />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="2" Condition="CHECKOK = &quot;1&quot;" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="3" Condition="CHECKOK &lt;&gt; &quot;1&quot;" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)">
+          <Publish Event="NewDialog" Value="DatabaseDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}SQL Server on another computer" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="The database is created if it does not exist yet." />
+
+        <Control Id="ServerLabel" Type="Text" X="20" Y="52" Width="200" Height="12" Text="&amp;Server (host name or IP):" />
+        <Control Id="ServerEdit" Type="Edit" X="20" Y="64" Width="230" Height="18" Property="SQLSERVER" Text="{255}" />
+        <Control Id="PortLabel" Type="Text" X="260" Y="52" Width="60" Height="12" Text="P&amp;ort:" />
+        <Control Id="PortEdit" Type="Edit" X="260" Y="64" Width="60" Height="18" Property="SQLPORT" Integer="yes" />
+        <Control Id="ServerHint" Type="Text" X="20" Y="84" Width="330" Height="12" NoPrefix="yes" Text="For a named instance, enter its fixed TCP port instead of the instance name." />
+        <Control Id="DatabaseLabel" Type="Text" X="20" Y="102" Width="150" Height="12" Text="&amp;Database:" />
+        <Control Id="DatabaseEdit" Type="Edit" X="20" Y="114" Width="150" Height="18" Property="SQLDATABASE" Text="{128}" />
+        <Control Id="UserLabel" Type="Text" X="20" Y="138" Width="150" Height="12" Text="SQL &amp;login:" />
+        <Control Id="UserEdit" Type="Edit" X="20" Y="150" Width="150" Height="18" Property="SQLUSER" Text="{128}" />
+        <Control Id="PasswordLabel" Type="Text" X="190" Y="138" Width="150" Height="12" Text="&amp;Password:" />
+        <Control Id="PasswordEdit" Type="Edit" X="190" Y="150" Width="160" Height="18" Property="SQLPASSWORD" Password="yes" Text="{128}" />
+        <Control Id="Trust" Type="CheckBox" X="20" Y="176" Width="330" Height="14" Property="SQLTRUSTCERT" CheckBoxValue="1"
+                 Text="T&amp;rust the server's certificate (usual for SQL Server on the company network)" />
+        <Control Id="Test" Type="PushButton" X="20" Y="206" Width="90" Height="17" Text="&amp;Test connection">
+          <Publish Event="DoAction" Value="CheckDatabase" Order="1" />
+          <Publish Event="SpawnDialog" Value="CheckResultDlg" Order="2" />
+        </Control>
+      </Dialog>
+
+      <!-- The outcome of a check, shown over the page. -->
+      <Dialog Id="CheckResultDlg" Width="300" Height="130" Title="[ProductName]">
+        <Control Id="Message" Type="Text" X="15" Y="15" Width="270" Height="80" NoPrefix="yes" Text="[CHECKRESULT]" />
+        <Control Id="OK" Type="PushButton" X="229" Y="103" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIOK)">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+      </Dialog>
+
+      <!-- Creates the ComboBox table; FindSqlInstances adds the instances for SQLINSTANCE at run time. -->
+      <ComboBox Property="SQLINSTANCEPLACEHOLDER">
+        <ListItem Value="-" />
+      </ComboBox>
     </UI>
   </Fragment>
 </Wix>

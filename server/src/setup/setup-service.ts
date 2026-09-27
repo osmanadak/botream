@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnection } from '@task1/shared';
+import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnection, PreparedDatabase } from '@task1/shared';
 import type { completeSetupRequestSchema } from '@task1/shared';
 import type { z } from 'zod';
 import { readServerConfig, writeServerConfig } from '../config/server-config.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaClient } from '../prisma/client.js';
 import { AppError } from '../utils/errors.js';
-import { buildDatabaseUrl, quoteIdentifier } from './database-url.js';
+import { buildDatabaseUrl, parseDatabaseUrl, quoteIdentifier } from './database-url.js';
 import { applyMigrations } from './migrator.js';
 import { ensureAdmin, ensureBaseData } from './seed-data.js';
 
@@ -62,17 +62,35 @@ export class SetupService {
     }
   }
 
+  /** The connection the server installer wrote into the config file, if any. */
+  preparedConnection(): DatabaseConnection | null {
+    const url = readServerConfig(this.configPath).DATABASE_URL;
+    return url ? parseDatabaseUrl(url) : null;
+  }
+
+  /** What the wizard may show of the prepared connection: everything but the password. */
+  preparedDatabase(): PreparedDatabase | null {
+    const connection = this.preparedConnection();
+    return connection ? { host: connection.host, port: connection.port, database: connection.database, username: connection.username } : null;
+  }
+
+  async checkPreparedDatabase(): Promise<DatabaseCheck> {
+    const connection = this.preparedConnection();
+    if (!connection) throw AppError.badRequest('The installer did not prepare a database connection');
+    return this.checkDatabase(connection);
+  }
+
   async complete(request: CompleteSetup): Promise<CompleteSetupResponse> {
-    const check = await this.checkDatabase(request.database);
+    const connection = request.database ?? this.preparedConnection();
+    if (!connection) throw AppError.badRequest('Enter the SQL Server connection');
+    const check = await this.checkDatabase(connection);
     if (!check.ok) throw AppError.badRequest(`Cannot connect to SQL Server: ${check.message}`);
     if (!request.admin && check.userCount === 0) throw AppError.badRequest('Create the administrator account');
 
     if (!check.databaseExists) {
-      await withClient(buildDatabaseUrl(request.database, 'master'), (master) =>
-        master.$executeRawUnsafe(`CREATE DATABASE ${quoteIdentifier(request.database.database)}`),
-      );
+      await withClient(buildDatabaseUrl(connection, 'master'), (master) => master.$executeRawUnsafe(`CREATE DATABASE ${quoteIdentifier(connection.database)}`));
     }
-    const databaseUrl = buildDatabaseUrl(request.database);
+    const databaseUrl = buildDatabaseUrl(connection);
     await withClient(databaseUrl, async (prisma) => {
       await applyMigrations(prisma);
       await ensureBaseData(prisma);

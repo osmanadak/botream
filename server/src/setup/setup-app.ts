@@ -41,11 +41,18 @@ export async function buildSetupApp({ configPath, webRoot, logLevel, onComplete 
     }
   };
 
-  app.get('/api/setup/status', async (request): Promise<SetupStatus> => ({ setupRequired: true, fromThisMachine: isFromThisMachine(request) }));
+  app.get('/api/setup/status', async (request): Promise<SetupStatus> => {
+    const local = isFromThisMachine(request);
+    // Where the database is, only for the browser that may finish the setup.
+    return { setupRequired: true, fromThisMachine: local, preparedDatabase: local ? service.preparedDatabase() : null };
+  });
 
   app.post('/api/setup/test-database', { preHandler: requireLocal }, async (request): Promise<DatabaseCheck> => {
     return service.checkDatabase(parseOrThrow(databaseConnectionSchema, request.body ?? {}));
   });
+
+  /** The connection the server installer prepared (its password never leaves the server). */
+  app.post('/api/setup/test-prepared-database', { preHandler: requireLocal }, async (): Promise<DatabaseCheck> => service.checkPreparedDatabase());
 
   let completing = false;
   app.post('/api/setup/complete', { preHandler: requireLocal }, async (request, reply): Promise<CompleteSetupResponse> => {

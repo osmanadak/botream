@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Custom actions of the server installer (WiX DTF): SQL Server detection, connection tests and
+    preparing a local SQL Server for Task1. .NET Framework 4.7.2 x64, loaded by Windows Installer;
+    its SqlClient can sign in with the installing user's Windows account. The build produces
+    Task1.Server.Setup.CA.dll, which installer/server/Package.wxs embeds.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- Picks the 64-bit SfxCA host, so registry access is not redirected to WOW6432Node. -->
+    <Platform>x64</Platform>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Dtf.CustomAction" Version="5.0.2" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Data" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="System.Web.Extensions" />
+    <Content Include="..\Task1.Agent.Setup\CustomAction.config" Link="CustomAction.config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

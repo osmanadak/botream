@@ -8,7 +8,7 @@ import { buildApp } from '../../server/src/app.js';
 import { loadEnv } from '../../server/src/config/env.js';
 import { readServerConfig, writeServerConfig } from '../../server/src/config/server-config.js';
 import { createPrismaClient } from '../../server/src/prisma/client.js';
-import { buildDatabaseUrl } from '../../server/src/setup/database-url.js';
+import { buildDatabaseUrl, parseDatabaseUrl } from '../../server/src/setup/database-url.js';
 import { applyMigrations } from '../../server/src/setup/migrator.js';
 import { buildSetupApp } from '../../server/src/setup/setup-app.js';
 import { getTestDatabaseUrl } from './setup/test-database.js';
@@ -53,8 +53,8 @@ const post = (url: string, payload: object, remoteAddress = '127.0.0.1') => app.
 
 describe('first-run setup', () => {
   it('only answers on the server itself and refuses every other API call', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/setup/status' })).json()).toEqual({ setupRequired: true, fromThisMachine: true });
-    expect((await app.inject({ method: 'GET', url: '/api/setup/status', remoteAddress: '10.1.2.3' })).json()).toEqual({ setupRequired: true, fromThisMachine: false });
+    expect((await app.inject({ method: 'GET', url: '/api/setup/status' })).json()).toEqual({ setupRequired: true, fromThisMachine: true, preparedDatabase: null });
+    expect((await app.inject({ method: 'GET', url: '/api/setup/status', remoteAddress: '10.1.2.3' })).json()).toEqual({ setupRequired: true, fromThisMachine: false, preparedDatabase: null });
 
     const remote = await post('/api/setup/test-database', testServer(), '10.1.2.3');
     expect(remote.statusCode).toBe(403);
@@ -136,4 +136,39 @@ describe('first-run setup', () => {
     const again = await post('/api/setup/complete', { database: testServer() });
     expect(again.statusCode, again.body).toBe(200);
   }, 120_000);
+
+  it('uses the connection the server installer prepared, without ever showing its password', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'task1-setup-prepared-'));
+    const prepared = databaseConnectionSchema.parse(testServer());
+    writeServerConfig(join(dir, 'server.json'), { PORT: '3457', DATABASE_URL: buildDatabaseUrl(prepared) });
+    const preparedApp = await buildSetupApp({ configPath: join(dir, 'server.json'), webRoot: null, logLevel: 'silent', onComplete: vi.fn() });
+    try {
+      const status = await preparedApp.inject({ method: 'GET', url: '/api/setup/status' });
+      expect(status.json().preparedDatabase).toEqual({ host: prepared.host, port: prepared.port, database: DATABASE, username: prepared.username });
+      expect(status.body).not.toContain(prepared.password);
+      // Other machines do not even learn where the database is.
+      expect((await preparedApp.inject({ method: 'GET', url: '/api/setup/status', remoteAddress: '10.1.2.3' })).json().preparedDatabase).toBeNull();
+
+      const check = await preparedApp.inject({ method: 'POST', url: '/api/setup/test-prepared-database', remoteAddress: '127.0.0.1' });
+      expect(check.json<DatabaseCheck>()).toMatchObject({ ok: true, databaseExists: true, hasTask1Data: true });
+
+      const done = await preparedApp.inject({ method: 'POST', url: '/api/setup/complete', payload: {}, remoteAddress: '127.0.0.1' });
+      expect(done.statusCode, done.body).toBe(200);
+      const config = readServerConfig(join(dir, 'server.json'));
+      expect(config).toMatchObject({ PORT: '3457', DATABASE_URL: buildDatabaseUrl(prepared) });
+      expect(config.JWT_ACCESS_SECRET).toBeTruthy();
+    } finally {
+      await preparedApp.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
+
+describe('database URL', () => {
+  it('reads back what it writes, also with ; and = in the password', () => {
+    const connection = { host: 'sql01', port: 14330, database: 'Task1', username: 'task1', password: 'a;b=c}{'.replace(/[{}]/g, ''), trustServerCertificate: false };
+    expect(parseDatabaseUrl(buildDatabaseUrl(connection))).toEqual(connection);
+    expect(parseDatabaseUrl('sqlserver://srv\\SQLEXPRESS;database=x')).toBeNull();
+    expect(parseDatabaseUrl('postgres://x')).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
-import { Alert, Button, Checkbox, Form, Input, InputNumber, Result, Steps, Typography } from 'antd';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Alert, Button, Checkbox, Descriptions, Form, Input, InputNumber, Result, Steps, Typography } from 'antd';
 import { CheckCircleFilled, DatabaseOutlined, LoadingOutlined, UserOutlined } from '@ant-design/icons';
-import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnectionInput } from '@task1/shared';
+import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnectionInput, PreparedDatabase } from '@task1/shared';
 import { BrandMark } from '@/components/Common/BrandMark';
 import { setupService } from '@/services/setupService';
 import { palette } from '@/theme/themeConfig';
@@ -48,7 +48,7 @@ async function openTask1(): Promise<void> {
  * connection, first administrator, then the keys to note down. Only works in a browser on the
  * server itself (the server refuses setup requests from the network).
  */
-export default function SetupPage({ fromThisMachine }: { fromThisMachine: boolean }) {
+export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromThisMachine: boolean; preparedDatabase: PreparedDatabase | null }) {
   const [step, setStep] = useState(0);
   const [connectionForm] = Form.useForm<DatabaseConnectionInput>();
   const [adminForm] = Form.useForm<AdminValues>();
@@ -62,8 +62,21 @@ export default function SetupPage({ fromThisMachine }: { fromThisMachine: boolea
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompleteSetupResponse | null>(null);
   const [opening, setOpening] = useState(false);
+  /** The server installer already connected Task1 to SQL Server: only confirm it. */
+  const [usePrepared, setUsePrepared] = useState(preparedDatabase !== null);
+  const [preparedCheck, setPreparedCheck] = useState<DatabaseCheck | null>(null);
   // Re-render on every edit: a successful test only counts for the values it was made with.
   Form.useWatch([], connectionForm);
+
+  useEffect(() => {
+    if (!fromThisMachine || !usePrepared || preparedCheck) return;
+    setTesting(true);
+    setupService
+      .testPreparedDatabase()
+      .then(setPreparedCheck)
+      .catch((caught: unknown) => setError(getErrorMessage(caught, 'The prepared connection could not be tested')))
+      .finally(() => setTesting(false));
+  }, [fromThisMachine, usePrepared, preparedCheck]);
 
   if (!fromThisMachine) {
     return (
@@ -81,8 +94,9 @@ export default function SetupPage({ fromThisMachine }: { fromThisMachine: boolea
 
   const connection = () => connectionForm.getFieldsValue(true) as DatabaseConnectionInput;
   const fingerprint = (value: DatabaseConnectionInput) => JSON.stringify(value);
-  const checkIsCurrent = check?.ok === true && checkedWith === fingerprint(connection());
-  const existingUsers = checkIsCurrent && check.hasTask1Data && check.userCount > 0;
+  const checkIsCurrent = usePrepared ? preparedCheck?.ok === true : check?.ok === true && checkedWith === fingerprint(connection());
+  const activeCheck = usePrepared ? preparedCheck : check;
+  const existingUsers = checkIsCurrent && activeCheck !== null && activeCheck.hasTask1Data && activeCheck.userCount > 0;
 
   const testConnection = async () => {
     await connectionForm.validateFields();
@@ -109,7 +123,8 @@ export default function SetupPage({ fromThisMachine }: { fromThisMachine: boolea
     try {
       setResult(
         await setupService.complete({
-          database: connection(),
+          // Omitted: the server uses the connection the installer prepared.
+          ...(usePrepared ? {} : { database: connection() }),
           ...(admin ? { admin: { username: admin.username, email: admin.email, password: admin.password } } : {}),
           encryptionKey: encryptionKey.trim(),
         }),
@@ -136,7 +151,42 @@ export default function SetupPage({ fromThisMachine }: { fromThisMachine: boolea
       />
       {error && <Alert type="error" showIcon message={error} className="mb-4" closable onClose={() => setError(null)} />}
 
-      <div hidden={step !== 0}>
+      {step === 0 && usePrepared && preparedDatabase && (
+        <Card>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Database</h1>
+          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>The installer already connected Task1 to SQL Server.</p>
+          <Descriptions
+            column={1}
+            size="small"
+            bordered
+            className="mb-4"
+            items={[
+              { key: 'server', label: 'Server', children: `${preparedDatabase.host}:${preparedDatabase.port}` },
+              { key: 'database', label: 'Database', children: preparedDatabase.database },
+              { key: 'login', label: 'SQL login', children: preparedDatabase.username },
+            ]}
+          />
+          {testing && !preparedCheck && <Alert type="info" showIcon icon={<LoadingOutlined />} className="mb-4" message="Checking the connection…" />}
+          {preparedCheck && <DatabaseCheckAlert check={preparedCheck} />}
+          <div className="flex items-center justify-between gap-2">
+            <Button type="link" className="px-0" onClick={() => setUsePrepared(false)}>
+              Use a different SQL Server
+            </Button>
+            <div className="flex gap-2">
+              {preparedCheck && !preparedCheck.ok && (
+                <Button onClick={() => setPreparedCheck(null)} loading={testing}>
+                  Try again
+                </Button>
+              )}
+              <Button type="primary" disabled={!checkIsCurrent} onClick={() => setStep(1)}>
+                Next
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div hidden={step !== 0 || usePrepared}>
         <Card>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Connect to SQL Server</h1>
           <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>
@@ -168,22 +218,7 @@ export default function SetupPage({ fromThisMachine }: { fromThisMachine: boolea
             </Form.Item>
           </Form>
 
-          {check && checkedWith !== null && checkIsCurrent && (
-            <Alert
-              type={check.hasTask1Data ? 'warning' : 'success'}
-              showIcon
-              className="mb-4"
-              message={`Connected to SQL Server ${check.serverVersion}`}
-              description={
-                !check.databaseExists
-                  ? 'The database does not exist yet; setup creates it.'
-                  : check.hasTask1Data
-                    ? `This database already holds Task1 data (${check.userCount} ${check.userCount === 1 ? 'user' : 'users'}). It is updated and kept.`
-                    : 'The database exists and is empty; setup creates the tables.'
-              }
-            />
-          )}
-          {check && !check.ok && <Alert type="error" showIcon className="mb-4" message="Cannot connect" description={check.message} />}
+          {check && (checkIsCurrent || !check.ok) && <DatabaseCheckAlert check={check} />}
 
           <div className="flex justify-between gap-2">
             <Button onClick={() => void testConnection()} loading={testing}>
@@ -290,6 +325,26 @@ export default function SetupPage({ fromThisMachine }: { fromThisMachine: boolea
         </Card>
       )}
     </Shell>
+  );
+}
+
+/** What the connection test found: the database to create, fill or keep, or why it failed. */
+function DatabaseCheckAlert({ check }: { check: DatabaseCheck }) {
+  if (!check.ok) return <Alert type="error" showIcon className="mb-4" message="Cannot connect" description={check.message} />;
+  return (
+    <Alert
+      type={check.hasTask1Data ? 'warning' : 'success'}
+      showIcon
+      className="mb-4"
+      message={`Connected to SQL Server ${check.serverVersion}`}
+      description={
+        !check.databaseExists
+          ? 'The database does not exist yet; setup creates it.'
+          : check.hasTask1Data
+            ? `This database already holds Task1 data (${check.userCount} ${check.userCount === 1 ? 'user' : 'users'}). It is updated and kept.`
+            : 'The database exists and is empty; setup creates the tables.'
+      }
+    />
   );
 }
 

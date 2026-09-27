@@ -43,8 +43,21 @@ export const databaseCheckSchema = z.object({
 });
 export type DatabaseCheck = z.infer<typeof databaseCheckSchema>;
 
+/**
+ * A database connection the server installer already set up (in the config file), shown without
+ * its password. The wizard then only asks for the administrator.
+ */
+export const preparedDatabaseSchema = z.object({
+  host: z.string(),
+  port: z.number().int(),
+  database: z.string(),
+  username: z.string(),
+});
+export type PreparedDatabase = z.infer<typeof preparedDatabaseSchema>;
+
 export const completeSetupRequestSchema = z.object({
-  database: databaseConnectionSchema,
+  /** Omitted: use the connection the installer prepared (see SetupStatus.preparedDatabase). */
+  database: databaseConnectionSchema.optional(),
   /** Omitted when the database already has Task1 users to keep. */
   admin: z
     .object({
@@ -78,5 +91,6 @@ export const setupStatusSchema = z.object({
   setupRequired: z.boolean(),
   /** Setup can only be done in a browser on the server itself. */
   fromThisMachine: z.boolean(),
+  preparedDatabase: preparedDatabaseSchema.nullable().optional(),
 });
 export type SetupStatus = z.infer<typeof setupStatusSchema>;

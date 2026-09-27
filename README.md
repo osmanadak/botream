@@ -135,7 +135,21 @@ Publish the agent with `dotnet publish agent/src/Task1.Agent.UI -c Release -r wi
 
 Needs the .NET 8 SDK and the WiX 5 tool (`dotnet tool install -g wix --version 5.0.2`, then `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2 WixToolset.Firewall.wixext/5.0.2`). The package carries its own Node.js, the server with only the files it loads (traced by `installer/scripts/trace-server.mjs`), the web app and `Task1.ServerHost.exe`.
 
-The installer asks for the folder and the port (default 3000), registers the **Task1Server** Windows service (Local Service account, automatic start, restarted on failure), opens the port in the Windows firewall and finally opens the setup wizard in the browser. Only SQL Server is needed besides it. Silent install: `msiexec /i Task1-Server-<version>.msi /qn PORT=3000`.
+The installer asks for the folder, the port (default 3000) and where SQL Server is, registers the **Task1Server** Windows service (Local Service account, automatic start, restarted on failure), opens the port in the Windows firewall and finally opens the setup wizard in the browser. Only SQL Server is needed besides it.
+
+- **On this computer**: setup lists the installed instances. With your Windows account (a SQL Server administrator) it creates the database and a `task1` SQL login that owns it (random password, only in the server's config), and turns on TCP/IP on a fixed port and SQL Server logins when they are off (SQL Server restarts once for that). Or enter an existing SQL login.
+- **On another computer**: host, port, database and a SQL login that may create the database; **Test connection** checks them.
+- **Decide later**: the browser setup asks, as before.
+
+With the database chosen in the installer, the browser setup only asks for the first administrator (it shows the prepared connection without its password, and **Use a different SQL Server** switches back to the form). Silent install:
+
+```powershell
+msiexec /i Task1-Server-<version>.msi /qn PORT=3000                                    # database later, in the browser
+msiexec /i Task1-Server-<version>.msi /qn SQLMODE=local [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Task1] [SQLUSER=.. SQLPASSWORD=..]
+msiexec /i Task1-Server-<version>.msi /qn SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Task1] SQLUSER=.. SQLPASSWORD=.. [SQLTRUSTCERT=0]
+```
+
+`SQLMODE=local` without `SQLUSER` signs in with the Windows account running the installation, which must be a sysadmin of that instance. Upgrades keep the configured database.
 
 ### Agent installer (MSI)
 

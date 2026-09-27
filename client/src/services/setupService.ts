@@ -30,6 +30,12 @@ export const setupService = {
     return databaseCheckSchema.parse(data);
   },
 
+  /** The connection the server installer prepared; its password stays on the server. */
+  async testPreparedDatabase(): Promise<DatabaseCheck> {
+    const { data } = await httpClient.post<unknown>('/setup/test-prepared-database', {}, { timeout: 60_000 });
+    return databaseCheckSchema.parse(data);
+  },
+
   /** Creating the database and its tables can take a while on a slow server. */
   async complete(request: CompleteSetupRequest): Promise<CompleteSetupResponse> {
     const { data } = await httpClient.post<unknown>('/setup/complete', request, { timeout: 0 });

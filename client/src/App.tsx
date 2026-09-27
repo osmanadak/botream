@@ -49,7 +49,7 @@ export default function App() {
   if (setup.setupRequired) {
     return (
       <Suspense fallback={<FullScreenSpinner />}>
-        <SetupPage fromThisMachine={setup.fromThisMachine} />
+        <SetupPage fromThisMachine={setup.fromThisMachine} preparedDatabase={setup.preparedDatabase ?? null} />
       </Suspense>
     );
   }
