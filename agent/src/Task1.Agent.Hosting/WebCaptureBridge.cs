@@ -15,7 +15,8 @@ public sealed record WebCaptureResult(string CaptureId, string Status, JsonEleme
 /// <summary>
 /// Local WebSocket endpoint for the Task1 Chrome extension (ws://127.0.0.1:17311). Only loopback
 /// connections from a browser extension origin are accepted, so web pages cannot talk to it.
-/// One extension connection at a time; a newer one replaces the older.
+/// Every browser with the extension (Chrome, Edge, several profiles) stays connected; a capture
+/// is offered to all of them, the first pick wins and the others are cancelled.
 /// </summary>
 public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptureBridge> logger, int port = WebCaptureBridge.Port) : IAsyncDisposable
 {
@@ -26,8 +27,9 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly CancellationTokenSource _stop = new();
+    private readonly object _gate = new();
+    private readonly List<WebSocket> _extensions = [];
     private TcpListener? _listener;
-    private WebSocket? _extension;
     private string? _activeCaptureId;
 
     /// <summary>Raised when the extension connects or disconnects.</summary>
@@ -38,7 +40,12 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
 
     public bool IsRunning => _listener is not null;
 
-    public bool IsExtensionConnected => _extension?.State == WebSocketState.Open;
+    public bool IsExtensionConnected => OpenExtensions().Count > 0;
+
+    private List<WebSocket> OpenExtensions()
+    {
+        lock (_gate) return _extensions.Where(socket => socket.State == WebSocketState.Open).ToList();
+    }
 
     /// <summary>Starts listening; false when the port is taken (e.g. another agent instance).</summary>
     public bool Start()
@@ -60,11 +67,12 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
         return true;
     }
 
+    /// <summary>Offers the capture to every connected browser; true when at least one got it.</summary>
     public async Task<bool> StartCaptureAsync(string captureId)
     {
         _activeCaptureId = captureId;
-        var sent = await SendAsync(new { type = "capture:start", captureId });
-        if (sent) activity.Add(ExecutionLogLevel.Info, "Web capture started: click the element in Chrome");
+        var sent = await BroadcastAsync(new { type = "capture:start", captureId });
+        if (sent) activity.Add(ExecutionLogLevel.Info, "Web capture started: click the element in the browser");
         else _activeCaptureId = null;
         return sent;
     }
@@ -73,14 +81,14 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     {
         if (_activeCaptureId != captureId) return;
         _activeCaptureId = null;
-        await SendAsync(new { type = "capture:cancel", captureId });
+        await BroadcastAsync(new { type = "capture:cancel", captureId });
     }
 
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync();
         _listener?.Stop();
-        if (_extension is { State: WebSocketState.Open } socket)
+        foreach (var socket in OpenExtensions())
         {
             try
             {
@@ -92,6 +100,17 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
             }
         }
         _sendLock.Dispose();
+    }
+
+    /// <summary>Sends to every open connection except <paramref name="except"/>; true when any send worked.</summary>
+    private async Task<bool> BroadcastAsync(object message, WebSocket? except = null)
+    {
+        var sent = false;
+        foreach (var socket in OpenExtensions().Where(socket => socket != except))
+        {
+            sent |= await SendAsync(message, socket);
+        }
+        return sent;
     }
 
     private async Task AcceptLoopAsync(TcpListener listener, CancellationToken stop)
@@ -128,11 +147,11 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                 return;
             }
 
-            var previous = _extension;
-            _extension = socket;
-            if (previous is not null) previous.Abort();
-            activity.Add(ExecutionLogLevel.Info, "Chrome extension connected");
+            lock (_gate) _extensions.Add(socket);
+            activity.Add(ExecutionLogLevel.Info, "Browser extension connected");
             Changed?.Invoke();
+            // A browser that connects during a capture joins it.
+            if (_activeCaptureId is { } running) await SendAsync(new { type = "capture:start", captureId = running }, socket);
 
             using var pingStop = CancellationTokenSource.CreateLinkedTokenSource(stop);
             var pings = PingAsync(socket, pingStop.Token);
@@ -144,17 +163,15 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
             {
                 await pingStop.CancelAsync();
                 await pings;
-                if (_extension == socket)
+                lock (_gate) _extensions.Remove(socket);
+                activity.Add(ExecutionLogLevel.Warning, "Browser extension disconnected");
+                // The capture fails only when no browser is left to pick in.
+                if (!IsExtensionConnected && _activeCaptureId is { } captureId)
                 {
-                    _extension = null;
-                    activity.Add(ExecutionLogLevel.Warning, "Chrome extension disconnected");
-                    if (_activeCaptureId is { } captureId)
-                    {
-                        _activeCaptureId = null;
-                        CaptureFinished?.Invoke(new WebCaptureResult(captureId, "failed", null, "The Chrome extension disconnected"));
-                    }
-                    Changed?.Invoke();
+                    _activeCaptureId = null;
+                    CaptureFinished?.Invoke(new WebCaptureResult(captureId, "failed", null, "The browser extension disconnected"));
                 }
+                Changed?.Invoke();
                 socket.Dispose();
             }
         }
@@ -224,11 +241,11 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
             {
                 return;
             }
-            Handle(message.ToArray());
+            await HandleAsync(message.ToArray(), socket);
         }
     }
 
-    private void Handle(byte[] data)
+    private async Task HandleAsync(byte[] data, WebSocket from)
     {
         JsonElement message;
         try
@@ -249,12 +266,18 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                 break;
             case "capture:result":
                 var captureId = message.TryGetProperty("captureId", out var id) ? id.GetString() : null;
-                if (captureId is null || captureId != _activeCaptureId) return;
-                _activeCaptureId = null;
+                // Browsers answer concurrently: only the first result for the active capture counts.
+                lock (_gate)
+                {
+                    if (captureId is null || captureId != _activeCaptureId) return;
+                    _activeCaptureId = null;
+                }
                 var status = message.TryGetProperty("status", out var s) ? s.GetString() ?? "failed" : "failed";
                 JsonElement? element = message.TryGetProperty("element", out var e) ? e.Clone() : null;
                 var text = message.TryGetProperty("message", out var m) ? m.GetString() : null;
                 activity.Add(ExecutionLogLevel.Info, status == "captured" ? "Web element captured" : $"Web capture {status}{(text is null ? string.Empty : $": {text}")}");
+                // The other browsers stop picking (without switching windows).
+                await BroadcastAsync(new { type = "capture:cancel", captureId }, except: from);
                 CaptureFinished?.Invoke(new WebCaptureResult(captureId, status, element, text));
                 break;
         }
@@ -277,10 +300,9 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
         }
     }
 
-    private async Task<bool> SendAsync(object message, WebSocket? target = null)
+    private async Task<bool> SendAsync(object message, WebSocket socket)
     {
-        var socket = target ?? _extension;
-        if (socket?.State != WebSocketState.Open) return false;
+        if (socket.State != WebSocketState.Open) return false;
         var bytes = JsonSerializer.SerializeToUtf8Bytes(message, Json);
         await _sendLock.WaitAsync();
         try

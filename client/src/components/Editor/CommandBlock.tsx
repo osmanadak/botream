@@ -3,14 +3,18 @@ import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { Button, Dropdown, Tooltip, type MenuProps } from 'antd';
 import {
   BlockOutlined,
+  CaretDownOutlined,
+  CaretRightOutlined,
   CopyOutlined,
   DeleteOutlined,
+  EyeInvisibleOutlined,
+  EyeOutlined,
   HolderOutlined,
   MoreOutlined,
   PlusOutlined,
   ScissorOutlined,
 } from '@ant-design/icons';
-import { COMMAND_DEFINITIONS, summarizeCommand, type DslDiagnostic } from '@task1/shared';
+import { COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { dropDepth, type BlockRow } from './blockRows';
@@ -19,6 +23,8 @@ import { editorActions, useDragStore } from './editorActions';
 
 const INDENT = 22;
 const ROW_GAP = 6;
+/** Rows that do not run (disabled, or inside a disabled block). */
+const INACTIVE_OPACITY = 0.45;
 
 /** Modifier keys of the click that selected a block. */
 export interface SelectModifiers {
@@ -31,7 +37,30 @@ interface CommandBlockProps {
   row: BlockRow;
   selected: boolean;
   diagnostics: readonly DslDiagnostic[];
+  /** Problems inside a folded block, shown on its header. */
+  hiddenIssues?: number;
   onSelect: (id: string, modifiers: SelectModifiers) => void;
+}
+
+/** Fold/unfold arrow of a block command, in the gutter left of its card. */
+function FoldToggle({ id, depth, collapsed }: { id: string; depth: number; collapsed: boolean }) {
+  return (
+    <Tooltip title={collapsed ? 'Expand' : 'Collapse'} mouseEnterDelay={0.5}>
+      <button
+        type="button"
+        aria-label={collapsed ? 'Expand block' : 'Collapse block'}
+        aria-expanded={!collapsed}
+        onClick={(event) => {
+          event.stopPropagation();
+          useEditorStore.getState().toggleCollapsed(id);
+        }}
+        className="absolute top-0 z-10 flex h-10 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 hover:bg-gray-100"
+        style={{ left: depth * INDENT, width: 14, color: palette.textMuted, fontSize: 12 }}
+      >
+        {collapsed ? <CaretRightOutlined /> : <CaretDownOutlined />}
+      </button>
+    </Tooltip>
+  );
 }
 
 /** Vertical guide lines that show nesting. */
@@ -83,8 +112,17 @@ async function copyToClipboard(cut: boolean): Promise<void> {
   if (cut) editorActions.removeSelection();
 }
 
-export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBlockProps) {
+export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onSelect }: CommandBlockProps) {
   const selectionSize = useEditorStore((state) => state.selectedIds.length);
+  // For the menu label: Enable when everything selected (or this block alone) is disabled.
+  const selectionAllDisabled = useEditorStore((state) =>
+    selected && state.selectedIds.length > 1
+      ? state.selectedIds.every((id) => {
+          const found = findNode(state.commands, id);
+          return found === null || found.isClause || (found.node as Command).disabled === true;
+        })
+      : false,
+  );
   const draggableId = row.kind === 'command' ? row.id : `static:${row.id}`;
   const { setNodeRef: setDragRef, listeners, attributes, isDragging } = useDraggable({
     id: draggableId,
@@ -97,7 +135,12 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
   const hasErrors = diagnostics.length > 0;
   // A block whose only problem is unfilled required fields is "incomplete", not broken.
   const isIncomplete = hasErrors && diagnostics.every((diagnostic) => diagnostic.code === 'missing-param');
-  const outerStyle: CSSProperties = { paddingLeft: 14 + row.depth * INDENT, paddingRight: 8, marginBottom: ROW_GAP };
+  const outerStyle: CSSProperties = {
+    paddingLeft: 14 + row.depth * INDENT,
+    paddingRight: 8,
+    marginBottom: ROW_GAP,
+    opacity: row.inactive ? INACTIVE_OPACITY : undefined,
+  };
 
   if (row.kind === 'empty') {
     return (
@@ -207,6 +250,13 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
     { key: 'copy', icon: <CopyOutlined />, label: countLabel('Copy'), extra: 'Ctrl+C', onClick: () => withSelection(() => void copyToClipboard(false)) },
     { key: 'cut', icon: <ScissorOutlined />, label: countLabel('Cut'), extra: 'Ctrl+X', onClick: () => withSelection(() => void copyToClipboard(true)) },
     { key: 'duplicate', icon: <BlockOutlined />, label: countLabel('Duplicate'), extra: 'Ctrl+D', onClick: () => withSelection(editorActions.duplicateSelection) },
+    {
+      key: 'disable',
+      icon: (inMultiSelection ? selectionAllDisabled : command.disabled) ? <EyeOutlined /> : <EyeInvisibleOutlined />,
+      label: countLabel((inMultiSelection ? selectionAllDisabled : command.disabled) ? 'Enable' : 'Disable'),
+      extra: 'Ctrl+/',
+      onClick: () => withSelection(editorActions.toggleDisabledSelection),
+    },
     { type: 'divider' as const },
     {
       key: 'delete',
@@ -256,7 +306,23 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
       >
         {summary}
       </span>
-      {isIncomplete ? (
+      {row.kind === 'command' && row.collapsed && (
+        <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#f3effe', color: '#6d28d9', fontSize: 11, fontWeight: 600 }}>
+          {row.hiddenCount} {row.hiddenCount === 1 ? 'command' : 'commands'}
+        </span>
+      )}
+      {hiddenIssues > 0 && (
+        <Tooltip title="Problems inside this folded block">
+          <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#fef3f2', color: palette.danger, fontSize: 11, fontWeight: 600 }}>
+            {hiddenIssues} inside
+          </span>
+        </Tooltip>
+      )}
+      {command.disabled ? (
+        <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#f2f4f7', color: palette.textMuted, fontSize: 11, fontWeight: 600 }}>
+          Disabled
+        </span>
+      ) : isIncomplete ? (
         <span
           className="shrink-0 rounded-full px-2 py-0.5"
           style={{ background: '#fffaeb', color: '#b54708', fontSize: 11, fontWeight: 600 }}
@@ -295,6 +361,7 @@ export function CommandBlock({ row, selected, diagnostics, onSelect }: CommandBl
   return (
     <div ref={setDropRef} className="group relative" style={outerStyle} data-row-id={command.id}>
       <IndentGuides depth={row.depth} />
+      {row.kind === 'command' && command.body && <FoldToggle id={command.id} depth={row.depth} collapsed={row.collapsed} />}
       {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
       {hasErrors ? (
         <Tooltip title={<ErrorTooltipText diagnostics={diagnostics} />} placement="topLeft" mouseEnterDelay={0.4}>

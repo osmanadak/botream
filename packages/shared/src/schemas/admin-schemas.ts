@@ -4,7 +4,7 @@ import { agentDtoSchema } from './execution-schemas.js';
 
 // ─── System settings ─────────────────────────────────────────────────
 
-export const SETTING_CATEGORIES = ['Agents', 'Executions', 'Notifications', 'Mail (SMTP)', 'Audit'] as const;
+export const SETTING_CATEGORIES = ['Agents', 'Executions', 'Notifications', 'Mail (SMTP)', 'AI', 'Audit'] as const;
 export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
 
 interface SettingBase<T> {
@@ -136,6 +136,53 @@ export const SETTING_DEFINITIONS = {
     placeholder: 'robots@company.com',
     format: 'email',
   },
+  'ai.baseUrl': {
+    type: 'string',
+    category: 'AI',
+    label: 'API base URL',
+    description: 'An OpenAI-compatible chat completions API, e.g. NVIDIA build (https://integrate.api.nvidia.com/v1) or OpenAI (https://api.openai.com/v1).',
+    defaultValue: 'https://integrate.api.nvidia.com/v1',
+    maxLength: 500,
+    placeholder: 'https://integrate.api.nvidia.com/v1',
+  },
+  'ai.apiKey': {
+    type: 'secret',
+    category: 'AI',
+    label: 'API key',
+    description: 'Stored encrypted; it is never shown again. Needed for the AI Task Generator in the editor.',
+    defaultValue: '',
+    maxLength: 500,
+  },
+  'ai.model': {
+    type: 'string',
+    category: 'AI',
+    label: 'Model',
+    description:
+      'Model name as the provider spells it. On NVIDIA build, nvidia/nemotron-3-super-120b-a12b answers in seconds; some models (e.g. z-ai/glm-5.3) queue requests for several minutes.',
+    defaultValue: 'nvidia/nemotron-3-super-120b-a12b',
+    maxLength: 200,
+    placeholder: 'nvidia/nemotron-3-super-120b-a12b',
+  },
+  'ai.timeoutSeconds': {
+    type: 'number',
+    category: 'AI',
+    label: 'Timeout',
+    description: 'How long to wait for one answer. Busy free endpoints can take minutes before they start answering.',
+    defaultValue: 600,
+    min: 30,
+    max: 1800,
+    unit: 'seconds',
+  },
+  'ai.maxTokens': {
+    type: 'number',
+    category: 'AI',
+    label: 'Maximum answer length',
+    description: 'Upper limit of tokens the model may generate for one task. Thinking models spend part of it on reasoning before the code, so keep it generous.',
+    defaultValue: 16384,
+    min: 256,
+    max: 65536,
+    unit: 'tokens',
+  },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
@@ -175,6 +222,29 @@ export function splitEmails(value: string): string[] {
     .map((part) => part.trim())
     .filter(Boolean);
 }
+
+// ─── AI task generator ──────────────────────────────────────────────
+
+export const AI_GENERATE_MODES = ['append', 'replace'] as const;
+
+/** Body of POST /ai/generate-task. */
+export const generateTaskRequestSchema = z.object({
+  /** What the task should do, in the user's words. */
+  prompt: z.string().trim().min(1, 'Describe what the task should do').max(4000),
+  /** The task's current DSL, so generated code can build on its variables (append). */
+  currentCode: z.string().max(100_000).default(''),
+  mode: z.enum(AI_GENERATE_MODES).default('append'),
+});
+export type GenerateTaskRequest = z.input<typeof generateTaskRequestSchema>;
+
+export const generateTaskResponseSchema = z.object({
+  /** Generated DSL (only the new commands when appending). */
+  code: z.string(),
+  /** Problems still in the code after the model was asked to fix them; empty when it is valid. */
+  problems: z.array(z.string()),
+  model: z.string(),
+});
+export type GenerateTaskResponse = z.infer<typeof generateTaskResponseSchema>;
 
 export const settingDtoSchema = z.object({
   key: z.string(),

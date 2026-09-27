@@ -79,7 +79,9 @@ async function handleAgentMessage(message: AgentToExtension): Promise<void> {
 // ─── Capture ──────────────────────────────────────────────────────────
 
 async function startCapture(captureId: string): Promise<void> {
-  if (capture) finish({ status: 'cancelled', message: 'A new capture was started' });
+  // Replacing an unfinished capture must not switch to the editor: the agent has just brought
+  // the window to capture in to the front.
+  if (capture) finish({ status: 'cancelled', message: 'A new capture was started' }, false);
   capture = { captureId, tabs: new Set() };
   void updateIndicator();
   const windows = await chrome.windows.getAll({ windowTypes: ['normal'], populate: true });
@@ -106,10 +108,13 @@ async function armTab(tabId: number, windowId: number): Promise<void> {
   }
 }
 
-function finish(result: { status: 'captured'; element: CapturedElement } | { status: 'cancelled' | 'failed'; message: string }): void {
+function finish(
+  result: { status: 'captured'; element: CapturedElement } | { status: 'cancelled' | 'failed'; message: string },
+  returnToEditor = true,
+): void {
   if (!capture) return;
   send({ type: 'capture:result', captureId: capture.captureId, ...result });
-  void stopCapture(true);
+  void stopCapture(returnToEditor);
 }
 
 async function stopCapture(returnToEditor = false): Promise<void> {

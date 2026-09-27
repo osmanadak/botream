@@ -7,12 +7,6 @@ import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBac
 import { EDITOR_MARKER } from '../shared/protocol';
 import { buildCandidates, buildSelectors, normalizeTarget, visibleText } from './selectors';
 
-declare global {
-  interface Window {
-    __task1PickerInstalled?: boolean;
-  }
-}
-
 const STYLE = `
   :host { all: initial; }
   .box { position: fixed; pointer-events: none; border: 2px solid #4f46e5; background: rgba(79, 70, 229, 0.12);
@@ -129,18 +123,36 @@ function send(message: PickerToBackground): void {
   void chrome.runtime.sendMessage(message).catch(() => undefined);
 }
 
-// Injected again on every capture; only the first injection installs the listener.
-if (!window.__task1PickerInstalled) {
-  window.__task1PickerInstalled = true;
-  const picker = new Picker();
-  chrome.runtime.onMessage.addListener((message: BackgroundToPicker, _sender, reply: (response: PickerStartReply) => void) => {
-    if (message.type === 'picker:start') {
-      const isEditor = document.querySelector(EDITOR_MARKER) !== null;
-      if (!isEditor) picker.start();
-      reply({ started: !isEditor, isEditor });
-    } else if (message.type === 'picker:stop') {
-      picker.stop();
+/**
+ * Injected again on every capture. Each injection retires the previous one first, through a DOM
+ * event that every copy listens to: after the extension is reloaded or updated, the copy in an
+ * already open tab is orphaned (it can no longer receive messages) and would otherwise keep the
+ * new one from installing, so the picker would never start in that tab.
+ */
+const RETIRE_EVENT = 'task1-picker:retire';
+document.dispatchEvent(new CustomEvent(RETIRE_EVENT));
+
+const picker = new Picker();
+const onMessage = (message: BackgroundToPicker, _sender: chrome.runtime.MessageSender, reply: (response: PickerStartReply) => void) => {
+  if (message.type === 'picker:start') {
+    const isEditor = document.querySelector(EDITOR_MARKER) !== null;
+    if (!isEditor) picker.start();
+    reply({ started: !isEditor, isEditor });
+  } else if (message.type === 'picker:stop') {
+    picker.stop();
+  }
+  return false;
+};
+chrome.runtime.onMessage.addListener(onMessage);
+document.addEventListener(
+  RETIRE_EVENT,
+  () => {
+    picker.stop();
+    try {
+      chrome.runtime.onMessage.removeListener(onMessage);
+    } catch {
+      // Orphaned copy: the extension context is gone, nothing to remove.
     }
-    return false;
-  });
-}
+  },
+  { once: true },
+);

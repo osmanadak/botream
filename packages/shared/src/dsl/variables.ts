@@ -1,6 +1,7 @@
-import type { Command, SessionKind } from '../types/commands.js';
+import type { ClauseName, Command, CommandName, CommandParams, SessionKind } from '../types/commands.js';
 import type { VariableType } from '../types/enums.js';
 import { VARIABLE_TYPES } from '../constants/index.js';
+import { getSpecParams, specFor } from './command-definitions.js';
 
 export interface DeclaredVariable {
   name: string;
@@ -79,6 +80,47 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
   visit(commands);
   add('error', 'catch (built-in)', 'record');
   return [...found.values()];
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Renames a variable everywhere in a task: params that name a variable (`set --name`,
+ * `--output`, loop `--variable`, catch targets, `runtask --xTo`) when they equal the old name,
+ * and every `$old` reference in other values — `$old.Property` included, `$older` not. Names
+ * are matched case-insensitively, as the agent resolves them. Returns new command objects;
+ * the input is not modified.
+ */
+export function renameVariable(commands: readonly Command[], oldName: string, newName: string): Command[] {
+  const reference = new RegExp(`\\$${escapeRegExp(oldName)}(?![A-Za-z0-9_])`, 'gi');
+  const same = (value: string) => value.toLowerCase() === oldName.toLowerCase();
+
+  const renameParams = (type: CommandName | ClauseName, params: CommandParams): CommandParams => {
+    const spec = specFor(type);
+    const discriminator = spec.discriminator?.param;
+    const kinds = new Map(getSpecParams(spec, discriminator ? params[discriminator] : undefined).map((param) => [param.name, param.kind]));
+    const next: CommandParams = {};
+    for (const [key, value] of Object.entries(params)) {
+      // runtask maps callee outputs with --<output>To:<variable>.
+      const namesVariable = kinds.get(key) === 'identifier' || (type === 'runtask' && !kinds.has(key) && key.endsWith('To') && key.length > 2);
+      next[key] = namesVariable ? (same(value) ? newName : value) : value.replace(reference, () => `$${newName}`);
+    }
+    return next;
+  };
+
+  const visit = (list: readonly Command[]): Command[] =>
+    list.map((command) => ({
+      ...command,
+      params: renameParams(command.type, command.params),
+      ...(command.body ? { body: visit(command.body) } : {}),
+      ...(command.branches
+        ? { branches: command.branches.map((clause) => ({ ...clause, params: renameParams(clause.type, clause.params), body: visit(clause.body) })) }
+        : {}),
+    }));
+
+  return visit(commands);
 }
 
 /** Session names opened in a task by `open` (excel, xml), `create` (xml) or `connect` (database), in first-seen order. */

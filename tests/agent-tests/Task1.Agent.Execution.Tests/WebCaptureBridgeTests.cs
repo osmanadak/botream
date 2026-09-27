@@ -92,6 +92,54 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
         Assert.False(_bridge.IsExtensionConnected);
     }
 
+    [Fact]
+    public async Task Offers_the_capture_to_every_browser_and_cancels_the_others_after_a_pick()
+    {
+        using var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcba");
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+        await Task.Delay(100);
+        var results = new List<WebCaptureResult>();
+        _bridge.CaptureFinished += results.Add;
+        Assert.True(await _bridge.StartCaptureAsync("cap-3"));
+
+        Assert.Equal("capture:start", (await ReceiveAsync(chrome)).GetProperty("type").GetString());
+        Assert.Equal("capture:start", (await ReceiveAsync(edge)).GetProperty("type").GetString());
+
+        await SendAsync(edge, new { type = "capture:result", captureId = "cap-3", status = "captured", element = new { selector = "#email" } });
+        var cancel = await ReceiveAsync(chrome);
+        Assert.Equal("capture:cancel", cancel.GetProperty("type").GetString());
+        Assert.Equal("cap-3", cancel.GetProperty("captureId").GetString());
+
+        // A late answer from the other browser does not count.
+        await SendAsync(chrome, new { type = "capture:result", captureId = "cap-3", status = "cancelled", message = "late" });
+        await Task.Delay(200);
+        var result = Assert.Single(results);
+        Assert.Equal("#email", result.Element!.Value.GetProperty("selector").GetString());
+    }
+
+    [Fact]
+    public async Task Keeps_capturing_while_another_browser_is_connected()
+    {
+        var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcba");
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+        await Task.Delay(100);
+        var results = new List<WebCaptureResult>();
+        _bridge.CaptureFinished += results.Add;
+        await _bridge.StartCaptureAsync("cap-4");
+        await ReceiveAsync(edge);
+
+        chrome.Abort();
+        await Task.Delay(300);
+        Assert.Empty(results);
+        Assert.True(_bridge.IsExtensionConnected);
+
+        await SendAsync(edge, new { type = "capture:result", captureId = "cap-4", status = "captured", element = new { selector = "#save" } });
+        await WaitUntil(() => results.Count == 1);
+        Assert.Equal("captured", results[0].Status);
+    }
+
     [Theory]
     [InlineData("https://evil.example")]
     [InlineData("null")]

@@ -5,6 +5,7 @@ import {
   CLAUSE_NAMES,
   COMMAND_DEFINITIONS,
   COMMAND_NAMES,
+  DISABLED_PARAM,
   isClauseName,
   isCommandName,
 } from './command-definitions.js';
@@ -92,7 +93,11 @@ export function parseDsl(source: string, options: ParseOptions = {}): ParseResul
 
     if (isCommandName(keyword)) {
       const definition = COMMAND_DEFINITIONS[keyword];
-      const command: Command = { id: createId(), type: keyword, params: toParams(line), line: line.line };
+      const params = toParams(line);
+      // --disabled is not a command param: it switches the command off (see Command.disabled).
+      const disabled = params[DISABLED_PARAM]?.toLowerCase() === 'true';
+      delete params[DISABLED_PARAM];
+      const command: Command = { id: createId(), type: keyword, params, line: line.line, ...(disabled ? { disabled } : {}) };
       sourceMap[command.id] = toSource(line, syntaxErrorLines);
       currentBody().push(command);
 

@@ -1,0 +1,159 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { parseDsl, validateCommands, type GenerateTaskResponse } from '@task1/shared';
+import { buildSystemPrompt, buildUserPrompt, extractCode } from '../../server/src/services/ai-prompt.js';
+import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
+
+interface Call {
+  url: string;
+  headers: Record<string, string>;
+  body: { model: string; messages: { role: string; content: string }[]; max_tokens: number; stream: boolean };
+}
+
+let app: FastifyInstance;
+const calls: Call[] = [];
+let answers: (() => Response)[] = [];
+
+const API_KEY = 'nvapi-test-key-1234567890';
+const reply = (content: string) => () => Response.json({ choices: [{ message: { role: 'assistant', content } }] });
+
+beforeAll(async () => {
+  app = await createTestApp({
+    aiFetch: async (url, init) => {
+      calls.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) as Call['body'] });
+      const next = answers.shift();
+      if (!next) throw new Error('No fake answer left');
+      return next();
+    },
+  });
+});
+
+afterAll(async () => {
+  await app.close();
+});
+
+beforeEach(async () => {
+  await resetData(app);
+  calls.length = 0;
+  answers = [];
+});
+
+async function configure(): Promise<void> {
+  const admin = (await login(app, 'admin')).body.accessToken;
+  const response = await app.inject({
+    method: 'PUT',
+    url: '/api/settings',
+    headers: bearer(admin),
+    payload: { values: { 'ai.apiKey': API_KEY, 'ai.baseUrl': 'https://ai.example.com/v1/', 'ai.model': 'z-ai/glm-5.3', 'ai.maxTokens': 2048 } },
+  });
+  expect(response.statusCode).toBe(200);
+}
+
+async function generate(username: string, payload: object) {
+  const token = (await login(app, username)).body.accessToken;
+  return app.inject({ method: 'POST', url: '/api/ai/generate-task', headers: bearer(token), payload });
+}
+
+describe('AI task generator', () => {
+  it('asks the configured model with the DSL reference and returns the code', async () => {
+    await configure();
+    answers.push(reply('Here is the task:\n```task1\nlog --message:"Hello"\ndelay --seconds:1\n```\nDone.'));
+
+    const response = await generate('developer', { prompt: 'Log hello and wait a second', mode: 'replace' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<GenerateTaskResponse>()).toEqual({ code: 'log --message:"Hello"\ndelay --seconds:1', problems: [], model: 'z-ai/glm-5.3' });
+
+    expect(calls).toHaveLength(1);
+    const [call] = calls;
+    expect(call!.url).toBe('https://ai.example.com/v1/chat/completions');
+    expect(call!.headers.authorization).toBe(`Bearer ${API_KEY}`);
+    expect(call!.body).toMatchObject({ model: 'z-ai/glm-5.3', max_tokens: 2048, stream: false });
+    expect(call!.body.messages[0]!.content).toContain('--dompath');
+    expect(call!.body.messages[1]!.content).toContain('Log hello and wait a second');
+  });
+
+  it('sends the current code when appending and asks once to fix invalid code', async () => {
+    await configure();
+    answers.push(reply('```\nlog --mesage:x\n```'), reply('```task1\nlog --message:x\n```'));
+
+    const response = await generate('developer', { prompt: 'Log x', mode: 'append', currentCode: 'set --name:total --type:number --value:1' });
+    expect(response.json<GenerateTaskResponse>()).toMatchObject({ code: 'log --message:x', problems: [] });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]!.body.messages[1]!.content).toContain('set --name:total --type:number --value:1');
+    expect(calls[1]!.body.messages.at(-1)!.content).toContain('The code has these problems');
+  });
+
+  it('says so when the answer was cut off at the token limit, without a repair round', async () => {
+    await configure();
+    answers.push(() =>
+      Response.json({ choices: [{ finish_reason: 'length', message: { content: '```task1\ncomment --text:"Step 1"\nfolder --action:exists --path:C:\\R' } }] }),
+    );
+    const response = await generate('developer', { prompt: 'A long task' });
+    const body = response.json<GenerateTaskResponse>();
+    expect(calls).toHaveLength(1);
+    expect(body.code).toBe('comment --text:"Step 1"\nfolder --action:exists --path:C:\\R');
+    expect(body.problems[0]).toContain('cut off at the maximum answer length (2048 tokens)');
+
+    // All tokens spent on thinking: no code at all.
+    answers.push(() => Response.json({ choices: [{ finish_reason: 'length', message: { content: '' } }] }));
+    const empty = await generate('developer', { prompt: 'A long task' });
+    expect(empty.statusCode).toBe(502);
+    expect(empty.json().message).toContain('whole answer length (2048 tokens) for thinking');
+  });
+
+  it('reports problems the model could not fix', async () => {
+    await configure();
+    answers.push(reply('```\nfrobnicate --x:1\n```'), reply('```\nfrobnicate --x:1\n```'));
+    const response = await generate('developer', { prompt: 'Something odd' });
+    const body = response.json<GenerateTaskResponse>();
+    expect(body.code).toBe('frobnicate --x:1');
+    expect(body.problems[0]).toMatch(/^Line 1: Unknown command 'frobnicate'/);
+  });
+
+  it('explains when it is not set up, when the provider fails, and who may use it', async () => {
+    const notSetUp = await generate('developer', { prompt: 'Anything' });
+    expect(notSetUp.statusCode).toBe(409);
+    expect(notSetUp.json().message).toContain('Administration → Settings → AI');
+
+    await configure();
+    answers.push(() => Response.json({ error: { message: 'Invalid API key' } }, { status: 401 }));
+    const failed = await generate('developer', { prompt: 'Anything' });
+    expect(failed.statusCode).toBe(502);
+    expect(failed.json().message).toBe('The AI service answered 401: Invalid API key');
+    expect(JSON.stringify(failed.json())).not.toContain(API_KEY);
+
+    answers.push(() => {
+      throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    });
+    const slow = await generate('developer', { prompt: 'Anything' });
+    expect(slow.statusCode).toBe(504);
+    expect(slow.json().message).toContain('did not answer within 600 s');
+
+    expect((await generate('runner', { prompt: 'Anything' })).statusCode).toBe(403);
+    expect((await generate('developer', { prompt: '  ' })).statusCode).toBe(400);
+  });
+});
+
+describe('AI prompts', () => {
+  it('uses a valid example and covers every command', () => {
+    const prompt = buildSystemPrompt();
+    const example = extractCode(prompt.slice(prompt.indexOf('# Example')));
+    const parsed = parseDsl(example);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(validateCommands(parsed.commands).filter((diagnostic) => diagnostic.severity === 'error')).toEqual([]);
+    for (const keyword of ['capture', 'desktop', 'excel', 'restapi', 'runtask', 'elseif', 'catch']) expect(prompt).toContain(`- ${keyword}`);
+  });
+
+  it('only includes the current code when appending to it', () => {
+    expect(buildUserPrompt('Do it', 'log --message:a', 'append')).toContain('log --message:a');
+    expect(buildUserPrompt('Do it', 'log --message:a', 'replace')).not.toContain('log --message:a');
+    expect(buildUserPrompt('Do it', '', 'append')).not.toContain('already contains');
+  });
+
+  it('extracts code from fenced and plain answers', () => {
+    expect(extractCode('Sure!\n```task1\r\nlog --message:a\r\n```\nBye')).toBe('log --message:a');
+    expect(extractCode('log --message:b\n')).toBe('log --message:b');
+    // Cut off before the closing fence.
+    expect(extractCode('```task1\nlog --message:c\ndelay --sec')).toBe('log --message:c\ndelay --sec');
+  });
+});

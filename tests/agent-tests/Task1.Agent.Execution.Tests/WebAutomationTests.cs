@@ -229,6 +229,70 @@ public sealed class WebAutomationTests : IDisposable
         Assert.Contains("No open browser page has the title 'Invoices*'", missing.Error!.Message);
     }
 
+    /// <summary>Opens a visible browser window, so it runs with the desktop tests (TASK1_TEST_DESKTOP=1).</summary>
+    [Fact]
+    public async Task Visible_browsers_stay_open_after_the_run_until_the_task_closes_them()
+    {
+        if (Environment.GetEnvironmentVariable("TASK1_TEST_DESKTOP") != "1") return;
+        var profiles = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Task1", "browser-profiles");
+        var before = RunningProfiles(profiles);
+        try
+        {
+            var (kept, _, keptLog) = await RunAsync(
+            [
+                Cmd("browser", P("action", "open"), P("browser", "edge"), P("url", new Uri(_page1).AbsoluteUri), P("output", "page")),
+                Cmd("capture", P("action", "type"), P("dompath", "#name"), P("value", "stays")),
+            ], engine: WebEngine());
+            Assert.True(kept.Status == ExecutionStatus.Completed, string.Join("\n", keptLog.Messages()));
+            await Task.Delay(1000);
+            var afterFirstRun = RunningProfiles(profiles).Except(before).ToList();
+            Assert.Single(afterFirstRun);
+
+            var (closed, _, closedLog) = await RunAsync(
+            [
+                Cmd("browser", P("action", "open"), P("browser", "edge"), P("output", "page")),
+                Cmd("browser", P("browser", "$page"), P("action", "close")),
+            ], engine: WebEngine());
+            Assert.True(closed.Status == ExecutionStatus.Completed, string.Join("\n", closedLog.Messages()));
+            await Task.Delay(3000);
+            // The browser closed by the task is gone; the first one is still open.
+            Assert.Equal(afterFirstRun, RunningProfiles(profiles).Except(before));
+        }
+        finally
+        {
+            foreach (var profile in RunningProfiles(profiles).Except(before)) await CloseBrowserAsync(profile);
+        }
+    }
+
+    /// <summary>Task1 browser profiles whose browser is running (it keeps the profile's lockfile open).</summary>
+    private static List<string> RunningProfiles(string profiles)
+    {
+        if (!Directory.Exists(profiles)) return [];
+        return Directory.EnumerateDirectories(profiles).Where(profile =>
+        {
+            var lockFile = Path.Combine(profile, "lockfile");
+            if (!File.Exists(lockFile)) return false;
+            try
+            {
+                using var stream = File.Open(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                return false;
+            }
+            catch (IOException)
+            {
+                return true;
+            }
+        }).ToList();
+    }
+
+    private static async Task CloseBrowserAsync(string profile)
+    {
+        var port = File.ReadLines(Path.Combine(profile, "DevToolsActivePort")).First();
+        using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+        var browser = await playwright.Chromium.ConnectOverCDPAsync($"http://127.0.0.1:{port}");
+        var session = await browser.NewBrowserCDPSessionAsync();
+        await session.SendAsync("Browser.close");
+    }
+
     [Theory]
     [InlineData("Orders - Google Chrome", "Orders", true)]
     [InlineData("*Orders* - Microsoft​ Edge", "My Orders", true)]

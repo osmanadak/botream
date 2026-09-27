@@ -17,6 +17,12 @@ public sealed class CommandNode
     /// <summary>1-based line in the canonical DSL text; used in logs and <c>$error.CommandLine</c>.</summary>
     public int? Line { get; init; }
 
+    /// <summary>
+    /// Switched off in the editor: skipped (a block with everything inside it). The server already
+    /// leaves disabled commands out; this covers trees that reach the agent another way.
+    /// </summary>
+    public bool Disabled { get; init; }
+
     public List<CommandNode>? Body { get; init; }
 
     public List<CommandNode>? Branches { get; init; }

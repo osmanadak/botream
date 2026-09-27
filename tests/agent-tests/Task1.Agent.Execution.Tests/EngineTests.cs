@@ -22,6 +22,44 @@ public class EngineTests
     }
 
     [Fact]
+    public async Task Disabled_commands_and_blocks_are_skipped()
+    {
+        static CommandNode Off(CommandNode node) => new()
+        {
+            Id = node.Id, Type = node.Type, Line = node.Line, Params = node.Params, Body = node.Body, Branches = node.Branches, Disabled = true,
+        };
+        var (result, _, log) = await RunAsync(
+        [
+            Cmd("log", P("message", "one")),
+            Off(Cmd("log", P("message", "skipped"))),
+            Off(Block("loop", [P("type", "range"), P("from", "1"), P("to", "2"), P("variable", "i")], [Cmd("log", P("message", "in loop"))])),
+            Cmd("log", P("message", "two")),
+        ]);
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal(["one", "two"], log.Messages(ExecutionLogLevel.Info));
+    }
+
+    [Fact]
+    public async Task Steps_run_their_commands_and_let_break_reach_the_loop()
+    {
+        var (result, _, log) = await RunAsync(
+        [
+            Block("step", [P("description", "Greet")], [Cmd("log", P("message", "hello"))]),
+            Block("loop", [P("type", "range"), P("from", "1"), P("to", "5"), P("variable", "i")],
+            [
+                Block("step", [], [
+                    Block("if", [P("condition", "$i=3")], [Cmd("break")]),
+                    Cmd("log", P("message", "row $i")),
+                ]),
+            ]),
+        ]);
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal(["hello", "row 1", "row 2"], log.Messages(ExecutionLogLevel.Info));
+    }
+
+    [Fact]
     public async Task Set_converts_types_and_reassignment_keeps_the_type()
     {
         var (_, context, _) = await RunAsync(

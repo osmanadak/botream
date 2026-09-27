@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SocketIOClient;
 using SocketIOClient.Common;
+using Task1.Agent.Automation.Desktop;
 using Task1.Agent.Core.Models;
 
 namespace Task1.Agent.Hosting;
@@ -39,7 +40,20 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private readonly Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? _desktop;
     private readonly AgentActivityLog _activity;
     private readonly object _pickGate = new();
-    private (string CaptureId, CancellationTokenSource Cancel)? _desktopPick;
+    private DesktopPick? _desktopPick;
+
+    /// <summary>Editor window to return to when the running web capture ends.</summary>
+    private nint _webEditorWindow;
+
+    /// <summary>The desktop capture in progress; <see cref="Replaced"/> when a newer capture took over.</summary>
+    private sealed class DesktopPick(string captureId, CancellationTokenSource cancel)
+    {
+        public string CaptureId { get; } = captureId;
+
+        public CancellationTokenSource Cancel { get; } = cancel;
+
+        public bool Replaced { get; set; }
+    }
     private readonly ILogger<AgentConnection> _logger;
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private CancellationTokenSource? _stop;
@@ -67,13 +81,18 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         _activity = activity;
         _logger = logger;
         Settings = store.Load();
-        webCapture.CaptureFinished += result => _ = EmitAsync(AgentEvents.CaptureWebResult, new
+        webCapture.CaptureFinished += result =>
         {
-            captureId = result.CaptureId,
-            status = result.Status,
-            element = result.Element,
-            message = result.Message,
-        }, CancellationToken.None);
+            // The extension returns to the editor tab only in its own browser; the editor may be in another one.
+            if (result.Status is "captured" or "cancelled") Foreground.Bring(Interlocked.Exchange(ref _webEditorWindow, 0));
+            _ = EmitAsync(AgentEvents.CaptureWebResult, new
+            {
+                captureId = result.CaptureId,
+                status = result.Status,
+                element = result.Element,
+                message = result.Message,
+            }, CancellationToken.None);
+        };
     }
 
     /// <summary>Raised (on a background thread) when <see cref="State"/> or <see cref="LastError"/> changes.</summary>
@@ -302,6 +321,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         {
             var request = context.GetValue<JsonElement>(0);
             var captureId = request.GetProperty("captureId").GetString() ?? string.Empty;
+            // The window in front is the editor the user clicked Capture in; the pick returns to it.
+            _webEditorWindow = Foreground.Current();
             await BringCaptureWindowToFrontAsync(request);
             var reason = !_webCapture.IsRunning
                 ? "Web capture needs the Task1 Agent tray app on the computer where Chrome runs"
@@ -315,8 +336,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         {
             var request = context.GetValue<JsonElement>(0);
             var captureId = request.GetProperty("captureId").GetString() ?? string.Empty;
+            // The window in front is the editor the user clicked Capture in; the pick returns to it.
+            var editorWindow = Foreground.Current();
             if (_desktopPicker is not null && _host.Current is null) await BringCaptureWindowToFrontAsync(request);
-            var reason = StartDesktopPick(captureId);
+            var reason = StartDesktopPick(captureId, editorWindow);
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
         client.On(AgentEvents.CaptureDesktopCancel, context =>
@@ -446,16 +469,26 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         }
     }
 
-    /// <summary>Starts the desktop picker in the background; returns why it cannot, or null.</summary>
-    private string? StartDesktopPick(string captureId)
+    /// <summary>
+    /// Starts the desktop picker in the background; returns why it cannot, or null. A capture
+    /// still in progress (e.g. left open in another editor tab) is replaced, as web captures are.
+    /// After a pick, or a cancel in the picker, <paramref name="editorWindow"/> comes back to the front.
+    /// </summary>
+    private string? StartDesktopPick(string captureId, nint editorWindow)
     {
         if (_desktopPicker is null) return "Desktop capture needs the Task1 Agent tray app (the Windows service has no desktop)";
         if (_host.Current is not null) return "The agent is running a task; try again when it has finished";
         var cancel = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var pick = new DesktopPick(captureId, cancel);
         lock (_pickGate)
         {
-            if (_desktopPick is not null) return "A desktop capture is already in progress on this agent";
-            _desktopPick = (captureId, cancel);
+            if (_desktopPick is { } previous)
+            {
+                // Not back to the editor: this capture has just brought its window to the front.
+                previous.Replaced = true;
+                previous.Cancel.Cancel();
+            }
+            _desktopPick = pick;
         }
         _activity.Add(ExecutionLogLevel.Info, "Desktop capture started: click the element");
         _ = Task.Run(async () =>
@@ -467,7 +500,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             }
             catch (OperationCanceledException)
             {
-                result = DesktopPickResult.Cancelled("Cancelled in the editor");
+                result = DesktopPickResult.Cancelled(pick.Replaced ? "A new capture was started" : "Cancelled in the editor");
             }
             catch (Exception exception)
             {
@@ -476,9 +509,14 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             }
             finally
             {
-                lock (_pickGate) _desktopPick = null;
+                lock (_pickGate)
+                {
+                    if (_desktopPick == pick) _desktopPick = null;
+                }
                 cancel.Dispose();
             }
+            if (pick.Replaced) result = DesktopPickResult.Cancelled("A new capture was started");
+            else Foreground.Bring(editorWindow);
             _activity.Add(ExecutionLogLevel.Info, result.Status == "captured" ? "Desktop element captured" : $"Desktop capture {result.Status}");
             await EmitAsync(AgentEvents.CaptureDesktopResult, new { captureId, status = result.Status, element = result.Element, message = result.Message }, CancellationToken.None);
         });

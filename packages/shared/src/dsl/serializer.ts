@@ -1,5 +1,5 @@
 import type { Command, CommandClause, CommandParams } from '../types/commands.js';
-import { BLOCK_END_KEYWORDS } from './command-definitions.js';
+import { BLOCK_END_KEYWORDS, DISABLED_PARAM } from './command-definitions.js';
 import { cloneCommands } from './command-tree.js';
 
 export interface SerializeOptions {
@@ -37,7 +37,8 @@ function walk(
   visit: (text: string, depth: number, node: Command | CommandClause | null) => void,
 ): void {
   for (const command of commands) {
-    visit(serializeCommandLine(command.type, command.params), depth, command);
+    const params = command.disabled ? { ...command.params, [DISABLED_PARAM]: 'true' } : command.params;
+    visit(serializeCommandLine(command.type, params), depth, command);
     if (!isBlock(command)) continue;
     walk(command.body ?? [], depth + 1, visit);
     for (const clause of command.branches ?? []) {
@@ -54,6 +55,42 @@ export function serializeDsl(commands: readonly Command[], options: SerializeOpt
   const lines: string[] = [];
   walk(commands, 0, (text, depth) => lines.push(indent.repeat(depth) + text));
   return lines.join('\n');
+}
+
+/**
+ * The tree without disabled commands (a disabled block goes with everything inside it): what
+ * an agent executes. Apply after withCanonicalLineNumbers so line numbers still match the text.
+ */
+export function withoutDisabled(commands: readonly Command[]): Command[] {
+  return commands
+    .filter((command) => !command.disabled)
+    .map((command) => ({
+      ...command,
+      params: { ...command.params },
+      ...(command.body ? { body: withoutDisabled(command.body) } : {}),
+      ...(command.branches
+        ? { branches: command.branches.map((clause) => ({ ...clause, params: { ...clause.params }, body: withoutDisabled(clause.body) })) }
+        : {}),
+    }));
+}
+
+/**
+ * The tree with every `step` replaced by the commands inside it. Steps only group commands, so
+ * this runs the same; agents that predate `step` can run the result. Apply after
+ * withCanonicalLineNumbers so line numbers still match the text.
+ */
+export function withoutSteps(commands: readonly Command[]): Command[] {
+  return commands.flatMap((command) =>
+    command.type === 'step'
+      ? withoutSteps(command.body ?? [])
+      : [
+          {
+            ...command,
+            ...(command.body ? { body: withoutSteps(command.body) } : {}),
+            ...(command.branches ? { branches: command.branches.map((clause) => ({ ...clause, body: withoutSteps(clause.body) })) } : {}),
+          },
+        ],
+  );
 }
 
 /**

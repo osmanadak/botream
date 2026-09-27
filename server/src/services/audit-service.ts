@@ -31,6 +31,7 @@ export const AUDIT_ACTIONS = {
   scheduleDelete: 'SCHEDULE_DELETE',
   scheduleRunNow: 'SCHEDULE_RUN_NOW',
   settingsUpdate: 'SETTINGS_UPDATE',
+  aiGenerateTask: 'AI_GENERATE_TASK',
   mailTest: 'MAIL_TEST',
   retentionRun: 'RETENTION_RUN',
   roleUpdate: 'ROLE_UPDATE',

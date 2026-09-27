@@ -35,6 +35,11 @@ export interface Command {
   params: CommandParams;
   /** 1-based line in the canonical DSL text. */
   line?: number;
+  /**
+   * Skipped when the task runs (a block together with everything inside it) and not validated.
+   * Written as `--disabled:true` at the end of the DSL line.
+   */
+  disabled?: boolean;
   body?: Command[];
   branches?: CommandClause[];
 }

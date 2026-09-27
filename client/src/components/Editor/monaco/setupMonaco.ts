@@ -22,7 +22,7 @@ import {
 export const DSL_LANGUAGE_ID = 'task1-dsl';
 export const DSL_THEME = 'task1-light';
 
-const BLOCK_KEYWORDS = ['if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'endtry', 'break', 'continue'];
+const BLOCK_KEYWORDS = ['step', 'endstep', 'if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'endtry', 'break', 'continue'];
 
 let initialized = false;
 

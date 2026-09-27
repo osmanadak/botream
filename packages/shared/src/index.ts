@@ -21,6 +21,8 @@ export {
   serializeDsl,
   serializeValue,
   withCanonicalLineNumbers,
+  withoutDisabled,
+  withoutSteps,
   type SerializeOptions,
 } from './dsl/serializer.js';
 export {
@@ -41,4 +43,4 @@ export {
   type KeySequenceResult,
   type KeyToken,
 } from './dsl/keys.js';
-export { collectSessions, collectVariables, type DeclaredVariable } from './dsl/variables.js';
+export { collectSessions, collectVariables, renameVariable, type DeclaredVariable } from './dsl/variables.js';

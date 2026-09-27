@@ -68,6 +68,7 @@ public sealed class ExecutionEngine
     {
         foreach (var command in commands)
         {
+            if (command.Disabled) continue;
             cancellationToken.ThrowIfCancellationRequested();
             await context.Control.WaitIfPausedAsync(cancellationToken);
             context.CommandStarting?.Invoke(command);
@@ -84,6 +85,9 @@ public sealed class ExecutionEngine
         {
             switch (command.Type)
             {
+                case "step":
+                    // A step only groups commands: they run in order; break/continue pass through to the loop around it.
+                    return await ExecuteBlockAsync(command.Body ?? [], context, cancellationToken);
                 case "if":
                     return await RunIfAsync(command, context, cancellationToken);
                 case "loop":

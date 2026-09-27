@@ -10,6 +10,7 @@ import { prismaPlugin } from './plugins/prisma.js';
 import { agentRoutes } from './routes/agents.js';
 import { auditRoutes } from './routes/audit.js';
 import { authRoutes } from './routes/auth.js';
+import { aiRoutes } from './routes/ai.js';
 import { captureRoutes } from './routes/captures.js';
 import { credentialRoutes } from './routes/credentials.js';
 import { scheduleRoutes } from './routes/schedules.js';
@@ -26,6 +27,7 @@ import { HealthService } from './services/health-service.js';
 import { MailService, type MailTransport } from './services/mail-service.js';
 import { MaintenanceService } from './services/maintenance-service.js';
 import { SettingsService } from './services/settings-service.js';
+import { AiTaskService, type FetchLike } from './services/ai-task-service.js';
 import { DashboardService } from './services/dashboard-service.js';
 import { AuditService } from './services/audit-service.js';
 import { CaptureService } from './services/capture-service.js';
@@ -60,6 +62,8 @@ export interface BuildAppOptions {
   scheduler?: boolean;
   /** Replaces SMTP delivery (tests). */
   mailTransport?: MailTransport;
+  /** Replaces the HTTP client of the AI Task Generator (tests). */
+  aiFetch?: FetchLike;
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -132,6 +136,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
 
   const captureService = new CaptureService(app.prisma, hub);
   await app.register(captureRoutes, { prefix: '/api', captureService });
+  const aiTaskService = new AiTaskService(settingsService, auditService, options.aiFetch);
+  await app.register(aiRoutes, { prefix: '/api', aiTaskService });
 
   if (options.realtime !== false) {
     // Nothing survives a restart: agents reconnect and in-flight executions lost their agent.

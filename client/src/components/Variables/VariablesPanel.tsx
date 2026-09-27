@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button, Empty, Input, Tooltip } from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { collectVariables, type DeclaredVariable } from '@task1/shared';
+import { collectVariables, findNode, type Command, type DeclaredVariable } from '@task1/shared';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { AddVariableModal } from './AddVariableModal';
@@ -17,13 +17,14 @@ function sourceLabel(variable: DeclaredVariable): string {
   return SOURCE_LABELS[variable.source] ?? variable.source.replace(/^(\w)/, (char) => char.toUpperCase());
 }
 
-function VariableRow({ variable, onClick }: { variable: DeclaredVariable; onClick?: () => void }) {
+function VariableRow({ variable, onClick, onDoubleClick }: { variable: DeclaredVariable; onClick?: () => void; onDoubleClick?: () => void }) {
   return (
-    <Tooltip title={onClick ? 'Show where it is declared' : undefined} placement="right" mouseEnterDelay={0.5}>
+    <Tooltip title={onClick ? 'Click to show where it is declared, double-click to edit' : undefined} placement="right" mouseEnterDelay={0.5}>
       <button
         type="button"
         disabled={!onClick}
         onClick={onClick}
+        onDoubleClick={onDoubleClick}
         className="flex w-full items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left enabled:cursor-pointer enabled:hover:bg-gray-100"
       >
         <span className="min-w-0 flex-1 truncate" style={{ fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 13, color: '#b45309' }}>
@@ -44,6 +45,7 @@ export function VariablesPanel() {
   const commands = useEditorStore((state) => state.commands);
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<{ variable: DeclaredVariable; declaration?: Command } | null>(null);
 
   const variables = useMemo(() => collectVariables(commands), [commands]);
   const groups = useMemo(() => {
@@ -67,6 +69,15 @@ export function VariablesPanel() {
     store.setMode('blocks');
     store.select(variable.commandId);
     window.setTimeout(() => document.querySelector(`[data-row-id="${variable.commandId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+  };
+
+  /** Built-ins have no declaration and cannot be edited. */
+  const edit = (variable: DeclaredVariable) => {
+    if (!variable.commandId) return;
+    const node = findNode(commands, variable.commandId)?.node;
+    const isDeclaration =
+      node !== undefined && 'type' in node && ['set', 'input', 'output'].includes(node.type) && node.params.name === variable.name;
+    setEditing({ variable, declaration: isDeclaration ? (node as Command) : undefined });
   };
 
   const groupTitle: Record<string, string> = { Input: 'INPUTS', Output: 'OUTPUTS', Variable: 'VARIABLES', Other: 'FROM COMMANDS', 'Built-in': 'BUILT-IN' };
@@ -96,6 +107,7 @@ export function VariablesPanel() {
                 key={variable.name}
                 variable={variable}
                 onClick={variable.commandId ? () => reveal(variable) : undefined}
+                onDoubleClick={variable.commandId ? () => edit(variable) : undefined}
               />
             ))}
           </section>
@@ -113,6 +125,7 @@ export function VariablesPanel() {
         )}
       </div>
       <AddVariableModal open={adding} existing={variables} onClose={() => setAdding(false)} />
+      <AddVariableModal open={editing !== null} existing={variables} editing={editing ?? undefined} onClose={() => setEditing(null)} />
     </div>
   );
 }

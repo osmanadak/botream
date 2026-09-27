@@ -59,7 +59,7 @@ public static class CommandDescriber
             {
                 lines += 1 + CountLines(clause.Body ?? []);
             }
-            if (command.Type is "if" or "loop" or "try") lines++;
+            if (command.Type is "step" or "if" or "loop" or "try") lines++;
         }
         return lines;
     }

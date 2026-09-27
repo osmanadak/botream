@@ -42,6 +42,8 @@ class CommandValidator {
         this.report(command, 'unknown-command', `Unknown command '${String(command.type)}'`);
         continue;
       }
+      // Disabled commands (and what a disabled block contains) never run, so they are not checked.
+      if (command.disabled) continue;
       if (this.sourceMap?.[command.id]?.hasSyntaxError) {
         // The tokenizer already reported this line; its params are incomplete.
         this.validateChildren(command, scope);

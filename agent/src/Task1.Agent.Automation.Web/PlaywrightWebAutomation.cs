@@ -18,11 +18,15 @@ public sealed class PlaywrightWebAutomationFactory(WebAutomationOptions options)
 
 /// <summary>
 /// Playwright-based <see cref="IWebAutomation"/>. Uses the installed Edge/Chrome, so no browser
-/// download is needed. Every session and the Playwright driver are closed on dispose.
+/// download is needed. Visible Chrome/Edge windows stay open when the task run ends (closing them
+/// is up to the task or the user); headless and Firefox browsers are closed with the run.
 /// </summary>
 public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWebAutomation
 {
-    private readonly List<(string Id, IBrowser Browser, IPage Page)> _sessions = [];
+    /// <summary>One opened browser; <see cref="Detached"/> ones outlive the run (see <see cref="DetachedChromium"/>).</summary>
+    private sealed record Session(string Id, IBrowser Browser, IPage Page, bool Detached);
+
+    private readonly List<Session> _sessions = [];
     private IPlaywright? _playwright;
     private IPage? _current;
 
@@ -31,10 +35,24 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public async Task<string> OpenAsync(string? url, BrowserKind kind, bool headless, CancellationToken cancellationToken)
     {
         _playwright ??= await Playwright.CreateAsync();
-        var browser = await LaunchAsync(_playwright, Resolve(kind), headless);
-        var page = await browser.NewPageAsync();
+        var resolved = Resolve(kind);
+        var detached = !headless && resolved is BrowserKind.Chrome or BrowserKind.Edge;
+        IBrowser browser;
+        IPage page;
+        if (detached)
+        {
+            browser = await DetachedChromium.LaunchAsync(_playwright, resolved, cancellationToken);
+            // The window's first tab (about:blank) lives in the default context.
+            var context = browser.Contexts[0];
+            page = context.Pages.FirstOrDefault(candidate => !candidate.IsClosed) ?? await context.NewPageAsync();
+        }
+        else
+        {
+            browser = await LaunchAsync(_playwright, resolved, headless);
+            page = await browser.NewPageAsync();
+        }
         var id = Guid.NewGuid().ToString("N");
-        _sessions.Add((id, browser, page));
+        _sessions.Add(new Session(id, browser, page, detached));
         _current = page;
         if (!string.IsNullOrWhiteSpace(url)) await page.GotoAsync(url);
         return id;
@@ -43,7 +61,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public void Use(string sessionId)
     {
         var session = _sessions.Find(entry => entry.Id == sessionId);
-        _current = session.Page ?? throw new InvalidOperationException("This browser has been closed");
+        _current = session?.Page ?? throw new InvalidOperationException("This browser has been closed");
     }
 
     public async Task UseByTitleAsync(string titlePattern, TimeSpan timeout, CancellationToken cancellationToken)
@@ -111,8 +129,10 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     {
         // The current page may also be a tab or pop-up of the session (see UseByTitleAsync).
         var session = _sessions.FindLast(entry => entry.Page == _current || entry.Browser.Contexts.Any(context => context.Pages.Contains(_current)));
-        if (session.Browser is null) return;
+        if (session is null) return;
         _sessions.Remove(session);
+        // For a detached browser Browser.CloseAsync would only disconnect; the task asked to close it.
+        if (session.Detached) await DetachedChromium.CloseAsync(session.Browser);
         await session.Browser.CloseAsync();
         _current = _sessions.Count > 0 ? _sessions[^1].Page : null;
     }
@@ -231,11 +251,13 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var (_, browser, _) in _sessions)
+        // Visible Chrome/Edge windows are left open for the user; disposing the driver only
+        // drops the automation connection to them.
+        foreach (var session in _sessions.Where(session => !session.Detached))
         {
             try
             {
-                await browser.CloseAsync();
+                await session.Browser.CloseAsync();
             }
             catch (PlaywrightException)
             {

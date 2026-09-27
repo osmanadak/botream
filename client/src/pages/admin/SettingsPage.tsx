@@ -24,6 +24,7 @@ const CATEGORY_DESCRIPTIONS: Record<SettingCategory, string> = {
   Executions: 'How much execution history is kept.',
   Notifications: 'Who hears about problems.',
   'Mail (SMTP)': 'The mail server used for notification emails.',
+  AI: 'The language model behind the AI Task Generator in the editor.',
   Audit: 'How long security-relevant actions are kept.',
 };
 

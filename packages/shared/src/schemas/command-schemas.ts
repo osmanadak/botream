@@ -23,6 +23,7 @@ export const commandSchema: z.ZodType<Command> = z.lazy(() =>
     type: z.enum(COMMAND_NAMES),
     params: paramsSchema,
     line: lineSchema,
+    disabled: z.boolean().optional(),
     body: z.array(commandSchema).optional(),
     branches: z.array(commandClauseSchema).optional(),
   }),

@@ -2,6 +2,8 @@ import {
   AGENT_EVENTS,
   MONITOR_EVENTS,
   withCanonicalLineNumbers,
+  withoutDisabled,
+  withoutSteps,
   type AgentCompletePayload,
   type AgentLogPayload,
   type Command,
@@ -141,7 +143,8 @@ export class ExecutionService {
     if (!task) throw AppError.notFound('Task not found');
     if (!task.currentVersion) throw AppError.badRequest('Save the task before running it');
 
-    const commands = withCanonicalLineNumbers(parseStoredCommands(task.currentVersion.commandsJson));
+    // Disabled commands are left out and steps flattened into their commands (older agents know neither).
+    const commands = withoutSteps(withoutDisabled(withCanonicalLineNumbers(parseStoredCommands(task.currentVersion.commandsJson))));
     const tasks = await this.collectCalledTasks(task.name, commands);
     const agent = await this.pickAgent(agentId, request.agentGroupId);
 
@@ -351,7 +354,7 @@ export class ExecutionService {
       seen.add(name.toLowerCase());
       const called = await this.prisma.task.findFirst({ where: { name, isActive: true }, include: { currentVersion: true } });
       if (!called?.currentVersion) throw AppError.badRequest(`runtask calls '${name}', which does not exist or has never been saved`);
-      const calledCommands = withCanonicalLineNumbers(parseStoredCommands(called.currentVersion.commandsJson));
+      const calledCommands = withoutSteps(withoutDisabled(withCanonicalLineNumbers(parseStoredCommands(called.currentVersion.commandsJson))));
       found.set(called.name, calledCommands);
       pending.push(...calledTaskNames(calledCommands));
     }

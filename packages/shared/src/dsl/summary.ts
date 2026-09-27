@@ -73,6 +73,8 @@ export function summarizeCommand(node: Command | CommandClause): string {
       return truncate([p.keys, p.window && `→ ${p.window}`].filter(Boolean).join(' '));
     case 'runtask':
       return truncate(p.name ?? '');
+    case 'step':
+      return truncate(p.description ?? '');
     case 'loop':
       switch (p.type) {
         case 'range':

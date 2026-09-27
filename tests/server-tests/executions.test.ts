@@ -127,6 +127,31 @@ describe('agents and executions', () => {
     expect(logs).toMatchObject([{ level: 'Info', message: 'Ran 1 commands', lineNumber: 1, commandType: 'log' }]);
   });
 
+  it('keeps disabled commands in the task but does not send them to the agent', async () => {
+    const task = await createSavedTask('WithDisabled', [
+      { id: 'a', type: 'log', params: { message: 'runs' } },
+      // Disabled commands are not validated (delay without seconds) and their runtask target is not needed.
+      { id: 'b', type: 'delay', params: {}, disabled: true },
+      { id: 'c', type: 'runtask', params: { name: 'Missing' }, disabled: true },
+      { id: 'd', type: 'log', params: { message: 'also runs' } },
+    ]);
+    expect(task.commands.map((command) => command.disabled ?? false)).toEqual([false, true, true, false]);
+    let received: ExecuteTaskPayload | undefined;
+    await connectAgent('Robot-D', (socket, payload) => {
+      received = payload;
+      complete(socket, payload);
+    });
+
+    const started = await call('POST', '/api/executions', { taskId: task.id });
+    expect(started.statusCode).toBe(201);
+    await waitForStatus(started.json<ExecutionDto>().id, 'Completed');
+    expect(received?.commands.map((command) => [command.id, command.line])).toEqual([
+      ['a', 1],
+      ['d', 4],
+    ]);
+    expect(received?.tasks).toEqual([]);
+  });
+
   it('streams status changes to subscribed monitors', async () => {
     const task = await createSavedTask('Watched', LOG_ONLY);
     let release: () => void = () => undefined;

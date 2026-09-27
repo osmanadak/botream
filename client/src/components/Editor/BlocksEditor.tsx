@@ -1,11 +1,11 @@
-import { useMemo, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { Alert, App, Button } from 'antd';
 import { AppstoreAddOutlined } from '@ant-design/icons';
 import { validateCommands, type DslDiagnostic } from '@task1/shared';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
-import { buildRows } from './blockRows';
+import { ancestorsOf, buildRows, descendantIds } from './blockRows';
 import { CommandBlock, type SelectModifiers } from './CommandBlock';
 import { editorActions, useDragStore } from './editorActions';
 
@@ -58,8 +58,15 @@ export function BlocksEditor() {
   const toggleSelect = useEditorStore((state) => state.toggleSelect);
   const setMode = useEditorStore((state) => state.setMode);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const collapsedIds = useEditorStore((state) => state.collapsedIds);
+  const selectedId = useEditorStore((state) => state.selectedId);
 
-  const rows = useMemo(() => buildRows(commands), [commands]);
+  const rows = useMemo(() => buildRows(commands, new Set(collapsedIds)), [commands, collapsedIds]);
+
+  // A block selected from elsewhere (problems list, variables, a paste) must be visible.
+  useEffect(() => {
+    if (selectedId) useEditorStore.getState().expand(ancestorsOf(commands, selectedId));
+  }, [selectedId, commands]);
   const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
   const diagnosticsById = useMemo(() => {
     const map = new Map<string, DslDiagnostic[]>();
@@ -97,6 +104,10 @@ export function BlocksEditor() {
     } else if (ctrl && key === 'd') {
       event.preventDefault();
       editorActions.duplicateSelection();
+    } else if (ctrl && (event.key === '/' || event.code === 'Slash' || event.code === 'NumpadDivide')) {
+      // Ctrl+/ (on layouts where / needs Shift, e.g. Turkish Shift+7, event.key is still '/').
+      event.preventDefault();
+      editorActions.toggleDisabledSelection();
     } else if (event.key === 'Escape') {
       select(null);
     }
@@ -158,6 +169,7 @@ export function BlocksEditor() {
             row={row}
             selected={selected.has(row.id)}
             diagnostics={diagnosticsById.get(row.id) ?? NO_DIAGNOSTICS}
+            hiddenIssues={row.kind === 'command' && row.collapsed ? descendantIds(row.command).reduce((total, id) => total + (diagnosticsById.get(id)?.length ?? 0), 0) : 0}
             onSelect={handleSelect}
           />
         ))}

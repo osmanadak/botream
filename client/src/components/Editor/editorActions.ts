@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   addClause,
+  cloneCommands,
   cloneWithNewIds,
   createCommand,
   duplicateCommand,
@@ -13,6 +14,7 @@ import {
   removeClause,
   removeCommand,
   removeCommands,
+  renameVariable,
   serializeDsl,
   topLevelSelection,
   updateParams,
@@ -106,6 +108,26 @@ export const editorActions = {
     setCommands(next, siblings[Math.min(first.index, siblings.length - 1)]?.id ?? first.container);
   },
 
+  /**
+   * Ctrl+/: disables the selected commands, or enables them again when all of them are already
+   * disabled. Clauses (else, catch) cannot be disabled on their own.
+   */
+  toggleDisabledSelection(): void {
+    const { commands, selectedIds, setCommands } = useEditorStore.getState();
+    const next = cloneCommands(commands);
+    const targets = selectedIds
+      .map((id) => findNode(next, id))
+      .filter((found) => found !== null && !found.isClause)
+      .map((found) => found!.node as Command);
+    if (targets.length === 0) return;
+    const disable = targets.some((command) => !command.disabled);
+    for (const command of targets) {
+      if (disable) command.disabled = true;
+      else delete command.disabled;
+    }
+    setCommands(next);
+  },
+
   /** Copies the selection as a group right after the last selected block and selects the copies. */
   duplicateSelection(): void {
     const { commands, setCommands } = useEditorStore.getState();
@@ -151,6 +173,40 @@ export const editorActions = {
     setCommands(insertDeclaration(commands, command), select ? command.id : undefined);
   },
 
+  /**
+   * Puts generated DSL into the task in one undo step. `replace` swaps the whole task; `append`
+   * adds the commands at the end, with new input/output declarations moved to the top where
+   * they must be. Returns the number of commands added, or null when the text is not valid DSL.
+   */
+  insertGeneratedCode(code: string, mode: 'append' | 'replace'): number | null {
+    const parsed = parseDsl(code, { createId: newId });
+    if (parsed.commands.length === 0 || parsed.diagnostics.some((diagnostic) => diagnostic.severity === 'error')) return null;
+    const { commands, setCommands } = useEditorStore.getState();
+    if (mode === 'replace') {
+      setCommands(parsed.commands, parsed.commands.map((command) => command.id));
+      return parsed.commands.length;
+    }
+    let next = commands;
+    for (const command of parsed.commands.filter((command) => command.type === 'input' || command.type === 'output')) {
+      next = insertDeclaration(next, command);
+    }
+    const rest = parsed.commands.filter((command) => command.type !== 'input' && command.type !== 'output');
+    next = insertCommands(next, rest, { container: null, index: next.length });
+    setCommands(next, parsed.commands.map((command) => command.id));
+    return parsed.commands.length;
+  },
+
+  /**
+   * Edits a variable in one step: renames it everywhere it is declared or referenced and, when
+   * given, replaces the params of its declaration (type, initial value, …).
+   */
+  editVariable(oldName: string, newName: string, declaration?: { id: string; params: CommandParams }): void {
+    const { commands, setCommands } = useEditorStore.getState();
+    let next = oldName === newName ? commands : renameVariable(commands, oldName, newName);
+    if (declaration) next = updateParams(next, declaration.id, declaration.params);
+    setCommands(next);
+  },
+
   move(id: string, location: TreeLocation): void {
     const { commands, setCommands } = useEditorStore.getState();
     setCommands(moveCommand(commands, id, location), id);
@@ -185,7 +241,8 @@ export const editorActions = {
 
   setParams(id: string, params: CommandParams): void {
     const { commands, setCommands } = useEditorStore.getState();
-    setCommands(updateParams(commands, id, params));
+    // Typing in a field of one block is one undo step.
+    setCommands(updateParams(commands, id, params), undefined, { coalesce: `params:${id}` });
   },
 };
 

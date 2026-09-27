@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { App, Button, Collapse, Empty, Form, Select, Tooltip } from 'antd';
-import { BlockOutlined, CopyOutlined, DeleteOutlined, InfoCircleOutlined, ScissorOutlined } from '@ant-design/icons';
+import { BlockOutlined, CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, ScissorOutlined } from '@ant-design/icons';
 import {
   CLAUSE_DEFINITIONS,
   collectVariables,
@@ -199,10 +199,15 @@ function CommandProperties({ command, diagnostics, variables }: NodePropertiesPr
         icon={<CommandIconTile type={command.type} size={34} />}
       />
       <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} />
-      <div className="flex gap-2 px-5 pt-2 pb-6">
+      <div className="flex flex-wrap gap-2 px-5 pt-2 pb-6">
         <Button icon={<CopyOutlined />} onClick={() => editorActions.duplicate(command.id)}>
           Duplicate
         </Button>
+        <Tooltip title="Ctrl+/">
+          <Button icon={command.disabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={editorActions.toggleDisabledSelection}>
+            {command.disabled ? 'Enable' : 'Disable'}
+          </Button>
+        </Tooltip>
         <Button danger icon={<DeleteOutlined />} onClick={() => editorActions.remove(command.id)}>
           Delete
         </Button>
@@ -238,6 +243,7 @@ function ClauseProperties({ clause, diagnostics, variables }: NodePropertiesProp
 function MultiSelectionPanel({ commands, selectedIds }: { commands: Command[]; selectedIds: string[] }) {
   const { message } = App.useApp();
   const blocks = topLevelSelection(commands, selectedIds);
+  const allDisabled = blocks.every((block) => block.disabled);
   const copy = async (cut: boolean) => {
     const text = editorActions.selectionText();
     if (!text) return;
@@ -273,11 +279,14 @@ function MultiSelectionPanel({ commands, selectedIds }: { commands: Command[]; s
         <Button danger icon={<DeleteOutlined />} onClick={editorActions.removeSelection}>
           Delete
         </Button>
+        <Button className="col-span-2" icon={allDisabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={editorActions.toggleDisabledSelection}>
+          {allDisabled ? 'Enable' : 'Disable'}
+        </Button>
       </div>
       <div className="px-5 pt-4 pb-6" style={{ color: palette.textSubtle, fontSize: 12, lineHeight: 1.7 }}>
         Ctrl+click to add or remove · Shift+click to select a range · Ctrl+A to select all
         <br />
-        Ctrl+C / Ctrl+X / Ctrl+V · Del · Ctrl+D · drag to move together
+        Ctrl+C / Ctrl+X / Ctrl+V · Del · Ctrl+D · Ctrl+/ to disable · drag to move together
       </div>
     </>
   );

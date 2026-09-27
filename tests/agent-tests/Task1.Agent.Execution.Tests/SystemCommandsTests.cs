@@ -114,7 +114,7 @@ public sealed class SystemCommandsTests : IDisposable
         var (result, context, log) = await RunAsync(
         [
             Cmd("run", P("program", "cmd"), P("arguments", "/c echo hello"), P("captureoutput", "true"), P("output", "text")),
-            Cmd("run", P("program", "cmd"), P("arguments", "/c exit 3"), P("output", "code")),
+            Cmd("run", P("program", "cmd"), P("arguments", "/c exit 3"), P("waitforexit", "true"), P("output", "code")),
         ], engine: SystemEngine());
 
         AssertCompleted(result, log);
@@ -122,8 +122,30 @@ public sealed class SystemCommandsTests : IDisposable
         Assert.Equal(3m, context.GetVariable("code"));
 
         var (timeout, _, _) = await RunAsync(
-            [Cmd("run", P("program", "powershell"), P("arguments", "-NoProfile -Command Start-Sleep 30"), P("timeout", "1"))], engine: SystemEngine());
-        Assert.Contains("did not exit within", timeout.Error!.Message);
+            [Cmd("run", P("program", "powershell"), P("arguments", "-NoProfile -Command Start-Sleep 30"), P("captureoutput", "true"), P("timeout", "1"))],
+            engine: SystemEngine());
+        Assert.Contains("did not exit within 1s and was stopped", timeout.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Run_starts_programs_without_waiting_and_never_closes_them()
+    {
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        var (result, context, log) = await RunAsync(
+            [Cmd("run", P("program", "powershell"), P("arguments", "-NoProfile -WindowStyle Hidden -Command Start-Sleep 20"), P("output", "pid"))],
+            engine: SystemEngine());
+        AssertCompleted(result, log);
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(10), $"run waited {started.Elapsed}");
+        using var process = System.Diagnostics.Process.GetProcessById((int)(decimal)context.GetVariable("pid")!);
+
+        Assert.False(process.HasExited);
+        process.Kill(entireProcessTree: true);
+
+        // Waiting with a timeout fails the command but leaves the program running (it ends by itself shortly).
+        var (timeout, _, _) = await RunAsync(
+            [Cmd("run", P("program", "powershell"), P("arguments", "-NoProfile -WindowStyle Hidden -Command Start-Sleep 4"), P("waitforexit", "true"), P("timeout", "1"))],
+            engine: SystemEngine());
+        Assert.Contains("did not exit within 1s (it is still running)", timeout.Error!.Message);
     }
 
     [Fact]

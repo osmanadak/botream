@@ -22,6 +22,7 @@ export const COMMAND_NAMES = [
   'input',
   'output',
   // Flow control
+  'step',
   'if',
   'loop',
   'try',
@@ -52,8 +53,12 @@ export const COMMAND_NAMES = [
 
 export const CLAUSE_NAMES = ['elseif', 'else', 'catch'] as const;
 
+/** Reserved DSL param that marks any command as disabled (Command.disabled in the JSON model). */
+export const DISABLED_PARAM = 'disabled';
+
 /** Lines that close a block. They exist only in DSL text, never in the JSON model. */
-export const BLOCK_END_KEYWORDS: Readonly<Record<'if' | 'loop' | 'try', string>> = {
+export const BLOCK_END_KEYWORDS: Readonly<Record<'step' | 'if' | 'loop' | 'try', string>> = {
+  step: 'endstep',
   if: 'endif',
   loop: 'endloop',
   try: 'endtry',
@@ -299,6 +304,13 @@ const definitions: readonly CommandDefinition[] = [
   },
 
   // ── Flow control ──
+  {
+    name: 'step',
+    category: 'Flow Control',
+    kind: 'block',
+    description: 'Groups commands into a named step. It does nothing itself: the commands inside run in order.',
+    params: [optional('description', 'string', { description: 'What this step does, e.g. "Log in to the portal"' })],
+  },
   {
     name: 'if',
     category: 'Flow Control',
@@ -869,12 +881,15 @@ const definitions: readonly CommandDefinition[] = [
     name: 'run',
     category: 'System',
     kind: 'simple',
-    description: 'Executes an external program or system command.',
+    description: 'Starts an external program, document or system command. The task goes on without waiting unless --waitforexit is true.',
     params: [
       required('program', 'string', { pathType: 'file' }),
       optional('arguments', 'string'),
       optional('workingdir', 'string', { pathType: 'folder' }),
-      optional('waitforexit', 'boolean', { default: 'true' }),
+      optional('waitforexit', 'boolean', {
+        default: 'false',
+        description: 'Wait until the program exits (for scripts and tools whose exit code or output you need)',
+      }),
       TIMEOUT(60),
       optional('captureoutput', 'boolean', { default: 'false' }),
       OUTPUT,

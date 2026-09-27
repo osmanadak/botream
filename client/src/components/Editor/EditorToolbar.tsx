@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Input, Popover, Space, Tag, Tooltip } from 'antd';
 import {
   ArrowLeftOutlined,
@@ -7,11 +7,39 @@ import {
   ExclamationCircleFilled,
   CaretRightFilled,
   HistoryOutlined,
+  RedoOutlined,
   SaveOutlined,
+  ThunderboltOutlined,
+  UndoOutlined,
 } from '@ant-design/icons';
 import { analyzeDsl, validateCommands, type DslDiagnostic, type TaskDetailDto } from '@task1/shared';
-import { selectIsDirty, useEditorStore } from '@/store/editorStore';
+import { selectCanRedo, selectCanUndo, selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
+import { AiTaskGeneratorModal } from './AiTaskGeneratorModal';
+
+/**
+ * Ctrl+Z undoes, Ctrl+Y / Ctrl+Shift+Z redoes an editor change anywhere on the page, except
+ * while typing in a text field or the code editor, which keep their own undo.
+ */
+function useUndoShortcuts(): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      const isZ = key === 'z' || event.code === 'KeyZ';
+      const isY = key === 'y' || event.code === 'KeyY';
+      if (!isZ && !isY) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, [contenteditable="true"], .monaco-editor')) return;
+      event.preventDefault();
+      const store = useEditorStore.getState();
+      if (isY || event.shiftKey) store.redo();
+      else store.undo();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+}
 
 interface EditorToolbarProps {
   task: TaskDetailDto;
@@ -54,7 +82,11 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
   const codeHasSyntaxErrors = useEditorStore((state) => state.codeHasSyntaxErrors);
   const isDirty = useEditorStore(selectIsDirty);
   const baseVersionNumber = useEditorStore((state) => state.baseVersionNumber);
+  const canUndo = useEditorStore(selectCanUndo);
+  const canRedo = useEditorStore(selectCanRedo);
+  useUndoShortcuts();
   const [notes, setNotes] = useState('');
+  const [aiOpen, setAiOpen] = useState(false);
   const [problemsOpen, setProblemsOpen] = useState(false);
 
   const problems = useMemo(
@@ -126,6 +158,18 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
             <CheckCircleFilled /> No problems
           </span>
         )}
+        <Space.Compact>
+          <Tooltip title="Undo (Ctrl+Z)">
+            <Button icon={<UndoOutlined />} aria-label="Undo" disabled={!canUndo} onClick={() => useEditorStore.getState().undo()} />
+          </Tooltip>
+          <Tooltip title="Redo (Ctrl+Y)">
+            <Button icon={<RedoOutlined />} aria-label="Redo" disabled={!canRedo} onClick={() => useEditorStore.getState().redo()} />
+          </Tooltip>
+        </Space.Compact>
+        <Button icon={<ThunderboltOutlined />} onClick={() => setAiOpen(true)}>
+          AI Task Generator
+        </Button>
+        <AiTaskGeneratorModal open={aiOpen} onClose={() => setAiOpen(false)} />
         <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>
           History
         </Button>

@@ -8,8 +8,9 @@ namespace Task1.Agent.Execution.Commands;
 
 /// <summary>
 /// <c>run --program --arguments --workingdir --waitforexit --timeout --captureoutput --output</c>.
-/// The output is the exit code, the captured standard output (<c>--captureoutput:true</c>) or,
-/// without waiting, the process id.
+/// By default the program is started and the task goes on (a program such as Notepad stays open);
+/// <c>--waitforexit:true</c> or <c>--captureoutput:true</c> wait for it to exit. The output is the
+/// exit code, the captured standard output or, without waiting, the process id.
 /// </summary>
 public sealed class RunExecutor : ICommandExecutor
 {
@@ -18,7 +19,7 @@ public sealed class RunExecutor : ICommandExecutor
     public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
         var capture = command.Bool(context, "captureoutput", false);
-        var wait = command.Bool(context, "waitforexit", true) || capture;
+        var wait = command.Bool(context, "waitforexit", false) || capture;
         var info = new ProcessStartInfo(command.Text(context, "program"))
         {
             Arguments = command.Param("arguments") is null ? string.Empty : command.Text(context, "arguments"),
@@ -64,9 +65,15 @@ public sealed class RunExecutor : ICommandExecutor
             }
             catch (OperationCanceledException)
             {
-                process.Kill(entireProcessTree: true);
                 cancellationToken.ThrowIfCancellationRequested();
-                throw new DslRuntimeException($"'{info.FileName}' did not exit within {timeout.TotalSeconds:0.##}s and was stopped");
+                // A hidden process whose output is captured would linger unseen, so it is stopped.
+                // A program with a window is left open: closing it is up to the task or the user.
+                if (capture)
+                {
+                    process.Kill(entireProcessTree: true);
+                    throw new DslRuntimeException($"'{info.FileName}' did not exit within {timeout.TotalSeconds:0.##}s and was stopped");
+                }
+                throw new DslRuntimeException($"'{info.FileName}' did not exit within {timeout.TotalSeconds:0.##}s (it is still running)");
             }
 
             var output = (await stdout).TrimEnd();

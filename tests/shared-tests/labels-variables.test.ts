@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, collectSessions, collectVariables, humanizeIdentifier } from '@task1/shared';
+import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, collectSessions, collectVariables, humanizeIdentifier, renameVariable, serializeDsl } from '@task1/shared';
 import { parse } from './helpers.js';
 
 describe('humanizeIdentifier', () => {
@@ -101,5 +101,56 @@ describe('collectSessions', () => {
     );
     expect(collectSessions(commands, 'excel')).toEqual(['Orders', 'Report']);
     expect(collectSessions(commands, 'xml')).toEqual(['Doc']);
+  });
+});
+describe('renameVariable', () => {
+  const source = [
+    'input --name:order --type:record',
+    'set --name:orderTotal --type:number --value:0',
+    'set --name:total --type:number --value:$order.Amount',
+    'if --condition:$order.Amount > 10 and $orderTotal < 5',
+    '    log --message:"Order $order.Id ($ORDER) of $orders"',
+    'elseif --condition:$order = "x"',
+    '    set --name:order --value:"new"',
+    'endif',
+    'loop --type:list --list:$order.Items --variable:item',
+    '    restapi --action:get --url:https://x/$order --output:order',
+    'endloop',
+    'try',
+    'catch --errormessage:order',
+    'endtry',
+    'runtask --name:Other --input:$order --resultTo:Order --otherTo:orderTotal',
+  ].join('\n');
+
+  it('renames declarations, outputs and every $reference, and nothing else', () => {
+    const renamed = serializeDsl(renameVariable(parse(source), 'order', 'purchase'));
+    // Serialized the same way, so only the renaming is compared (not quoting).
+    const expected = (lines: string[]) => serializeDsl(parse(lines.join('\n')));
+    expect(renamed).toBe(
+      expected([
+        'input --name:purchase --type:record',
+        'set --name:orderTotal --type:number --value:0',
+        'set --name:total --type:number --value:$purchase.Amount',
+        'if --condition:$purchase.Amount > 10 and $orderTotal < 5',
+        '    log --message:"Order $purchase.Id ($purchase) of $orders"',
+        'elseif --condition:$purchase = "x"',
+        '    set --name:purchase --value:"new"',
+        'endif',
+        'loop --type:list --list:$purchase.Items --variable:item',
+        '    restapi --action:get --url:https://x/$purchase --output:purchase',
+        'endloop',
+        'try',
+        'catch --errormessage:purchase',
+        'endtry',
+        'runtask --name:Other --input:$purchase --resultTo:purchase --otherTo:orderTotal',
+      ]),
+    );
+  });
+
+  it('leaves the original commands untouched', () => {
+    const commands = parse(source);
+    const before = JSON.stringify(commands);
+    renameVariable(commands, 'order', 'purchase');
+    expect(JSON.stringify(commands)).toBe(before);
   });
 });
