@@ -24,6 +24,8 @@ public static class AgentEvents
     public const string Status = "task:status";
     public const string Log = "task:log";
     public const string Complete = "task:complete";
+    public const string Debug = "task:debug";
+    public const string DebugState = "task:debug:state";
     public const string CaptureWebStart = "capture:web:start";
     public const string CaptureWebCancel = "capture:web:cancel";
     public const string CaptureWebResult = "capture:web:result";
@@ -111,6 +113,25 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         }
     }
 
+    /// <summary>
+    /// <c>task:debug</c> from the IDE (through the server): <c>{ executionId, action?, breakpoints? }</c>
+    /// with action continue, stepOver, stepInto, stepOut or pause. False when the execution is not
+    /// being debugged here or the action does not fit its state.
+    /// </summary>
+    public bool Debug(JsonElement payload)
+    {
+        ExecutionDebugger? debugger;
+        lock (_gate) debugger = Current?.ExecutionId == payload.GetProperty("executionId").GetString() ? _context?.Debugger : null;
+        if (debugger is null) return false;
+
+        if (payload.TryGetProperty("breakpoints", out var breakpoints) && breakpoints.ValueKind == JsonValueKind.Array)
+        {
+            debugger.SetBreakpoints(breakpoints.EnumerateArray().Select(id => id.GetString()).OfType<string>());
+        }
+        if (!payload.TryGetProperty("action", out var action) || action.GetString() is not { } name) return true;
+        return Enum.TryParse<DebugAction>(name, ignoreCase: true, out var parsed) && debugger.Apply(parsed);
+    }
+
     /// <summary>Pauses before the next command. The server log records who paused.</summary>
     public bool Pause() => SetPaused(true);
 
@@ -121,6 +142,12 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         TaskExecutionContext? context;
         lock (_gate) context = _context;
         if (context is null) return false;
+        // Resume on the agent also continues a run the debugger stopped (e.g. the IDE was closed).
+        if (!paused && context.Debugger is { IsPaused: true } debugger && debugger.Apply(DebugAction.Continue))
+        {
+            context.Log(ExecutionLogLevel.Warning, "Debugger continued by the user on the agent");
+            return true;
+        }
         var changed = paused ? context.Control.Pause() : context.Control.Resume();
         if (!changed) return false;
         context.Log(ExecutionLogLevel.Warning, paused ? "Paused by the user on the agent" : "Resumed by the user on the agent");
@@ -152,6 +179,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         await channel.EmitAsync(AgentEvents.Status, new { executionId = request.ExecutionId, status = "Running" }, CancellationToken.None);
 
         var sink = new StreamingLogSink(channel, request.ExecutionId, activity);
+        var debugStates = new DebugStateReporter(channel, request.ExecutionId);
         try
         {
             // The called tasks plus the task itself, so it may call itself recursively.
@@ -165,7 +193,9 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 {
                     if (_progress is { } progress) _progress = progress with { Line = command.Line ?? progress.Line, Command = CommandDescriber.Describe(command) };
                 },
+                Debugger = request.Debug is { } debug ? CreateDebugger(debug, debugStates) : null,
             };
+            if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
             lock (_gate) _context = context;
             result = await engine.RunAsync(request.Commands, context, cancellationToken);
         }
@@ -177,6 +207,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         }
 
         await sink.CompleteAsync();
+        await debugStates.CompleteAsync();
         var error = result.Error;
         var reported = await channel.EmitAsync(AgentEvents.Complete, new
         {
@@ -209,13 +240,33 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         Changed?.Invoke();
     }
 
+    /// <summary>The debugger of a debug run; its stops and resumes go to the IDE and the progress window.</summary>
+    private ExecutionDebugger CreateDebugger(DebugOptions options, DebugStateReporter states) => new(options.Breakpoints, options.PauseOnError)
+    {
+        Paused = pause =>
+        {
+            states.Paused(pause);
+            if (_progress is { } progress) _progress = progress with { IsPaused = true };
+            Changed?.Invoke();
+        },
+        Resumed = () =>
+        {
+            states.Resumed();
+            if (_progress is { } progress) _progress = progress with { IsPaused = false };
+            Changed?.Invoke();
+        },
+    };
+
+    private sealed record DebugOptions(IReadOnlyList<string> Breakpoints, bool PauseOnError);
+
     /// <summary>The <c>task:execute</c> payload (see executeTaskPayloadSchema in @task1/shared).</summary>
     private sealed record ExecutionRequest(
         string ExecutionId,
         string TaskName,
         IReadOnlyList<CommandNode> Commands,
         IReadOnlyDictionary<string, object?> Inputs,
-        IReadOnlyList<ResolvedTask> Tasks)
+        IReadOnlyList<ResolvedTask> Tasks,
+        DebugOptions? Debug)
     {
         public static ExecutionRequest Parse(JsonElement payload) => new(
             payload.GetProperty("executionId").GetString() ?? throw new InvalidOperationException("executionId is missing"),
@@ -226,7 +277,56 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 ? tasks.EnumerateArray().Select(task => new ResolvedTask(
                     task.GetProperty("name").GetString() ?? string.Empty,
                     CommandTree.Parse(task.GetProperty("commands").GetRawText()))).ToList()
-                : []);
+                : [],
+            payload.TryGetProperty("debug", out var debug) && debug.ValueKind == JsonValueKind.Object
+                ? new DebugOptions(
+                    debug.TryGetProperty("breakpoints", out var ids) ? ids.EnumerateArray().Select(id => id.GetString()).OfType<string>().ToList() : [],
+                    !debug.TryGetProperty("pauseOnError", out var onError) || onError.ValueKind != JsonValueKind.False)
+                : null);
+    }
+}
+
+/// <summary>
+/// Sends the debugger's stops and resumes (<c>task:debug:state</c>) in order, without making the
+/// execution thread wait on the network.
+/// </summary>
+internal sealed class DebugStateReporter
+{
+    private readonly Channel<object> _states = Channel.CreateUnbounded<object>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly IAgentChannel _channel;
+    private readonly string _executionId;
+    private readonly Task _pump;
+
+    public DebugStateReporter(IAgentChannel channel, string executionId)
+    {
+        _channel = channel;
+        _executionId = executionId;
+        _pump = Task.Run(PumpAsync);
+    }
+
+    public void Paused(DebugPause pause) => _states.Writer.TryWrite(new
+    {
+        executionId = _executionId,
+        state = "Paused",
+        reason = pause.Reason,
+        commandId = pause.Command.Id,
+        line = pause.Command.Line,
+        commandType = pause.Command.Type,
+        error = pause.Error,
+        variables = JsonValues.ToJson(pause.Variables),
+    });
+
+    public void Resumed() => _states.Writer.TryWrite(new { executionId = _executionId, state = "Running" });
+
+    public Task CompleteAsync()
+    {
+        _states.Writer.TryComplete();
+        return _pump;
+    }
+
+    private async Task PumpAsync()
+    {
+        await foreach (var state in _states.Reader.ReadAllAsync()) await _channel.EmitAsync(AgentEvents.DebugState, state, CancellationToken.None);
     }
 }
 

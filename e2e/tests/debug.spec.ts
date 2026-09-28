@@ -1,0 +1,131 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { expect, test } from '../support/fixtures';
+
+/**
+ * Debugging from the editor against a fake agent: a breakpoint set in the blocks editor reaches
+ * the agent, the stop shows in the editor with the variables, and F10 goes on to the end.
+ */
+const API = 'http://localhost:3200';
+const PASSWORD = 'Passw0rd-Test';
+
+interface FakeSocket {
+  on(event: string, handler: (...args: never[]) => void): void;
+  once(event: string, handler: (...args: never[]) => void): void;
+  emitWithAck(event: string, payload: unknown): Promise<unknown>;
+  disconnect(): void;
+}
+
+// The browser tests have no socket.io client of their own; the web client's copy is used.
+const { io } = createRequire(path.join(process.cwd(), 'client', 'package.json'))('socket.io-client') as {
+  io: (url: string, options: object) => FakeSocket;
+};
+
+function agentToken(): string {
+  const env = readFileSync(path.join(process.cwd(), 'server', '.env'), 'utf8');
+  const line = env.split(/\r?\n/).find((entry) => entry.startsWith('AGENT_REGISTRATION_TOKEN='));
+  if (!line) throw new Error('AGENT_REGISTRATION_TOKEN is not set in server/.env');
+  return line.slice('AGENT_REGISTRATION_TOKEN='.length).trim().replace(/^["']|["']$/g, '');
+}
+
+async function api<T>(method: string, url: string, token: string | null, body?: object): Promise<T> {
+  const response = await fetch(`${API}${url}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) throw new Error(`${method} ${url}: ${response.status} ${await response.text()}`);
+  return (await response.json()) as T;
+}
+
+test('debugs a task: breakpoint, stop with variables, step to the end', async ({ adminPage: page }) => {
+  const { accessToken } = await api<{ accessToken: string }>('POST', '/api/auth/login', null, { username: 'admin', password: PASSWORD });
+  const name = `E2E debug ${Date.now()}`;
+  const task = await api<{ id: number }>('POST', '/api/tasks', accessToken, { name });
+  await api('POST', `/api/tasks/${task.id}/versions`, accessToken, {
+    baseVersionNumber: null,
+    commands: [
+      { id: 'a', type: 'set', params: { name: 'total', type: 'number', value: '5' } },
+      {
+        id: 'b',
+        type: 'try',
+        params: {},
+        body: [{ id: 'c', type: 'log', params: { message: 'inside the try' } }],
+        branches: [
+          { id: 'd', type: 'catch', params: {}, body: [] },
+          { id: 'f', type: 'finally', params: {}, body: [{ id: 'g', type: 'log', params: { message: 'cleanup' } }] },
+        ],
+      },
+    ],
+  });
+
+  // The fake agent stops at the first breakpoint and finishes on the next debug command.
+  const received: { breakpoints?: string[]; actions: unknown[] } = { actions: [] };
+  const agent = io(`${API}/agents`, {
+    auth: { token: agentToken(), machineKey: `e2e-debug-agent-${Date.now()}`.padEnd(24, '0'), name: 'E2E-Debug-Agent', agentVersion: '1.0.0' },
+    transports: ['websocket'],
+    reconnection: false,
+  });
+  agent.on('task:execute', (payload: { executionId: string; debug?: { breakpoints: string[] } }, ack: (reply: unknown) => void) => {
+    ack({ accepted: true });
+    received.breakpoints = payload.debug?.breakpoints;
+    void (async () => {
+      await agent.emitWithAck('task:status', { executionId: payload.executionId, status: 'Running' });
+      await agent.emitWithAck('task:debug:state', {
+        executionId: payload.executionId,
+        state: 'Paused',
+        reason: 'breakpoint',
+        commandId: payload.debug?.breakpoints[0],
+        line: 3,
+        commandType: 'log',
+        variables: { total: 5, customer: { Name: 'Ayşe' } },
+      });
+    })();
+  });
+  agent.on('task:debug', (command: { executionId: string; action?: string }, ack: (reply: unknown) => void) => {
+    ack({ accepted: true });
+    received.actions.push(command);
+    if (!command.action) return;
+    void (async () => {
+      await agent.emitWithAck('task:debug:state', { executionId: command.executionId, state: 'Running' });
+      await agent.emitWithAck('task:complete', { executionId: command.executionId, status: 'Completed' });
+    })();
+  });
+  await new Promise<void>((resolve, reject) => {
+    agent.once('connect', () => resolve());
+    agent.once('connect_error', (error: Error) => reject(error));
+  });
+
+  try {
+    await page.goto(`/tasks/${task.id}`);
+    await expect(page.getByText('Finally', { exact: true })).toBeVisible();
+
+    // Breakpoint on the log inside the try.
+    const block = page.locator('[data-row-id="c"]');
+    await block.hover();
+    await block.getByRole('button', { name: 'Add breakpoint', exact: true }).click();
+    await expect(block.getByRole('button', { name: 'Remove breakpoint', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: 'Debug' }).click();
+    await expect(page.getByText(`Debug ${name}`)).toBeVisible();
+    await expect(page.getByText('The run stops before 1 breakpoint.')).toBeVisible();
+    await page.getByRole('button', { name: 'Start debugging' }).click();
+
+    // Stopped: the block is marked, the variables are shown.
+    await expect(block.getByText('Stopped here')).toBeVisible();
+    await expect(page.getByText('Stopped before line 3 · Log')).toBeVisible();
+    await expect(page.getByText('total', { exact: true })).toBeVisible();
+    await expect(page.getByText('record (1)')).toBeVisible();
+    expect(received.breakpoints).toEqual(['c']);
+
+    // F10 = step over; the fake agent then finishes the run.
+    await page.keyboard.press('F10');
+    await expect(page.getByText(`${name} completed`)).toBeVisible();
+    await expect(page.getByText('DEBUG', { exact: true })).toHaveCount(0);
+    await expect(block.getByText('Stopped here')).toHaveCount(0);
+    expect(received.actions).toContainEqual(expect.objectContaining({ action: 'stepOver' }));
+  } finally {
+    agent.disconnect();
+  }
+});

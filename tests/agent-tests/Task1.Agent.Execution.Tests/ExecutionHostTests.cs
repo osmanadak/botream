@@ -142,6 +142,82 @@ public sealed class ExecutionHostTests
         Assert.Equal("Cancelled", complete.GetProperty("status").GetString());
     }
 
+    private static async Task<JsonElement> NextDebugState(FakeChannel channel, int index)
+    {
+        for (var i = 0; i < 500; i++)
+        {
+            var states = channel.Sent.Where(sent => sent.Event == AgentEvents.DebugState).Select(sent => sent.Payload).ToList();
+            if (states.Count > index) return states[index];
+            await Task.Delay(10);
+        }
+        throw new TimeoutException($"No debug state #{index}");
+    }
+
+    private static JsonElement DebugCommand(string id, string? action, string[]? breakpoints = null) =>
+        JsonSerializer.SerializeToElement(new Dictionary<string, object?> { ["executionId"] = id, ["action"] = action, ["breakpoints"] = breakpoints });
+
+    [Fact]
+    public async Task Debug_runs_stop_at_breakpoints_report_variables_and_follow_the_ide()
+    {
+        var host = CreateHost();
+        var channel = new FakeChannel();
+        var payload = JsonSerializer.SerializeToElement(new
+        {
+            executionId = "11",
+            taskName = "Main",
+            commands = new[]
+            {
+                Cmd("a", "set", new { name = "total", type = "number", value = "42" }, 1),
+                Cmd("b", "log", new { message = "one" }, 2),
+                Cmd("c", "log", new { message = "two" }, 3),
+            },
+            inputs = new { },
+            tasks = Array.Empty<object>(),
+            debug = new { breakpoints = new[] { "b" }, pauseOnError = true },
+        });
+        Assert.True(host.TryStart(payload, channel));
+
+        var stop = await NextDebugState(channel, 0);
+        Assert.Equal("Paused", stop.GetProperty("state").GetString());
+        Assert.Equal("breakpoint", stop.GetProperty("reason").GetString());
+        Assert.Equal("b", stop.GetProperty("commandId").GetString());
+        Assert.Equal(2, stop.GetProperty("line").GetInt32());
+        Assert.Equal(42m, stop.GetProperty("variables").GetProperty("total").GetDecimal());
+        Assert.True(host.Progress!.IsPaused);
+
+        Assert.False(host.Debug(DebugCommand("other", "continue")));
+        Assert.True(host.Debug(DebugCommand("11", "stepOver")));
+        Assert.Equal("Running", (await NextDebugState(channel, 1)).GetProperty("state").GetString());
+        var step = await NextDebugState(channel, 2);
+        Assert.Equal(("step", "c"), (step.GetProperty("reason").GetString(), step.GetProperty("commandId").GetString()));
+
+        Assert.True(host.Debug(DebugCommand("11", null, [])));   // clear the breakpoints
+        Assert.True(host.Debug(DebugCommand("11", "continue")));
+        var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Completed", complete.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Resume_on_the_agent_continues_a_stopped_debug_run()
+    {
+        var host = CreateHost();
+        var channel = new FakeChannel();
+        Assert.True(host.TryStart(JsonSerializer.SerializeToElement(new
+        {
+            executionId = "12",
+            taskName = "Main",
+            commands = new[] { Cmd("a", "log", new { message = "one" }, 1) },
+            inputs = new { },
+            tasks = Array.Empty<object>(),
+            debug = new { breakpoints = new[] { "a" } },
+        }), channel));
+        await NextDebugState(channel, 0);
+
+        Assert.True(host.Resume());
+        var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Completed", complete.GetProperty("status").GetString());
+    }
+
     [Fact]
     public void Describes_commands_and_counts_dsl_lines()
     {

@@ -208,6 +208,9 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public Task WaitForElementAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
         Find(selector).WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = Ms(timeout) });
 
+    public Task WaitForElementHiddenAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
+        Find(selector).WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = Ms(timeout) });
+
     public async Task<bool> ExistsAsync(string selector, CancellationToken cancellationToken) =>
         await Page.Locator(Normalize(selector)).CountAsync() > 0;
 

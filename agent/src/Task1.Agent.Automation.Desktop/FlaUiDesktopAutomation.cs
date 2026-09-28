@@ -275,6 +275,26 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
         Wait.UntilInputIsProcessed();
     }
 
+    // ─── Screen ────────────────────────────────────────────────────────
+
+    public async Task<ScreenSnapshot> CaptureScreenAsync(WindowQuery? query, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        System.Drawing.Rectangle bounds;
+        if (query is null)
+        {
+            bounds = area is null ? ScreenCapture.VirtualScreen() : new(area.X, area.Y, area.Width, area.Height);
+        }
+        else
+        {
+            var window = await RequireWindowAsync(query, timeout, cancellationToken);
+            var windowBounds = window.BoundingRectangle;
+            bounds = area is null
+                ? windowBounds
+                : System.Drawing.Rectangle.Intersect(windowBounds, new(windowBounds.X + area.X, windowBounds.Y + area.Y, area.Width, area.Height));
+        }
+        return ScreenCapture.Capture(bounds);
+    }
+
     private static VirtualKeyShort ToVirtualKey(string key) => key switch
     {
         "ENTER" => VirtualKeyShort.RETURN,

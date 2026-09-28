@@ -25,5 +25,7 @@ import 'monaco-editor/editor/contrib/suggest/browser/suggestController';
 import 'monaco-editor/editor/contrib/wordHighlighter/browser/wordHighlighter';
 import 'monaco-editor/editor/contrib/wordOperations/browser/wordOperations';
 import 'monaco-editor/editor/common/standaloneStrings';
+// Syntax colouring only (a small, lazily loaded grammar) for `javascript --code`; no language service.
+import 'monaco-editor/languages/definitions/javascript/register';
 
 export * from 'monaco-editor/editor/editor.api';

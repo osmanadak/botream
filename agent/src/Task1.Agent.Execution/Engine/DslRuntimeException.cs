@@ -14,6 +14,9 @@ public class DslRuntimeException : Exception
     public int? Line { get; internal set; }
 
     public string? CommandType { get; internal set; }
+
+    /// <summary>The debugger already stopped at this error (it is not shown again by outer blocks).</summary>
+    internal bool SeenByDebugger { get; set; }
 }
 
 /// <summary>A command that this agent version cannot execute yet.</summary>

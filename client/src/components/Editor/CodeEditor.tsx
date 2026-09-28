@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import type * as Monaco from 'monaco-editor';
-import { analyzeDsl, findNode, withCanonicalLineNumbers } from '@task1/shared';
+import { analyzeDsl, findNode, serializeDsl, withCanonicalLineNumbers, type Command } from '@task1/shared';
+import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
 import { DSL_LANGUAGE_ID, DSL_THEME, registerVariableHotkey, setupMonaco } from './monaco/setupMonaco';
 
@@ -9,13 +10,85 @@ setupMonaco();
 
 const MARKER_OWNER = 'task1-dsl';
 
+/** Which command starts on which line of the text shown (clauses and end lines have none). */
+interface CommandLines {
+  lineOf: Map<string, number>;
+  idAt: Map<number, string>;
+}
+
+function commandLines(code: string, commands: readonly Command[]): CommandLines {
+  // Canonical text: number the tree. Otherwise the tree came from parsing this text and has its lines.
+  const numbered = code === serializeDsl(commands) ? withCanonicalLineNumbers(commands) : commands;
+  const lines: CommandLines = { lineOf: new Map(), idAt: new Map() };
+  const visit = (list: readonly Command[]) => {
+    for (const command of list) {
+      if (command.line) {
+        lines.lineOf.set(command.id, command.line);
+        lines.idAt.set(command.line, command.id);
+      }
+      if (command.body) visit(command.body);
+      for (const clause of command.branches ?? []) visit(clause.body);
+    }
+  };
+  visit(numbered);
+  return lines;
+}
+
 export function CodeEditor() {
   const code = useEditorStore((state) => state.code);
+  const commands = useEditorStore((state) => state.commands);
   const setCode = useEditorStore((state) => state.setCode);
+  const taskId = useEditorStore((state) => state.taskId);
+  const breakpoints = useDebugStore(selectBreakpoints(taskId));
+  const paused = useDebugStore((state) => state.paused);
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<typeof Monaco | null>(null);
   // Monaco mounts asynchronously; markers can only be set once it exists.
   const [mounted, setMounted] = useState(false);
+  const lines = useMemo(() => commandLines(code, commands), [code, commands]);
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
+  const decorations = useRef<Monaco.editor.IEditorDecorationsCollection | null>(null);
+
+  /** F9 / a click in the gutter: the breakpoint of the command on that line. */
+  const toggleBreakpointAt = (line: number) => {
+    const id = linesRef.current.idAt.get(line);
+    const { taskId: current } = useEditorStore.getState();
+    if (id && current !== null) useDebugStore.getState().toggleBreakpoint(current, id);
+  };
+
+  // Breakpoints (red dots) and the line a debug run stopped at.
+  useEffect(() => {
+    const monaco = monacoRef.current;
+    const editor = editorRef.current;
+    if (!monaco || !editor) return;
+    const stoppedLine = paused?.commandId ? lines.lineOf.get(paused.commandId) : undefined;
+    const items: Monaco.editor.IModelDeltaDecoration[] = breakpoints
+      .map((id) => lines.lineOf.get(id))
+      .filter((line): line is number => line !== undefined)
+      .map((line) => ({
+        range: new monaco.Range(line, 1, line, 1),
+        options: { glyphMarginClassName: 'task1-breakpoint', glyphMarginHoverMessage: { value: 'Breakpoint (F9 to remove)' } },
+      }));
+    if (stoppedLine !== undefined) {
+      items.push({
+        range: new monaco.Range(stoppedLine, 1, stoppedLine, 1),
+        options: {
+          isWholeLine: true,
+          className: paused?.reason === 'error' ? 'task1-debug-error-line' : 'task1-debug-line',
+          linesDecorationsClassName: 'task1-debug-arrow',
+        },
+      });
+    }
+    decorations.current ??= editor.createDecorationsCollection();
+    decorations.current.set(items);
+  }, [breakpoints, paused, lines, mounted]);
+
+  // Jump to where the run stopped.
+  useEffect(() => {
+    const line = paused?.commandId ? linesRef.current.lineOf.get(paused.commandId) : undefined;
+    if (line !== undefined) editorRef.current?.revealLineInCenterIfOutsideViewport(line);
+  }, [paused, mounted]);
 
   // Diagnostics → editor markers.
   useEffect(() => {
@@ -42,6 +115,20 @@ export function CodeEditor() {
     monacoRef.current = monaco;
     setMounted(true);
     registerVariableHotkey(editor);
+    editor.addAction({
+      id: 'task1.toggleBreakpoint',
+      label: 'Toggle breakpoint',
+      keybindings: [monaco.KeyCode.F9],
+      run: (current) => {
+        const position = current.getPosition();
+        if (position) toggleBreakpointAt(position.lineNumber);
+      },
+    });
+    editor.onMouseDown((event) => {
+      if (event.target.type === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN && event.target.position) {
+        toggleBreakpointAt(event.target.position.lineNumber);
+      }
+    });
 
     // Jump to the block that was selected in the blocks view.
     const { commands, selectedId } = useEditorStore.getState();
@@ -68,6 +155,8 @@ export function CodeEditor() {
         fontSize: 13,
         lineHeight: 22,
         minimap: { enabled: false },
+        // The gutter column for breakpoints (click or F9).
+        glyphMargin: true,
         scrollBeyondLastLine: false,
         renderLineHighlight: 'line',
         tabSize: 4,

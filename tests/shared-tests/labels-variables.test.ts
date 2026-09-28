@@ -147,6 +147,11 @@ describe('renameVariable', () => {
     );
   });
 
+  it('leaves JavaScript code alone but renames its inputs', () => {
+    const renamed = renameVariable(parse('javascript --code:"return $order;" --inputs:"order=$order" --output:order'), 'order', 'purchase');
+    expect(renamed[0]?.params).toEqual({ code: 'return $order;', inputs: 'order=$purchase', output: 'purchase' });
+  });
+
   it('leaves the original commands untouched', () => {
     const commands = parse(source);
     const before = JSON.stringify(commands);

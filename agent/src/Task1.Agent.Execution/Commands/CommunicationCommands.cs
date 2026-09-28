@@ -116,6 +116,7 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
         {
             throw new DslRuntimeException($"--url must be an absolute http(s) URL, got '{url}'");
         }
+        uri = WithQuery(uri, command, context);
 
         using var handler = new SocketsHttpHandler { AllowAutoRedirect = command.Bool(context, "followredirects", true) };
         if (command.Bool(context, "ignoresslerrors", false))
@@ -145,7 +146,7 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
             record["StatusCode"] = (decimal)(int)response.StatusCode;
             record["IsSuccess"] = response.IsSuccessStatusCode;
             record["Body"] = body;
-            record["Json"] = TryParseJson(body);
+            record["Json"] = JsonData.TryParse(body);
             record["ContentType"] = response.Content.Headers.ContentType?.MediaType;
             record["ElapsedMs"] = (decimal)stopwatch.ElapsedMilliseconds;
             var headers = ValueConverter.NewRecord();
@@ -199,6 +200,27 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
         }
     }
 
+    /// <summary>
+    /// <c>--query:"page=2,search=$term"</c>: appended to the URL's query string with every name and
+    /// value URL-encoded (values may contain spaces, commas from variables, Turkish letters...).
+    /// </summary>
+    private static Uri WithQuery(Uri uri, CommandNode command, TaskExecutionContext context)
+    {
+        if (command.Param("query") is not { } raw) return uri;
+        var pairs = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(pair =>
+        {
+            var separator = pair.IndexOf('=');
+            if (separator <= 0) throw new DslRuntimeException($"--query entry '{pair}' must look like name=value");
+            var name = Uri.EscapeDataString(pair[..separator].Trim());
+            var value = Uri.EscapeDataString(context.Interpolate(pair[(separator + 1)..].Trim()));
+            return $"{name}={value}";
+        });
+        var builder = new UriBuilder(uri);
+        var existing = builder.Query.TrimStart('?');
+        builder.Query = string.Join("&", existing.Length > 0 ? pairs.Prepend(existing) : pairs);
+        return builder.Uri;
+    }
+
     /// <summary><c>--headers:"Accept=application/json,Authorization=Bearer $token"</c>; Content-Type goes to the body.</summary>
     private static void ApplyHeaders(HttpRequestMessage request, CommandNode command, TaskExecutionContext context)
     {
@@ -240,35 +262,4 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
                 throw new DslRuntimeException($"Unknown --authtype '{command.Param("authtype")}'");
         }
     }
-
-    /// <summary>JSON objects become records, arrays lists, numbers decimals; invalid JSON gives null.</summary>
-    public static object? TryParseJson(string text)
-    {
-        var trimmed = text.TrimStart();
-        if (trimmed.Length == 0 || (trimmed[0] != '{' && trimmed[0] != '[')) return null;
-        try
-        {
-            using var document = JsonDocument.Parse(text);
-            return FromJson(document.RootElement);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    private static object? FromJson(JsonElement element) => element.ValueKind switch
-    {
-        JsonValueKind.Object => element.EnumerateObject().Aggregate(ValueConverter.NewRecord(), (record, property) =>
-        {
-            record[property.Name] = FromJson(property.Value);
-            return record;
-        }),
-        JsonValueKind.Array => element.EnumerateArray().Select(FromJson).ToList(),
-        JsonValueKind.String => element.GetString(),
-        JsonValueKind.Number => element.TryGetDecimal(out var number) ? number : (object?)element.GetDouble().ToString(System.Globalization.CultureInfo.InvariantCulture),
-        JsonValueKind.True => true,
-        JsonValueKind.False => false,
-        _ => null,
-    };
 }

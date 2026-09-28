@@ -9,6 +9,7 @@ import {
   isWithin,
   moveCommand,
   removeClause,
+  canRemoveClause,
   removeCommand,
   serializeDsl,
   summarizeCommand,
@@ -139,6 +140,15 @@ describe('editing helpers', () => {
     const commands = parse('if --condition:$a\nelse\nendif\ntry\ncatch\nendtry');
     expect((findNode(removeClause(commands, 'n2'), 'n1')?.node as Command).branches).toEqual([]);
     expect((findNode(removeClause(commands, 'n4'), 'n3')?.node as Command).branches).toHaveLength(1);
+  });
+
+  it('lets a try drop catch or finally, but never both', () => {
+    const commands = parse('try\ncatch\nfinally\nendtry');
+    expect(canRemoveClause(commands, 'n2')).toBe(true);
+    const withoutCatch = removeClause(commands, 'n2');
+    expect((findNode(withoutCatch, 'n1')?.node as Command).branches?.map((clause) => clause.type)).toEqual(['finally']);
+    expect(canRemoveClause(withoutCatch, 'n3')).toBe(false);
+    expect(removeClause(withoutCatch, 'n3')).toEqual(withoutCatch);
   });
 });
 

@@ -108,6 +108,9 @@ export function BlocksEditor() {
       // Ctrl+/ (on layouts where / needs Shift, e.g. Turkish Shift+7, event.key is still '/').
       event.preventDefault();
       editorActions.toggleDisabledSelection();
+    } else if (event.key === 'F9') {
+      event.preventDefault();
+      editorActions.toggleBreakpointSelection();
     } else if (event.key === 'Escape') {
       select(null);
     }

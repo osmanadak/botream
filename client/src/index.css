@@ -29,6 +29,29 @@ body,
   --vscode-keybindingLabel-foreground: #6b7280;
 }
 
+/* Debugger marks in the code editor: breakpoints in the gutter, the line a debug run stopped at. */
+.task1-code-editor .task1-breakpoint {
+  cursor: pointer;
+}
+.task1-code-editor .task1-breakpoint::before {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: 6px auto 0;
+  border-radius: 50%;
+  background: #e5484d;
+}
+.task1-code-editor .task1-debug-line {
+  background: #fef0c7;
+}
+.task1-code-editor .task1-debug-error-line {
+  background: #fee4e2;
+}
+.task1-code-editor .task1-debug-arrow {
+  border-left: 3px solid #f59e0b;
+}
+
 body {
   background: #f7f8fa;
   color: #374151;

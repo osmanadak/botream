@@ -12,7 +12,7 @@ namespace Task1.Agent.Execution.Tests;
 /// </summary>
 public class DesktopCommandsTests
 {
-    private sealed class FakeDesktop : IDesktopAutomation, IDesktopAutomationFactory
+    internal sealed class FakeDesktop : IDesktopAutomation, IDesktopAutomationFactory
     {
         public static readonly WindowInfo Window = new("Invoices - Notepad", @"C:\Windows\notepad.exe", 4242, 10, 20, 800, 600, false, true, 0x1234);
 
@@ -83,6 +83,18 @@ public class DesktopCommandsTests
 
         public Task SendKeysAsync(WindowQuery window, IReadOnlyList<KeyToken> keys, TimeSpan interval, bool activate, TimeSpan timeout, CancellationToken cancellationToken) =>
             Done($"keys {keys.Count} {interval.TotalMilliseconds} {activate}", window);
+
+        /// <summary>What the screen shows on each capture; the last one stays once the others are used up.</summary>
+        public Queue<ScreenSnapshot> Screens { get; } = [];
+
+        public ScreenArea? LastArea { get; private set; }
+
+        public Task<ScreenSnapshot> CaptureScreenAsync(WindowQuery? window, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            if (window is not null) LastWindow = window;
+            LastArea = area;
+            return Task.FromResult(Screens.Count > 1 ? Screens.Dequeue() : Screens.Peek());
+        }
 
         private Task Done(string call, WindowQuery window)
         {

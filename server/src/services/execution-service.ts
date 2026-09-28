@@ -7,6 +7,9 @@ import {
   type AgentCompletePayload,
   type AgentLogPayload,
   type Command,
+  type DebugCommand,
+  type DebugOptions,
+  type DebugState,
   type ExecuteTaskPayload,
   type ExecutionDto,
   type ExecutionLogDto,
@@ -86,6 +89,52 @@ function calledTaskNames(commands: readonly Command[], into = new Set<string>())
 }
 
 /**
+ * Breakpoints of the editor mapped to what the agent runs: disabled commands are left out and
+ * steps are flattened, so a breakpoint on a step moves to its first command.
+ */
+export function resolveBreakpoints(commands: readonly Command[], ids: readonly string[]): string[] {
+  const wanted = new Set(ids);
+  const resolved = new Set<string>();
+  const firstRunnable = (list: readonly Command[]): string | undefined => {
+    for (const command of list) {
+      if (command.disabled) continue;
+      if (command.type !== 'step') return command.id;
+      const inner = firstRunnable(command.body ?? []);
+      if (inner) return inner;
+    }
+    return undefined;
+  };
+  const visit = (list: readonly Command[]) => {
+    for (const command of list) {
+      if (command.disabled) continue; // nothing inside a disabled block runs
+      if (wanted.has(command.id)) {
+        const target = command.type === 'step' ? firstRunnable(command.body ?? []) : command.id;
+        if (target) resolved.add(target);
+      }
+      if (command.body) visit(command.body);
+      for (const clause of command.branches ?? []) visit(clause.body);
+    }
+  };
+  visit(commands);
+  return [...resolved];
+}
+
+/** A run started with the debugger, while it is active. */
+interface DebugSession {
+  agentId: number;
+  /** The last state the agent reported (sent to IDEs that subscribe later). */
+  state: DebugState | null;
+  /** Monitor sockets watching the run; when none is left the run is stopped after a while. */
+  watchers: Set<string>;
+  abandonTimer: NodeJS.Timeout | null;
+}
+
+/** How long a debug run may wait with no IDE watching it (closed tab, lost connection) before it is stopped. */
+export const DEBUG_ABANDON_MS = 2 * 60 * 1000;
+
+const DEBUG_ROLES = new Set(['Admin', 'Developer']);
+
+/**
  * Starts executions on agents and records what agents report back. Status transitions only move
  * forward (Pending → Running → finished), so late or duplicate agent messages are ignored.
  */
@@ -98,14 +147,24 @@ export class ExecutionService {
   ) {}
 
   private readonly finishListeners: ((execution: ExecutionDto) => void)[] = [];
+  private readonly debugSessions = new Map<string, DebugSession>();
 
   /** Called after every execution reaches a final status (notifications, metrics). */
   onFinished(listener: (execution: ExecutionDto) => void): void {
     this.finishListeners.push(listener);
   }
 
-  async start(taskId: number, agentId: number | undefined, inputs: Record<string, unknown>, actor: AuthUser, ipAddress: string): Promise<ExecutionDto> {
-    return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress });
+  async start(
+    taskId: number,
+    agentId: number | undefined,
+    inputs: Record<string, unknown>,
+    actor: AuthUser,
+    ipAddress: string,
+    debug?: DebugOptions,
+  ): Promise<ExecutionDto> {
+    // Debugging shows every variable's value, so it is for the roles that edit tasks.
+    if (debug && !DEBUG_ROLES.has(actor.role)) throw AppError.forbidden('Only Admins and Developers can debug tasks');
+    return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress, debug });
   }
 
   /**
@@ -137,6 +196,7 @@ export class ExecutionService {
     triggeredById: number;
     scheduleId: number | null;
     ipAddress: string | null;
+    debug?: DebugOptions;
   }): Promise<ExecutionDto> {
     const { taskId, agentId, inputs } = request;
     const task = await this.prisma.task.findFirst({ where: { id: taskId, isActive: true }, include: { currentVersion: true } });
@@ -144,7 +204,11 @@ export class ExecutionService {
     if (!task.currentVersion) throw AppError.badRequest('Save the task before running it');
 
     // Disabled commands are left out and steps flattened into their commands (older agents know neither).
-    const commands = withoutSteps(withoutDisabled(withCanonicalLineNumbers(parseStoredCommands(task.currentVersion.commandsJson))));
+    const stored = withCanonicalLineNumbers(parseStoredCommands(task.currentVersion.commandsJson));
+    const commands = withoutSteps(withoutDisabled(stored));
+    const debug = request.debug
+      ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
+      : undefined;
     const tasks = await this.collectCalledTasks(task.name, commands);
     const agent = await this.pickAgent(agentId, request.agentGroupId);
 
@@ -167,11 +231,22 @@ export class ExecutionService {
       action: AUDIT_ACTIONS.executionStart,
       entityType: 'Execution',
       entityId: executionId,
-      details: { taskId: task.id, taskName: task.name, agentId: agent, ...(request.scheduleId ? { scheduleId: request.scheduleId } : {}) },
+      details: {
+        taskId: task.id,
+        taskName: task.name,
+        agentId: agent,
+        ...(request.scheduleId ? { scheduleId: request.scheduleId } : {}),
+        ...(debug ? { debug: true } : {}),
+      },
       ipAddress: request.ipAddress,
     });
 
-    const payload: ExecuteTaskPayload = { executionId, taskName: task.name, commands, inputs, tasks };
+    const payload: ExecuteTaskPayload = { executionId, taskName: task.name, commands, inputs, tasks, ...(debug ? { debug } : {}) };
+    if (debug) {
+      this.debugSessions.set(executionId, { agentId: agent, state: null, watchers: new Set(), abandonTimer: null });
+      // The IDE subscribes right after the start; until then the run counts as watched.
+      this.scheduleAbandonCheck(executionId);
+    }
     const accepted = await this.hub.sendToAgent(agent, AGENT_EVENTS.execute, payload);
     if (!accepted) {
       await this.finish(executionId, 'Failed', null, 'The agent did not accept the task (offline, busy or not responding)');
@@ -236,6 +311,69 @@ export class ExecutionService {
     // Without the agent nothing is running any more; with it, the agent reports Cancelled itself.
     if (!delivered) await this.finish(id, 'Cancelled', null, 'Cancelled while the agent was unreachable');
     return this.get(id);
+  }
+
+  // ─── Debugging ──────────────────────────────────────────────────────
+
+  /** The stopped state of a debug run, for an IDE that subscribes while it is stopped. */
+  debugState(executionId: string): DebugState | null {
+    return this.debugSessions.get(executionId)?.state ?? null;
+  }
+
+  /** A monitor socket subscribed to the execution (keeps a debug run from being abandoned). */
+  watch(executionId: string, socketId: string): void {
+    const session = this.debugSessions.get(executionId);
+    if (!session) return;
+    session.watchers.add(socketId);
+    if (session.abandonTimer) clearTimeout(session.abandonTimer);
+    session.abandonTimer = null;
+  }
+
+  /** The socket unsubscribed or disconnected; omit the id to forget it everywhere. */
+  unwatch(socketId: string, executionId?: string): void {
+    for (const [id, session] of this.debugSessions) {
+      if (executionId !== undefined && id !== executionId) continue;
+      if (session.watchers.delete(socketId) && session.watchers.size === 0) this.scheduleAbandonCheck(id);
+    }
+  }
+
+  /** Stops a debug run nobody watches any more, so a stopped robot does not hold the agent forever. */
+  private scheduleAbandonCheck(executionId: string): void {
+    const session = this.debugSessions.get(executionId);
+    if (!session || session.abandonTimer) return;
+    session.abandonTimer = setTimeout(() => {
+      session.abandonTimer = null;
+      if (session.watchers.size > 0 || !this.debugSessions.has(executionId)) return;
+      void (async () => {
+        const delivered = await this.hub.sendToAgent(session.agentId, AGENT_EVENTS.cancel, { executionId });
+        if (!delivered) await this.finish(executionId, 'Cancelled', null, 'Debugging stopped: the editor was closed');
+      })().catch(() => undefined);
+    }, DEBUG_ABANDON_MS);
+    session.abandonTimer.unref();
+  }
+
+  /** The agent reports a stop or resume: remembered and passed on to the watching IDEs. */
+  async handleDebugState(agentId: number, state: DebugState): Promise<void> {
+    const session = this.debugSessions.get(state.executionId);
+    if (!session || session.agentId !== agentId) return;
+    session.state = state.state === 'Paused' ? state : null;
+    this.hub.notifyExecution(state.executionId, MONITOR_EVENTS.debug, state);
+  }
+
+  /** IDE → agent: continue, step, pause and breakpoint changes of a debug run. */
+  async sendDebugCommand(command: DebugCommand, user: AuthUser): Promise<boolean> {
+    if (!DEBUG_ROLES.has(user.role)) throw AppError.forbidden('Only Admins and Developers can debug tasks');
+    await this.getVisible(command.executionId, user);
+    const session = this.debugSessions.get(command.executionId);
+    if (!session) throw AppError.conflict('The execution is not being debugged (it may have finished)');
+    return this.hub.sendToAgent(session.agentId, AGENT_EVENTS.debug, command);
+  }
+
+  private endDebugSession(executionId: string): void {
+    const session = this.debugSessions.get(executionId);
+    if (!session) return;
+    if (session.abandonTimer) clearTimeout(session.abandonTimer);
+    this.debugSessions.delete(executionId);
   }
 
   // ─── Agent reports ──────────────────────────────────────────────────
@@ -307,6 +445,7 @@ export class ExecutionService {
       },
     });
     if (updated.count > 0) {
+      this.endDebugSession(executionId);
       const finished = await this.get(executionId);
       this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, finished);
       this.hub.notifyExecutionsChanged();

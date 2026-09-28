@@ -44,6 +44,35 @@ public sealed record WindowInfo(string Title, string? Path, int ProcessId, int X
 
 public sealed record ElementInfo(string Name, string AutomationId, string ClassName, string ControlType);
 
+/// <summary>A rectangle in pixels: relative to a window's top-left corner, or to the screen when no window is given.</summary>
+public sealed record ScreenArea(int X, int Y, int Width, int Height);
+
+/// <summary>The pixels of a screen area at one moment (ARGB, row by row), for detecting screen changes.</summary>
+public sealed class ScreenSnapshot(int width, int height, int[] pixels)
+{
+    private readonly int[] _pixels = pixels;
+
+    public int Width { get; } = width;
+
+    public int Height { get; } = height;
+
+    /// <summary>
+    /// Percentage (0–100) of pixels that differ from <paramref name="other"/>; 100 when the size
+    /// changed (e.g. the window was resized).
+    /// </summary>
+    public double DifferenceFrom(ScreenSnapshot other)
+    {
+        if (other.Width != Width || other.Height != Height) return 100;
+        if (_pixels.Length == 0) return 0;
+        var changed = 0;
+        for (var i = 0; i < _pixels.Length; i++)
+        {
+            if (_pixels[i] != other._pixels[i]) changed++;
+        }
+        return changed * 100.0 / _pixels.Length;
+    }
+}
+
 /// <summary>
 /// Windows UI Automation for one task run. Window lookups wait up to the given timeout;
 /// elements are searched inside the first matching window. Must run in the interactive user
@@ -84,6 +113,12 @@ public interface IDesktopAutomation : IWindowProbe, IDisposable
 
     /// <summary>Types keys into the window (brought to the front first when <paramref name="activate"/>).</summary>
     Task SendKeysAsync(WindowQuery window, IReadOnlyList<KeyToken> keys, TimeSpan interval, bool activate, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Captures the window (waited for up to the timeout), or the whole screen when
+    /// <paramref name="window"/> is null; <paramref name="area"/> narrows it to a part of that.
+    /// </summary>
+    Task<ScreenSnapshot> CaptureScreenAsync(WindowQuery? window, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken);
 }
 
 public interface IDesktopAutomationFactory

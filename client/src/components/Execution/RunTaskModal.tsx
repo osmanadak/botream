@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { App, Form, Input, Modal, Select, Tag } from 'antd';
+import { App, Checkbox, Form, Input, Modal, Select, Tag } from 'antd';
 import type { AgentDto, ExecutionDto, TaskDetailDto } from '@task1/shared';
 import { useAgents, useExecutionMutations } from '@/hooks/useExecutions';
 import { palette } from '@/theme/themeConfig';
@@ -29,13 +29,15 @@ function AgentOption({ agent }: { agent: AgentDto }) {
 interface RunTaskModalProps {
   task: TaskDetailDto;
   open: boolean;
+  /** Debug: the run stops at these breakpoints and can be stepped through from the editor. */
+  debug?: { breakpoints: readonly string[] };
   onClose: () => void;
   onStarted: (execution: ExecutionDto) => void;
 }
 
 /** Chooses the agent and fills the task's inputs, then starts the saved version. */
-export function RunTaskModal({ task, open, onClose, onStarted }: RunTaskModalProps) {
-  const [form] = Form.useForm<Record<string, string | undefined>>();
+export function RunTaskModal({ task, open, debug, onClose, onStarted }: RunTaskModalProps) {
+  const [form] = Form.useForm<Record<string, string | boolean | undefined>>();
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const { start } = useExecutionMutations();
@@ -46,6 +48,7 @@ export function RunTaskModal({ task, open, onClose, onStarted }: RunTaskModalPro
     form.resetFields();
     form.setFieldsValue({
       agent: ANY_AGENT,
+      pauseOnError: true,
       ...Object.fromEntries(task.inputs.map((input) => [`input:${input.name}`, input.defaultValue ?? undefined])),
     });
   }, [open, task, form]);
@@ -62,6 +65,7 @@ export function RunTaskModal({ task, open, onClose, onStarted }: RunTaskModalPro
         taskId: task.id,
         agentId: values.agent === ANY_AGENT ? undefined : Number(values.agent),
         inputs,
+        ...(debug ? { debug: { breakpoints: [...debug.breakpoints], pauseOnError: values.pauseOnError === true } } : {}),
       });
       onStarted(execution);
       onClose();
@@ -72,11 +76,11 @@ export function RunTaskModal({ task, open, onClose, onStarted }: RunTaskModalPro
 
   return (
     <Modal
-      title={`Run ${task.name}`}
+      title={`${debug ? 'Debug' : 'Run'} ${task.name}`}
       open={open}
       onCancel={onClose}
       onOk={() => void submit()}
-      okText="Run"
+      okText={debug ? 'Start debugging' : 'Run'}
       okButtonProps={{ loading: start.isPending, disabled: !agentsLoading && available.length === 0 }}
       destroyOnHidden
     >
@@ -98,6 +102,18 @@ export function RunTaskModal({ task, open, onClose, onStarted }: RunTaskModalPro
             ]}
           />
         </Form.Item>
+        {debug && (
+          <>
+            <div className="mb-3" style={{ color: palette.textMuted, fontSize: 13 }}>
+              {debug.breakpoints.length === 0
+                ? 'No breakpoints: the run stops only at an error (or when you press Pause). Add breakpoints with F9 or the dot left of a block.'
+                : `The run stops before ${debug.breakpoints.length} ${debug.breakpoints.length === 1 ? 'breakpoint' : 'breakpoints'}.`}
+            </div>
+            <Form.Item name="pauseOnError" valuePropName="checked" className="mb-2">
+              <Checkbox>Stop at errors no catch handles (to look at the variables)</Checkbox>
+            </Form.Item>
+          </>
+        )}
         {task.inputs.length > 0 && (
           <div className="mb-2 mt-4" style={{ fontSize: 12, fontWeight: 600, color: palette.textMuted, letterSpacing: 0.3 }}>
             INPUTS

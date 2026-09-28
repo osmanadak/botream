@@ -218,6 +218,7 @@ function CommandProperties({ command, diagnostics, variables }: NodePropertiesPr
 
 const CLAUSE_DESCRIPTIONS: Record<CommandClause['type'], string> = {
   catch: 'Runs when a command inside the try section fails. $error holds Message, CommandLine, CommandType and Timestamp.',
+  finally: 'Always runs after the try section (and catch), whether a command failed or not: close browsers, workbooks, connections here.',
   else: 'Runs when no previous condition matched.',
   elseif: 'Checked when the previous conditions did not match.',
 };

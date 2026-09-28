@@ -335,6 +335,11 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             if (accepted) _activity.Add(ExecutionLogLevel.Warning, $"Cancel requested for execution {executionId}");
             await context.SendAckDataAsync([new { accepted }]);
         });
+        client.On(AgentEvents.Debug, async context =>
+        {
+            var accepted = _host.Debug(context.GetValue<JsonElement>(0));
+            await context.SendAckDataAsync([new { accepted }]);
+        });
 
         client.On(AgentEvents.CaptureWebStart, async context =>
         {

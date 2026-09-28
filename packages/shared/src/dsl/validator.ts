@@ -125,6 +125,10 @@ class CommandValidator {
         this.report(command, 'missing-clause', `'${command.type}' block requires a '${clauseName}' section`);
       }
     }
+    const oneOf = definition.requiresOneClauseOf;
+    if (oneOf && !oneOf.some((clauseName) => counts.has(clauseName))) {
+      this.report(command, 'missing-clause', `'${command.type}' block requires a ${oneOf.map((name) => `'${name}'`).join(' or ')} section`);
+    }
   }
 
   private validateClauseParams(clause: CommandClause): void {

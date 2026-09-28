@@ -63,7 +63,7 @@ const RULES = `You write automation tasks for the Task1 RPA platform in its line
 - Params of kind <identifier> take a bare variable name without $ (e.g. --output:result, --variable:i, set --name:total).
 - Params of kind <variable> take a $reference (e.g. --list:$items, --window:$window1, --browser:$page).
 - Conditions (kind <expression>): \`$count > 5\`, \`$status = "ok" and $retry < 3\`; quote the whole condition when it has spaces: \`--condition:"$count > 5"\`.
-- Block commands open and close explicitly: step ... endstep, if ... elseif ... else ... endif, loop ... endloop, try ... catch ... endtry. Indent block bodies with 4 spaces.
+- Block commands open and close explicitly: step ... endstep, if ... elseif ... else ... endif, loop ... endloop, try ... catch ... finally ... endtry (catch, finally or both; finally always runs, e.g. to close a browser). Indent block bodies with 4 spaces.
 - Group the task into steps: \`step --description:"Log in"\` ... \`endstep\` (a step does nothing itself; its commands run in order). Use one step per logical phase.
 - Comments are the \`comment --text:"..."\` command; there is no # or // comment syntax.
 - \`input\` and \`output\` declarations come first, before any other command except comments.

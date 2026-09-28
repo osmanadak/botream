@@ -144,6 +144,61 @@ public class EngineTests
         Directory.Delete(folder, true);
     }
 
+    private static CommandNode Divide(string name) => Cmd("variable", P("action", "divide"), P("name", name), P("value", "0"));
+
+    private static CommandNode Add(string list, string value) => Cmd("variable", P("action", "add"), P("name", list), P("value", value));
+
+    [Fact]
+    public async Task Finally_runs_after_success_and_after_a_handled_error()
+    {
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "n"), P("type", "number"), P("value", "1")),
+            Cmd("set", P("name", "trace"), P("type", "list")),
+            Block("try", [], [Add("trace", "try")], Clause("finally", [], Add("trace", "finally 1"))),
+            Block("try", [], [Divide("n"), Add("trace", "never")],
+                Clause("catch", [], Add("trace", "catch")),
+                Clause("finally", [], Add("trace", "finally 2"))),
+        ]);
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal(["try", "finally 1", "catch", "finally 2"], (List<object?>)context.GetVariable("trace")!);
+    }
+
+    [Fact]
+    public async Task Without_catch_finally_runs_and_the_error_goes_on()
+    {
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "n"), P("type", "number"), P("value", "1")),
+            Cmd("set", P("name", "trace"), P("type", "list")),
+            Block("try", [], [
+                Block("try", [], [Divide("n")], Clause("finally", [], Add("trace", "inner finally"))),
+                Add("trace", "never"),
+            ], Clause("catch", [P("errormessage", "why")], Add("trace", "outer catch"))),
+            Block("try", [], [Divide("n")], Clause("catch", [], Divide("n")), Clause("finally", [], Add("trace", "finally after failing catch"))),
+        ]);
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status); // the catch itself failed; finally still ran
+        Assert.Equal(["inner finally", "outer catch", "finally after failing catch"], (List<object?>)context.GetVariable("trace")!);
+        Assert.Equal("Division by zero", context.GetVariable("why"));
+    }
+
+    [Fact]
+    public async Task Finally_runs_when_break_leaves_the_loop()
+    {
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "trace"), P("type", "list")),
+            Block("loop", [P("type", "range"), P("from", "1"), P("to", "3"), P("variable", "i")], [
+                Block("try", [], [Cmd("break")], Clause("finally", [], Add("trace", "closed $i"))),
+            ]),
+        ]);
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal(["closed 1"], (List<object?>)context.GetVariable("trace")!);
+    }
+
     [Fact]
     public async Task Try_catch_exposes_error_details_and_catch_variables()
     {

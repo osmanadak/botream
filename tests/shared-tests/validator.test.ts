@@ -65,6 +65,62 @@ describe('params', () => {
     }
   });
 
+  it.each([
+    ['wait --type:fileexists --path:"C:\\In\\*.xlsx" --timeout:60', null],
+    ['wait --type:foldernotexists --path:C:\\Temp\\job --output:gone', null],
+    ['wait --type:windownotexists --window:$erp', null],
+    ['wait --type:screenchange', null],
+    ['wait --type:screenchange --window:$erp --until:stable --stablefor:3 --x:0 --y:40 --width:800 --height:500 --tolerance:1', null],
+    ['wait --type:screenchange --until:soon', 'expected one of: change, stable'],
+    ['wait --type:desktopelementgone --window:$erp --by:name --target:Loading', null],
+    ['wait --type:desktopelement --window:$erp --target:Save', 'Missing required parameter --by'],
+    ['wait --type:elementgone --browser:$web --dompath:".spinner"', null],
+    ['wait --type:pageload --browser:$web', null],
+    ['wait --type:fileexists --path:a.txt --browser:$web', 'Unknown parameter'],
+  ])('%s', (source, expected) => {
+    const diagnostics = analyze(source);
+    if (expected === null) expect(diagnostics).toEqual([]);
+    else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
+  it.each([
+    ['restapi --action:get --url:https://api.example.com/orders --query:"page=1,search=$term" --output:response', null],
+    ['json --action:getvalue --source:$response.Json --path:"data.items[0].name" --output:name', null],
+    ['json --action:getvalue --source:$response.Json --path:data.total --default:0 --output:total', null],
+    ['json --action:setvalue --name:request --path:customer.id --value:42 --valuetype:number', null],
+    ['json --action:setvalue --name:request --path:x --value:1 --valuetype:decimal', 'expected one of: auto, string, number, boolean, json'],
+    ['json --action:todatatable --source:$response.Json --path:data.items --output:rows', null],
+    ['json --action:count --source:$response.Json --output:n', null],
+    ['json --action:stringify --source:$request --indent:true --output:body', null],
+    ['json --action:getvalue --source:$response.Json --output:x', 'Missing required parameter --path'],
+  ])('%s', (source, expected) => {
+    const diagnostics = analyze(source);
+    if (expected === null) expect(diagnostics).toEqual([]);
+    else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
+  it.each([
+    ['javascript --code:"return price * (1 + rate);" --inputs:"$price,rate=0.18" --output:gross', null],
+    ['javascript --code:"const s = `${a}`;`nreturn s;" --output:s --timeout:5', null],
+    ['javascript --inputs:$price --output:x', 'Missing required parameter --code'],
+  ])('%s', (source, expected) => {
+    const diagnostics = analyze(source);
+    if (expected === null) expect(diagnostics).toEqual([]);
+    else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
+  it.each([
+    ['try\n    log --message:a\ncatch\n    log --message:b\nfinally\n    log --message:c\nendtry', null],
+    ['try\n    log --message:a\nfinally\n    log --message:c\nendtry', null],
+    ['try\n    log --message:a\nendtry', "'try' block requires a 'catch' or 'finally' section"],
+    ['try\nfinally\ncatch\nendtry', "'catch' cannot come after 'finally'"],
+    ['try\ncatch\nfinally\nfinally\nendtry', "can only have one 'finally'"],
+  ])('try/catch/finally: %s', (source, expected) => {
+    const diagnostics = analyze(source);
+    if (expected === null) expect(diagnostics).toEqual([]);
+    else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
   it('requires at least one of --seconds / --milliseconds for delay', () => {
     expect(codes(analyze('delay'))).toEqual(['missing-param']);
   });

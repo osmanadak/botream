@@ -8,6 +8,7 @@ import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
+import { ScriptEditor } from './ScriptEditor';
 import { VariablePickerModal } from './VariablePickerModal';
 import { applyDesktopCapture, applyWindowChoice, captureWindowFor } from './desktopCapture';
 import { WindowPickerModal } from './WindowPickerModal';
@@ -41,6 +42,12 @@ const LABELS: Record<string, string> = {
   interval: 'Interval between keys (ms)',
   activate: 'Activate window first',
   autoclose: 'Auto close after (s)',
+  stablefor: 'Stable for (s)',
+  tolerance: 'Tolerance (%)',
+  until: 'Wait until',
+  query: 'Query parameters',
+  valuetype: 'Value type',
+  code: 'JavaScript code',
 };
 
 export function paramLabel(name: string): string {
@@ -235,7 +242,10 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
       );
       break;
     default:
-      if (MULTILINE.has(definition.name)) {
+      if (definition.language) {
+        // Source code is taken as written, so there is no variable button: inputs come in through --inputs.
+        control = <ScriptEditor language={definition.language} value={value} onChange={set} />;
+      } else if (MULTILINE.has(definition.name)) {
         control = (
           <div className="relative">
             <Input.TextArea {...textProps} autoSize={{ minRows: 1, maxRows: 8 }} style={{ paddingRight: 28 }} />
@@ -250,7 +260,36 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             suffix={variableButton}
           />
         );
-        control = isVaultField ? (
+        const suggestions = definition.suggestions;
+        control = suggestions ? (
+          // Pick from the list, or type another value (e.g. any HTML attribute) or a $variable.
+          <AutoComplete
+            value={value}
+            allowClear
+            className="w-full"
+            placeholder={placeholder ?? 'Choose or type…'}
+            popupMatchSelectWidth={false}
+            options={suggestions.map((suggestion) => ({
+              value: suggestion.value,
+              label: (
+                <div className="flex items-baseline justify-between gap-4">
+                  <span style={MONOSPACE}>{suggestion.value}</span>
+                  {suggestion.description && <span style={{ color: palette.textSubtle, fontSize: 12 }}>{suggestion.description}</span>}
+                </div>
+              ),
+            }))}
+            // An already chosen value still lists everything, so another one is one click away.
+            filterOption={(input, option) =>
+              !input || suggestions.some((suggestion) => suggestion.value === input) || String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())
+            }
+            onChange={(next: string) => set(next)}
+            onKeyDown={(event) => {
+              if (event.key !== 'F2') return;
+              event.preventDefault();
+              setPickerOpen(true);
+            }}
+          />
+        ) : isVaultField ? (
           <AutoComplete
             value={value}
             options={vaultOptions}

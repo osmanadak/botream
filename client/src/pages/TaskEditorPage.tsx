@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { App, Button, Result, Spin } from 'antd';
-import { validateCommands } from '@task1/shared';
+import { findNode, validateCommands } from '@task1/shared';
+import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
 import { EditorToolbar } from '@/components/Editor/EditorToolbar';
+import { DebugPanel } from '@/components/Execution/DebugPanel';
 import { ExecutionOverlay } from '@/components/Execution/ExecutionOverlay';
 import { RunTaskModal } from '@/components/Execution/RunTaskModal';
 import { IdeLayout } from '@/components/Editor/IdeLayout';
 import { VersionHistoryDrawer } from '@/components/Editor/VersionHistoryDrawer';
 import { useTask, useTaskMutations } from '@/hooks/useTasks';
+import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
 import { selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
+
+/** The debugger docks under the editor while a debug run is active. */
+const DEBUG_PANEL_HEIGHT = 300;
 
 export default function TaskEditorPage() {
   const taskId = Number(useParams().id);
@@ -19,9 +25,12 @@ export default function TaskEditorPage() {
   const { saveVersion } = useTaskMutations();
   const loadedTaskId = useEditorStore((state) => state.taskId);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [runOpen, setRunOpen] = useState(false);
+  const [runOpen, setRunOpen] = useState<'run' | 'debug' | null>(null);
   const [executionId, setExecutionId] = useState<string | null>(null);
   const closeExecution = useCallback(() => setExecutionId(null), []);
+  const debugSession = useDebugStore((state) => (state.session?.taskId === taskId ? state.session : null));
+  const breakpoints = useDebugStore(selectBreakpoints(taskId));
+  const closeDebug = useCallback(() => useDebugStore.getState().endSession(), []);
 
   useEffect(() => {
     if (task && task.id !== useEditorStore.getState().taskId) useEditorStore.getState().load(task);
@@ -115,13 +124,32 @@ export default function TaskEditorPage() {
         onBack={goBack}
         onSave={(notes) => void save(notes)}
         onOpenHistory={() => setHistoryOpen(true)}
-        onRun={() => setRunOpen(true)}
+        onRun={() => setRunOpen('run')}
+        onDebug={() => setRunOpen('debug')}
+        debugging={debugSession !== null}
       />
       <div className="min-h-0 flex-1">
         <IdeLayout />
       </div>
+      {debugSession && (
+        <div className="shrink-0" style={{ height: DEBUG_PANEL_HEIGHT }}>
+          <ErrorBoundary area="debugger" compact>
+            <DebugPanel executionId={debugSession.executionId} onClose={closeDebug} />
+          </ErrorBoundary>
+        </div>
+      )}
       <VersionHistoryDrawer taskId={taskId} open={historyOpen} onClose={() => setHistoryOpen(false)} />
-      <RunTaskModal task={task} open={runOpen} onClose={() => setRunOpen(false)} onStarted={(execution) => setExecutionId(execution.id)} />
+      <RunTaskModal
+        task={task}
+        open={runOpen !== null}
+        // Only breakpoints on blocks that still exist (deleted blocks may leave some behind).
+        debug={runOpen === 'debug' ? { breakpoints: breakpoints.filter((id) => findNode(useEditorStore.getState().commands, id)) } : undefined}
+        onClose={() => setRunOpen(null)}
+        onStarted={(execution) => {
+          if (runOpen === 'debug') useDebugStore.getState().startSession(execution.id, taskId);
+          else setExecutionId(execution.id);
+        }}
+      />
       <ExecutionOverlay executionId={executionId} onClose={closeExecution} />
     </div>
   );

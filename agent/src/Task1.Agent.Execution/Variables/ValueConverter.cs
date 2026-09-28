@@ -74,6 +74,23 @@ public static class ValueConverter
         return parsed ? date : throw new DslRuntimeException($"Expected a date/time for {what}, got '{text}'");
     }
 
+    /// <summary>
+    /// The value typed text stands for: true/false, null, a number (not with leading zeros, so
+    /// codes such as 034 stay text), a JSON object/array when it starts with { or [, else the text.
+    /// </summary>
+    public static object? InferLiteral(string text)
+    {
+        var trimmed = text.Trim();
+        if (trimmed is "true" or "false") return trimmed == "true";
+        if (trimmed is "null") return null;
+        if (trimmed.StartsWith('{') || trimmed.StartsWith('[')) return JsonData.TryParse(trimmed) ?? text;
+        var digits = trimmed.TrimStart('-');
+        var leadingZero = digits.Length > 1 && digits[0] == '0' && digits[1] != '.';
+        return !leadingZero && decimal.TryParse(trimmed, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, Invariant, out var number)
+            ? number
+            : text;
+    }
+
     /// <summary>Truthiness for bare operands in conditions (<c>if --condition:$flag</c>).</summary>
     public static bool IsTruthy(object? value) => value switch
     {

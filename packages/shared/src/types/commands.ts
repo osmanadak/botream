@@ -4,7 +4,7 @@ import type { CommandCategory } from './enums.js';
 /** Executable command names (everything that can appear in the command palette). */
 export type CommandName = (typeof COMMAND_NAMES)[number];
 
-/** Clause headers that continue a block: `elseif`/`else` for `if`, `catch` for `try`. */
+/** Clause headers that continue a block: `elseif`/`else` for `if`, `catch`/`finally` for `try`. */
 export type ClauseName = (typeof CLAUSE_NAMES)[number];
 
 /**
@@ -26,7 +26,7 @@ export interface CommandClause {
 /**
  * A node of the JSON command model — the source of truth for a task.
  * Block commands (`if`, `loop`, `try`) hold nested commands in `body`;
- * `if` may have `elseif`/`else` branches and `try` has a `catch` branch.
+ * `if` may have `elseif`/`else` branches and `try` has a `catch` and/or `finally` branch.
  * End markers (`endif`, `endloop`, `endtry`) are implicit.
  */
 export interface Command {
@@ -92,6 +92,18 @@ export interface ParamDefinition {
   primary?: boolean;
   /** The value names a session opened earlier by this command (excel/xml open, database connect); editors suggest the names. */
   session?: SessionKind;
+  /**
+   * Values editors offer in a list (e.g. the properties an element has). Unlike `enum` values
+   * they are not enforced: another value or a `$variable` is still accepted.
+   */
+  suggestions?: readonly ParamSuggestion[];
+  /** The value is source code in this language, taken as written (no `$variable` interpolation); editors show a code editor. */
+  language?: 'javascript';
+  description?: string;
+}
+
+export interface ParamSuggestion {
+  value: string;
   description?: string;
 }
 
@@ -133,6 +145,8 @@ export interface CommandDefinition extends ParamSpec {
   description: string;
   /** Clauses this block command accepts, in the order they must appear. */
   clauses?: readonly ClauseName[];
+  /** At least one of these clauses must be present (`try` needs `catch` or `finally`). */
+  requiresOneClauseOf?: readonly ClauseName[];
 }
 
 export interface ClauseDefinition extends ParamSpec {
@@ -141,6 +155,6 @@ export interface ClauseDefinition extends ParamSpec {
   parent: CommandName;
   /** May appear more than once (`elseif`). */
   repeatable: boolean;
-  /** Must be present (`catch` in `try`). */
+  /** Must be present (no clause needs this today; see CommandDefinition.requiresOneClauseOf). */
   required: boolean;
 }

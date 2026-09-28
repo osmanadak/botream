@@ -73,6 +73,11 @@ export function summarizeCommand(node: Command | CommandClause): string {
       return truncate([p.keys, p.window && `→ ${p.window}`].filter(Boolean).join(' '));
     case 'runtask':
       return truncate(p.name ?? '');
+    case 'javascript': {
+      // The first line that says something (comments usually describe the script best).
+      const first = (p.code ?? '').split('\n').map((line) => line.trim()).find((line) => line.length > 0) ?? '';
+      return truncate(p.output ? `${first} → ${p.output}` : first);
+    }
     case 'step':
       return truncate(p.description ?? '');
     case 'loop':

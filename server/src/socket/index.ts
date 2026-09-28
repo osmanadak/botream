@@ -13,6 +13,8 @@ import {
   CAPTURE_EVENTS,
   CREDENTIAL_EVENTS,
   credentialRequestPayloadSchema,
+  debugCommandSchema,
+  debugStateSchema,
   webCaptureResultPayloadSchema,
   desktopCaptureResultPayloadSchema,
 } from '@task1/shared';
@@ -133,6 +135,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       await executionService.complete(agentId, payload);
       await agentService.setStatus(agentId, 'Online');
     });
+    on(AGENT_EVENTS.debugState, debugStateSchema, (payload) => executionService.handleDebugState(agentId, payload));
 
     on(CAPTURE_EVENTS.webResult, webCaptureResultPayloadSchema, async (payload) => captureService.handleResult('web', agentId, payload));
     on(CAPTURE_EVENTS.desktopResult, desktopCaptureResultPayloadSchema, async (payload) => captureService.handleResult('desktop', agentId, payload));
@@ -176,13 +179,28 @@ function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecre
       executionService.getVisible(executionId, socket.data.user as AuthUser).then(
         () => {
           void socket.join(executionRoom(executionId));
+          executionService.watch(executionId, socket.id);
+          // A debug run that is already stopped: the new watcher sees where.
+          const debugState = executionService.debugState(executionId);
+          if (debugState) socket.emit(MONITOR_EVENTS.debug, debugState);
           ack?.({ ok: true });
         },
         () => ack?.({ ok: false }),
       );
     });
     socket.on(MONITOR_EVENTS.unsubscribe, (executionId: unknown) => {
-      if (typeof executionId === 'string') void socket.leave(executionRoom(executionId));
+      if (typeof executionId !== 'string') return;
+      void socket.leave(executionRoom(executionId));
+      executionService.unwatch(socket.id, executionId);
     });
+    socket.on(MONITOR_EVENTS.debugCommand, (raw: unknown, ack?: (reply: unknown) => void) => {
+      const parsed = debugCommandSchema.safeParse(raw);
+      if (!parsed.success) return ack?.({ ok: false, message: 'Invalid debug command' });
+      executionService.sendDebugCommand(parsed.data, socket.data.user as AuthUser).then(
+        (accepted) => ack?.(accepted ? { ok: true } : { ok: false, message: 'The agent did not accept the command (the run may have moved on)' }),
+        (error: unknown) => ack?.({ ok: false, message: error instanceof AppError ? error.message : 'The debug command failed' }),
+      );
+    });
+    socket.on('disconnect', () => executionService.unwatch(socket.id));
   });
 }

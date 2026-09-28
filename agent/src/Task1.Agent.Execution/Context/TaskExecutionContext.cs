@@ -37,6 +37,15 @@ public sealed partial class TaskExecutionContext
     /// <summary>Pause/resume of this run (shared with called tasks).</summary>
     public ExecutionControl Control { get; init; } = new();
 
+    /// <summary>Set for a debug run (the IDE's Debug button); tasks called through runtask run without it.</summary>
+    public ExecutionDebugger? Debugger { get; init; }
+
+    /// <summary>How many blocks (if, loop, try, their clauses) enclose the running command; 0 at the top.</summary>
+    public int BlockDepth { get; internal set; }
+
+    /// <summary>How many try blocks with a catch section enclose the running command (errors there are handled).</summary>
+    public int CatchDepth { get; internal set; }
+
     /// <summary>
     /// Called before each command of this task (not of tasks it calls), e.g. for a progress display.
     /// Must be quick; it runs on the execution thread.
@@ -178,6 +187,24 @@ public sealed partial class TaskExecutionContext
     {
         var match = ReferencePattern().Match(raw);
         return match.Success && match.Index == 0 && match.Length == raw.Length ? ResolveReference(raw) : Interpolate(raw);
+    }
+
+    /// <summary>True when the raw param is exactly one reference (<c>$items</c>, <c>$order.Total</c>), which keeps its type.</summary>
+    public static bool IsLoneReference(string raw)
+    {
+        var match = ReferencePattern().Match(raw);
+        return match.Success && match.Index == 0 && match.Length == raw.Length;
+    }
+
+    /// <summary>
+    /// Evaluates a param the way a typed value is expected: a lone reference keeps its type,
+    /// literal text is read as a literal (<see cref="ValueConverter.InferLiteral"/>), so
+    /// <c>0.18</c> is a number and <c>true</c> a boolean.
+    /// </summary>
+    public object? EvaluateTyped(string raw)
+    {
+        var value = Evaluate(raw);
+        return value is string text && !IsLoneReference(raw.Trim()) ? ValueConverter.InferLiteral(text) : value;
     }
 
     /// <summary>Replaces every <c>$reference</c> in the text with its text value.</summary>

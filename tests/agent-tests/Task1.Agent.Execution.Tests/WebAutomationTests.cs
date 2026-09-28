@@ -39,7 +39,7 @@ public sealed class WebAutomationTests : IDisposable
     private static Engine.ExecutionEngine WebEngine()
     {
         var factory = new PlaywrightWebAutomationFactory(new WebAutomationOptions());
-        return CreateEngine(new BrowserExecutor(factory), new CaptureExecutor(factory), new WaitExecutor(factory));
+        return CreateEngine(new BrowserExecutor(factory), new CaptureExecutor(factory), new WaitExecutor(factory, new Task1.Agent.Automation.Desktop.FlaUiDesktopAutomationFactory()));
     }
 
     [Fact]

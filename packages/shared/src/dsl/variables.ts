@@ -100,9 +100,16 @@ export function renameVariable(commands: readonly Command[], oldName: string, ne
   const renameParams = (type: CommandName | ClauseName, params: CommandParams): CommandParams => {
     const spec = specFor(type);
     const discriminator = spec.discriminator?.param;
-    const kinds = new Map(getSpecParams(spec, discriminator ? params[discriminator] : undefined).map((param) => [param.name, param.kind]));
+    const definitions = getSpecParams(spec, discriminator ? params[discriminator] : undefined);
+    const kinds = new Map(definitions.map((param) => [param.name, param.kind]));
+    // Source code (javascript --code) is not DSL text: its `$` belongs to the script.
+    const code = new Set(definitions.filter((param) => param.language).map((param) => param.name));
     const next: CommandParams = {};
     for (const [key, value] of Object.entries(params)) {
+      if (code.has(key)) {
+        next[key] = value;
+        continue;
+      }
       // runtask maps callee outputs with --<output>To:<variable>.
       const namesVariable = kinds.get(key) === 'identifier' || (type === 'runtask' && !kinds.has(key) && key.endsWith('To') && key.length > 2);
       next[key] = namesVariable ? (same(value) ? newName : value) : value.replace(reference, () => `$${newName}`);

@@ -28,6 +28,9 @@ const WORDS = [
 const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', json: 'JSON', xml: 'XML', id: 'ID', xpath: 'XPath', sqlserver: 'SQL Server', postgresql: 'PostgreSQL', mysql: 'MySQL', sqlite: 'SQLite', apikey: 'API key', automationid: 'Automation ID', classname: 'Class name', formdata: 'Form data', urlencoded: 'URL-encoded', pageload: 'Page load', datatable: 'Data table', datetime: 'Date time', dayofweek: 'Day of week', dayofyear: 'Day of year', yesnocancel: 'Yes / No / Cancel', okcancel: 'OK / Cancel', excelrows: 'Excel rows', regexmatch: 'Regex match', containskey: 'Contains key',
   fileexists: 'File exists', filenotexists: 'File does not exist', folderexists: 'Folder exists',
   foldernotexists: 'Folder does not exist', windowexists: 'Window exists', windownotexists: 'Window does not exist',
+  screenchange: 'Screen change', element: 'Web element appears', elementgone: 'Web element disappears',
+  desktopelement: 'Desktop element appears', desktopelementgone: 'Desktop element disappears',
+  todatatable: 'To data table', stringify: 'To JSON text',
   notequals: 'Does not equal', notcontains: 'Does not contain', isempty: 'Is empty', isnotempty: 'Is not empty',
   ignorecase: 'Ignore case', matches: 'Matches (regex)', equals: 'Equals', contains: 'Contains' };
 

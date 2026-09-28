@@ -213,8 +213,8 @@ export function IdeLayout() {
               />
               <span style={{ color: palette.textSubtle, fontSize: 12 }}>
                 {mode === 'blocks'
-                  ? 'Drag to reorder · Del to delete · Ctrl+D to duplicate · Ctrl+/ to disable'
-                  : 'Ctrl+Space for suggestions · F2 to insert a variable'}
+                  ? 'Drag to reorder · Del to delete · Ctrl+D to duplicate · Ctrl+/ to disable · F9 breakpoint'
+                  : 'Ctrl+Space for suggestions · F2 to insert a variable · F9 breakpoint'}
               </span>
             </div>
             <div className="min-h-0 flex-1">{center}</div>

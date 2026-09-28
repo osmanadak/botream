@@ -182,22 +182,3 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
         }
     }
 }
-
-/// <summary><c>wait --type:element|pageload|url</c></summary>
-public sealed class WaitExecutor(IWebAutomationFactory factory) : ICommandExecutor
-{
-    public string CommandType => "wait";
-
-    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
-    {
-        var web = Web.Target(command, context, factory);
-        var timeout = Web.Timeout(command, context);
-        return command.Required("type").ToLowerInvariant() switch
-        {
-            "element" => web.WaitForElementAsync(command.Text(context, "dompath"), timeout, cancellationToken),
-            "pageload" => web.WaitForPageLoadAsync(timeout, cancellationToken),
-            "url" => web.WaitForUrlAsync(command.Text(context, "value"), timeout, cancellationToken),
-            _ => throw new DslRuntimeException($"Unknown wait type '{command.Param("type")}'"),
-        };
-    }
-}

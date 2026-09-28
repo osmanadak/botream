@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button, Input, Popover, Space, Tag, Tooltip } from 'antd';
 import {
   ArrowLeftOutlined,
+  BugOutlined,
   CheckCircleFilled,
   CloseCircleFilled,
   ExclamationCircleFilled,
@@ -13,6 +14,7 @@ import {
   UndoOutlined,
 } from '@ant-design/icons';
 import { analyzeDsl, validateCommands, type DslDiagnostic, type TaskDetailDto } from '@task1/shared';
+import { useAuthStore } from '@/store/authStore';
 import { selectCanRedo, selectCanUndo, selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { AiTaskGeneratorModal } from './AiTaskGeneratorModal';
@@ -48,6 +50,9 @@ interface EditorToolbarProps {
   onSave: (notes: string | null) => void;
   onOpenHistory: () => void;
   onRun: () => void;
+  onDebug: () => void;
+  /** A debug run of this task is active (the debug panel is open). */
+  debugging: boolean;
 }
 
 function ProblemList({ problems, onPick }: { problems: DslDiagnostic[]; onPick: (problem: DslDiagnostic) => void }) {
@@ -76,7 +81,8 @@ function ProblemList({ problems, onPick }: { problems: DslDiagnostic[]; onPick: 
   );
 }
 
-export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onRun }: EditorToolbarProps) {
+export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onRun, onDebug, debugging }: EditorToolbarProps) {
+  const canDebug = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
   const commands = useEditorStore((state) => state.commands);
   const code = useEditorStore((state) => state.code);
   const codeHasSyntaxErrors = useEditorStore((state) => state.codeHasSyntaxErrors);
@@ -110,7 +116,13 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
   const saveBlockedReason =
     problems.length > 0 ? 'Fix the problems before saving' : !isDirty ? 'No unsaved changes' : undefined;
   // Agents run the saved version, so running unsaved edits would be misleading.
-  const runBlockedReason = !baseVersionNumber ? 'Save the task before running it' : isDirty ? 'Save your changes first: agents run the saved version' : undefined;
+  const runBlockedReason = debugging
+    ? 'A debug run is active: continue or stop it first'
+    : !baseVersionNumber
+      ? 'Save the task before running it'
+      : isDirty
+        ? 'Save your changes first: agents run the saved version'
+        : undefined;
 
   return (
     <div
@@ -173,11 +185,20 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
         <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>
           History
         </Button>
-        <Tooltip title={runBlockedReason}>
-          <Button icon={<CaretRightFilled />} disabled={runBlockedReason !== undefined} onClick={onRun}>
-            Run
-          </Button>
-        </Tooltip>
+        <Space.Compact>
+          <Tooltip title={runBlockedReason}>
+            <Button icon={<CaretRightFilled />} disabled={runBlockedReason !== undefined} onClick={onRun}>
+              Run
+            </Button>
+          </Tooltip>
+          {canDebug && (
+            <Tooltip title={runBlockedReason ?? 'Run with the debugger: stop at breakpoints (F9), step, look at variables'}>
+              <Button icon={<BugOutlined />} disabled={runBlockedReason !== undefined} onClick={onDebug}>
+                Debug
+              </Button>
+            </Tooltip>
+          )}
+        </Space.Compact>
         <Popover
           trigger="hover"
           placement="bottomRight"

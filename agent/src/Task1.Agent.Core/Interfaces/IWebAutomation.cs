@@ -86,8 +86,11 @@ public interface IWebAutomation : IAsyncDisposable
 
     Task ScrollIntoViewAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
 
-    /// <summary>Waits until the element is visible.</summary>
+    /// <summary>Waits until the element is visible; throws <see cref="TimeoutException"/> when it does not become visible in time.</summary>
     Task WaitForElementAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>Waits until the element is hidden or removed from the page; throws <see cref="TimeoutException"/> when it is still shown.</summary>
+    Task WaitForElementHiddenAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>True when at least one element matches right now (no waiting).</summary>
     Task<bool> ExistsAsync(string selector, CancellationToken cancellationToken);
@@ -101,9 +104,10 @@ public interface IWebAutomation : IAsyncDisposable
 
     Task ElementScreenshotAsync(string selector, string path, TimeSpan timeout, CancellationToken cancellationToken);
 
+    /// <summary>Waits for the load event; throws <see cref="TimeoutException"/> when it does not come in time.</summary>
     Task WaitForPageLoadAsync(TimeSpan timeout, CancellationToken cancellationToken);
 
-    /// <summary>Waits until the URL matches a pattern (<c>*</c> wildcards).</summary>
+    /// <summary>Waits until the URL matches a pattern (<c>*</c> wildcards); throws <see cref="TimeoutException"/> when it does not in time.</summary>
     Task WaitForUrlAsync(string pattern, TimeSpan timeout, CancellationToken cancellationToken);
 }
 

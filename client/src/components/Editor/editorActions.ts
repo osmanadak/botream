@@ -25,6 +25,7 @@ import {
   type CommandParams,
   type TreeLocation,
 } from '@task1/shared';
+import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
 import { buildRows, type DropPosition } from './blockRows';
 
@@ -112,6 +113,17 @@ export const editorActions = {
    * Ctrl+/: disables the selected commands, or enables them again when all of them are already
    * disabled. Clauses (else, catch) cannot be disabled on their own.
    */
+  /** F9: adds a breakpoint on every selected block, or removes them when all have one. Clauses have none. */
+  toggleBreakpointSelection(): void {
+    const { commands, selectedIds, taskId } = useEditorStore.getState();
+    if (taskId === null) return;
+    const ids = selectedIds.filter((id) => {
+      const found = findNode(commands, id);
+      return found !== null && !found.isClause;
+    });
+    if (ids.length > 0) useDebugStore.getState().toggleBreakpoints(taskId, ids);
+  },
+
   toggleDisabledSelection(): void {
     const { commands, selectedIds, setCommands } = useEditorStore.getState();
     const next = cloneCommands(commands);

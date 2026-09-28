@@ -71,6 +71,7 @@ public sealed class ExecutionEngine
             if (command.Disabled) continue;
             cancellationToken.ThrowIfCancellationRequested();
             await context.Control.WaitIfPausedAsync(cancellationToken);
+            if (context.Debugger is { } debugger) await debugger.BeforeCommandAsync(command, context, cancellationToken);
             context.CommandStarting?.Invoke(command);
             var signal = await ExecuteCommandAsync(command, context, cancellationToken);
             if (signal != FlowSignal.Next) return signal;
@@ -87,13 +88,13 @@ public sealed class ExecutionEngine
             {
                 case "step":
                     // A step only groups commands: they run in order; break/continue pass through to the loop around it.
-                    return await ExecuteBlockAsync(command.Body ?? [], context, cancellationToken);
+                    return await InBlockAsync(context, () => ExecuteBlockAsync(command.Body ?? [], context, cancellationToken));
                 case "if":
-                    return await RunIfAsync(command, context, cancellationToken);
+                    return await InBlockAsync(context, () => RunIfAsync(command, context, cancellationToken));
                 case "loop":
-                    return await RunLoopAsync(command, context, cancellationToken);
+                    return await InBlockAsync(context, () => RunLoopAsync(command, context, cancellationToken));
                 case "try":
-                    return await RunTryAsync(command, context, cancellationToken);
+                    return await InBlockAsync(context, () => RunTryAsync(command, context, cancellationToken));
                 case "break":
                     return FlowSignal.Break;
                 case "continue":
@@ -111,11 +112,28 @@ public sealed class ExecutionEngine
         {
             exception.Line = command.Line;
             exception.CommandType = command.Type;
+            if (context.Debugger is { } debugger) await debugger.OnErrorAsync(exception, command, context, cancellationToken);
             throw;
         }
         catch (Exception exception) when (exception is not DslRuntimeException and not OperationCanceledException)
         {
-            throw new DslRuntimeException(exception.Message, exception) { Line = command.Line, CommandType = command.Type };
+            var error = new DslRuntimeException(exception.Message, exception) { Line = command.Line, CommandType = command.Type };
+            if (context.Debugger is { } debugger) await debugger.OnErrorAsync(error, command, context, cancellationToken);
+            throw error;
+        }
+    }
+
+    /// <summary>Runs a block command one level deeper (the debugger steps over or into it by this depth).</summary>
+    private static async Task<FlowSignal> InBlockAsync(TaskExecutionContext context, Func<Task<FlowSignal>> run)
+    {
+        context.BlockDepth++;
+        try
+        {
+            return await run();
+        }
+        finally
+        {
+            context.BlockDepth--;
         }
     }
 
@@ -257,30 +275,74 @@ public sealed class ExecutionEngine
         return record;
     }
 
+    /// <summary>
+    /// try / catch / finally. The finally section runs after the try (and catch) section whether
+    /// it succeeded, failed, or left with break/continue; an error then continues after finally.
+    /// A break/continue or an error inside finally replaces what came before (as in JavaScript).
+    /// A cancelled run skips finally: no further command may run.
+    /// </summary>
     private async Task<FlowSignal> RunTryAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
+        var finallyClause = command.Branches?.FirstOrDefault(clause => clause.Type == "finally");
+        if (finallyClause is null) return await RunTryCatchAsync(command, context, cancellationToken);
+
+        FlowSignal signal;
+        try
+        {
+            signal = await RunTryCatchAsync(command, context, cancellationToken);
+        }
+        catch (DslRuntimeException exception)
+        {
+            context.Log(ExecutionLogLevel.Debug, $"Running finally before the error at line {exception.Line?.ToString() ?? "?"} goes on");
+            var afterError = await RunFinallyAsync(finallyClause, command, context, cancellationToken);
+            if (afterError != FlowSignal.Next) return afterError;
+            throw;
+        }
+        var afterSuccess = await RunFinallyAsync(finallyClause, command, context, cancellationToken);
+        return afterSuccess != FlowSignal.Next ? afterSuccess : signal;
+    }
+
+    private async Task<FlowSignal> RunFinallyAsync(CommandNode clause, CommandNode owner, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        context.CurrentCommand = clause;
+        var signal = await ExecuteBlockAsync(clause.Body ?? [], context, cancellationToken);
+        context.CurrentCommand = owner;
+        return signal;
+    }
+
+    private async Task<FlowSignal> RunTryCatchAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var handler = command.Branches?.FirstOrDefault(clause => clause.Type == "catch");
+        if (handler is null) return await ExecuteBlockAsync(command.Body ?? [], context, cancellationToken);
+
+        DslRuntimeException exception;
+        // Errors in the try section are handled here, so the debugger does not stop at them.
+        context.CatchDepth++;
         try
         {
             return await ExecuteBlockAsync(command.Body ?? [], context, cancellationToken);
         }
-        catch (DslRuntimeException exception)
+        catch (DslRuntimeException caught)
         {
-            var handler = command.Branches?.FirstOrDefault(clause => clause.Type == "catch");
-            if (handler is null) throw;
-
-            var message = context.Secrets.Redact(exception.Message);
-            var error = ValueConverter.NewRecord();
-            error["Message"] = message;
-            error["CommandLine"] = exception.Line is { } line ? (decimal)line : null;
-            error["CommandType"] = exception.CommandType;
-            error["Timestamp"] = DateTime.Now;
-            context.SetVariable("error", error);
-            if (handler.Param("errormessage") is { } messageVariable) context.SetVariable(messageVariable, message);
-            if (handler.Param("errorline") is { } lineVariable) context.SetVariable(lineVariable, error["CommandLine"]);
-
-            context.CurrentCommand = handler;
-            context.Log(ExecutionLogLevel.Warning, $"Error at line {exception.Line?.ToString() ?? "?"} handled by catch: {exception.Message}");
-            return await ExecuteBlockAsync(handler.Body ?? [], context, cancellationToken);
+            exception = caught;
         }
+        finally
+        {
+            context.CatchDepth--;
+        }
+
+        var message = context.Secrets.Redact(exception.Message);
+        var error = ValueConverter.NewRecord();
+        error["Message"] = message;
+        error["CommandLine"] = exception.Line is { } line ? (decimal)line : null;
+        error["CommandType"] = exception.CommandType;
+        error["Timestamp"] = DateTime.Now;
+        context.SetVariable("error", error);
+        if (handler.Param("errormessage") is { } messageVariable) context.SetVariable(messageVariable, message);
+        if (handler.Param("errorline") is { } lineVariable) context.SetVariable(lineVariable, error["CommandLine"]);
+
+        context.CurrentCommand = handler;
+        context.Log(ExecutionLogLevel.Warning, $"Error at line {exception.Line?.ToString() ?? "?"} handled by catch: {exception.Message}");
+        return await ExecuteBlockAsync(handler.Body ?? [], context, cancellationToken);
     }
 }

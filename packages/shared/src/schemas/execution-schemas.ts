@@ -23,6 +23,10 @@ export const AGENT_EVENTS = {
   complete: 'task:complete',
   /** Server → agent: the agent's approval status (on connect and whenever an administrator changes it). */
   approval: 'agent:approval',
+  /** Server → agent: a debug action (continue, step…) and/or new breakpoints for a debug run (ack: accepted or not). */
+  debug: 'task:debug',
+  /** Agent → server: a debug run stopped (with the variables) or goes on. */
+  debugState: 'task:debug:state',
 } as const;
 
 export const MONITOR_EVENTS = {
@@ -37,6 +41,10 @@ export const MONITOR_EVENTS = {
   agents: 'agents:changed',
   /** Server → client: some execution started, changed status or finished (refresh lists and metrics). */
   executions: 'executions:changed',
+  /** Server → client: a subscribed debug run stopped or goes on (sent on subscribe too, while stopped). */
+  debug: 'execution:debug',
+  /** Client → server: control a debug run (ack: { ok, message? }). */
+  debugCommand: 'execution:debug:command',
 } as const;
 
 // ─── Agents ───────────────────────────────────────────────────────────
@@ -87,11 +95,56 @@ export const LOG_ENTRY_LEVELS = ['Debug', 'Info', 'Warning', 'Error'] as const;
 /** Input values are sent as text or JSON values; the agent converts them to the declared type. */
 const inputValuesSchema = z.record(z.string(), z.unknown());
 
+// ─── Debugging ────────────────────────────────────────────────────────
+
+export const DEBUG_ACTIONS = ['continue', 'stepOver', 'stepInto', 'stepOut', 'pause'] as const;
+export type DebugAction = (typeof DEBUG_ACTIONS)[number];
+
+export const DEBUG_STOP_REASONS = ['breakpoint', 'step', 'pause', 'error'] as const;
+export type DebugStopReason = (typeof DEBUG_STOP_REASONS)[number];
+
+/** Command ids the run stops before. */
+const breakpointsSchema = z.array(z.string().min(1).max(100)).max(5000);
+
+export const debugOptionsSchema = z.object({
+  breakpoints: breakpointsSchema.default([]),
+  /** Stop at an error no catch handles, before the run fails (to inspect the variables). */
+  pauseOnError: z.boolean().default(true),
+});
+export type DebugOptions = z.input<typeof debugOptionsSchema>;
+
+/** A debug run stopped before a command, or goes on. Agent → server → IDE. */
+export const debugStateSchema = z.object({
+  executionId: z.string().regex(/^\d+$/),
+  state: z.enum(['Paused', 'Running']),
+  reason: z.enum(DEBUG_STOP_REASONS).optional(),
+  /** The command the run stopped before (for an error: the one that failed). */
+  commandId: z.string().optional(),
+  line: z.number().int().nullable().optional(),
+  commandType: z.string().max(100).optional(),
+  error: z.string().max(10_000).nullable().optional(),
+  /** Every variable of the task (secrets masked, long values cut). */
+  variables: z.record(z.string(), z.unknown()).optional(),
+});
+export type DebugState = z.infer<typeof debugStateSchema>;
+
+/** IDE → server: an action, new breakpoints, or both. */
+export const debugCommandSchema = z
+  .object({
+    executionId: z.string().regex(/^\d+$/),
+    action: z.enum(DEBUG_ACTIONS).optional(),
+    breakpoints: breakpointsSchema.optional(),
+  })
+  .refine((command) => command.action !== undefined || command.breakpoints !== undefined, 'Give an action or breakpoints');
+export type DebugCommand = z.infer<typeof debugCommandSchema>;
+
 export const startExecutionRequestSchema = z.object({
   taskId: z.number().int().positive(),
   /** Omitted: the first online agent that is not busy. */
   agentId: z.number().int().positive().optional(),
   inputs: inputValuesSchema.default({}),
+  /** Run under the debugger (Admins and Developers): stop at breakpoints, step, inspect variables. */
+  debug: debugOptionsSchema.optional(),
 });
 export type StartExecutionRequest = z.input<typeof startExecutionRequestSchema>;
 
@@ -158,6 +211,8 @@ export const executeTaskPayloadSchema = z.object({
   commands: z.array(commandSchema),
   inputs: inputValuesSchema,
   tasks: z.array(z.object({ name: z.string(), commands: z.array(commandSchema) })),
+  /** Present for a debug run; older agents ignore it and simply run the task. */
+  debug: z.object({ breakpoints: z.array(z.string()), pauseOnError: z.boolean() }).optional(),
 });
 export type ExecuteTaskPayload = z.infer<typeof executeTaskPayloadSchema>;
 

@@ -33,6 +33,15 @@ public static class DesktopParams
     public static WindowQuery Window(CommandNode command, TaskExecutionContext context) =>
         ToWindowQuery(command.Value(context, "window") ?? throw new DslRuntimeException("Missing required parameter --window"));
 
+    /// <summary>The element from <c>--window --by --target</c>.</summary>
+    public static ElementQuery Element(CommandNode command, TaskExecutionContext context)
+    {
+        var locatorName = command.Required("by");
+        return Enum.TryParse<ElementLocator>(locatorName, ignoreCase: true, out var locator)
+            ? new ElementQuery(Window(command, context), locator, command.Text(context, "target"))
+            : throw new DslRuntimeException($"Unknown locator '{locatorName}'. Use automationid, name, classname, xpath or index.");
+    }
+
     internal static IDesktopAutomation Session(TaskExecutionContext context, IDesktopAutomationFactory factory) =>
         context.GetOrAddResource(factory.Create);
 
@@ -143,12 +152,7 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
     public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
         var desktop = DesktopParams.Session(context, factory);
-        var locatorName = command.Required("by");
-        if (!Enum.TryParse<ElementLocator>(locatorName, ignoreCase: true, out var locator))
-        {
-            throw new DslRuntimeException($"Unknown locator '{locatorName}'. Use automationid, name, classname, xpath or index.");
-        }
-        var element = new ElementQuery(DesktopParams.Window(command, context), locator, command.Text(context, "target"));
+        var element = DesktopParams.Element(command, context);
         var timeout = DesktopParams.Timeout(command, context, 30);
         var ct = cancellationToken;
 

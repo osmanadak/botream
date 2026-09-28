@@ -30,6 +30,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, VariableExecutor>();
         services.AddSingleton<ICommandExecutor, ExcelExecutor>();
         services.AddSingleton<ICommandExecutor, XmlExecutor>();
+        services.AddSingleton<ICommandExecutor, JsonExecutor>();
+        services.AddSingleton<ICommandExecutor, JavaScriptExecutor>();
         services.AddSingleton<ICommandExecutor, DatabaseExecutor>();
         services.AddSingleton<ICommandExecutor, FileExecutor>();
         services.AddSingleton<ICommandExecutor, FolderExecutor>();
@@ -46,7 +48,6 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IWebAutomationFactory, PlaywrightWebAutomationFactory>();
         services.AddSingleton<ICommandExecutor, BrowserExecutor>();
         services.AddSingleton<ICommandExecutor, CaptureExecutor>();
-        services.AddSingleton<ICommandExecutor, WaitExecutor>();
 
         // Desktop automation (FlaUI). The window probe for conditions is one long-lived instance.
         services.TryAddSingleton<IDesktopAutomationFactory, FlaUiDesktopAutomationFactory>();
@@ -54,6 +55,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, WindowExecutor>();
         services.AddSingleton<ICommandExecutor, DesktopExecutor>();
         services.AddSingleton<ICommandExecutor, SendKeysExecutor>();
+        // Waits on files, windows, desktop/web elements and the screen.
+        services.AddSingleton<ICommandExecutor, WaitExecutor>();
         services.AddSingleton(provider => new ConditionEvaluator(provider.GetService<IWindowProbe>()));
         services.AddSingleton<ExecutionEngine>();
         return services;

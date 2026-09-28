@@ -3,7 +3,9 @@ import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { Button, Dropdown, Tooltip, type MenuProps } from 'antd';
 import {
   BlockOutlined,
+  BugOutlined,
   CaretDownOutlined,
+  CaretRightFilled,
   CaretRightOutlined,
   CopyOutlined,
   DeleteOutlined,
@@ -14,7 +16,8 @@ import {
   PlusOutlined,
   ScissorOutlined,
 } from '@ant-design/icons';
-import { COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
+import { canRemoveClause, COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
+import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { dropDepth, type BlockRow } from './blockRows';
@@ -104,6 +107,29 @@ function ErrorTooltipText({ diagnostics }: { diagnostics: readonly DslDiagnostic
   );
 }
 
+const BREAKPOINT_COLOR = '#e5484d';
+
+/** The debugger breakpoint of a block: a red dot at the start of the card (a faint ring on hover when unset). */
+function BreakpointDot({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+  return (
+    <Tooltip title={active ? 'Remove breakpoint (F9)' : 'Add breakpoint (F9): a debug run stops before this block'} mouseEnterDelay={0.5}>
+      <button
+        type="button"
+        aria-label={active ? 'Remove breakpoint' : 'Add breakpoint'}
+        aria-pressed={active}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggle();
+        }}
+        // Not a drag start.
+        onPointerDown={(event) => event.stopPropagation()}
+        className={`h-3 w-3 shrink-0 cursor-pointer rounded-full p-0 ${active ? '' : 'opacity-0 group-hover:opacity-100'}`}
+        style={{ border: `1.5px solid ${active ? BREAKPOINT_COLOR : '#f4a3a6'}`, background: active ? BREAKPOINT_COLOR : 'transparent' }}
+      />
+    </Tooltip>
+  );
+}
+
 /** Menu Copy/Cut: writes the selection's DSL to the system clipboard. */
 async function copyToClipboard(cut: boolean): Promise<void> {
   const text = editorActions.selectionText();
@@ -131,6 +157,12 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
   });
   const { setNodeRef: setDropRef } = useDroppable({ id: `row:${row.id}`, data: { row } });
   const target = useDragStore((state) => (state.target?.rowId === row.id ? state.target.position : null));
+  // A try keeps at least one of its catch / finally sections.
+  const clauseRemovable = useEditorStore((state) => row.kind === 'clause' && canRemoveClause(state.commands, row.id));
+  const taskId = useEditorStore((state) => state.taskId);
+  const hasBreakpoint = useDebugStore((state) => row.kind === 'command' && taskId !== null && (state.breakpoints[taskId]?.includes(row.id) ?? false));
+  // Where a debug run is stopped: before this block, or at its error.
+  const stoppedHere = useDebugStore((state) => (state.paused?.commandId === row.id ? (state.paused.reason ?? 'pause') : null));
 
   const hasErrors = diagnostics.length > 0;
   // A block whose only problem is unfilled required fields is "incomplete", not broken.
@@ -175,7 +207,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
   }
 
   if (row.kind === 'clause') {
-    const optional = row.clause.type !== 'catch';
+    const optional = clauseRemovable;
     const summary = summarizeCommand(row.clause);
     return (
       <div ref={setDropRef} className="group relative" style={outerStyle}>
@@ -247,6 +279,26 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
           { type: 'divider' as const },
         ]
       : []),
+    ...(command.type === 'try'
+      ? [
+          ...(['catch', 'finally'] as const).map((clause) => ({
+            key: clause,
+            icon: <PlusOutlined />,
+            label: `Add ${clause}`,
+            disabled: command.branches?.some((branch) => branch.type === clause),
+            onClick: () => editorActions.addClause(command.id, clause),
+          })),
+          { type: 'divider' as const },
+        ]
+      : []),
+    {
+      key: 'breakpoint',
+      icon: <BugOutlined />,
+      label: countLabel(hasBreakpoint ? 'Remove breakpoint' : 'Add breakpoint'),
+      extra: 'F9',
+      onClick: () => withSelection(editorActions.toggleBreakpointSelection),
+    },
+    { type: 'divider' as const },
     { key: 'copy', icon: <CopyOutlined />, label: countLabel('Copy'), extra: 'Ctrl+C', onClick: () => withSelection(() => void copyToClipboard(false)) },
     { key: 'cut', icon: <ScissorOutlined />, label: countLabel('Cut'), extra: 'Ctrl+X', onClick: () => withSelection(() => void copyToClipboard(true)) },
     { key: 'duplicate', icon: <BlockOutlined />, label: countLabel('Duplicate'), extra: 'Ctrl+D', onClick: () => withSelection(editorActions.duplicateSelection) },
@@ -279,18 +331,19 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
       onClick={(event) => onSelect(command.id, event)}
       className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5 transition-shadow"
       style={{
-        background: selected ? '#fbfbff' : palette.surface,
-        border: `1px solid ${selected ? palette.primary : isIncomplete ? '#fedf89' : hasErrors ? '#fda29b' : palette.border}`,
+        background: stoppedHere ? (stoppedHere === 'error' ? '#fef3f2' : '#fffbeb') : selected ? '#fbfbff' : palette.surface,
+        border: `1px solid ${stoppedHere ? (stoppedHere === 'error' ? palette.danger : '#f59e0b') : selected ? palette.primary : isIncomplete ? '#fedf89' : hasErrors ? '#fda29b' : palette.border}`,
         // Block commands get a colored accent on the left edge.
         boxShadow: [
           isBlock ? `inset 3px 0 0 ${colors.color}` : null,
-          selected ? `0 0 0 3px ${palette.primarySoft}` : '0 1px 2px rgba(16,24,40,0.04)',
+          stoppedHere ? `0 0 0 3px ${stoppedHere === 'error' ? '#fee4e2' : '#fef0c7'}` : selected ? `0 0 0 3px ${palette.primarySoft}` : '0 1px 2px rgba(16,24,40,0.04)',
         ]
           .filter(Boolean)
           .join(', '),
         opacity: isDragging ? 0.4 : 1,
       }}
     >
+      <BreakpointDot active={hasBreakpoint} onToggle={() => taskId !== null && useDebugStore.getState().toggleBreakpoint(taskId, command.id)} />
       <HolderOutlined className="opacity-0 group-hover:opacity-60" style={{ color: palette.textSubtle, fontSize: 12 }} />
       <CommandIconTile type={command.type} />
       <span style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13, whiteSpace: 'nowrap' }}>
@@ -317,6 +370,19 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
             {hiddenIssues} inside
           </span>
         </Tooltip>
+      )}
+      {stoppedHere && (
+        <span
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5"
+          style={{
+            background: stoppedHere === 'error' ? '#fee4e2' : '#fef0c7',
+            color: stoppedHere === 'error' ? palette.danger : '#b54708',
+            fontSize: 11,
+            fontWeight: 600,
+          }}
+        >
+          <CaretRightFilled /> {stoppedHere === 'error' ? 'Failed here' : 'Stopped here'}
+        </span>
       )}
       {command.disabled ? (
         <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#f2f4f7', color: palette.textMuted, fontSize: 11, fontWeight: 600 }}>

@@ -207,6 +207,21 @@ public sealed class SystemCommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task Restapi_query_params_are_url_encoded_and_json_reads_the_response()
+    {
+        using var server = new FakeHttpServer();
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("set", P("name", "term"), P("type", "string"), P("value", "çay, şeker")),
+            Cmd("restapi", P("action", "get"), P("url", server.Url + "echo?lang=tr"), P("query", "q=$term,page=2"), P("output", "response")),
+            Cmd("json", P("action", "getvalue"), P("source", "$response.Json"), P("path", "target"), P("output", "target")),
+        ], engine: CreateEngine(new RestApiExecutor(), new JsonExecutor()));
+
+        AssertCompleted(result, log);
+        Assert.Equal("/echo?lang=tr&q=%C3%A7ay%2C%20%C5%9Feker&page=2", context.GetVariable("target"));
+    }
+
+    [Fact]
     public async Task Mail_is_sent_over_smtp_with_attachment()
     {
         using var smtp = new FakeSmtpServer();
@@ -271,11 +286,12 @@ public sealed class SystemCommandsTests : IDisposable
                 var buffer = new char[int.Parse(headers.GetValueOrDefault("Content-Length", "0"))];
                 if (buffer.Length > 0) await reader.ReadBlockAsync(buffer);
 
-                var ok = requestLine[1] == "/echo";
+                var ok = requestLine[1].Split('?')[0] == "/echo";
                 var body = ok
                     ? System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
                     {
                         ["method"] = requestLine[0],
+                        ["target"] = requestLine[1],
                         ["trace"] = headers.GetValueOrDefault("X-Trace", ""),
                         ["auth"] = headers.GetValueOrDefault("Authorization", ""),
                         ["body"] = new string(buffer),

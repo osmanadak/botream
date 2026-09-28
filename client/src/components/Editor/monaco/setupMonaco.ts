@@ -22,7 +22,7 @@ import {
 export const DSL_LANGUAGE_ID = 'task1-dsl';
 export const DSL_THEME = 'task1-light';
 
-const BLOCK_KEYWORDS = ['step', 'endstep', 'if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'endtry', 'break', 'continue'];
+const BLOCK_KEYWORDS = ['step', 'endstep', 'if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'finally', 'endtry', 'break', 'continue'];
 
 let initialized = false;
 
@@ -64,8 +64,8 @@ export function setupMonaco(): void {
     brackets: [],
     autoClosingPairs: [{ open: '"', close: '"' }],
     indentationRules: {
-      increaseIndentPattern: /^\s*(if|elseif|else|loop|try|catch)\b.*$/,
-      decreaseIndentPattern: /^\s*(elseif|else|endif|endloop|catch|endtry)\b.*$/,
+      increaseIndentPattern: /^\s*(if|elseif|else|loop|try|catch|finally)\b.*$/,
+      decreaseIndentPattern: /^\s*(elseif|else|endif|endloop|catch|finally|endtry)\b.*$/,
     },
   });
 
@@ -162,6 +162,7 @@ function describeParam(param: ParamDefinition): string {
   const parts = [`**--${param.name}**`, param.required ? '(required)' : '(optional)'];
   if (param.description) parts.push(`— ${param.description}`);
   if (param.values) parts.push(`\n\nValues: ${param.values.join(', ')}`);
+  if (param.suggestions) parts.push(`\n\nFor example: ${param.suggestions.map((suggestion) => suggestion.value).join(', ')}`);
   if (param.default !== undefined) parts.push(`\n\nDefault: \`${param.default}\``);
   return parts.join(' ');
 }
@@ -226,6 +227,15 @@ function paramSuggestions(command: CommandName | ClauseName, line: Line, range: 
 function valueSuggestions(command: CommandName | ClauseName, paramName: string, line: Line, range: monaco.IRange): monaco.languages.CompletionItem[] {
   const param = paramsFor(command, line).find((candidate) => candidate.name === paramName);
   if (!param) return [];
+  if (param.suggestions) {
+    return param.suggestions.map((suggestion, index) => ({
+      label: { label: suggestion.value, description: suggestion.description },
+      kind: monaco.languages.CompletionItemKind.Property,
+      insertText: suggestion.value,
+      sortText: String(index).padStart(3, '0'),
+      range,
+    }));
+  }
   const values = param.kind === 'boolean' ? ['true', 'false'] : (param.values ?? []);
   return values.map((value) => ({ label: value, kind: monaco.languages.CompletionItemKind.EnumMember, insertText: value, range }));
 }

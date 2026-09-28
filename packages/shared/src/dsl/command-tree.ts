@@ -241,8 +241,10 @@ export function createCommand(type: CommandName, createId: () => string): Comman
   if (definition.kind === 'block') {
     command.body = [];
     if (definition.clauses) {
+      // Required clauses, plus the first of a "one of" group (a new try gets a catch).
+      const first = definition.requiresOneClauseOf?.[0];
       command.branches = definition.clauses
-        .filter((clause) => CLAUSE_DEFINITIONS[clause].required)
+        .filter((clause) => CLAUSE_DEFINITIONS[clause].required || clause === first)
         .map((clause) => ({ id: createId(), type: clause, params: {}, body: [] }));
     }
   }
@@ -276,11 +278,26 @@ export function addClause(
   return { commands: next, newId: clause.id };
 }
 
-/** Removes an optional clause; its commands are discarded. Required clauses (catch) stay. */
+/**
+ * Whether a clause may be removed: not a required one, and not the last of a group the block
+ * needs one of (a try keeps its catch or its finally).
+ */
+export function canRemoveClause(commands: readonly Command[], clauseId: string): boolean {
+  const found = findNode(commands, clauseId);
+  if (!found?.isClause) return false;
+  const type = (found.node as CommandClause).type;
+  if (CLAUSE_DEFINITIONS[type].required) return false;
+  const owner = findNode(commands, found.container as string)?.node as Command | undefined;
+  const oneOf = owner ? COMMAND_DEFINITIONS[owner.type].requiresOneClauseOf : undefined;
+  if (!oneOf?.includes(type)) return true;
+  return (owner?.branches ?? []).some((clause) => clause.id !== clauseId && oneOf.includes(clause.type));
+}
+
+/** Removes an optional clause; its commands are discarded. See canRemoveClause for what stays. */
 export function removeClause(commands: readonly Command[], clauseId: string): Command[] {
   const next = cloneCommands(commands);
-  const found = findNode(next, clauseId);
-  if (!found?.isClause || CLAUSE_DEFINITIONS[(found.node as CommandClause).type].required) return next;
+  if (!canRemoveClause(next, clauseId)) return next;
+  const found = findNode(next, clauseId)!;
   const owner = findNode(next, found.container as string)?.node as Command | undefined;
   owner?.branches?.splice(found.index, 1);
   return next;

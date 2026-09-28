@@ -4,6 +4,7 @@ import {
   FINISHED_EXECUTION_STATUSES,
   MONITOR_EVENTS,
   type AgentLogPayload,
+  type DebugState,
   type ExecutionDto,
   type ExecutionLogDto,
   type ListExecutionsQuery,
@@ -99,11 +100,13 @@ export function useExecutionMonitor(executionId: string | null) {
   const [execution, setExecution] = useState<ExecutionDto | null>(null);
   const [logs, setLogs] = useState<ExecutionLogDto[]>([]);
   const [notFound, setNotFound] = useState(false);
+  const [debugState, setDebugState] = useState<DebugState | null>(null);
 
   useEffect(() => {
     setExecution(null);
     setLogs([]);
     setNotFound(false);
+    setDebugState(null);
     if (!executionId) return;
     let active = true;
     const socket = getMonitorSocket();
@@ -126,10 +129,15 @@ export function useExecutionMonitor(executionId: string | null) {
     const onStatus = (update: ExecutionDto) => {
       if (update.id === executionId) setExecution((current) => newer(current, update));
     };
+    // Debug runs: where the run stopped (also sent on subscribe when it is already stopped).
+    const onDebug = (state: DebugState) => {
+      if (state.executionId === executionId) setDebugState(state.state === 'Paused' ? state : null);
+    };
     const subscribe = () => void socket.emit(MONITOR_EVENTS.subscribe, executionId);
 
     socket.on(MONITOR_EVENTS.log, onLog);
     socket.on(MONITOR_EVENTS.status, onStatus);
+    socket.on(MONITOR_EVENTS.debug, onDebug);
     socket.on('connect', subscribe);
     if (socket.connected) subscribe();
 
@@ -165,11 +173,12 @@ export function useExecutionMonitor(executionId: string | null) {
       window.clearInterval(poll);
       socket.off(MONITOR_EVENTS.log, onLog);
       socket.off(MONITOR_EVENTS.status, onStatus);
+      socket.off(MONITOR_EVENTS.debug, onDebug);
       socket.off('connect', subscribe);
       socket.emit(MONITOR_EVENTS.unsubscribe, executionId);
     };
   }, [executionId]);
 
   const finished = execution ? FINISHED_EXECUTION_STATUSES.includes(execution.status) : false;
-  return { execution, logs, finished, notFound };
+  return { execution, logs, finished, notFound, debugState: finished ? null : debugState };
 }

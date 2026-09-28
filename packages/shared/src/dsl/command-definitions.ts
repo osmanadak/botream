@@ -8,6 +8,7 @@ import type {
   DiscriminatorDefinition,
   ParamDefinition,
   ParamSpec,
+  ParamSuggestion,
   ParamKind,
 } from '../types/commands.js';
 
@@ -19,6 +20,7 @@ export const COMMAND_NAMES = [
   'logtofile',
   'messagebox',
   'delay',
+  'wait',
   'input',
   'output',
   // Flow control
@@ -32,7 +34,6 @@ export const COMMAND_NAMES = [
   // Web
   'browser',
   'capture',
-  'wait',
   // Desktop
   'window',
   'desktop',
@@ -41,6 +42,8 @@ export const COMMAND_NAMES = [
   'variable',
   'excel',
   'xml',
+  'json',
+  'javascript',
   'database',
   // Communication
   'mail',
@@ -51,7 +54,7 @@ export const COMMAND_NAMES = [
   'run',
 ] as const;
 
-export const CLAUSE_NAMES = ['elseif', 'else', 'catch'] as const;
+export const CLAUSE_NAMES = ['elseif', 'else', 'catch', 'finally'] as const;
 
 /** Reserved DSL param that marks any command as disabled (Command.disabled in the JSON model). */
 export const DISABLED_PARAM = 'disabled';
@@ -93,6 +96,65 @@ const RETRY = [
   optional('retryinterval', 'number', { default: '1', description: 'Seconds between retries' }),
 ] as const;
 
+// ─── Property lists (what the agent reads and writes) ────────────────
+
+/** HTML attributes worth offering; any other attribute name works as well. */
+const WEB_ATTRIBUTES: readonly ParamSuggestion[] = [
+  { value: 'href', description: 'Link target' },
+  { value: 'src', description: 'Image or frame source' },
+  { value: 'id', description: 'Element id' },
+  { value: 'class', description: 'CSS classes' },
+  { value: 'name', description: 'Form field name' },
+  { value: 'title', description: 'Tooltip text' },
+  { value: 'placeholder', description: 'Hint text of an empty field' },
+  { value: 'alt', description: 'Alternative text of an image' },
+  { value: 'type', description: 'Input type' },
+];
+
+/** capture --action:getproperty (PlaywrightWebAutomation.GetPropertyAsync). */
+const WEB_READABLE_PROPERTIES: readonly ParamSuggestion[] = [
+  { value: 'text', description: 'Visible text' },
+  { value: 'value', description: 'Current value of an input, select or textarea' },
+  { value: 'innerhtml', description: 'HTML inside the element' },
+  { value: 'outerhtml', description: 'HTML of the element itself' },
+  ...WEB_ATTRIBUTES,
+];
+
+/** capture --action:setproperty (PlaywrightWebAutomation.SetPropertyAsync). */
+const WEB_WRITABLE_PROPERTIES: readonly ParamSuggestion[] = [
+  { value: 'value', description: 'Fills an input, select or textarea' },
+  { value: 'text', description: 'Replaces the visible text' },
+  { value: 'innerhtml', description: 'Replaces the HTML inside the element' },
+  ...WEB_ATTRIBUTES,
+];
+
+/** desktop --action:getproperty (FlaUiDesktopAutomation.GetElementPropertyAsync). */
+const DESKTOP_PROPERTIES: readonly ParamSuggestion[] = [
+  { value: 'value', description: 'Text of an edit box (or the name when it has no value)' },
+  { value: 'name', description: 'Name / label of the element' },
+  { value: 'automationid', description: 'Automation id' },
+  { value: 'classname', description: 'Window class name' },
+  { value: 'controltype', description: 'Button, Edit, CheckBox, …' },
+  { value: 'isenabled', description: 'true or false' },
+  { value: 'isoffscreen', description: 'true when not visible on screen' },
+  { value: 'ischecked', description: 'true when a check box or toggle is on' },
+  { value: 'helptext', description: 'Help text' },
+];
+
+/** window --action:getproperty (the window record, DesktopParams.ToRecord). */
+const WINDOW_PROPERTIES: readonly ParamSuggestion[] = [
+  { value: 'Title', description: 'Window title' },
+  { value: 'Path', description: 'Program path' },
+  { value: 'ProcessId', description: 'Process id' },
+  { value: 'X', description: 'Left edge in pixels' },
+  { value: 'Y', description: 'Top edge in pixels' },
+  { value: 'Width', description: 'Width in pixels' },
+  { value: 'Height', description: 'Height in pixels' },
+  { value: 'IsMinimized', description: 'true or false' },
+  { value: 'IsMaximized', description: 'true or false' },
+  { value: 'Handle', description: 'Window handle' },
+];
+
 // ─── Command definitions ──────────────────────────────────────────────
 
 const WEB_ELEMENT_SIMPLE_ACTIONS = [
@@ -127,12 +189,23 @@ const WINDOW = required('window', 'variable', {
   description: 'Window from window --action:open/attach, or a set --type:window pattern',
   picker: 'windowVariable',
 });
+/** An element in a window, located by UI Automation (desktop command, wait for a desktop element). */
+const DESKTOP_ELEMENT = [
+  WINDOW,
+  oneOf('by', ['automationid', 'name', 'classname', 'xpath', 'index'], { required: true }),
+  required('target', 'string', { description: 'Identifier value', picker: 'desktopElement' }),
+] as const;
+const WEB_ELEMENT = required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' });
 /** Which page a web command acts on: the variable from rowser --action:open --output:x. */
 const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser from browser --action:open --output (default: the page used last)' });
 /** Name given at excel --action:open; later commands refer to the workbook by it. */
 const EXCEL_SESSION = required('session', 'string', { session: 'excel', description: 'Session name given when the workbook was opened' });
 const XML_SESSION = required('session', 'string', { session: 'xml', description: 'Session name given when the document was opened' });
 const XPATH = required('xpath', 'string', { description: 'XPath, e.g. /Orders/Order[@id="7"]/Total' });
+const JSON_SOURCE = required('source', 'value', { description: 'JSON: a variable (e.g. $response.Json) or JSON text' });
+const JSON_PATH_DESCRIPTION = 'e.g. data.items[0].name, items[$i].price or ["key with spaces"]';
+const JSON_PATH = required('path', 'string', { description: JSON_PATH_DESCRIPTION });
+const JSON_PATH_OPTIONAL = optional('path', 'string', { description: `${JSON_PATH_DESCRIPTION}; the whole JSON when empty` });
 const NAME = required('name', 'identifier', { description: 'Variable to operate on' });
 const FILE_PATH = required('path', 'string', { description: 'File path', pathType: 'file' });
 const FOLDER_PATH = required('path', 'string', { description: 'Folder path', pathType: 'folder' });
@@ -284,6 +357,57 @@ const definitions: readonly CommandDefinition[] = [
     requiresOneOf: ['seconds', 'milliseconds'],
   },
   {
+    name: 'wait',
+    category: 'General',
+    kind: 'simple',
+    description:
+      'Waits until something happens: a file appears, a window closes, the screen changes, an element shows up… ' +
+      'Fails after --timeout unless --output is given.',
+    params: [
+      TIMEOUT(30),
+      optional('output', 'identifier', {
+        description: 'Receives true when the wait succeeded, false on timeout; with it a timeout does not stop the task',
+      }),
+    ],
+    discriminator: {
+      param: 'type',
+      required: true,
+      variants: {
+        fileexists: { description: 'Until the file (or a file matching the wildcard) exists.', params: [WILDCARD_PATH('file')] },
+        filenotexists: { description: 'Until no matching file exists (deleted or moved away).', params: [WILDCARD_PATH('file')] },
+        folderexists: { description: 'Until the folder (or a matching folder) exists.', params: [WILDCARD_PATH('folder')] },
+        foldernotexists: { description: 'Until no matching folder exists.', params: [WILDCARD_PATH('folder')] },
+        windowexists: { description: 'Until the window is open.', params: [WINDOW] },
+        windownotexists: { description: 'Until the window is closed.', params: [WINDOW] },
+        screenchange: {
+          description: 'Until the screen (or a window, or an area of it) changes, or until it stops changing.',
+          params: [
+            optional('window', 'variable', { description: 'Window to watch; the whole screen when empty', picker: 'windowVariable', primary: true }),
+            oneOf('until', ['change', 'stable'], {
+              default: 'change',
+              description: 'change: until it looks different; stable: until it stays the same for --stablefor seconds',
+            }),
+            optional('stablefor', 'number', { default: '2', description: 'With --until:stable, seconds without any change' }),
+            optional('x', 'number', { default: '0', description: 'Area to watch: left edge, relative to the window (or the screen)' }),
+            optional('y', 'number', { default: '0', description: 'Area to watch: top edge, relative to the window (or the screen)' }),
+            optional('width', 'number', { description: 'Area to watch: width in pixels (the whole window when empty)' }),
+            optional('height', 'number', { description: 'Area to watch: height in pixels (the whole window when empty)' }),
+            optional('tolerance', 'number', {
+              default: '0',
+              description: 'Percent of pixels that may change without counting, e.g. 1 ignores a blinking cursor or clock',
+            }),
+          ],
+        },
+        desktopelement: { description: 'Until the desktop element appears.', params: DESKTOP_ELEMENT },
+        desktopelementgone: { description: 'Until the desktop element disappears.', params: DESKTOP_ELEMENT },
+        element: { description: 'Until the web element is visible.', params: [BROWSER_TARGET, WEB_ELEMENT] },
+        elementgone: { description: 'Until the web element is hidden or removed from the page.', params: [BROWSER_TARGET, WEB_ELEMENT] },
+        pageload: { description: 'Until the web page has loaded.', params: [BROWSER_TARGET] },
+        url: { description: 'Until the page URL matches.', params: [BROWSER_TARGET, required('value', 'string', { description: 'URL pattern (wildcards allowed)' })] },
+      },
+    },
+  },
+  {
     name: 'input',
     category: 'General',
     kind: 'simple',
@@ -364,9 +488,12 @@ const definitions: readonly CommandDefinition[] = [
     name: 'try',
     category: 'Flow Control',
     kind: 'block',
-    description: 'Error handling block; `$error` is available in the catch section.',
+    description:
+      'Error handling block. The catch section runs when a command fails (`$error` holds the details); ' +
+      'the finally section always runs afterwards, error or not (e.g. to close a browser or a workbook).',
     params: [],
-    clauses: ['catch'],
+    clauses: ['catch', 'finally'],
+    requiresOneClauseOf: ['catch', 'finally'],
   },
   { name: 'break', category: 'Flow Control', kind: 'simple', description: 'Exits the current loop.', params: [] },
   {
@@ -427,7 +554,7 @@ const definitions: readonly CommandDefinition[] = [
         primary: true,
       }),
       BROWSER_TARGET,
-      required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' }),
+      WEB_ELEMENT,
       TIMEOUT(30),
       ...RETRY,
     ],
@@ -439,30 +566,16 @@ const definitions: readonly CommandDefinition[] = [
         ...variantsWith(['type', 'select'], [required('value', 'string')]),
         getproperty: {
           params: [
-            required('property', 'string', { description: 'value, text, innerhtml, outerhtml or any attribute' }),
+            required('property', 'string', { description: 'value, text, innerhtml, outerhtml or any attribute', suggestions: WEB_READABLE_PROPERTIES }),
             OUTPUT_REQUIRED,
           ],
         },
-        setproperty: { params: [required('property', 'string'), required('value', 'string')] },
-        getattribute: { params: [required('property', 'string'), OUTPUT_REQUIRED] },
+        setproperty: {
+          params: [required('property', 'string', { description: 'value, text, innerhtml or any attribute', suggestions: WEB_WRITABLE_PROPERTIES }), required('value', 'string')],
+        },
+        getattribute: { params: [required('property', 'string', { description: 'Attribute name', suggestions: WEB_ATTRIBUTES }), OUTPUT_REQUIRED] },
         ...variantsWith(['gettext', 'exists'], [OUTPUT_REQUIRED]),
         screenshot: { params: [required('path', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
-      },
-    },
-  },
-  {
-    name: 'wait',
-    category: 'Web',
-    kind: 'simple',
-    description: 'Waits for a web condition.',
-    params: [BROWSER_TARGET, TIMEOUT(30)],
-    discriminator: {
-      param: 'type',
-      required: true,
-      variants: {
-        element: { params: [required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' })] },
-        pageload: { params: [] },
-        url: { params: [required('value', 'string', { description: 'URL pattern (wildcards allowed)' })] },
       },
     },
   },
@@ -502,7 +615,7 @@ const definitions: readonly CommandDefinition[] = [
         move: { params: [WINDOW, required('x', 'number'), required('y', 'number')] },
         exists: { params: [WINDOW, OUTPUT_REQUIRED] },
         wait: { params: [WINDOW, TIMEOUT(30)] },
-        getproperty: { params: [WINDOW, required('property', 'string'), OUTPUT_REQUIRED] },
+        getproperty: { params: [WINDOW, required('property', 'string', { description: 'Window property', suggestions: WINDOW_PROPERTIES }), OUTPUT_REQUIRED] },
         list: { params: [OUTPUT_REQUIRED] },
       },
     },
@@ -512,21 +625,20 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Desktop',
     kind: 'simple',
     description: 'Interacts with desktop UI elements via Windows UI Automation.',
-    params: [
-      WINDOW,
-      oneOf('by', ['automationid', 'name', 'classname', 'xpath', 'index'], { required: true }),
-      required('target', 'string', { description: 'Identifier value', picker: 'desktopElement' }),
-      TIMEOUT(30),
-      ...RETRY,
-    ],
+    params: [...DESKTOP_ELEMENT, TIMEOUT(30), ...RETRY],
     discriminator: {
       param: 'action',
       required: true,
       variants: {
         ...variantsWith(DESKTOP_ELEMENT_SIMPLE_ACTIONS, []),
         ...variantsWith(['type', 'select'], [required('value', 'string')]),
-        getproperty: { params: [required('property', 'string'), OUTPUT_REQUIRED] },
-        setproperty: { params: [required('property', 'string'), required('value', 'string')] },
+        getproperty: { params: [required('property', 'string', { description: 'Element property', suggestions: DESKTOP_PROPERTIES }), OUTPUT_REQUIRED] },
+        setproperty: {
+          params: [
+            required('property', 'string', { description: 'Only value can be set', suggestions: [{ value: 'value', description: 'Text of an edit box' }] }),
+            required('value', 'string'),
+          ],
+        },
         ...variantsWith(['exists', 'getchildren'], [OUTPUT_REQUIRED]),
       },
     },
@@ -743,6 +855,85 @@ const definitions: readonly CommandDefinition[] = [
     },
   },
   {
+    name: 'json',
+    category: 'Data',
+    kind: 'simple',
+    description:
+      'Reads and builds JSON, e.g. the data a web service returned (restapi --output:$response → $response.Json). ' +
+      'Paths look like data.items[0].name.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        parse: { description: 'Turns JSON text into an object or list.', params: [required('text', 'value', { description: 'JSON text or a $variable holding it' }), OUTPUT_REQUIRED] },
+        readfile: { description: 'Reads a .json file.', params: [required('file', 'string', { pathType: 'file' }), optional('encoding', 'string', { default: 'utf-8' }), OUTPUT_REQUIRED] },
+        getvalue: {
+          description: 'Reads the value at a path (an object or list stays one).',
+          params: [
+            JSON_SOURCE,
+            JSON_PATH,
+            optional('default', 'value', { description: 'Used when the path does not exist or is null; without it a missing path is an error' }),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        setvalue: {
+          description: 'Sets the value at a path in a variable; missing objects on the way are created.',
+          params: [
+            required('name', 'identifier', { description: 'Variable holding the JSON (created when it does not exist)' }),
+            JSON_PATH,
+            required('value', 'value'),
+            oneOf('valuetype', ['auto', 'string', 'number', 'boolean', 'json'], {
+              default: 'auto',
+              description: 'auto: true/false, numbers and {…}/[…] get their JSON type; a $variable keeps its type',
+            }),
+          ],
+        },
+        remove: {
+          description: 'Removes the key or list item at a path.',
+          params: [required('name', 'identifier', { description: 'Variable holding the JSON' }), JSON_PATH],
+        },
+        ...variantsWith(['count', 'keys'], [JSON_SOURCE, JSON_PATH_OPTIONAL, OUTPUT_REQUIRED]),
+        todatatable: {
+          description: 'Turns a list of objects into a data table (e.g. for excel writerange or loop).',
+          params: [JSON_SOURCE, JSON_PATH_OPTIONAL, OUTPUT_REQUIRED],
+        },
+        stringify: {
+          description: 'Turns an object or list into JSON text (e.g. a request body).',
+          params: [JSON_SOURCE, optional('indent', 'boolean', { default: 'false', description: 'Multi-line, indented text' }), OUTPUT_REQUIRED],
+        },
+        writefile: {
+          description: 'Saves JSON to a file.',
+          params: [
+            JSON_SOURCE,
+            required('file', 'string', { pathType: 'file' }),
+            optional('indent', 'boolean', { default: 'true', description: 'Multi-line, indented text' }),
+            optional('encoding', 'string', { default: 'utf-8' }),
+          ],
+        },
+      },
+    },
+  },
+  {
+    name: 'javascript',
+    category: 'Data',
+    kind: 'simple',
+    description:
+      'Runs JavaScript for quick calculations and data shaping. Inputs become variables in the script; ' +
+      'what it returns goes to --output (objects as records, arrays as lists). No file or network access.',
+    params: [
+      required('code', 'string', {
+        language: 'javascript',
+        description: 'JavaScript; end with return <value>. console.log writes to the execution log',
+      }),
+      optional('inputs', 'string', {
+        description: 'Task values the script sees, e.g. $price,$items,rate=0.18,total=$order.Total',
+      }),
+      OUTPUT,
+      TIMEOUT(30),
+    ],
+  },
+  {
     name: 'database',
     category: 'Data',
     kind: 'simple',
@@ -803,6 +994,7 @@ const definitions: readonly CommandDefinition[] = [
     description: 'Makes an HTTP request; the response is stored as a record variable.',
     params: [
       required('url', 'string'),
+      optional('query', 'string', { description: 'Query string as comma-separated name=value pairs, e.g. page=1,search=$term (URL-encoded for you)' }),
       optional('headers', 'string', { description: 'Comma-separated Key=Value pairs' }),
       optional('body', 'value'),
       oneOf('bodytype', ['json', 'xml', 'text', 'formdata', 'urlencoded'], { default: 'json' }),
@@ -912,8 +1104,10 @@ export const CLAUSE_DEFINITIONS: Readonly<Record<ClauseName, ClauseDefinition>> 
       optional('errorline', 'identifier', { description: 'Variable that receives the failing line number ($error.CommandLine)' }),
     ],
     repeatable: false,
-    required: true,
+    // try needs catch or finally (CommandDefinition.requiresOneClauseOf), not necessarily both.
+    required: false,
   },
+  finally: { name: 'finally', parent: 'try', params: [], repeatable: false, required: false },
 };
 
 export function isCommandName(value: string): value is CommandName {

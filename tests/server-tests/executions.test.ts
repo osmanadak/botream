@@ -8,6 +8,7 @@ import {
   MONITOR_NAMESPACE,
   type AgentDto,
   type Command,
+  type DebugState,
   type ExecuteTaskPayload,
   type ExecutionDto,
   type ExecutionLogDto,
@@ -207,6 +208,73 @@ describe('agents and executions', () => {
     const started = (await call('POST', '/api/executions', { taskId: task.id })).json<ExecutionDto>();
     expect((await call('POST', `/api/executions/${started.id}/cancel`)).statusCode).toBe(200);
     await waitForStatus(started.id, 'Cancelled');
+  });
+
+  it('debugs: maps breakpoints, relays stops to the IDE and the IDE commands to the agent', async () => {
+    const task = await createSavedTask('Debugged', [
+      { id: 'a', type: 'log', params: { message: 'one' } },
+      { id: 's', type: 'step', params: { description: 'Group' }, body: [{ id: 'b', type: 'log', params: { message: 'two' } }] },
+      { id: 'c', type: 'log', params: { message: 'off' }, disabled: true },
+    ]);
+    let received: ExecuteTaskPayload | undefined;
+    const commands: unknown[] = [];
+    const agent = await connectAgent('Robot-Debug', (_socket, payload) => (received = payload));
+    agent.on(AGENT_EVENTS.debug, (command: unknown, ack: (reply: unknown) => void) => {
+      commands.push(command);
+      ack({ accepted: true });
+    });
+
+    const started = await call('POST', '/api/executions', { taskId: task.id, debug: { breakpoints: ['s', 'c', 'unknown'] } });
+    expect(started.statusCode).toBe(201);
+    const { id } = started.json<ExecutionDto>();
+    await sleep(50);
+    // The breakpoint on the step moves to its first command; disabled and unknown ones are dropped.
+    expect(received?.debug).toEqual({ breakpoints: ['b'], pauseOnError: true });
+
+    const monitor = io(`${baseUrl}${MONITOR_NAMESPACE}`, { auth: { token }, transports: ['websocket'], reconnection: false });
+    sockets.push(monitor);
+    const states: DebugState[] = [];
+    monitor.on(MONITOR_EVENTS.debug, (state: DebugState) => states.push(state));
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.subscribe, id)).toEqual({ ok: true });
+
+    const stop: DebugState = { executionId: id, state: 'Paused', reason: 'breakpoint', commandId: 'b', line: 3, commandType: 'log', variables: { total: 5 } };
+    await agent.emitWithAck(AGENT_EVENTS.debugState, stop);
+    await sleep(50);
+    expect(states).toEqual([stop]);
+
+    // An IDE that opens later sees where the run stopped.
+    const late = io(`${baseUrl}${MONITOR_NAMESPACE}`, { auth: { token }, transports: ['websocket'], reconnection: false });
+    sockets.push(late);
+    const lateStates: DebugState[] = [];
+    late.on(MONITOR_EVENTS.debug, (state: DebugState) => lateStates.push(state));
+    await late.emitWithAck(MONITOR_EVENTS.subscribe, id);
+    await sleep(50);
+    expect(lateStates).toEqual([stop]);
+
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, action: 'stepOver' })).toEqual({ ok: true });
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, breakpoints: [] })).toEqual({ ok: true });
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id })).toMatchObject({ ok: false });
+    expect(commands).toEqual([
+      { executionId: id, action: 'stepOver' },
+      { executionId: id, breakpoints: [] },
+    ]);
+
+    // Once finished, the run cannot be controlled any more.
+    await agent.emitWithAck(AGENT_EVENTS.complete, { executionId: id, status: 'Completed' });
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, action: 'continue' })).toMatchObject({
+      ok: false,
+      message: 'The execution is not being debugged (it may have finished)',
+    });
+  });
+
+  it('lets only Admins and Developers debug', async () => {
+    const task = await createSavedTask('NoDebug', LOG_ONLY);
+    await connectAgent('Robot-R', complete);
+    token = (await login(app, 'runner')).body.accessToken;
+    const response = await call('POST', '/api/executions', { taskId: task.id, debug: { breakpoints: [] } });
+    expect(response.statusCode).toBe(403);
+    // Plain runs stay allowed.
+    expect((await call('POST', '/api/executions', { taskId: task.id })).statusCode).toBe(201);
   });
 
   it('rejects agents with a wrong token and unsaved tasks', async () => {

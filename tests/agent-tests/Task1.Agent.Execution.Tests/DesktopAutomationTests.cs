@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Task1.Agent.Automation.Desktop;
 using Task1.Agent.Core.Input;
+using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Commands;
 using Task1.Agent.Execution.Context;
@@ -104,6 +105,36 @@ public sealed class DesktopAutomationTests : IDisposable
         Assert.Equal(false, context.GetVariable("missing"));
         Assert.Equal(true, context.GetVariable("exists"));
         Assert.NotEmpty((List<object?>)context.GetVariable("windows")!);
+    }
+
+    [Fact]
+    public async Task Captures_the_screen_and_an_area_of_it()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var screen = await desktop.CaptureScreenAsync(null, null, TimeSpan.Zero, CancellationToken.None);
+        var area = await desktop.CaptureScreenAsync(null, new ScreenArea(0, 0, 120, 80), TimeSpan.Zero, CancellationToken.None);
+
+        Assert.True(screen.Width > 120 && screen.Height > 80);
+        Assert.Equal((120, 80), (area.Width, area.Height));
+    }
+
+    [Fact]
+    public async Task Screen_change_notices_typing_in_a_window()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var info = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), CancellationToken.None);
+        _processes.Add(info.ProcessId);
+        var window = new WindowQuery(null, null, info.Handle);
+
+        await Task.Delay(500);
+        var before = await desktop.CaptureScreenAsync(window, null, TimeSpan.FromSeconds(5), CancellationToken.None);
+        await desktop.SendKeysAsync(window, KeySequence.Parse("Screen change"), TimeSpan.Zero, true, TimeSpan.FromSeconds(5), CancellationToken.None);
+        await Task.Delay(300);
+        var after = await desktop.CaptureScreenAsync(window, null, TimeSpan.FromSeconds(5), CancellationToken.None);
+
+        Assert.True(after.DifferenceFrom(before) > 0);
     }
 
     [Fact]
