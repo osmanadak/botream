@@ -4,6 +4,10 @@ import {
   ENCLOSED_VARIABLES_CAPABILITY,
   findReferences,
   MONITOR_EVENTS,
+  resolveTaskReference,
+  taskReferenceFor,
+  type ReferenceTask,
+  runFrom,
   VARIABLE_SYNTAX_VERSION,
   withCanonicalLineNumbers,
   withoutDisabled,
@@ -81,17 +85,6 @@ function toDto(execution: ExecutionWithRelations): ExecutionDto {
   };
 }
 
-/** Names of tasks called through `runtask --name:"..."` (dynamic `$names$` are resolved by the agent at run time). */
-function calledTaskNames(commands: readonly Command[], into = new Set<string>()): Set<string> {
-  for (const command of commands) {
-    const name = command.params.name;
-    if (command.type === 'runtask' && name && findReferences(name).length === 0) into.add(name);
-    if (command.body) calledTaskNames(command.body, into);
-    for (const clause of command.branches ?? []) calledTaskNames(clause.body, into);
-  }
-  return into;
-}
-
 /**
  * Breakpoints of the editor mapped to what the agent runs: disabled commands are left out and
  * steps are flattened, so a breakpoint on a step moves to its first command.
@@ -165,10 +158,11 @@ export class ExecutionService {
     actor: AuthUser,
     ipAddress: string,
     debug?: DebugOptions,
+    startAt?: string,
   ): Promise<ExecutionDto> {
     // Debugging shows every variable's value, so it is for the roles that edit tasks.
     if (debug && !DEBUG_ROLES.has(actor.role)) throw AppError.forbidden('Only Admins and Developers can debug tasks');
-    return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress, debug });
+    return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress, debug, startAt });
   }
 
   /**
@@ -201,6 +195,8 @@ export class ExecutionService {
     scheduleId: number | null;
     ipAddress: string | null;
     debug?: DebugOptions;
+    /** Run from here: main-level command (or step) to start at. */
+    startAt?: string;
   }): Promise<ExecutionDto> {
     const { taskId, agentId, inputs } = request;
     const task = await this.prisma.task.findFirst({ where: { id: taskId, isActive: true }, include: { currentVersion: true } });
@@ -209,11 +205,16 @@ export class ExecutionService {
 
     // Disabled commands are left out and steps flattened into their commands (older agents know neither).
     const stored = withCanonicalLineNumbers(parseStoredCommands(task.currentVersion));
-    const commands = withoutSteps(withoutDisabled(stored));
+    // Run from here: the commands before the starting point are left out (declarations still run).
+    const source = request.startAt ? runFrom(stored, request.startAt) : stored;
+    if (!source) {
+      throw AppError.badRequest('Run from here starts at a command of the main level: not inside if, loop or try, and not a disabled one');
+    }
+    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withoutSteps(withoutDisabled(source)));
+    const { commands, tasks } = called;
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
       : undefined;
-    const tasks = await this.collectCalledTasks(task.name, commands);
     const agent = await this.pickAgent(agentId, request.agentGroupId);
 
     const execution = await this.prisma.execution.create({
@@ -241,6 +242,7 @@ export class ExecutionService {
         agentId: agent,
         ...(request.scheduleId ? { scheduleId: request.scheduleId } : {}),
         ...(debug ? { debug: true } : {}),
+        ...(request.startAt ? { startAt: request.startAt } : {}),
       },
       ipAddress: request.ipAddress,
     });
@@ -497,21 +499,53 @@ export class ExecutionService {
     throw AppError.conflict(candidates.length === 0 ? 'No approved agent is online' : 'All online agents are busy');
   }
 
-  /** Current versions of every task reachable through runtask, so the agent can run them offline. */
-  private async collectCalledTasks(rootName: string, commands: readonly Command[]): Promise<ExecuteTaskPayload['tasks']> {
-    const found = new Map<string, Command[]>();
-    const pending = [...calledTaskNames(commands)];
-    const seen = new Set([rootName.toLowerCase()]);
+  /**
+   * Current versions of every task reachable through runtask, so the agent can run them offline.
+   * Task names are unique per folder only, so each `runtask --name` is resolved here (a folder
+   * path, or a name in the caller's folder, else the only task of that name) and rewritten to
+   * an unambiguous reference (the name when no other task has it, else the full path); the called
+   * tasks are sent under that reference. Dynamic names (`$name$`)
+   * are left to the agent.
+   */
+  private async collectCalledTasks(
+    root: ReferenceTask,
+    commands: readonly Command[],
+  ): Promise<{ commands: Command[]; tasks: ExecuteTaskPayload['tasks'] }> {
+    const [tasks, folders] = await Promise.all([
+      this.prisma.task.findMany({ where: { isActive: true }, select: { id: true, name: true, folderId: true } }),
+      this.prisma.taskFolder.findMany({ select: { id: true, name: true, parentFolderId: true } }),
+    ]);
+    const pending: ReferenceTask[] = [];
+    const rewrite = (list: readonly Command[], callerFolderId: number | null): Command[] =>
+      list.map((command) => {
+        let { params } = command;
+        if (command.type === 'runtask' && params.name && findReferences(params.name).length === 0) {
+          const result = resolveTaskReference(params.name, callerFolderId, tasks, folders);
+          if ('error' in result) throw AppError.badRequest(`runtask: ${result.error}`);
+          params = { ...params, name: taskReferenceFor(result.task, tasks, folders) };
+          pending.push(result.task);
+        }
+        return {
+          ...command,
+          params,
+          ...(command.body ? { body: rewrite(command.body, callerFolderId) } : {}),
+          ...(command.branches ? { branches: command.branches.map((clause) => ({ ...clause, body: rewrite(clause.body, callerFolderId) })) } : {}),
+        };
+      });
+
+    const rootCommands = rewrite(commands, root.folderId);
+    const found = new Map<number, { name: string; commands: Command[] }>();
     while (pending.length > 0) {
-      const name = pending.pop()!;
-      if (seen.has(name.toLowerCase())) continue;
-      seen.add(name.toLowerCase());
-      const called = await this.prisma.task.findFirst({ where: { name, isActive: true }, include: { currentVersion: true } });
-      if (!called?.currentVersion) throw AppError.badRequest(`runtask calls '${name}', which does not exist or has never been saved`);
-      const calledCommands = withoutSteps(withoutDisabled(withCanonicalLineNumbers(parseStoredCommands(called.currentVersion))));
-      found.set(called.name, calledCommands);
-      pending.push(...calledTaskNames(calledCommands));
+      const target = pending.pop()!;
+      if (found.has(target.id)) continue;
+      const path = taskReferenceFor(target, tasks, folders);
+      const called = await this.prisma.task.findFirst({ where: { id: target.id, isActive: true }, include: { currentVersion: true } });
+      if (!called?.currentVersion) throw AppError.badRequest(`runtask calls '${path}', which has never been saved`);
+      // Registered before its own calls are rewritten, so recursion ends here.
+      const entry = { name: path, commands: [] as Command[] };
+      found.set(target.id, entry);
+      entry.commands = rewrite(withoutSteps(withoutDisabled(withCanonicalLineNumbers(parseStoredCommands(called.currentVersion)))), target.folderId);
     }
-    return [...found].map(([name, taskCommands]) => ({ name, commands: taskCommands }));
+    return { commands: rootCommands, tasks: [...found.values()] };
   }
 }

@@ -12,6 +12,7 @@ import { VersionHistoryDrawer } from '@/components/Editor/VersionHistoryDrawer';
 import { useTask, useTaskMutations } from '@/hooks/useTasks';
 import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
 import { selectIsDirty, useEditorStore } from '@/store/editorStore';
+import { useRunRequestStore, type RunRequest } from '@/store/runRequestStore';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
 
 /** The debugger docks under the editor while a debug run is active. */
@@ -25,7 +26,7 @@ export default function TaskEditorPage() {
   const { saveVersion } = useTaskMutations();
   const loadedTaskId = useEditorStore((state) => state.taskId);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [runOpen, setRunOpen] = useState<'run' | 'debug' | null>(null);
+  const [runOpen, setRunOpen] = useState<RunRequest | null>(null);
   const [executionId, setExecutionId] = useState<string | null>(null);
   const closeExecution = useCallback(() => setExecutionId(null), []);
   const debugSession = useDebugStore((state) => (state.session?.taskId === taskId ? state.session : null));
@@ -86,14 +87,28 @@ export default function TaskEditorPage() {
     return () => window.removeEventListener('keydown', handler);
   }, [save, saveVersion.isPending, message]);
 
+  // Run from here / Debug from here in a block's menu: the same checks as the toolbar buttons.
+  const runRequest = useRunRequestStore((state) => state.request);
+  useEffect(() => {
+    if (!runRequest) return;
+    useRunRequestStore.getState().clear();
+    const state = useEditorStore.getState();
+    if (debugSession) message.warning('A debug run is active: continue or stop it first');
+    else if (!state.baseVersionNumber) message.warning('Save the task before running it');
+    else if (selectIsDirty(state)) message.warning('Save your changes first: agents run the saved version');
+    else setRunOpen(runRequest);
+  }, [runRequest, debugSession, message]);
+
   const goBack = () => {
-    if (!selectIsDirty(useEditorStore.getState())) return navigate('/tasks');
+    // Back to the folder the task is in.
+    const target = task?.folderId ? `/tasks?folder=${task.folderId}` : '/tasks';
+    if (!selectIsDirty(useEditorStore.getState())) return navigate(target);
     modal.confirm({
       title: 'Leave without saving?',
       content: 'Your unsaved changes will be lost.',
       okText: 'Leave',
       okButtonProps: { danger: true },
-      onOk: () => navigate('/tasks'),
+      onOk: () => navigate(target),
     });
   };
 
@@ -124,8 +139,8 @@ export default function TaskEditorPage() {
         onBack={goBack}
         onSave={(notes) => void save(notes)}
         onOpenHistory={() => setHistoryOpen(true)}
-        onRun={() => setRunOpen('run')}
-        onDebug={() => setRunOpen('debug')}
+        onRun={() => setRunOpen({ mode: 'run' })}
+        onDebug={() => setRunOpen({ mode: 'debug' })}
         debugging={debugSession !== null}
       />
       <div className="min-h-0 flex-1">
@@ -143,10 +158,11 @@ export default function TaskEditorPage() {
         task={task}
         open={runOpen !== null}
         // Only breakpoints on blocks that still exist (deleted blocks may leave some behind).
-        debug={runOpen === 'debug' ? { breakpoints: breakpoints.filter((id) => findNode(useEditorStore.getState().commands, id)) } : undefined}
+        startAt={runOpen?.startAt}
+        debug={runOpen?.mode === 'debug' ? { breakpoints: breakpoints.filter((id) => findNode(useEditorStore.getState().commands, id)) } : undefined}
         onClose={() => setRunOpen(null)}
         onStarted={(execution) => {
-          if (runOpen === 'debug') useDebugStore.getState().startSession(execution.id, taskId);
+          if (runOpen?.mode === 'debug') useDebugStore.getState().startSession(execution.id, taskId);
           else setExecutionId(execution.id);
         }}
       />

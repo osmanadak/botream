@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
-import { App, Checkbox, Form, Input, Modal, Select, Tag } from 'antd';
-import type { AgentDto, ExecutionDto, TaskDetailDto } from '@task1/shared';
+import { Alert, App, Checkbox, Form, Input, Modal, Select, Tag } from 'antd';
+import { findNode, summarizeCommand, type AgentDto, type Command, type ExecutionDto, type TaskDetailDto } from '@task1/shared';
+import { commandLabel } from '@/components/Editor/commandVisuals';
 import { useAgents, useExecutionMutations } from '@/hooks/useExecutions';
+import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 
@@ -26,17 +28,40 @@ function AgentOption({ agent }: { agent: AgentDto }) {
   );
 }
 
+/** Where a "run from here" starts, and what it skips. */
+function StartPoint({ id }: { id: string }) {
+  const command = useEditorStore((state) => findNode(state.commands, id)?.node as Command | undefined);
+  if (!command) return null;
+  const summary = summarizeCommand(command);
+  return (
+    <Alert
+      className="mb-4"
+      type="info"
+      showIcon
+      message={
+        <span>
+          Starts at <strong>{commandLabel(command.type)}</strong>
+          {summary ? ` · ${summary}` : ''}
+        </span>
+      }
+      description="The commands above it are skipped; input, output and set declarations with a type still run, so their variables exist."
+    />
+  );
+}
+
 interface RunTaskModalProps {
   task: TaskDetailDto;
   open: boolean;
   /** Debug: the run stops at these breakpoints and can be stepped through from the editor. */
   debug?: { breakpoints: readonly string[] };
+  /** Run from here: the main-level command (or step) the run starts at. */
+  startAt?: string;
   onClose: () => void;
   onStarted: (execution: ExecutionDto) => void;
 }
 
 /** Chooses the agent and fills the task's inputs, then starts the saved version. */
-export function RunTaskModal({ task, open, debug, onClose, onStarted }: RunTaskModalProps) {
+export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }: RunTaskModalProps) {
   const [form] = Form.useForm<Record<string, string | boolean | undefined>>();
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
@@ -66,6 +91,7 @@ export function RunTaskModal({ task, open, debug, onClose, onStarted }: RunTaskM
         agentId: values.agent === ANY_AGENT ? undefined : Number(values.agent),
         inputs,
         ...(debug ? { debug: { breakpoints: [...debug.breakpoints], pauseOnError: values.pauseOnError === true } } : {}),
+        ...(startAt ? { startAt } : {}),
       });
       onStarted(execution);
       onClose();
@@ -76,7 +102,7 @@ export function RunTaskModal({ task, open, debug, onClose, onStarted }: RunTaskM
 
   return (
     <Modal
-      title={`${debug ? 'Debug' : 'Run'} ${task.name}`}
+      title={`${debug ? 'Debug' : 'Run'} ${task.name}${startAt ? ' from here' : ''}`}
       open={open}
       onCancel={onClose}
       onOk={() => void submit()}
@@ -85,6 +111,7 @@ export function RunTaskModal({ task, open, debug, onClose, onStarted }: RunTaskM
       destroyOnHidden
     >
       <Form form={form} layout="vertical" requiredMark="optional" className="pt-2">
+        {startAt && <StartPoint id={startAt} />}
         <Form.Item
           name="agent"
           label="Agent"

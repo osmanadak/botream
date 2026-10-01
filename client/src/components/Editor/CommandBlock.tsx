@@ -16,9 +16,10 @@ import {
   PlusOutlined,
   ScissorOutlined,
 } from '@ant-design/icons';
-import { canRemoveClause, COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
+import { canRemoveClause, canRunFrom, COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
+import { useRunRequestStore } from '@/store/runRequestStore';
 import { palette } from '@/theme/themeConfig';
 import { dropDepth, type BlockRow } from './blockRows';
 import { CommandIconTile, commandColors, commandLabel } from './commandVisuals';
@@ -285,7 +286,25 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
     action();
   };
 
+  // Run from here: only main-level commands (not inside if, loop or try).
+  const runnable = canRunFrom(useEditorStore.getState().commands, command.id);
+  const notRunnable = 'Only for commands on the main level (not inside if, loop or try)';
   const menuItems: MenuProps['items'] = [
+    {
+      key: 'run-from',
+      icon: <CaretRightFilled />,
+      label: runnable ? 'Run from here' : <span title={notRunnable}>Run from here (main level only)</span>,
+      disabled: !runnable,
+      onClick: () => useRunRequestStore.getState().ask({ mode: 'run', startAt: command.id }),
+    },
+    {
+      key: 'debug-from',
+      icon: <BugOutlined />,
+      label: runnable ? 'Debug from here' : <span title={notRunnable}>Debug from here (main level only)</span>,
+      disabled: !runnable,
+      onClick: () => useRunRequestStore.getState().ask({ mode: 'debug', startAt: command.id }),
+    },
+    { type: 'divider' as const },
     ...(command.type === 'if'
       ? [
           { key: 'elseif', icon: <PlusOutlined />, label: 'Add else if', onClick: () => editorActions.addClause(command.id, 'elseif') },

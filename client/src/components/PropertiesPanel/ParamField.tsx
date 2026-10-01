@@ -469,7 +469,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         <TaskPickerModal
           open={taskPickerOpen}
           excludeTaskId={currentTaskId}
-          onPick={(task) => set(task.name)}
+          onPick={(_, reference) => set(reference)}
           onClose={() => setTaskPickerOpen(false)}
         />
       )}

@@ -165,7 +165,8 @@ model TaskFolder {
 
 model Task {
   id               Int      @id @default(autoincrement())
-  name             String   @unique @db.VarChar(255)
+  /// Unique within its folder (tasks in different folders may share a name; runtask then uses the folder path).
+  name             String   @db.VarChar(255)
   description      String?  @db.NVarChar(1000)
   folderId         Int?
   // Not @unique: SQL Server unique indexes allow a single NULL, which would limit us to one unsaved task.
@@ -187,6 +188,8 @@ model Task {
   executions  Execution[]
   permissions TaskPermission[]
 
+  // SQL Server treats NULLs as equal here, so names are unique among tasks without a folder too.
+  @@unique([folderId, name])
   @@index([folderId])
   @@index([currentVersionId])
 }

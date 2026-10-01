@@ -1,7 +1,8 @@
 import { App, Alert, Button, Form, Input, Skeleton, Tooltip } from 'antd';
 import { DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { referenceTo, type CommandParams, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
-import { useTaskInterface, useTaskList } from '@/hooks/useTasks';
+import { referenceTo, resolveTaskReference, type CommandParams, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { useFolders, useTaskInterface, useTaskList } from '@/hooks/useTasks';
+import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { ParamField } from './ParamField';
 
@@ -30,7 +31,14 @@ export function RunTaskMappings({ params, variables, onChange }: RunTaskMappings
   const { message } = App.useApp();
   const taskName = params.name?.trim();
   const { data: tasks } = useTaskList({});
-  const target = tasks?.find((task) => task.name.toLowerCase() === taskName?.toLowerCase());
+  const { data: folders } = useFolders();
+  const currentTaskId = useEditorStore((state) => state.taskId);
+  // Same rule as the server: a folder path, a name in this task's folder, or the only task of that name.
+  const resolved =
+    taskName && tasks && folders
+      ? resolveTaskReference(taskName, tasks.find((task) => task.id === currentTaskId)?.folderId ?? null, tasks, folders)
+      : undefined;
+  const target = resolved && 'task' in resolved ? resolved.task : undefined;
   const { data: contract, isPending } = useTaskInterface(target?.id);
 
   const setMapping = (key: string, value: string | undefined) => {
@@ -43,8 +51,8 @@ export function RunTaskMappings({ params, variables, onChange }: RunTaskMappings
   if (!taskName) {
     return <div style={{ color: palette.textSubtle, fontSize: 13 }} className="mb-4">Choose a task to map its inputs and outputs.</div>;
   }
-  if (tasks && !target) {
-    return <Alert className="mb-4" type="warning" showIcon message={`No task named “${taskName}” exists.`} />;
+  if (resolved && 'error' in resolved) {
+    return <Alert className="mb-4" type="warning" showIcon message={resolved.error} />;
   }
   if (isPending || !contract) return <Skeleton active paragraph={{ rows: 3 }} />;
 

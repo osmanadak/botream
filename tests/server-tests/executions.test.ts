@@ -186,6 +186,71 @@ describe('agents and executions', () => {
     expect(received?.variableSyntax).toBe(syntax);
   });
 
+  it('resolves runtask names per folder and sends the called tasks under their path', async () => {
+    const finance = (await call('POST', '/api/folders', { name: 'Finance' })).json<{ id: number }>();
+    const hr = (await call('POST', '/api/folders', { name: 'HR' })).json<{ id: number }>();
+    const save = async (name: string, folderId: number, commands: Command[]) => {
+      const task = (await call('POST', '/api/tasks', { name, folderId })).json<TaskDetailDto>();
+      expect((await call('POST', `/api/tasks/${task.id}/versions`, { commands, baseVersionNumber: null })).statusCode).toBe(201);
+      return task;
+    };
+    await save('Child', finance.id, [{ id: 'f', type: 'log', params: { message: 'finance child' } }]);
+    await save('Child', hr.id, [{ id: 'h', type: 'log', params: { message: 'hr child' } }]);
+    // A plain name means the task in the caller's folder; a path names any.
+    const parent = await save('Parent', finance.id, [
+      { id: 'a', type: 'runtask', params: { name: 'Child' } },
+      { id: 'b', type: 'runtask', params: { name: 'HR/Child' } },
+    ]);
+    let received: ExecuteTaskPayload | undefined;
+    await connectAgent('Robot-R', (socket, payload) => {
+      received = payload;
+      complete(socket, payload);
+    });
+
+    const started = await call('POST', '/api/executions', { taskId: parent.id });
+    expect(started.statusCode).toBe(201);
+    await waitForStatus(started.json<ExecutionDto>().id, 'Completed');
+    expect(received?.commands.map((command) => command.params.name)).toEqual(['Finance/Child', 'HR/Child']);
+    expect(Object.fromEntries((received?.tasks ?? []).map((task) => [task.name, task.commands[0]?.params.message]))).toEqual({
+      'Finance/Child': 'finance child',
+      'HR/Child': 'hr child',
+    });
+
+    // From a third folder a plain name is ambiguous.
+    const other = (await call('POST', '/api/folders', { name: 'Other' })).json<{ id: number }>();
+    const caller = await save('Caller', other.id, [{ id: 'c', type: 'runtask', params: { name: 'Child' } }]);
+    const ambiguous = await call('POST', '/api/executions', { taskId: caller.id });
+    expect(ambiguous.statusCode).toBe(400);
+    expect(ambiguous.json().message).toContain('Several tasks are named');
+  });
+
+  it('runs from a main-level command: earlier commands are skipped, declarations kept', async () => {
+    const task = await createSavedTask('From here', [
+      { id: 'a', type: 'set', params: { name: 'total', type: 'number', value: '1' } },
+      { id: 'b', type: 'log', params: { message: 'before' } },
+      { id: 'c', type: 'if', params: { condition: '$total$ > 0' }, body: [{ id: 'd', type: 'log', params: { message: 'inside' } }] },
+      { id: 'e', type: 'log', params: { message: 'after' } },
+    ]);
+    let received: ExecuteTaskPayload | undefined;
+    await connectAgent('Robot-F', (socket, payload) => {
+      received = payload;
+      complete(socket, payload);
+    });
+
+    const started = await call('POST', '/api/executions', { taskId: task.id, startAt: 'c' });
+    expect(started.statusCode).toBe(201);
+    await waitForStatus(started.json<ExecutionDto>().id, 'Completed');
+    expect(received?.commands.map((command) => [command.id, command.line])).toEqual([
+      ['a', 1],
+      ['c', 3],
+      ['e', 6],
+    ]);
+
+    const nested = await call('POST', '/api/executions', { taskId: task.id, startAt: 'd' });
+    expect(nested.statusCode).toBe(400);
+    expect(nested.json().message).toContain('main level');
+  });
+
   it('streams status changes to subscribed monitors', async () => {
     const task = await createSavedTask('Watched', LOG_ONLY);
     let release: () => void = () => undefined;

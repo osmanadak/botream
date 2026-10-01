@@ -69,6 +69,16 @@ export {
   type ReferenceMatch,
 } from './dsl/references.js';
 export * from './dsl/element-properties.js';
+export { canRunFrom, isDeclaration, runFrom } from './dsl/run-from.js';
+export {
+  folderPathOf,
+  resolveTaskReference,
+  taskPath,
+  taskReferenceFor,
+  type ReferenceFolder,
+  type ReferenceTask,
+  type TaskReferenceResult,
+} from './dsl/task-reference.js';
 export {
   checkTypedValue,
   DATETIME_LITERAL,

@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { App, Form, Input, Modal, TreeSelect } from 'antd';
+import { FolderOutlined } from '@ant-design/icons';
 import type { FolderDto, TaskSummaryDto } from '@task1/shared';
 import { useTaskMutations } from '@/hooks/useTasks';
+import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
+import { folderPath } from './folderPath';
 
 interface TaskFormValues {
   name: string;
@@ -51,7 +54,8 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
     const request = {
       name: values.name.trim(),
       description: values.description?.trim() || null,
-      folderId: values.folderId ?? null,
+      // A new task goes into the folder selected in the tree.
+      folderId: task ? (values.folderId ?? null) : defaultFolderId,
     };
     try {
       if (task) {
@@ -92,9 +96,24 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
         <Form.Item name="description" label="Description" rules={[{ max: 1000 }]}>
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} placeholder="What does this automation do?" />
         </Form.Item>
-        <Form.Item name="folderId" label="Folder">
-          <TreeSelect allowClear treeDefaultExpandAll placeholder="No folder" treeData={folderOptions(folders, null)} />
-        </Form.Item>
+        {task ? (
+          // Editing: the folder can change (moves the task).
+          <Form.Item name="folderId" label="Folder">
+            <TreeSelect allowClear treeDefaultExpandAll placeholder="No folder" treeData={folderOptions(folders, null)} />
+          </Form.Item>
+        ) : (
+          // New tasks go into the folder selected in the tree.
+          <div className="flex items-center gap-2" style={{ color: palette.textMuted, fontSize: 13 }}>
+            <FolderOutlined />
+            {folderPath(folders, defaultFolderId) ? (
+              <span>
+                Created in <strong style={{ color: palette.textStrong }}>{folderPath(folders, defaultFolderId)}</strong>
+              </span>
+            ) : (
+              <span>Created without a folder (select a folder on the left to create it there)</span>
+            )}
+          </div>
+        )}
       </Form>
     </Modal>
   );

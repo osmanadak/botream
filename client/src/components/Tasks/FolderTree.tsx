@@ -34,10 +34,11 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
   const { create, update, remove } = useFolderMutations();
   const [dialog, setDialog] = useState<NameDialogConfig | null>(null);
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
+  const selectedFolder = typeof selected === 'number' ? folders.find((folder) => folder.id === selected) : undefined;
 
   const createFolder = (parentFolderId: number | null) =>
     setDialog({
-      title: parentFolderId ? 'New subfolder' : 'New folder',
+      title: parentFolderId ? `New folder in ${folders.find((folder) => folder.id === parentFolderId)?.name ?? 'folder'}` : 'New folder',
       okText: 'Create',
       onSubmit: async (name) => {
         const folder = await create.mutateAsync({ name, parentFolderId });
@@ -136,6 +137,19 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
                 <span className="group-hover:hidden" style={{ color: palette.textSubtle, fontSize: 12, fontWeight: 400 }}>
                   {folder.taskCount || ''}
                 </span>
+                <Tooltip title="New subfolder">
+                  <Button
+                    size="small"
+                    type="text"
+                    icon={<FolderAddOutlined />}
+                    aria-label={`New subfolder in ${folder.name}`}
+                    className="hidden group-hover:inline-flex"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      createFolder(folder.id);
+                    }}
+                  />
+                </Tooltip>
                 <Dropdown trigger={['click']} menu={folderMenu(folder)} placement="bottomRight">
                   <Button
                     size="small"
@@ -170,8 +184,15 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
 
       <div className="mt-4 mb-1 flex items-center justify-between px-2">
         <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', color: palette.textSubtle }}>FOLDERS</span>
-        <Tooltip title="New folder">
-          <Button size="small" type="text" icon={<FolderAddOutlined />} onClick={() => createFolder(null)} aria-label="New folder" />
+        <Tooltip title={selectedFolder ? `New folder in ${selectedFolder.name}` : 'New folder'}>
+          <Button
+            size="small"
+            type="text"
+            icon={<FolderAddOutlined />}
+            // Inside the selected folder, so folders can be nested to any depth.
+            onClick={() => createFolder(selectedFolder?.id ?? null)}
+            aria-label="New folder"
+          />
         </Tooltip>
       </div>
 

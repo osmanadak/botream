@@ -138,6 +138,25 @@ describe('tasks', () => {
   });
 });
 
+describe('task names', () => {
+  it('are unique within a folder, not across folders', async () => {
+    const finance = (await call('POST', '/api/folders', { name: 'Finance' })).json<FolderDto>();
+    const hr = (await call('POST', '/api/folders', { name: 'HR' })).json<FolderDto>();
+    expect((await call('POST', '/api/tasks', { name: 'Import', folderId: finance.id })).statusCode).toBe(201);
+    expect((await call('POST', '/api/tasks', { name: 'Import', folderId: hr.id })).statusCode).toBe(201);
+    expect((await call('POST', '/api/tasks', { name: 'Import' })).statusCode).toBe(201);
+
+    const duplicate = await call('POST', '/api/tasks', { name: 'import', folderId: finance.id });
+    expect(duplicate.statusCode).toBe(409);
+    expect(duplicate.json().message).toContain('in this folder');
+
+    // Moving a task into a folder that has one of the same name is refused too.
+    const loose = (await call('POST', '/api/tasks', { name: 'Payroll' })).json<TaskDetailDto>();
+    await call('POST', '/api/tasks', { name: 'Payroll', folderId: hr.id });
+    expect((await call('PUT', `/api/tasks/${loose.id}`, { folderId: hr.id })).statusCode).toBe(409);
+  });
+});
+
 describe('versions', () => {
   it('reads versions saved with open $name references in the enclosed $name$ syntax', async () => {
     const task = await createTask();

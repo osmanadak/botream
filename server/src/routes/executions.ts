@@ -35,7 +35,7 @@ export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async
 
   app.post('/executions', { bodyLimit: START_BODY_LIMIT }, async (request, reply): Promise<ExecutionDto> => {
     const body = parseOrThrow(startExecutionRequestSchema, request.body);
-    const execution = await executionService.start(body.taskId, body.agentId, body.inputs, requireUser(request), request.ip, body.debug);
+    const execution = await executionService.start(body.taskId, body.agentId, body.inputs, requireUser(request), request.ip, body.debug, body.startAt);
     reply.status(201);
     return execution;
   });

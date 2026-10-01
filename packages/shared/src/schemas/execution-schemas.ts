@@ -147,6 +147,11 @@ export const startExecutionRequestSchema = z.object({
   inputs: inputValuesSchema.default({}),
   /** Run under the debugger (Admins and Developers): stop at breakpoints, step, inspect variables. */
   debug: debugOptionsSchema.optional(),
+  /**
+   * Run from here: the id of a main-level command (or step) to start at. The commands before it
+   * are skipped, except input/output and typed set declarations.
+   */
+  startAt: z.string().min(1).max(100).optional(),
 });
 export type StartExecutionRequest = z.input<typeof startExecutionRequestSchema>;
 

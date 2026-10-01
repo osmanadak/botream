@@ -98,7 +98,7 @@ export class TaskService {
 
   async create(input: CreateTaskRequest, actor: AuthUser, ipAddress: string): Promise<TaskDetailDto> {
     if (input.folderId) await this.folders.getOrThrow(input.folderId);
-    await this.assertNameFree(input.name);
+    await this.assertNameFree(input.name, input.folderId ?? null);
     const task = await this.prisma.task.create({
       data: {
         name: input.name,
@@ -120,8 +120,11 @@ export class TaskService {
 
   async update(id: number, input: UpdateTaskRequest, actor: AuthUser, ipAddress: string): Promise<TaskDetailDto> {
     const task = await this.getOrThrow(id);
-    if (input.name && input.name !== task.name) await this.assertNameFree(input.name, id);
     if (input.folderId) await this.folders.getOrThrow(input.folderId);
+    // Names are unique within a folder: check the new name and/or the folder it moves to.
+    const name = input.name ?? task.name;
+    const folderId = input.folderId !== undefined ? input.folderId : task.folderId;
+    if (name !== task.name || folderId !== task.folderId) await this.assertNameFree(name, folderId, id);
 
     await this.prisma.task.update({
       where: { id },
@@ -285,10 +288,11 @@ export class TaskService {
     return task;
   }
 
-  private async assertNameFree(name: string, excludeId?: number): Promise<void> {
+  /** Task names are unique within a folder (tasks in different folders may share a name). */
+  private async assertNameFree(name: string, folderId: number | null, excludeId?: number): Promise<void> {
     const existing = await this.prisma.task.findFirst({
-      where: { name, ...(excludeId ? { id: { not: excludeId } } : {}) },
+      where: { name, folderId, ...(excludeId ? { id: { not: excludeId } } : {}) },
     });
-    if (existing) throw AppError.conflict(`A task named '${name}' already exists`);
+    if (existing) throw AppError.conflict(folderId === null ? `A task named '${name}' already exists outside folders` : `A task named '${name}' already exists in this folder`);
   }
 }

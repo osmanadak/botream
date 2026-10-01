@@ -31,6 +31,7 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     private readonly List<WebSocket> _extensions = [];
     private TcpListener? _listener;
     private string? _activeCaptureId;
+    private EscapeKeyWatcher? _escape;
 
     /// <summary>Raised when the extension connects or disconnects.</summary>
     public event Action? Changed;
@@ -72,7 +73,11 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     {
         _activeCaptureId = captureId;
         var sent = await BroadcastAsync(new { type = "capture:start", captureId });
-        if (sent) activity.Add(ExecutionLogLevel.Info, "Web capture started: click the element in the browser");
+        if (sent)
+        {
+            activity.Add(ExecutionLogLevel.Info, "Web capture started: click the element in the browser");
+            WatchEscape(captureId);
+        }
         else _activeCaptureId = null;
         return sent;
     }
@@ -81,11 +86,38 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     {
         if (_activeCaptureId != captureId) return;
         _activeCaptureId = null;
+        StopWatchingEscape();
         await BroadcastAsync(new { type = "capture:cancel", captureId });
+    }
+
+    /// <summary>
+    /// Esc cancels the capture wherever the keyboard focus is; the picker in the page only sees
+    /// it when the page has the focus.
+    /// </summary>
+    private void WatchEscape(string captureId)
+    {
+        StopWatchingEscape();
+        _escape = new EscapeKeyWatcher(() => _ = CancelWithEscapeAsync(captureId));
+    }
+
+    private void StopWatchingEscape() => Interlocked.Exchange(ref _escape, null)?.Dispose();
+
+    private async Task CancelWithEscapeAsync(string captureId)
+    {
+        lock (_gate)
+        {
+            if (_activeCaptureId != captureId) return;
+            _activeCaptureId = null;
+        }
+        StopWatchingEscape();
+        activity.Add(ExecutionLogLevel.Info, "Web capture cancelled with Esc");
+        await BroadcastAsync(new { type = "capture:cancel", captureId });
+        CaptureFinished?.Invoke(new WebCaptureResult(captureId, "cancelled", null, "Cancelled with Esc"));
     }
 
     public async ValueTask DisposeAsync()
     {
+        StopWatchingEscape();
         await _stop.CancelAsync();
         _listener?.Stop();
         foreach (var socket in OpenExtensions())
@@ -169,6 +201,7 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                 if (!IsExtensionConnected && _activeCaptureId is { } captureId)
                 {
                     _activeCaptureId = null;
+                    StopWatchingEscape();
                     CaptureFinished?.Invoke(new WebCaptureResult(captureId, "failed", null, "The browser extension disconnected"));
                 }
                 Changed?.Invoke();
@@ -272,6 +305,7 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                     if (captureId is null || captureId != _activeCaptureId) return;
                     _activeCaptureId = null;
                 }
+                StopWatchingEscape();
                 var status = message.TryGetProperty("status", out var s) ? s.GetString() ?? "failed" : "failed";
                 JsonElement? element = message.TryGetProperty("element", out var e) ? e.Clone() : null;
                 var text = message.TryGetProperty("message", out var m) ? m.GetString() : null;

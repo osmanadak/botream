@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Empty, Input, Modal, Skeleton } from 'antd';
 import { FolderOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import type { TaskSummaryDto } from '@task1/shared';
+import { taskReferenceFor, type TaskSummaryDto } from '@task1/shared';
 import { useFolders, useTaskList } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
 
@@ -9,7 +9,8 @@ interface TaskPickerModalProps {
   open: boolean;
   /** The task being edited; it cannot call itself. */
   excludeTaskId: number | null;
-  onPick: (task: TaskSummaryDto) => void;
+  /** `reference` is what runtask --name needs: the name, or the folder path when the name is not unique. */
+  onPick: (task: TaskSummaryDto, reference: string) => void;
   onClose: () => void;
 }
 
@@ -59,7 +60,7 @@ export function TaskPickerModal({ open, excludeTaskId, onPick, onClose }: TaskPi
             key={task.id}
             type="button"
             onClick={() => {
-              onPick(task);
+              onPick(task, taskReferenceFor(task, tasks ?? [], folders));
               onClose();
             }}
             className="flex w-full cursor-pointer items-start gap-3 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left hover:bg-gray-100"
