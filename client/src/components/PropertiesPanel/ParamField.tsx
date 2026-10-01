@@ -11,7 +11,7 @@ import { PathBrowserModal } from './PathBrowserModal';
 import { ScriptEditor } from './ScriptEditor';
 import { useVariableCompletion } from './VariableCompletion';
 import { VariablePickerModal } from './VariablePickerModal';
-import { applyDesktopCapture, applyRegionCapture, applyWebCapture, applyWindowChoice, captureWindowFor } from './desktopCapture';
+import { applyDesktopCapture, applyRegionCapture, applyWebCapture, applyWindowChoice, captureBrowserUrlFor, captureWindowFor } from './desktopCapture';
 import { RegionSummary } from './RegionSummary';
 import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
@@ -115,6 +115,11 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
     () => (isCapturePicker ? captureWindowFor(commands, windowReference) : undefined),
     [isCapturePicker, commands, windowReference],
   );
+  // Web capture for a --browser page: its address, so the capture shows that tab.
+  const browserReference = useEditorStore((state) =>
+    definition.picker === 'webElement' && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.browser : undefined,
+  );
+  const captureBrowserUrl = useMemo(() => captureBrowserUrlFor(commands, browserReference), [commands, browserReference]);
   const isWindowVariableField = definition.picker === 'windowVariable' || definition.picker === 'screenRegion';
   const sessionKind = definition.session;
   // Vault suggestions for set --type:credential (the credential list follows the chosen vault).
@@ -490,6 +495,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           kind="web"
           open={captureOpen}
           window={captureWindow}
+          browserUrl={captureBrowserUrl}
           onPick={applyWebCapture}
           onClose={() => setCaptureOpen(false)}
         />

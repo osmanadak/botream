@@ -81,6 +81,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         _activity = activity;
         _logger = logger;
         Settings = store.Load();
+        // The tab the extension chose: bring its browser window in front of the editor, as for --window.
+        webCapture.TabFocused += (captureId, title) => _ = BringWindowToFrontAsync(new Task1.Agent.Core.Interfaces.WindowQuery(null, title + "*"));
         webCapture.CaptureFinished += result =>
         {
             // The extension returns to the editor tab only in its own browser; the editor may be in another one.
@@ -351,10 +353,13 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             await BringCaptureWindowToFrontAsync(request);
             var reason = !_webCapture.IsRunning
                 ? "Web capture needs the Task1 Agent tray app on the computer where Chrome runs"
-                : !_webCapture.IsExtensionConnected
-                    ? "The Task1 Chrome extension is not connected to this agent. Install it and keep Chrome open"
+                : !_webCapture.IsExtensionConnected && !_webCapture.HasRobotBrowsers
+                    ? "The Task1 Chrome extension is not connected to this agent. Install it and keep Chrome open, or open the page with a browser command first"
                     : null;
-            if (reason is null && !await _webCapture.StartCaptureAsync(captureId)) reason = "Could not reach the Chrome extension";
+            // Without --window the browser shows the page to pick in (the --browser page's tab, else the last used one).
+            var focus = CaptureWindowQuery(request) is null;
+            var url = request.TryGetProperty("browserUrl", out var browserUrl) && browserUrl.ValueKind == JsonValueKind.String ? browserUrl.GetString() : null;
+            if (reason is null && !await _webCapture.StartCaptureAsync(captureId, focus, url)) reason = "Could not reach the Chrome extension";
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
         client.On(AgentEvents.CaptureDesktopStart, async context =>
@@ -490,7 +495,12 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     /// </summary>
     private async Task BringCaptureWindowToFrontAsync(JsonElement request)
     {
-        if (_desktop is null || CaptureWindowQuery(request) is not { } query) return;
+        if (CaptureWindowQuery(request) is { } query) await BringWindowToFrontAsync(query);
+    }
+
+    private async Task BringWindowToFrontAsync(Task1.Agent.Core.Interfaces.WindowQuery query)
+    {
+        if (_desktop is null) return;
         try
         {
             using var desktop = _desktop.Create();

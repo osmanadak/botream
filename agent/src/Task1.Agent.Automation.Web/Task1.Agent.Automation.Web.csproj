@@ -5,8 +5,22 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
     <PackageReference Include="Microsoft.Playwright" Version="1.63.0" />
   </ItemGroup>
+
+  <!-- The extension's element picker, shown by RobotBrowserPicker in browsers tasks opened (they
+       have no extension). Build the extension first (pnpm in extension: build);
+       without it web capture works only through the extension. -->
+  <PropertyGroup>
+    <PickerScript>$(MSBuildThisFileDirectory)..\..\..\extension\dist\content.js</PickerScript>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(PickerScript)')">
+    <EmbeddedResource Include="$(PickerScript)" LogicalName="Task1.Agent.Automation.Web.picker.js" Visible="false" />
+  </ItemGroup>
+  <Target Name="WarnMissingPickerScript" BeforeTargets="Build" Condition="!Exists('$(PickerScript)')">
+    <Warning Text="extension\dist\content.js not found: web capture in browsers opened by tasks will be unavailable. Build the extension first." />
+  </Target>
 
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>

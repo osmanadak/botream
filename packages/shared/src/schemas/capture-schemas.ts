@@ -111,6 +111,11 @@ export const startWebCaptureRequestSchema = z.object({
   /** Omitted: the only online agent (several online agents require a choice). */
   agentId: z.number().int().positive().optional(),
   window: captureWindowSchema.optional(),
+  /**
+   * Web capture for a --browser page: the address it was opened with. Without --window the
+   * browser tab showing it (or the last used one) is brought to the front.
+   */
+  browserUrl: z.string().max(2000).optional(),
 });
 export type StartWebCaptureRequest = z.input<typeof startWebCaptureRequestSchema>;
 

@@ -70,6 +70,26 @@ export function captureWindowFor(commands: readonly Command[], reference: string
 }
 
 /**
+ * The address a `--browser:$page$` reference was opened with (`browser --action:open --url
+ * --output:page`), so the capture can show that tab. Undefined for unknown pages and addresses
+ * that hold variables.
+ */
+export function captureBrowserUrlFor(commands: readonly Command[], reference: string | undefined): string | undefined {
+  const name = reference?.trim().match(/^\$([A-Za-z_][A-Za-z0-9_]*)\$$/)?.[1]?.toLowerCase();
+  if (!name) return undefined;
+  const find = (list: readonly Command[]): string | undefined => {
+    for (const command of list) {
+      const { action, output, url } = command.params;
+      if (command.type === 'browser' && action === 'open' && output?.toLowerCase() === name && url && findReferences(url).length === 0) return url;
+      const nested = find([...(command.body ?? []), ...(command.branches ?? []).flatMap((clause) => clause.body)]);
+      if (nested) return nested;
+    }
+    return undefined;
+  };
+  return find(commands);
+}
+
+/**
  * Fills --title and --path of the selected window command from an open window. The path is
  * reduced to the program name so the task works on other machines too; store apps (no path)
  * are identified by title only.

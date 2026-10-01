@@ -300,14 +300,14 @@ const definitions: readonly CommandDefinition[] = [
   // ── General ──
   {
     name: 'comment',
-    category: 'General',
+    category: 'Messages & Logs',
     kind: 'simple',
     description: 'Descriptive comment; has no effect on execution.',
     params: [required('text', 'string')],
   },
   {
     name: 'set',
-    category: 'General',
+    category: 'Variables',
     kind: 'simple',
     description: 'Declares or updates a variable.',
     params: [required('name', 'identifier', { description: 'Variable name' })],
@@ -343,14 +343,14 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'log',
-    category: 'General',
+    category: 'Messages & Logs',
     kind: 'simple',
     description: 'Writes a log entry.',
     params: [required('message', 'string'), oneOf('level', LOG_LEVELS, { default: 'info' })],
   },
   {
     name: 'logtofile',
-    category: 'General',
+    category: 'Messages & Logs',
     kind: 'simple',
     description: 'Writes a line of text to a file on the agent machine.',
     params: [
@@ -364,7 +364,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'messagebox',
-    category: 'General',
+    category: 'Messages & Logs',
     kind: 'simple',
     description: 'Displays a message dialog on the agent machine.',
     params: [
@@ -377,7 +377,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'delay',
-    category: 'General',
+    category: 'Wait & Delay',
     kind: 'simple',
     description: 'Pauses execution.',
     params: [optional('seconds', 'number'), optional('milliseconds', 'number')],
@@ -385,7 +385,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'wait',
-    category: 'General',
+    category: 'Wait & Delay',
     kind: 'simple',
     description:
       'Waits until something happens: a file appears, a window closes, the screen changes, an element shows up… ' +
@@ -440,7 +440,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'input',
-    category: 'General',
+    category: 'Variables',
     kind: 'simple',
     description: 'Declares a task input parameter. Must be at the top of the task.',
     params: [
@@ -452,7 +452,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'output',
-    category: 'General',
+    category: 'Variables',
     kind: 'simple',
     description: 'Declares a task output parameter. Must be at the top of the task.',
     params: [required('name', 'identifier'), oneOf('type', VARIABLE_TYPES, { required: true })],
@@ -468,7 +468,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'if',
-    category: 'Flow Control',
+    category: 'Condition',
     kind: 'block',
     description: 'Runs the enclosed commands when a condition is true.',
     params: [],
@@ -477,7 +477,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'loop',
-    category: 'Flow Control',
+    category: 'Loop',
     kind: 'block',
     description: 'Repeats the enclosed commands.',
     params: [],
@@ -517,7 +517,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'try',
-    category: 'Flow Control',
+    category: 'Error Handling',
     kind: 'block',
     description:
       'Error handling block. The catch section runs when a command fails (`$error$` holds the details); ' +
@@ -526,17 +526,17 @@ const definitions: readonly CommandDefinition[] = [
     clauses: ['catch', 'finally'],
     requiresOneClauseOf: ['catch', 'finally'],
   },
-  { name: 'break', category: 'Flow Control', kind: 'simple', description: 'Exits the current loop.', params: [] },
+  { name: 'break', category: 'Loop', kind: 'simple', description: 'Exits the current loop.', params: [] },
   {
     name: 'continue',
-    category: 'Flow Control',
+    category: 'Loop',
     kind: 'simple',
     description: 'Skips to the next loop iteration.',
     params: [],
   },
   {
     name: 'throw',
-    category: 'Flow Control',
+    category: 'Error Handling',
     kind: 'simple',
     description:
       'Raises an error: the nearest catch handles it ($error.Message$ holds the message), otherwise the task fails. ' +
@@ -711,7 +711,7 @@ const definitions: readonly CommandDefinition[] = [
   // ── Data ──
   {
     name: 'variable',
-    category: 'Data',
+    category: 'Variables',
     kind: 'simple',
     description: 'Variable operations. Without --output, the result updates the variable in place.',
     params: [],
@@ -1015,7 +1015,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'javascript',
-    category: 'Data',
+    category: 'Scripts & Programs',
     kind: 'simple',
     description:
       'Runs JavaScript for quick calculations and data shaping. Inputs become variables in the script; ' +
@@ -1059,7 +1059,7 @@ const definitions: readonly CommandDefinition[] = [
   // ── Communication ──
   {
     name: 'mail',
-    category: 'Communication',
+    category: 'Email & API',
     kind: 'simple',
     description: 'Sends email via SMTP.',
     params: [...RETRY],
@@ -1088,7 +1088,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'restapi',
-    category: 'Communication',
+    category: 'Email & API',
     kind: 'simple',
     description: 'Makes an HTTP request; the response is stored as a record variable.',
     params: [
@@ -1117,7 +1117,7 @@ const definitions: readonly CommandDefinition[] = [
   // ── System ──
   {
     name: 'file',
-    category: 'System',
+    category: 'Files & Folders',
     kind: 'simple',
     description: 'File operations.',
     params: [],
@@ -1148,7 +1148,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'folder',
-    category: 'System',
+    category: 'Files & Folders',
     kind: 'simple',
     description: 'Folder operations.',
     params: [],
@@ -1170,7 +1170,7 @@ const definitions: readonly CommandDefinition[] = [
   },
   {
     name: 'run',
-    category: 'System',
+    category: 'Scripts & Programs',
     kind: 'simple',
     description: 'Starts an external program, document or system command. The task goes on without waiting unless --waitforexit is true.',
     params: [

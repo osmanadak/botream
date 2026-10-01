@@ -1,5 +1,6 @@
 import {
   CLAUSE_DEFINITIONS,
+  COMMAND_CATEGORIES,
   COMMAND_DEFINITIONS,
   VARIABLE_TYPES,
   type CommandDefinition,
@@ -41,13 +42,12 @@ function describeSpec(keyword: string, spec: ParamSpec & { description?: string;
 /** Reference of every command, generated from the definitions so it never goes stale. */
 export function commandReference(): string {
   const lines: string[] = [];
-  let category = '';
-  for (const [name, definition] of Object.entries(COMMAND_DEFINITIONS)) {
-    if (definition.category !== category) {
-      category = definition.category;
-      lines.push('', `## ${category}`);
-    }
-    lines.push(...describeSpec(name, definition));
+  // One section per palette group, in palette order.
+  for (const category of COMMAND_CATEGORIES) {
+    const members = Object.entries(COMMAND_DEFINITIONS).filter(([, definition]) => definition.category === category);
+    if (members.length === 0) continue;
+    lines.push('', `## ${category}`);
+    for (const [name, definition] of members) lines.push(...describeSpec(name, definition));
   }
   lines.push('', '## Clauses of block commands');
   for (const [name, clause] of Object.entries(CLAUSE_DEFINITIONS)) lines.push(...describeSpec(name, clause));

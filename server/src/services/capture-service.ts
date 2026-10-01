@@ -66,8 +66,14 @@ export class CaptureService {
     private readonly timeoutMs = WEB_CAPTURE_TIMEOUT_SECONDS * 1000,
   ) {}
 
-  captureWebElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, userId: number | null = null): Promise<WebCaptureOutcome> {
-    return this.capture('web', agentId, aborted, window, userId);
+  captureWebElement(
+    agentId: number | undefined,
+    aborted: AbortSignal,
+    window?: CaptureWindow,
+    userId: number | null = null,
+    browserUrl?: string,
+  ): Promise<WebCaptureOutcome> {
+    return this.capture('web', agentId, aborted, window, userId, browserUrl ? { browserUrl } : {});
   }
 
   captureDesktopElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, userId: number | null = null): Promise<DesktopCaptureOutcome> {
@@ -193,6 +199,8 @@ export class CaptureService {
     aborted: AbortSignal,
     window: CaptureWindow | undefined,
     userId: number | null = null,
+    /** More for the agent's start event (web: the --browser page's address). */
+    extra: Record<string, unknown> = {},
   ): Promise<CaptureOutcome<K>> {
     const agent = await this.pickAgent(agentId);
     const captureId = randomUUID();
@@ -216,7 +224,7 @@ export class CaptureService {
     });
 
     // The agent brings the window to the front first (older agents ignore it).
-    const reply = await this.hub.requestFromAgent(agent, events.start, { captureId, ...(window ? { window } : {}) });
+    const reply = await this.hub.requestFromAgent(agent, events.start, { captureId, ...(window ? { window } : {}), ...extra });
     const accepted = typeof reply === 'object' && reply !== null && (reply as { accepted?: unknown }).accepted === true;
     if (!accepted) {
       this.pending.get(captureId)?.finish({ status: 'failed' });

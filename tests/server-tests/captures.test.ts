@@ -153,6 +153,10 @@ describe('capture window and locator candidates', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ status: 'captured', element });
     expect(starts).toEqual([{ captureId: expect.any(String), window }]);
+
+    // A --browser page: its address goes to the agent, which shows that tab.
+    await capture({ browserUrl: 'https://shop.example/orders' });
+    expect(starts[1]).toEqual({ captureId: expect.any(String), browserUrl: 'https://shop.example/orders' });
   });
 });
 

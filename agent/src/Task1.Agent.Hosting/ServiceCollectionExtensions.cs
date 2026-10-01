@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AgentActivityLog>();
         services.AddSingleton<ExecutionHost>();
         // Started only by hosts in the user's session (the tray app): Chrome runs there.
+        services.TryAddSingleton<IRobotBrowserPicker, Task1.Agent.Automation.Web.RobotBrowserPicker>();
         services.AddSingleton<WebCaptureBridge>();
         services.AddSingleton<AgentConnection>();
         return services;

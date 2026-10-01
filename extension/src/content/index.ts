@@ -129,8 +129,20 @@ function capture(element: Element): CapturedElement {
   };
 }
 
+/**
+ * The Task1 agent drives the picker itself in browsers a task opened (they have a fresh profile
+ * without the extension): it defines this host before injecting the script, receives the
+ * picker's messages through `send`, and gets `stop` back.
+ */
+interface AgentPickerHost {
+  send: (message: PickerToBackground) => void;
+  stop?: () => void;
+}
+const agentHost = (globalThis as { __task1PickerHost?: AgentPickerHost }).__task1PickerHost;
+
 function send(message: PickerToBackground): void {
-  void chrome.runtime.sendMessage(message).catch(() => undefined);
+  if (agentHost) agentHost.send(message);
+  else void chrome.runtime.sendMessage(message).catch(() => undefined);
 }
 
 /**
@@ -143,26 +155,35 @@ const RETIRE_EVENT = 'task1-picker:retire';
 document.dispatchEvent(new CustomEvent(RETIRE_EVENT));
 
 const picker = new Picker();
-const onMessage = (message: BackgroundToPicker, _sender: chrome.runtime.MessageSender, reply: (response: PickerStartReply) => void) => {
-  if (message.type === 'picker:start') {
-    const isEditor = document.querySelector(EDITOR_MARKER) !== null;
-    if (!isEditor) picker.start();
-    reply({ started: !isEditor, isEditor });
-  } else if (message.type === 'picker:stop') {
-    picker.stop();
-  }
-  return false;
-};
-chrome.runtime.onMessage.addListener(onMessage);
-document.addEventListener(
-  RETIRE_EVENT,
-  () => {
-    picker.stop();
-    try {
-      chrome.runtime.onMessage.removeListener(onMessage);
-    } catch {
-      // Orphaned copy: the extension context is gone, nothing to remove.
+const isEditor = () => document.querySelector(EDITOR_MARKER) !== null;
+
+if (agentHost) {
+  // Driven by the agent: start right away (never in the Task1 editor itself).
+  agentHost.stop = () => picker.stop();
+  if (!isEditor()) picker.start();
+  document.addEventListener(RETIRE_EVENT, () => picker.stop(), { once: true });
+} else {
+  const onMessage = (message: BackgroundToPicker, _sender: chrome.runtime.MessageSender, reply: (response: PickerStartReply) => void) => {
+    if (message.type === 'picker:start') {
+      const editor = isEditor();
+      if (!editor) picker.start();
+      reply({ started: !editor, isEditor: editor });
+    } else if (message.type === 'picker:stop') {
+      picker.stop();
     }
-  },
-  { once: true },
-);
+    return false;
+  };
+  chrome.runtime.onMessage.addListener(onMessage);
+  document.addEventListener(
+    RETIRE_EVENT,
+    () => {
+      picker.stop();
+      try {
+        chrome.runtime.onMessage.removeListener(onMessage);
+      } catch {
+        // Orphaned copy: the extension context is gone, nothing to remove.
+      }
+    },
+    { once: true },
+  );
+}

@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
+using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
 
 namespace Task1.Agent.Hosting;
@@ -16,9 +17,10 @@ public sealed record WebCaptureResult(string CaptureId, string Status, JsonEleme
 /// Local WebSocket endpoint for the Task1 Chrome extension (ws://127.0.0.1:17311). Only loopback
 /// connections from a browser extension origin are accepted, so web pages cannot talk to it.
 /// Every browser with the extension (Chrome, Edge, several profiles) stays connected; a capture
-/// is offered to all of them, the first pick wins and the others are cancelled.
+/// is offered to all of them, the first pick wins and the others are cancelled. Browsers tasks
+/// opened have no extension: <see cref="IRobotBrowserPicker"/> shows the picker in them.
 /// </summary>
-public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptureBridge> logger, int port = WebCaptureBridge.Port) : IAsyncDisposable
+public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptureBridge> logger, int port = WebCaptureBridge.Port, IRobotBrowserPicker? robots = null) : IAsyncDisposable
 {
     /// <summary>Must match AGENT_PORT in extension/src/shared/protocol.ts.</summary>
     public const int Port = 17311;
@@ -32,9 +34,17 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     private TcpListener? _listener;
     private string? _activeCaptureId;
     private EscapeKeyWatcher? _escape;
+    /// <summary>The robot browsers show the picker for the active capture.</summary>
+    private volatile bool _robotsArmed;
 
     /// <summary>Raised when the extension connects or disconnects.</summary>
     public event Action? Changed;
+
+    /// <summary>
+    /// Raised with the title of the browser tab the extension brought forward for the capture, so
+    /// the agent can bring its window in front of the editor (Chrome alone may not get the focus).
+    /// </summary>
+    public event Action<string, string>? TabFocused;
 
     /// <summary>Raised with the outcome of the capture started by <see cref="StartCaptureAsync"/>.</summary>
     public event Action<WebCaptureResult>? CaptureFinished;
@@ -42,6 +52,9 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     public bool IsRunning => _listener is not null;
 
     public bool IsExtensionConnected => OpenExtensions().Count > 0;
+
+    /// <summary>A browser opened by a task is running (captures work there without the extension).</summary>
+    public bool HasRobotBrowsers => robots?.HasOpenBrowsers == true;
 
     private List<WebSocket> OpenExtensions()
     {
@@ -68,26 +81,90 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
         return true;
     }
 
-    /// <summary>Offers the capture to every connected browser; true when at least one got it.</summary>
-    public async Task<bool> StartCaptureAsync(string captureId)
+    /// <summary>
+    /// Offers the capture to every connected browser and to the browsers tasks opened; true when
+    /// at least one got it. With <paramref name="focus"/> the page to pick in is shown: the one at
+    /// <paramref name="url"/> (a task's browser first), else the last used.
+    /// </summary>
+    public async Task<bool> StartCaptureAsync(string captureId, bool focus = false, string? url = null)
     {
         _activeCaptureId = captureId;
-        var sent = await BroadcastAsync(new { type = "capture:start", captureId });
-        if (sent)
+        var robot = await StartRobotsAsync(captureId, focus, url);
+        // The extension shows a tab only when no task browser page was brought forward.
+        var sent = await BroadcastAsync(new { type = "capture:start", captureId, focus = focus && robot.FocusedTitle is null, url });
+        if (robot.FocusedTitle is { } title) TabFocused?.Invoke(captureId, title);
+        if (sent || robot.Armed)
         {
             activity.Add(ExecutionLogLevel.Info, "Web capture started: click the element in the browser");
             WatchEscape(captureId);
+            return true;
         }
-        else _activeCaptureId = null;
-        return sent;
+        _activeCaptureId = null;
+        return false;
+    }
+
+    private async Task<RobotPickStart> StartRobotsAsync(string captureId, bool focus, string? url)
+    {
+        if (robots is null) return RobotPickStart.None;
+        try
+        {
+            // Without a known address a task's browser is the likely target; with one, it is shown only when it matches
+            // (unless no extension browser could show it).
+            var start = await robots.StartAsync(url, focus, url is null || !IsExtensionConnected,
+                pick => _ = FinishAsync(captureId, pick.Status, pick.Element, pick.Message, from: null), CancellationToken.None);
+            _robotsArmed = start.Armed;
+            return start;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Could not show the element picker in the browsers tasks opened");
+            activity.Add(ExecutionLogLevel.Warning, $"Web capture in browsers opened by tasks is unavailable: {exception.Message}");
+            return RobotPickStart.None;
+        }
+    }
+
+    private async Task StopRobotsAsync()
+    {
+        if (robots is null || !_robotsArmed) return;
+        _robotsArmed = false;
+        try
+        {
+            await robots.StopAsync();
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Could not remove the element picker from the browsers tasks opened");
+        }
     }
 
     public async Task CancelCaptureAsync(string captureId)
     {
-        if (_activeCaptureId != captureId) return;
-        _activeCaptureId = null;
+        lock (_gate)
+        {
+            if (_activeCaptureId != captureId) return;
+            _activeCaptureId = null;
+        }
         StopWatchingEscape();
         await BroadcastAsync(new { type = "capture:cancel", captureId });
+        await StopRobotsAsync();
+    }
+
+    /// <summary>
+    /// Ends the active capture with the first result (browsers answer concurrently) and stops
+    /// the picker everywhere else, without switching windows.
+    /// </summary>
+    private async Task FinishAsync(string captureId, string status, JsonElement? element, string? message, WebSocket? from)
+    {
+        lock (_gate)
+        {
+            if (captureId != _activeCaptureId) return;
+            _activeCaptureId = null;
+        }
+        StopWatchingEscape();
+        activity.Add(ExecutionLogLevel.Info, status == "captured" ? "Web element captured" : $"Web capture {status}{(message is null ? string.Empty : $": {message}")}");
+        await BroadcastAsync(new { type = "capture:cancel", captureId }, except: from);
+        await StopRobotsAsync();
+        CaptureFinished?.Invoke(new WebCaptureResult(captureId, status, element, message));
     }
 
     /// <summary>
@@ -102,22 +179,12 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
 
     private void StopWatchingEscape() => Interlocked.Exchange(ref _escape, null)?.Dispose();
 
-    private async Task CancelWithEscapeAsync(string captureId)
-    {
-        lock (_gate)
-        {
-            if (_activeCaptureId != captureId) return;
-            _activeCaptureId = null;
-        }
-        StopWatchingEscape();
-        activity.Add(ExecutionLogLevel.Info, "Web capture cancelled with Esc");
-        await BroadcastAsync(new { type = "capture:cancel", captureId });
-        CaptureFinished?.Invoke(new WebCaptureResult(captureId, "cancelled", null, "Cancelled with Esc"));
-    }
+    private Task CancelWithEscapeAsync(string captureId) => FinishAsync(captureId, "cancelled", null, "Cancelled with Esc", from: null);
 
     public async ValueTask DisposeAsync()
     {
         StopWatchingEscape();
+        await StopRobotsAsync();
         await _stop.CancelAsync();
         _listener?.Stop();
         foreach (var socket in OpenExtensions())
@@ -198,11 +265,9 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                 lock (_gate) _extensions.Remove(socket);
                 activity.Add(ExecutionLogLevel.Warning, "Browser extension disconnected");
                 // The capture fails only when no browser is left to pick in.
-                if (!IsExtensionConnected && _activeCaptureId is { } captureId)
+                if (!IsExtensionConnected && !_robotsArmed && _activeCaptureId is { } captureId)
                 {
-                    _activeCaptureId = null;
-                    StopWatchingEscape();
-                    CaptureFinished?.Invoke(new WebCaptureResult(captureId, "failed", null, "The browser extension disconnected"));
+                    await FinishAsync(captureId, "failed", null, "The browser extension disconnected", from: null);
                 }
                 Changed?.Invoke();
                 socket.Dispose();
@@ -297,22 +362,18 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                 var version = message.TryGetProperty("version", out var v) ? v.GetString() : "?";
                 logger.LogInformation("Chrome extension {Version} said hello", version);
                 break;
+            case "capture:focused":
+                var focusedId = message.TryGetProperty("captureId", out var fid) ? fid.GetString() : null;
+                var title = message.TryGetProperty("title", out var ft) ? ft.GetString() : null;
+                if (focusedId is not null && focusedId == _activeCaptureId && !string.IsNullOrWhiteSpace(title)) TabFocused?.Invoke(focusedId, title);
+                break;
             case "capture:result":
                 var captureId = message.TryGetProperty("captureId", out var id) ? id.GetString() : null;
-                // Browsers answer concurrently: only the first result for the active capture counts.
-                lock (_gate)
-                {
-                    if (captureId is null || captureId != _activeCaptureId) return;
-                    _activeCaptureId = null;
-                }
-                StopWatchingEscape();
+                if (captureId is null) return;
                 var status = message.TryGetProperty("status", out var s) ? s.GetString() ?? "failed" : "failed";
                 JsonElement? element = message.TryGetProperty("element", out var e) ? e.Clone() : null;
                 var text = message.TryGetProperty("message", out var m) ? m.GetString() : null;
-                activity.Add(ExecutionLogLevel.Info, status == "captured" ? "Web element captured" : $"Web capture {status}{(text is null ? string.Empty : $": {text}")}");
-                // The other browsers stop picking (without switching windows).
-                await BroadcastAsync(new { type = "capture:cancel", captureId }, except: from);
-                CaptureFinished?.Invoke(new WebCaptureResult(captureId, status, element, text));
+                await FinishAsync(captureId, status, element, text, from);
                 break;
         }
     }

@@ -64,6 +64,10 @@ else {
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
 
+# The agent embeds the extension's element picker (extension\dist\content.js) for browsers tasks open.
+Invoke-Step 'Build the browser extension' {
+  pnpm --dir (Join-Path $root 'extension') build
+}
 # Same folder for both: the service starts Task1.Agent.UI.exe from next to itself.
 Invoke-Step 'Publish the tray app' {
   dotnet publish (Join-Path $root 'agent\src\Task1.Agent.UI') -c Release -r win-x64 --self-contained -p:Version=$Version -o $stage --nologo -v quiet

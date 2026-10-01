@@ -14,6 +14,7 @@ import type {
   PopupToBackground,
 } from '../shared/protocol';
 import { AGENT_URL } from '../shared/protocol';
+import { chooseTargetTab } from './targetTab';
 
 interface ActiveCapture {
   captureId: string;
@@ -70,6 +71,7 @@ async function handleAgentMessage(message: AgentToExtension): Promise<void> {
       break;
     case 'capture:start':
       await startCapture(message.captureId);
+      if (message.focus) await showTargetTab(message.captureId, message.url ?? null);
       break;
     case 'capture:cancel':
       if (capture?.captureId === message.captureId) await stopCapture();
@@ -94,6 +96,25 @@ async function startCapture(captureId: string): Promise<void> {
   }
 }
 
+/**
+ * Shows the tab to pick in, so the user does not have to look for it (see chooseTargetTab). The
+ * agent then brings its window to the front by the reported title (Chrome may not get the focus itself).
+ */
+async function showTargetTab(captureId: string, url: string | null): Promise<void> {
+  const active = capture;
+  if (!active || active.captureId !== captureId) return;
+  const target = chooseTargetTab(await chrome.tabs.query({}), active.editorTab?.tabId, url);
+  if (!target?.id) return;
+  try {
+    await chrome.tabs.update(target.id, { active: true });
+    await chrome.windows.update(target.windowId, { focused: true });
+  } catch {
+    return; // the tab closed meanwhile
+  }
+  if (capture !== active) return;
+  void armTab(target.id, target.windowId);
+  send({ type: 'capture:focused', captureId, title: target.title ?? '' });
+}
 /** Injects the picker (idempotent) and starts it, unless the tab is the Task1 editor. */
 async function armTab(tabId: number, windowId: number): Promise<void> {
   const active = capture;

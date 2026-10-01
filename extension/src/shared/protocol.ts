@@ -44,12 +44,15 @@ export interface PickedGeometry {
 
 export type AgentToExtension =
   | { type: 'ping' }
-  | { type: 'capture:start'; captureId: string }
+  /** focus: show the tab to pick in (the one at url, else the last used); the agent then brings its window forward. */
+  | { type: 'capture:start'; captureId: string; focus?: boolean; url?: string | null }
   | { type: 'capture:cancel'; captureId: string };
 
 export type ExtensionToAgent =
   | { type: 'hello'; version: string; browser: string }
   | { type: 'pong' }
+  /** The tab shown for the capture; the agent brings the browser window with this title to the front. */
+  | { type: 'capture:focused'; captureId: string; title: string }
   | { type: 'capture:result'; captureId: string; status: 'captured'; element: CapturedElement }
   | { type: 'capture:result'; captureId: string; status: 'cancelled' | 'failed'; message: string };
 

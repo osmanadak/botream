@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Task1 Element Capture",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "Picks web elements and sends their selectors to the Task1 RPA editor through the local Task1 Agent.",
   "minimum_chrome_version": "116",
   "background": {

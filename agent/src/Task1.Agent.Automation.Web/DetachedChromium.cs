@@ -52,6 +52,27 @@ internal static class DetachedChromium
         }
     }
 
+    /// <summary>The DevTools ports of the browsers started here that are still running.</summary>
+    public static IReadOnlyList<int> RunningPorts()
+    {
+        if (!Directory.Exists(ProfilesRoot)) return [];
+        var ports = new List<int>();
+        foreach (var folder in Directory.EnumerateDirectories(ProfilesRoot))
+        {
+            try
+            {
+                if (!IsInUse(folder)) continue;
+                var firstLine = File.ReadLines(Path.Combine(folder, "DevToolsActivePort")).FirstOrDefault();
+                if (int.TryParse(firstLine, out var port) && port > 0) ports.Add(port);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Starting up or closing.
+            }
+        }
+        return ports;
+    }
+
     private static async Task<int> WaitForPortAsync(string profile, Process process, CancellationToken cancellationToken)
     {
         var portFile = Path.Combine(profile, "DevToolsActivePort");

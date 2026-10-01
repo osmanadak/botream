@@ -22,13 +22,19 @@ export const VARIABLE_TYPES = [
 /** Log levels used by the `log` command and execution logs. */
 export const LOG_LEVELS = ['debug', 'info', 'warning', 'error'] as const;
 
-/** Command palette categories shown in the IDE. */
+/** Command palette groups shown in the IDE, in palette order: commands that work together share one. */
 export const COMMAND_CATEGORIES = [
-  'General',
+  'Variables',
+  'Condition',
+  'Loop',
   'Flow Control',
+  'Error Handling',
+  'Wait & Delay',
+  'Messages & Logs',
   'Web',
   'Desktop',
   'Data',
-  'Communication',
-  'System',
+  'Files & Folders',
+  'Email & API',
+  'Scripts & Programs',
 ] as const;

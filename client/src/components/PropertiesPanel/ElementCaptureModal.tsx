@@ -97,6 +97,8 @@ interface ElementCaptureModalProps<K extends CaptureKind> {
   open: boolean;
   /** The command's --window, brought to the front when the capture starts. */
   window?: CaptureWindow;
+  /** Web capture without --window: the --browser page's address; the browser shows that tab. */
+  browserUrl?: string;
   onPick: (element: CapturedElements[K]) => void;
   onClose: () => void;
 }
@@ -106,7 +108,7 @@ interface ElementCaptureModalProps<K extends CaptureKind> {
  * (web) or with the agent's desktop picker (desktop). The picked element comes back here, and
  * when several locators were found the user chooses the one to use.
  */
-export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window, onPick, onClose }: ElementCaptureModalProps<K>) {
+export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window, browserUrl, onPick, onClose }: ElementCaptureModalProps<K>) {
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const online = agents.filter((agent) => agent.status !== 'Offline');
@@ -115,8 +117,8 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
   const [chosen, setChosen] = useState<string>('');
   const abort = useRef<AbortController | null>(null);
   // Parents pass new callbacks (and window objects) on every render; the running capture must not restart because of that.
-  const callbacks = useRef({ onPick, onClose, window });
-  callbacks.current = { onPick, onClose, window };
+  const callbacks = useRef({ onPick, onClose, window, browserUrl });
+  callbacks.current = { onPick, onClose, window, browserUrl };
   const texts = TEXTS[kind];
 
   const finish = useCallback(
@@ -136,7 +138,7 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
       abort.current = controller;
       setStage({ name: 'waiting' });
       try {
-        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window);
+        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window, callbacks.current.browserUrl);
         if (controller.signal.aborted) return;
         if (outcome.status === 'captured') {
           const options = locatorOptions(kind, outcome.element);

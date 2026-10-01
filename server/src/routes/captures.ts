@@ -32,7 +32,7 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureWebElement(body.agentId, aborted.signal, body.window, requireUser(request).id);
+    return captureService.captureWebElement(body.agentId, aborted.signal, body.window, requireUser(request).id, body.browserUrl);
   });
 
   /** Windows open on the agent machine, to fill in a window variable. */
