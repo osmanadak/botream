@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, App, Button, Modal, Radio, Select, Spin, Tag, Tooltip } from 'antd';
-import { AimOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined } from '@ant-design/icons';
-import type { CaptureKind, CaptureWindow, CapturedDesktopElement, CapturedWebElement } from '@task1/shared';
+import { AimOutlined, BorderOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined } from '@ant-design/icons';
+import type { CaptureKind, CaptureWindow, CapturedDesktopElement, CapturedRegion, CapturedWebElement } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
-import { captureService } from '@/services/captureService';
+import { captureService, type CapturedElements } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
-
-interface CapturedElements {
-  web: CapturedWebElement;
-  desktop: CapturedDesktopElement;
-}
 
 type Stage<K extends CaptureKind> =
   | { name: 'choose-agent' }
@@ -41,7 +36,19 @@ const TEXTS: Record<CaptureKind, { title: string; icon: ReactNode; instruction: 
     hint: 'Elements are highlighted as you move the mouse. The click is not passed to the application. Esc or a right-click cancels.',
     requirement: 'The Task1 Agent tray app must run on this computer.',
   },
+  region: {
+    title: 'Mark the area to watch',
+    icon: <BorderOutlined />,
+    instruction: 'Drag a rectangle around the area on the screen',
+    hint: 'The screen is dimmed; hold the left mouse button and drag over the part that changes (a status text, a progress area...). Esc or a right-click cancels.',
+    requirement: 'The Task1 Agent tray app must run on this computer.',
+  },
 };
+
+function describeRegion(region: CapturedRegion): string {
+  const where = region.window ? `in ${region.window.title || region.window.processName}` : 'on the screen';
+  return `a ${region.width} × ${region.height} area ${where}`;
+}
 
 const DESKTOP_LABELS: Record<CapturedDesktopElement['by'], string> = {
   automationid: 'AutomationId',
@@ -50,7 +57,8 @@ const DESKTOP_LABELS: Record<CapturedDesktopElement['by'], string> = {
   xpath: 'XPath',
 };
 
-function describe(kind: CaptureKind, element: CapturedWebElement | CapturedDesktopElement): string {
+function describe(kind: CaptureKind, element: CapturedElements[CaptureKind]): string {
+  if (kind === 'region') return describeRegion(element as CapturedRegion);
   if (kind === 'web') {
     const { tagName, text } = element as CapturedWebElement;
     return `<${tagName}>${text ? ` "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"` : ''}`;
@@ -60,7 +68,8 @@ function describe(kind: CaptureKind, element: CapturedWebElement | CapturedDeskt
 }
 
 /** The locators the user can choose from; empty when the agent/extension sent only one. */
-function locatorOptions(kind: CaptureKind, element: CapturedWebElement | CapturedDesktopElement): LocatorOption[] {
+function locatorOptions(kind: CaptureKind, element: CapturedElements[CaptureKind]): LocatorOption[] {
+  if (kind === 'region') return [];
   if (kind === 'web') {
     const candidates = (element as CapturedWebElement).candidates ?? [];
     return candidates.map((candidate) => ({ key: candidate.selector, label: candidate.label, value: candidate.selector, unique: candidate.unique }));
@@ -76,6 +85,7 @@ function locatorOptions(kind: CaptureKind, element: CapturedWebElement | Capture
 
 /** The element with the chosen locator as its recommended one. */
 function withLocator<K extends CaptureKind>(kind: K, element: CapturedElements[K], key: string): CapturedElements[K] {
+  if (kind === 'region') return element;
   if (kind === 'web') return { ...(element as CapturedWebElement), selector: key } as CapturedElements[K];
   const desktop = element as CapturedDesktopElement;
   const chosen = desktop.candidates?.find((candidate) => `${candidate.by}:${candidate.target}` === key);
@@ -130,7 +140,9 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
         if (controller.signal.aborted) return;
         if (outcome.status === 'captured') {
           const options = locatorOptions(kind, outcome.element);
-          if (options.length > 1) {
+          // With object properties the choice is made in the properties table instead.
+          const hasProperties = 'properties' in outcome.element && (outcome.element.properties?.length ?? 0) > 0;
+          if (options.length > 1 && !hasProperties) {
             setChosen(options[0]!.key);
             setStage({ name: 'choose-locator', element: outcome.element, options });
           } else {

@@ -99,6 +99,8 @@ public sealed class ExecutionEngine
                     return FlowSignal.Break;
                 case "continue":
                     return FlowSignal.Continue;
+                case "throw":
+                    throw new DslRuntimeException(ThrowMessage(command, context));
             }
 
             if (!_executors.TryGetValue(command.Type, out var executor))
@@ -123,6 +125,21 @@ public sealed class ExecutionEngine
         }
     }
 
+    /// <summary>
+    /// <c>throw --message</c>: the message; without one (inside a catch section) the caught error's
+    /// message, so the error goes on to the next catch outside.
+    /// </summary>
+    private static string ThrowMessage(CommandNode command, TaskExecutionContext context)
+    {
+        if (command.Param("message") is not null)
+        {
+            var message = command.Text(context, "message").Trim();
+            return message.Length > 0 ? message : "Error thrown by the task";
+        }
+        return context.HasVariable("error") && context.GetVariable("error") is IDictionary<string, object?> error && error.TryGetValue("Message", out var caught)
+            ? ValueConverter.ToText(caught)
+            : "Error thrown by the task";
+    }
     /// <summary>Runs a block command one level deeper (the debugger steps over or into it by this depth).</summary>
     private static async Task<FlowSignal> InBlockAsync(TaskExecutionContext context, Func<Task<FlowSignal>> run)
     {

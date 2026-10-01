@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { Form, Input, Modal, Segmented, Select } from 'antd';
 import {
+  checkTypedValue,
+  humanizeIdentifier,
   IDENTIFIER_PATTERN,
-  VARIABLE_TYPES,
+  referenceTo,
   type Command,
   type CommandParams,
   type DeclaredVariable,
@@ -11,7 +13,70 @@ import {
 } from '@task1/shared';
 import { editorActions, newId } from '@/components/Editor/editorActions';
 import { OpenWindowSelect } from './OpenWindowSelect';
+import { EDITABLE_TYPES, TypedValueInput } from './values/TypedValueInput';
 import { nextNumberedName } from './variableNames';
+
+/** Variable types by what they are for, with a short explanation in the type list. */
+const TYPE_GROUPS: readonly { label: string; types: readonly { type: VariableType; description: string }[] }[] = [
+  {
+    label: 'Values',
+    types: [
+      { type: 'string', description: 'Text' },
+      { type: 'number', description: 'Whole or decimal number' },
+      { type: 'boolean', description: 'true or false' },
+      { type: 'datetime', description: 'Date and time' },
+    ],
+  },
+  {
+    label: 'Collections',
+    types: [
+      { type: 'list', description: 'Ordered items' },
+      { type: 'dictionary', description: 'Key → value pairs' },
+      { type: 'record', description: 'One row of named fields' },
+      { type: 'datatable', description: 'Rows and columns' },
+    ],
+  },
+  {
+    label: 'Automation',
+    types: [
+      { type: 'window', description: 'Desktop window (title / path)' },
+      { type: 'browser', description: 'Browser page' },
+      { type: 'file', description: 'File path' },
+      { type: 'credential', description: 'Username / password from a vault' },
+    ],
+  },
+];
+
+const TYPE_OPTIONS = TYPE_GROUPS.map((group) => ({
+  label: group.label,
+  title: group.label,
+  options: group.types.map(({ type, description }) => ({
+    value: type,
+    label: (
+      <span className="flex items-baseline justify-between gap-3">
+        <span>{humanizeIdentifier(type)}</span>
+        <span style={{ color: '#98a2b3', fontSize: 12 }}>{description}</span>
+      </span>
+    ),
+    // Shown in the closed select.
+    display: humanizeIdentifier(type),
+  })),
+}));
+
+/** Form.Item injects value/onChange. */
+function ValueField({
+  type,
+  variables,
+  value,
+  onChange,
+}: {
+  type: VariableType;
+  variables: readonly DeclaredVariable[];
+  value?: string;
+  onChange?: (value: string | undefined) => void;
+}) {
+  return <TypedValueInput type={type} value={value} onChange={(next) => onChange?.(next)} variables={variables} />;
+}
 
 type DeclarationKind = 'set' | 'input' | 'output';
 
@@ -47,6 +112,17 @@ interface AddVariableModalProps {
 
 /** Declaration params this dialog manages; any others (e.g. input --required) are kept when editing. */
 const MANAGED_PARAMS = ['name', 'type', 'value', 'default', 'path', 'title', 'vault', 'credential'];
+
+/** Under the value field: what is used when it stays empty. */
+const VALUE_HELP: Partial<Record<VariableType | 'untyped', string>> = {
+  string: 'Empty text when not set.',
+  number: 'Numbers only; 0 when not set.',
+  boolean: 'false when not set.',
+  list: 'Starts empty when no item is added.',
+  dictionary: 'Starts empty when no key is added.',
+  record: 'Starts empty when no field is added.',
+  datatable: 'Columns with a type each, and optional starting rows.',
+};
 
 const KIND_HELP: Record<DeclarationKind, string> = {
   set: 'A variable used inside this task.',
@@ -135,7 +211,8 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
   return (
     <Modal
       open={open}
-      title={editing ? `Edit $${editing.variable.name}` : lockedType === 'window' ? 'New window variable' : 'Add variable'}
+      title={editing ? `Edit ${referenceTo(editing.variable.name)}` : lockedType === 'window' ? 'New window variable' : 'Add variable'}
+      width={560}
       okText={editing ? 'Save' : 'Add'}
       onOk={() => form.submit()}
       onCancel={onClose}
@@ -178,15 +255,30 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
                   value &&
                   value.trim().toLowerCase() !== editing?.variable.name.toLowerCase() &&
                   existing.some((variable) => variable.name.toLowerCase() === value.trim().toLowerCase())
-                    ? Promise.reject(new Error(`$${value.trim()} already exists`))
+                    ? Promise.reject(new Error(`${referenceTo(value.trim())} already exists`))
                     : Promise.resolve(),
               },
             ]}
           >
-            <Input autoFocus={!lockedType} prefix="$" placeholder="orderId" style={{ fontFamily: "'Cascadia Code', Consolas, monospace" }} />
+            <Input
+              autoFocus={!lockedType}
+              prefix="$"
+              suffix="$"
+              placeholder="orderId"
+              style={{ fontFamily: "'Cascadia Code', Consolas, monospace" }}
+            />
           </Form.Item>
-          <Form.Item name="type" label="Type" className="w-40" hidden={renameOnly} rules={[{ required: typeRequired && !renameOnly }]}>
-            <Select disabled={lockedType !== undefined} allowClear={!typeRequired} placeholder="Keep type" options={VARIABLE_TYPES.map((value) => ({ value, label: value }))} />
+          <Form.Item name="type" label="Type" className="w-48" hidden={renameOnly} rules={[{ required: typeRequired && !renameOnly }]}>
+            <Select
+              disabled={lockedType !== undefined}
+              allowClear={!typeRequired}
+              placeholder="Keep type"
+              options={TYPE_OPTIONS}
+              optionLabelProp="display"
+              popupMatchSelectWidth={320}
+              // Values are written differently per type (42, true, ["a"], …): start over.
+              onChange={() => form.setFieldValue('value', undefined)}
+            />
           </Form.Item>
         </div>
         {!renameOnly && isSet && type === 'window' && (
@@ -222,8 +314,26 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
           </div>
         )}
         {!renameOnly && kind !== 'output' && !(isSet && (type === 'window' || type === 'credential')) && (
-          <Form.Item name="value" label={valueLabel}>
-            <Input placeholder={type === 'datetime' ? 'now' : type === 'boolean' ? 'true / false' : 'Optional'} />
+          <Form.Item
+            // Remounted per type, so an editor never shows the previous type's value.
+            key={type ?? 'untyped'}
+            name="value"
+            label={valueLabel}
+            extra={VALUE_HELP[type ?? 'untyped']}
+            rules={[
+              {
+                validator: (_, value: string | undefined) => {
+                  const problem = value === undefined ? null : checkTypedValue(type, value);
+                  return problem ? Promise.reject(new Error(problem)) : Promise.resolve();
+                },
+              },
+            ]}
+          >
+            {type && EDITABLE_TYPES.includes(type) ? (
+              <ValueField type={type} variables={existing} />
+            ) : (
+              <Input.TextArea autoSize={{ minRows: 1, maxRows: 6 }} placeholder={type === 'string' || !type ? 'Optional; may contain $variables$' : 'Optional'} />
+            )}
           </Form.Item>
         )}
       </Form>

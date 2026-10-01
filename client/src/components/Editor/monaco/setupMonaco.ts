@@ -12,8 +12,10 @@ import {
   isClauseName,
   specFor,
   parseDsl,
+  referenceTo,
   SPECIAL_KEYS,
   tokenizeLine,
+  variableParts,
   type ClauseName,
   type CommandName,
   type ParamDefinition,
@@ -44,7 +46,7 @@ export function setupMonaco(): void {
         [/"/, 'string', '@string'],
         // Special keys in unquoted values, e.g. --keys:Hello[ENTER] (XPath predicates like [@id] do not match).
         [/\[(?:[A-Za-z]+\+)*[A-Za-z][A-Za-z0-9]*\]/, 'keyword.key'],
-        [/\$[A-Za-z_][\w]*(?:\.[A-Za-z_]\w*|\[\d+\])*/, 'variable'],
+        [/\$[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[\d+\])*\$/, 'variable'],
         [/-?\d+(?:\.\d+)?(?=\s|$)/, 'number'],
         [/\b(?:true|false|null)\b/, 'constant'],
         [/\b(?:and|or)\b/, 'operator'],
@@ -52,7 +54,7 @@ export function setupMonaco(): void {
       string: [
         [/`./, 'string.escape'],
         [/\[(?:[A-Za-z]+\+)*[A-Za-z0-9]+\]/, 'keyword.key'],
-        [/\$[A-Za-z_][\w]*(?:\.[A-Za-z_]\w*|\[\d+\])*/, 'variable'],
+        [/\$[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[\d+\])*\$/, 'variable'],
         [/[^"`$[]+/, 'string'],
         [/"/, 'string', '@pop'],
         [/./, 'string'],
@@ -95,13 +97,14 @@ export function setupMonaco(): void {
   });
 
   monaco.languages.registerCompletionItemProvider(DSL_LANGUAGE_ID, {
-    triggerCharacters: ['-', ':', '$', '['],
+    triggerCharacters: ['-', ':', '$', '[', '.'],
     provideCompletionItems: (model, position) => {
       const linePrefix = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
       const word = model.getWordUntilPosition(position);
       const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
 
-      if (/\$[\w.]*$/.test(linePrefix)) return { suggestions: variableSuggestions(model, position, linePrefix) };
+      const typedReference = openReferencePrefix(linePrefix);
+      if (typedReference !== null) return { suggestions: variableSuggestions(model, position, typedReference) };
       if (/--keys:"?[^"]*\[[A-Za-z0-9+]*$/.test(linePrefix)) return { suggestions: keySuggestions(position, linePrefix) };
       if (/^\s*[a-zA-Z_]*$/.test(linePrefix)) return { suggestions: keywordSuggestions(range) };
 
@@ -240,18 +243,49 @@ function valueSuggestions(command: CommandName | ClauseName, paramName: string, 
   return values.map((value) => ({ label: value, kind: monaco.languages.CompletionItemKind.EnumMember, insertText: value, range }));
 }
 
-/** Variables declared in the document (parsed even when other lines have errors) plus `$error`. */
+const CLOSED_REFERENCE = /\$[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[\d+\])*\$/g;
+
+/**
+ * What is typed after an opening `$` right before the cursor (`--value:$ord` → `ord`), or null
+ * when the cursor is not inside a reference: a `$` that closes `$name$` does not open another.
+ */
+function openReferencePrefix(linePrefix: string): string | null {
+  const withoutClosed = linePrefix.replace(CLOSED_REFERENCE, (reference) => ' '.repeat(reference.length));
+  return /\$([\w.]*)$/.exec(withoutClosed)?.[1] ?? null;
+}
+
+/** Variables declared in the document (parsed even when other lines have errors) plus `$error$`; inserts `name$`. */
 function variableSuggestions(
   model: monaco.editor.ITextModel,
   position: monaco.Position,
-  linePrefix: string,
+  typed: string,
 ): monaco.languages.CompletionItem[] {
-  const typed = /\$([\w.]*)$/.exec(linePrefix)![1]!;
   const range = new monaco.Range(position.lineNumber, position.column - typed.length, position.lineNumber, position.column);
-  return collectVariables(parseDsl(model.getValue()).commands).map((variable, index) => ({
-    label: { label: `$${variable.name}`, description: [variable.type, variable.source].filter(Boolean).join(' · ') },
+  // Do not add a second closing `$` when one already follows the cursor.
+  const closed = model.getLineContent(position.lineNumber)[position.column - 1] === '$';
+  const variables = collectVariables(parseDsl(model.getValue()).commands);
+  const dot = typed.lastIndexOf('.');
+  if (dot > 0) {
+    // `$row.` → the fields, keys or columns known for row, plus Count / Length.
+    const path = typed.slice(0, dot);
+    const variable = variables.find((candidate) => candidate.name.toLowerCase() === (/^\w+/.exec(path)?.[0] ?? '').toLowerCase());
+    if (!variable) return [];
+    const { shape, keys } = variableParts(variable);
+    const members = [...new Set([...keys, ...(shape === 'text' ? ['Length'] : shape === 'value' ? [] : ['Count'])])];
+    const memberRange = new monaco.Range(position.lineNumber, position.column - (typed.length - dot - 1), position.lineNumber, position.column);
+    return members.map((member, index) => ({
+      label: { label: member, description: variable.name },
+      kind: monaco.languages.CompletionItemKind.Field,
+      insertText: closed ? member : `${member}$`,
+      filterText: member,
+      sortText: String(index).padStart(4, '0'),
+      range: memberRange,
+    }));
+  }
+  return variables.map((variable, index) => ({
+    label: { label: referenceTo(variable.name), description: [variable.type, variable.source].filter(Boolean).join(' · ') },
     kind: monaco.languages.CompletionItemKind.Variable,
-    insertText: variable.name,
+    insertText: closed ? variable.name : `${variable.name}$`,
     filterText: variable.name,
     sortText: String(index).padStart(4, '0'),
     range,
@@ -285,7 +319,7 @@ export function registerVariableHotkey(editor: monaco.editor.IStandaloneCodeEdit
       const model = target.getModel();
       if (!position || !model) return;
       const before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
-      if (!/\$[\w.]*$/.test(before)) target.trigger('keyboard', 'type', { text: '$' });
+      if (openReferencePrefix(before) === null) target.trigger('keyboard', 'type', { text: '$' });
       target.trigger('keyboard', 'editor.action.triggerSuggest', {});
     },
   });

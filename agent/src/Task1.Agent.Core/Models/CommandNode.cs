@@ -14,7 +14,7 @@ public sealed class CommandNode
     /// <summary>Raw parameter values as written in the DSL (before interpolation).</summary>
     public Dictionary<string, string> Params { get; init; } = new(StringComparer.Ordinal);
 
-    /// <summary>1-based line in the canonical DSL text; used in logs and <c>$error.CommandLine</c>.</summary>
+    /// <summary>1-based line in the canonical DSL text; used in logs and <c>$error.CommandLine$</c>.</summary>
     public int? Line { get; init; }
 
     /// <summary>

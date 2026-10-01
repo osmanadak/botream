@@ -4,8 +4,9 @@ import path from 'node:path';
 import { expect, test } from '../support/fixtures';
 
 /**
- * Debugging from the editor against a fake agent: a breakpoint set in the blocks editor reaches
- * the agent, the stop shows in the editor with the variables, and F10 goes on to the end.
+ * Editor tools that work through the agent, against a fake agent: marking the screen area of a
+ * screen-change wait, and debugging (a breakpoint set in the blocks editor reaches the agent, the
+ * stop shows in the editor with the variables, and F10 goes on to the end).
  */
 const API = 'http://localhost:3200';
 const PASSWORD = 'Passw0rd-Test';
@@ -38,6 +39,62 @@ async function api<T>(method: string, url: string, token: string | null, body?: 
   if (!response.ok) throw new Error(`${method} ${url}: ${response.status} ${await response.text()}`);
   return (await response.json()) as T;
 }
+
+test('marks the area to watch for a screen change', async ({ adminPage: page }) => {
+  const { accessToken } = await api<{ accessToken: string }>('POST', '/api/auth/login', null, { username: 'admin', password: PASSWORD });
+  const task = await api<{ id: number }>('POST', '/api/tasks', accessToken, { name: `E2E area ${Date.now()}` });
+  await api('POST', `/api/tasks/${task.id}/versions`, accessToken, {
+    baseVersionNumber: null,
+    commands: [{ id: 'w', type: 'wait', params: { type: 'screenchange' } }],
+  });
+
+  // The fake agent "marks" an area inside Notepad.
+  const agent = io(`${API}/agents`, {
+    auth: { token: agentToken(), machineKey: `e2e-area-agent-${Date.now()}`.padEnd(24, '0'), name: 'E2E-Area-Agent', agentVersion: '1.0.0' },
+    transports: ['websocket'],
+    reconnection: false,
+  });
+  agent.on('capture:region:start', (payload: { captureId: string }, ack: (reply: unknown) => void) => {
+    ack({ accepted: true });
+    void agent.emitWithAck('capture:region:result', {
+      captureId: payload.captureId,
+      status: 'captured',
+      message: null,
+      region: {
+        x: 12,
+        y: 60,
+        width: 320,
+        height: 90,
+        screen: { x: 212, y: 160, width: 320, height: 90 },
+        window: { title: 'Untitled - Notepad', path: 'C:\\Windows\\notepad.exe', processName: 'notepad' },
+        windowSource: 'detected',
+      },
+    });
+  });
+  await new Promise<void>((resolve, reject) => {
+    agent.once('connect', () => resolve());
+    agent.once('connect_error', (error: Error) => reject(error));
+  });
+
+  try {
+    await page.goto(`/tasks/${task.id}`);
+    await page.locator('[data-row-id="w"]').click();
+    await expect(page.getByText('Watching the whole screen')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Mark area' }).click();
+    await expect(page.getByText('Captured a 320 × 90 area in Untitled - Notepad')).toBeVisible();
+    await expect(page.getByText('320 × 90', { exact: true })).toBeVisible();
+    await expect(page.getByText('px at 12, 60 of the window')).toBeVisible();
+    // The window under the area became a window variable.
+    await expect(page.getByText(/Added window variable \$window1$/)).toBeVisible();
+    await expect(page.locator('input[value="$window1$"]')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Clear' }).click();
+    await expect(page.getByText('Watching the whole window')).toBeVisible();
+  } finally {
+    agent.disconnect();
+  }
+});
 
 test('debugs a task: breakpoint, stop with variables, step to the end', async ({ adminPage: page }) => {
   const { accessToken } = await api<{ accessToken: string }>('POST', '/api/auth/login', null, { username: 'admin', password: PASSWORD });

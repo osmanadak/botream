@@ -27,7 +27,11 @@ import {
 } from '@task1/shared';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
-import { buildRows, type DropPosition } from './blockRows';
+import { ancestorsOf, buildRows, type DropPosition } from './blockRows';
+
+/** The block each section belongs to. */
+export const CLAUSE_OWNERS: Record<ClauseName, 'if' | 'try'> = { elseif: 'if', else: 'if', catch: 'try', finally: 'try' };
+const CLAUSE_TEXT: Record<ClauseName, string> = { elseif: 'an else if', else: 'an else', catch: 'a catch', finally: 'a finally' };
 
 let idCounter = 0;
 export function newId(): string {
@@ -251,6 +255,26 @@ export const editorActions = {
     if (result.newId) setCommands(result.commands, result.newId);
   },
 
+  /**
+   * Adds an else if / else (catch / finally) section to the if (try) block at `nodeId` or the
+   * nearest one around it — the palette's section items. Returns why it could not, or null.
+   */
+  addClauseNear(nodeId: string | null, type: ClauseName): string | null {
+    const { commands } = useEditorStore.getState();
+    const owner = CLAUSE_OWNERS[type];
+    const label = CLAUSE_TEXT[type];
+    const chain = nodeId ? [...ancestorsOf(commands, nodeId), nodeId] : [];
+    const blockId = chain.reverse().find((id) => {
+      const found = findNode(commands, id);
+      return found !== null && !found.isClause && (found.node as Command).type === owner;
+    });
+    if (!blockId) return `Select an ${owner === 'if' ? 'If' : 'Try'} block first: ${label} is added to it`;
+    const block = findNode(commands, blockId)!.node as Command;
+    if (type !== 'elseif' && block.branches?.some((clause) => clause.type === type)) return `This ${owner} block already has ${label}`;
+    editorActions.addClause(blockId, type);
+    return null;
+  },
+
   setParams(id: string, params: CommandParams): void {
     const { commands, setCommands } = useEditorStore.getState();
     // Typing in a field of one block is one undo step.
@@ -260,7 +284,11 @@ export const editorActions = {
 
 // ─── Drag state (transient UI state shared by palette and blocks editor) ───
 
-export type DragSource = { source: 'palette'; type: CommandName } | { source: 'block'; id: string };
+export type DragSource =
+  | { source: 'palette'; type: CommandName }
+  /** else if / else / catch / finally from the palette: added to the block they are dropped on. */
+  | { source: 'clause'; clause: ClauseName }
+  | { source: 'block'; id: string };
 
 export interface DropTarget {
   rowId: string;

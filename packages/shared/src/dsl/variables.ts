@@ -2,6 +2,7 @@ import type { ClauseName, Command, CommandName, CommandParams, SessionKind } fro
 import type { VariableType } from '../types/enums.js';
 import { VARIABLE_TYPES } from '../constants/index.js';
 import { getSpecParams, specFor } from './command-definitions.js';
+import { referenceTo, replaceReferences } from './references.js';
 
 export interface DeclaredVariable {
   name: string;
@@ -9,8 +10,12 @@ export interface DeclaredVariable {
   type?: VariableType;
   /** Where the variable comes from, e.g. "set", "input", "loop", "browser output". */
   source: string;
-  /** Command that first declares the variable (absent for built-ins such as $error). */
+  /** Command that first declares the variable (absent for built-ins such as $error$). */
   commandId?: string;
+  /** Initial value as written (set --value, input --default), when declared with one. */
+  initialValue?: string;
+  /** Fields of a record the variable is known to hold (e.g. a file of loop --type:eachfile). */
+  fields?: string[];
 }
 
 const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
@@ -20,16 +25,121 @@ const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
   eachfolder: 'record',
 };
 
+/** `variable --action:<action> --output:x`: the type of x, when the action always gives the same type. */
+const VARIABLE_ACTION_TYPES: Partial<Record<string, VariableType>> = {
+  split: 'list',
+  regex: 'list',
+  keys: 'list',
+  values: 'list',
+  columns: 'list',
+  getcolumn: 'list',
+  tostring: 'string',
+  tonumber: 'number',
+  toboolean: 'boolean',
+  todatetime: 'datetime',
+  isempty: 'boolean',
+  isnumber: 'boolean',
+  lastindexof: 'number',
+  floor: 'number',
+  ceiling: 'number',
+  truncate: 'number',
+  sqrt: 'number',
+  power: 'number',
+  titlecase: 'string',
+  repeat: 'string',
+  length: 'number',
+  count: 'number',
+  indexof: 'number',
+  rowcount: 'number',
+  columncount: 'number',
+  random: 'number',
+  datediff: 'number',
+  getpart: 'number',
+  now: 'datetime',
+  parse: 'datetime',
+  getrow: 'record',
+  filter: 'datatable',
+  regexmatch: 'boolean',
+  startswith: 'boolean',
+  endswith: 'boolean',
+  containskey: 'boolean',
+};
+
 /** Known type of a command's --output. */
 function outputType(command: Command): VariableType | undefined {
+  const { action } = command.params;
   if (command.type === 'restapi') return 'record';
-  if (command.type === 'browser' && command.params.action === 'open') return 'browser';
-  if (command.type === 'window' && (command.params.action === 'open' || command.params.action === 'attach')) return 'window';
+  if (command.type === 'browser' && action === 'open') return 'browser';
+  if (command.type === 'window' && (action === 'open' || action === 'attach')) return 'window';
+  if (command.type === 'database' && action === 'query') return 'datatable';
+  if (command.type === 'json' && action === 'todatatable') return 'datatable';
+  if (command.type === 'variable' && action) return VARIABLE_ACTION_TYPES[action];
   return undefined;
 }
 
 function asVariableType(value: string | undefined): VariableType | undefined {
   return value && (VARIABLE_TYPES as readonly string[]).includes(value) ? (value as VariableType) : undefined;
+}
+
+// ─── What is inside a variable (for $var.Field$ / $list[0]$ pickers) ───
+
+const FILE_FIELDS = ['Name', 'NameWithoutExtension', 'Extension', 'Path', 'Directory', 'Size', 'CreatedDate', 'ModifiedDate'];
+const FOLDER_FIELDS = ['Name', 'Path', 'Parent', 'FileCount', 'CreatedDate'];
+const REST_FIELDS = ['StatusCode', 'IsSuccess', 'Body', 'Json', 'Headers', 'ContentType', 'ElapsedMs'];
+const ERROR_FIELDS = ['Message', 'CommandLine', 'CommandType', 'Timestamp'];
+const WINDOW_FIELDS = ['Title', 'Path', 'ProcessId', 'X', 'Y', 'Width', 'Height', 'IsMinimized', 'IsMaximized', 'Handle'];
+const CREDENTIAL_FIELDS = ['Username', 'Password'];
+
+/**
+ * How a variable's parts are addressed: a list item (`$list[0]$`), a key or field
+ * (`$record.Name$`), a table cell (`$table[0].Name$`), or nothing (plain values).
+ */
+export type VariableShape = 'list' | 'keyed' | 'table' | 'text' | 'value';
+
+export interface VariableParts {
+  shape: VariableShape;
+  /** Keys, fields or columns known from the declaration (more may exist at run time). */
+  keys: string[];
+}
+
+function literalKeys(type: VariableType | undefined, value: string | undefined): string[] {
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (type === 'datatable') {
+      if (Array.isArray(parsed)) return [...new Set(parsed.flatMap((row) => (row && typeof row === 'object' ? Object.keys(row) : [])))];
+      const columns = (parsed as { columns?: unknown } | null)?.columns;
+      return Array.isArray(columns) ? columns.filter((column): column is string => typeof column === 'string') : [];
+    }
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? Object.keys(parsed) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** What can be picked inside a variable, from its type and where it comes from. */
+export function variableParts(variable: DeclaredVariable): VariableParts {
+  const identifiers = (keys: string[]) => keys.filter((key) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(key));
+  if (variable.name === 'error' && !variable.commandId) return { shape: 'keyed', keys: ERROR_FIELDS };
+  if (variable.source === 'restapi output') return { shape: 'keyed', keys: REST_FIELDS };
+  if (variable.fields) return { shape: 'keyed', keys: variable.fields };
+  switch (variable.type) {
+    case 'list':
+      return { shape: 'list', keys: [] };
+    case 'datatable':
+      return { shape: 'table', keys: identifiers(literalKeys('datatable', variable.initialValue)) };
+    case 'dictionary':
+    case 'record':
+      return { shape: 'keyed', keys: identifiers(literalKeys(variable.type, variable.initialValue)) };
+    case 'window':
+      return { shape: 'keyed', keys: WINDOW_FIELDS };
+    case 'credential':
+      return { shape: 'keyed', keys: CREDENTIAL_FIELDS };
+    case 'string':
+      return { shape: 'text', keys: [] };
+    default:
+      return { shape: 'value', keys: [] };
+  }
 }
 
 /**
@@ -38,10 +148,12 @@ function asVariableType(value: string | undefined): VariableType | undefined {
  */
 export function collectVariables(commands: readonly Command[]): DeclaredVariable[] {
   const found = new Map<string, DeclaredVariable>();
-  const add = (name: string | undefined, source: string, type?: VariableType, commandId?: string) => {
+  const add = (name: string | undefined, source: string, type?: VariableType, commandId?: string, initialValue?: string) => {
     if (!name || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return;
     const existing = found.get(name);
-    if (!existing) found.set(name, { name, source, ...(type ? { type } : {}), ...(commandId ? { commandId } : {}) });
+    if (!existing) {
+      found.set(name, { name, source, ...(type ? { type } : {}), ...(commandId ? { commandId } : {}), ...(initialValue !== undefined ? { initialValue } : {}) });
+    }
     else if (!existing.type && type) existing.type = type;
   };
 
@@ -50,14 +162,18 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
       const p = command.params;
       switch (command.type) {
         case 'set':
-          add(p.name, 'set', asVariableType(p.type), command.id);
+          add(p.name, 'set', asVariableType(p.type), command.id, p.value);
           break;
         case 'input':
         case 'output':
-          add(p.name, command.type, asVariableType(p.type), command.id);
+          add(p.name, command.type, asVariableType(p.type), command.id, command.type === 'input' ? p.default : undefined);
           break;
         case 'loop':
           add(p.variable, 'loop', p.type ? LOOP_VARIABLE_TYPES[p.type] : undefined, command.id);
+          if (p.variable && (p.type === 'eachfile' || p.type === 'eachfolder')) {
+            const loopVariable = found.get(p.variable);
+            if (loopVariable && !loopVariable.fields) loopVariable.fields = p.type === 'eachfile' ? FILE_FIELDS : FOLDER_FIELDS;
+          }
           break;
         case 'runtask':
           for (const [key, value] of Object.entries(p)) {
@@ -82,19 +198,14 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
   return [...found.values()];
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 /**
  * Renames a variable everywhere in a task: params that name a variable (`set --name`,
  * `--output`, loop `--variable`, catch targets, `runtask --xTo`) when they equal the old name,
- * and every `$old` reference in other values — `$old.Property` included, `$older` not. Names
+ * and every `$old$` reference in other values — `$old.Property$` included, `$older$` not. Names
  * are matched case-insensitively, as the agent resolves them. Returns new command objects;
  * the input is not modified.
  */
 export function renameVariable(commands: readonly Command[], oldName: string, newName: string): Command[] {
-  const reference = new RegExp(`\\$${escapeRegExp(oldName)}(?![A-Za-z0-9_])`, 'gi');
   const same = (value: string) => value.toLowerCase() === oldName.toLowerCase();
 
   const renameParams = (type: CommandName | ClauseName, params: CommandParams): CommandParams => {
@@ -112,7 +223,11 @@ export function renameVariable(commands: readonly Command[], oldName: string, ne
       }
       // runtask maps callee outputs with --<output>To:<variable>.
       const namesVariable = kinds.get(key) === 'identifier' || (type === 'runtask' && !kinds.has(key) && key.endsWith('To') && key.length > 2);
-      next[key] = namesVariable ? (same(value) ? newName : value) : value.replace(reference, () => `$${newName}`);
+      next[key] = namesVariable
+        ? same(value)
+          ? newName
+          : value
+        : replaceReferences(value, (match) => (same(match.name) ? referenceTo(newName, match.path) : match.text));
     }
     return next;
   };

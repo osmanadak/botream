@@ -36,7 +36,7 @@ const VALID_COMMANDS: Command[] = [
     id: 'c3',
     type: 'loop',
     params: { type: 'range', from: '1', to: '3', variable: 'i' },
-    body: [{ id: 'c4', type: 'log', params: { message: 'Index: $i' } }],
+    body: [{ id: 'c4', type: 'log', params: { message: 'Index: $i$' } }],
   },
 ];
 
@@ -139,6 +139,30 @@ describe('tasks', () => {
 });
 
 describe('versions', () => {
+  it('reads versions saved with open $name references in the enclosed $name$ syntax', async () => {
+    const task = await createTask();
+    await call('POST', `/api/tasks/${task.id}/versions`, { commands: VALID_COMMANDS, baseVersionNumber: null });
+    // As saved before enclosed references existed.
+    const legacy: Command[] = [
+      { id: 'c1', type: 'set', params: { name: 'total', type: 'number', value: '5' } },
+      { id: 'c2', type: 'log', params: { message: 'Total $total, first $items[0]' } },
+      { id: 'c3', type: 'javascript', params: { code: 'return $total;', output: 'x' } },
+    ];
+    await app.prisma.taskVersion.updateMany({
+      where: { taskId: task.id },
+      data: { commandsJson: JSON.stringify(legacy), dslText: 'legacy', syntaxVersion: 1 },
+    });
+
+    const read = (await call('GET', `/api/tasks/${task.id}`)).json<TaskDetailDto>();
+    expect(read.commands[1]?.params.message).toBe('Total $total$, first $items[0]$');
+    expect(read.commands[2]?.params.code).toBe('return $total;');
+    expect(read.dslText).toContain('log --message:"Total $total$, first $items[0]$"');
+
+    const saved = (await call('POST', `/api/tasks/${task.id}/versions`, { commands: read.commands, baseVersionNumber: 1 })).json<TaskDetailDto>();
+    expect(saved.commands[1]?.params.message).toBe('Total $total$, first $items[0]$');
+    expect((await app.prisma.taskVersion.findFirstOrThrow({ where: { taskId: task.id, versionNumber: 2 } })).syntaxVersion).toBe(2);
+  });
+
   it('saves valid commands as numbered versions with canonical DSL and line numbers', async () => {
     const task = await createTask();
     const first = await call('POST', `/api/tasks/${task.id}/versions`, {
@@ -154,7 +178,7 @@ describe('versions', () => {
         'input --name:orderId --type:string --required:true',
         'output --name:total --type:number',
         'loop --type:range --from:1 --to:3 --variable:i',
-        '    log --message:"Index: $i"',
+        '    log --message:"Index: $i$"',
         'endloop',
       ].join('\n'),
     );

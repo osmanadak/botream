@@ -197,6 +197,8 @@ model TaskVersion {
   versionNumber Int
   commandsJson  String   @db.NVarChar(Max)
   dslText       String?  @db.NVarChar(Max)
+  /// Variable reference syntax of commandsJson/dslText: 1 = `$name` (older versions), 2 = `$name$`.
+  syntaxVersion Int      @default(1)
   notes         String?  @db.NVarChar(1000)
   createdById   Int
   createdAt     DateTime @default(now())
@@ -411,4 +413,20 @@ model SystemSetting {
   updatedBy User? @relation("SettingUpdater", fields: [updatedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([category])
+}
+
+/// Screenshot taken when an element was captured, with the element's position in it. Commands
+/// refer to it by id (`--image:<id>`); versions keep old ids, so rows are never updated.
+model CaptureImage {
+  id              String   @id @db.VarChar(36)
+  contentType     String   @db.VarChar(50)
+  data            Bytes    @db.VarBinary(Max)
+  width           Int
+  height          Int
+  highlightX      Int
+  highlightY      Int
+  highlightWidth  Int
+  highlightHeight Int
+  createdById     Int?
+  createdAt       DateTime @default(now())
 }

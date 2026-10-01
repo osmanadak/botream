@@ -30,6 +30,7 @@ export const COMMAND_NAMES = [
   'try',
   'break',
   'continue',
+  'throw',
   'runtask',
   // Web
   'browser',
@@ -189,21 +190,31 @@ const WINDOW = required('window', 'variable', {
   description: 'Window from window --action:open/attach, or a set --type:window pattern',
   picker: 'windowVariable',
 });
+/** Screenshot taken when the element was captured, with the element marked (shown in the editor; agents ignore it). */
+const CAPTURE_IMAGE = optional('image', 'string', { hidden: true, description: 'Id of the capture screenshot' });
+const OBJECT_PROPERTIES_DESCRIPTION =
+  'Object properties of the captured element. Every checked property must match; the selector is built from them';
 /** An element in a window, located by UI Automation (desktop command, wait for a desktop element). */
 const DESKTOP_ELEMENT = [
   WINDOW,
   oneOf('by', ['automationid', 'name', 'classname', 'xpath', 'index'], { required: true }),
   required('target', 'string', { description: 'Identifier value', picker: 'desktopElement' }),
+  optional('properties', 'string', { description: OBJECT_PROPERTIES_DESCRIPTION, picker: 'desktopProperties', primary: true }),
+  CAPTURE_IMAGE,
 ] as const;
 const WEB_ELEMENT = required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' });
+const WEB_ELEMENT_PROPERTIES = [
+  optional('properties', 'string', { description: OBJECT_PROPERTIES_DESCRIPTION, picker: 'webProperties', primary: true }),
+  CAPTURE_IMAGE,
+] as const;
 /** Which page a web command acts on: the variable from rowser --action:open --output:x. */
 const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser from browser --action:open --output (default: the page used last)' });
 /** Name given at excel --action:open; later commands refer to the workbook by it. */
 const EXCEL_SESSION = required('session', 'string', { session: 'excel', description: 'Session name given when the workbook was opened' });
 const XML_SESSION = required('session', 'string', { session: 'xml', description: 'Session name given when the document was opened' });
 const XPATH = required('xpath', 'string', { description: 'XPath, e.g. /Orders/Order[@id="7"]/Total' });
-const JSON_SOURCE = required('source', 'value', { description: 'JSON: a variable (e.g. $response.Json) or JSON text' });
-const JSON_PATH_DESCRIPTION = 'e.g. data.items[0].name, items[$i].price or ["key with spaces"]';
+const JSON_SOURCE = required('source', 'value', { description: 'JSON: a variable (e.g. $response.Json$) or JSON text' });
+const JSON_PATH_DESCRIPTION = 'e.g. data.items[0].name, items[$i$].price or ["key with spaces"]';
 const JSON_PATH = required('path', 'string', { description: JSON_PATH_DESCRIPTION });
 const JSON_PATH_OPTIONAL = optional('path', 'string', { description: `${JSON_PATH_DESCRIPTION}; the whole JSON when empty` });
 const NAME = required('name', 'identifier', { description: 'Variable to operate on' });
@@ -211,13 +222,13 @@ const FILE_PATH = required('path', 'string', { description: 'File path', pathTyp
 const FOLDER_PATH = required('path', 'string', { description: 'Folder path', pathType: 'folder' });
 const SUBFOLDER = optional('subfolder', 'boolean', { default: 'false', description: 'Include subfolders' });
 const DB_SESSION = required('session', 'string', { session: 'database', description: 'Session name given when connecting' });
-const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs, e.g. id=$id,status=active' });
+const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs, e.g. id=$id$,status=active' });
 
 /**
  * Condition kinds shared by `if` and `elseif`. Omitting --type keeps the classic
- * expression form (`if --condition:$a>5`), so existing tasks stay valid.
+ * expression form (`if --condition:$a$>5`), so existing tasks stay valid.
  */
-const EXPRESSION = required('condition', 'expression', { description: 'e.g. $count > 5 and $status = "ok"' });
+const EXPRESSION = required('condition', 'expression', { description: 'e.g. $count$ > 5 and $status$ = "ok"' });
 const WILDCARD_PATH = (pathType: 'file' | 'folder') =>
   required('path', 'string', {
     pathType,
@@ -236,7 +247,7 @@ const CONDITION_DISCRIMINATOR: DiscriminatorDefinition = {
     string: {
       description: 'Compares text.',
       params: [
-        required('left', 'value', { description: 'Text or $variable to test' }),
+        required('left', 'value', { description: 'Text or $variable$ to test' }),
         oneOf('operator', ['equals', 'notequals', 'contains', 'notcontains', 'startswith', 'endswith', 'matches', 'isempty', 'isnotempty'], {
           required: true,
         }),
@@ -254,7 +265,7 @@ const CONDITION_DISCRIMINATOR: DiscriminatorDefinition = {
     },
     boolean: {
       description: 'Checks a true/false value.',
-      params: [required('value', 'boolean', { description: '$variable, true or false' }), oneOf('is', ['true', 'false'], { default: 'true' })],
+      params: [required('value', 'boolean', { description: '$variable$, true or false' }), oneOf('is', ['true', 'false'], { default: 'true' })],
     },
     fileexists: { description: 'True when the file (or a file matching the wildcard) exists.', params: [WILDCARD_PATH('file')] },
     filenotexists: { description: 'True when no matching file exists.', params: [WILDCARD_PATH('file')] },
@@ -269,6 +280,20 @@ const CONDITION_DISCRIMINATOR: DiscriminatorDefinition = {
       params: [WINDOW, optional('timeout', 'number', { default: '0', description: 'Seconds to wait for the window to close' })],
     },
   },
+};
+
+/** `set --type:<type> --value`: what the initial value looks like (see dsl/values.ts). */
+const INITIAL_VALUE_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  string: 'Initial text; may contain $variables$',
+  number: 'Initial number, e.g. 42 or 3.14 (default 0)',
+  boolean: 'true or false (default false)',
+  datetime: 'now or a date/time like 2026-09-30 14:30:00 (default now)',
+  list: 'JSON array, e.g. ["a", "b", 3] (default empty)',
+  dictionary: 'JSON object, e.g. {"name": "Ali", "age": 30} (default empty)',
+  record: 'JSON object, e.g. {"Name": "Ali", "Age": 30} (default empty)',
+  datatable: 'Columns and rows, e.g. {"columns": ["Name", "Age"], "rows": [["Ali", 30]]} (default empty)',
+  file: 'File path',
+  browser: 'A browser page variable ($page$)',
 };
 
 const definitions: readonly CommandDefinition[] = [
@@ -295,9 +320,11 @@ const definitions: readonly CommandDefinition[] = [
         params: [required('value', 'value', { description: 'New value' })],
       },
       variants: {
-        ...variantsWith(
-          ['string', 'number', 'boolean', 'list', 'dictionary', 'datatable', 'datetime', 'file', 'record', 'browser'],
-          [optional('value', 'value', { description: 'Initial value' })],
+        ...Object.fromEntries(
+          Object.entries(INITIAL_VALUE_DESCRIPTIONS).map(([type, description]) => [
+            type,
+            { params: [optional('value', 'value', { description, primary: true })] },
+          ]),
         ),
         window: {
           params: [
@@ -382,7 +409,11 @@ const definitions: readonly CommandDefinition[] = [
         screenchange: {
           description: 'Until the screen (or a window, or an area of it) changes, or until it stops changing.',
           params: [
-            optional('window', 'variable', { description: 'Window to watch; the whole screen when empty', picker: 'windowVariable', primary: true }),
+            optional('window', 'variable', {
+              description: 'Window to watch; the whole screen when empty. Mark area: drag a rectangle on the screen',
+              picker: 'screenRegion',
+              primary: true,
+            }),
             oneOf('until', ['change', 'stable'], {
               default: 'change',
               description: 'change: until it looks different; stable: until it stays the same for --stablefor seconds',
@@ -400,8 +431,8 @@ const definitions: readonly CommandDefinition[] = [
         },
         desktopelement: { description: 'Until the desktop element appears.', params: DESKTOP_ELEMENT },
         desktopelementgone: { description: 'Until the desktop element disappears.', params: DESKTOP_ELEMENT },
-        element: { description: 'Until the web element is visible.', params: [BROWSER_TARGET, WEB_ELEMENT] },
-        elementgone: { description: 'Until the web element is hidden or removed from the page.', params: [BROWSER_TARGET, WEB_ELEMENT] },
+        element: { description: 'Until the web element is visible.', params: [BROWSER_TARGET, WEB_ELEMENT, ...WEB_ELEMENT_PROPERTIES] },
+        elementgone: { description: 'Until the web element is hidden or removed from the page.', params: [BROWSER_TARGET, WEB_ELEMENT, ...WEB_ELEMENT_PROPERTIES] },
         pageload: { description: 'Until the web page has loaded.', params: [BROWSER_TARGET] },
         url: { description: 'Until the page URL matches.', params: [BROWSER_TARGET, required('value', 'string', { description: 'URL pattern (wildcards allowed)' })] },
       },
@@ -415,7 +446,7 @@ const definitions: readonly CommandDefinition[] = [
     params: [
       required('name', 'identifier'),
       oneOf('type', VARIABLE_TYPES, { required: true }),
-      optional('default', 'value'),
+      optional('default', 'value', { description: 'Used when the caller passes no value; written like set --value', primary: true }),
       optional('required', 'boolean', { default: 'true' }),
     ],
   },
@@ -489,7 +520,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Flow Control',
     kind: 'block',
     description:
-      'Error handling block. The catch section runs when a command fails (`$error` holds the details); ' +
+      'Error handling block. The catch section runs when a command fails (`$error$` holds the details); ' +
       'the finally section always runs afterwards, error or not (e.g. to close a browser or a workbook).',
     params: [],
     clauses: ['catch', 'finally'],
@@ -502,6 +533,20 @@ const definitions: readonly CommandDefinition[] = [
     kind: 'simple',
     description: 'Skips to the next loop iteration.',
     params: [],
+  },
+  {
+    name: 'throw',
+    category: 'Flow Control',
+    kind: 'simple',
+    description:
+      'Raises an error: the nearest catch handles it ($error.Message$ holds the message), otherwise the task fails. ' +
+      'Inside a catch section, without --message it passes the caught error on.',
+    params: [
+      optional('message', 'string', {
+        description: 'Error message, e.g. "Invoice $no$ has no total"; inside catch, empty re-throws the caught error',
+        primary: true,
+      }),
+    ],
   },
   {
     name: 'runtask',
@@ -531,7 +576,7 @@ const definitions: readonly CommandDefinition[] = [
               description: "Browser to open; 'default' uses the agent machine's default browser",
             }),
             optional('headless', 'boolean', { default: 'false' }),
-            optional('output', 'identifier', { description: 'Variable for this browser; other web commands target it with --browser:$name' }),
+            optional('output', 'identifier', { description: 'Variable for this browser; other web commands target it with --browser:$name$' }),
           ],
         },
         navigate: { params: [BROWSER_TARGET, required('url', 'string')] },
@@ -555,6 +600,7 @@ const definitions: readonly CommandDefinition[] = [
       }),
       BROWSER_TARGET,
       WEB_ELEMENT,
+      ...WEB_ELEMENT_PROPERTIES,
       TIMEOUT(30),
       ...RETRY,
     ],
@@ -598,7 +644,7 @@ const definitions: readonly CommandDefinition[] = [
             optional('arguments', 'string'),
             optional('title', 'string', { description: 'Title of the window to wait for (wildcards); for launchers that open another program' }),
             TIMEOUT(30),
-            required('output', 'identifier', { description: 'Variable for this window; desktop commands target it with --window:$name' }),
+            required('output', 'identifier', { description: 'Variable for this window; desktop commands target it with --window:$name$' }),
           ],
         },
         attach: {
@@ -607,7 +653,7 @@ const definitions: readonly CommandDefinition[] = [
             optional('title', 'string', { description: 'Window title (wildcards: *Invoice*)', picker: 'window' }),
             optional('path', 'string', { pathType: 'file', description: 'Program (wildcards), e.g. erp.exe' }),
             TIMEOUT(30),
-            required('output', 'identifier', { description: 'Variable for this window; desktop commands target it with --window:$name' }),
+            required('output', 'identifier', { description: 'Variable for this window; desktop commands target it with --window:$name$' }),
           ],
         },
         ...variantsWith(['activate', 'close', 'maximize', 'minimize', 'restore'], [WINDOW]),
@@ -673,9 +719,39 @@ const definitions: readonly CommandDefinition[] = [
         substring: { params: [NAME, required('start', 'number'), optional('length', 'number'), OUTPUT] },
         replace: { params: [NAME, required('old', 'string'), required('new', 'string'), OUTPUT] },
         ...variantsWith(
-          ['trim', 'trimleft', 'trimright', 'uppercase', 'lowercase', 'length', 'tostring', 'abs', 'not', 'keys', 'values', 'rowcount', 'columncount'],
+          [
+            'trim',
+            'trimleft',
+            'trimright',
+            'uppercase',
+            'lowercase',
+            'titlecase',
+            'length',
+            'isempty',
+            'isnumber',
+            'tostring',
+            'tonumber',
+            'toboolean',
+            'abs',
+            'floor',
+            'ceiling',
+            'truncate',
+            'sqrt',
+            'not',
+            'keys',
+            'values',
+            'rowcount',
+            'columncount',
+          ],
           [NAME, OUTPUT],
         ),
+        todatetime: {
+          description: 'Text → date/time (e.g. 2026-09-30 14:30 or with --format like dd.MM.yyyy).',
+          params: [NAME, optional('format', 'string', { description: 'e.g. dd.MM.yyyy HH:mm; any common format when empty' }), OUTPUT],
+        },
+        lastindexof: { description: 'Position of the last occurrence of --value in the text (-1 when missing).', params: [NAME, required('value', 'string'), OUTPUT] },
+        repeat: { description: 'The text repeated --count times.', params: [NAME, required('count', 'number'), OUTPUT] },
+        power: { description: 'The number raised to the power --value.', params: [NAME, required('value', 'number'), OUTPUT] },
         ...variantsWith(['startswith', 'endswith'], [NAME, required('value', 'string'), OUTPUT]),
         split: { params: [NAME, required('separator', 'string'), OUTPUT] },
         concat: { params: [NAME, required('value', 'value'), OUTPUT] },
@@ -701,12 +777,13 @@ const definitions: readonly CommandDefinition[] = [
         random: { params: [required('min', 'number'), required('max', 'number'), OUTPUT_REQUIRED] },
         // List
         ...variantsWith(['removeat', 'removerow'], [NAME, required('index', 'number')]),
-        ...variantsWith(['clear', 'reverse', 'toggle'], [NAME]),
+        ...variantsWith(['clear', 'toggle'], [NAME]),
+        reverse: { description: 'List or data table: rows in reverse order. Text: characters reversed.', params: [NAME, OUTPUT] },
         count: { params: [NAME, OUTPUT] },
-        indexof: { params: [NAME, required('value', 'value'), OUTPUT] },
+        indexof: { description: 'Text: position of --value (-1 when missing). List: index of the item.', params: [NAME, required('value', 'value'), OUTPUT] },
         sort: {
-          description: 'List: sorts values. DataTable: --column and --ascending.',
-          params: [NAME, optional('column', 'string'), optional('ascending', 'boolean', { default: 'true' })],
+          description: 'List: sorts the values. Data table (or list of records): sorts the rows by --column.',
+          params: [NAME, optional('column', 'string'), optional('ascending', 'boolean', { default: 'true' }), OUTPUT],
         },
         ...variantsWith(['getat', 'getrow'], [NAME, required('index', 'number'), OUTPUT]),
         setat: { params: [NAME, required('index', 'number'), required('value', 'value')] },
@@ -734,8 +811,25 @@ const definitions: readonly CommandDefinition[] = [
         // Boolean
         ...variantsWith(['and', 'or'], [NAME, required('value', 'boolean'), OUTPUT]),
         // DataTable
-        addrow: { params: [NAME, required('value', 'variable')] },
+        addrow: {
+          description: 'Appends a row: a record variable or a JSON object, e.g. {"Name": "Ali", "Age": 30}. New keys become columns.',
+          params: [NAME, required('value', 'value', { description: '$record$ or {"Column": value, ...}' })],
+        },
+        columns: { description: 'Column names as a list.', params: [NAME, OUTPUT] },
+        addcolumn: { description: 'Adds an empty column.', params: [NAME, required('column', 'string')] },
+        removecolumn: { params: [NAME, required('column', 'string')] },
+        getcolumn: { description: 'The values of one column as a list.', params: [NAME, required('column', 'string'), OUTPUT] },
+        getcell: { params: [NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), required('column', 'string'), OUTPUT] },
+        setcell: {
+          params: [
+            NAME,
+            required('index', 'number', { description: 'Row index, 0 for the first row' }),
+            required('column', 'string'),
+            required('value', 'value'),
+          ],
+        },
         filter: {
+          description: 'Rows whose column matches, as a new data table.',
           params: [
             NAME,
             required('column', 'string'),
@@ -859,14 +953,14 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Data',
     kind: 'simple',
     description:
-      'Reads and builds JSON, e.g. the data a web service returned (restapi --output:$response → $response.Json). ' +
+      'Reads and builds JSON, e.g. the data a web service returned (restapi --output:$response$ → $response.Json$). ' +
       'Paths look like data.items[0].name.',
     params: [],
     discriminator: {
       param: 'action',
       required: true,
       variants: {
-        parse: { description: 'Turns JSON text into an object or list.', params: [required('text', 'value', { description: 'JSON text or a $variable holding it' }), OUTPUT_REQUIRED] },
+        parse: { description: 'Turns JSON text into an object or list.', params: [required('text', 'value', { description: 'JSON text or a $variable$ holding it' }), OUTPUT_REQUIRED] },
         readfile: { description: 'Reads a .json file.', params: [required('file', 'string', { pathType: 'file' }), optional('encoding', 'string', { default: 'utf-8' }), OUTPUT_REQUIRED] },
         getvalue: {
           description: 'Reads the value at a path (an object or list stays one).',
@@ -885,7 +979,7 @@ const definitions: readonly CommandDefinition[] = [
             required('value', 'value'),
             oneOf('valuetype', ['auto', 'string', 'number', 'boolean', 'json'], {
               default: 'auto',
-              description: 'auto: true/false, numbers and {…}/[…] get their JSON type; a $variable keeps its type',
+              description: 'auto: true/false, numbers and {…}/[…] get their JSON type; a $variable$ keeps its type',
             }),
           ],
         },
@@ -927,7 +1021,7 @@ const definitions: readonly CommandDefinition[] = [
         description: 'JavaScript; end with return <value>. console.log writes to the execution log',
       }),
       optional('inputs', 'string', {
-        description: 'Task values the script sees, e.g. $price,$items,rate=0.18,total=$order.Total',
+        description: 'Task values the script sees, e.g. $price$,$items$,rate=0.18,total=$order.Total$',
       }),
       OUTPUT,
       TIMEOUT(30),
@@ -994,7 +1088,7 @@ const definitions: readonly CommandDefinition[] = [
     description: 'Makes an HTTP request; the response is stored as a record variable.',
     params: [
       required('url', 'string'),
-      optional('query', 'string', { description: 'Query string as comma-separated name=value pairs, e.g. page=1,search=$term (URL-encoded for you)' }),
+      optional('query', 'string', { description: 'Query string as comma-separated name=value pairs, e.g. page=1,search=$term$ (URL-encoded for you)' }),
       optional('headers', 'string', { description: 'Comma-separated Key=Value pairs' }),
       optional('body', 'value'),
       oneOf('bodytype', ['json', 'xml', 'text', 'formdata', 'urlencoded'], { default: 'json' }),
@@ -1100,8 +1194,8 @@ export const CLAUSE_DEFINITIONS: Readonly<Record<ClauseName, ClauseDefinition>> 
     name: 'catch',
     parent: 'try',
     params: [
-      optional('errormessage', 'identifier', { description: 'Variable that receives the error message ($error.Message)' }),
-      optional('errorline', 'identifier', { description: 'Variable that receives the failing line number ($error.CommandLine)' }),
+      optional('errormessage', 'identifier', { description: 'Variable that receives the error message ($error.Message$)' }),
+      optional('errorline', 'identifier', { description: 'Variable that receives the failing line number ($error.CommandLine$)' }),
     ],
     repeatable: false,
     // try needs catch or finally (CommandDefinition.requiresOneClauseOf), not necessarily both.

@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { Input, Tooltip } from 'antd';
+import { App, Input, Tooltip } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
-import { COMMAND_CATEGORIES, COMMAND_DEFINITIONS, COMMAND_NAMES, type CommandName } from '@task1/shared';
-import { CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
+import { COMMAND_CATEGORIES, COMMAND_DEFINITIONS, COMMAND_NAMES, type ClauseName, type CommandName } from '@task1/shared';
+import { ClauseIconTile, CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
+import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 
 function PaletteItem({ type }: { type: CommandName }) {
@@ -32,6 +33,40 @@ function PaletteItem({ type }: { type: CommandName }) {
   );
 }
 
+/** Sections shown right after their block in the palette. */
+const SECTIONS: Partial<Record<CommandName, readonly ClauseName[]>> = { if: ['elseif', 'else'], try: ['catch', 'finally'] };
+
+const SECTION_HELP: Record<ClauseName, string> = {
+  elseif: 'Adds an else if section to the selected If block (or drag it onto one): checked when the conditions above did not match.',
+  else: 'Adds an else section to the selected If block (or drag it onto one): runs when no condition matched.',
+  catch: 'Adds a catch section to the selected Try block (or drag it onto one): runs when a command in the try section fails.',
+  finally: 'Adds a finally section to the selected Try block (or drag it onto one): always runs at the end, error or not.',
+};
+
+function SectionItem({ clause }: { clause: ClauseName }) {
+  const { message } = App.useApp();
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: `palette-clause:${clause}`, data: { source: 'clause', clause } });
+  return (
+    <Tooltip title={SECTION_HELP[clause]} placement="right" mouseEnterDelay={0.4}>
+      <button
+        ref={setNodeRef}
+        type="button"
+        {...attributes}
+        {...listeners}
+        onClick={() => {
+          const problem = editorActions.addClauseNear(useEditorStore.getState().selectedId, clause);
+          if (problem) message.info(problem);
+        }}
+        className="flex w-full cursor-grab items-center gap-2.5 rounded-lg border-0 py-1.5 pr-2 pl-6 text-left hover:bg-gray-100 active:cursor-grabbing"
+        style={{ background: 'transparent', opacity: isDragging ? 0.5 : 1 }}
+      >
+        <ClauseIconTile type={clause} size={20} />
+        <span style={{ fontSize: 13, color: palette.text }}>{commandLabel(clause)}</span>
+      </button>
+    </Tooltip>
+  );
+}
+
 export function CommandPalette() {
   const [query, setQuery] = useState('');
 
@@ -45,6 +80,8 @@ export function CommandPalette() {
         if (!needle) return true;
         return (
           name.includes(needle) ||
+          // "else", "catch"… find their block too.
+          (SECTIONS[name] ?? []).some((clause) => clause.includes(needle) || commandLabel(clause).toLowerCase().includes(needle)) ||
           commandLabel(name).toLowerCase().includes(needle) ||
           definition.description.toLowerCase().includes(needle)
         );
@@ -73,7 +110,14 @@ export function CommandPalette() {
               {group.category.toUpperCase()}
             </div>
             {group.commands.map((type) => (
-              <PaletteItem key={type} type={type} />
+              <Fragment key={type}>
+                <PaletteItem type={type} />
+                {(SECTIONS[type] ?? [])
+                  .filter((clause) => !query.trim() || type.includes(query.trim().toLowerCase()) || commandLabel(clause).toLowerCase().includes(query.trim().toLowerCase()))
+                  .map((clause) => (
+                    <SectionItem key={clause} clause={clause} />
+                  ))}
+              </Fragment>
             ))}
           </section>
         ))}

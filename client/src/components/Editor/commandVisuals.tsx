@@ -31,7 +31,11 @@ import {
   StepForwardOutlined,
   StopOutlined,
   TagOutlined,
+  WarningOutlined,
   WindowsOutlined,
+  CheckCircleOutlined,
+  BugOutlined,
+  ForkOutlined,
 } from '@ant-design/icons';
 import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@task1/shared';
 
@@ -70,6 +74,7 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   try: <SafetyOutlined />,
   break: <StopOutlined />,
   continue: <StepForwardOutlined />,
+  throw: <WarningOutlined />,
   runtask: <PlayCircleOutlined />,
   browser: <ChromeOutlined />,
   capture: <AimOutlined />,
@@ -109,6 +114,25 @@ export function commandLabel(type: CommandName | ClauseName): string {
 
 export function commandIcon(type: CommandName): ReactNode {
   return COMMAND_ICONS[type] ?? <NodeIndexOutlined />;
+}
+
+const CLAUSE_ICONS: Record<ClauseName, ReactNode> = {
+  elseif: <ForkOutlined />,
+  else: <BranchesOutlined />,
+  catch: <BugOutlined />,
+  finally: <CheckCircleOutlined />,
+};
+
+/** Section of a block (else if, else, catch, finally), in the flow-control colors. */
+export function ClauseIconTile({ type, size = 26 }: { type: ClauseName; size?: number }) {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size, borderRadius: 7, fontSize: size * 0.52, ...CATEGORY_COLORS['Flow Control'] }}
+    >
+      {CLAUSE_ICONS[type]}
+    </span>
+  );
 }
 
 export function commandColors(type: CommandName) {

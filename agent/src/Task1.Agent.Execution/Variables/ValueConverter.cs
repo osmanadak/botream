@@ -91,7 +91,7 @@ public static class ValueConverter
             : text;
     }
 
-    /// <summary>Truthiness for bare operands in conditions (<c>if --condition:$flag</c>).</summary>
+    /// <summary>Truthiness for bare operands in conditions (<c>if --condition:$flag$</c>).</summary>
     public static bool IsTruthy(object? value) => value switch
     {
         null => false,
@@ -102,23 +102,42 @@ public static class ValueConverter
         _ => true,
     };
 
-    /// <summary>Converts a value to a declared DSL variable type (set/input).</summary>
+    /// <summary>
+    /// Converts a value to a declared DSL variable type (set/input). Text is read as the type's
+    /// literal: <c>42</c>, <c>true</c>, <c>now</c> / <c>2026-09-30 14:30</c>, a JSON array for a list,
+    /// a JSON object for a dictionary or record, <c>{"columns": [...], "rows": [[...]]}</c> for a data table.
+    /// </summary>
     public static object? ToType(object? value, string type) => type.ToLowerInvariant() switch
     {
         "string" => ToText(value),
         "number" => value is null || ToText(value) == string.Empty ? 0m : ToNumber(value),
         "boolean" => value is not null && ToText(value) != string.Empty && ToBoolean(value),
         "datetime" => value is null || ToText(value) == string.Empty ? DateTime.Now : ToDateTime(value),
-        "list" => value switch
-        {
-            null => new List<object?>(),
-            IEnumerable<object?> items when value is not string => items.ToList(),
-            string text when text.Length == 0 => new List<object?>(),
-            _ => new List<object?> { value },
-        },
-        "dictionary" or "record" => value is IDictionary<string, object?> dictionary
-            ? new Dictionary<string, object?>(dictionary, StringComparer.OrdinalIgnoreCase)
-            : NewRecord(),
+        "list" => ToList(value),
+        "dictionary" or "record" => ToDictionary(value, type),
+        "datatable" => DataTableValue.From(value),
         _ => value,
+    };
+
+    private static List<object?> ToList(object? value) => value switch
+    {
+        null => [],
+        DataTableValue table => [.. table],
+        IEnumerable<object?> items when value is not string => items.ToList(),
+        string text when text.Trim().Length == 0 => [],
+        string text when text.TrimStart().StartsWith('[') => JsonData.Parse(text) as List<object?>
+            ?? throw new DslRuntimeException($"Expected a list (a JSON array such as [\"a\", \"b\"]), got '{text}'"),
+        // Older tasks: any other value becomes a one-item list.
+        _ => [value],
+    };
+
+    private static Dictionary<string, object?> ToDictionary(object? value, string type) => value switch
+    {
+        IDictionary<string, object?> dictionary => new Dictionary<string, object?>(dictionary, StringComparer.OrdinalIgnoreCase),
+        string text when text.TrimStart().StartsWith('{') => JsonData.Parse(text) is IDictionary<string, object?> parsed
+            ? new Dictionary<string, object?>(parsed, StringComparer.OrdinalIgnoreCase)
+            : throw new DslRuntimeException($"Expected a {type} (a JSON object such as {{\"name\": \"Ali\"}}), got '{text}'"),
+        // Older tasks: anything else (empty text included) starts an empty dictionary.
+        _ => NewRecord(),
     };
 }

@@ -14,7 +14,7 @@ public class EngineTests
             Cmd("variable", P("action", "addkey"), P("name", "user"), P("key", "Name"), P("value", "Ali")),
             Cmd("set", P("name", "items"), P("type", "list")),
             Cmd("variable", P("action", "add"), P("name", "items"), P("value", "a")),
-            Cmd("log", P("message", "Hello $user.Name, first: $items[0], count: $items.Count"), P("level", "warning")),
+            Cmd("log", P("message", "Hello $user.Name$, first: $items[0]$, count: $items.Count$"), P("level", "warning")),
         ]);
 
         Assert.Equal(ExecutionStatus.Completed, result.Status);
@@ -49,8 +49,8 @@ public class EngineTests
             Block("loop", [P("type", "range"), P("from", "1"), P("to", "5"), P("variable", "i")],
             [
                 Block("step", [], [
-                    Block("if", [P("condition", "$i=3")], [Cmd("break")]),
-                    Cmd("log", P("message", "row $i")),
+                    Block("if", [P("condition", "$i$=3")], [Cmd("break")]),
+                    Cmd("log", P("message", "row $i$")),
                 ]),
             ]),
         ]);
@@ -84,8 +84,8 @@ public class EngineTests
         var (_, context, _) = await RunAsync(
         [
             Cmd("set", P("name", "n"), P("type", "number"), P("value", value)),
-            Block("if", [P("condition", "$n > 3")], [Cmd("set", P("name", "size"), P("value", "big"))],
-                Clause("elseif", [P("type", "number"), P("left", "$n"), P("operator", ">="), P("right", "1")], Cmd("set", P("name", "size"), P("value", "medium"))),
+            Block("if", [P("condition", "$n$ > 3")], [Cmd("set", P("name", "size"), P("value", "big"))],
+                Clause("elseif", [P("type", "number"), P("left", "$n$"), P("operator", ">="), P("right", "1")], Cmd("set", P("name", "size"), P("value", "medium"))),
                 Clause("else", [], Cmd("set", P("name", "size"), P("value", "small")))),
         ]);
 
@@ -100,9 +100,9 @@ public class EngineTests
             Cmd("set", P("name", "sum"), P("type", "number"), P("value", "0")),
             Block("loop", [P("type", "range"), P("from", "1"), P("to", "10"), P("variable", "i")],
             [
-                Block("if", [P("condition", "$i = 3")], [Cmd("continue")]),
-                Block("if", [P("condition", "$i > 5")], [Cmd("break")]),
-                Cmd("variable", P("action", "add"), P("name", "sum"), P("value", "$i")),
+                Block("if", [P("condition", "$i$ = 3")], [Cmd("continue")]),
+                Block("if", [P("condition", "$i$ > 5")], [Cmd("break")]),
+                Cmd("variable", P("action", "add"), P("name", "sum"), P("value", "$i$")),
             ]),
         ]);
 
@@ -117,9 +117,9 @@ public class EngineTests
             Cmd("set", P("name", "names"), P("type", "list")),
             Cmd("variable", P("action", "add"), P("name", "names"), P("value", "x")),
             Cmd("variable", P("action", "add"), P("name", "names"), P("value", "y")),
-            Block("loop", [P("type", "list"), P("list", "$names"), P("variable", "item")], [Cmd("log", P("message", "item $item"))]),
+            Block("loop", [P("type", "list"), P("list", "$names$"), P("variable", "item")], [Cmd("log", P("message", "item $item$"))]),
             Cmd("set", P("name", "c"), P("type", "number"), P("value", "0")),
-            Block("loop", [P("type", "condition"), P("condition", "$c < 3")], [Cmd("variable", P("action", "increment"), P("name", "c"))]),
+            Block("loop", [P("type", "condition"), P("condition", "$c$ < 3")], [Cmd("variable", P("action", "increment"), P("name", "c"))]),
         ]);
 
         Assert.Equal(["item x", "item y"], log.Messages(ExecutionLogLevel.Info));
@@ -137,7 +137,7 @@ public class EngineTests
         var (_, _, log) = await RunAsync(
         [
             Block("loop", [P("type", "eachfile"), P("folder", folder), P("filter", "*.xlsx"), P("variable", "file")],
-                [Cmd("log", P("message", "$file.NameWithoutExtension $file.Extension $file.Size"))]),
+                [Cmd("log", P("message", "$file.NameWithoutExtension$ $file.Extension$ $file.Size$"))]),
         ]);
 
         Assert.Equal(["a .xlsx 1", "b .xlsx 5"], log.Messages(ExecutionLogLevel.Info));
@@ -191,7 +191,7 @@ public class EngineTests
         [
             Cmd("set", P("name", "trace"), P("type", "list")),
             Block("loop", [P("type", "range"), P("from", "1"), P("to", "3"), P("variable", "i")], [
-                Block("try", [], [Cmd("break")], Clause("finally", [], Add("trace", "closed $i"))),
+                Block("try", [], [Cmd("break")], Clause("finally", [], Add("trace", "closed $i$"))),
             ]),
         ]);
 
@@ -207,7 +207,7 @@ public class EngineTests
         [
             Cmd("set", P("name", "n"), P("type", "number"), P("value", "1")),
             Block("try", [], [failing],
-                Clause("catch", [P("errormessage", "msg"), P("errorline", "line")], Cmd("log", P("message", "Caught $error.Message at $error.CommandLine ($error.CommandType)")))),
+                Clause("catch", [P("errormessage", "msg"), P("errorline", "line")], Cmd("log", P("message", "Caught $error.Message$ at $error.CommandLine$ ($error.CommandType$)")))),
         ]);
 
         Assert.Equal(ExecutionStatus.Completed, result.Status);
@@ -219,13 +219,13 @@ public class EngineTests
     [Fact]
     public async Task Unhandled_errors_fail_the_run_with_the_failing_line()
     {
-        var failing = Cmd("log", P("message", "$missing"));
+        var failing = Cmd("log", P("message", "$missing$"));
         var (result, _, log) = await RunAsync([Cmd("comment", P("text", "start")), failing]);
 
         Assert.Equal(ExecutionStatus.Failed, result.Status);
         Assert.Equal(failing.Line, result.Error!.CommandLine);
         Assert.Equal("log", result.Error.CommandType);
-        Assert.Contains("'$missing' is not defined", result.Error.Message);
+        Assert.Contains("'$missing$' is not defined", result.Error.Message);
         Assert.Single(log.Messages(ExecutionLogLevel.Error));
     }
 
@@ -258,7 +258,7 @@ public class EngineTests
             Cmd("input", P("name", "orderId"), P("type", "string")),
             Cmd("input", P("name", "retries"), P("type", "number"), P("default", "3"), P("required", "false")),
             Cmd("output", P("name", "total"), P("type", "number")),
-            Cmd("set", P("name", "total"), P("value", "$retries")),
+            Cmd("set", P("name", "total"), P("value", "$retries$")),
             Cmd("variable", P("action", "multiply"), P("name", "total"), P("value", "2")),
         };
 

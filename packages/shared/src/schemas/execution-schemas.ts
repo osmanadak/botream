@@ -77,6 +77,8 @@ export const agentHandshakeSchema = z.object({
   machineName: z.string().max(255).optional(),
   osVersion: z.string().max(100).optional(),
   agentVersion: z.string().max(50).optional(),
+  /** Protocol features the agent understands, e.g. `enclosed-variables` ($name$ references). */
+  capabilities: z.array(z.string().max(100)).max(100).optional(),
 });
 export type AgentHandshake = z.infer<typeof agentHandshakeSchema>;
 
@@ -211,6 +213,11 @@ export const executeTaskPayloadSchema = z.object({
   commands: z.array(commandSchema),
   inputs: inputValuesSchema,
   tasks: z.array(z.object({ name: z.string(), commands: z.array(commandSchema) })),
+  /**
+   * 2: variables are written `$name$`. Absent (older servers, or agents without the
+   * `enclosed-variables` capability): the open `$name` form.
+   */
+  variableSyntax: z.number().int().optional(),
   /** Present for a debug run; older agents ignore it and simply run the task. */
   debug: z.object({ breakpoints: z.array(z.string()), pauseOnError: z.boolean() }).optional(),
 });

@@ -8,6 +8,7 @@ import type {
   CapturedElement,
   ExtensionStatus,
   ExtensionToAgent,
+  PickedGeometry,
   PickerStartReply,
   PickerToBackground,
   PopupToBackground,
@@ -139,12 +140,66 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   void armTab(tabId, tab.windowId);
 });
 
+// ─── Screenshot ───────────────────────────────────────────────────────
+
+/** Wide enough to recognise the page, small enough to travel through the agent quickly. */
+const SCREENSHOT_MAX_WIDTH = 1600;
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+/**
+ * The visible page with the picked element's position (as in Automation Anywhere's capture
+ * preview). Without it (restricted page, old picker) the element is sent as it is.
+ */
+async function withScreenshot(element: CapturedElement, geometry: PickedGeometry | undefined, windowId: number): Promise<CapturedElement> {
+  if (!geometry || geometry.viewport.width <= 0) return element;
+  try {
+    // Give the page a moment to repaint without the picker's highlight.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const png = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+    const bitmap = await createImageBitmap(await (await fetch(png)).blob());
+    const scale = Math.min(1, SCREENSHOT_MAX_WIDTH / bitmap.width);
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const jpeg = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.75 });
+    const image = `data:image/jpeg;base64,${toBase64(new Uint8Array(await jpeg.arrayBuffer()))}`;
+
+    // CSS pixels → image pixels (device pixel ratio and scaling included).
+    const ratio = width / geometry.viewport.width;
+    const x = Math.max(0, Math.round(geometry.rect.x * ratio));
+    const y = Math.max(0, Math.round(geometry.rect.y * ratio));
+    const highlight = {
+      x: Math.min(x, width),
+      y: Math.min(y, height),
+      width: Math.max(0, Math.min(width - x, Math.round((geometry.rect.width + Math.min(0, geometry.rect.x)) * ratio))),
+      height: Math.max(0, Math.min(height - y, Math.round((geometry.rect.height + Math.min(0, geometry.rect.y)) * ratio))),
+    };
+    return { ...element, screenshot: { image, width, height, highlight } };
+  } catch {
+    return element;
+  }
+}
+
 // ─── Messages from the picker and the popup ───────────────────────────
 
 chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackground, sender, reply: (status: ExtensionStatus) => void) => {
   switch (message.type) {
     case 'picker:result':
-      if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) finish({ status: 'captured', element: message.element });
+      if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) {
+        const active = capture;
+        void withScreenshot(message.element, message.geometry, sender.tab.windowId).then((element) => {
+          if (capture === active) finish({ status: 'captured', element });
+        });
+      }
       return false;
     case 'picker:cancel':
       finish({ status: 'cancelled', message: 'Cancelled in the browser' });

@@ -125,8 +125,8 @@ public sealed class DatabaseExecutor : ICommandExecutor
     }
 
     /// <summary>
-    /// <c>--params:"status=active,id=$id"</c>. Pairs are split before evaluation, so values taken
-    /// from variables may contain commas; a lone <c>$var</c> keeps its type (number, date, ...).
+    /// <c>--params:"status=active,id=$id$"</c>. Pairs are split before evaluation, so values taken
+    /// from variables may contain commas; a lone <c>$var$</c> keeps its type (number, date, ...).
     /// </summary>
     public static List<(string Name, object? Value)> ParseParams(string? raw, TaskExecutionContext context)
     {
@@ -142,16 +142,14 @@ public sealed class DatabaseExecutor : ICommandExecutor
 
     private static async Task<List<object?>> ReadTableAsync(DbCommand dbCommand, CancellationToken cancellationToken)
     {
-        var rows = new List<object?>();
         await using var reader = await dbCommand.ExecuteReaderAsync(cancellationToken);
+        // Columns come from the result's schema, so a query without rows still has them.
+        var columns = Enumerable.Range(0, reader.FieldCount).Select(i => reader.GetName(i) is { Length: > 0 } name ? name : $"Column{i + 1}").ToList();
+        var rows = new DataTableValue(columns.Distinct(StringComparer.OrdinalIgnoreCase));
         while (await reader.ReadAsync(cancellationToken))
         {
             var record = ValueConverter.NewRecord();
-            for (var i = 0; i < reader.FieldCount; i++)
-            {
-                var column = reader.GetName(i);
-                record[column.Length > 0 ? column : $"Column{i + 1}"] = ToDslValue(reader.IsDBNull(i) ? null : reader.GetValue(i));
-            }
+            for (var i = 0; i < reader.FieldCount; i++) record[columns[i]] = ToDslValue(reader.IsDBNull(i) ? null : reader.GetValue(i));
             rows.Add(record);
         }
         return rows;

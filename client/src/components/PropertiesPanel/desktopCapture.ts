@@ -1,15 +1,20 @@
 import {
   collectVariables,
   findNode,
+  findReferences,
+  referenceTo,
   updateParams,
   type CaptureWindow,
   type CapturedDesktopElement,
+  type CapturedWebElement,
+  type CapturedRegion,
   type Command,
   type OpenWindow,
 } from '@task1/shared';
 import { insertDeclaration, newId } from '@/components/Editor/editorActions';
 import { nextNumberedName } from '@/components/Variables/variableNames';
 import { useEditorStore } from '@/store/editorStore';
+import { propertiesPatch } from './elementProperties';
 
 function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
@@ -37,12 +42,12 @@ function existingWindowVariable(commands: readonly Command[], program: string | 
 }
 
 /**
- * Title and path of the window a `--window:$name` reference points to — from its
+ * Title and path of the window a `--window:$name$` reference points to — from its
  * `set --type:window` declaration or its `window --action:open/attach --output` — so the agent
  * can bring it to the front when a capture starts. Parts that hold variables are left out.
  */
 export function captureWindowFor(commands: readonly Command[], reference: string | undefined): CaptureWindow | undefined {
-  const name = reference?.trim().match(/^\$([A-Za-z_][A-Za-z0-9_]*)$/)?.[1];
+  const name = reference?.trim().match(/^\$([A-Za-z_][A-Za-z0-9_]*)\$$/)?.[1];
   if (!name) return undefined;
   const find = (list: readonly Command[]): Command | undefined => {
     for (const command of list) {
@@ -58,7 +63,7 @@ export function captureWindowFor(commands: readonly Command[], reference: string
   };
   const declaration = find(commands);
   if (!declaration) return undefined;
-  const literal = (value: string | undefined) => (value && !value.includes('$') ? value : undefined);
+  const literal = (value: string | undefined) => (value && findReferences(value).length === 0 ? value : undefined);
   const title = literal(declaration.params.title);
   const path = literal(declaration.params.path);
   return title || path ? { ...(title ? { title } : {}), ...(path ? { path } : {}) } : undefined;
@@ -94,23 +99,95 @@ export function applyDesktopCapture(element: CapturedDesktopElement): string | n
   if (!found) return null;
 
   const params: Record<string, string> = { ...found.node.params, by: element.by, target: element.target };
+  applyCaptureDetails(params, 'desktop', element);
   let next: Command[] = commands.slice();
   let added: string | null = null;
 
   if (!params.window) {
-    const program = element.window.path ? fileName(element.window.path) : null;
-    let name = existingWindowVariable(commands, program, element.window.title);
-    if (!name) {
-      name = nextNumberedName('window', collectVariables(commands));
-      const declaration: Command = {
-        id: newId(),
-        type: 'set',
-        params: { name, type: 'window', ...(program ? { path: program } : { title: element.window.title }) },
-      };
-      next = insertDeclaration(next, declaration);
-      added = `window variable $${name}`;
+    const variable = windowVariableFor(next, element.window);
+    next = variable.commands;
+    added = variable.added;
+    params.window = referenceTo(variable.name);
+  }
+
+  setCommands(updateParams(next, selectedId, params), selectedId);
+  return added;
+}
+
+/**
+ * The object properties and screenshot of a capture: the properties table, the locator built
+ * from its default choice, and the screenshot id. Captures from older agents/extensions have
+ * neither; then only the locator changes and old properties are dropped (they described another element).
+ */
+function applyCaptureDetails(params: Record<string, string>, kind: 'web' | 'desktop', element: CapturedWebElement | CapturedDesktopElement): void {
+  delete params.properties;
+  delete params.image;
+  if (element.properties && element.properties.length > 0) {
+    for (const [name, value] of Object.entries(propertiesPatch(kind, element.properties))) {
+      if (value !== undefined) params[name] = value;
     }
-    params.window = `$${name}`;
+  }
+  if (element.screenshot) params.image = element.screenshot.imageId;
+}
+
+/** Applies a web capture to the selected command: --dompath, plus the object properties and screenshot. */
+export function applyWebCapture(element: CapturedWebElement): void {
+  const { commands, selectedId, setCommands } = useEditorStore.getState();
+  if (!selectedId) return;
+  const found = findNode(commands, selectedId);
+  if (!found) return;
+  const params: Record<string, string> = { ...found.node.params, dompath: element.selector };
+  applyCaptureDetails(params, 'web', element);
+  setCommands(updateParams(commands, selectedId, params), selectedId);
+}
+
+/**
+ * A window variable for this window: a matching existing one, or a new
+ * `set --name:windowN --type:window` declared at the top of the task (program name when known,
+ * portable between machines; store apps by title).
+ */
+function windowVariableFor(
+  commands: Command[],
+  window: { title: string; path?: string | null },
+): { name: string; commands: Command[]; added: string | null } {
+  const program = window.path ? fileName(window.path) : null;
+  const existing = existingWindowVariable(commands, program, window.title);
+  if (existing) return { name: existing, commands, added: null };
+  const name = nextNumberedName('window', collectVariables(commands));
+  const declaration: Command = {
+    id: newId(),
+    type: 'set',
+    params: { name, type: 'window', ...(program ? { path: program } : { title: window.title }) },
+  };
+  return { name, commands: insertDeclaration(commands, declaration), added: `window variable ${referenceTo(name)}` };
+}
+
+/**
+ * Applies a marked screen area to the selected `wait --type:screenchange`: --x/--y/--width/--height,
+ * relative to the window. Without a --window yet, the window under the area gets a window
+ * variable (so the area follows the window when it moves); over the bare desktop the area stays
+ * relative to the screen. Returns what was added, for the confirmation message.
+ */
+export function applyRegionCapture(region: CapturedRegion): string | null {
+  const { commands, selectedId, setCommands } = useEditorStore.getState();
+  if (!selectedId) return null;
+  const found = findNode(commands, selectedId);
+  if (!found) return null;
+
+  const params: Record<string, string> = {
+    ...found.node.params,
+    x: String(region.x),
+    y: String(region.y),
+    width: String(region.width),
+    height: String(region.height),
+  };
+  let next: Command[] = commands.slice();
+  let added: string | null = null;
+  if (!params.window && region.window && region.windowSource === 'detected') {
+    const variable = windowVariableFor(next, region.window);
+    next = variable.commands;
+    added = variable.added;
+    params.window = referenceTo(variable.name);
   }
 
   setCommands(updateParams(next, selectedId, params), selectedId);

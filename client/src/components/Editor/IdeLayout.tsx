@@ -11,7 +11,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { Group, Panel, Separator } from 'react-resizable-panels';
-import { Segmented, Spin } from 'antd';
+import { App, Segmented, Spin } from 'antd';
 import { AppstoreOutlined, CodeOutlined } from '@ant-design/icons';
 import { findNode, isWithin, type Command, type TreeLocation } from '@task1/shared';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
@@ -22,7 +22,7 @@ import { useEditorStore, type EditorMode } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { BlocksEditor, ROOT_END_DROP_ID } from './BlocksEditor';
 import { resolveDrop, type BlockRow, type DropPosition } from './blockRows';
-import { CommandIconTile, commandLabel } from './commandVisuals';
+import { ClauseIconTile, CommandIconTile, commandLabel } from './commandVisuals';
 import { editorActions, useDragStore, type DragSource, type DropTarget } from './editorActions';
 
 const CodeEditor = lazy(() => import('./CodeEditor').then((module) => ({ default: module.CodeEditor })));
@@ -47,6 +47,17 @@ function PanelTitle({ children }: { children: string }) {
 }
 
 function DragPreview({ active, commands }: { active: DragSource; commands: readonly Command[] }) {
+  if (active.source === 'clause') {
+    return (
+      <div
+        className="inline-flex items-center gap-2.5 rounded-lg px-3 py-2"
+        style={{ background: palette.surface, border: `1px solid ${palette.primary}`, boxShadow: '0 12px 28px rgba(16,24,40,0.16)' }}
+      >
+        <ClauseIconTile type={active.clause} />
+        <span style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13 }}>{commandLabel(active.clause)}</span>
+      </div>
+    );
+  }
   const type = active.source === 'palette' ? active.type : (findNode(commands, active.id)?.node as Command | undefined)?.type;
   if (!type) return null;
   const count = active.source === 'block' ? draggedIds(active.id).length : 1;
@@ -86,6 +97,7 @@ function rowNodeId(row: BlockRow): string | null {
 }
 
 export function IdeLayout() {
+  const { message } = App.useApp();
   const mode = useEditorStore((state) => state.mode);
   const setMode = useEditorStore((state) => state.setMode);
   const commands = useEditorStore((state) => state.commands);
@@ -104,7 +116,7 @@ export function IdeLayout() {
    * Where the dragged item would land for the current pointer position. Used both while dragging
    * (indicator) and on drop, so what the user sees is exactly what happens.
    */
-  const computeDrop = (event: DragMoveEvent | DragEndEvent): { target: DropTarget; location: TreeLocation } | null => {
+  const computeDrop = (event: DragMoveEvent | DragEndEvent): { target: DropTarget; location: TreeLocation; row?: BlockRow } | null => {
     const { over, active: dragged } = event;
     const source = dragged.data.current as DragSource | undefined;
     if (!over || !source) return null;
@@ -124,7 +136,7 @@ export function IdeLayout() {
 
     const centerY = translated.top + translated.height / 2;
     const position: DropPosition = centerY < over.rect.top + over.rect.height / 2 ? 'before' : 'after';
-    return { target: { rowId: row.id, position }, location: resolveDrop(currentCommands, row, position) };
+    return { target: { rowId: row.id, position }, location: resolveDrop(currentCommands, row, position), row };
   };
 
   const handleDragMove = (event: DragMoveEvent) => setTarget(computeDrop(event)?.target ?? null);
@@ -135,7 +147,11 @@ export function IdeLayout() {
     setActive(null);
     if (!source || !drop) return;
 
-    if (source.source === 'palette') editorActions.add(source.type, drop.location);
+    if (source.source === 'clause') {
+      // Sections join the if/try block they are dropped on (or into).
+      const problem = editorActions.addClauseNear(drop.row ? rowNodeId(drop.row) : null, source.clause);
+      if (problem) message.warning(problem);
+    } else if (source.source === 'palette') editorActions.add(source.type, drop.location);
     else if (draggedIds(source.id).length > 1) editorActions.moveSelection(drop.location);
     else editorActions.move(source.id, drop.location);
   };

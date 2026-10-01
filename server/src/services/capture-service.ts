@@ -5,8 +5,13 @@ import {
   type CaptureKind,
   type CaptureWindow,
   type CapturedDesktopElement,
+  type CapturedRegion,
   type CapturedWebElement,
+  type CaptureImageDto,
+  type CaptureScreenshot,
+  type CaptureScreenshotUpload,
   type DesktopCaptureResultPayload,
+  type RegionCaptureResultPayload,
   type DirectoryListing,
   type ListFilesQuery,
   type OpenWindow,
@@ -21,23 +26,29 @@ import { AppError } from '../utils/errors.js';
 interface CapturedElements {
   web: CapturedWebElement;
   desktop: CapturedDesktopElement;
+  region: CapturedRegion;
 }
 
+/** `element` holds what was captured: an element, or for `region` the marked area. */
 export type CaptureOutcome<K extends CaptureKind> =
   | { status: 'captured'; element: CapturedElements[K] }
   | { status: 'cancelled' | 'failed'; message?: string };
 
 export type WebCaptureOutcome = CaptureOutcome<'web'>;
 export type DesktopCaptureOutcome = CaptureOutcome<'desktop'>;
+export type RegionCaptureOutcome = CaptureOutcome<'region'>;
 
 const EVENTS: Record<CaptureKind, { start: string; cancel: string }> = {
   web: { start: CAPTURE_EVENTS.webStart, cancel: CAPTURE_EVENTS.webCancel },
   desktop: { start: CAPTURE_EVENTS.desktopStart, cancel: CAPTURE_EVENTS.desktopCancel },
+  region: { start: CAPTURE_EVENTS.regionStart, cancel: CAPTURE_EVENTS.regionCancel },
 };
 
 interface PendingCapture {
   kind: CaptureKind;
   agentId: number;
+  /** Who started it (owner of the screenshot). */
+  userId: number | null;
   finish: (outcome: CaptureOutcome<CaptureKind>) => void;
 }
 
@@ -55,12 +66,17 @@ export class CaptureService {
     private readonly timeoutMs = WEB_CAPTURE_TIMEOUT_SECONDS * 1000,
   ) {}
 
-  captureWebElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow): Promise<WebCaptureOutcome> {
-    return this.capture('web', agentId, aborted, window);
+  captureWebElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, userId: number | null = null): Promise<WebCaptureOutcome> {
+    return this.capture('web', agentId, aborted, window, userId);
   }
 
-  captureDesktopElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow): Promise<DesktopCaptureOutcome> {
-    return this.capture('desktop', agentId, aborted, window);
+  captureDesktopElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, userId: number | null = null): Promise<DesktopCaptureOutcome> {
+    return this.capture('desktop', agentId, aborted, window, userId);
+  }
+
+  /** The user drags a rectangle on the agent's screen; relative to `window` when given. */
+  captureRegion(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow): Promise<RegionCaptureOutcome> {
+    return this.capture('region', agentId, aborted, window);
   }
 
   /** The titled windows open on the agent machine (for choosing a window variable). */
@@ -89,16 +105,86 @@ export class CaptureService {
     return reply;
   }
 
-  /** From the agent; ignored unless that agent owns a capture of this kind with this id. */
-  handleResult(kind: CaptureKind, agentId: number, payload: WebCaptureResultPayload | DesktopCaptureResultPayload): void {
+  /**
+   * From the agent; ignored unless that agent owns a capture of this kind with this id. A
+   * screenshot sent with the element is stored and the IDE gets its id instead of the image.
+   */
+  async handleResult(
+    kind: CaptureKind,
+    agentId: number,
+    payload: WebCaptureResultPayload | DesktopCaptureResultPayload | RegionCaptureResultPayload,
+  ): Promise<void> {
     const capture = this.pending.get(payload.captureId);
     if (!capture || capture.agentId !== agentId || capture.kind !== kind) return;
-    if (payload.status === 'captured') {
-      if (payload.element) capture.finish({ status: 'captured', element: payload.element });
-      else capture.finish({ status: 'failed', message: 'The agent reported a capture without an element' });
+    if (payload.status !== 'captured') {
+      capture.finish({ status: payload.status, ...(payload.message ? { message: payload.message } : {}) });
       return;
     }
-    capture.finish({ status: payload.status, ...(payload.message ? { message: payload.message } : {}) });
+    if ('region' in payload) {
+      if (payload.region) capture.finish({ status: 'captured', element: payload.region });
+      else capture.finish({ status: 'failed', message: 'The agent reported a capture without an area' });
+      return;
+    }
+    const element = 'element' in payload ? payload.element : null;
+    if (!element) {
+      capture.finish({ status: 'failed', message: 'The agent reported a capture without an element' });
+      return;
+    }
+    const { screenshot, ...rest } = element;
+    let stored: CaptureScreenshot | null = null;
+    if (screenshot) {
+      try {
+        stored = await this.saveScreenshot(screenshot, capture.userId);
+      } catch {
+        // The element is what matters; the capture works without its picture.
+        stored = null;
+      }
+    }
+    capture.finish({ status: 'captured', element: { ...rest, ...(stored ? { screenshot: stored } : {}) } as CapturedElements[CaptureKind] });
+  }
+
+  /** A stored capture screenshot (content type and bytes), or 404. */
+  async getImage(id: string): Promise<{ contentType: string; data: Uint8Array }> {
+    const image = await this.prisma.captureImage.findUnique({ where: { id }, select: { contentType: true, data: true } });
+    if (!image) throw AppError.notFound('Screenshot not found');
+    return image;
+  }
+
+  async getImageInfo(id: string): Promise<CaptureImageDto> {
+    const image = await this.prisma.captureImage.findUnique({
+      where: { id },
+      select: { width: true, height: true, highlightX: true, highlightY: true, highlightWidth: true, highlightHeight: true, createdAt: true },
+    });
+    if (!image) throw AppError.notFound('Screenshot not found');
+    return {
+      imageId: id,
+      width: image.width,
+      height: image.height,
+      highlight: { x: image.highlightX, y: image.highlightY, width: image.highlightWidth, height: image.highlightHeight },
+      createdAt: image.createdAt.toISOString(),
+    };
+  }
+
+  private async saveScreenshot(upload: CaptureScreenshotUpload, userId: number | null): Promise<CaptureScreenshot> {
+    const match = /^data:(image\/(?:jpeg|png));base64,(.*)$/s.exec(upload.image);
+    if (!match) throw new Error('Unsupported screenshot format');
+    const data = Buffer.from(match[2]!, 'base64');
+    const id = randomUUID();
+    await this.prisma.captureImage.create({
+      data: {
+        id,
+        contentType: match[1]!,
+        data,
+        width: upload.width,
+        height: upload.height,
+        highlightX: upload.highlight.x,
+        highlightY: upload.highlight.y,
+        highlightWidth: upload.highlight.width,
+        highlightHeight: upload.highlight.height,
+        createdById: userId,
+      },
+    });
+    return { imageId: id, width: upload.width, height: upload.height, highlight: upload.highlight };
   }
 
   private async capture<K extends CaptureKind>(
@@ -106,6 +192,7 @@ export class CaptureService {
     agentId: number | undefined,
     aborted: AbortSignal,
     window: CaptureWindow | undefined,
+    userId: number | null = null,
   ): Promise<CaptureOutcome<K>> {
     const agent = await this.pickAgent(agentId);
     const captureId = randomUUID();
@@ -125,7 +212,7 @@ export class CaptureService {
       const timer = setTimeout(() => cancelOnAgent('No element was picked in time'), this.timeoutMs);
       const onAbort = () => cancelOnAgent('Cancelled in the editor');
       aborted.addEventListener('abort', onAbort, { once: true });
-      this.pending.set(captureId, { kind, agentId: agent, finish });
+      this.pending.set(captureId, { kind, agentId: agent, userId, finish });
     });
 
     // The agent brings the window to the front first (older agents ignore it).

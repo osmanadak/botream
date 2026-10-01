@@ -10,7 +10,7 @@ const SOURCE = [
   'endstep',
   'loop --type:range --from:1 --to:3 --variable:i',
   '    step --description:Check',
-  '        if --condition:$i=2',
+  '        if --condition:$i$=2',
   '            break',
   '        endif',
   '    endstep',

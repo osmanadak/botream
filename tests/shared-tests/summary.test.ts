@@ -14,23 +14,23 @@ describe('summarizeCommand', () => {
     ['delay', { seconds: '2' }, '2 s'],
     ['delay', {}, ''],
     ['input', { name: 'who', type: 'string', default: 'World' }, 'who: string = World'],
-    ['catch', { errormessage: 'err', errorline: 'line' }, 'message → $err, line → $line'],
+    ['catch', { errormessage: 'err', errorline: 'line' }, 'message → $err$, line → $line$'],
     ['logtofile', { text: 'x', file: 'C:\\log.txt' }, 'x → C:\\log.txt'],
-    ['sendkeys', { keys: '{ENTER}', window: '$notepad' }, '{ENTER} → $notepad'],
+    ['sendkeys', { keys: '{ENTER}', window: '$notepad$' }, '{ENTER} → $notepad$'],
     ['runtask', { name: 'Child' }, 'Child'],
   ])('%s %j', (type, params, expected) => {
     expect(summarizeCommand(command(type, params))).toBe(expected);
   });
 
   it.each([
-    [{ condition: '$a > 1' }, '$a > 1'],
-    [{ type: 'string', left: '$name', operator: 'contains', right: 'Inc', ignorecase: 'true' }, '$name contains "Inc" (ignore case)'],
-    [{ type: 'string', left: '$name', operator: 'notequals', right: 'x' }, '$name ≠ "x"'],
-    [{ type: 'string', left: '$name', operator: 'isempty' }, '$name is empty'],
-    [{ type: 'string', left: '$name', operator: 'isnotempty' }, '$name is not empty'],
-    [{ type: 'number', left: '$count', operator: '>=', right: '10' }, '$count >= 10'],
-    [{ type: 'boolean', value: '$ok', is: 'false' }, '$ok is false'],
-    [{ type: 'windowexists', window: '$app', timeout: '5' }, 'Window exists: $app (wait 5s)'],
+    [{ condition: '$a$ > 1' }, '$a$ > 1'],
+    [{ type: 'string', left: '$name$', operator: 'contains', right: 'Inc', ignorecase: 'true' }, '$name$ contains "Inc" (ignore case)'],
+    [{ type: 'string', left: '$name$', operator: 'notequals', right: 'x' }, '$name$ ≠ "x"'],
+    [{ type: 'string', left: '$name$', operator: 'isempty' }, '$name$ is empty'],
+    [{ type: 'string', left: '$name$', operator: 'isnotempty' }, '$name$ is not empty'],
+    [{ type: 'number', left: '$count$', operator: '>=', right: '10' }, '$count$ >= 10'],
+    [{ type: 'boolean', value: '$ok$', is: 'false' }, '$ok$ is false'],
+    [{ type: 'windowexists', window: '$app$', timeout: '5' }, 'Window exists: $app$ (wait 5s)'],
     [{ type: 'fileexists', path: 'C:\\a.txt' }, 'File exists: C:\\a.txt'],
   ])('if %j', (params, expected) => {
     expect(summarizeCommand(command('if', params))).toBe(expected);
@@ -38,8 +38,8 @@ describe('summarizeCommand', () => {
 
   it.each([
     [{ type: 'range', variable: 'i', from: '1', to: '10', step: '2' }, 'i from 1 to 10 step 2'],
-    [{ type: 'list', variable: 'item', list: '$items' }, 'item in $items'],
-    [{ type: 'condition', condition: '$more' }, 'while $more'],
+    [{ type: 'list', variable: 'item', list: '$items$' }, 'item in $items$'],
+    [{ type: 'condition', condition: '$more$' }, 'while $more$'],
     [{ type: 'excelrows', variable: 'row', session: 'Invoices' }, 'row in rows of Invoices'],
     [{ type: 'eachfile', variable: 'f', folder: 'C:\\in', filter: '*.csv' }, 'f in C:\\in (*.csv)'],
     [{ type: 'eachfolder', folder: 'C:\\in' }, 'folder in C:\\in'],

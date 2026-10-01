@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Button, Empty, Input, Tooltip } from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { collectVariables, findNode, type Command, type DeclaredVariable } from '@task1/shared';
+import { collectVariables, findNode, humanizeIdentifier, referenceTo, type Command, type DeclaredVariable } from '@task1/shared';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { AddVariableModal } from './AddVariableModal';
+import { describeValue } from './values/valueModel';
 
 const SOURCE_LABELS: Record<string, string> = {
   set: 'Variable',
@@ -18,6 +19,7 @@ function sourceLabel(variable: DeclaredVariable): string {
 }
 
 function VariableRow({ variable, onClick, onDoubleClick }: { variable: DeclaredVariable; onClick?: () => void; onDoubleClick?: () => void }) {
+  const preview = describeValue(variable.type, variable.initialValue);
   return (
     <Tooltip title={onClick ? 'Click to show where it is declared, double-click to edit' : undefined} placement="right" mouseEnterDelay={0.5}>
       <button
@@ -27,12 +29,19 @@ function VariableRow({ variable, onClick, onDoubleClick }: { variable: DeclaredV
         onDoubleClick={onDoubleClick}
         className="flex w-full items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left enabled:cursor-pointer enabled:hover:bg-gray-100"
       >
-        <span className="min-w-0 flex-1 truncate" style={{ fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 13, color: '#b45309' }}>
-          ${variable.name}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate" style={{ fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 13, color: '#b45309' }}>
+            {referenceTo(variable.name)}
+          </span>
+          {preview && (
+            <span className="truncate" style={{ color: palette.textSubtle, fontSize: 11 }}>
+              {preview}
+            </span>
+          )}
         </span>
         {variable.type && (
           <span className="shrink-0 rounded px-1.5" style={{ background: '#f2f4f7', color: palette.textMuted, fontSize: 11 }}>
-            {variable.type}
+            {humanizeIdentifier(variable.type)}
           </span>
         )}
       </button>
@@ -49,7 +58,7 @@ export function VariablesPanel() {
 
   const variables = useMemo(() => collectVariables(commands), [commands]);
   const groups = useMemo(() => {
-    const needle = query.trim().toLowerCase().replace(/^\$/, '');
+    const needle = query.trim().toLowerCase().replace(/\$/g, '');
     const visible = variables.filter((variable) => !needle || variable.name.toLowerCase().includes(needle));
     const order = ['Input', 'Output', 'Variable'];
     const byGroup = new Map<string, DeclaredVariable[]>();

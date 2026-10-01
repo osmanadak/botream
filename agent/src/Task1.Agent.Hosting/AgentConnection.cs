@@ -304,6 +304,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 machineName = Environment.MachineName,
                 osVersion = Environment.OSVersion.VersionString,
                 agentVersion = AgentVersion,
+                capabilities = new[] { VariableSyntax.Capability },
             },
         });
 
@@ -366,7 +367,17 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             var reason = StartDesktopPick(captureId, editorWindow);
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
-        client.On(AgentEvents.CaptureDesktopCancel, context =>
+        client.On(AgentEvents.CaptureRegionStart, async context =>
+        {
+            var request = context.GetValue<JsonElement>(0);
+            var captureId = request.GetProperty("captureId").GetString() ?? string.Empty;
+            var editorWindow = Foreground.Current();
+            if (_desktopPicker is not null && _host.Current is null) await BringCaptureWindowToFrontAsync(request);
+            var reason = StartRegionPick(captureId, editorWindow, request);
+            await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
+        });
+        // Desktop element and screen area picks share one slot, so one cancel handler serves both.
+        Task CancelPick(SocketIOClient.IEventContext context)
         {
             var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString();
             lock (_pickGate)
@@ -374,7 +385,9 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 if (_desktopPick is { } pick && pick.CaptureId == captureId) pick.Cancel.Cancel();
             }
             return Task.CompletedTask;
-        });
+        }
+        client.On(AgentEvents.CaptureDesktopCancel, CancelPick);
+        client.On(AgentEvents.CaptureRegionCancel, CancelPick);
         client.On(AgentEvents.WindowsList, async context =>
         {
             object reply;
@@ -477,11 +490,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     /// </summary>
     private async Task BringCaptureWindowToFrontAsync(JsonElement request)
     {
-        if (_desktop is null || !request.TryGetProperty("window", out var window) || window.ValueKind != JsonValueKind.Object) return;
-        static string? Part(JsonElement element, string name) =>
-            element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text : null;
-        var query = new Task1.Agent.Core.Interfaces.WindowQuery(Part(window, "path"), Part(window, "title"));
-        if (query.Path is null && query.Title is null) return;
+        if (_desktop is null || CaptureWindowQuery(request) is not { } query) return;
         try
         {
             using var desktop = _desktop.Create();
@@ -493,12 +502,26 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         }
     }
 
+    /// <summary>The command's --window a capture request names (<c>window: { title, path }</c>), or null.</summary>
+    private static Task1.Agent.Core.Interfaces.WindowQuery? CaptureWindowQuery(JsonElement request)
+    {
+        if (!request.TryGetProperty("window", out var window) || window.ValueKind != JsonValueKind.Object) return null;
+        static string? Part(JsonElement element, string name) =>
+            element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text : null;
+        var query = new Task1.Agent.Core.Interfaces.WindowQuery(Part(window, "path"), Part(window, "title"));
+        return query.Path is null && query.Title is null ? null : query;
+    }
+
+    /// <summary>What a pick produced: the status, the captured value (sent under <see cref="Field"/>) and a message.</summary>
+    private sealed record PickOutcome(string Status, string Field, object? Value, string? Message);
+
     /// <summary>
-    /// Starts the desktop picker in the background; returns why it cannot, or null. A capture
-    /// still in progress (e.g. left open in another editor tab) is replaced, as web captures are.
-    /// After a pick, or a cancel in the picker, <paramref name="editorWindow"/> comes back to the front.
+    /// Starts a desktop pick (an element, or an area of the screen) in the background; returns why
+    /// it cannot, or null. A pick still in progress (e.g. left open in another editor tab) is
+    /// replaced, as web captures are. After a pick, or a cancel in the picker,
+    /// <paramref name="editorWindow"/> comes back to the front. The outcome goes to <paramref name="resultEvent"/>.
     /// </summary>
-    private string? StartDesktopPick(string captureId, nint editorWindow)
+    private string? StartPick(string captureId, nint editorWindow, string what, string resultEvent, Func<CancellationToken, Task<PickOutcome>> run)
     {
         if (_desktopPicker is null) return "Desktop capture needs the Task1 Agent tray app (the Windows service has no desktop)";
         if (_host.Current is not null) return "The agent is running a task; try again when it has finished";
@@ -514,22 +537,22 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             }
             _desktopPick = pick;
         }
-        _activity.Add(ExecutionLogLevel.Info, "Desktop capture started: click the element");
+        _activity.Add(ExecutionLogLevel.Info, $"{what} capture started");
         _ = Task.Run(async () =>
         {
-            DesktopPickResult result;
+            PickOutcome result;
             try
             {
-                result = await _desktopPicker.PickAsync(cancel.Token);
+                result = await run(cancel.Token);
             }
             catch (OperationCanceledException)
             {
-                result = DesktopPickResult.Cancelled(pick.Replaced ? "A new capture was started" : "Cancelled in the editor");
+                result = new PickOutcome("cancelled", string.Empty, null, pick.Replaced ? "A new capture was started" : "Cancelled in the editor");
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Desktop picker failed");
-                result = new DesktopPickResult("failed", null, exception.Message);
+                _logger.LogError(exception, "{What} picker failed", what);
+                result = new PickOutcome("failed", string.Empty, null, exception.Message);
             }
             finally
             {
@@ -539,12 +562,74 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 }
                 cancel.Dispose();
             }
-            if (pick.Replaced) result = DesktopPickResult.Cancelled("A new capture was started");
+            if (pick.Replaced) result = new PickOutcome("cancelled", string.Empty, null, "A new capture was started");
             else Foreground.Bring(editorWindow);
-            _activity.Add(ExecutionLogLevel.Info, result.Status == "captured" ? "Desktop element captured" : $"Desktop capture {result.Status}");
-            await EmitAsync(AgentEvents.CaptureDesktopResult, new { captureId, status = result.Status, element = result.Element, message = result.Message }, CancellationToken.None);
+            _activity.Add(ExecutionLogLevel.Info, $"{what} capture {result.Status}");
+            var payload = new Dictionary<string, object?> { ["captureId"] = captureId, ["status"] = result.Status, ["message"] = result.Message };
+            if (result.Field.Length > 0) payload[result.Field] = result.Value;
+            await EmitAsync(resultEvent, payload, CancellationToken.None);
         });
         return null;
+    }
+
+    private string? StartDesktopPick(string captureId, nint editorWindow) =>
+        StartPick(captureId, editorWindow, "Desktop element", AgentEvents.CaptureDesktopResult, async cancellationToken =>
+        {
+            var result = await _desktopPicker!.PickAsync(cancellationToken);
+            return new PickOutcome(result.Status, "element", result.Element, result.Message);
+        });
+
+    /// <summary>
+    /// Area pick for <c>wait --type:screenchange</c>. With the command's --window (sent as
+    /// <c>window</c>) the area is made relative to that window; otherwise to the window under the
+    /// area, or to the screen when there is none.
+    /// </summary>
+    private string? StartRegionPick(string captureId, nint editorWindow, JsonElement request) =>
+        StartPick(captureId, editorWindow, "Screen area", AgentEvents.CaptureRegionResult, async cancellationToken =>
+        {
+            var picked = await _desktopPicker!.PickRegionAsync(cancellationToken);
+            if (picked.Status != "captured" || picked.Area is not { } area) return new PickOutcome(picked.Status, string.Empty, null, picked.Message);
+
+            PickedWindow? relativeTo = picked.Window;
+            var source = picked.Window is null ? null : "detected";
+            if (CaptureWindowQuery(request) is { } query && _desktop is not null)
+            {
+                using var desktop = _desktop.Create();
+                Task1.Agent.Core.Interfaces.WindowInfo info;
+                try
+                {
+                    info = await desktop.WaitForWindowAsync(query, TimeSpan.FromSeconds(2), cancellationToken);
+                }
+                catch (TimeoutException)
+                {
+                    return new PickOutcome("failed", string.Empty, null, $"The window of --window ({query}) is not open. Open it, then mark the area again");
+                }
+                relativeTo = new PickedWindow(info.Title, info.Path, info.Path is null ? string.Empty : Path.GetFileNameWithoutExtension(info.Path), new ScreenRect(info.X, info.Y, info.Width, info.Height));
+                source = "command";
+            }
+
+            var region = relativeTo is null ? area : Intersect(area, relativeTo.Bounds);
+            if (region is null) return new PickOutcome("failed", string.Empty, null, $"The area is outside the window '{relativeTo!.Title}'");
+            return new PickOutcome("captured", "region", new
+            {
+                x = relativeTo is null ? region.X : region.X - relativeTo.Bounds.X,
+                y = relativeTo is null ? region.Y : region.Y - relativeTo.Bounds.Y,
+                width = region.Width,
+                height = region.Height,
+                screen = new { x = area.X, y = area.Y, width = area.Width, height = area.Height },
+                window = relativeTo is null ? null : new { title = relativeTo.Title, path = relativeTo.Path, processName = relativeTo.ProcessName },
+                windowSource = source,
+            }, null);
+        });
+
+    /// <summary>The part of <paramref name="area"/> inside <paramref name="bounds"/>; null when they do not overlap.</summary>
+    private static ScreenRect? Intersect(ScreenRect area, ScreenRect bounds)
+    {
+        var left = Math.Max(area.X, bounds.X);
+        var top = Math.Max(area.Y, bounds.Y);
+        var right = Math.Min(area.X + area.Width, bounds.X + bounds.Width);
+        var bottom = Math.Min(area.Y + area.Height, bounds.Y + bounds.Height);
+        return right > left && bottom > top ? new ScreenRect(left, top, right - left, bottom - top) : null;
     }
 
     private async Task HeartbeatAsync(CancellationToken cancellationToken)

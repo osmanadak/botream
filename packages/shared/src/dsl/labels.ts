@@ -30,7 +30,8 @@ const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', j
   foldernotexists: 'Folder does not exist', windowexists: 'Window exists', windownotexists: 'Window does not exist',
   screenchange: 'Screen change', element: 'Web element appears', elementgone: 'Web element disappears',
   desktopelement: 'Desktop element appears', desktopelementgone: 'Desktop element disappears',
-  todatatable: 'To data table', stringify: 'To JSON text',
+  todatatable: 'To data table', stringify: 'To JSON text', isnumber: 'Is number', tonumber: 'To number', toboolean: 'To boolean',
+  todatetime: 'To date time', titlecase: 'Title case', lastindexof: 'Last index of', indexof: 'Index of', sqrt: 'Square root',
   notequals: 'Does not equal', notcontains: 'Does not contain', isempty: 'Is empty', isnotempty: 'Is not empty',
   ignorecase: 'Ignore case', matches: 'Matches (regex)', equals: 'Equals', contains: 'Contains' };
 

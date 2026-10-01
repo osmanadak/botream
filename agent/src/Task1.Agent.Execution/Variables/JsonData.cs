@@ -199,12 +199,7 @@ public static class JsonData
 
         // Every row gets every column (first-seen order), so the table exports cleanly to Excel.
         var columns = rows.SelectMany(row => row.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return rows.Select(row =>
-        {
-            var full = ValueConverter.NewRecord();
-            foreach (var column in columns) full[column] = row.GetValueOrDefault(column);
-            return (object?)full;
-        }).ToList();
+        return new DataTableValue(columns, rows);
     }
 
     private static void Flatten(IDictionary<string, object?> record, string prefix, Dictionary<string, object?> row)

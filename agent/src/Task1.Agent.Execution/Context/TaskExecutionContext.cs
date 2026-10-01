@@ -63,7 +63,8 @@ public sealed partial class TaskExecutionContext
 
     public IReadOnlyDictionary<string, object?> Variables => _variables;
 
-    [GeneratedRegex(@"\$[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*")]
+    /// <summary><c>$name$</c>, <c>$record.Property$</c>, <c>$list[0]$</c>; any other <c>$</c> is plain text.</summary>
+    [GeneratedRegex(@"\$[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*\$")]
     private static partial Regex ReferencePattern();
 
     private readonly Dictionary<Type, object> _resources = [];
@@ -137,12 +138,12 @@ public sealed partial class TaskExecutionContext
     public void SetVariable(string name, object? value) => _variables[name] = value;
 
     public object? GetVariable(string name) =>
-        _variables.TryGetValue(name, out var value) ? value : throw new DslRuntimeException($"Variable '${name}' is not defined");
+        _variables.TryGetValue(name, out var value) ? value : throw new DslRuntimeException($"Variable '${name}$' is not defined");
 
-    /// <summary>Resolves <c>$name</c>, <c>$record.Property</c> and <c>$list[0]</c> (any combination).</summary>
+    /// <summary>Resolves <c>$name$</c>, <c>$record.Property$</c> and <c>$list[0]$</c> (any combination).</summary>
     public object? ResolveReference(string reference)
     {
-        var match = Regex.Match(reference, @"^\$([A-Za-z_][A-Za-z0-9_]*)(.*)$");
+        var match = Regex.Match(reference, @"^\$([A-Za-z_][A-Za-z0-9_]*)(.*)\$$");
         if (!match.Success) throw new DslRuntimeException($"'{reference}' is not a variable reference");
 
         var value = GetVariable(match.Groups[1].Value);
@@ -167,7 +168,8 @@ public sealed partial class TaskExecutionContext
         {
             throw new DslRuntimeException($"'{reference}': vault credentials need a connection to the Task1 server");
         }
-        if (target is IList list && name.Equals("Count", StringComparison.OrdinalIgnoreCase)) return (decimal)list.Count;
+        // Lists, data tables and dictionaries (unless the dictionary has a key named Count).
+        if (target is ICollection collection && name.Equals("Count", StringComparison.OrdinalIgnoreCase)) return (decimal)collection.Count;
         if (target is string text && name.Equals("Length", StringComparison.OrdinalIgnoreCase)) return (decimal)text.Length;
         throw new DslRuntimeException($"'{reference}': property '{name}' does not exist");
     }
@@ -180,7 +182,7 @@ public sealed partial class TaskExecutionContext
     };
 
     /// <summary>
-    /// Value of a raw parameter: a lone reference (<c>$items</c>) returns the object itself,
+    /// Value of a raw parameter: a lone reference (<c>$items$</c>) returns the object itself,
     /// anything else is text with references interpolated.
     /// </summary>
     public object? Evaluate(string raw)
@@ -189,7 +191,7 @@ public sealed partial class TaskExecutionContext
         return match.Success && match.Index == 0 && match.Length == raw.Length ? ResolveReference(raw) : Interpolate(raw);
     }
 
-    /// <summary>True when the raw param is exactly one reference (<c>$items</c>, <c>$order.Total</c>), which keeps its type.</summary>
+    /// <summary>True when the raw param is exactly one reference (<c>$items$</c>, <c>$order.Total$</c>), which keeps its type.</summary>
     public static bool IsLoneReference(string raw)
     {
         var match = ReferencePattern().Match(raw);
@@ -207,7 +209,7 @@ public sealed partial class TaskExecutionContext
         return value is string text && !IsLoneReference(raw.Trim()) ? ValueConverter.InferLiteral(text) : value;
     }
 
-    /// <summary>Replaces every <c>$reference</c> in the text with its text value.</summary>
+    /// <summary>Replaces every <c>$reference$</c> in the text with its text value.</summary>
     public string Interpolate(string raw) =>
         raw.Contains('$') ? ReferencePattern().Replace(raw, match => ValueConverter.ToText(ResolveReference(match.Value))) : raw;
 }

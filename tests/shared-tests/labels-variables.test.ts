@@ -62,7 +62,7 @@ describe('humanizeIdentifier over every option in the registry', () => {
 });
 
 describe('collectVariables', () => {
-  it('finds declared variables with types and sources, plus $error', () => {
+  it('finds declared variables with types and sources, plus $error$', () => {
     const commands = parse(
       [
         'input --name:orderId --type:string',
@@ -77,7 +77,7 @@ describe('collectVariables', () => {
     );
     expect(collectVariables(commands)).toEqual([
       { name: 'orderId', type: 'string', source: 'input', commandId: 'n1' },
-      { name: 'total', type: 'number', source: 'set', commandId: 'n2' },
+      { name: 'total', type: 'number', source: 'set', commandId: 'n2', initialValue: '0' },
       { name: 'session', type: 'browser', source: 'browser output', commandId: 'n3' },
       { name: 'i', type: 'number', source: 'loop', commandId: 'n4' },
       { name: 'response', type: 'record', source: 'restapi output', commandId: 'n5' },
@@ -92,7 +92,7 @@ describe('collectSessions', () => {
     const commands = parse(
       [
         'excel --action:open --file:"C:\\a.xlsx" --session:Orders',
-        'if --condition:$x',
+        'if --condition:$x$',
         '  excel --action:open --file:"C:\\b.xlsx" --session:Report',
         'endif',
         'excel --action:readcell --session:Other --row:1 --col:A --output:v',
@@ -107,22 +107,22 @@ describe('renameVariable', () => {
   const source = [
     'input --name:order --type:record',
     'set --name:orderTotal --type:number --value:0',
-    'set --name:total --type:number --value:$order.Amount',
-    'if --condition:$order.Amount > 10 and $orderTotal < 5',
-    '    log --message:"Order $order.Id ($ORDER) of $orders"',
-    'elseif --condition:$order = "x"',
+    'set --name:total --type:number --value:$order.Amount$',
+    'if --condition:$order.Amount$ > 10 and $orderTotal$ < 5',
+    '    log --message:"Order $order.Id$ ($ORDER$) of $orders$"',
+    'elseif --condition:$order$ = "x"',
     '    set --name:order --value:"new"',
     'endif',
-    'loop --type:list --list:$order.Items --variable:item',
-    '    restapi --action:get --url:https://x/$order --output:order',
+    'loop --type:list --list:$order.Items$ --variable:item',
+    '    restapi --action:get --url:https://x/$order$ --output:order',
     'endloop',
     'try',
     'catch --errormessage:order',
     'endtry',
-    'runtask --name:Other --input:$order --resultTo:Order --otherTo:orderTotal',
+    'runtask --name:Other --input:$order$ --resultTo:Order --otherTo:orderTotal',
   ].join('\n');
 
-  it('renames declarations, outputs and every $reference, and nothing else', () => {
+  it('renames declarations, outputs and every $reference$, and nothing else', () => {
     const renamed = serializeDsl(renameVariable(parse(source), 'order', 'purchase'));
     // Serialized the same way, so only the renaming is compared (not quoting).
     const expected = (lines: string[]) => serializeDsl(parse(lines.join('\n')));
@@ -130,26 +130,26 @@ describe('renameVariable', () => {
       expected([
         'input --name:purchase --type:record',
         'set --name:orderTotal --type:number --value:0',
-        'set --name:total --type:number --value:$purchase.Amount',
-        'if --condition:$purchase.Amount > 10 and $orderTotal < 5',
-        '    log --message:"Order $purchase.Id ($purchase) of $orders"',
-        'elseif --condition:$purchase = "x"',
+        'set --name:total --type:number --value:$purchase.Amount$',
+        'if --condition:$purchase.Amount$ > 10 and $orderTotal$ < 5',
+        '    log --message:"Order $purchase.Id$ ($purchase$) of $orders$"',
+        'elseif --condition:$purchase$ = "x"',
         '    set --name:purchase --value:"new"',
         'endif',
-        'loop --type:list --list:$purchase.Items --variable:item',
-        '    restapi --action:get --url:https://x/$purchase --output:purchase',
+        'loop --type:list --list:$purchase.Items$ --variable:item',
+        '    restapi --action:get --url:https://x/$purchase$ --output:purchase',
         'endloop',
         'try',
         'catch --errormessage:purchase',
         'endtry',
-        'runtask --name:Other --input:$purchase --resultTo:purchase --otherTo:orderTotal',
+        'runtask --name:Other --input:$purchase$ --resultTo:purchase --otherTo:orderTotal',
       ]),
     );
   });
 
   it('leaves JavaScript code alone but renames its inputs', () => {
-    const renamed = renameVariable(parse('javascript --code:"return $order;" --inputs:"order=$order" --output:order'), 'order', 'purchase');
-    expect(renamed[0]?.params).toEqual({ code: 'return $order;', inputs: 'order=$purchase', output: 'purchase' });
+    const renamed = renameVariable(parse('javascript --code:"return $order$;" --inputs:"order=$order$" --output:order'), 'order', 'purchase');
+    expect(renamed[0]?.params).toEqual({ code: 'return $order$;', inputs: 'order=$purchase$', output: 'purchase' });
   });
 
   it('leaves the original commands untouched', () => {

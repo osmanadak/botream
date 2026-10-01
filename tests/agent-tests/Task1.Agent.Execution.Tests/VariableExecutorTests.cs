@@ -87,7 +87,7 @@ public class VariableExecutorTests
             Cmd("set", P("name", "half"), P("type", "number"), P("value", "2.5")),
             Var("round", P("name", "half"), P("output", "rounded")),
             Var("random", P("min", "3"), P("max", "5"), P("output", "dice")),
-            Var("assign", P("value", "$abs"), P("output", "copy")));
+            Var("assign", P("value", "$abs$"), P("output", "copy")));
 
         Assert.Equal(7m, context.GetVariable("abs"));
         Assert.Equal(-6m, context.GetVariable("inc"));
@@ -182,7 +182,7 @@ public class VariableExecutorTests
             Var("addminutes", P("name", "d"), P("value", "30"), P("output", "halfHour")),
             Var("addseconds", P("name", "d"), P("value", "15"), P("output", "sec")),
             Var("addyears", P("name", "d"), P("value", "-1"), P("output", "lastYear")),
-            Var("datediff", P("name", "tomorrow"), P("value", "$d"), P("output", "days")),
+            Var("datediff", P("name", "tomorrow"), P("value", "$d$"), P("output", "days")),
             Var("getpart", P("name", "d"), P("part", "year"), P("output", "year")),
             Var("getpart", P("name", "d"), P("part", "month"), P("output", "month")),
             Var("getpart", P("name", "d"), P("part", "hour"), P("output", "hour")),
@@ -237,16 +237,16 @@ public class VariableExecutorTests
         Assert.Contains("--index 3 is out of range", await Fails(list, Var("getat", P("name", "l"), P("index", "3"))));
         Assert.Contains("--index 5 is out of range", await Fails(list, Var("insert", P("name", "l"), P("index", "5"), P("value", "x"))));
         Assert.Contains("--paddingchar must be a single character", await Fails(text, Var("padleft", P("name", "s"), P("totalwidth", "5"), P("paddingchar", "ab"))));
-        Assert.Contains("$s is not a list", await Fails(text, Var("reverse", P("name", "s"))));
-        Assert.Contains("$s is not a dictionary", await Fails(text, Var("keys", P("name", "s"))));
-        Assert.Contains("Expected a number for $s", await Fails(text, Var("increment", P("name", "s"))));
-        Assert.Contains("Expected true or false for $s", await Fails(text, Var("toggle", P("name", "s"))));
+        Assert.Contains("$s$ is not a list", await Fails(text, Var("removeat", P("name", "s"), P("index", "0"))));
+        Assert.Contains("$s$ is not a dictionary", await Fails(text, Var("keys", P("name", "s"))));
+        Assert.Contains("Expected a number for $s$", await Fails(text, Var("increment", P("name", "s"))));
+        Assert.Contains("Expected true or false for $s$", await Fails(text, Var("toggle", P("name", "s"))));
         Assert.Contains("Unknown date part 'week'", await Fails(Var("now", P("output", "d")), Var("getpart", P("name", "d"), P("part", "week"))));
         Assert.Contains("Unknown variable action 'explode'", await Fails(text, Var("explode", P("name", "s"))));
-        Assert.Contains("not supported by this agent version", await Fails(list, Var("addrow", P("name", "l"))));
+        Assert.Contains("A data table row must be a record", await Fails(list, Var("addrow", P("name", "l"), P("value", "5"))));
         Assert.Contains("Missing required parameter --name", await Fails(Var("trim", P("output", "x"))));
 
         var dictionary = Cmd("set", P("name", "d"), P("type", "dictionary"));
-        Assert.Contains("Key 'missing' not found in $d", await Fails(dictionary, Var("getvalue", P("name", "d"), P("key", "missing"))));
+        Assert.Contains("Key 'missing' not found in $d$", await Fails(dictionary, Var("getvalue", P("name", "d"), P("key", "missing"))));
     }
 }

@@ -20,7 +20,7 @@ public static class CommandParamExtensions
     public static string Required(this CommandNode command, string name) =>
         command.Param(name) ?? throw new DslRuntimeException($"Missing required parameter --{name}");
 
-    /// <summary>Evaluated value (a lone <c>$reference</c> keeps its type), or <paramref name="fallback"/>.</summary>
+    /// <summary>Evaluated value (a lone <c>$reference$</c> keeps its type), or <paramref name="fallback"/>.</summary>
     public static object? Value(this CommandNode command, TaskExecutionContext context, string name, object? fallback = null) =>
         command.Param(name) is { } raw ? context.Evaluate(raw) : fallback;
 

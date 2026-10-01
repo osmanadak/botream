@@ -24,7 +24,7 @@ public sealed record ExecutionLogEntry(
     int? Line = null,
     string? CommandType = null);
 
-/// <summary>Details of the error that stopped a task or was handled by <c>catch</c> (<c>$error</c>).</summary>
+/// <summary>Details of the error that stopped a task or was handled by <c>catch</c> (<c>$error$</c>).</summary>
 public sealed record ExecutionError(string Message, int? CommandLine, string? CommandType, DateTimeOffset Timestamp);
 
 public sealed record ExecutionResult(

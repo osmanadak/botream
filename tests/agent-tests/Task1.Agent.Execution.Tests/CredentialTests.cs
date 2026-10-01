@@ -36,9 +36,9 @@ public sealed class CredentialTests
         [
             Cmd("output", P("name", "leak"), P("type", "string")),
             Cmd("set", P("name", "erp"), P("type", "credential"), P("vault", "Production"), P("credential", "ERP Bot")),
-            Cmd("log", P("message", "User $erp.Username logs in with $erp.Password")),
-            Cmd("log", P("message", "Whole record: $erp")),
-            Cmd("set", P("name", "leak"), P("value", "pw=$erp.Password")),
+            Cmd("log", P("message", "User $erp.Username$ logs in with $erp.Password$")),
+            Cmd("log", P("message", "Whole record: $erp$")),
+            Cmd("set", P("name", "leak"), P("value", "pw=$erp.Password$")),
         ], engine: EngineWith(vault));
 
         Assert.Equal(ExecutionStatus.Completed, result.Status);
@@ -57,7 +57,7 @@ public sealed class CredentialTests
         var (failed, _, failedLog) = await RunAsync(
         [
             Cmd("set", P("name", "erp"), P("type", "credential"), P("vault", "Production"), P("credential", "ERP Bot")),
-            Cmd("set", P("name", "n"), P("type", "number"), P("value", "$erp.Password")),
+            Cmd("set", P("name", "n"), P("type", "number"), P("value", "$erp.Password$")),
         ], engine: EngineWith(new FakeVault()));
         Assert.Equal(ExecutionStatus.Failed, failed.Status);
         Assert.DoesNotContain(Password, failed.Error!.Message);
@@ -66,7 +66,7 @@ public sealed class CredentialTests
         var (handled, context, _) = await RunAsync(
         [
             Cmd("set", P("name", "erp"), P("type", "credential"), P("vault", "Production"), P("credential", "ERP Bot")),
-            Block("try", [], [Cmd("set", P("name", "n"), P("type", "number"), P("value", "$erp.Password"))], Clause("catch", [P("errormessage", "why")])),
+            Block("try", [], [Cmd("set", P("name", "n"), P("type", "number"), P("value", "$erp.Password$"))], Clause("catch", [P("errormessage", "why")])),
         ], engine: EngineWith(new FakeVault()));
         Assert.Equal(ExecutionStatus.Completed, handled.Status);
         Assert.DoesNotContain(Password, (string)context.GetVariable("why")!);
@@ -84,7 +84,7 @@ public sealed class CredentialTests
         var (offline, _, _) = await RunAsync(
         [
             Cmd("set", P("name", "x"), P("type", "credential"), P("vault", "Production"), P("credential", "ERP Bot")),
-            Cmd("log", P("message", "$x.Password")),
+            Cmd("log", P("message", "$x.Password$")),
         ], engine: EngineWith(null));
         Assert.Contains("vault credentials need a connection to the Task1 server", offline.Error!.Message);
     }

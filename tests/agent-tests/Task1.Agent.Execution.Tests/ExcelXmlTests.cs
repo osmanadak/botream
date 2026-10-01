@@ -47,7 +47,7 @@ public sealed class ExcelXmlTests : IDisposable
             Cmd("excel", P("action", "readcell"), P("session", "orders"), P("row", "3"), P("col", "3"), P("output", "total")),
             Cmd("excel", P("action", "getrowcount"), P("session", "Orders"), P("output", "rows")),
             Cmd("excel", P("action", "readrange"), P("session", "Orders"), P("output", "table")),
-            Cmd("excel", P("action", "writerange"), P("session", "Report"), P("range", "A1"), P("data", "$table")),
+            Cmd("excel", P("action", "writerange"), P("session", "Report"), P("range", "A1"), P("data", "$table$")),
             Cmd("excel", P("action", "writecell"), P("session", "Report"), P("row", "4"), P("col", "A"), P("value", "007")),
             Cmd("excel", P("action", "writecell"), P("session", "Report"), P("row", "4"), P("col", "B"), P("value", "42")),
             Cmd("excel", P("action", "formatcell"), P("session", "Report"), P("range", "A1:C1"), P("bold", "true"), P("backcolor", "#FFFF00")),
@@ -82,8 +82,8 @@ public sealed class ExcelXmlTests : IDisposable
             Cmd("set", P("name", "sum"), P("type", "number"), P("value", "0")),
             Block("loop", [P("type", "excelrows"), P("session", "Orders"), P("variable", "row")],
             [
-                Cmd("variable", P("action", "add"), P("name", "sum"), P("value", "$row.Total")),
-                Cmd("excel", P("action", "writecell"), P("session", "Orders"), P("row", "$row.RowNumber"), P("col", "D"), P("value", "done $row.Customer")),
+                Cmd("variable", P("action", "add"), P("name", "sum"), P("value", "$row.Total$")),
+                Cmd("excel", P("action", "writecell"), P("session", "Orders"), P("row", "$row.RowNumber$"), P("col", "D"), P("value", "done $row.Customer$")),
             ]),
             Cmd("excel", P("action", "save"), P("session", "Orders")),
         ], engine: DataEngine());
@@ -134,7 +134,7 @@ public sealed class ExcelXmlTests : IDisposable
             Cmd("xml", P("action", "deletenode"), P("session", "Orders"), P("xpath", "/Orders/Order[@cancelled='true']")),
             Cmd("xml", P("action", "count"), P("session", "Orders"), P("xpath", "/Orders/Order"), P("output", "left")),
             Cmd("xml", P("action", "setvalue"), P("session", "Orders"), P("xpath", "/Orders/Order/@id"), P("value", "A1")),
-            Cmd("xml", P("action", "addnode"), P("session", "Report"), P("xpath", "/Report"), P("name", "Customer"), P("value", "$customer")),
+            Cmd("xml", P("action", "addnode"), P("session", "Report"), P("xpath", "/Report"), P("name", "Customer"), P("value", "$customer$")),
             Cmd("xml", P("action", "setattribute"), P("session", "Report"), P("xpath", "/Report/Customer"), P("attribute", "vip"), P("value", "yes")),
             Cmd("xml", P("action", "getxml"), P("session", "Report"), P("xpath", "/Report/Customer"), P("output", "fragment")),
             Cmd("xml", P("action", "saveas"), P("session", "Report"), P("file", output)),

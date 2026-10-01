@@ -39,7 +39,7 @@ public sealed class DebuggerTests
         var first = Cmd("set", P("name", "a"), P("type", "number"), P("value", "1"));
         var inner1 = Log("x");
         var inner2 = Log("y");
-        var block = Block("if", [P("condition", "$a = 1")], [inner1, inner2]);
+        var block = Block("if", [P("condition", "$a$ = 1")], [inner1, inner2]);
         var after = Log("z");
         var failing = Cmd("variable", P("action", "divide"), P("name", "a"), P("value", "0"));
 
@@ -85,7 +85,7 @@ public sealed class DebuggerTests
     [Fact]
     public async Task Breakpoints_can_change_while_debugging_and_loops_stop_every_time()
     {
-        var body = Log("item $i");
+        var body = Log("item $i$");
         var loop = Block("loop", [P("type", "range"), P("from", "1"), P("to", "3"), P("variable", "i")], [body]);
         ExecutionDebugger? debugger = null;
         var stops = new List<object?>();

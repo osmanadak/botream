@@ -1,6 +1,6 @@
 import { App, Alert, Button, Form, Input, Skeleton, Tooltip } from 'antd';
 import { DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import type { CommandParams, DeclaredVariable, ParamDefinition } from '@task1/shared';
+import { referenceTo, type CommandParams, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { useTaskInterface, useTaskList } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
 import { ParamField } from './ParamField';
@@ -59,7 +59,7 @@ export function RunTaskMappings({ params, variables, onChange }: RunTaskMappings
     let mapped = 0;
     for (const input of contract.inputs) {
       if (next[input.name] === undefined && known.has(input.name.toLowerCase())) {
-        next[input.name] = `$${input.name}`;
+        next[input.name] = referenceTo(input.name);
         mapped++;
       }
     }

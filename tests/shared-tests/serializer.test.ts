@@ -7,20 +7,20 @@ const CANONICAL = [
   'input --name:orderId --type:string --required:true',
   'set --name:path --type:string --value:C:\\Windows\\notepad.exe',
   'log --message:"He said `"hi`"`nNext line" --level:info',
-  'if --condition:$status="active"',
+  'if --condition:$status$="active"',
   '    loop --type:range --from:1 --to:10 --variable:i',
-  '        if --condition:"$i>5 and $i<8"',
+  '        if --condition:"$i$>5 and $i$<8"',
   '            continue',
   '        endif',
-  '        log --message:"Index: $i"',
+  '        log --message:"Index: $i$"',
   '    endloop',
-  'elseif --condition:$status="pending"',
+  'elseif --condition:$status$="pending"',
   '    delay --seconds:5',
   'else',
   '    try',
   '        capture --action:click --dompath://button[@id=\'submit\']',
   '    catch',
-  '        log --message:$error.Message --level:error',
+  '        log --message:$error.Message$ --level:error',
   '    endtry',
   'endif',
   'run --program:cmd --arguments:"/c dir C:\\" --output:cmdOutput',
@@ -30,7 +30,7 @@ const CANONICAL = [
 describe('serializeValue', () => {
   it.each([
     ['plain', 'plain'],
-    ['$var.Prop', '$var.Prop'],
+    ['$var.Prop$', '$var.Prop$'],
     ['C:\\Windows\\notepad.exe', 'C:\\Windows\\notepad.exe'],
     ['with space', '"with space"'],
     ['', '""'],
@@ -39,7 +39,7 @@ describe('serializeValue', () => {
     ['line1\nline2', '"line1`nline2"'],
     ['tab\there', '"tab`there"'],
     ['has `tick` and space', '"has ``tick`` and space"'],
-    ['$status="active"', '$status="active"'],
+    ['$status$="active"', '$status$="active"'],
     ['C:\\ ends\\', '"C:\\ ends\\"'],
   ])('%j → %s', (value, expected) => {
     expect(serializeValue(value)).toBe(expected);
@@ -63,7 +63,7 @@ describe('serializeDsl', () => {
   });
 
   it('round-trips arbitrary string values', () => {
-    const tricky = ['a "b" c', '`', '``"', '\\"', 'x --y:z', '  padded  ', 'multi\r\nline', '$a>5 and $b<10'];
+    const tricky = ['a "b" c', '`', '``"', '\\"', 'x --y:z', '  padded  ', 'multi\r\nline', '$a$>5 and $b$<10'];
     for (const value of tricky) {
       const commands: Command[] = [{ id: 'a', type: 'log', params: { message: value } }];
       expect(parse(serializeDsl(commands))[0]?.params.message).toBe(value);
@@ -116,7 +116,7 @@ describe('architecture.md examples', () => {
 
 describe('withCanonicalLineNumbers', () => {
   it('numbers nodes by their line in the canonical text without mutating the input', () => {
-    const commands = parse('log --message:a\n\n\nif --condition:$x\n  break\nelse\n  continue\nendif\nlog --message:b');
+    const commands = parse('log --message:a\n\n\nif --condition:$x$\n  break\nelse\n  continue\nendif\nlog --message:b');
     const numbered = withCanonicalLineNumbers(commands);
 
     expect(numbered[0]?.line).toBe(1);

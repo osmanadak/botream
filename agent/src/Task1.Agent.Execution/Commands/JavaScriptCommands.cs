@@ -15,7 +15,7 @@ namespace Task1.Agent.Execution.Commands;
 
 /// <summary>
 /// <c>javascript --code --inputs --output --timeout</c>: runs JavaScript (ES2023, Jint) inside the
-/// agent for quick calculations and data shaping. <c>--inputs:"price=$price,$items"</c> become
+/// agent for quick calculations and data shaping. <c>--inputs:"price=$price$,$items$"</c> become
 /// global constants in the script; the value it <c>return</c>s goes to <c>--output</c> (objects as
 /// records, arrays as lists). <c>console.log/info/warn/error</c> write to the execution log.
 /// The script is sandboxed: no file, network or .NET access, and time, memory and recursion are limited.
@@ -49,7 +49,7 @@ public sealed partial class JavaScriptExecutor : ICommandExecutor
     [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]*$")]
     private static partial Regex Identifier();
 
-    [GeneratedRegex(@"^\$([A-Za-z_][A-Za-z0-9_]*)$")]
+    [GeneratedRegex(@"^\$([A-Za-z_][A-Za-z0-9_]*)\$$")]
     private static partial Regex SimpleReference();
 
     public string CommandType => "javascript";
@@ -139,8 +139,8 @@ public sealed partial class JavaScriptExecutor : ICommandExecutor
     }
 
     /// <summary>
-    /// <c>--inputs:"price=$price,total=$order.Total,rate=0.18"</c>; <c>$items</c> alone is short for
-    /// <c>items=$items</c>. Values keep their type (numbers, lists, records...).
+    /// <c>--inputs:"price=$price$,total=$order.Total$,rate=0.18"</c>; <c>$items$</c> alone is short for
+    /// <c>items=$items$</c>. Values keep their type (numbers, lists, records...).
     /// </summary>
     private static List<(string Name, object? Value)> Inputs(CommandNode command, TaskExecutionContext context)
     {
@@ -162,7 +162,7 @@ public sealed partial class JavaScriptExecutor : ICommandExecutor
             }
             else
             {
-                throw new DslRuntimeException($"--inputs entry '{entry}' must look like name=value or $variable");
+                throw new DslRuntimeException($"--inputs entry '{entry}' must look like name=value or $variable$");
             }
             if (!Identifier().IsMatch(name) || name is "console" or "__task1Log") throw new DslRuntimeException($"--inputs: '{name}' cannot be used as a JavaScript name");
             inputs.Add((name, context.EvaluateTyped(valueText)));

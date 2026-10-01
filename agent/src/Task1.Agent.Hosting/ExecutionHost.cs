@@ -32,6 +32,9 @@ public static class AgentEvents
     public const string CaptureDesktopStart = "capture:desktop:start";
     public const string CaptureDesktopCancel = "capture:desktop:cancel";
     public const string CaptureDesktopResult = "capture:desktop:result";
+    public const string CaptureRegionStart = "capture:region:start";
+    public const string CaptureRegionCancel = "capture:region:cancel";
+    public const string CaptureRegionResult = "capture:region:result";
     public const string WindowsList = "windows:list";
     public const string FilesList = "files:list";
     public const string Approval = "agent:approval";
@@ -268,21 +271,35 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         IReadOnlyList<ResolvedTask> Tasks,
         DebugOptions? Debug)
     {
-        public static ExecutionRequest Parse(JsonElement payload) => new(
-            payload.GetProperty("executionId").GetString() ?? throw new InvalidOperationException("executionId is missing"),
-            payload.GetProperty("taskName").GetString() ?? string.Empty,
-            CommandTree.Parse(payload.GetProperty("commands").GetRawText()),
-            payload.TryGetProperty("inputs", out var inputs) ? JsonValues.RecordFromJson(inputs) : new Dictionary<string, object?>(),
-            payload.TryGetProperty("tasks", out var tasks)
-                ? tasks.EnumerateArray().Select(task => new ResolvedTask(
-                    task.GetProperty("name").GetString() ?? string.Empty,
-                    CommandTree.Parse(task.GetProperty("commands").GetRawText()))).ToList()
-                : [],
-            payload.TryGetProperty("debug", out var debug) && debug.ValueKind == JsonValueKind.Object
-                ? new DebugOptions(
-                    debug.TryGetProperty("breakpoints", out var ids) ? ids.EnumerateArray().Select(id => id.GetString()).OfType<string>().ToList() : [],
-                    !debug.TryGetProperty("pauseOnError", out var onError) || onError.ValueKind != JsonValueKind.False)
-                : null);
+        public static ExecutionRequest Parse(JsonElement payload)
+        {
+            // Servers before enclosed references ($name$) send the open form: convert, so the engine knows one syntax.
+            var enclosed = payload.TryGetProperty("variableSyntax", out var syntax)
+                && syntax.ValueKind == JsonValueKind.Number
+                && syntax.GetInt32() >= VariableSyntax.Enclosed;
+            IReadOnlyList<CommandNode> Commands(JsonElement element)
+            {
+                var commands = CommandTree.Parse(element.GetRawText());
+                if (!enclosed) VariableSyntax.UpgradeTree(commands);
+                return commands;
+            }
+
+            return new(
+                payload.GetProperty("executionId").GetString() ?? throw new InvalidOperationException("executionId is missing"),
+                payload.GetProperty("taskName").GetString() ?? string.Empty,
+                Commands(payload.GetProperty("commands")),
+                payload.TryGetProperty("inputs", out var inputs) ? JsonValues.RecordFromJson(inputs) : new Dictionary<string, object?>(),
+                payload.TryGetProperty("tasks", out var tasks)
+                    ? tasks.EnumerateArray().Select(task => new ResolvedTask(
+                        task.GetProperty("name").GetString() ?? string.Empty,
+                        Commands(task.GetProperty("commands")))).ToList()
+                    : [],
+                payload.TryGetProperty("debug", out var debug) && debug.ValueKind == JsonValueKind.Object
+                    ? new DebugOptions(
+                        debug.TryGetProperty("breakpoints", out var ids) ? ids.EnumerateArray().Select(id => id.GetString()).OfType<string>().ToList() : [],
+                        !debug.TryGetProperty("pauseOnError", out var onError) || onError.ValueKind != JsonValueKind.False)
+                    : null);
+        }
     }
 }
 

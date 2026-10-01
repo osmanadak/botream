@@ -1,6 +1,10 @@
 import {
   AGENT_EVENTS,
+  downgradeCommandReferences,
+  ENCLOSED_VARIABLES_CAPABILITY,
+  findReferences,
   MONITOR_EVENTS,
+  VARIABLE_SYNTAX_VERSION,
   withCanonicalLineNumbers,
   withoutDisabled,
   withoutSteps,
@@ -77,11 +81,11 @@ function toDto(execution: ExecutionWithRelations): ExecutionDto {
   };
 }
 
-/** Names of tasks called through `runtask --name:"..."` (dynamic `$names` are resolved by the agent at run time). */
+/** Names of tasks called through `runtask --name:"..."` (dynamic `$names$` are resolved by the agent at run time). */
 function calledTaskNames(commands: readonly Command[], into = new Set<string>()): Set<string> {
   for (const command of commands) {
     const name = command.params.name;
-    if (command.type === 'runtask' && name && !name.includes('$')) into.add(name);
+    if (command.type === 'runtask' && name && findReferences(name).length === 0) into.add(name);
     if (command.body) calledTaskNames(command.body, into);
     for (const clause of command.branches ?? []) calledTaskNames(clause.body, into);
   }
@@ -204,7 +208,7 @@ export class ExecutionService {
     if (!task.currentVersion) throw AppError.badRequest('Save the task before running it');
 
     // Disabled commands are left out and steps flattened into their commands (older agents know neither).
-    const stored = withCanonicalLineNumbers(parseStoredCommands(task.currentVersion.commandsJson));
+    const stored = withCanonicalLineNumbers(parseStoredCommands(task.currentVersion));
     const commands = withoutSteps(withoutDisabled(stored));
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
@@ -241,7 +245,18 @@ export class ExecutionService {
       ipAddress: request.ipAddress,
     });
 
-    const payload: ExecuteTaskPayload = { executionId, taskName: task.name, commands, inputs, tasks, ...(debug ? { debug } : {}) };
+    // Agents from before enclosed references (`$name$`) get the commands in the syntax they know.
+    const enclosed = this.hub.agentSupports(agent, ENCLOSED_VARIABLES_CAPABILITY);
+    const payload: ExecuteTaskPayload = enclosed
+      ? { executionId, taskName: task.name, commands, inputs, tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, ...(debug ? { debug } : {}) }
+      : {
+          executionId,
+          taskName: task.name,
+          commands: downgradeCommandReferences(commands),
+          inputs,
+          tasks: tasks.map((called) => ({ ...called, commands: downgradeCommandReferences(called.commands) })),
+          ...(debug ? { debug } : {}),
+        };
     if (debug) {
       this.debugSessions.set(executionId, { agentId: agent, state: null, watchers: new Set(), abandonTimer: null });
       // The IDE subscribes right after the start; until then the run counts as watched.
@@ -493,7 +508,7 @@ export class ExecutionService {
       seen.add(name.toLowerCase());
       const called = await this.prisma.task.findFirst({ where: { name, isActive: true }, include: { currentVersion: true } });
       if (!called?.currentVersion) throw AppError.badRequest(`runtask calls '${name}', which does not exist or has never been saved`);
-      const calledCommands = withoutSteps(withoutDisabled(withCanonicalLineNumbers(parseStoredCommands(called.currentVersion.commandsJson))));
+      const calledCommands = withoutSteps(withoutDisabled(withCanonicalLineNumbers(parseStoredCommands(called.currentVersion))));
       found.set(called.name, calledCommands);
       pending.push(...calledTaskNames(calledCommands));
     }

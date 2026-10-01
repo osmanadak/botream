@@ -51,9 +51,17 @@ function connectAgent(
   name: string,
   onExecute: (socket: Socket, payload: ExecuteTaskPayload) => void = complete,
   authToken = TEST_AGENT_TOKEN,
+  capabilities?: string[],
 ): Promise<Socket> {
   const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
-    auth: { token: authToken, machineKey: `machine-key-of-${name}`.padEnd(24, '0'), name, machineName: 'TEST-PC', agentVersion: '1.0.0' },
+    auth: {
+      token: authToken,
+      machineKey: `machine-key-of-${name}`.padEnd(24, '0'),
+      name,
+      machineName: 'TEST-PC',
+      agentVersion: '1.0.0',
+      ...(capabilities ? { capabilities } : {}),
+    },
     transports: ['websocket'],
     reconnection: false,
   });
@@ -151,6 +159,31 @@ describe('agents and executions', () => {
       ['d', 4],
     ]);
     expect(received?.tasks).toEqual([]);
+  });
+
+  it.each([
+    ['an agent that knows $name$', ['enclosed-variables'], 'Total: $total$', 2],
+    ['an older agent', undefined, 'Total: $total', undefined],
+  ])('sends variable references in the syntax of %s', async (_, capabilities, message, syntax) => {
+    const task = await createSavedTask(`Syntax ${String(syntax)}`, [
+      { id: 'a', type: 'set', params: { name: 'total', type: 'number', value: '5' } },
+      { id: 'b', type: 'log', params: { message: 'Total: $total$' } },
+    ]);
+    let received: ExecuteTaskPayload | undefined;
+    await connectAgent(
+      `Robot-S${String(syntax)}`,
+      (socket, payload) => {
+        received = payload;
+        complete(socket, payload);
+      },
+      TEST_AGENT_TOKEN,
+      capabilities,
+    );
+
+    const started = await call('POST', '/api/executions', { taskId: task.id });
+    await waitForStatus(started.json<ExecutionDto>().id, 'Completed');
+    expect(received?.commands[1]?.params.message).toBe(message);
+    expect(received?.variableSyntax).toBe(syntax);
   });
 
   it('streams status changes to subscribed monitors', async () => {

@@ -59,17 +59,19 @@ const RULES = `You write automation tasks for the Task1 RPA platform in its line
 # Syntax
 - One command per line: \`command --param:value --other:value\`. Parameter names are lowercase.
 - Quote values that contain spaces: \`--message:"Order saved"\`. Inside quotes, escape with a backtick: \`" is a quote, \`n a new line, \`\` a backtick.
-- Variables are referenced with $: \`$orderId\`, record fields with \`$row.Email\`, list items with \`$items[0]\`. Values may mix text and variables: \`--message:"Total: $total"\`.
+- Variables are referenced between dollar signs: \`$orderId$\`, record fields with \`$row.Email$\`, list items with \`$items[0]$\`. Always close the reference with a second $. Values may mix text and variables: \`--message:"Total: $total$"\`.
+- Typed initial values: number \`42\`, boolean \`true\`, datetime \`now\` or \`2026-09-30 14:30:00\`, list \`["a","b"]\`, dictionary/record \`{"name":"Ali"}\`, datatable \`{"columns":["Name","Age"],"rows":[["Ali",30]]}\`. Write JSON values unquoted, e.g. \`--value:["a", "b"]\`.
 - Params of kind <identifier> take a bare variable name without $ (e.g. --output:result, --variable:i, set --name:total).
-- Params of kind <variable> take a $reference (e.g. --list:$items, --window:$window1, --browser:$page).
-- Conditions (kind <expression>): \`$count > 5\`, \`$status = "ok" and $retry < 3\`; quote the whole condition when it has spaces: \`--condition:"$count > 5"\`.
+- Params of kind <variable> take a $reference$ (e.g. --list:$items$, --window:$window1$, --browser:$page$).
+- Conditions (kind <expression>): \`$count$ > 5\`, \`$status$ = "ok" and $retry$ < 3\`; quote the whole condition when it has spaces: \`--condition:"$count$ > 5"\`.
 - Block commands open and close explicitly: step ... endstep, if ... elseif ... else ... endif, loop ... endloop, try ... catch ... finally ... endtry (catch, finally or both; finally always runs, e.g. to close a browser). Indent block bodies with 4 spaces.
+- \`throw --message:"..."\` raises an error (the nearest catch gets it in \`$error.Message$\`, otherwise the task fails); inside catch a bare \`throw\` passes the caught error on.
 - Group the task into steps: \`step --description:"Log in"\` ... \`endstep\` (a step does nothing itself; its commands run in order). Use one step per logical phase.
 - Comments are the \`comment --text:"..."\` command; there is no # or // comment syntax.
 - \`input\` and \`output\` declarations come first, before any other command except comments.
 - Declare variables with \`set --name:x --type:<${VARIABLE_TYPES.join('|')}> --value:...\` before using them; \`set --name:x --value:...\` (no --type) re-assigns.
-- Web pages: \`browser --action:open --url:... --output:page\`, then web commands (capture, wait) target it with --browser:$page.
-- Desktop apps: \`window --action:open --path:notepad.exe --output:app\` (or attach, or a \`set --type:window\` variable), then desktop, sendkeys and window commands target it with --window:$app.
+- Web pages: \`browser --action:open --url:... --output:page\`, then web commands (capture, wait) target it with --browser:$page$.
+- Desktop apps: \`window --action:open --path:notepad.exe --output:app\` (or attach, or a \`set --type:window\` variable), then desktop, sendkeys and window commands target it with --window:$app$.
 - Excel, XML and databases use a named session: \`excel --action:open --path:... --session:Book\`, later \`--session:Book\`.
 - Use only the commands and params listed below. When a selector, path or value is not known, write a clear placeholder such as "TODO_SELECTOR" and add a comment line saying what to fill in.
 
@@ -79,24 +81,24 @@ input --name:customerName --type:string
 output --name:orderCount --type:number
 step --description:"Open the shop and search for the customer"
     browser --action:open --url:"https://shop.example.com" --output:shop
-    capture --browser:$shop --action:type --dompath:"#search" --value:$customerName
-    capture --browser:$shop --action:click --dompath:"//button[@type='submit']"
-    wait --browser:$shop --type:element --dompath:".results"
+    capture --browser:$shop$ --action:type --dompath:"#search" --value:$customerName$
+    capture --browser:$shop$ --action:click --dompath:"//button[@type='submit']"
+    wait --browser:$shop$ --type:element --dompath:".results"
 endstep
 step --description:"Count the orders"
     set --name:orderCount --type:number --value:0
     loop --type:range --from:1 --to:5 --variable:i
         try
-            capture --browser:$shop --action:gettext --dompath:"(//div[@class='order'])[$i]" --output:orderText
-            log --message:"Order $i: $orderText"
+            capture --browser:$shop$ --action:gettext --dompath:"(//div[@class='order'])[$i$]" --output:orderText
+            log --message:"Order $i$: $orderText$"
             variable --action:increment --name:orderCount --by:1
         catch
-            log --message:"No more orders: $error.Message" --level:warning
+            log --message:"No more orders: $error.Message$" --level:warning
             break
         endtry
     endloop
 endstep
-browser --browser:$shop --action:close
+browser --browser:$shop$ --action:close
 \`\`\``;
 
 /** The system message: DSL rules, an example and the full command reference. */

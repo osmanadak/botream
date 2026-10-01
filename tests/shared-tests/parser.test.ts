@@ -19,9 +19,9 @@ describe('parseDsl', () => {
   it('builds if / elseif / else trees', () => {
     const commands = parse(
       [
-        'if --condition:$a=1',
+        'if --condition:$a$=1',
         '    log --message:one',
-        'elseif --condition:$a=2',
+        'elseif --condition:$a$=2',
         '    log --message:two',
         'else',
         '    log --message:other',
@@ -31,10 +31,10 @@ describe('parseDsl', () => {
     expect(shape(commands)).toEqual([
       {
         type: 'if',
-        params: { condition: '$a=1' },
+        params: { condition: '$a$=1' },
         body: [{ type: 'log', params: { message: 'one' } }],
         branches: [
-          { type: 'elseif', params: { condition: '$a=2' }, body: [{ type: 'log', params: { message: 'two' } }] },
+          { type: 'elseif', params: { condition: '$a$=2' }, body: [{ type: 'log', params: { message: 'two' } }] },
           { type: 'else', params: {}, body: [{ type: 'log', params: { message: 'other' } }] },
         ],
       },
@@ -46,11 +46,11 @@ describe('parseDsl', () => {
       [
         'loop --type:range --from:1 --to:3 --variable:i',
         '  try',
-        '    loop --type:list --list:$items --variable:item',
+        '    loop --type:list --list:$items$ --variable:item',
         '      break',
         '    endloop',
         '  catch',
-        '    log --message:$error.Message',
+        '    log --message:$error.Message$',
         '  endtry',
         'endloop',
       ].join('\n'),
@@ -66,11 +66,11 @@ describe('parseDsl', () => {
             body: [
               {
                 type: 'loop',
-                params: { type: 'list', list: '$items', variable: 'item' },
+                params: { type: 'list', list: '$items$', variable: 'item' },
                 body: [{ type: 'break', params: {} }],
               },
             ],
-            branches: [{ type: 'catch', params: {}, body: [{ type: 'log', params: { message: '$error.Message' } }] }],
+            branches: [{ type: 'catch', params: {}, body: [{ type: 'log', params: { message: '$error.Message$' } }] }],
           },
         ],
       },
@@ -78,20 +78,20 @@ describe('parseDsl', () => {
   });
 
   it('assigns unique ids and records source positions', () => {
-    const { commands, sourceMap } = parseDsl('if --condition:$x\n  log --message:a\nelse\nendif');
+    const { commands, sourceMap } = parseDsl('if --condition:$x$\n  log --message:a\nelse\nendif');
     const ids = [commands[0]!.id, commands[0]!.body![0]!.id, commands[0]!.branches![0]!.id];
     expect(new Set(ids).size).toBe(3);
-    expect(sourceMap[commands[0]!.id]?.params.condition?.valueSpan).toEqual({ line: 1, column: 16, endColumn: 18 });
+    expect(sourceMap[commands[0]!.id]?.params.condition?.valueSpan).toEqual({ line: 1, column: 16, endColumn: 19 });
   });
 
   describe('block errors', () => {
     it.each([
-      ['if --condition:$x\nlog --message:a', ['unclosed-block']],
+      ['if --condition:$x$\nlog --message:a', ['unclosed-block']],
       ['endif', ['unexpected-end']],
-      ['loop --type:condition --condition:$x\nendif', ['unclosed-block', 'mismatched-end']],
+      ['loop --type:condition --condition:$x$\nendif', ['unclosed-block', 'mismatched-end']],
       ['else', ['unexpected-clause']],
-      ['loop --type:condition --condition:$x\ncatch\nendloop', ['unexpected-clause']],
-      ['if --condition:$x\nendif --foo:1', ['unexpected-params']],
+      ['loop --type:condition --condition:$x$\ncatch\nendloop', ['unexpected-clause']],
+      ['if --condition:$x$\nendif --foo:1', ['unexpected-params']],
     ])('%j → %j', (source, expected) => {
       expect(codes(parseDsl(source).diagnostics)).toEqual(expected);
     });

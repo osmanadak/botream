@@ -56,16 +56,16 @@ describe('tokenizeLine', () => {
 
   describe('unquoted values', () => {
     it('run until the next --name: so expressions need no quotes', () => {
-      expect(tokens('if --condition:$a>5 and $b<10').params.condition).toBe('$a>5 and $b<10');
-      expect(tokens('loop --type:condition --condition:$x != 3 --variable:i').params).toEqual({
+      expect(tokens('if --condition:$a$>5 and $b$<10').params.condition).toBe('$a$>5 and $b$<10');
+      expect(tokens('loop --type:condition --condition:$x$ != 3 --variable:i').params).toEqual({
         type: 'condition',
-        condition: '$x != 3',
+        condition: '$x$ != 3',
         variable: 'i',
       });
     });
 
     it('keep embedded quotes verbatim', () => {
-      expect(tokens('if --condition:$status="active"').params.condition).toBe('$status="active"');
+      expect(tokens('if --condition:$status$="active"').params.condition).toBe('$status$="active"');
     });
 
     it('treat backticks and backslashes literally', () => {

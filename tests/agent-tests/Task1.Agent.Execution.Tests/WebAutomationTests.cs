@@ -161,15 +161,15 @@ public sealed class WebAutomationTests : IDisposable
             Cmd("browser", P("action", "open"), P("url", second), P("headless", "true"), P("output", "source")),
             Cmd("browser", P("action", "open"), P("url", form), P("headless", "true"), P("output", "target")),
             // Reads from the first page although the second one was opened last.
-            Cmd("capture", P("browser", "$source"), P("action", "gettext"), P("dompath", "h1"), P("output", "heading")),
-            Cmd("capture", P("browser", "$target"), P("action", "type"), P("dompath", "#name"), P("value", "$heading")),
-            Cmd("capture", P("browser", "$target"), P("action", "getproperty"), P("dompath", "#name"), P("property", "value"), P("output", "typed")),
-            Cmd("browser", P("browser", "$source"), P("action", "gettitle"), P("output", "sourceTitle")),
-            // Without --browser the page used last ($source) is the target.
+            Cmd("capture", P("browser", "$source$"), P("action", "gettext"), P("dompath", "h1"), P("output", "heading")),
+            Cmd("capture", P("browser", "$target$"), P("action", "type"), P("dompath", "#name"), P("value", "$heading$")),
+            Cmd("capture", P("browser", "$target$"), P("action", "getproperty"), P("dompath", "#name"), P("property", "value"), P("output", "typed")),
+            Cmd("browser", P("browser", "$source$"), P("action", "gettitle"), P("output", "sourceTitle")),
+            // Without --browser the page used last ($source$) is the target.
             Cmd("browser", P("action", "gettitle"), P("output", "lastTitle")),
-            Cmd("wait", P("browser", "$target"), P("type", "element"), P("dompath", "#submit"), P("timeout", "5")),
-            Cmd("browser", P("browser", "$source"), P("action", "close")),
-            Cmd("browser", P("browser", "$target"), P("action", "gettitle"), P("output", "targetTitle")),
+            Cmd("wait", P("browser", "$target$"), P("type", "element"), P("dompath", "#submit"), P("timeout", "5")),
+            Cmd("browser", P("browser", "$source$"), P("action", "close")),
+            Cmd("browser", P("browser", "$target$"), P("action", "gettitle"), P("output", "targetTitle")),
         ], engine: WebEngine());
 
         Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
@@ -188,15 +188,15 @@ public sealed class WebAutomationTests : IDisposable
         var (closed, _, _) = await RunAsync(
         [
             Cmd("browser", P("action", "open"), P("headless", "true"), P("output", "page")),
-            Cmd("browser", P("browser", "$page"), P("action", "close")),
-            Cmd("browser", P("browser", "$page"), P("action", "gettitle"), P("output", "title")),
+            Cmd("browser", P("browser", "$page$"), P("action", "close")),
+            Cmd("browser", P("browser", "$page$"), P("action", "gettitle"), P("output", "title")),
         ], engine: WebEngine());
         Assert.Contains("This browser has been closed", closed.Error!.Message);
 
         var (wrong, _, _) = await RunAsync(
         [
             Cmd("set", P("name", "text"), P("value", "hello")),
-            Cmd("capture", P("browser", "$text"), P("action", "click"), P("dompath", "#x")),
+            Cmd("capture", P("browser", "$text$"), P("action", "click"), P("dompath", "#x")),
         ], engine: WebEngine());
         Assert.Contains("--browser must be a variable from browser --action:open", wrong.Error!.Message);
     }
@@ -211,8 +211,8 @@ public sealed class WebAutomationTests : IDisposable
             Cmd("set", P("name", "window2"), P("type", "window"), P("title", "Order*")),
             Cmd("browser", P("action", "open"), P("url", new Uri(_page2).AbsoluteUri), P("headless", "true")),
             Cmd("browser", P("action", "open"), P("url", new Uri(_page1).AbsoluteUri), P("headless", "true")),
-            Cmd("capture", P("window", "$window1"), P("action", "gettext"), P("dompath", "h1"), P("output", "heading")),
-            Cmd("capture", P("window", "$window2"), P("action", "type"), P("dompath", "#name"), P("value", "$heading")),
+            Cmd("capture", P("window", "$window1$"), P("action", "gettext"), P("dompath", "h1"), P("output", "heading")),
+            Cmd("capture", P("window", "$window2$"), P("action", "type"), P("dompath", "#name"), P("value", "$heading$")),
             Cmd("capture", P("action", "getproperty"), P("dompath", "#name"), P("property", "value"), P("output", "typed")),
         ], engine: WebEngine());
 
@@ -224,7 +224,7 @@ public sealed class WebAutomationTests : IDisposable
         [
             Cmd("set", P("name", "window1"), P("type", "window"), P("title", "Invoices*")),
             Cmd("browser", P("action", "open"), P("url", new Uri(_page2).AbsoluteUri), P("headless", "true")),
-            Cmd("capture", P("window", "$window1"), P("action", "click"), P("dompath", "h1"), P("timeout", "1")),
+            Cmd("capture", P("window", "$window1$"), P("action", "click"), P("dompath", "h1"), P("timeout", "1")),
         ], engine: WebEngine());
         Assert.Contains("No open browser page has the title 'Invoices*'", missing.Error!.Message);
     }
@@ -251,7 +251,7 @@ public sealed class WebAutomationTests : IDisposable
             var (closed, _, closedLog) = await RunAsync(
             [
                 Cmd("browser", P("action", "open"), P("browser", "edge"), P("output", "page")),
-                Cmd("browser", P("browser", "$page"), P("action", "close")),
+                Cmd("browser", P("browser", "$page$"), P("action", "close")),
             ], engine: WebEngine());
             Assert.True(closed.Status == ExecutionStatus.Completed, string.Join("\n", closedLog.Messages()));
             await Task.Delay(3000);

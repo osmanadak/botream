@@ -2,7 +2,7 @@ namespace Task1.Agent.Execution.Engine;
 
 /// <summary>
 /// An error raised while running a task. The engine fills in <see cref="Line"/> and
-/// <see cref="CommandType"/> so <c>$error</c> and logs point at the failing command.
+/// <see cref="CommandType"/> so <c>$error$</c> and logs point at the failing command.
 /// </summary>
 public class DslRuntimeException : Exception
 {

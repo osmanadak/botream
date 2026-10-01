@@ -12,8 +12,8 @@ public class CommandTreeTests
             [
               { "id": "a", "type": "set", "params": { "name": "n", "type": "number", "value": "2" }, "line": 1 },
               {
-                "id": "b", "type": "if", "params": { "type": "number", "left": "$n", "operator": ">", "right": "1" }, "line": 2,
-                "body": [ { "id": "c", "type": "log", "params": { "message": "n is $n" }, "line": 3 } ],
+                "id": "b", "type": "if", "params": { "type": "number", "left": "$n$", "operator": ">", "right": "1" }, "line": 2,
+                "body": [ { "id": "c", "type": "log", "params": { "message": "n is $n$" }, "line": 3 } ],
                 "branches": [ { "id": "d", "type": "else", "params": {}, "line": 4, "body": [] } ]
               }
             ]

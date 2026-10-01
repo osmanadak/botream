@@ -44,4 +44,42 @@ export {
   type KeySequenceResult,
   type KeyToken,
 } from './dsl/keys.js';
-export { collectSessions, collectVariables, renameVariable, type DeclaredVariable } from './dsl/variables.js';
+export {
+  collectSessions,
+  collectVariables,
+  renameVariable,
+  variableParts,
+  type DeclaredVariable,
+  type VariableParts,
+  type VariableShape,
+} from './dsl/variables.js';
+export {
+  downgradeCommandReferences,
+  downgradeReferences,
+  ENCLOSED_VARIABLES_CAPABILITY,
+  findOpenReferences,
+  findReferences,
+  isVariableReference,
+  referencedName,
+  referenceTo,
+  replaceReferences,
+  upgradeCommandReferences,
+  upgradeReferences,
+  VARIABLE_SYNTAX_VERSION,
+  type ReferenceMatch,
+} from './dsl/references.js';
+export * from './dsl/element-properties.js';
+export {
+  checkTypedValue,
+  DATETIME_LITERAL,
+  formatDataTableLiteral,
+  formatDictionaryLiteral,
+  formatListLiteral,
+  LITERAL_TYPES,
+  NUMBER_LITERAL,
+  parseDataTableLiteral,
+  parseDictionaryLiteral,
+  parseListLiteral,
+  type DataTableLiteral,
+  type JsonScalar,
+} from './dsl/values.js';

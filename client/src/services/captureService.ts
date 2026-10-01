@@ -1,6 +1,9 @@
 import {
   WEB_CAPTURE_TIMEOUT_SECONDS,
+  captureImageDtoSchema,
   capturedDesktopElementSchema,
+  type CaptureImageDto,
+  capturedRegionSchema,
   capturedWebElementSchema,
   directoryListingSchema,
   openWindowListSchema,
@@ -9,13 +12,16 @@ import {
   type DirectoryListing,
   type OpenWindow,
   type CapturedDesktopElement,
+  type CapturedRegion,
   type CapturedWebElement,
 } from '@task1/shared';
 import { httpClient } from './httpClient';
 
-interface CapturedElements {
+/** What each capture kind returns: an element, or for `region` the marked screen area. */
+export interface CapturedElements {
   web: CapturedWebElement;
   desktop: CapturedDesktopElement;
+  region: CapturedRegion;
 }
 
 export type CaptureOutcome<K extends CaptureKind> =
@@ -24,7 +30,7 @@ export type CaptureOutcome<K extends CaptureKind> =
 
 export type WebCaptureOutcome = CaptureOutcome<'web'>;
 
-const ELEMENT_SCHEMAS = { web: capturedWebElementSchema, desktop: capturedDesktopElementSchema } as const;
+const ELEMENT_SCHEMAS = { web: capturedWebElementSchema, desktop: capturedDesktopElementSchema, region: capturedRegionSchema } as const;
 
 export const captureService = {
   /** Titled windows open on the agent machine. */
@@ -37,6 +43,18 @@ export const captureService = {
   async listFiles(agentId: number | undefined, path: string, type: 'file' | 'folder'): Promise<DirectoryListing> {
     const { data } = await httpClient.get<unknown>('/captures/files', { params: { path, type, ...(agentId === undefined ? {} : { agentId }) } });
     return directoryListingSchema.parse(data);
+  },
+
+  /** Size of a capture screenshot and where the element is in it. */
+  async imageInfo(imageId: string): Promise<CaptureImageDto> {
+    const { data } = await httpClient.get<unknown>(`/captures/images/${encodeURIComponent(imageId)}/info`);
+    return captureImageDtoSchema.parse(data);
+  },
+
+  /** A capture screenshot as an object URL (revoke it when done). */
+  async imageUrl(imageId: string): Promise<string> {
+    const { data } = await httpClient.get<Blob>(`/captures/images/${encodeURIComponent(imageId)}`, { responseType: 'blob' });
+    return URL.createObjectURL(data);
   },
 
   /** Resolves when the user has picked an element (in Chrome or on the desktop), cancelled, or the time is up. */

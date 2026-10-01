@@ -36,15 +36,15 @@ public sealed class JsonCommandsTests : IDisposable
     {
         var (result, context, log) = await Run(
             Cmd("input", P("name", "body"), P("type", "string")),
-            Cmd("json", P("action", "parse"), P("text", "$body"), P("output", "doc")),
+            Cmd("json", P("action", "parse"), P("text", "$body$"), P("output", "doc")),
             Cmd("set", P("name", "i"), P("type", "number"), P("value", "1")),
-            Cmd("json", P("action", "getvalue"), P("source", "$doc"), P("path", "data.orders[0].customer.name"), P("output", "name")),
-            Cmd("json", P("action", "getvalue"), P("source", "$doc"), P("path", "$.data.orders[$i].total"), P("output", "total")),
-            Cmd("json", P("action", "getvalue"), P("source", "$doc"), P("path", "[\"first name\"]"), P("output", "spaced")),
-            Cmd("json", P("action", "getvalue"), P("source", "$doc"), P("path", "Data.Orders[1].Customer.City"), P("default", "unknown"), P("output", "city")),
-            Cmd("json", P("action", "getvalue"), P("source", "$body"), P("path", "data.orders"), P("output", "orders")),
-            Cmd("json", P("action", "count"), P("source", "$doc"), P("path", "data.orders"), P("output", "count")),
-            Cmd("json", P("action", "keys"), P("source", "$doc.data.orders[0]"), P("output", "keys")));
+            Cmd("json", P("action", "getvalue"), P("source", "$doc$"), P("path", "data.orders[0].customer.name"), P("output", "name")),
+            Cmd("json", P("action", "getvalue"), P("source", "$doc$"), P("path", "$.data.orders[$i$].total"), P("output", "total")),
+            Cmd("json", P("action", "getvalue"), P("source", "$doc$"), P("path", "[\"first name\"]"), P("output", "spaced")),
+            Cmd("json", P("action", "getvalue"), P("source", "$doc$"), P("path", "Data.Orders[1].Customer.City"), P("default", "unknown"), P("output", "city")),
+            Cmd("json", P("action", "getvalue"), P("source", "$body$"), P("path", "data.orders"), P("output", "orders")),
+            Cmd("json", P("action", "count"), P("source", "$doc$"), P("path", "data.orders"), P("output", "count")),
+            Cmd("json", P("action", "keys"), P("source", "$doc.data.orders[0]$"), P("output", "keys")));
 
         Assert.True(result.Error is null, string.Join("\n", log.Messages()));
         Assert.Equal("Ayşe", context.GetVariable("name"));
@@ -70,8 +70,8 @@ public sealed class JsonCommandsTests : IDisposable
             Cmd("json", P("action", "setvalue"), P("name", "request"), P("path", "zip"), P("value", "034")),
             Cmd("json", P("action", "setvalue"), P("name", "request"), P("path", "code"), P("value", "34000"), P("valuetype", "string")),
             Cmd("json", P("action", "setvalue"), P("name", "request"), P("path", "urgent"), P("value", "false")),
-            Cmd("json", P("action", "stringify"), P("source", "$request"), P("output", "text")),
-            Cmd("json", P("action", "writefile"), P("source", "$request"), P("file", file)),
+            Cmd("json", P("action", "stringify"), P("source", "$request$"), P("output", "text")),
+            Cmd("json", P("action", "writefile"), P("source", "$request$"), P("file", file)),
             Cmd("json", P("action", "readfile"), P("file", file), P("output", "reread")));
 
         Assert.True(result.Error is null, string.Join("\n", log.Messages()));
@@ -85,7 +85,7 @@ public sealed class JsonCommandsTests : IDisposable
     {
         var (result, context, log) = await Run(
             Cmd("input", P("name", "body"), P("type", "string")),
-            Cmd("json", P("action", "todatatable"), P("source", "$body"), P("path", "data.orders"), P("output", "table")));
+            Cmd("json", P("action", "todatatable"), P("source", "$body$"), P("path", "data.orders"), P("output", "table")));
 
         Assert.True(result.Error is null, string.Join("\n", log.Messages()));
         var rows = ((List<object?>)context.GetVariable("table")!).Cast<Dictionary<string, object?>>().ToList();
@@ -107,10 +107,10 @@ public sealed class JsonCommandsTests : IDisposable
         CommandNode command = kind switch
         {
             "parse" => Cmd("json", P("action", "parse"), P("text", "{\"a\": }"), P("output", "x")),
-            "missing" => Cmd("json", P("action", "getvalue"), P("source", "$body"), P("path", "data.orders[5]"), P("output", "x")),
-            "wrongkey" => Cmd("json", P("action", "getvalue"), P("source", "$body"), P("path", "data.invoices"), P("output", "x")),
-            "badpath" => Cmd("json", P("action", "getvalue"), P("source", "$body"), P("path", "data[x]"), P("output", "x")),
-            _ => Cmd("json", P("action", "todatatable"), P("source", "$body"), P("path", "page"), P("output", "x")),
+            "missing" => Cmd("json", P("action", "getvalue"), P("source", "$body$"), P("path", "data.orders[5]"), P("output", "x")),
+            "wrongkey" => Cmd("json", P("action", "getvalue"), P("source", "$body$"), P("path", "data.invoices"), P("output", "x")),
+            "badpath" => Cmd("json", P("action", "getvalue"), P("source", "$body$"), P("path", "data[x]"), P("output", "x")),
+            _ => Cmd("json", P("action", "todatatable"), P("source", "$body$"), P("path", "page"), P("output", "x")),
         };
         var (result, _, _) = await Run(Cmd("input", P("name", "body"), P("type", "string")), command);
         Assert.Contains(expected, result.Error!.Message);

@@ -110,11 +110,13 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
     setProblemsOpen(false);
   };
 
-  const onlyIncomplete = problems.length > 0 && problems.every((problem) => problem.code === 'missing-param');
+  // Warnings (e.g. a `$name` without its closing `$`) are shown but do not block saving.
+  const blocking = problems.filter((problem) => problem.severity === 'error');
+  const onlyIncomplete = problems.length > 0 && problems.every((problem) => problem.code === 'missing-param' || problem.severity === 'warning');
   const problemColor = onlyIncomplete ? palette.warning : palette.danger;
-  const canSave = isDirty && problems.length === 0 && !saving;
+  const canSave = isDirty && blocking.length === 0 && !saving;
   const saveBlockedReason =
-    problems.length > 0 ? 'Fix the problems before saving' : !isDirty ? 'No unsaved changes' : undefined;
+    blocking.length > 0 ? 'Fix the problems before saving' : !isDirty ? 'No unsaved changes' : undefined;
   // Agents run the saved version, so running unsaved edits would be misleading.
   const runBlockedReason = debugging
     ? 'A debug run is active: continue or stop it first'

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { collectVariables, summarizeCommand, type Command } from '@task1/shared';
 import { analyze, codes, parse } from './helpers.js';
 
-const SOURCE = ['try', '    log --message:x', 'catch --errormessage:errMsg --errorline:errLine', '    log --message:$errMsg', 'endtry'].join('\n');
+const SOURCE = ['try', '    log --message:x', 'catch --errormessage:errMsg --errorline:errLine', '    log --message:$errMsg$', 'endtry'].join('\n');
 
 describe('catch error variables', () => {
   it('accepts variables for the error message and line', () => {
@@ -11,7 +11,7 @@ describe('catch error variables', () => {
   });
 
   it('requires plain variable names', () => {
-    expect(codes(analyze('try\ncatch --errormessage:$msg\nendtry'))).toEqual(['invalid-value']);
+    expect(codes(analyze('try\ncatch --errormessage:$msg$\nendtry'))).toEqual(['invalid-value']);
     expect(codes(analyze('try\ncatch --errorcode:x\nendtry'))).toEqual(['unknown-param']);
   });
 
@@ -25,6 +25,6 @@ describe('catch error variables', () => {
 
   it('summarizes the catch clause', () => {
     const tryBlock = parse(SOURCE)[0] as Command;
-    expect(summarizeCommand(tryBlock.branches![0]!)).toBe('message → $errMsg, line → $errLine');
+    expect(summarizeCommand(tryBlock.branches![0]!)).toBe('message → $errMsg$, line → $errLine$');
   });
 });

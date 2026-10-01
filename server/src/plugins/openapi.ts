@@ -112,6 +112,7 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   // Captures
   'POST /api/captures/web': { summary: 'Capture a web element', description: 'Long request: waits until the user picks an element in the agent’s browser.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'POST /api/captures/desktop': { summary: 'Capture a desktop element', description: 'Long request: waits for the pick on the agent’s desktop.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
+  'POST /api/captures/region': { summary: 'Mark a screen area', description: 'Long request: waits until the user drags a rectangle on the agent’s screen (wait --type:screenchange).', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'GET /api/captures/windows': { summary: 'Windows open on the agent machine', query: shared.listWindowsQuerySchema, response: shared.openWindowListSchema, roles: EDITORS },
   'GET /api/admin/agents/registration-token': { summary: 'The agent registration token (audited)', response: shared.agentRegistrationTokenSchema, roles: ADMIN },
   'GET /api/admin/agents/installer': { summary: 'The agent installer offered for download', response: shared.agentInstallerInfoSchema, roles: ADMIN },

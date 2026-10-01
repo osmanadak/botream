@@ -42,7 +42,7 @@ describe('OpenAPI documentation', () => {
     expect(spec.paths['/api/tasks/{id}/versions']?.post).toBeDefined();
 
     // Recursive schemas (commands contain commands) must use references that resolve in the document.
-    const refs = [...new Set(response.body.match(/"\$ref":"[^"]+"/g) ?? [])].map((ref) => ref.slice(8, -1));
+    const refs = [...new Set(response.body.match(/"\$ref$":"[^"]+"/g) ?? [])].map((ref) => ref.slice(8, -1));
     for (const ref of refs) {
       expect(ref.startsWith('#/'), ref).toBe(true);
       const target = ref

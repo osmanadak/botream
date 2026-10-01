@@ -45,14 +45,14 @@ describe('params', () => {
 
   it.each([
     ['delay --seconds:abc', 'expected a number'],
-    ['delay --seconds:$wait', null],
+    ['delay --seconds:$wait$', null],
     ['delay --seconds:-1.5', null],
     ['browser --action:open --headless:yes', 'expected true, false'],
     ['log --message:x --level:verbose', 'expected one of: debug, info, warning, error'],
-    ['messagebox --title:a --message:b --output:$choice', "without '$'"],
+    ['messagebox --title:a --message:b --output:$choice$', "without '$'"],
     ['messagebox --title:a --message:b --output:1abc', 'not a valid variable name'],
-    ['window --action:close --window:notepadWin', "did you mean '$notepadWin'"],
-    ['loop --type:list --list:$data.Items[0] --variable:x\nendloop', null],
+    ['window --action:close --window:notepadWin', "did you mean '$notepadWin$'"],
+    ['loop --type:list --list:$data.Items[0]$ --variable:x\nendloop', null],
     ['if --condition:\nendif', 'must not be empty'],
     ['variable --action:regexreplace --name:s --pattern:x --replacement:""', null],
   ])('%s', (source, expected) => {
@@ -68,15 +68,15 @@ describe('params', () => {
   it.each([
     ['wait --type:fileexists --path:"C:\\In\\*.xlsx" --timeout:60', null],
     ['wait --type:foldernotexists --path:C:\\Temp\\job --output:gone', null],
-    ['wait --type:windownotexists --window:$erp', null],
+    ['wait --type:windownotexists --window:$erp$', null],
     ['wait --type:screenchange', null],
-    ['wait --type:screenchange --window:$erp --until:stable --stablefor:3 --x:0 --y:40 --width:800 --height:500 --tolerance:1', null],
+    ['wait --type:screenchange --window:$erp$ --until:stable --stablefor:3 --x:0 --y:40 --width:800 --height:500 --tolerance:1', null],
     ['wait --type:screenchange --until:soon', 'expected one of: change, stable'],
-    ['wait --type:desktopelementgone --window:$erp --by:name --target:Loading', null],
-    ['wait --type:desktopelement --window:$erp --target:Save', 'Missing required parameter --by'],
-    ['wait --type:elementgone --browser:$web --dompath:".spinner"', null],
-    ['wait --type:pageload --browser:$web', null],
-    ['wait --type:fileexists --path:a.txt --browser:$web', 'Unknown parameter'],
+    ['wait --type:desktopelementgone --window:$erp$ --by:name --target:Loading', null],
+    ['wait --type:desktopelement --window:$erp$ --target:Save', 'Missing required parameter --by'],
+    ['wait --type:elementgone --browser:$web$ --dompath:".spinner"', null],
+    ['wait --type:pageload --browser:$web$', null],
+    ['wait --type:fileexists --path:a.txt --browser:$web$', 'Unknown parameter'],
   ])('%s', (source, expected) => {
     const diagnostics = analyze(source);
     if (expected === null) expect(diagnostics).toEqual([]);
@@ -84,15 +84,15 @@ describe('params', () => {
   });
 
   it.each([
-    ['restapi --action:get --url:https://api.example.com/orders --query:"page=1,search=$term" --output:response', null],
-    ['json --action:getvalue --source:$response.Json --path:"data.items[0].name" --output:name', null],
-    ['json --action:getvalue --source:$response.Json --path:data.total --default:0 --output:total', null],
+    ['restapi --action:get --url:https://api.example.com/orders --query:"page=1,search=$term$" --output:response', null],
+    ['json --action:getvalue --source:$response.Json$ --path:"data.items[0].name" --output:name', null],
+    ['json --action:getvalue --source:$response.Json$ --path:data.total --default:0 --output:total', null],
     ['json --action:setvalue --name:request --path:customer.id --value:42 --valuetype:number', null],
     ['json --action:setvalue --name:request --path:x --value:1 --valuetype:decimal', 'expected one of: auto, string, number, boolean, json'],
-    ['json --action:todatatable --source:$response.Json --path:data.items --output:rows', null],
-    ['json --action:count --source:$response.Json --output:n', null],
-    ['json --action:stringify --source:$request --indent:true --output:body', null],
-    ['json --action:getvalue --source:$response.Json --output:x', 'Missing required parameter --path'],
+    ['json --action:todatatable --source:$response.Json$ --path:data.items --output:rows', null],
+    ['json --action:count --source:$response.Json$ --output:n', null],
+    ['json --action:stringify --source:$request$ --indent:true --output:body', null],
+    ['json --action:getvalue --source:$response.Json$ --output:x', 'Missing required parameter --path'],
   ])('%s', (source, expected) => {
     const diagnostics = analyze(source);
     if (expected === null) expect(diagnostics).toEqual([]);
@@ -100,9 +100,9 @@ describe('params', () => {
   });
 
   it.each([
-    ['javascript --code:"return price * (1 + rate);" --inputs:"$price,rate=0.18" --output:gross', null],
+    ['javascript --code:"return price * (1 + rate);" --inputs:"$price$,rate=0.18" --output:gross', null],
     ['javascript --code:"const s = `${a}`;`nreturn s;" --output:s --timeout:5', null],
-    ['javascript --inputs:$price --output:x', 'Missing required parameter --code'],
+    ['javascript --inputs:$price$ --output:x', 'Missing required parameter --code'],
   ])('%s', (source, expected) => {
     const diagnostics = analyze(source);
     if (expected === null) expect(diagnostics).toEqual([]);
@@ -126,7 +126,7 @@ describe('params', () => {
   });
 
   it('lets runtask pass arbitrary input/output mappings', () => {
-    expect(analyze('runtask --name:Other --customerId:$id --totalTo:total')).toEqual([]);
+    expect(analyze('runtask --name:Other --customerId:$id$ --totalTo:total')).toEqual([]);
   });
 
   it('does not repeat param errors on lines that already have syntax errors', () => {
@@ -137,14 +137,14 @@ describe('params', () => {
 describe('semantics', () => {
   it('rejects break/continue outside loops', () => {
     expect(codes(analyze('break'))).toEqual(['outside-loop']);
-    expect(codes(analyze('if --condition:$x\n  continue\nendif'))).toEqual(['outside-loop']);
-    expect(analyze('loop --type:condition --condition:$x\n  if --condition:$y\n    break\n  endif\nendloop')).toEqual([]);
+    expect(codes(analyze('if --condition:$x$\n  continue\nendif'))).toEqual(['outside-loop']);
+    expect(analyze('loop --type:condition --condition:$x$\n  if --condition:$y$\n    break\n  endif\nendloop')).toEqual([]);
   });
 
   it('requires input/output declarations at the top (comments allowed before)', () => {
     expect(analyze('comment --text:x\ninput --name:a --type:string\noutput --name:b --type:number\nlog --message:go')).toEqual([]);
     expect(codes(analyze('log --message:go\ninput --name:a --type:string'))).toEqual(['declaration-position']);
-    expect(codes(analyze('if --condition:$x\n  output --name:b --type:string\nendif'))).toEqual(['declaration-position']);
+    expect(codes(analyze('if --condition:$x$\n  output --name:b --type:string\nendif'))).toEqual(['declaration-position']);
   });
 
   it('rejects duplicate input/output names', () => {
@@ -156,14 +156,14 @@ describe('semantics', () => {
   });
 
   it('rejects clauses in the wrong order or repeated', () => {
-    expect(codes(analyze('if --condition:$a\nelse\nelseif --condition:$b\nendif'))).toEqual(['clause-order']);
-    expect(codes(analyze('if --condition:$a\nelse\nelse\nendif'))).toEqual(['duplicate-clause']);
+    expect(codes(analyze('if --condition:$a$\nelse\nelseif --condition:$b$\nendif'))).toEqual(['clause-order']);
+    expect(codes(analyze('if --condition:$a$\nelse\nelse\nendif'))).toEqual(['duplicate-clause']);
     expect(codes(analyze('try\ncatch\ncatch\nendtry'))).toEqual(['duplicate-clause']);
   });
 
   it('validates clause params', () => {
-    expect(codes(analyze('if --condition:$a\nelseif\nendif'))).toEqual(['missing-param']);
-    expect(codes(analyze('if --condition:$a\nelse --condition:$b\nendif'))).toEqual(['unknown-param']);
+    expect(codes(analyze('if --condition:$a$\nelseif\nendif'))).toEqual(['missing-param']);
+    expect(codes(analyze('if --condition:$a$\nelse --condition:$b$\nendif'))).toEqual(['unknown-param']);
   });
 });
 
@@ -180,7 +180,7 @@ describe('JSON model from the blocks editor', () => {
       {
         id: 'a',
         type: 'loop',
-        params: { type: 'condition', condition: '$x' },
+        params: { type: 'condition', condition: '$x$' },
         body: [],
         branches: [{ id: 'b', type: 'catch', params: {}, body: [] }],
       },
@@ -201,7 +201,7 @@ describe('commandListSchema', () => {
       id: 'b',
       type: 'try',
       params: {},
-      body: [{ id: 'c', type: 'log', params: { message: '$n' } }],
+      body: [{ id: 'c', type: 'log', params: { message: '$n$' } }],
       branches: [{ id: 'd', type: 'catch', params: {}, body: [] }],
     },
   ];

@@ -13,6 +13,9 @@ public sealed record InspectedWindow(string Title, string? Path, string ProcessN
 /// <summary>One way to find the element again; <see cref="Unique"/> when it matches only this element in its window.</summary>
 public sealed record LocatorCandidate(string By, string Target, bool Unique);
 
+/// <summary>An object property for the IDE's properties table; <see cref="Use"/> marks the default choice.</summary>
+public sealed record InspectedProperty(string Name, string Value, bool Use);
+
 /// <summary>
 /// A desktop element as the picker shows and returns it. <see cref="By"/>/<see cref="Target"/> is
 /// the recommended locator for <c>desktop --by --target</c>, unique within <see cref="Window"/>;
@@ -27,7 +30,14 @@ public sealed record InspectedElement(
     string ControlType,
     InspectedWindow Window,
     Rectangle Bounds,
-    IReadOnlyList<LocatorCandidate> Candidates);
+    IReadOnlyList<LocatorCandidate> Candidates)
+{
+    /// <summary>Object properties (see element-properties.ts in @task1/shared); empty for the window itself.</summary>
+    public IReadOnlyList<InspectedProperty> Properties { get; init; } = [];
+
+    /// <summary>The window's bounds on the screen (physical pixels), for the screenshot.</summary>
+    public Rectangle WindowBounds { get; init; }
+}
 
 /// <summary>
 /// Finds the element under a screen point and works out how to address it again. Not thread
@@ -88,7 +98,115 @@ public sealed class DesktopElementInspector : IDisposable
         // Recommended: the first unique one in the order above (the XPath always is).
         var locator = candidates.First(candidate => candidate.Unique);
         var ordered = candidates.Where(candidate => candidate != locator).Prepend(locator).ToList();
-        return new InspectedElement(locator.By, locator.Target, automationId, name, className, ControlTypeName(element), DescribeWindow(window), element.BoundingRectangle, ordered);
+        return new InspectedElement(locator.By, locator.Target, automationId, name, className, ControlTypeName(element), DescribeWindow(window), element.BoundingRectangle, ordered)
+        {
+            Properties = element.Equals(window) ? [] : BuildProperties(window, element, automationId, name, className),
+            WindowBounds = window.BoundingRectangle,
+        };
+    }
+
+    /// <summary>
+    /// Control type, AutomationId, Name, ClassName and HelpText, with a default choice that finds
+    /// exactly this element in its window: the control type plus the first identifying property,
+    /// more properties while that is not unique, then the index among the matches. Checked with
+    /// the same XPath the IDE builds from the choice, so capture and run find the same element.
+    /// </summary>
+    private static List<InspectedProperty> BuildProperties(AutomationElement window, AutomationElement element, string automationId, string name, string className)
+    {
+        var helpText = element.Properties.HelpText.ValueOrDefault ?? string.Empty;
+        var values = new List<(string Name, string Value)>
+        {
+            ("controltype", ControlTypeName(element)),
+            ("automationid", automationId),
+            ("name", name),
+            ("classname", className),
+            ("helptext", helpText),
+        };
+        var use = new HashSet<string> { "controltype" };
+        var identifying = new[] { "automationid", "name", "classname" }.Where(property => values.First(value => value.Name == property).Value.Length > 0).ToList();
+        if (identifying.Count > 0) use.Add(identifying[0]);
+
+        AutomationElement[] Matches()
+        {
+            try
+            {
+                return window.FindAllByXPath(PropertiesXPath(values.Where(value => use.Contains(value.Name))));
+            }
+            catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or InvalidOperationException or System.Xml.XPath.XPathException)
+            {
+                return [];
+            }
+        }
+
+        var matches = Matches();
+        foreach (var extra in identifying.Skip(1))
+        {
+            if (matches.Length == 1 && matches[0].Equals(element)) break;
+            use.Add(extra);
+            var narrowed = Matches();
+            // A property that loses the element (e.g. a changing name) stays unchecked.
+            if (narrowed.Any(match => match.Equals(element))) matches = narrowed;
+            else use.Remove(extra);
+        }
+
+        var position = Array.FindIndex(matches, match => match.Equals(element)) + 1;
+        var needsIndex = !(matches.Length == 1 && position == 1) && position > 0;
+        var properties = values
+            .Where(value => value.Value.Length > 0)
+            .Select(value => new InspectedProperty(value.Name, value.Value, use.Contains(value.Name)))
+            .ToList();
+        properties.Add(new InspectedProperty("index", Math.Max(1, position).ToString(System.Globalization.CultureInfo.InvariantCulture), needsIndex));
+        return properties;
+    }
+
+    /// <summary>Same XPath as desktopPropertiesToLocator in @task1/shared, for exact values.</summary>
+    internal static string PropertiesXPath(IEnumerable<(string Name, string Value)> used)
+    {
+        var list = used.ToList();
+        var type = list.FirstOrDefault(value => value.Name == "controltype").Value;
+        var conditions = list
+            .Where(value => value.Name is "automationid" or "name" or "classname" or "helptext")
+            .Select(value => $"@{XPathAttribute(value.Name)}={XPathLiteral(value.Value)}")
+            .ToList();
+        var step = string.IsNullOrEmpty(type) || !type.All(char.IsLetter) ? "*" : type;
+        return conditions.Count > 0 ? $"//{step}[{string.Join(" and ", conditions)}]" : $"//{step}";
+    }
+
+    private static string XPathAttribute(string property) => property switch
+    {
+        "automationid" => "AutomationId",
+        "name" => "Name",
+        "classname" => "ClassName",
+        _ => "HelpText",
+    };
+
+    /// <summary>An XPath 1.0 string literal for any text (concat() when it has both kinds of quotes).</summary>
+    internal static string XPathLiteral(string value)
+    {
+        if (!value.Contains('"')) return $"\"{value}\"";
+        if (!value.Contains('\'')) return $"'{value}'";
+        return "concat(" + string.Join(", '\"', ", value.Split('"').Select(part => $"\"{part}\"")) + ")";
+    }
+
+    /// <summary>
+    /// The top-level window at a physical screen point with its bounds; null over the desktop
+    /// background, the taskbar, or nothing readable.
+    /// </summary>
+    public (InspectedWindow Window, Rectangle Bounds)? WindowAt(int x, int y)
+    {
+        var element = ElementAt(x, y);
+        if (element is null) return null;
+        try
+        {
+            var window = TopLevelWindow(element);
+            if (window.Equals(_automation.GetDesktop())) return null;
+            if (window.Properties.ClassName.ValueOrDefault is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return null;
+            return (DescribeWindow(window), window.BoundingRectangle);
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return null; // the window closed meanwhile
+        }
     }
 
     /// <summary>The XPath from the element's window (what Inspect falls back to).</summary>

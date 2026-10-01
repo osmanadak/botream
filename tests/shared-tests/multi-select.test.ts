@@ -12,7 +12,7 @@ import { parse } from './helpers.js';
 
 const SOURCE = [
   'log --message:a',
-  'if --condition:$x',
+  'if --condition:$x$',
   '    log --message:b',
   '    log --message:c',
   'else',
@@ -39,7 +39,7 @@ describe('topLevelSelection', () => {
 describe('removeCommands', () => {
   it('removes several commands at different depths', () => {
     expect(text(removeCommands(tree(), ['n1', 'n4', 'n6']))).toEqual([
-      'if --condition:$x',
+      'if --condition:$x$',
       '    log --message:b',
       'else',
       'endif',
@@ -67,7 +67,7 @@ describe('insertCommands', () => {
 describe('moveCommands', () => {
   it('moves a mixed selection into a block, keeping document order', () => {
     expect(text(moveCommands(tree(), ['n8', 'n1'], { container: 'n2', index: 1 }))).toEqual([
-      'if --condition:$x',
+      'if --condition:$x$',
       '    log --message:b',
       '    log --message:a',
       '    log --message:f',

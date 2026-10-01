@@ -13,53 +13,53 @@ set --name:config --type:dictionary
 set --name:today --type:datetime --value:"now"
 set --name:loginCred --type:credential --vault:"Production" --credential:"AdminLogin"
 log --message:"Processing started" --level:info
-log --message:"Value is: $myVar" --level:debug
+log --message:"Value is: $myVar$" --level:debug
 messagebox --title:"Confirmation" --message:"Continue processing?" --buttons:yesno --output:userChoice
 delay --seconds:5
 delay --milliseconds:500
-if --condition:$status="active"
+if --condition:$status$="active"
     log --message:"Status is active"
-elseif --condition:$status="pending"
+elseif --condition:$status$="pending"
     log --message:"Status is pending"
 else
     log --message:"Unknown status"
 endif
 loop --type:range --from:1 --to:10 --step:1 --variable:i
-    log --message:"Index: $i"
+    log --message:"Index: $i$"
 endloop
-loop --type:list --list:$myList --variable:item
-    log --message:"Item: $item"
+loop --type:list --list:$myList$ --variable:item
+    log --message:"Item: $item$"
 endloop
-loop --type:condition --condition:$counter<100
+loop --type:condition --condition:$counter$<100
     variable --action:increment --name:counter --by:1
 endloop
 loop --type:excelrows --session:Invoices --variable:row
-    log --message:"Name: $row.Name, Email: $row.Email"
+    log --message:"Name: $row.Name$, Email: $row.Email$"
 endloop
 loop --type:eachfile --folder:"C:\Reports" --filter:"*.xlsx" --subfolder:true --variable:file
-    log --message:"File: $file.Name, Size: $file.Size"
+    log --message:"File: $file.Name$, Size: $file.Size$"
 endloop
 loop --type:eachfolder --folder:"C:\Projects" --subfolder:false --variable:folder
-    log --message:"Folder: $folder.Name"
+    log --message:"Folder: $folder.Name$"
 endloop
 try
     capture --action:click --dompath:"//button[@id='submit']"
 catch
-    log --message:"Error occurred: $error.Message" --level:error
-    mail --action:send --smtp:"smtp.company.com" --port:587 --from:"bot@company.com" --to:"admin@company.com" --subject:"RPA Error" --body:$error.Message
+    log --message:"Error occurred: $error.Message$" --level:error
+    mail --action:send --smtp:"smtp.company.com" --port:587 --from:"bot@company.com" --to:"admin@company.com" --subject:"RPA Error" --body:$error.Message$
 endtry
 loop --type:range --from:1 --to:100 --variable:i
-    if --condition:$i=50
+    if --condition:$i$=50
         break
     endif
 endloop
 loop --type:range --from:1 --to:10 --variable:i
-    if --condition:$i=5
+    if --condition:$i$=5
         continue
     endif
-    log --message:"Processing: $i"
+    log --message:"Processing: $i$"
 endloop
-runtask --name:"ProcessOrder" --orderId:$currentOrder --customerName:$name --resultTo:taskResult --totalAmountTo:amount
+runtask --name:"ProcessOrder" --orderId:$currentOrder$ --customerName:$name$ --resultTo:taskResult --totalAmountTo:amount
 browser --action:open --url:"https://example.com" --output:session
 browser --action:navigate --url:"https://other.com"
 browser --action:close
@@ -71,30 +71,30 @@ capture --action:exists --dompath:"//div[@class='error']" --output:hasError
 wait --type:element --dompath:"//div[@id='loaded']" --timeout:30
 wait --type:pageload --timeout:60
 wait --type:url --value:"*dashboard*" --timeout:30
-window --action:activate --window:$notepadWin
-window --action:wait --window:$notepadWin --timeout:30
-window --action:exists --window:$notepadWin --output:isOpen
-window --action:close --window:$notepadWin
-window --action:maximize --window:$notepadWin
-window --action:minimize --window:$notepadWin
-window --action:restore --window:$notepadWin
-window --action:resize --window:$notepadWin --width:800 --height:600
-window --action:move --window:$notepadWin --x:100 --y:100
+window --action:activate --window:$notepadWin$
+window --action:wait --window:$notepadWin$ --timeout:30
+window --action:exists --window:$notepadWin$ --output:isOpen
+window --action:close --window:$notepadWin$
+window --action:maximize --window:$notepadWin$
+window --action:minimize --window:$notepadWin$
+window --action:restore --window:$notepadWin$
+window --action:resize --window:$notepadWin$ --width:800 --height:600
+window --action:move --window:$notepadWin$ --x:100 --y:100
 window --action:list --output:allWindows
-desktop --action:click --window:$notepadWin --by:automationid --target:"btnSave"
-desktop --action:type --window:$notepadWin --by:name --target:"Text Editor" --value:"Hello World"
-desktop --action:getproperty --window:$notepadWin --by:automationid --target:"statusBar" --property:value --output:statusText
-desktop --action:exists --window:$notepadWin --by:name --target:"Save" --output:saveExists
+desktop --action:click --window:$notepadWin$ --by:automationid --target:"btnSave"
+desktop --action:type --window:$notepadWin$ --by:name --target:"Text Editor" --value:"Hello World"
+desktop --action:getproperty --window:$notepadWin$ --by:automationid --target:"statusBar" --property:value --output:statusText
+desktop --action:exists --window:$notepadWin$ --by:name --target:"Save" --output:saveExists
 excel --action:open --file:"C:\data.xlsx" --session:Invoices --sheet:"Sheet1"
 excel --action:readcell --session:Invoices --row:1 --col:2 --output:cellValue
 excel --action:writecell --session:Invoices --row:1 --col:2 --value:"Updated"
 excel --action:readrow --session:Invoices --row:1 --output:rowData
-excel --action:writerow --session:Invoices --row:1 --data:$rowRecord
+excel --action:writerow --session:Invoices --row:1 --data:$rowRecord$
 excel --action:readcolumn --session:Invoices --col:"A" --output:colData
 excel --action:readrange --session:Invoices --range:"A1:D10" --output:tableData
-excel --action:writerange --session:Invoices --range:"A1" --data:$dataTable
+excel --action:writerange --session:Invoices --range:"A1" --data:$dataTable$
 excel --action:deleterow --session:Invoices --row:5
-excel --action:insertrow --session:Invoices --row:3 --data:$rowRecord
+excel --action:insertrow --session:Invoices --row:3 --data:$rowRecord$
 excel --action:getrowcount --session:Invoices --output:rowCount
 excel --action:getcolumncount --session:Invoices --output:colCount
 excel --action:createsheet --session:Invoices --sheet:"NewSheet"
@@ -113,7 +113,7 @@ xml --action:setattribute --session:Orders --xpath:"/Orders/Order[1]" --attribut
 xml --action:removeattribute --session:Orders --xpath:"/Orders/Order[1]" --attribute:"checked"
 xml --action:getnodes --session:Orders --xpath:"/Orders/Order" --output:orders
 xml --action:count --session:Orders --xpath:"/Orders/Order" --output:orderCount
-xml --action:addnode --session:Report --xpath:"/Report" --name:"Line" --value:$total
+xml --action:addnode --session:Report --xpath:"/Report" --name:"Line" --value:$total$
 xml --action:deletenode --session:Orders --xpath:"/Orders/Order[@cancelled='true']"
 xml --action:getxml --session:Report --output:reportXml
 xml --action:save --session:Orders
@@ -155,7 +155,7 @@ variable --action:min --name:numVar --value:5 --output:res
 variable --action:max --name:numVar --value:15 --output:res
 variable --action:random --min:1 --max:100 --output:res
 variable --action:tostring --name:numVar --output:res
-variable --action:assign --name:listVar --value:$otherList
+variable --action:assign --name:listVar --value:$otherList$
 variable --action:add --name:listVar --value:"item"
 variable --action:remove --name:listVar --value:"item"
 variable --action:removeat --name:listVar --index:0
@@ -167,7 +167,7 @@ variable --action:sort --name:listVar
 variable --action:reverse --name:listVar
 variable --action:getat --name:listVar --index:0 --output:res
 variable --action:setat --name:listVar --index:0 --value:"new"
-variable --action:assign --name:dictVar --value:$otherDict
+variable --action:assign --name:dictVar --value:$otherDict$
 variable --action:addkey --name:dictVar --key:"k1" --value:"v1"
 variable --action:removekey --name:dictVar --key:"k1"
 variable --action:getvalue --name:dictVar --key:"k1" --output:res
@@ -184,7 +184,7 @@ variable --action:addminutes --name:dtVar --value:1 --output:res
 variable --action:addseconds --name:dtVar --value:1 --output:res
 variable --action:addmonths --name:dtVar --value:1 --output:res
 variable --action:addyears --name:dtVar --value:1 --output:res
-variable --action:datediff --name:dtVar --value:$otherDt --output:resNum
+variable --action:datediff --name:dtVar --value:$otherDt$ --output:resNum
 variable --action:parse --value:"2023-01-01" --format:"yyyy-MM-dd" --output:dtVar
 variable --action:getpart --name:dtVar --part:year --output:resNum
 variable --action:assign --name:boolVar --value:true
@@ -192,8 +192,8 @@ variable --action:toggle --name:boolVar
 variable --action:and --name:boolVar --value:false --output:res
 variable --action:or --name:boolVar --value:true --output:res
 variable --action:not --name:boolVar --output:res
-variable --action:assign --name:dtVar --value:$otherDt
-variable --action:addrow --name:dtVar --value:$rowRecord
+variable --action:assign --name:dtVar --value:$otherDt$
+variable --action:addrow --name:dtVar --value:$rowRecord$
 variable --action:removerow --name:dtVar --index:0
 variable --action:getrow --name:dtVar --index:0 --output:rowRecord
 variable --action:rowcount --name:dtVar --output:resNum
@@ -206,7 +206,7 @@ file --action:rename --path:"C:\a.txt" --newname:"b.txt"
 file --action:delete --path:"C:\a.txt"
 file --action:exists --path:"C:\a.txt" --output:fileExists
 file --action:read --path:"C:\data.txt" --encoding:"utf-8" --output:content
-file --action:write --path:"C:\output.txt" --content:$result --encoding:"utf-8" --mode:overwrite
+file --action:write --path:"C:\output.txt" --content:$result$ --encoding:"utf-8" --mode:overwrite
 file --action:append --path:"C:\log.txt" --content:"New line of text"
 file --action:getinfo --path:"C:\a.txt" --output:fileInfo
 file --action:wait --path:"C:\incoming\report.csv" --timeout:60
@@ -225,26 +225,26 @@ database --action:query --session:Crm --query:"SELECT * FROM Users WHERE Status=
 database --action:execute --session:Crm --query:"UPDATE Users SET Status=@status WHERE Id=@id" --params:"status=inactive,id=5" --output:affectedRows
 database --action:callprocedure --session:Crm --procedure:"sp_ProcessOrder" --params:"orderId=123" --output:procResult
 database --action:disconnect --session:Crm
-mail --action:send --smtp:"smtp.gmail.com" --port:587 --ssl:true --from:"bot@company.com" --to:"admin@company.com" --cc:"manager@company.com" --subject:"RPA Report" --body:$reportContent --bodytype:html --attachment:"C:\report.pdf" --credential:$mailCred
-restapi --action:get --url:"https://api.example.com/users" --headers:"Content-Type=application/json,Authorization=Bearer $token" --output:response
-restapi --action:post --url:"https://api.example.com/users" --headers:"Content-Type=application/json" --body:$jsonBody --output:response
-restapi --action:put --url:"https://api.example.com/users/1" --headers:"Content-Type=application/json" --body:$updateData --output:response
-restapi --action:delete --url:"https://api.example.com/users/1" --headers:"Authorization=Bearer $token" --output:response
-restapi --action:patch --url:"https://api.example.com/users/1" --headers:"Content-Type=application/json" --body:$patchData --output:response
+mail --action:send --smtp:"smtp.gmail.com" --port:587 --ssl:true --from:"bot@company.com" --to:"admin@company.com" --cc:"manager@company.com" --subject:"RPA Report" --body:$reportContent$ --bodytype:html --attachment:"C:\report.pdf" --credential:$mailCred$
+restapi --action:get --url:"https://api.example.com/users" --headers:"Content-Type=application/json,Authorization=Bearer $token$" --output:response
+restapi --action:post --url:"https://api.example.com/users" --headers:"Content-Type=application/json" --body:$jsonBody$ --output:response
+restapi --action:put --url:"https://api.example.com/users/1" --headers:"Content-Type=application/json" --body:$updateData$ --output:response
+restapi --action:delete --url:"https://api.example.com/users/1" --headers:"Authorization=Bearer $token$" --output:response
+restapi --action:patch --url:"https://api.example.com/users/1" --headers:"Content-Type=application/json" --body:$patchData$ --output:response
 restapi --action:post --url:"https://api.example.com/upload" --bodytype:formdata --file:"C:\report.pdf" --output:response
-restapi --action:post --url:"https://secure-api.com/data" --credential:$apiCred --authtype:basic --body:$payload --output:response
+restapi --action:post --url:"https://secure-api.com/data" --credential:$apiCred$ --authtype:basic --body:$payload$ --output:response
 run --program:"C:\tools\converter.exe" --arguments:"--input file.csv --output file.xlsx" --workingdir:"C:\tools" --waitforexit:true --timeout:120 --output:exitCode
 run --program:"cmd" --arguments:"/c dir C:\" --output:cmdOutput
 run --program:"powershell" --arguments:"-Command Get-Process" --output:psOutput
-sendkeys --window:$notepadWin --keys:"Hello World[ENTER]"
-sendkeys --window:$notepadWin --keys:"[CTRL+A][DELETE]$name[TAB][F2]" --interval:50 --activate:false
-logtofile --file:"C:\Logs\run.log" --text:"Order $orderId processed" --timestamp:true --append:true
+sendkeys --window:$notepadWin$ --keys:"Hello World[ENTER]"
+sendkeys --window:$notepadWin$ --keys:"[CTRL+A][DELETE]$name$[TAB][F2]" --interval:50 --activate:false
+logtofile --file:"C:\Logs\run.log" --text:"Order $orderId$ processed" --timestamp:true --append:true
 logtofile --file:"C:\Logs\summary.txt" --text:"Done" --timestamp:true --timestampformat:"dd.MM.yyyy HH:mm" --append:false
 browser --action:open --url:"https://example.com" --browser:chrome --headless:true --output:chromeSession
 browser --action:open --browser:firefox
 browser --action:open --url:"https://shop.example.com" --browser:edge --output:shop
 browser --action:open --url:"https://erp.local" --output:erp
-capture --browser:$shop --action:gettext --dompath:"#price" --output:price
-capture --browser:$erp --action:type --dompath:"#amount" --value:$price
-wait --browser:$erp --type:element --dompath:"//button[.='Save']"
-browser --browser:$shop --action:close
+capture --browser:$shop$ --action:gettext --dompath:"#price" --output:price
+capture --browser:$erp$ --action:type --dompath:"#amount" --value:$price$
+wait --browser:$erp$ --type:element --dompath:"//button[.='Save']"
+browser --browser:$shop$ --action:close

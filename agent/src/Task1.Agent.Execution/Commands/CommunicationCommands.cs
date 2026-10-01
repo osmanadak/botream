@@ -201,7 +201,7 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
     }
 
     /// <summary>
-    /// <c>--query:"page=2,search=$term"</c>: appended to the URL's query string with every name and
+    /// <c>--query:"page=2,search=$term$"</c>: appended to the URL's query string with every name and
     /// value URL-encoded (values may contain spaces, commas from variables, Turkish letters...).
     /// </summary>
     private static Uri WithQuery(Uri uri, CommandNode command, TaskExecutionContext context)
@@ -221,7 +221,7 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
         return builder.Uri;
     }
 
-    /// <summary><c>--headers:"Accept=application/json,Authorization=Bearer $token"</c>; Content-Type goes to the body.</summary>
+    /// <summary><c>--headers:"Accept=application/json,Authorization=Bearer $token$"</c>; Content-Type goes to the body.</summary>
     private static void ApplyHeaders(HttpRequestMessage request, CommandNode command, TaskExecutionContext context)
     {
         if (command.Param("headers") is not { } raw) return;

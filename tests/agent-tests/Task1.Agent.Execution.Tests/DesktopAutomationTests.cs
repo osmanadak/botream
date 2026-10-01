@@ -81,7 +81,7 @@ public sealed class DesktopAutomationTests : IDisposable
         if (!Enabled) return;
         var factory = new FlaUiDesktopAutomationFactory();
         var engine = CreateEngine(new WindowExecutor(factory), new DesktopExecutor(factory), new SendKeysExecutor(factory));
-        const string np = "$np";
+        const string np = "$np$";
         var (result, context, log) = await RunAsync(
         [
             Cmd("window", P("action", "open"), P("path", "notepad.exe"), P("output", "np")),
@@ -148,10 +148,10 @@ public sealed class DesktopAutomationTests : IDisposable
             Cmd("window", P("action", "open"), P("path", "notepad.exe"), P("output", "first")),
             Cmd("window", P("action", "open"), P("path", "notepad.exe"), P("output", "second")),
             // Both windows match "*Notepad"; the variables still address one each.
-            Cmd("desktop", P("action", "type"), P("window", "$first"), P("by", "classname"), P("target", "Edit"), P("value", "one")),
-            Cmd("desktop", P("action", "type"), P("window", "$second"), P("by", "classname"), P("target", "Edit"), P("value", "two")),
-            Cmd("desktop", P("action", "getproperty"), P("window", "$first"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "a")),
-            Cmd("desktop", P("action", "getproperty"), P("window", "$second"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "b")),
+            Cmd("desktop", P("action", "type"), P("window", "$first$"), P("by", "classname"), P("target", "Edit"), P("value", "one")),
+            Cmd("desktop", P("action", "type"), P("window", "$second$"), P("by", "classname"), P("target", "Edit"), P("value", "two")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "$first$"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "a")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "$second$"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "b")),
             Cmd("window", P("action", "attach"), P("title", "*Notepad"), P("output", "attached")),
         ], engine: engine);
 
@@ -172,7 +172,7 @@ public sealed class DesktopAutomationTests : IDisposable
         var (closed, _, _) = await RunAsync(
         [
             Cmd("input", P("name", "w"), P("type", "record")),
-            Cmd("desktop", P("action", "click"), P("window", "$w"), P("by", "classname"), P("target", "Edit")),
+            Cmd("desktop", P("action", "click"), P("window", "$w$"), P("by", "classname"), P("target", "Edit")),
         ], new Dictionary<string, object?> { ["w"] = first }, engine);
         Assert.Contains("has been closed", closed.Error!.Message);
     }
@@ -208,8 +208,8 @@ public sealed class DesktopAutomationTests : IDisposable
         var (result, context, log) = await RunAsync(
         [
             Cmd("input", P("name", "w"), P("type", "record")),
-            Cmd("desktop", P("action", "type"), P("window", "$w"), P("by", inspected.By), P("target", inspected.Target), P("value", "picked")),
-            Cmd("desktop", P("action", "getproperty"), P("window", "$w"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "text")),
+            Cmd("desktop", P("action", "type"), P("window", "$w$"), P("by", inspected.By), P("target", inspected.Target), P("value", "picked")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "$w$"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "text")),
         ], new Dictionary<string, object?> { ["w"] = new Dictionary<string, object?> { ["Kind"] = "window", ["Handle"] = (decimal)window.Handle } },
             CreateEngine(new DesktopExecutor(factory)));
         Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
@@ -222,6 +222,36 @@ public sealed class DesktopAutomationTests : IDisposable
             Assert.StartsWith("/", xpath);
             Assert.True(root.FindFirstByXPath(xpath)?.Equals(element), $"{xpath} did not find the element");
         }
+    }
+
+    [Fact]
+    public async Task Object_properties_find_the_element_with_the_xpath_the_editor_builds()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var window = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), default);
+        _processes.Add(window.ProcessId);
+        using var automation = new FlaUI.UIA3.UIA3Automation();
+        var root = automation.FromHandle(new IntPtr(window.Handle));
+        var edit = root.FindFirstDescendant(cf => cf.ByClassName("Edit"))!;
+
+        using var inspector = new DesktopElementInspector();
+        var inspected = inspector.Inspect(edit);
+        Assert.Contains(inspected.Properties, property => property.Name == "controltype" && property.Use);
+        Assert.Contains(inspected.Properties, property => property.Name == "classname" && property.Value == "Edit");
+        Assert.Contains(inspected.Properties, property => property.Name == "index");
+        Assert.False(inspected.WindowBounds.IsEmpty);
+
+        // The forms desktopPropertiesToLocator (@task1/shared) produces: wildcards and an index.
+        var type = inspected.ControlType;
+        Assert.True(root.FindFirstByXPath($"//{type}[@ClassName=\"Edit\"]")?.Equals(edit));
+        Assert.True(root.FindFirstByXPath($"//{type}[starts-with(@ClassName, \"Ed\") and substring(@ClassName, string-length(@ClassName) - 1)=\"it\"]")?.Equals(edit));
+        Assert.True(root.FindFirstByXPath($"(//{type}[contains(@ClassName, \"di\")])[1]")?.Equals(edit));
+
+        var screenshot = ElementScreenshot.Take(inspected.WindowBounds, inspected.Bounds);
+        Assert.NotNull(screenshot);
+        Assert.StartsWith("data:image/jpeg;base64,", screenshot!.DataUrl);
+        Assert.True(screenshot.Highlight.Width > 0 && screenshot.Highlight.Right <= screenshot.Width);
     }
 
     [Fact]

@@ -92,9 +92,9 @@ public sealed class SystemCommandsTests : IDisposable
             Cmd("database", P("action", "connect"), P("provider", "sqlite"), P("connectionstring", second), P("session", "Audit")),
             Cmd("database", P("action", "execute"), P("session", "Shop"), P("query", "CREATE TABLE Orders (Id INTEGER, Customer TEXT, Total REAL)")),
             Cmd("database", P("action", "execute"), P("session", "Shop"), P("query", "INSERT INTO Orders VALUES (1, 'Ali', 10.5), (2, 'Ayse, Jr.', 20)"), P("output", "inserted")),
-            Cmd("database", P("action", "query"), P("session", "Shop"), P("query", "SELECT * FROM Orders WHERE Total > @min ORDER BY Id"), P("params", "min=$minTotal"), P("output", "rows")),
+            Cmd("database", P("action", "query"), P("session", "Shop"), P("query", "SELECT * FROM Orders WHERE Total > @min ORDER BY Id"), P("params", "min=$minTotal$"), P("output", "rows")),
             Cmd("database", P("action", "execute"), P("session", "Audit"), P("query", "CREATE TABLE Log (Message TEXT)")),
-            Cmd("database", P("action", "execute"), P("session", "Audit"), P("query", "INSERT INTO Log VALUES (@m)"), P("params", "m=$rows[0].Customer")),
+            Cmd("database", P("action", "execute"), P("session", "Audit"), P("query", "INSERT INTO Log VALUES (@m)"), P("params", "m=$rows[0].Customer$")),
             Cmd("database", P("action", "query"), P("session", "Audit"), P("query", "SELECT Message FROM Log"), P("output", "log")),
             Cmd("database", P("action", "disconnect"), P("session", "Shop")),
         ], engine: SystemEngine());
@@ -153,8 +153,8 @@ public sealed class SystemCommandsTests : IDisposable
     {
         var child = new ResolvedTask("Double", [
             Cmd("input", P("name", "amount"), P("type", "number")),
-            Cmd("set", P("name", "result"), P("type", "number"), P("value", "$amount")),
-            Cmd("variable", P("action", "add"), P("name", "result"), P("value", "$amount")),
+            Cmd("set", P("name", "result"), P("type", "number"), P("value", "$amount$")),
+            Cmd("variable", P("action", "add"), P("name", "result"), P("value", "$amount$")),
             Cmd("output", P("name", "result"), P("type", "number")),
         ]);
         var failing = new ResolvedTask("Broken", [Cmd("file", P("action", "read"), P("path", At("missing.txt")), P("output", "x"))]);
@@ -164,7 +164,7 @@ public sealed class SystemCommandsTests : IDisposable
         var (result, context, log) = await RunAsync(
         [
             Cmd("set", P("name", "price"), P("type", "number"), P("value", "21")),
-            Cmd("runtask", P("name", "double"), P("amount", "$price"), P("resultTo", "doubled")),
+            Cmd("runtask", P("name", "double"), P("amount", "$price$"), P("resultTo", "doubled")),
         ], engine: SystemEngine(resolver));
         AssertCompleted(result, log);
         Assert.Equal(42m, context.GetVariable("doubled"));
@@ -186,8 +186,8 @@ public sealed class SystemCommandsTests : IDisposable
         [
             Cmd("input", P("name", "cred"), P("type", "record")),
             Cmd("set", P("name", "token"), P("type", "string"), P("value", "abc")),
-            Cmd("restapi", P("action", "post"), P("url", server.Url + "echo"), P("headers", "X-Trace=$token,Accept=application/json"),
-                P("body", "{\"name\":\"Ali\"}"), P("credential", "$cred"), P("authtype", "basic"), P("output", "response")),
+            Cmd("restapi", P("action", "post"), P("url", server.Url + "echo"), P("headers", "X-Trace=$token$,Accept=application/json"),
+                P("body", "{\"name\":\"Ali\"}"), P("credential", "$cred$"), P("authtype", "basic"), P("output", "response")),
             Cmd("restapi", P("action", "get"), P("url", server.Url + "fail"), P("output", "failed")),
         ], new Dictionary<string, object?> { ["cred"] = credential }, SystemEngine());
 
@@ -213,8 +213,8 @@ public sealed class SystemCommandsTests : IDisposable
         var (result, context, log) = await RunAsync(
         [
             Cmd("set", P("name", "term"), P("type", "string"), P("value", "çay, şeker")),
-            Cmd("restapi", P("action", "get"), P("url", server.Url + "echo?lang=tr"), P("query", "q=$term,page=2"), P("output", "response")),
-            Cmd("json", P("action", "getvalue"), P("source", "$response.Json"), P("path", "target"), P("output", "target")),
+            Cmd("restapi", P("action", "get"), P("url", server.Url + "echo?lang=tr"), P("query", "q=$term$,page=2"), P("output", "response")),
+            Cmd("json", P("action", "getvalue"), P("source", "$response.Json$"), P("path", "target"), P("output", "target")),
         ], engine: CreateEngine(new RestApiExecutor(), new JsonExecutor()));
 
         AssertCompleted(result, log);

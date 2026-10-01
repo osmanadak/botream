@@ -233,7 +233,7 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                     result = await socket.ReceiveAsync(buffer, stop);
                     if (result.MessageType == WebSocketMessageType.Close) return;
                     message.Write(buffer, 0, result.Count);
-                    if (message.Length > 1024 * 1024) return; // far beyond any legitimate message
+                    if (message.Length > 16 * 1024 * 1024) return; // far beyond any legitimate message (a capture with its screenshot is well under)
                 }
                 while (!result.EndOfMessage);
             }

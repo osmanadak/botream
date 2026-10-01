@@ -19,18 +19,18 @@ public class ConditionAndVariableTests
     }
 
     [Theory]
-    [InlineData("$status=\"active\"", true)]
-    [InlineData("$status=active", true)]
-    [InlineData("$status != \"active\"", false)]
-    [InlineData("$count > 5 and $count < 10", true)]
-    [InlineData("$count >= 8 or $flag", true)]
-    [InlineData("!$flag", false)]
-    [InlineData("$empty = null", true)]
-    [InlineData("$empty != null and $empty.Missing = 1", false)] // short-circuit: right side never runs
-    [InlineData("$name startswith \"Invoice\"", true)]
-    [InlineData("$name contains 2026", true)]
-    [InlineData("$name matches \"^Invoice-\\d{4}$\"", true)]
-    [InlineData("($count > 100 or $status = active) and !($flag = false)", true)]
+    [InlineData("$status$=\"active\"", true)]
+    [InlineData("$status$=active", true)]
+    [InlineData("$status$ != \"active\"", false)]
+    [InlineData("$count$ > 5 and $count$ < 10", true)]
+    [InlineData("$count$ >= 8 or $flag$", true)]
+    [InlineData("!$flag$", false)]
+    [InlineData("$empty$ = null", true)]
+    [InlineData("$empty$ != null and $empty.Missing$ = 1", false)] // short-circuit: right side never runs
+    [InlineData("$name$ startswith \"Invoice\"", true)]
+    [InlineData("$name$ contains 2026", true)]
+    [InlineData("$name$ matches \"^Invoice-\\d{4}$\"", true)]
+    [InlineData("($count$ > 100 or $status$ = active) and !($flag$ = false)", true)]
     [InlineData("10 > 9", true)]
     [InlineData("\"10\" > \"9\"", true)] // numeric strings compare as numbers
     public void Expressions(string expression, bool expected)
@@ -39,9 +39,9 @@ public class ConditionAndVariableTests
     }
 
     [Theory]
-    [InlineData("$count >")]
-    [InlineData("($count > 1")]
-    [InlineData("$nope = 1")]
+    [InlineData("$count$ >")]
+    [InlineData("($count$ > 1")]
+    [InlineData("$nope$ = 1")]
     public void Invalid_expressions_throw(string expression)
     {
         Assert.Throws<DslRuntimeException>(() => ConditionEvaluator.EvaluateExpression(expression, NewContext()));
@@ -58,16 +58,16 @@ public class ConditionAndVariableTests
         async Task<bool> Eval(params (string, string)[] p) =>
             await evaluator.EvaluateAsync(p.ToDictionary(x => x.Item1, x => x.Item2), context, CancellationToken.None);
 
-        Assert.True(await Eval(("type", "string"), ("left", "$status"), ("operator", "equals"), ("right", "ACTIVE"), ("ignorecase", "true")));
-        Assert.True(await Eval(("type", "string"), ("left", "$empty"), ("operator", "isempty")));
-        Assert.True(await Eval(("type", "number"), ("left", "$count"), ("operator", ">="), ("right", "7")));
-        Assert.True(await Eval(("type", "boolean"), ("value", "$flag")));
+        Assert.True(await Eval(("type", "string"), ("left", "$status$"), ("operator", "equals"), ("right", "ACTIVE"), ("ignorecase", "true")));
+        Assert.True(await Eval(("type", "string"), ("left", "$empty$"), ("operator", "isempty")));
+        Assert.True(await Eval(("type", "number"), ("left", "$count$"), ("operator", ">="), ("right", "7")));
+        Assert.True(await Eval(("type", "boolean"), ("value", "$flag$")));
         Assert.True(await Eval(("type", "boolean"), ("value", "false"), ("is", "false")));
         Assert.True(await Eval(("type", "fileexists"), ("path", Path.Combine(folder, "*.xlsx"))));
         Assert.True(await Eval(("type", "filenotexists"), ("path", Path.Combine(folder, "*.csv"))));
         Assert.True(await Eval(("type", "folderexists"), ("path", folder)));
         Assert.True(await Eval(("type", "foldernotexists"), ("path", Path.Combine(folder, "missing"))));
-        await Assert.ThrowsAsync<CommandNotSupportedException>(() => Eval(("type", "windowexists"), ("window", "$status")));
+        await Assert.ThrowsAsync<CommandNotSupportedException>(() => Eval(("type", "windowexists"), ("window", "$status$")));
         Directory.Delete(folder, true);
     }
 

@@ -14,8 +14,8 @@ internal static class Web
         context.GetOrAddResource(factory.Create);
 
     /// <summary>
-    /// The automation with the page from <c>--browser:$var</c> made current, or else the page whose
-    /// title matches the <c>--window:$var</c> window variable; without either the page used last
+    /// The automation with the page from <c>--browser:$var$</c> made current, or else the page whose
+    /// title matches the <c>--window:$var$</c> window variable; without either the page used last
     /// stays current.
     /// </summary>
     public static async Task<IWebAutomation> TargetAsync(CommandNode command, TaskExecutionContext context, IWebAutomationFactory factory, CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ internal static class Web
     }
 
     /// <summary>
-    /// The automation with the page from <c>--browser:$var</c> made current; without the param the
+    /// The automation with the page from <c>--browser:$var$</c> made current; without the param the
     /// page used last stays current.
     /// </summary>
     public static IWebAutomation Target(CommandNode command, TaskExecutionContext context, IWebAutomationFactory factory)

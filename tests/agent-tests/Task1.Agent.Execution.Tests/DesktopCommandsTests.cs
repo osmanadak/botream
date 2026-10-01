@@ -122,18 +122,18 @@ public class DesktopCommandsTests
     {
         var (result, context, desktop) = await Run(
             Cmd("window", P("action", "open"), P("path", "notepad.exe"), P("arguments", "a.txt"), P("output", "w")),
-            Cmd("window", P("action", "activate"), P("window", "$w")),
-            Cmd("window", P("action", "maximize"), P("window", "$w")),
+            Cmd("window", P("action", "activate"), P("window", "$w$")),
+            Cmd("window", P("action", "maximize"), P("window", "$w$")),
             Cmd("window", P("action", "minimize"), P("window", "Invoices*")),
             Cmd("window", P("action", "restore"), P("window", "Invoices*"), P("timeout", "2")),
-            Cmd("window", P("action", "resize"), P("window", "$w"), P("width", "640"), P("height", "480")),
-            Cmd("window", P("action", "move"), P("window", "$w"), P("x", "5"), P("y", "6")),
-            Cmd("window", P("action", "wait"), P("window", "$w")),
+            Cmd("window", P("action", "resize"), P("window", "$w$"), P("width", "640"), P("height", "480")),
+            Cmd("window", P("action", "move"), P("window", "$w$"), P("x", "5"), P("y", "6")),
+            Cmd("window", P("action", "wait"), P("window", "$w$")),
             Cmd("window", P("action", "exists"), P("window", "Invoices*"), P("output", "exists")),
-            Cmd("window", P("action", "getproperty"), P("window", "$w"), P("property", "ProcessId"), P("output", "pid")),
+            Cmd("window", P("action", "getproperty"), P("window", "$w$"), P("property", "ProcessId"), P("output", "pid")),
             Cmd("window", P("action", "list"), P("output", "all")),
             Cmd("window", P("action", "attach"), P("title", "Invoices*"), P("output", "attached")),
-            Cmd("window", P("action", "close"), P("window", "$attached")));
+            Cmd("window", P("action", "close"), P("window", "$attached$")));
 
         Assert.Null(result.Error);
         Assert.Equal(

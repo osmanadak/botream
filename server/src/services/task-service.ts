@@ -1,6 +1,8 @@
 import {
   serializeDsl,
+  upgradeCommandReferences,
   validateCommands,
+  VARIABLE_SYNTAX_VERSION,
   withCanonicalLineNumbers,
   type Command,
   type CreateTaskRequest,
@@ -41,8 +43,19 @@ function toSummary(task: TaskWithRelations): TaskSummaryDto {
   };
 }
 
-export function parseStoredCommands(json: string): Command[] {
-  return JSON.parse(json) as Command[];
+/**
+ * Commands of a stored task version. Versions saved before enclosed variable references
+ * (`syntaxVersion` 1: `$name`) are upgraded to `$name$` as they are read; the stored rows stay
+ * as they were (versions are immutable).
+ */
+export function parseStoredCommands(version: { commandsJson: string; syntaxVersion: number }): Command[] {
+  const commands = JSON.parse(version.commandsJson) as Command[];
+  return version.syntaxVersion < VARIABLE_SYNTAX_VERSION ? upgradeCommandReferences(commands) : commands;
+}
+
+/** DSL text of a stored version, in the current syntax. */
+function storedDslText(version: { commandsJson: string; dslText: string | null; syntaxVersion: number }): string {
+  return version.syntaxVersion < VARIABLE_SYNTAX_VERSION ? serializeDsl(parseStoredCommands(version)) : (version.dslText ?? '');
 }
 
 export class TaskService {
@@ -71,8 +84,8 @@ export class TaskService {
     ]);
     return {
       ...toSummary(task),
-      commands: task.currentVersion ? parseStoredCommands(task.currentVersion.commandsJson) : [],
-      dslText: task.currentVersion?.dslText ?? '',
+      commands: task.currentVersion ? parseStoredCommands(task.currentVersion) : [],
+      dslText: task.currentVersion ? storedDslText(task.currentVersion) : '',
       inputs: inputs.map((input) => ({
         name: input.name,
         type: input.variableType,
@@ -185,6 +198,7 @@ export class TaskService {
           versionNumber,
           commandsJson: JSON.stringify(commands),
           dslText: serializeDsl(commands),
+          syntaxVersion: VARIABLE_SYNTAX_VERSION,
           notes: input.notes ?? null,
           createdById: actor.id,
         },
@@ -230,8 +244,8 @@ export class TaskService {
       notes: version.notes,
       createdBy: version.createdBy.username,
       createdAt: version.createdAt.toISOString(),
-      commands: parseStoredCommands(version.commandsJson),
-      dslText: version.dslText ?? '',
+      commands: parseStoredCommands(version),
+      dslText: storedDslText(version),
     };
   }
 

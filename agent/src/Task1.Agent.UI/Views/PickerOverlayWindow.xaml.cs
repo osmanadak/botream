@@ -129,17 +129,24 @@ public partial class PickerOverlayWindow : Window
         }
     }
 
-    private static DesktopPickResult ToResult(InspectedElement element) => new("captured", new
+    /// <summary>A dictionary, so the picker can add the screenshot once this layer is off the screen.</summary>
+    private static DesktopPickResult ToResult(InspectedElement element) => new("captured", new Dictionary<string, object?>
     {
-        by = element.By,
-        target = element.Target,
-        automationId = element.AutomationId,
-        name = element.Name,
-        className = element.ClassName,
-        controlType = element.ControlType,
-        window = new { title = element.Window.Title, path = element.Window.Path, processName = element.Window.ProcessName },
-        candidates = element.Candidates.Select(candidate => new { by = candidate.By, target = candidate.Target, unique = candidate.Unique }),
-    }, null);
+        ["by"] = element.By,
+        ["target"] = element.Target,
+        ["automationId"] = element.AutomationId,
+        ["name"] = element.Name,
+        ["className"] = element.ClassName,
+        ["controlType"] = element.ControlType,
+        ["window"] = new { title = element.Window.Title, path = element.Window.Path, processName = element.Window.ProcessName },
+        ["candidates"] = element.Candidates.Select(candidate => new { by = candidate.By, target = candidate.Target, unique = candidate.Unique }).ToList(),
+        ["properties"] = element.Properties.Select(property => new { name = property.Name, value = property.Value, use = property.Use }).ToList(),
+    }, null)
+    {
+        Bounds = (ToRect(element.WindowBounds), ToRect(element.Bounds)),
+    };
+
+    private static ScreenRect ToRect(System.Drawing.Rectangle rectangle) => new(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
 
     /// <summary>Bounds arrive in physical pixels; the canvas works in device-independent units.</summary>
     private void ShowHighlight(System.Drawing.Rectangle bounds, string label)

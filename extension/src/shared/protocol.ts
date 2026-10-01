@@ -20,6 +20,24 @@ export interface CapturedElement {
   url: string;
   pageTitle: string;
   candidates: SelectorCandidate[];
+  /** Object properties (same shape as elementPropertySchema). */
+  properties: { name: string; value: string; use: boolean }[];
+  /** Page screenshot with the element marked, added by the service worker. */
+  screenshot?: CaptureScreenshot;
+}
+
+/** Same shape as captureScreenshotUploadSchema in @task1/shared. */
+export interface CaptureScreenshot {
+  image: string;
+  width: number;
+  height: number;
+  highlight: { x: number; y: number; width: number; height: number };
+}
+
+/** Where the picked element is on the visible page (CSS pixels), for marking it in the screenshot. */
+export interface PickedGeometry {
+  rect: { x: number; y: number; width: number; height: number };
+  viewport: { width: number; height: number };
 }
 
 // ─── Agent ↔ extension (WebSocket, JSON) ─────────────────────────────
@@ -45,7 +63,7 @@ export interface PickerStartReply {
   isEditor: boolean;
 }
 
-export type PickerToBackground = { type: 'picker:result'; element: CapturedElement } | { type: 'picker:cancel' };
+export type PickerToBackground = { type: 'picker:result'; element: CapturedElement; geometry?: PickedGeometry } | { type: 'picker:cancel' };
 
 export type PopupToBackground = { type: 'status' } | { type: 'reconnect' };
 

@@ -3,11 +3,16 @@ import {
   listFilesQuerySchema,
   listWindowsQuerySchema,
   startWebCaptureRequestSchema,
+  type CaptureImageDto,
   type DirectoryListing,
   type OpenWindow,
 } from '@task1/shared';
-import type { CaptureService, DesktopCaptureOutcome, WebCaptureOutcome } from '../services/capture-service.js';
+import { z } from 'zod';
+import { requireUser } from '../plugins/auth.js';
+import type { CaptureService, DesktopCaptureOutcome, RegionCaptureOutcome, WebCaptureOutcome } from '../services/capture-service.js';
 import { parseOrThrow } from '../utils/errors.js';
+
+const captureImageParamsSchema = z.object({ id: z.string().uuid() });
 
 export interface CaptureRoutesOptions {
   captureService: CaptureService;
@@ -27,7 +32,7 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureWebElement(body.agentId, aborted.signal, body.window);
+    return captureService.captureWebElement(body.agentId, aborted.signal, body.window, requireUser(request).id);
   });
 
   /** Windows open on the agent machine, to fill in a window variable. */
@@ -47,6 +52,30 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureDesktopElement(body.agentId, aborted.signal, body.window);
+    return captureService.captureDesktopElement(body.agentId, aborted.signal, body.window, requireUser(request).id);
+  });
+
+  /** A screenshot taken at capture time (the element's position comes with the element). */
+  app.get('/captures/images/:id', async (request, reply) => {
+    const { id } = parseOrThrow(captureImageParamsSchema, request.params);
+    const image = await captureService.getImage(id);
+    // Never changes: a new capture gets a new id.
+    return reply.header('cache-control', 'private, max-age=31536000, immutable').type(image.contentType).send(Buffer.from(image.data));
+  });
+
+  /** Size of a capture screenshot and where the element is in it. */
+  app.get('/captures/images/:id/info', async (request): Promise<CaptureImageDto> => {
+    const { id } = parseOrThrow(captureImageParamsSchema, request.params);
+    return captureService.getImageInfo(id);
+  });
+
+  /** An area of the agent's screen (wait --type:screenchange): the user drags a rectangle. */
+  app.post('/captures/region', async (request, reply): Promise<RegionCaptureOutcome> => {
+    const body = parseOrThrow(startWebCaptureRequestSchema, request.body ?? {});
+    const aborted = new AbortController();
+    reply.raw.on('close', () => {
+      if (!reply.raw.writableEnded) aborted.abort();
+    });
+    return captureService.captureRegion(body.agentId, aborted.signal, body.window);
   });
 };

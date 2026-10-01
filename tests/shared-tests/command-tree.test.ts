@@ -21,7 +21,7 @@ import { parse, sequentialIds } from './helpers.js';
 
 const SOURCE = [
   'log --message:first',
-  'if --condition:$x',
+  'if --condition:$x$',
   '    log --message:inside',
   'else',
   '    log --message:elseBody',
@@ -59,7 +59,7 @@ describe('insert / remove / move', () => {
     expect(messages(commands)).toEqual([
       'continue',
       'log --message:first',
-      'if --condition:$x',
+      'if --condition:$x$',
       '    log --message:inside',
       'else',
       '    log --message:elseBody',
@@ -78,7 +78,7 @@ describe('insert / remove / move', () => {
   it('moves a command into a block', () => {
     expect(messages(moveCommand(tree(), 'n6', { container: 'n2', index: 0 }))).toEqual([
       'log --message:first',
-      'if --condition:$x',
+      'if --condition:$x$',
       '    log --message:last',
       '    log --message:inside',
       'else',
@@ -100,8 +100,8 @@ describe('insert / remove / move', () => {
 
 describe('editing helpers', () => {
   it('updates params of commands and clauses', () => {
-    const commands = updateParams(tree(), 'n2', { condition: '$y>1' });
-    expect(findNode(commands, 'n2')?.node.params).toEqual({ condition: '$y>1' });
+    const commands = updateParams(tree(), 'n2', { condition: '$y$>1' });
+    expect(findNode(commands, 'n2')?.node.params).toEqual({ condition: '$y$>1' });
   });
 
   it('duplicates a subtree with fresh ids right after the original', () => {
@@ -128,7 +128,7 @@ describe('editing helpers', () => {
 
   it('adds clauses in canonical order and never duplicates else', () => {
     const create = sequentialIds();
-    let commands = parse('if --condition:$a\nelse\nendif');
+    let commands = parse('if --condition:$a$\nelse\nendif');
     const withElseIf = addClause(commands, 'n1', 'elseif', () => `x${create()}`);
     commands = withElseIf.commands;
     expect((findNode(commands, 'n1')?.node as Command).branches?.map((clause) => clause.type)).toEqual(['elseif', 'else']);
@@ -137,7 +137,7 @@ describe('editing helpers', () => {
   });
 
   it('removes optional clauses but keeps catch', () => {
-    const commands = parse('if --condition:$a\nelse\nendif\ntry\ncatch\nendtry');
+    const commands = parse('if --condition:$a$\nelse\nendif\ntry\ncatch\nendtry');
     expect((findNode(removeClause(commands, 'n2'), 'n1')?.node as Command).branches).toEqual([]);
     expect((findNode(removeClause(commands, 'n4'), 'n3')?.node as Command).branches).toHaveLength(1);
   });
@@ -157,7 +157,7 @@ describe('summarizeCommand', () => {
     ['log --message:"Processing started" --level:warning', 'Processing started · warning'],
     ['set --name:counter --type:number --value:0', 'counter (number) = 0'],
     ['loop --type:range --from:1 --to:10 --variable:i\nendloop', 'i from 1 to 10'],
-    ['loop --type:list --list:$items --variable:item\nendloop', 'item in $items'],
+    ['loop --type:list --list:$items$ --variable:item\nendloop', 'item in $items$'],
     ['browser --action:open --url:"https://example.com" --output:session', 'Open · https://example.com → session'],
     ['capture --action:click --dompath://button', 'Click · //button'],
     ['delay --milliseconds:500', '500 ms'],

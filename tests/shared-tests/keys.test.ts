@@ -29,7 +29,7 @@ describe('parseKeySequence', () => {
   });
 
   it('keeps variables as text (the agent interpolates them)', () => {
-    expect(parseKeySequence('$name[TAB]').tokens[0]).toEqual({ type: 'text', text: '$name' });
+    expect(parseKeySequence('$name$[TAB]').tokens[0]).toEqual({ type: 'text', text: '$name$' });
   });
 
   it.each([
@@ -45,9 +45,9 @@ describe('parseKeySequence', () => {
 
 describe('sendkeys command', () => {
   it('validates the key sequence and requires a window variable', () => {
-    expect(analyze('sendkeys --window:$app --keys:"Hi[ENTER]"')).toEqual([]);
-    expect(analyze('sendkeys --window:$app --keys:" "')).toEqual([]);
-    const [diagnostic] = analyze('sendkeys --window:$app --keys:"[ENTR]"');
+    expect(analyze('sendkeys --window:$app$ --keys:"Hi[ENTER]"')).toEqual([]);
+    expect(analyze('sendkeys --window:$app$ --keys:" "')).toEqual([]);
+    const [diagnostic] = analyze('sendkeys --window:$app$ --keys:"[ENTR]"');
     expect(diagnostic?.message).toContain('Did you mean [ENTER]?');
     expect(codes(analyze('sendkeys --keys:x'))).toEqual(['missing-param']);
     expect(codes(analyze('sendkeys --window:app --keys:x'))).toEqual(['invalid-value']);

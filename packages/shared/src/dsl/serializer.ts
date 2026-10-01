@@ -10,9 +10,17 @@ export interface SerializeOptions {
 const DEFAULT_INDENT = '    ';
 const ESCAPES: Readonly<Record<string, string>> = { '`': '``', '"': '`"', '\n': '`n', '\t': '`t', '\r': '`r' };
 
+/**
+ * JSON literals (lists, dictionaries, data tables) read back unquoted even with spaces inside, as
+ * long as they are on one line and contain nothing that looks like the next `--param:`.
+ */
+function isUnquotableJson(value: string): boolean {
+  return /^[[{]/.test(value) && /[\]}]$/.test(value) && !/[\n\r\t`]/.test(value) && !/\s--[A-Za-z_][A-Za-z0-9_]*:/.test(value);
+}
+
 /** Quotes a value only when it could not be read back unquoted. */
 export function serializeValue(value: string): string {
-  const needsQuotes = value === '' || /\s/.test(value) || value.startsWith('"');
+  const needsQuotes = value === '' || (/\s/.test(value) && !isUnquotableJson(value)) || value.startsWith('"');
   if (!needsQuotes) return value;
   return `"${value.replace(/[`"\n\t\r]/g, (char) => ESCAPES[char] ?? char)}"`;
 }

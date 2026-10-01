@@ -34,6 +34,12 @@ export class RealtimeHub {
     return this.agentSockets.has(agentId);
   }
 
+  /** True when the agent's connection announced this capability (see the agent handshake). */
+  agentSupports(agentId: number, capability: string): boolean {
+    const capabilities: unknown = this.agentSockets.get(agentId)?.data.capabilities;
+    return Array.isArray(capabilities) && capabilities.includes(capability);
+  }
+
   connectedAgentIds(): number[] {
     return [...this.agentSockets.keys()];
   }

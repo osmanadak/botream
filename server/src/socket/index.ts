@@ -17,6 +17,7 @@ import {
   debugStateSchema,
   webCaptureResultPayloadSchema,
   desktopCaptureResultPayloadSchema,
+  regionCaptureResultPayloadSchema,
 } from '@task1/shared';
 import type { ZodType } from 'zod';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
@@ -89,6 +90,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
         socket.data.agentId = agent.id;
         socket.data.agentName = agent.name;
         socket.data.approvalStatus = agent.approvalStatus;
+        socket.data.capabilities = handshake.data.capabilities ?? [];
         next();
       } catch (error) {
         next(new Error(error instanceof AppError ? error.message : 'Agent registration failed'));
@@ -139,6 +141,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
 
     on(CAPTURE_EVENTS.webResult, webCaptureResultPayloadSchema, async (payload) => captureService.handleResult('web', agentId, payload));
     on(CAPTURE_EVENTS.desktopResult, desktopCaptureResultPayloadSchema, async (payload) => captureService.handleResult('desktop', agentId, payload));
+    on(CAPTURE_EVENTS.regionResult, regionCaptureResultPayloadSchema, async (payload) => captureService.handleResult('region', agentId, payload));
 
     // Secrets go back only in the acknowledgement of this socket (never broadcast, never logged).
     socket.on(CREDENTIAL_EVENTS.get, (raw: unknown, ack?: (reply: unknown) => void) => {

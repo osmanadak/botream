@@ -84,10 +84,24 @@ export interface ParamDefinition {
    * captures a selector by clicking the element in Chrome (through the agent and extension),
    * `desktopElement` captures --by/--target with the agent's desktop picker, `window` fills
    * --title/--path from the windows open on the agent machine, `windowVariable` suggests the
-   * task's window variables and creates a new one from an open window, `vault`/`vaultCredential`
-   * suggest the vaults (and their credentials) the user can use.
+   * task's window variables and creates a new one from an open window, `screenRegion` is a window
+   * variable plus marking an area on the agent's screen (fills --x/--y/--width/--height), `vault`/`vaultCredential`
+   * suggest the vaults (and their credentials) the user can use. `webProperties`/`desktopProperties`
+   * edit the object properties of a captured element (see dsl/element-properties.ts).
    */
-  picker?: 'task' | 'webElement' | 'desktopElement' | 'window' | 'windowVariable' | 'vault' | 'vaultCredential';
+  picker?:
+    | 'task'
+    | 'webElement'
+    | 'desktopElement'
+    | 'window'
+    | 'windowVariable'
+    | 'screenRegion'
+    | 'vault'
+    | 'vaultCredential'
+    | 'webProperties'
+    | 'desktopProperties';
+  /** Kept for editors only (e.g. the id of a capture screenshot); the properties panel does not show it as a field. */
+  hidden?: boolean;
   /** Optional, but editors show it with the required fields instead of under the optional settings. */
   primary?: boolean;
   /** The value names a session opened earlier by this command (excel/xml open, database connect); editors suggest the names. */

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
-import { AGENT_NAMESPACE, CAPTURE_EVENTS, type CapturedDesktopElement, type CapturedWebElement } from '@task1/shared';
+import { AGENT_NAMESPACE, CAPTURE_EVENTS, type CapturedDesktopElement, type CapturedRegion, type CapturedWebElement } from '@task1/shared';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 let app: FastifyInstance;
@@ -93,6 +93,43 @@ describe('desktop element capture', () => {
     expect(response.json()).toEqual({ status: 'captured', element: DESKTOP_ELEMENT });
   });
 });
+
+describe('screen area capture', () => {
+  it('returns the marked area, relative to the command window', async () => {
+    const region: CapturedRegion = {
+      x: 10,
+      y: 40,
+      width: 300,
+      height: 200,
+      screen: { x: 110, y: 140, width: 300, height: 200 },
+      window: { title: 'ERP', path: 'C:\\Apps\\erp.exe', processName: 'erp' },
+      windowSource: 'command',
+    };
+    const starts: unknown[] = [];
+    const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
+      auth: { token: TEST_AGENT_TOKEN, machineKey: 'machine-key-of-region'.padEnd(24, '0'), name: 'Area' },
+      transports: ['websocket'],
+      reconnection: false,
+    });
+    sockets.push(socket);
+    socket.on(CAPTURE_EVENTS.regionStart, (payload: { captureId: string }, ack: (reply: unknown) => void) => {
+      starts.push(payload);
+      ack({ accepted: true });
+      // A desktop result with the same id must not complete an area capture.
+      socket.emit(CAPTURE_EVENTS.desktopResult, { captureId: payload.captureId, status: 'captured', element: DESKTOP_ELEMENT });
+      setTimeout(() => socket.emit(CAPTURE_EVENTS.regionResult, { captureId: payload.captureId, status: 'captured', region, message: null }), 50);
+    });
+    await new Promise((resolve, reject) => {
+      socket.once('connect', () => resolve(undefined));
+      socket.once('connect_error', reject);
+    });
+
+    const response = await app.inject({ method: 'POST', url: '/api/captures/region', headers: bearer(token), payload: { window: { path: 'erp.exe' } } });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'captured', element: region });
+    expect(starts).toMatchObject([{ window: { path: 'erp.exe' } }]);
+  });
+});
 describe('capture window and locator candidates', () => {
   it('forwards the window to bring to the front and returns every candidate', async () => {
     const element: CapturedWebElement = {
@@ -174,6 +211,35 @@ describe('web element capture', () => {
     const response = await capture();
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ status: 'captured', element: ELEMENT });
+  });
+
+  it('stores the screenshot and returns its id with the object properties', async () => {
+    // A 1×1 PNG.
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const properties = [
+      { name: 'tag', value: 'button', use: true },
+      { name: 'id', value: 'submit', use: true },
+      { name: 'class', value: 'btn', use: false },
+    ];
+    await connectAgent('Picker', (socket, captureId, ack) => {
+      ack({ accepted: true });
+      const screenshot = { image: `data:image/png;base64,${png}`, width: 1, height: 1, highlight: { x: 0, y: 0, width: 1, height: 1 } };
+      setTimeout(() => socket.emit(CAPTURE_EVENTS.webResult, { captureId, status: 'captured', element: { ...ELEMENT, properties, screenshot } }), 50);
+    });
+    const response = await capture();
+    const { element } = response.json<{ element: CapturedWebElement }>();
+    expect(element.properties).toEqual(properties);
+    expect(element.screenshot).toMatchObject({ width: 1, height: 1, highlight: { x: 0, y: 0, width: 1, height: 1 } });
+    const imageId = element.screenshot!.imageId;
+
+    const image = await app.inject({ method: 'GET', url: `/api/captures/images/${imageId}`, headers: bearer(token) });
+    expect(image.statusCode).toBe(200);
+    expect(image.headers['content-type']).toBe('image/png');
+    expect(image.rawPayload.equals(Buffer.from(png, 'base64'))).toBe(true);
+    const info = await app.inject({ method: 'GET', url: `/api/captures/images/${imageId}/info`, headers: bearer(token) });
+    expect(info.json()).toMatchObject({ imageId, width: 1, height: 1, highlight: { width: 1, height: 1 } });
+    const missing = await app.inject({ method: 'GET', url: `/api/captures/images/${crypto.randomUUID()}`, headers: bearer(token) });
+    expect(missing.statusCode).toBe(404);
   });
 
   it('passes on cancellation in the browser', async () => {

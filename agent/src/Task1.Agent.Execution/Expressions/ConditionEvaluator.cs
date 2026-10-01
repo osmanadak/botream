@@ -14,10 +14,10 @@ namespace Task1.Agent.Execution.Expressions;
 /// and     := not ('and' not)*
 /// not     := '!' not | compare
 /// compare := operand (('=' | '!=' | '&gt;' | '&lt;' | '&gt;=' | '&lt;=' | contains | startswith | endswith | matches) operand)?
-/// operand := '(' or ')' | "text" | number | true | false | null | $reference | bareword
+/// operand := '(' or ')' | "text" | number | true | false | null | $reference$ | bareword
 /// </code>
 /// Numbers compare numerically, dates chronologically, everything else as ordinal text.
-/// <c>and</c>/<c>or</c> short-circuit, so <c>$x != null and $x.Name = "a"</c> is safe.
+/// <c>and</c>/<c>or</c> short-circuit, so <c>$x$ != null and $x.Name$ = "a"</c> is safe.
 /// </summary>
 public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null)
 {
@@ -170,7 +170,7 @@ public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null)
             var start = i;
             while (i < input.Length && !char.IsWhiteSpace(input[i]) && !"=!<>()\"".Contains(input[i])) i++;
             var word = input[start..i];
-            var kind = word.StartsWith('$') ? TokenKind.Reference
+            var kind = TaskExecutionContext.IsLoneReference(word) ? TokenKind.Reference
                 : decimal.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? TokenKind.Number
                 : TokenKind.Word;
             tokens.Add(new(kind, word));
@@ -266,7 +266,8 @@ public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null)
                         "true" => () => true,
                         "false" => () => false,
                         "null" => () => null,
-                        _ => () => token.Value, // bare word = literal text, e.g. $status=active
+                        // Bare word = literal text, e.g. $status$=active; references inside it are filled in (file_$n$.txt).
+                        _ => () => context.Interpolate(token.Value),
                     };
                 default:
                     throw new DslRuntimeException($"Unexpected '{token.Value}' in condition: {source}");

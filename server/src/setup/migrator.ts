@@ -32,7 +32,8 @@ function readMigrations(dir: string): Migration[] {
     .sort()
     .map((name) => {
       const bytes = readFileSync(join(dir, name, 'migration.sql'));
-      return { name, sql: bytes.toString('utf8'), checksum: createHash('sha256').update(bytes).digest('hex') };
+      // A byte order mark (editors on Windows add one) is not T-SQL: SQL Server rejects the batch.
+      return { name, sql: bytes.toString('utf8').replace(/^﻿/, ''), checksum: createHash('sha256').update(bytes).digest('hex') };
     });
 }
 

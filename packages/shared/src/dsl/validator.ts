@@ -10,11 +10,12 @@ import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getSpecParams, isClauseName, i
 import { didYouMean, sortDiagnostics, type DslDiagnostic, type SourceSpan } from './diagnostics.js';
 import { parseKeySequence } from './keys.js';
 import { parseDsl, type ParseOptions, type ParseResult, type SourceMap } from './parser.js';
+import { codeParamNames, findOpenReferences, isVariableReference, VARIABLE_REFERENCE_PATTERN } from './references.js';
+import { checkTypedValue, NUMBER_LITERAL } from './values.js';
+import { collectVariables } from './variables.js';
 
+export { VARIABLE_REFERENCE_PATTERN };
 export const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
-/** `$name`, `$record.Property`, `$list[0]`, `$row.Items[2].Name` */
-export const VARIABLE_REFERENCE_PATTERN = /^\$[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*|\[\d+\])*$/;
-const NUMBER_PATTERN = /^-?\d+(?:\.\d+)?$/;
 
 /** Commands that may precede `input`/`output` declarations. */
 const ALLOWED_BEFORE_DECLARATIONS = new Set(['comment', 'input', 'output']);
@@ -26,12 +27,21 @@ export interface ValidateOptions {
 
 interface Scope {
   loopDepth: number;
+  /** catch sections around the command (a bare 'throw' re-throws there). */
+  catchDepth: number;
 }
 
 class CommandValidator {
   readonly diagnostics: DslDiagnostic[] = [];
 
-  constructor(private readonly sourceMap: SourceMap | undefined) {}
+  /**
+   * @param variableNames lower-cased names of the task's variables; `$name` without the closing
+   *   `$` is reported only for these, so other text with a dollar sign (`US$`, `$5`) stays quiet.
+   */
+  constructor(
+    private readonly sourceMap: SourceMap | undefined,
+    private readonly variableNames: ReadonlySet<string>,
+  ) {}
 
   validateList(commands: readonly Command[], scope: Scope, isRoot: boolean): void {
     let seenOtherCommand = false;
@@ -69,6 +79,9 @@ class CommandValidator {
       if ((command.type === 'break' || command.type === 'continue') && scope.loopDepth === 0) {
         this.report(command, 'outside-loop', `'${command.type}' can only be used inside a loop`);
       }
+      if (command.type === 'throw' && command.params.message === undefined && scope.catchDepth === 0) {
+        this.report(command, 'missing-param', "Set --message (only inside a catch section can 'throw' pass the caught error on without one)", 'message');
+      }
 
       const definition = COMMAND_DEFINITIONS[command.type];
       this.validateParams(command, definition);
@@ -78,11 +91,11 @@ class CommandValidator {
   }
 
   private validateChildren(command: Command, scope: Scope): void {
-    const inner: Scope = { loopDepth: scope.loopDepth + (command.type === 'loop' ? 1 : 0) };
+    const inner: Scope = { loopDepth: scope.loopDepth + (command.type === 'loop' ? 1 : 0), catchDepth: scope.catchDepth };
     if (command.body) this.validateList(command.body, inner, false);
     for (const clause of command.branches ?? []) {
       if (isClauseName(clause.type)) this.validateClauseParams(clause);
-      this.validateList(clause.body, inner, false);
+      this.validateList(clause.body, clause.type === 'catch' ? { ...inner, catchDepth: inner.catchDepth + 1 } : inner, false);
     }
   }
 
@@ -175,6 +188,8 @@ class CommandValidator {
 
     const allowExtra = definition.allowsExtraParams === true || skipUnknownCheck;
     this.checkParams(command, command.params, allowed, allowExtra, label);
+    this.checkOpenReferences(command);
+    this.checkTypedLiteral(command);
 
     if (definition.requiresOneOf && !definition.requiresOneOf.some((name) => command.params[name] !== undefined)) {
       this.report(
@@ -215,18 +230,48 @@ class CommandValidator {
     }
   }
 
+  /** `$name` of a known variable without its closing `$` is plain text: most likely a mistake. */
+  private checkOpenReferences(node: Command | CommandClause): void {
+    if (this.variableNames.size === 0) return;
+    const code = codeParamNames(node.type, node.params);
+    for (const [name, value] of Object.entries(node.params)) {
+      if (code.has(name) || !value.includes('$')) continue;
+      const open = findOpenReferences(value).find((reference) => this.variableNames.has(reference.name.toLowerCase()));
+      if (open) {
+        this.report(
+          node,
+          'open-reference',
+          `--${name}: variables are written between dollar signs; use ${open.text}$ instead of ${open.text}`,
+          name,
+          'value',
+          'warning',
+        );
+      }
+    }
+  }
+
+  /** `set --type:number --value:abc`, `input --type:list --default:x`: the literal must fit the type. */
+  private checkTypedLiteral(node: Command | CommandClause): void {
+    const param = node.type === 'set' ? 'value' : node.type === 'input' ? 'default' : undefined;
+    const value = param ? node.params[param] : undefined;
+    if (!param || value === undefined) return;
+    const problem = checkTypedValue(node.params.type, value);
+    if (problem) this.report(node, 'invalid-value', `--${param}: ${problem}`, param, 'value');
+  }
+
   private report(
     node: Command | CommandClause,
     code: string,
     message: string,
     param?: string,
     part: 'name' | 'value' = 'name',
+    severity: DslDiagnostic['severity'] = 'error',
   ): void {
     const source = this.sourceMap?.[node.id];
     const paramSource = param ? source?.params[param] : undefined;
     const span: SourceSpan = (part === 'value' ? paramSource?.valueSpan : paramSource?.nameSpan) ??
       source?.keywordSpan ?? { line: node.line ?? 0, column: 1, endColumn: 1 };
-    this.diagnostics.push({ severity: 'error', code, message, ...span, commandId: node.id, ...(param ? { param } : {}) });
+    this.diagnostics.push({ severity, code, message, ...span, commandId: node.id, ...(param ? { param } : {}) });
   }
 }
 
@@ -238,24 +283,25 @@ export function checkValue(definition: ParamDefinition, value: string): string |
   if (definition.kind === 'keys') return value === '' ? 'value must not be empty' : (parseKeySequence(value).errors[0] ?? null);
   if (value.trim() === '') return 'value must not be empty';
 
-  const isReference = VARIABLE_REFERENCE_PATTERN.test(value);
+  const isReference = isVariableReference(value);
   switch (definition.kind) {
     case 'number':
-      return NUMBER_PATTERN.test(value) || isReference ? null : `expected a number or $variable, got '${value}'`;
+      return NUMBER_LITERAL.test(value) || isReference ? null : `expected a number or $variable$, got '${value}'`;
     case 'boolean':
       return value === 'true' || value === 'false' || isReference
         ? null
-        : `expected true, false or a $variable, got '${value}'`;
+        : `expected true, false or a $variable$, got '${value}'`;
     case 'enum':
       return definition.values?.includes(value) ? null : `expected one of: ${definition.values?.join(', ')}; got '${value}'`;
-    case 'identifier':
-      if (value.startsWith('$') && IDENTIFIER_PATTERN.test(value.slice(1))) {
-        return `use the variable name without '$' (--${definition.name}:${value.slice(1)})`;
-      }
+    case 'identifier': {
+      const bare = /^\$([A-Za-z_][A-Za-z0-9_]*)\$?$/.exec(value)?.[1];
+      if (bare) return `use the variable name without '$' (--${definition.name}:${bare})`;
       return IDENTIFIER_PATTERN.test(value) ? null : `'${value}' is not a valid variable name`;
+    }
     case 'variable':
-      if (IDENTIFIER_PATTERN.test(value)) return `expected a variable reference, did you mean '$${value}'?`;
-      return isReference ? null : `expected a variable reference like $name, got '${value}'`;
+      if (IDENTIFIER_PATTERN.test(value)) return `expected a variable reference, did you mean '$${value}$'?`;
+      if (isVariableReference(`${value}$`)) return `close the reference with '$': '${value}$'`;
+      return isReference ? null : `expected a variable reference like $name$, got '${value}'`;
     case 'expression':
       return null;
   }
@@ -264,8 +310,9 @@ export function checkValue(definition: ParamDefinition, value: string): string |
 
 /** Validates a command tree (from the parser or the blocks editor) against the command definitions. */
 export function validateCommands(commands: readonly Command[], options: ValidateOptions = {}): DslDiagnostic[] {
-  const validator = new CommandValidator(options.sourceMap);
-  validator.validateList(commands, { loopDepth: 0 }, true);
+  const variableNames = new Set(collectVariables(commands).map((variable) => variable.name.toLowerCase()));
+  const validator = new CommandValidator(options.sourceMap, variableNames);
+  validator.validateList(commands, { loopDepth: 0, catchDepth: 0 }, true);
   return sortDiagnostics(validator.diagnostics);
 }
 

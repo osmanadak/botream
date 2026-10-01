@@ -44,11 +44,11 @@ public sealed class ExecutionHostTests
     {
         var host = CreateHost();
         var channel = new FakeChannel();
-        var child = new { name = "Child", commands = new[] { Cmd("c1", "input", new { name = "x", type = "number" }, 1), Cmd("c2", "output", new { name = "y", type = "number" }, 2), Cmd("c3", "set", new { name = "y", value = "$x" }, 3) } };
+        var child = new { name = "Child", commands = new[] { Cmd("c1", "input", new { name = "x", type = "number" }, 1), Cmd("c2", "output", new { name = "y", type = "number" }, 2), Cmd("c3", "set", new { name = "y", value = "$x$" }, 3) } };
         var accepted = host.TryStart(Payload("7", [
             Cmd("m1", "input", new { name = "who", type = "string" }, 1),
             Cmd("m2", "output", new { name = "result", type = "number" }, 2),
-            Cmd("m3", "log", new { message = "Hi $who" }, 3),
+            Cmd("m3", "log", new { message = "Hi $who$" }, 3),
             Cmd("m4", "runtask", new { name = "Child", x = "5", yTo = "result" }, 4),
         ], new { who = "Ali" }, [child]), channel);
 
@@ -224,7 +224,7 @@ public sealed class ExecutionHostTests
         var commands = Core.Models.CommandTree.Parse("""
             [
               { "id": "1", "type": "browser", "params": { "action": "navigate", "url": "https://example.com" } },
-              { "id": "2", "type": "if", "params": { "condition": "$a > 1" },
+              { "id": "2", "type": "if", "params": { "condition": "$a$ > 1" },
                 "body": [ { "id": "3", "type": "log", "params": { "message": "yes" } } ],
                 "branches": [ { "id": "4", "type": "else", "params": {}, "body": [ { "id": "5", "type": "log", "params": { "message": "no" } } ] } ] },
               { "id": "6", "type": "excel", "params": { "action": "readcell", "session": "Orders", "row": "2", "col": "B" } }
@@ -232,7 +232,7 @@ public sealed class ExecutionHostTests
             """);
         Assert.Equal(7, CommandDescriber.CountLines(commands)); // browser, if, log, else, log, endif, excel
         Assert.Equal("Browser · Navigate · https://example.com", CommandDescriber.Describe(commands[0]));
-        Assert.Equal("If · $a > 1", CommandDescriber.Describe(commands[1]));
+        Assert.Equal("If · $a$ > 1", CommandDescriber.Describe(commands[1]));
         Assert.Equal("Excel · Readcell · Orders", CommandDescriber.Describe(commands[2]));
     }
 }

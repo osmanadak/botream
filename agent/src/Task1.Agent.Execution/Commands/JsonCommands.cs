@@ -8,7 +8,7 @@ namespace Task1.Agent.Execution.Commands;
 
 /// <summary>
 /// <c>json --action:parse|readfile|getvalue|setvalue|remove|count|keys|stringify|writefile|todatatable</c>.
-/// Works on JSON held in variables (records and lists, e.g. <c>$response.Json</c> from restapi) or
+/// Works on JSON held in variables (records and lists, e.g. <c>$response.Json$</c> from restapi) or
 /// on JSON text; <c>--path</c> addresses a part of it (<see cref="JsonData"/>).
 /// </summary>
 public sealed class JsonExecutor : ICommandExecutor
@@ -99,7 +99,7 @@ public sealed class JsonExecutor : ICommandExecutor
 
     /// <summary>
     /// <c>--value</c> as it goes into the JSON. <c>--valuetype:auto</c> (default): a lone
-    /// <c>$variable</c> keeps its type; typed text becomes true/false, a number (not with leading
+    /// <c>$variable$</c> keeps its type; typed text becomes true/false, a number (not with leading
     /// zeros, so codes like 034 stay text), an object/array when it starts with { or [, else text.
     /// </summary>
     private static object? TypedValue(CommandNode command, TaskExecutionContext context)

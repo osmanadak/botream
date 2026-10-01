@@ -28,7 +28,7 @@ public sealed class MessageBoxTests
         var (result, context, _) = await RunAsync(
         [
             Cmd("set", P("name", "count"), P("value", "3")),
-            Cmd("messagebox", P("title", "Confirm"), P("message", "Process $count orders?"), P("buttons", "yesno"), P("output", "answer")),
+            Cmd("messagebox", P("title", "Confirm"), P("message", "Process $count$ orders?"), P("buttons", "yesno"), P("output", "answer")),
         ], engine: CreateEngine(new MessageBoxExecutor(prompt)));
 
         Assert.Equal(ExecutionStatus.Completed, result.Status);

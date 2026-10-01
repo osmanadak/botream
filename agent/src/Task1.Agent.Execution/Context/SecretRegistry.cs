@@ -4,7 +4,7 @@ namespace Task1.Agent.Execution.Context;
 
 /// <summary>
 /// Secrets (credential passwords) a run has seen. Everything that leaves the run as text — log
-/// lines, error messages, <c>$error</c>, task outputs — goes through <see cref="Redact(string)"/>,
+/// lines, error messages, <c>$error$</c>, task outputs — goes through <see cref="Redact(string)"/>,
 /// so a password never shows up even when a task logs it by mistake. Shared with called tasks.
 /// </summary>
 public sealed class SecretRegistry

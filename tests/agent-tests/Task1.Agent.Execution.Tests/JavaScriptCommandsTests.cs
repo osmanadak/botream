@@ -23,14 +23,14 @@ public sealed class JavaScriptCommandsTests
             Cmd("variable", P("action", "add"), P("name", "names"), P("value", "ali")),
             Cmd("variable", P("action", "add"), P("name", "names"), P("value", "zeynep")),
             Cmd("set", P("name", "order"), P("type", "record")),
-            Cmd("variable", P("action", "addkey"), P("name", "order"), P("key", "Customer"), P("value", "Acme $price")),
+            Cmd("variable", P("action", "addkey"), P("name", "order"), P("key", "Customer"), P("value", "Acme $price$")),
             Js("""
                const gross = price * (1 + rate);
                // `$` belongs to JavaScript here: template literals are not task variables.
                const label = `${order.Customer} → ${gross.toFixed(2)}`;
                return { gross, label, upper: names.map(n => n.toLocaleUpperCase('tr-TR')).sort(), when: new Date(2026, 0, 31) };
                """,
-                P("inputs", "$price, rate=0.18, $names, $order"), P("output", "result")));
+                P("inputs", "$price$, rate=0.18, $names$, $order$"), P("output", "result")));
 
         Assert.True(result.Error is null, string.Join("\n", log.Messages()));
         var output = (Dictionary<string, object?>)context.GetVariable("result")!;
@@ -69,9 +69,9 @@ public sealed class JavaScriptCommandsTests
     }
 
     [Theory]
-    [InlineData("1abc=$x", "'1abc' cannot be used")]
+    [InlineData("1abc=$x$", "'1abc' cannot be used")]
     [InlineData("console=1", "'console' cannot be used")]
-    [InlineData("$order.Total", "must look like name=value")]
+    [InlineData("$order.Total$", "must look like name=value")]
     public async Task Invalid_inputs_are_rejected(string inputs, string expected)
     {
         var (result, _, _) = await Run(Js("return 1;", P("inputs", inputs)));

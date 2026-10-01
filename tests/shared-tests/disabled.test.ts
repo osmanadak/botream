@@ -7,7 +7,7 @@ const SOURCE = [
   'loop --type:range --from:1 --to:2 --variable:i --disabled:true',
   '    log --message:"in loop"',
   'endloop',
-  'if --condition:"$x > 1"',
+  'if --condition:"$x$ > 1"',
   '    delay --seconds:1 --disabled:true',
   'endif',
 ].join('\n');

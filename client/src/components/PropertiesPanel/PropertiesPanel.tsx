@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { App, Button, Collapse, Empty, Form, Select, Tooltip } from 'antd';
-import { BlockOutlined, CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, ScissorOutlined } from '@ant-design/icons';
+import { BlockOutlined, CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, PlusOutlined, ScissorOutlined } from '@ant-design/icons';
 import {
   CLAUSE_DEFINITIONS,
   collectVariables,
@@ -18,51 +18,81 @@ import {
   type DslDiagnostic,
   type ParamDefinition,
   type ParamSpec,
+  type VariableType,
 } from '@task1/shared';
 import { CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
+import { EDITABLE_TYPES, TypedValueInput } from '@/components/Variables/values/TypedValueInput';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
+import { ElementPropertiesEditor } from './ElementPropertiesEditor';
 import { ParamField, paramLabel } from './ParamField';
 import { RunTaskMappings } from './RunTaskMappings';
+
+interface FieldProblem {
+  message: string;
+  severity: DslDiagnostic['severity'];
+}
 
 interface FieldListProps {
   definitions: readonly ParamDefinition[];
   params: CommandParams;
-  errors: Map<string, string>;
+  errors: Map<string, FieldProblem>;
   variables: readonly DeclaredVariable[];
+  /** The param holding a typed variable's value (`set --value`, `input --default`) and its type. */
+  typedValue?: { param: string; type: VariableType };
   onChange: (name: string, value: string | undefined) => void;
+  /** Several params at once (the object properties table rewrites the selector too). */
+  onPatch: (patch: Record<string, string | undefined>) => void;
 }
 
-function FieldList({ definitions, params, errors, variables, onChange }: FieldListProps) {
+function FieldList({ definitions, params, errors, variables, typedValue, onChange, onPatch }: FieldListProps) {
   return (
     <>
-      {definitions.map((definition) => (
-        <Form.Item
-          key={definition.name}
-          label={
-            <span className="inline-flex items-center gap-1.5">
-              {paramLabel(definition.name)}
-              {definition.description && (
-                <Tooltip title={definition.description}>
-                  <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 12 }} />
-                </Tooltip>
-              )}
-            </span>
-          }
-          required={definition.required}
-          validateStatus={errors.has(definition.name) ? 'error' : undefined}
-          help={errors.get(definition.name)}
-          className="mb-4"
-        >
-          <ParamField
-            definition={definition}
-            value={params[definition.name]}
-            variables={variables}
-            onChange={(value) => onChange(definition.name, value)}
-          />
-        </Form.Item>
-      ))}
+      {definitions.filter((definition) => !definition.hidden).map((definition) => {
+        const problem = errors.get(definition.name);
+        const isTyped = typedValue?.param === definition.name;
+        return (
+          <Form.Item
+            key={definition.name}
+            label={
+              <span className="inline-flex items-center gap-1.5">
+                {paramLabel(definition.name)}
+                {definition.description && (
+                  <Tooltip title={definition.description}>
+                    <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 12 }} />
+                  </Tooltip>
+                )}
+              </span>
+            }
+            required={definition.required}
+            validateStatus={problem ? problem.severity : undefined}
+            // The typed editor shows its own format problems.
+            help={isTyped && problem?.severity === 'error' ? undefined : problem?.message}
+            className="mb-4"
+          >
+            {definition.picker === 'webProperties' || definition.picker === 'desktopProperties' ? (
+              <ElementPropertiesEditor kind={definition.picker === 'webProperties' ? 'web' : 'desktop'} params={params} onChange={onPatch} />
+            ) : isTyped ? (
+              <TypedValueInput
+                // A new type starts a new editor (list rows, table columns…).
+                key={typedValue.type}
+                type={typedValue.type}
+                value={params[definition.name]}
+                variables={variables}
+                onChange={(value) => onChange(definition.name, value)}
+              />
+            ) : (
+              <ParamField
+                definition={definition}
+                value={params[definition.name]}
+                variables={variables}
+                onChange={(value) => onChange(definition.name, value)}
+              />
+            )}
+          </Form.Item>
+        );
+      })}
     </>
   );
 }
@@ -89,30 +119,45 @@ interface NodePropertiesProps {
 function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps & { node: Command | CommandClause; spec: ParamSpec }) {
   const { discriminator } = spec;
   const discriminatorValue = discriminator ? node.params[discriminator.param] : undefined;
-  const params = getSpecParams(spec, discriminatorValue);
+  const params = getSpecParams(spec, discriminatorValue).filter((param) => !param.hidden);
   const required = params.filter((param) => param.required || param.primary);
   const optional = params.filter((param) => !param.required && !param.primary);
 
   // Unfilled required fields are shown as "to complete" (the * marker), not as red errors.
-  const errors = new Map<string, string>();
+  const errors = new Map<string, FieldProblem>();
   const general: string[] = [];
   const toComplete: string[] = [];
   let missingCount = 0;
-  for (const diagnostic of diagnostics) {
+  // Errors first, so a field with both shows the error.
+  const ordered = [...diagnostics].sort((a, b) => Number(a.severity === 'warning') - Number(b.severity === 'warning'));
+  for (const diagnostic of ordered) {
     if (diagnostic.code === 'missing-param') {
       missingCount++;
       if (!diagnostic.param) toComplete.push(diagnostic.message);
     } else if (diagnostic.param && !errors.has(diagnostic.param)) {
-      errors.set(diagnostic.param, diagnostic.message.replace(/^--\w+: /, ''));
+      errors.set(diagnostic.param, { message: diagnostic.message.replace(/^--\w+: /, ''), severity: diagnostic.severity });
     } else if (!diagnostic.param) {
       general.push(diagnostic.message);
     }
   }
 
+  const typedParam = node.type === 'set' ? 'value' : node.type === 'input' ? 'default' : undefined;
+  const declaredType = node.params.type as VariableType | undefined;
+  const typedValue = typedParam && declaredType && EDITABLE_TYPES.includes(declaredType) ? { param: typedParam, type: declaredType } : undefined;
+
   const setParam = (name: string, value: string | undefined) => {
     const next = { ...node.params };
     if (value === undefined) delete next[name];
     else next[name] = value;
+    editorActions.setParams(node.id, next);
+  };
+
+  const setParams = (patch: Record<string, string | undefined>) => {
+    const next = { ...node.params };
+    for (const [name, value] of Object.entries(patch)) {
+      if (value === undefined) delete next[name];
+      else next[name] = value;
+    }
     editorActions.setParams(node.id, next);
   };
 
@@ -148,8 +193,8 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
         <Form.Item
           label={paramLabel(discriminator.param)}
           required={discriminator.required}
-          validateStatus={errors.has(discriminator.param) ? 'error' : undefined}
-          help={errors.get(discriminator.param) ?? variantDescription}
+          validateStatus={errors.get(discriminator.param)?.severity}
+          help={errors.get(discriminator.param)?.message ?? variantDescription}
           className="mb-4"
         >
           <Select
@@ -162,13 +207,13 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
           />
         </Form.Item>
       )}
-      <FieldList definitions={required} params={node.params} errors={errors} variables={variables} onChange={setParam} />
+      <FieldList definitions={required} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />
       {spec.allowsExtraParams && (
         <RunTaskMappings params={node.params} variables={variables} onChange={(next) => editorActions.setParams(node.id, next)} />
       )}
       {/* With no required fields there is nothing to hide the optional ones behind (e.g. catch). */}
       {optional.length > 0 && required.length === 0 && !discriminator && (
-        <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} onChange={setParam} />
+        <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />
       )}
       {optional.length > 0 && (required.length > 0 || discriminator) && (
         <Collapse
@@ -180,7 +225,7 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
             {
               key: 'optional',
               label: <span style={{ fontWeight: 500, color: palette.textMuted }}>Optional settings ({optional.length})</span>,
-              children: <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} onChange={setParam} />,
+              children: <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />,
             },
           ]}
         />
@@ -199,6 +244,28 @@ function CommandProperties({ command, diagnostics, variables }: NodePropertiesPr
         icon={<CommandIconTile type={command.type} size={34} />}
       />
       <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} />
+      {(command.type === 'if' || command.type === 'try') && (
+        <div className="px-5 pb-2">
+          <div className="mb-2" style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13 }}>
+            Sections
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(command.type === 'if' ? (['elseif', 'else'] as const) : (['catch', 'finally'] as const)).map((clause) => {
+              const present = clause !== 'elseif' && command.branches?.some((branch) => branch.type === clause);
+              return (
+                <Button key={clause} icon={<PlusOutlined />} disabled={present} onClick={() => editorActions.addClause(command.id, clause)}>
+                  {commandLabel(clause)}
+                </Button>
+              );
+            })}
+          </div>
+          <div className="mt-1.5" style={{ color: palette.textSubtle, fontSize: 12 }}>
+            {command.type === 'if'
+              ? 'Else if is checked when the conditions above did not match; else runs when none matched.'
+              : 'Catch runs when a command in the try section fails; finally always runs at the end.'}
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2 px-5 pt-2 pb-6">
         <Button icon={<CopyOutlined />} onClick={() => editorActions.duplicate(command.id)}>
           Duplicate
@@ -217,7 +284,7 @@ function CommandProperties({ command, diagnostics, variables }: NodePropertiesPr
 }
 
 const CLAUSE_DESCRIPTIONS: Record<CommandClause['type'], string> = {
-  catch: 'Runs when a command inside the try section fails. $error holds Message, CommandLine, CommandType and Timestamp.',
+  catch: 'Runs when a command inside the try section fails. $error$ holds Message, CommandLine, CommandType and Timestamp.',
   finally: 'Always runs after the try section (and catch), whether a command failed or not: close browsers, workbooks, connections here.',
   else: 'Runs when no previous condition matched.',
   elseif: 'Checked when the previous conditions did not match.',

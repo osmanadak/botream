@@ -166,7 +166,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
 
   const hasErrors = diagnostics.length > 0;
   // A block whose only problem is unfilled required fields is "incomplete", not broken.
-  const isIncomplete = hasErrors && diagnostics.every((diagnostic) => diagnostic.code === 'missing-param');
+  const isIncomplete = hasErrors && diagnostics.every((diagnostic) => diagnostic.code === 'missing-param' || diagnostic.severity === 'warning');
   const outerStyle: CSSProperties = {
     paddingLeft: 14 + row.depth * INDENT,
     paddingRight: 8,
@@ -198,9 +198,29 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
       <div ref={setDropRef} className="relative" style={{ ...outerStyle, marginBottom: ROW_GAP + 4 }}>
         <IndentGuides depth={row.depth} />
         {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
-        <div className="flex h-5 items-center gap-2 pl-3" style={{ color: palette.textSubtle, fontSize: 12 }}>
+        <div className="flex h-6 items-center gap-2 pl-3" style={{ color: palette.textSubtle, fontSize: 12 }}>
           <span className="inline-block h-px w-3" style={{ background: '#d0d5dd' }} />
           End {commandLabel(row.block.type).toLowerCase()}
+          {(row.block.type === 'if' || row.block.type === 'try') && (
+            <span className="ml-2 flex gap-1">
+              {(row.block.type === 'if' ? (['elseif', 'else'] as const) : (['catch', 'finally'] as const))
+                .filter((clause) => clause === 'elseif' || !row.block.branches?.some((branch) => branch.type === clause))
+                .map((clause) => (
+                  <button
+                    key={clause}
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      editorActions.addClause(row.block.id, clause);
+                    }}
+                    className="cursor-pointer rounded-md border-0 px-1.5 py-0.5 hover:bg-violet-100"
+                    style={{ background: 'transparent', color: '#6d28d9', fontSize: 12, fontWeight: 500 }}
+                  >
+                    + {commandLabel(clause)}
+                  </button>
+                ))}
+            </span>
+          )}
         </div>
       </div>
     );
@@ -393,7 +413,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
           className="shrink-0 rounded-full px-2 py-0.5"
           style={{ background: '#fffaeb', color: '#b54708', fontSize: 11, fontWeight: 600 }}
         >
-          Needs setup
+          {diagnostics.every((diagnostic) => diagnostic.severity === 'warning') ? 'Check' : 'Needs setup'}
         </span>
       ) : (
         hasErrors && (

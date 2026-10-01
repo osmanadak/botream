@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Context;
 using Task1.Agent.Execution.Engine;
+using Task1.Agent.Execution.Expressions;
 using Task1.Agent.Execution.Variables;
 
 namespace Task1.Agent.Execution.Commands;
@@ -24,11 +25,27 @@ public sealed class VariableExecutor : ICommandExecutor
         var name = command.Param("name");
         object? Target() => context.GetVariable(name ?? throw new DslRuntimeException("Missing required parameter --name"));
         string TargetText() => ValueConverter.ToText(Target());
-        decimal TargetNumber() => ValueConverter.ToNumber(Target(), $"${name}");
-        DateTime TargetDate() => ValueConverter.ToDateTime(Target(), what: $"${name}");
-        List<object?> TargetList() => Target() as List<object?> ?? throw new DslRuntimeException($"${name} is not a list");
+        decimal TargetNumber() => ValueConverter.ToNumber(Target(), $"${name}$");
+        DateTime TargetDate() => ValueConverter.ToDateTime(Target(), what: $"${name}$");
+        List<object?> TargetList() => Target() as List<object?> ?? throw new DslRuntimeException($"${name}$ is not a list");
         Dictionary<string, object?> TargetDictionary() =>
-            Target() as Dictionary<string, object?> ?? throw new DslRuntimeException($"${name} is not a dictionary");
+            Target() as Dictionary<string, object?> ?? throw new DslRuntimeException($"${name}$ is not a dictionary");
+        // A list of records (e.g. from an older agent or a list variable) works as a data table too.
+        DataTableValue TargetTable() => Target() switch
+        {
+            DataTableValue table => table,
+            List<object?> rows when rows.All(row => row is IDictionary<string, object?>) => DataTableValue.From(rows),
+            _ => throw new DslRuntimeException($"${name}$ is not a data table"),
+        };
+        string Column(DataTableValue table, bool mustExist)
+        {
+            var column = command.Text(context, "column").Trim();
+            var existing = table.Columns.FirstOrDefault(candidate => candidate.Equals(column, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null) return mustExist ? existing : throw new DslRuntimeException($"${name}$ already has a column '{existing}'");
+            return mustExist
+                ? throw new DslRuntimeException($"${name}$ has no column '{column}' (columns: {string.Join(", ", table.Columns)})")
+                : column;
+        }
         object? Value() => command.Value(context, "value");
         string ValueText() => command.Text(context, "value");
         decimal ValueNumber() => command.Number(context, "value");
@@ -60,6 +77,23 @@ public sealed class VariableExecutor : ICommandExecutor
             "regexreplace" => Regex.Replace(TargetText(), command.Text(context, "pattern"), command.Text(context, "replacement", string.Empty), RegexOptions.None, RegexTimeout),
             "regexmatch" => Regex.IsMatch(TargetText(), command.Text(context, "pattern"), RegexOptions.None, RegexTimeout),
             "tostring" => TargetText(),
+            "titlecase" => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(TargetText().ToLowerInvariant()),
+            "isempty" => Target() switch
+            {
+                null => true,
+                ICollection collection => collection.Count == 0,
+                var other => ValueConverter.ToText(other).Trim().Length == 0,
+            },
+            "isnumber" => Target() is not bool && ValueConverter.TryToNumber(Target(), out _),
+            "lastindexof" => (decimal)TargetText().LastIndexOf(ValueText(), StringComparison.Ordinal),
+            "repeat" => IntParam("count") is var count and >= 0
+                ? string.Concat(Enumerable.Repeat(TargetText(), count))
+                : throw new DslRuntimeException("--count cannot be negative"),
+
+            // ── Conversions ──
+            "tonumber" => ValueConverter.ToNumber(Target(), $"${name}$"),
+            "toboolean" => ValueConverter.ToBoolean(Target(), $"${name}$"),
+            "todatetime" => ValueConverter.ToDateTime(Target(), command.Param("format") is null ? null : command.Text(context, "format"), $"${name}$"),
 
             // ── Shared by several types ──
             "contains" => Target() switch
@@ -90,6 +124,7 @@ public sealed class VariableExecutor : ICommandExecutor
             },
             "clear" => Target() switch
             {
+                DataTableValue table => table.Copy([]),
                 List<object?> => new List<object?>(),
                 Dictionary<string, object?> => ValueConverter.NewRecord(),
                 _ => string.Empty,
@@ -104,17 +139,34 @@ public sealed class VariableExecutor : ICommandExecutor
             "modulo" => ValueNumber() == 0 ? throw new DslRuntimeException("Division by zero") : TargetNumber() % ValueNumber(),
             "round" => Math.Round(TargetNumber(), Math.Max(0, (int)command.Number(context, "decimals", 0)), MidpointRounding.AwayFromZero),
             "abs" => Math.Abs(TargetNumber()),
+            "floor" => Math.Floor(TargetNumber()),
+            "ceiling" => Math.Ceiling(TargetNumber()),
+            "truncate" => Math.Truncate(TargetNumber()),
+            "sqrt" => TargetNumber() < 0
+                ? throw new DslRuntimeException($"Cannot take the square root of a negative number ({TargetNumber()})")
+                : (decimal)Math.Sqrt((double)TargetNumber()),
+            "power" => (decimal)Math.Pow((double)TargetNumber(), (double)ValueNumber()),
             "min" => Math.Min(TargetNumber(), ValueNumber()),
             "max" => Math.Max(TargetNumber(), ValueNumber()),
             "random" => (decimal)Random.Shared.Next((int)command.Number(context, "min"), (int)command.Number(context, "max") + 1),
 
             // ── List ──
             "removeat" => RemoveAt(TargetList(), IntParam("index")),
-            "indexof" => (decimal)TargetList().FindIndex(item => Same(item, Value())),
-            "sort" => Target() is List<object?> sortList
-                ? sortList.Order(Comparer<object?>.Create(CompareItems)).ToList()
-                : throw new CommandNotSupportedException("Sorting data tables is not supported by this agent version yet"),
-            "reverse" => Enumerable.Reverse(TargetList()).ToList(),
+            "indexof" => Target() is List<object?> indexList
+                ? (decimal)indexList.FindIndex(item => Same(item, Value()))
+                : (decimal)TargetText().IndexOf(ValueText(), StringComparison.Ordinal),
+            "sort" => Target() switch
+            {
+                DataTableValue table => table.Copy(Sort(table, command.Param("column") is null ? null : command.Text(context, "column"), command.Bool(context, "ascending", true))),
+                List<object?> sortList => Sort(sortList, command.Param("column") is null ? null : command.Text(context, "column"), command.Bool(context, "ascending", true)),
+                _ => throw new DslRuntimeException($"${name}$ is not a list or data table"),
+            },
+            "reverse" => Target() switch
+            {
+                DataTableValue table => table.Copy(Enumerable.Reverse(table)),
+                List<object?> reverseList => Enumerable.Reverse(reverseList).ToList(),
+                var other => new string(ValueConverter.ToText(other).Reverse().ToArray()),
+            },
             "getat" => At(TargetList(), IntParam("index")),
             "setat" => SetAt(TargetList(), IntParam("index"), Value()),
 
@@ -123,7 +175,7 @@ public sealed class VariableExecutor : ICommandExecutor
             "removekey" => With(TargetDictionary(), dictionary => dictionary.Remove(command.Text(context, "key"))),
             "getvalue" => TargetDictionary().TryGetValue(command.Text(context, "key"), out var found)
                 ? found
-                : throw new DslRuntimeException($"Key '{command.Text(context, "key")}' not found in ${name}"),
+                : throw new DslRuntimeException($"Key '{command.Text(context, "key")}' not found in ${name}$"),
             "containskey" => TargetDictionary().ContainsKey(command.Text(context, "key")),
             "keys" => TargetDictionary().Keys.Cast<object?>().ToList(),
             "values" => TargetDictionary().Values.ToList(),
@@ -141,13 +193,26 @@ public sealed class VariableExecutor : ICommandExecutor
             "getpart" => GetPart(TargetDate(), command.Required("part")),
 
             // ── Boolean ──
-            "toggle" => !ValueConverter.ToBoolean(Target(), $"${name}"),
-            "and" => ValueConverter.ToBoolean(Target(), $"${name}") && ValueConverter.ToBoolean(Value(), "--value"),
-            "or" => ValueConverter.ToBoolean(Target(), $"${name}") || ValueConverter.ToBoolean(Value(), "--value"),
-            "not" => !ValueConverter.ToBoolean(Target(), $"${name}"),
+            "toggle" => !ValueConverter.ToBoolean(Target(), $"${name}$"),
+            "and" => ValueConverter.ToBoolean(Target(), $"${name}$") && ValueConverter.ToBoolean(Value(), "--value"),
+            "or" => ValueConverter.ToBoolean(Target(), $"${name}$") || ValueConverter.ToBoolean(Value(), "--value"),
+            "not" => !ValueConverter.ToBoolean(Target(), $"${name}$"),
 
-            "addrow" or "removerow" or "getrow" or "rowcount" or "columncount" or "filter" =>
-                throw new CommandNotSupportedException($"Data table action '{action}' is not supported by this agent version yet"),
+            // ── DataTable ──
+            "addrow" => With(TargetTable(), table => table.AddRow(RowValue(Value()))),
+            "removerow" => TargetTable().Copy(RemoveAt(TargetTable(), IntParam("index"))),
+            "getrow" => At(TargetTable(), IntParam("index")) is IDictionary<string, object?> row
+                ? new Dictionary<string, object?>(row, StringComparer.OrdinalIgnoreCase)
+                : null,
+            "rowcount" => (decimal)TargetTable().Count,
+            "columncount" => (decimal)TargetTable().Columns.Count,
+            "columns" => TargetTable().Columns.Select(column => (object?)column).ToList(),
+            "addcolumn" => With(TargetTable(), table => table.AddColumn(Column(TargetTable(), mustExist: false))),
+            "removecolumn" => RemoveColumn(TargetTable(), Column(TargetTable(), mustExist: true)),
+            "getcolumn" => TargetTable().Select(row => Cell(row, Column(TargetTable(), mustExist: true))).ToList(),
+            "getcell" => Cell(At(TargetTable(), IntParam("index")), Column(TargetTable(), mustExist: true)),
+            "setcell" => SetCell(TargetTable(), IntParam("index"), Column(TargetTable(), mustExist: true), Value()),
+            "filter" => Filter(TargetTable(), Column(TargetTable(), mustExist: true), command.Required("operator"), Value()),
             _ => throw new DslRuntimeException($"Unknown variable action '{action}'"),
         };
 
@@ -232,6 +297,52 @@ public sealed class VariableExecutor : ICommandExecutor
         var copy = new Dictionary<string, object?>(dictionary, StringComparer.OrdinalIgnoreCase);
         change(copy);
         return copy;
+    }
+
+    private static DataTableValue With(DataTableValue table, Action<DataTableValue> change)
+    {
+        var copy = table.Copy();
+        change(copy);
+        return copy;
+    }
+
+    /// <summary><c>addrow --value</c>: a record variable, or a JSON object written in place.</summary>
+    private static object? RowValue(object? value) => value switch
+    {
+        string text when text.TrimStart().StartsWith('{') => JsonData.Parse(text),
+        _ => value,
+    };
+
+    private static object? Cell(object? row, string column) =>
+        row is IDictionary<string, object?> record && record.TryGetValue(column, out var value) ? value : null;
+
+    private static DataTableValue SetCell(DataTableValue table, int index, string column, object? value)
+    {
+        At(table, index);
+        var copy = table.Copy();
+        ((IDictionary<string, object?>)copy[index]!)[column] = value;
+        return copy;
+    }
+
+    private static DataTableValue RemoveColumn(DataTableValue table, string column)
+    {
+        var rows = table.Cast<IDictionary<string, object?>>().Select(row =>
+        {
+            var copy = new Dictionary<string, object?>(row, StringComparer.OrdinalIgnoreCase);
+            copy.Remove(column);
+            return (object?)copy;
+        });
+        return new DataTableValue(table.Columns.Where(existing => existing != column), rows);
+    }
+
+    private static DataTableValue Filter(DataTableValue table, string column, string op, object? value) =>
+        table.Copy(table.Where(row => ConditionEvaluator.CompareValues(Cell(row, column), op, value)));
+
+    /// <summary>Numbers numerically, everything else as text; by <paramref name="column"/> for rows of records.</summary>
+    private static List<object?> Sort(List<object?> items, string? column, bool ascending)
+    {
+        var comparer = Comparer<object?>.Create(column is null ? CompareItems : (a, b) => CompareItems(Cell(a, column), Cell(b, column)));
+        return ascending ? items.Order(comparer).ToList() : items.OrderDescending(comparer).ToList();
     }
 
     private static decimal GetPart(DateTime date, string part) => part.ToLowerInvariant() switch

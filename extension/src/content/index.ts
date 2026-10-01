@@ -5,6 +5,7 @@
  */
 import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBackground } from '../shared/protocol';
 import { EDITOR_MARKER } from '../shared/protocol';
+import { buildProperties } from './properties';
 import { buildCandidates, buildSelectors, normalizeTarget, visibleText } from './selectors';
 
 const STYLE = `
@@ -87,7 +88,15 @@ class Picker {
     if (event.type !== 'click' || !this.current) return;
     const element = this.current;
     this.stop();
-    send({ type: 'picker:result', element: capture(element) });
+    const rect = element.getBoundingClientRect();
+    send({
+      type: 'picker:result',
+      element: capture(element),
+      geometry: {
+        rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+      },
+    });
   };
 
   private highlight(element: Element): void {
@@ -112,6 +121,7 @@ function capture(element: Element): CapturedElement {
   return {
     ...selectors,
     candidates: buildCandidates(element, selectors.selector),
+    properties: buildProperties(element),
     tagName: element.localName,
     text: (visibleText(element) ?? value ?? '').slice(0, 200),
     url: location.href.slice(0, 2000),

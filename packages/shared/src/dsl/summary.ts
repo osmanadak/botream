@@ -65,7 +65,7 @@ export function summarizeCommand(node: Command | CommandClause): string {
       return truncate(`${p.name ?? '?'}: ${p.type ?? '?'}${p.default !== undefined ? ` = ${p.default}` : ''}`);
     case 'catch':
       return truncate(
-        [p.errormessage && `message → $${p.errormessage}`, p.errorline && `line → $${p.errorline}`].filter(Boolean).join(', '),
+        [p.errormessage && `message → $${p.errormessage}$`, p.errorline && `line → $${p.errorline}$`].filter(Boolean).join(', '),
       );
     case 'logtofile':
       return truncate(`${p.text ?? ''}${p.file ? ` → ${p.file}` : ''}`);

@@ -19,7 +19,7 @@ let app: FastifyInstance;
 let baseUrl: string;
 const tokens: Record<string, string> = {};
 const sockets: Socket[] = [];
-const PASSWORD = 'S3cret-Pa$$word!';
+const PASSWORD = 'S3cret-Pa$$word$!';
 
 beforeAll(async () => {
   app = await createTestApp();

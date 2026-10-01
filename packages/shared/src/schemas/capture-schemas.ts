@@ -15,13 +15,18 @@ export const CAPTURE_EVENTS = {
   desktopStart: 'capture:desktop:start',
   desktopCancel: 'capture:desktop:cancel',
   desktopResult: 'capture:desktop:result',
+  /** Server → agent: let the user drag a rectangle on the screen (wait --type:screenchange). */
+  regionStart: 'capture:region:start',
+  regionCancel: 'capture:region:cancel',
+  regionResult: 'capture:region:result',
   /** Server → agent (ack: { windows }): the titled top-level windows open on the agent machine. */
   windowsList: 'windows:list',
   /** Server → agent ({ path, type }; ack: a directory listing or { reason }): browse the agent's disk. */
   filesList: 'files:list',
 } as const;
 
-export type CaptureKind = 'web' | 'desktop';
+/** web and desktop capture elements; region marks an area of the screen. */
+export type CaptureKind = 'web' | 'desktop' | 'region';
 
 /** How long the IDE waits for the user to pick an element. */
 export const WEB_CAPTURE_TIMEOUT_SECONDS = 120;
@@ -37,6 +42,43 @@ export const webSelectorCandidateSchema = z.object({
 });
 export type WebSelectorCandidate = z.infer<typeof webSelectorCandidateSchema>;
 
+/** One object property of a captured element; `use` marks the ones checked by default. */
+export const elementPropertySchema = z.object({
+  name: z.string().min(1).max(100),
+  value: z.string().max(4000),
+  use: z.boolean(),
+});
+
+const rectSchema = z.object({
+  x: z.number().int(),
+  y: z.number().int(),
+  width: z.number().int().nonnegative(),
+  height: z.number().int().nonnegative(),
+});
+
+/** Agent → server: the page or window at capture time, with where the element is in it (image pixels). */
+export const captureScreenshotUploadSchema = z.object({
+  /** `data:image/jpeg;base64,...` or `data:image/png;base64,...` */
+  image: z.string().max(12 * 1024 * 1024).regex(/^data:image\/(jpeg|png);base64,/),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  highlight: rectSchema,
+});
+export type CaptureScreenshotUpload = z.infer<typeof captureScreenshotUploadSchema>;
+
+/** Server → IDE: the stored screenshot (GET /captures/images/:id). */
+export const captureScreenshotSchema = z.object({
+  imageId: z.string().min(1).max(100),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  highlight: rectSchema,
+});
+export type CaptureScreenshot = z.infer<typeof captureScreenshotSchema>;
+
+/** Metadata of a stored capture screenshot. */
+export const captureImageDtoSchema = captureScreenshotSchema.extend({ createdAt: z.string() });
+export type CaptureImageDto = z.infer<typeof captureImageDtoSchema>;
+
 export const capturedWebElementSchema = z.object({
   /** The recommended selector for --dompath (CSS when it is unique and stable, otherwise XPath). */
   selector: z.string().min(1).max(4000),
@@ -49,8 +91,13 @@ export const capturedWebElementSchema = z.object({
   pageTitle: z.string().max(500),
   /** Every selector found, recommended first; always includes the full DOM XPath. Older extensions omit it. */
   candidates: z.array(webSelectorCandidateSchema).max(20).optional(),
+  /** Object properties, in table order (older extensions omit them). */
+  properties: z.array(elementPropertySchema).max(100).optional(),
+  screenshot: captureScreenshotSchema.nullish(),
 });
 export type CapturedWebElement = z.infer<typeof capturedWebElementSchema>;
+/** As the agent sends it: the screenshot still as image data. */
+const agentCapturedWebElementSchema = capturedWebElementSchema.extend({ screenshot: captureScreenshotUploadSchema.nullish() });
 
 /** The window the capture is for (from the command's --window variable); the agent brings it to the front. */
 export const captureWindowSchema = z.object({
@@ -71,7 +118,7 @@ export const webCaptureResultPayloadSchema = z.object({
   captureId: z.string().min(1).max(100),
   status: z.enum(['captured', 'cancelled', 'failed']),
   // .NET agents send null for absent values.
-  element: capturedWebElementSchema.nullish(),
+  element: agentCapturedWebElementSchema.nullish(),
   message: z.string().max(500).nullish(),
 });
 export type WebCaptureResultPayload = z.infer<typeof webCaptureResultPayloadSchema>;
@@ -108,16 +155,50 @@ export const capturedDesktopElementSchema = z.object({
   window: capturedWindowSchema,
   /** Every locator found, recommended first; always includes the XPath. Older agents omit it. */
   candidates: z.array(desktopLocatorCandidateSchema).max(10).optional(),
+  /** Object properties, in table order (older agents omit them). */
+  properties: z.array(elementPropertySchema).max(100).nullish(),
+  screenshot: captureScreenshotSchema.nullish(),
 });
 export type CapturedDesktopElement = z.infer<typeof capturedDesktopElementSchema>;
+const agentCapturedDesktopElementSchema = capturedDesktopElementSchema.extend({ screenshot: captureScreenshotUploadSchema.nullish() });
 
 export const desktopCaptureResultPayloadSchema = z.object({
   captureId: z.string().min(1).max(100),
   status: z.enum(['captured', 'cancelled', 'failed']),
-  element: capturedDesktopElementSchema.nullish(),
+  element: agentCapturedDesktopElementSchema.nullish(),
   message: z.string().max(500).nullish(),
 });
 export type DesktopCaptureResultPayload = z.infer<typeof desktopCaptureResultPayloadSchema>;
+
+// ─── Screen area (wait --type:screenchange) ──────────────────────────
+
+const pixelRectSchema = z.object({
+  x: z.number().int(),
+  y: z.number().int(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+
+/**
+ * An area the user marked on the agent's screen, in pixels. x/y are relative to `window` when
+ * there is one (the command's --window, or the window under the area), else to the screen.
+ */
+export const capturedRegionSchema = pixelRectSchema.extend({
+  /** The same area on the screen. */
+  screen: pixelRectSchema,
+  window: capturedWindowSchema.nullish(),
+  /** `command`: the command's --window; `detected`: the window under the area. */
+  windowSource: z.enum(['command', 'detected']).nullish(),
+});
+export type CapturedRegion = z.infer<typeof capturedRegionSchema>;
+
+export const regionCaptureResultPayloadSchema = z.object({
+  captureId: z.string().min(1).max(100),
+  status: z.enum(['captured', 'cancelled', 'failed']),
+  region: capturedRegionSchema.nullish(),
+  message: z.string().max(500).nullish(),
+});
+export type RegionCaptureResultPayload = z.infer<typeof regionCaptureResultPayloadSchema>;
 // ─── Open windows (for choosing a window variable) ────────────────────
 
 export const openWindowSchema = z.object({

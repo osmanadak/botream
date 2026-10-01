@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
-import { App, AutoComplete, Button, Dropdown, Input, Select, Space, Tooltip, type MenuProps } from 'antd';
-import { AimOutlined, AppstoreOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { collectSessions, findNode, humanizeIdentifier, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { App, AutoComplete, Button, Dropdown, Input, InputNumber, Radio, Select, Space, Tooltip, type MenuProps } from 'antd';
+import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { collectSessions, findNode, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
@@ -9,8 +9,10 @@ import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
 import { ScriptEditor } from './ScriptEditor';
+import { useVariableCompletion } from './VariableCompletion';
 import { VariablePickerModal } from './VariablePickerModal';
-import { applyDesktopCapture, applyWindowChoice, captureWindowFor } from './desktopCapture';
+import { applyDesktopCapture, applyRegionCapture, applyWebCapture, applyWindowChoice, captureWindowFor } from './desktopCapture';
+import { RegionSummary } from './RegionSummary';
 import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
 
@@ -48,6 +50,7 @@ const LABELS: Record<string, string> = {
   query: 'Query parameters',
   valuetype: 'Value type',
   code: 'JavaScript code',
+  properties: 'Object properties',
 };
 
 export function paramLabel(name: string): string {
@@ -59,8 +62,8 @@ const MULTILINE = new Set(['message', 'text', 'body', 'script', 'query', 'conten
 
 const PLACEHOLDERS: Partial<Record<ParamDefinition['kind'], string>> = {
   identifier: 'variableName',
-  variable: '$variable',
-  expression: '$value > 10',
+  variable: '$variable$',
+  expression: '$value$ > 10',
 };
 
 const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 13 };
@@ -104,7 +107,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const currentTaskId = useEditorStore((state) => state.taskId);
   const commands = useEditorStore((state) => state.commands);
   // Capture buttons bring the window of the command's --window variable to the front.
-  const isCapturePicker = definition.picker === 'webElement' || definition.picker === 'desktopElement';
+  const isCapturePicker = definition.picker === 'webElement' || definition.picker === 'desktopElement' || definition.picker === 'screenRegion';
   const windowReference = useEditorStore((state) =>
     isCapturePicker && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.window : undefined,
   );
@@ -112,6 +115,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
     () => (isCapturePicker ? captureWindowFor(commands, windowReference) : undefined),
     [isCapturePicker, commands, windowReference],
   );
+  const isWindowVariableField = definition.picker === 'windowVariable' || definition.picker === 'screenRegion';
   const sessionKind = definition.session;
   // Vault suggestions for set --type:credential (the credential list follows the chosen vault).
   const isVaultField = definition.picker === 'vault' || definition.picker === 'vaultCredential';
@@ -157,9 +161,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
     selection.current = { start: start + text.length, end: start + text.length };
   };
 
-  const insertVariable = (variable: DeclaredVariable) => {
+  const insertVariable = (reference: string, variable: DeclaredVariable) => {
     if (definition.kind === 'identifier') return set(variable.name);
-    const reference = `$${variable.name}`;
     if (definition.kind === 'variable' || definition.kind === 'boolean' || definition.kind === 'number') return set(reference);
     insertAtCursor(reference);
   };
@@ -178,12 +181,31 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
     </Tooltip>
   ) : null;
 
+  // Typing `$` lists the variables (and `$name.` their fields); not for variable names or code.
+  const completion = useVariableCompletion({
+    value,
+    variables,
+    onChange: set,
+    enabled: acceptsVariables && definition.kind !== 'identifier' && !definition.language,
+  });
+
   const textProps = {
     value,
     placeholder,
-    onKeyDown: handleKeyDown,
-    onSelect: rememberSelection,
-    onChange: (event: { target: { value: string } }) => set(event.target.value),
+    onKeyDown: (event: KeyboardEvent<TextElement>) => {
+      if (!completion.handlers.onKeyDown(event)) handleKeyDown(event);
+    },
+    onSelect: (event: SyntheticEvent<TextElement>) => {
+      rememberSelection(event);
+      completion.handlers.onCaret(event);
+    },
+    onKeyUp: completion.handlers.onCaret,
+    onClick: completion.handlers.onCaret,
+    onBlur: completion.handlers.onBlur,
+    onChange: (event: ChangeEvent<TextElement>) => {
+      set(event.target.value);
+      completion.handlers.onCaret(event);
+    },
   };
 
   let control;
@@ -199,25 +221,79 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         />
       );
       break;
+    case 'number':
+      // Only numbers can be typed; a variable ($count$) instead through the $ button (F2).
+      control =
+        value === undefined || NUMBER_LITERAL.test(value) ? (
+          <div
+            className="flex items-center gap-1"
+            onKeyDown={(event) => {
+              // The whole value is replaced, so the cursor position does not matter here.
+              if (event.key !== 'F2') return;
+              event.preventDefault();
+              setPickerOpen(true);
+            }}
+          >
+            <InputNumber<string>
+              stringMode
+              className="w-full"
+              value={value ?? null}
+              placeholder={placeholder}
+              onChange={(next) => set(next ?? undefined)}
+            />
+            {variableButton}
+          </div>
+        ) : (
+          <Input
+            {...textProps}
+            style={{ ...MONOSPACE, color: isVariableReference(value) ? '#b45309' : undefined }}
+            suffix={
+              <Tooltip title="Enter a number instead">
+                <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear" onClick={() => set(undefined)} />
+              </Tooltip>
+            }
+          />
+        );
+      break;
     case 'boolean':
-      control = (
-        <AutoComplete
-          value={value}
-          allowClear
-          placeholder={placeholder ?? 'true / false / $variable'}
-          options={[
-            { value: 'true', label: 'Yes (true)' },
-            { value: 'false', label: 'No (false)' },
-          ]}
-          onChange={(next: string) => set(next)}
-          onKeyDown={(event) => {
-            // The whole value is replaced, so the cursor position does not matter here.
-            if (event.key !== 'F2') return;
-            event.preventDefault();
-            setPickerOpen(true);
-          }}
-        />
-      );
+      // true / false as a choice; a variable ($flag$) instead through the $ button (F2).
+      control =
+        value !== undefined && value !== 'true' && value !== 'false' ? (
+          <Input
+            value={value}
+            status={isVariableReference(value) ? undefined : 'error'}
+            style={{ ...MONOSPACE, color: isVariableReference(value) ? '#b45309' : undefined }}
+            onChange={(event) => set(event.target.value)}
+            suffix={
+              <Tooltip title="Choose true or false instead">
+                <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear" onClick={() => set(undefined)} />
+              </Tooltip>
+            }
+          />
+        ) : (
+          <div
+            className="flex items-center gap-1"
+            onKeyDown={(event) => {
+              if (event.key !== 'F2') return;
+              event.preventDefault();
+              setPickerOpen(true);
+            }}
+          >
+            <Radio.Group
+              optionType="button"
+              buttonStyle="solid"
+              size="middle"
+              value={value ?? ''}
+              onChange={(event) => set(event.target.value as string)}
+              options={[
+                ...(definition.required ? [] : [{ value: '', label: definition.default !== undefined ? `Default (${definition.default})` : 'Not set' }]),
+                { value: 'true', label: 'True' },
+                { value: 'false', label: 'False' },
+              ]}
+            />
+            {variableButton}
+          </div>
+        );
       break;
     case 'keys':
       control = (
@@ -262,7 +338,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         );
         const suggestions = definition.suggestions;
         control = suggestions ? (
-          // Pick from the list, or type another value (e.g. any HTML attribute) or a $variable.
+          // Pick from the list, or type another value (e.g. any HTML attribute) or a $variable$.
           <AutoComplete
             value={value}
             allowClear
@@ -304,24 +380,27 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             placeholder={sessionOptions[0]?.value ?? 'Session name'}
             onChange={(next: string) => set(next)}
           />
-        ) : definition.picker === 'windowVariable' ? (
-          <Space.Compact className="w-full">
-            <AutoComplete
-              value={value}
-              allowClear
-              className="w-full"
-              style={MONOSPACE}
-              placeholder="$window1"
-              options={windowVariables.map((variable) => ({ value: `$${variable.name}` }))}
-              notFoundContent="No window variables yet - use New"
-              onChange={(next: string) => set(next)}
-            />
-            <Tooltip title="Create a window variable from one of the windows open on the agent machine">
-              <Button icon={<AppstoreOutlined />} onClick={() => setNewWindowOpen(true)}>
-                New
-              </Button>
-            </Tooltip>
-          </Space.Compact>
+        ) : isWindowVariableField ? (
+          <div className="flex flex-col gap-1.5">
+            <Space.Compact className="w-full">
+              <AutoComplete
+                value={value}
+                allowClear
+                className="w-full"
+                style={MONOSPACE}
+                placeholder={definition.picker === 'screenRegion' ? 'Whole screen' : '$window1$'}
+                options={windowVariables.map((variable) => ({ value: referenceTo(variable.name) }))}
+                notFoundContent="No window variables yet - use New"
+                onChange={(next: string) => set(next)}
+              />
+              <Tooltip title="Create a window variable from one of the windows open on the agent machine">
+                <Button icon={<AppstoreOutlined />} onClick={() => setNewWindowOpen(true)}>
+                  New
+                </Button>
+              </Tooltip>
+            </Space.Compact>
+            {definition.picker === 'screenRegion' && <RegionSummary onMark={() => setCaptureOpen(true)} />}
+          </div>
         ) : definition.picker === 'window' ? (
           <Space.Compact className="w-full">
             {input}
@@ -373,12 +452,16 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
 
   return (
     <>
-      {control}
+      <div className="relative">
+        {control}
+        {completion.popup}
+      </div>
       {acceptsVariables && (
         <VariablePickerModal
           open={pickerOpen}
           variables={variables}
           onPick={insertVariable}
+          wholeOnly={definition.kind === 'identifier'}
           onClose={() => setPickerOpen(false)}
         />
       )}
@@ -390,12 +473,12 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onClose={() => setTaskPickerOpen(false)}
         />
       )}
-      {definition.picker === 'windowVariable' && (
+      {isWindowVariableField && (
         <AddVariableModal
           open={newWindowOpen}
           existing={variables}
           lockedType="window"
-          onAdded={(name) => set(`$${name}`)}
+          onAdded={(name) => set(referenceTo(name))}
           onClose={() => setNewWindowOpen(false)}
         />
       )}
@@ -407,7 +490,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           kind="web"
           open={captureOpen}
           window={captureWindow}
-          onPick={(element) => set(element.selector)}
+          onPick={applyWebCapture}
           onClose={() => setCaptureOpen(false)}
         />
       )}
@@ -419,6 +502,18 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onPick={(element) => {
             const added = applyDesktopCapture(element);
             if (added) message.info(`Added ${added} for ${element.window.title || element.window.processName}`);
+          }}
+          onClose={() => setCaptureOpen(false)}
+        />
+      )}
+      {definition.picker === 'screenRegion' && (
+        <ElementCaptureModal
+          kind="region"
+          open={captureOpen}
+          window={captureWindow}
+          onPick={(region) => {
+            const added = applyRegionCapture(region);
+            if (added) message.info(`Added ${added} for ${region.window?.title || region.window?.processName}`);
           }}
           onClose={() => setCaptureOpen(false)}
         />
