@@ -16,8 +16,11 @@ import {
   type ListFilesQuery,
   type OpenWindow,
   type WebCaptureResultPayload,
+  type PickPathResult,
+  PATH_PICK_TIMEOUT_SECONDS,
   directoryListingSchema,
   openWindowListSchema,
+  pickPathResultSchema,
 } from '@task1/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
@@ -101,10 +104,22 @@ export class CaptureService {
     return parsed.data;
   }
 
+  /**
+   * The Windows Open / Save / folder dialog on the agent's desktop; waits until the user answers
+   * it. `path` is null when they cancelled.
+   */
+  async pickPath(request: { agentId?: number; type: 'file' | 'folder'; newFile: boolean; initialPath?: string }): Promise<PickPathResult> {
+    const { agentId, ...payload } = request;
+    const reply = await this.askAgent(agentId, CAPTURE_EVENTS.pathPick, payload, PATH_PICK_TIMEOUT_SECONDS * 1000);
+    const parsed = pickPathResultSchema.safeParse(reply);
+    if (!parsed.success) throw AppError.conflict('The agent sent an invalid answer');
+    return parsed.data;
+  }
+
   /** Sends a request to the agent; a `{ reason }` reply becomes a 409 with that message. */
-  private async askAgent(agentId: number | undefined, event: string, payload: object): Promise<object> {
+  private async askAgent(agentId: number | undefined, event: string, payload: object, timeoutMs?: number): Promise<object> {
     const agent = await this.pickAgent(agentId);
-    const reply = await this.hub.requestFromAgent(agent, event, payload);
+    const reply = await this.hub.requestFromAgent(agent, event, payload, timeoutMs);
     if (typeof reply !== 'object' || reply === null) throw AppError.conflict('The agent did not respond');
     const { reason } = reply as { reason?: unknown };
     if (typeof reason === 'string') throw AppError.conflict(reason);

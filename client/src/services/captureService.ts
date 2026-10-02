@@ -1,5 +1,7 @@
 import {
+  PATH_PICK_TIMEOUT_SECONDS,
   WEB_CAPTURE_TIMEOUT_SECONDS,
+  pickPathResultSchema,
   captureImageDtoSchema,
   capturedDesktopElementSchema,
   type CaptureImageDto,
@@ -43,6 +45,18 @@ export const captureService = {
   async listFiles(agentId: number | undefined, path: string, type: 'file' | 'folder'): Promise<DirectoryListing> {
     const { data } = await httpClient.get<unknown>('/captures/files', { params: { path, type, ...(agentId === undefined ? {} : { agentId }) } });
     return directoryListingSchema.parse(data);
+  },
+
+  /**
+   * The Windows Open / Save / folder dialog on the agent machine; resolves when the user answers
+   * it (null: cancelled). Rejects when the agent cannot show it (offline, no tray app, older agent).
+   */
+  async pickPath(
+    request: { agentId?: number; type: 'file' | 'folder'; newFile: boolean; initialPath?: string },
+    signal: AbortSignal,
+  ): Promise<string | null> {
+    const { data } = await httpClient.post<unknown>('/captures/path', request, { signal, timeout: (PATH_PICK_TIMEOUT_SECONDS + 15) * 1000 });
+    return pickPathResultSchema.parse(data).path;
   },
 
   /** Size of a capture screenshot and where the element is in it. */

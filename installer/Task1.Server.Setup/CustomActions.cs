@@ -106,7 +106,9 @@ namespace Task1.Server.Setup
                 }
                 session["ConfigureLocalSql"] = new CustomActionData { ["Instance"] = instance.Name }.ToString();
             }
-            session["WriteDatabaseConfig"] = new CustomActionData { ["Url"] = url }.ToString();
+            // PrepareLocal gave the service login a new password: a connection saved earlier no longer works.
+            var newServicePassword = mode == Local && UsesWindowsAccount(session);
+            session["WriteDatabaseConfig"] = new CustomActionData { ["Url"] = url, ["Replace"] = newServicePassword ? "1" : "0" }.ToString();
             return ActionResult.Success;
         }
 
@@ -134,7 +136,11 @@ namespace Task1.Server.Setup
             return ActionResult.Success;
         }
 
-        /// <summary>Deferred (LocalSystem): the connection into server.json, unless the server is already set up.</summary>
+        /// <summary>
+        /// Deferred (LocalSystem): the connection into server.json. A server that is already set up
+        /// (a reinstall or upgrade finds its settings) keeps its connection, unless setup has just
+        /// given the service login a new password, which the saved connection would not know.
+        /// </summary>
         [CustomAction]
         public static ActionResult WriteDatabaseConfig(Session session)
         {
@@ -142,7 +148,8 @@ namespace Task1.Server.Setup
             var config = File.Exists(path)
                 ? new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path)) ?? new Dictionary<string, object>()
                 : new Dictionary<string, object>();
-            if (config.ContainsKey("JWT_ACCESS_SECRET"))
+            var replace = session.CustomActionData.ContainsKey("Replace") && session.CustomActionData["Replace"] == "1";
+            if (config.ContainsKey("JWT_ACCESS_SECRET") && !replace)
             {
                 session.Log("Task1: the server is already set up; its database connection is kept");
                 return ActionResult.Success;

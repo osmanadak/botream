@@ -2,7 +2,9 @@ import type { FastifyPluginAsync } from 'fastify';
 import {
   listFilesQuerySchema,
   listWindowsQuerySchema,
+  pickPathRequestSchema,
   startWebCaptureRequestSchema,
+  type PickPathResult,
   type CaptureImageDto,
   type DirectoryListing,
   type OpenWindow,
@@ -43,6 +45,14 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
   /** A folder on the agent machine (or its drives), for the Browse button of file and folder params. */
   app.get('/captures/files', async (request): Promise<DirectoryListing> => {
     return captureService.listFiles(parseOrThrow(listFilesQuerySchema, request.query));
+  });
+
+  /**
+   * The Windows Open / Save / folder dialog on the agent's desktop, for the same Browse button
+   * when the agent runs on the user's own computer. Waits for the user's answer.
+   */
+  app.post('/captures/path', async (request): Promise<PickPathResult> => {
+    return captureService.pickPath(parseOrThrow(pickPathRequestSchema, request.body ?? {}));
   });
 
   /** Same for desktop elements: the agent shows its picker over the user's desktop. */

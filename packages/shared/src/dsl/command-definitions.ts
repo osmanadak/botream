@@ -231,7 +231,7 @@ const JSON_PATH_OPTIONAL = optional('path', 'string', { description: `${JSON_PAT
 const PDF_FILE = required('file', 'string', { pathType: 'file', description: 'PDF file' });
 const PDF_PASSWORD = optional('password', 'string', { description: 'Password that opens the document, when it is protected' });
 const PDF_PAGES_DESCRIPTION = 'Page numbers and ranges, e.g. 1-3,5 or 4- (page 4 to the last)';
-const PDF_DESTINATION = required('destination', 'string', { pathType: 'file', description: 'PDF file to write (replaced when it exists)' });
+const PDF_DESTINATION = required('destination', 'string', { pathType: 'file', newFile: true, description: 'PDF file to write (replaced when it exists)' });
 /** The IMAP mailbox the mail read/saveattachments/move/delete/markread actions work on. */
 const MAILBOX = [
   required('server', 'string', { description: 'IMAP server, e.g. imap.gmail.com or outlook.office365.com' }),
@@ -244,6 +244,8 @@ const MAIL_ID = required('id', 'value', { description: 'Id of a message from mai
 const PROCESS_NAME_DESCRIPTION = 'Program name (notepad or notepad.exe; * and ? allowed) or a process id';
 const NAME = required('name', 'identifier', { description: 'Variable to operate on' });
 const FILE_PATH = required('path', 'string', { description: 'File path', pathType: 'file' });
+/** A file the command writes (created when missing). */
+const FILE_PATH_TO_WRITE = required('path', 'string', { description: 'File path (created when missing)', pathType: 'file', newFile: true });
 const FOLDER_PATH = required('path', 'string', { description: 'Folder path', pathType: 'folder' });
 const SUBFOLDER = optional('subfolder', 'boolean', { default: 'false', description: 'Include subfolders' });
 const DB_SESSION = required('session', 'string', { session: 'database', description: 'Session name given when connecting' });
@@ -379,7 +381,7 @@ const definitions: readonly CommandDefinition[] = [
     kind: 'simple',
     description: 'Writes a line of text to a file on the agent machine.',
     params: [
-      required('file', 'string', { description: 'Log file path', pathType: 'file' }),
+      required('file', 'string', { description: 'Log file path', pathType: 'file', newFile: true }),
       required('text', 'string', { description: 'Text to write (variables allowed)' }),
       optional('timestamp', 'boolean', { default: 'false', description: 'Prefix the line with the current date and time' }),
       optional('timestampformat', 'string', { default: 'yyyy-MM-dd HH:mm:ss', description: 'Date/time format for --timestamp' }),
@@ -630,7 +632,7 @@ const definitions: readonly CommandDefinition[] = [
         },
         navigate: { params: [BROWSER_TARGET, required('url', 'string')] },
         ...variantsWith(['close', 'refresh', 'back', 'forward'], [BROWSER_TARGET]),
-        screenshot: { params: [BROWSER_TARGET, required('screenshot', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
+        screenshot: { params: [BROWSER_TARGET, required('screenshot', 'string', { description: 'Screenshot file path', pathType: 'file', newFile: true })] },
         ...variantsWith(['getcurrenturl', 'gettitle'], [BROWSER_TARGET, OUTPUT_REQUIRED]),
         executejs: { params: [BROWSER_TARGET, required('script', 'string'), OUTPUT] },
         newtab: { description: 'Opens a new tab in the browser; the following commands act on it.', params: [BROWSER_TARGET, optional('url', 'string')] },
@@ -702,7 +704,7 @@ const definitions: readonly CommandDefinition[] = [
         },
         getattribute: { params: [required('property', 'string', { description: 'Attribute name', suggestions: WEB_ATTRIBUTES }), OUTPUT_REQUIRED] },
         ...variantsWith(['gettext', 'exists'], [OUTPUT_REQUIRED]),
-        screenshot: { params: [required('path', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
+        screenshot: { params: [required('path', 'string', { description: 'Screenshot file path', pathType: 'file', newFile: true })] },
         upload: {
           description: 'Chooses files for an upload: on a file input, or on the button that opens the file dialog.',
           params: [required('file', 'string', { pathType: 'file', description: 'File to upload; several separated by commas' })],
@@ -710,7 +712,7 @@ const definitions: readonly CommandDefinition[] = [
         download: {
           description: 'Clicks the element and saves the file the site then downloads; --output receives the saved file.',
           params: [
-            required('path', 'string', { pathType: 'file', description: "File to save as, or a folder (the site's file name is used)" }),
+            required('path', 'string', { pathType: 'file', newFile: true, description: "File to save as, or a folder (the site's file name is used)" }),
             OUTPUT,
           ],
         },
@@ -840,7 +842,7 @@ const definitions: readonly CommandDefinition[] = [
     kind: 'simple',
     description: 'Saves a picture of the screen, of a window or of an area of either, e.g. as evidence when something goes wrong.',
     params: [
-      required('file', 'string', { pathType: 'file', description: 'Picture to write: .png, .jpg or .bmp' }),
+      required('file', 'string', { pathType: 'file', newFile: true, description: 'Picture to write: .png, .jpg or .bmp' }),
       optional('window', 'variable', {
         description: 'Window to take (brought to the front first); the whole screen when empty. Mark area: drag a rectangle on the screen',
         picker: 'screenRegion',
@@ -1092,7 +1094,7 @@ const definitions: readonly CommandDefinition[] = [
         ...variantsWith(['getrowcount', 'getcolumncount', 'getsheets'], [EXCEL_SESSION, OUTPUT_REQUIRED]),
         ...variantsWith(['createsheet', 'deletesheet', 'activatesheet'], [EXCEL_SESSION, required('sheet', 'string')]),
         save: { params: [EXCEL_SESSION] },
-        saveas: { params: [EXCEL_SESSION, required('file', 'string', { pathType: 'file' })] },
+        saveas: { params: [EXCEL_SESSION, required('file', 'string', { pathType: 'file', newFile: true })] },
         close: { params: [EXCEL_SESSION, optional('save', 'boolean', { default: 'false', description: 'Save changes before closing' })] },
       },
     },
@@ -1138,7 +1140,7 @@ const definitions: readonly CommandDefinition[] = [
         deletenode: { params: [XML_SESSION, XPATH] },
         getxml: { params: [XML_SESSION, optional('xpath', 'string', { description: 'Element to return; whole document when empty' }), OUTPUT_REQUIRED] },
         save: { params: [XML_SESSION] },
-        saveas: { params: [XML_SESSION, required('file', 'string', { pathType: 'file' })] },
+        saveas: { params: [XML_SESSION, required('file', 'string', { pathType: 'file', newFile: true })] },
         close: { params: [XML_SESSION, optional('save', 'boolean', { default: 'false', description: 'Save changes before closing' })] },
       },
     },
@@ -1195,7 +1197,7 @@ const definitions: readonly CommandDefinition[] = [
           description: 'Saves JSON to a file.',
           params: [
             JSON_SOURCE,
-            required('file', 'string', { pathType: 'file' }),
+            required('file', 'string', { pathType: 'file', newFile: true }),
             optional('indent', 'boolean', { default: 'true', description: 'Multi-line, indented text' }),
             optional('encoding', 'string', { default: 'utf-8' }),
           ],
@@ -1225,7 +1227,7 @@ const definitions: readonly CommandDefinition[] = [
         write: {
           params: [
             required('data', 'variable', { description: 'A data table (or a list of records)' }),
-            required('file', 'string', { pathType: 'file' }),
+            required('file', 'string', { pathType: 'file', newFile: true }),
             optional('delimiter', 'string', { default: ',', description: 'One character (or its name: comma, semicolon, tab, pipe)' }),
             optional('header', 'boolean', { default: 'true', description: 'Write the column names as the first row' }),
             optional('encoding', 'string', { default: 'utf-8' }),
@@ -1389,6 +1391,7 @@ const definitions: readonly CommandDefinition[] = [
       optional('file', 'string', { description: 'File to upload (formdata)', pathType: 'file' }),
       optional('saveto', 'string', {
         pathType: 'file',
+        newFile: true,
         description: 'Download: save the response to this file instead of reading it (the record then has File; an error answer stays in Body)',
       }),
       optional('credential', 'variable'),
@@ -1420,7 +1423,7 @@ const definitions: readonly CommandDefinition[] = [
       variants: {
         ...variantsWith(
           ['copy', 'move'],
-          [required('source', 'string', { pathType: 'file' }), required('destination', 'string', { pathType: 'file' }), optional('overwrite', 'boolean', { default: 'false' })],
+          [required('source', 'string', { pathType: 'file' }), required('destination', 'string', { pathType: 'file', newFile: true }), optional('overwrite', 'boolean', { default: 'false' })],
         ),
         rename: { params: [FILE_PATH, required('newname', 'string')] },
         delete: { params: [FILE_PATH] },
@@ -1428,13 +1431,13 @@ const definitions: readonly CommandDefinition[] = [
         read: { params: [FILE_PATH, optional('encoding', 'string', { default: 'utf-8' }), OUTPUT_REQUIRED] },
         write: {
           params: [
-            FILE_PATH,
+            FILE_PATH_TO_WRITE,
             required('content', 'value'),
             optional('encoding', 'string', { default: 'utf-8' }),
             oneOf('mode', ['overwrite', 'append'], { default: 'overwrite' }),
           ],
         },
-        append: { params: [FILE_PATH, required('content', 'value'), optional('encoding', 'string', { default: 'utf-8' })] },
+        append: { params: [FILE_PATH_TO_WRITE, required('content', 'value'), optional('encoding', 'string', { default: 'utf-8' })] },
         wait: { params: [FILE_PATH, TIMEOUT(60), ...RETRY] },
       },
     },
@@ -1475,7 +1478,7 @@ const definitions: readonly CommandDefinition[] = [
           description: 'Files go into the archive under their name, folders under their name with everything inside them.',
           params: [
             required('source', 'value', { description: 'A file, a folder, a list variable or comma-separated paths' }),
-            required('destination', 'string', { pathType: 'file', description: 'Zip file to write (replaced when it exists)' }),
+            required('destination', 'string', { pathType: 'file', newFile: true, description: 'Zip file to write (replaced when it exists)' }),
           ],
         },
         extract: {

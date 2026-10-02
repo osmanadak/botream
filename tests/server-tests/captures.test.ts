@@ -203,6 +203,32 @@ describe('agent file browsing', () => {
     expect(response.statusCode).toBe(409);
     expect(response.json().message).toBe('No agent is online');
   });
+
+  const pickPath = (payload: object) => app.inject({ method: 'POST', url: '/api/captures/path', headers: bearer(token), payload });
+
+  it('returns the path chosen in the Windows dialog on the agent, or null when it was cancelled', async () => {
+    const requests: unknown[] = [];
+    let answer: unknown = { path: 'C:\\Shots\\error.png' };
+    const socket = await connectAgent('Dialogs', () => undefined);
+    socket.on(CAPTURE_EVENTS.pathPick, (request: unknown, ack: (reply: unknown) => void) => {
+      requests.push(request);
+      ack(answer);
+    });
+
+    const picked = await pickPath({ type: 'file', newFile: true, initialPath: 'C:\\Shots\\old.png' });
+    expect(picked.statusCode).toBe(200);
+    expect(picked.json()).toEqual({ path: 'C:\\Shots\\error.png' });
+    expect(requests).toEqual([{ type: 'file', newFile: true, initialPath: 'C:\\Shots\\old.png' }]);
+
+    answer = { path: null };
+    expect((await pickPath({ type: 'folder' })).json()).toEqual({ path: null });
+    expect(requests[1]).toEqual({ type: 'folder', newFile: false });
+
+    answer = { reason: 'The Windows file dialog needs the Task1 Agent tray app (the Windows service has no desktop)' };
+    const refused = await pickPath({});
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().message).toContain('needs the Task1 Agent tray app');
+  });
 });
 
 describe('web element capture', () => {

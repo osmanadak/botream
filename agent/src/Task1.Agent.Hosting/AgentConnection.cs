@@ -37,6 +37,9 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private readonly ExecutionHost _host;
     private readonly WebCaptureBridge _webCapture;
     private readonly IDesktopElementPicker? _desktopPicker;
+    private readonly IPathPicker? _pathPicker;
+    /// <summary>1 while a Windows file dialog is open for the editor (one at a time).</summary>
+    private int _pathPickOpen;
     private readonly Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? _desktop;
     private readonly AgentActivityLog _activity;
     private readonly object _pickGate = new();
@@ -71,8 +74,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         AgentActivityLog activity,
         ILogger<AgentConnection> logger,
         IDesktopElementPicker? desktopPicker = null,
-        Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? desktop = null)
+        Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? desktop = null,
+        IPathPicker? pathPicker = null)
     {
+        _pathPicker = pathPicker;
         _desktop = desktop;
         _store = store;
         _host = host;
@@ -440,6 +445,43 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
             {
                 reply = new { reason = exception is UnauthorizedAccessException ? $"Access denied: {path}" : exception.Message };
+            }
+            await context.SendAckDataAsync([reply]);
+        });
+        client.On(AgentEvents.PathPick, async context =>
+        {
+            var request = context.GetValue<JsonElement>(0);
+            object reply;
+            if (_pathPicker is null)
+            {
+                reply = new { reason = "The Windows file dialog needs the Task1 Agent tray app (the Windows service has no desktop)" };
+            }
+            else if (Interlocked.CompareExchange(ref _pathPickOpen, 1, 0) != 0)
+            {
+                reply = new { reason = "A file dialog is already open on the agent machine" };
+            }
+            else
+            {
+                // The window in front is the editor the user clicked Browse in; the dialog returns to it.
+                var editorWindow = Foreground.Current();
+                try
+                {
+                    var pick = new PathPickRequest(
+                        Folder: request.TryGetProperty("type", out var type) && type.GetString() == "folder",
+                        NewFile: request.TryGetProperty("newFile", out var newFile) && newFile.ValueKind == JsonValueKind.True,
+                        InitialPath: request.TryGetProperty("initialPath", out var initial) && initial.ValueKind == JsonValueKind.String ? initial.GetString() : null);
+                    reply = new { path = await _pathPicker.PickAsync(pick, stop) };
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    _logger.LogWarning(exception, "The file dialog failed");
+                    reply = new { reason = $"The file dialog could not be shown: {exception.Message}" };
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _pathPickOpen, 0);
+                    Foreground.Bring(editorWindow);
+                }
             }
             await context.SendAckDataAsync([reply]);
         });

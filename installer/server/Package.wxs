@@ -22,6 +22,10 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of Task1 Server is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
+    <!-- Wizard pictures with the logo (installer/scripts/make-wizard-images.ps1 draws them). -->
+    <WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)..\assets\dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)..\assets\banner.bmp" />
+
     <Icon Id="Task1.ico" SourceFile="$(var.StageDir)\Task1.ServerHost.exe" />
     <Property Id="ARPPRODUCTICON" Value="Task1.ico" />
     <SetProperty Id="ARPURLINFOABOUT" Value="http://localhost:[PORT]/" After="CostFinalize" Sequence="execute" />

@@ -23,7 +23,15 @@ export const CAPTURE_EVENTS = {
   windowsList: 'windows:list',
   /** Server → agent ({ path, type }; ack: a directory listing or { reason }): browse the agent's disk. */
   filesList: 'files:list',
+  /**
+   * Server → agent ({ type, newFile, initialPath }; ack: { path } — null when cancelled — or
+   * { reason }): the tray app shows the Windows Open / Save / folder dialog on its desktop.
+   */
+  pathPick: 'path:pick',
 } as const;
+
+/** How long the IDE waits for the user to answer the Windows dialog on the agent machine. */
+export const PATH_PICK_TIMEOUT_SECONDS = 300;
 
 /** web and desktop capture elements; region marks an area of the screen. */
 export type CaptureKind = 'web' | 'desktop' | 'region';
@@ -229,6 +237,21 @@ export const listFilesQuerySchema = z.object({
   type: z.enum(['file', 'folder']).default('file'),
 });
 export type ListFilesQuery = z.infer<typeof listFilesQuerySchema>;
+
+/** Body of POST /captures/path: choose a path with the Windows dialog on the agent machine. */
+export const pickPathRequestSchema = z.object({
+  agentId: z.number().int().positive().optional(),
+  type: z.enum(['file', 'folder']).default('file'),
+  /** The command writes the file: a Save dialog, where a new name can be typed. */
+  newFile: z.boolean().default(false),
+  /** Where the dialog starts (the current value of the field). */
+  initialPath: z.string().max(1000).optional(),
+});
+export type PickPathRequest = z.input<typeof pickPathRequestSchema>;
+
+/** `path` is null when the user cancelled the dialog. */
+export const pickPathResultSchema = z.object({ path: z.string().max(1000).nullable() });
+export type PickPathResult = z.infer<typeof pickPathResultSchema>;
 
 export const fileEntrySchema = z.object({
   name: z.string().max(260),

@@ -140,8 +140,15 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'GET /api/setup/status': { summary: 'Whether the server still needs its first-run setup', response: shared.setupStatusSchema, public: true },
   'POST /api/ai/generate-task': { summary: 'Generate task DSL from a description (AI Task Generator)', body: shared.generateTaskRequestSchema, response: shared.generateTaskResponseSchema, roles: EDITORS },
   'GET /api/captures/files': { summary: 'A folder (or the drives) on the agent machine', query: shared.listFilesQuerySchema, response: shared.directoryListingSchema, roles: EDITORS },
+  'POST /api/captures/path': {
+    summary: 'Choose a path with the Windows dialog on the agent machine',
+    description: 'Long request: waits until the user answers the Open / Save / folder dialog the agent shows; path is null when they cancel.',
+    body: shared.pickPathRequestSchema,
+    response: shared.pickPathResultSchema,
+    roles: EDITORS,
+  },
   // System
-  'GET /api/system/health': { summary: 'Liveness probe', response: shared.healthResponseSchema, public: true },
+  'GET /api/system/health':{ summary: 'Liveness probe', response: shared.healthResponseSchema, public: true },
   'GET /api/system/health/details': { summary: 'SQL Server, scheduler and process health', description: '503 when the database is down.', response: shared.systemHealthSchema, roles: ADMIN },
 };
 

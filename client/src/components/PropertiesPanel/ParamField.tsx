@@ -443,7 +443,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         ) : definition.pathType ? (
           <Space.Compact className="w-full">
             {input}
-            <Tooltip title={`Choose a ${definition.pathType}`}>
+            <Tooltip title={definition.newFile ? 'Choose the folder and file name to save to' : `Choose a ${definition.pathType}`}>
               <Button icon={<FolderOpenOutlined />} onClick={() => setBrowseOpen(true)}>
                 Browse
               </Button>
@@ -528,6 +528,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         <PathBrowserModal
           open={browseOpen}
           pathType={definition.pathType}
+          newFile={definition.newFile}
           initialPath={value}
           onPick={(path) => set(path)}
           onClose={() => setBrowseOpen(false)}

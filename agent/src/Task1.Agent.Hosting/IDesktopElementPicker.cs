@@ -24,6 +24,19 @@ public sealed record RegionPickResult(string Status, ScreenRect? Area, PickedWin
     public static RegionPickResult Cancelled(string message) => new("cancelled", null, null, message);
 }
 
+/// <summary>What the Windows dialog asks for: an existing file, a file to save (new name allowed) or a folder.</summary>
+public sealed record PathPickRequest(bool Folder, bool NewFile, string? InitialPath);
+
+/// <summary>
+/// Shows the Windows Open / Save / folder dialog for the editor's Browse button. Provided by hosts
+/// in the user's session (the tray app); the Windows service has no desktop and registers none.
+/// </summary>
+public interface IPathPicker
+{
+    /// <summary>The chosen path, or null when the user cancelled the dialog.</summary>
+    Task<string?> PickAsync(PathPickRequest request, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Lets the user point at an element on the desktop, or mark an area of the screen. Provided by
 /// hosts in the user's session (the tray app); the Windows service has no desktop and registers none.

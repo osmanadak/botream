@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useDraggable } from '@dnd-kit/core';
-import { App, Button, Input, Tooltip } from 'antd';
+import { App, Input, Tooltip } from 'antd';
 import { DownOutlined, SearchOutlined } from '@ant-design/icons';
 import { create } from 'zustand';
 import {
@@ -87,23 +87,16 @@ function SectionItem({ clause }: { clause: ClauseName }) {
 }
 
 /**
- * Which groups the user opened. Kept outside the component, so switching to the Variables tab
- * and back does not close them; all groups start closed.
+ * The group the user opened: one at a time, so opening a group closes the one that was open.
+ * Kept outside the component, so switching to the Variables tab and back does not close it; all
+ * groups start closed.
  */
-const useOpenGroups = create<{
-  open: ReadonlySet<CommandCategory>;
+const useOpenGroup = create<{
+  open: CommandCategory | null;
   toggle: (group: CommandCategory) => void;
-  setAll: (open: boolean) => void;
 }>()((set) => ({
-  open: new Set(),
-  toggle: (group) =>
-    set((state) => {
-      const open = new Set(state.open);
-      if (open.has(group)) open.delete(group);
-      else open.add(group);
-      return { open };
-    }),
-  setAll: (open) => set({ open: new Set(open ? COMMAND_CATEGORIES : []) }),
+  open: null,
+  toggle: (group) => set((state) => ({ open: state.open === group ? null : group })),
 }));
 
 /**
@@ -165,7 +158,7 @@ function GroupCard({
 
 export function CommandPalette() {
   const [query, setQuery] = useState('');
-  const { open, toggle, setAll } = useOpenGroups();
+  const { open, toggle } = useOpenGroup();
   const searching = query.trim() !== '';
 
   const groups = useMemo(() => {
@@ -201,20 +194,10 @@ export function CommandPalette() {
           placeholder="Search commands"
         />
       </div>
-      {!searching && (
-        <div className="flex justify-end gap-1 px-3 pb-1">
-          <Button size="small" type="link" className="px-1" onClick={() => setAll(true)}>
-            Expand all
-          </Button>
-          <Button size="small" type="link" className="px-1" onClick={() => setAll(false)}>
-            Collapse all
-          </Button>
-        </div>
-      )}
-      <div className="flex flex-1 flex-col gap-1.5 overflow-auto px-3 pt-1 pb-4">
+      <div className="flex flex-1 flex-col gap-1.5 overflow-auto px-3 pt-2 pb-4">
         {groups.map((group) => {
           // While searching, every group with a match is open.
-          const isOpen = searching || open.has(group.category);
+          const isOpen = searching || open === group.category;
           return (
             <GroupCard
               key={group.category}

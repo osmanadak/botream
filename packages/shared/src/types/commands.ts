@@ -79,6 +79,8 @@ export interface ParamDefinition {
   default?: string;
   /** The value is a path on the agent machine; editors offer a Browse button. */
   pathType?: 'file' | 'folder';
+  /** The command writes this file, so it need not exist yet: the Browse dialog asks for a folder and a file name. */
+  newFile?: boolean;
   /**
    * Editors offer a picker: `task` chooses another task (`runtask --name`), `webElement`
    * captures a selector by clicking the element in Chrome (through the agent and extension),

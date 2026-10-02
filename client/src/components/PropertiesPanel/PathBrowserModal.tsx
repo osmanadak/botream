@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Empty, Input, Modal, Select, Spin, Tooltip } from 'antd';
 import { ArrowUpOutlined, DatabaseOutlined, FileOutlined, FolderFilled, FolderOutlined, HddOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { DirectoryListing, FileEntry } from '@task1/shared';
@@ -10,9 +10,18 @@ import { getErrorMessage, toApiError } from '@/utils/apiError';
 interface PathBrowserModalProps {
   open: boolean;
   pathType: 'file' | 'folder';
+  /** The command writes the file: a folder is chosen and the file name typed (it need not exist). */
+  newFile?: boolean;
   initialPath: string | undefined;
   onPick: (path: string) => void;
   onClose: () => void;
+}
+
+/** The last part of a plain path (the file name), or nothing for variables and unfinished paths. */
+function fileNameOf(path: string | undefined): string {
+  const value = path?.trim() ?? '';
+  if (!/^([A-Za-z]:\\|\\\\)/.test(value) || value.endsWith('\\')) return '';
+  return value.slice(value.lastIndexOf('\\') + 1);
 }
 
 type State =
@@ -53,7 +62,95 @@ function EntryIcon({ kind }: { kind: FileEntry['kind'] }) {
  * browsers never reveal full local paths, and the agent's disk is what matters at run time.
  * Click selects, double-click opens a folder; the path can always be typed as well.
  */
-export function PathBrowserModal({ open, pathType, initialPath, onPick, onClose }: PathBrowserModalProps) {
+export function PathBrowserModal(props: PathBrowserModalProps) {
+  const { open, pathType, newFile = false, initialPath, onPick, onClose } = props;
+  // First the Windows dialog on the agent machine (usually the user's own computer); the
+  // in-page browser of the agent's disk is the fallback and the alternative.
+  const [mode, setMode] = useState<'windows' | 'browse'>('windows');
+  const request = useRef<AbortController | null>(null);
+  const callbacks = useRef({ onPick, onClose });
+  callbacks.current = { onPick, onClose };
+
+  useEffect(() => {
+    if (!open) {
+      request.current?.abort();
+      request.current = null;
+      setMode('windows');
+      return;
+    }
+    // One request per opening (also when React runs the effect twice in development).
+    if (mode !== 'windows' || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    const isCurrent = () => request.current === controller;
+    captureService.pickPath({ type: pathType, newFile, ...(initialPath?.trim() ? { initialPath: initialPath.trim() } : {}) }, controller.signal).then(
+      (picked) => {
+        if (!isCurrent()) return;
+        request.current = null;
+        if (picked) callbacks.current.onPick(picked);
+        callbacks.current.onClose();
+      },
+      () => {
+        // No agent with a desktop, several agents, an older agent…: browse its disk here instead.
+        if (!isCurrent()) return;
+        request.current = null;
+        setMode('browse');
+      },
+    );
+  }, [open, mode, pathType, newFile, initialPath]);
+
+  const stopWaiting = () => {
+    request.current?.abort();
+    request.current = null;
+  };
+
+  if (mode === 'browse') return <AgentDiskBrowser {...props} />;
+  return (
+    <Modal
+      open={open}
+      title="Choose in the Windows dialog"
+      width={520}
+      destroyOnHidden
+      onCancel={() => {
+        stopWaiting();
+        onClose();
+      }}
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            onClick={() => {
+              stopWaiting();
+              setMode('browse');
+            }}
+          >
+            Browse the agent&apos;s disk here instead
+          </Button>
+          <Button
+            onClick={() => {
+              stopWaiting();
+              onClose();
+            }}
+          >
+            Cancel
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex items-start gap-3 py-2">
+        <Spin />
+        <div style={{ color: palette.textMuted }}>
+          The Windows {pathType === 'folder' ? 'folder' : newFile ? 'Save' : 'Open'} dialog has opened on the agent machine. Choose the {pathType} there; it
+          may be behind this window. If the agent runs on another computer, browse its disk here instead.
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** The agent's disk listed in the page: folders and files as the agent sees them. */
+function AgentDiskBrowser({ open, pathType, newFile = false, initialPath, onPick, onClose }: PathBrowserModalProps) {
+  const saving = pathType === 'file' && newFile;
+  const [fileName, setFileName] = useState('');
   const { data: agents = [] } = useAgents(open);
   const online = agents.filter((agent) => agent.status !== 'Offline');
   const [agentId, setAgentId] = useState<number | undefined>();
@@ -67,9 +164,17 @@ export function PathBrowserModal({ open, pathType, initialPath, onPick, onClose 
     if (!open) return;
     const start = startFolder(pathType, initialPath);
     setPath(initialPath ?? '');
+    setFileName(fileNameOf(initialPath));
     setFolder(start);
     setFolderInput(start);
   }, [open, pathType, initialPath]);
+
+  // Saving: the path is the folder being shown plus the typed file name.
+  const shownFolder = state.name === 'loaded' ? state.listing.path : undefined;
+  useEffect(() => {
+    if (!saving || !shownFolder || fileName.trim() === '') return;
+    setPath(`${shownFolder.replace(/\\$/, '')}\\${fileName.trim()}`);
+  }, [saving, shownFolder, fileName]);
 
   useEffect(() => {
     if (!open) return;
@@ -110,6 +215,8 @@ export function PathBrowserModal({ open, pathType, initialPath, onPick, onClose 
   };
 
   const selectEntry = (entry: FileEntry) => {
+    // Saving over an existing file: its name is taken, the folder stays the one shown.
+    if (saving && entry.kind === 'file') setFileName(entry.name);
     if (entry.kind === 'file' || pathType === 'folder') setPath(entry.path);
   };
   const openEntry = (entry: FileEntry) => {
@@ -120,7 +227,7 @@ export function PathBrowserModal({ open, pathType, initialPath, onPick, onClose 
   return (
     <Modal
       open={open}
-      title={`Choose a ${noun} on the agent machine`}
+      title={saving ? 'Choose where to save the file on the agent machine' : `Choose a ${noun} on the agent machine`}
       width={680}
       onCancel={onClose}
       destroyOnHidden
@@ -239,8 +346,24 @@ export function PathBrowserModal({ open, pathType, initialPath, onPick, onClose 
               Only the first entries are shown. Type the path if yours is not listed.
             </div>
           )}
+          {saving && (
+            <div className="mt-3 flex items-center gap-2">
+              <span className="shrink-0" style={{ color: palette.textMuted }}>
+                File name
+              </span>
+              <Input
+                value={fileName}
+                placeholder="New file name, e.g. report.png"
+                aria-label="File name"
+                onChange={(event) => setFileName(event.target.value)}
+                onPressEnter={() => choose(path)}
+              />
+            </div>
+          )}
           <div className="mt-2" style={{ color: palette.textSubtle, fontSize: 12 }}>
-            Double-click a folder to open it{pathType === 'file' ? ', or a file to use it' : ''}.
+            {saving
+              ? 'Open the folder and type a file name; the file is created when the task runs. Click an existing file to replace it.'
+              : `Double-click a folder to open it${pathType === 'file' ? ', or a file to use it' : ''}.`}
           </div>
         </>
       )}

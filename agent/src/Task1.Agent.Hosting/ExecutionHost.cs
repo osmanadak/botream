@@ -37,6 +37,7 @@ public static class AgentEvents
     public const string CaptureRegionResult = "capture:region:result";
     public const string WindowsList = "windows:list";
     public const string FilesList = "files:list";
+    public const string PathPick = "path:pick";
     public const string Approval = "agent:approval";
 }
 
