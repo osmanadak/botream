@@ -1,10 +1,19 @@
-import type { CreateFolderRequest, FolderDto, UpdateFolderRequest } from '@task1/shared';
+import type { CreateFolderRequest, FolderDto, TaskWorkspace, UpdateFolderRequest } from '@task1/shared';
 import type { Prisma, PrismaClient, TaskFolder } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 
-const WITH_COUNTS = { _count: { select: { tasks: true, subFolders: true } } } satisfies Prisma.TaskFolderInclude;
-type FolderWithCounts = Prisma.TaskFolderGetPayload<{ include: typeof WITH_COUNTS }>;
+/**
+ * Counts the tasks the user sees in the workspace: public tasks, their own local ones, or both
+ * (others' never pushed tasks exist only in their local workspace).
+ */
+function withCounts(userId: number, workspace?: TaskWorkspace) {
+  const isPublic: Prisma.TaskWhereInput = { currentVersionId: { not: null } };
+  const isLocal: Prisma.TaskWhereInput = { localCopies: { some: { userId } } };
+  const where: Prisma.TaskWhereInput = { isActive: true, ...(workspace === 'public' ? isPublic : workspace === 'local' ? isLocal : { OR: [isPublic, isLocal] }) };
+  return { _count: { select: { tasks: { where }, subFolders: true } } } satisfies Prisma.TaskFolderInclude;
+}
+type FolderWithCounts = Prisma.TaskFolderGetPayload<{ include: ReturnType<typeof withCounts> }>;
 
 function toFolderDto(folder: FolderWithCounts): FolderDto {
   return {
@@ -21,8 +30,8 @@ export class FolderService {
   constructor(private readonly prisma: PrismaClient) {}
 
   /** All folders as a flat list; clients build the tree. */
-  async list(): Promise<FolderDto[]> {
-    const folders = await this.prisma.taskFolder.findMany({ include: WITH_COUNTS, orderBy: { name: 'asc' } });
+  async list(actor: AuthUser, workspace?: TaskWorkspace): Promise<FolderDto[]> {
+    const folders = await this.prisma.taskFolder.findMany({ include: withCounts(actor.id, workspace), orderBy: { name: 'asc' } });
     return folders.map(toFolderDto);
   }
 
@@ -31,12 +40,12 @@ export class FolderService {
     await this.assertNameFree(input.name, input.parentFolderId);
     const folder = await this.prisma.taskFolder.create({
       data: { name: input.name, parentFolderId: input.parentFolderId, createdById: actor.id },
-      include: WITH_COUNTS,
+      include: withCounts(actor.id),
     });
     return toFolderDto(folder);
   }
 
-  async update(id: number, input: UpdateFolderRequest): Promise<FolderDto> {
+  async update(id: number, input: UpdateFolderRequest, actor: AuthUser): Promise<FolderDto> {
     const folder = await this.getOrThrow(id);
     const parentFolderId = input.parentFolderId === undefined ? folder.parentFolderId : input.parentFolderId;
     const name = input.name ?? folder.name;
@@ -49,7 +58,7 @@ export class FolderService {
       await this.assertNameFree(name, parentFolderId, id);
     }
 
-    const updated = await this.prisma.taskFolder.update({ where: { id }, data: { name, parentFolderId }, include: WITH_COUNTS });
+    const updated = await this.prisma.taskFolder.update({ where: { id }, data: { name, parentFolderId }, include: withCounts(actor.id) });
     return toFolderDto(updated);
   }
 

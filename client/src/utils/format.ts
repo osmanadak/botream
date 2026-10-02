@@ -31,3 +31,8 @@ export function formatDuration(ms: number): string {
   if (minutes < 60) return `${minutes} min ${Math.round(seconds % 60)} s`;
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
+/** "v3" for a run of a public version; "Local" (with the version it was based on) for a run of a local copy. */
+export function versionLabel(execution: { versionNumber: number | null; local: boolean }): string {
+  if (!execution.local) return `v${execution.versionNumber ?? '?'}`;
+  return execution.versionNumber ? `Local copy of v${execution.versionNumber}` : 'Local copy';
+}

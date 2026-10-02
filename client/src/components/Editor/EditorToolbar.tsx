@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Badge, Button, Input, Popover, Space, Tag, Tooltip } from 'antd';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Badge, Button, Popover, Space, Tag, Tooltip } from 'antd';
 import {
   ArrowLeftOutlined,
   BugOutlined,
@@ -7,7 +7,11 @@ import {
   CloseCircleFilled,
   ExclamationCircleFilled,
   CaretRightFilled,
+  CloudOutlined,
+  DiffOutlined,
   HistoryOutlined,
+  LaptopOutlined,
+  LockOutlined,
   RedoOutlined,
   SaveOutlined,
   ThunderboltOutlined,
@@ -47,8 +51,12 @@ interface EditorToolbarProps {
   task: TaskDetailDto;
   saving: boolean;
   onBack: () => void;
-  onSave: (notes: string | null) => void;
+  /** Saves to the local (pulled) copy. */
+  onSave: () => void;
   onOpenHistory: () => void;
+  onCompare: () => void;
+  /** Pull / push / clone buttons for the workspace the task is shown in. */
+  workspaceActions: ReactNode;
   onRun: () => void;
   onDebug: () => void;
   /** A debug run of this task is active (the debug panel is open). */
@@ -81,17 +89,44 @@ function ProblemList({ problems, onPick }: { problems: DslDiagnostic[]; onPick: 
   );
 }
 
-export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onRun, onDebug, debugging }: EditorToolbarProps) {
+/** Where the shown commands come from: the local copy (pulled or cloned) or the public version. */
+function WorkspaceTags({ task }: { task: TaskDetailDto }) {
+  const local = task.workspace === 'local' ? task.local : null;
+  const tag = (children: ReactNode, color?: string, icon?: ReactNode) => (
+    <Tag bordered={false} color={color} icon={icon} style={{ marginInlineEnd: 0 }}>
+      {children}
+    </Tag>
+  );
+  if (!local) {
+    return (
+      <>
+        {tag(`Public · v${task.versionNumber ?? '?'}`, undefined, <CloudOutlined />)}
+        {task.pulledBy && tag(`Pulled by ${task.pulledBy}`, 'orange', <LockOutlined />)}
+        {tag('Read-only')}
+      </>
+    );
+  }
+  if (local.kind === 'clone') {
+    return (
+      <>
+        {tag(`Local clone of v${local.baseVersionNumber}`, 'blue', <LaptopOutlined />)}
+        {tag('Read-only')}
+      </>
+    );
+  }
+  return tag(local.baseVersionNumber ? `Local · pulled from v${local.baseVersionNumber}` : 'Local · never pushed', 'blue', <LaptopOutlined />);
+}
+
+export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onCompare, workspaceActions, onRun, onDebug, debugging }: EditorToolbarProps) {
   const canDebug = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
   const commands = useEditorStore((state) => state.commands);
   const code = useEditorStore((state) => state.code);
   const codeHasSyntaxErrors = useEditorStore((state) => state.codeHasSyntaxErrors);
   const isDirty = useEditorStore(selectIsDirty);
-  const baseVersionNumber = useEditorStore((state) => state.baseVersionNumber);
+  const readOnly = useEditorStore((state) => state.readOnly);
   const canUndo = useEditorStore(selectCanUndo);
   const canRedo = useEditorStore(selectCanRedo);
   useUndoShortcuts();
-  const [notes, setNotes] = useState('');
   const [aiOpen, setAiOpen] = useState(false);
   const [problemsOpen, setProblemsOpen] = useState(false);
 
@@ -117,14 +152,13 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
   const canSave = isDirty && blocking.length === 0 && !saving;
   const saveBlockedReason =
     blocking.length > 0 ? 'Fix the problems before saving' : !isDirty ? 'No unsaved changes' : undefined;
-  // Agents run the saved version, so running unsaved edits would be misleading.
+  // Agents run the saved local copy (or the public version), so running unsaved edits would be misleading.
   const runBlockedReason = debugging
     ? 'A debug run is active: continue or stop it first'
-    : !baseVersionNumber
-      ? 'Save the task before running it'
-      : isDirty
-        ? 'Save your changes first: agents run the saved version'
-        : undefined;
+    : isDirty
+      ? 'Save your changes first: agents run the saved local copy'
+      : undefined;
+  const runHint = task.workspace === 'local' ? 'Runs your local copy' : `Runs public version ${task.versionNumber ?? ''}`;
 
   return (
     <div
@@ -139,9 +173,10 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
           <span className="truncate" style={{ fontWeight: 650, color: palette.textStrong, fontSize: 15 }}>
             {task.name}
           </span>
-          <Tag bordered={false} style={{ marginInlineEnd: 0 }}>
-            {baseVersionNumber ? `v${baseVersionNumber}` : 'Not saved yet'}
-          </Tag>
+          <WorkspaceTags task={task} />
+          {task.workspace === 'local' && task.local?.kind === 'pull' && task.local.modified && !isDirty && (
+            <span style={{ color: palette.textMuted, fontSize: 12 }}>Not pushed</span>
+          )}
           {isDirty && (
             <span className="inline-flex items-center gap-1.5" style={{ color: palette.warning, fontSize: 12 }}>
               <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: palette.warning }} />
@@ -152,7 +187,7 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
       </div>
 
       <Space className="ml-auto" size={8}>
-        {problems.length > 0 ? (
+        {readOnly ? null : problems.length > 0 ? (
           <Popover
             open={problemsOpen}
             onOpenChange={setProblemsOpen}
@@ -172,6 +207,7 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
             <CheckCircleFilled /> No problems
           </span>
         )}
+        {!readOnly && (
         <Space.Compact>
           <Tooltip title="Undo (Ctrl+Z)">
             <Button icon={<UndoOutlined />} aria-label="Undo" disabled={!canUndo} onClick={() => useEditorStore.getState().undo()} />
@@ -180,15 +216,23 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
             <Button icon={<RedoOutlined />} aria-label="Redo" disabled={!canRedo} onClick={() => useEditorStore.getState().redo()} />
           </Tooltip>
         </Space.Compact>
-        <Button icon={<ThunderboltOutlined />} onClick={() => setAiOpen(true)}>
-          AI Task Generator
-        </Button>
+        )}
+        {!readOnly && (
+          <Button icon={<ThunderboltOutlined />} onClick={() => setAiOpen(true)}>
+            AI Task Generator
+          </Button>
+        )}
         <AiTaskGeneratorModal open={aiOpen} onClose={() => setAiOpen(false)} />
-        <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>
-          History
-        </Button>
         <Space.Compact>
-          <Tooltip title={runBlockedReason}>
+          <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>
+            History
+          </Button>
+          <Tooltip title="Compare versions, or your local copy with a version">
+            <Button icon={<DiffOutlined />} onClick={onCompare} aria-label="Compare versions" />
+          </Tooltip>
+        </Space.Compact>
+        <Space.Compact>
+          <Tooltip title={runBlockedReason ?? runHint}>
             <Button icon={<CaretRightFilled />} disabled={runBlockedReason !== undefined} onClick={onRun}>
               Run
             </Button>
@@ -201,38 +245,14 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onR
             </Tooltip>
           )}
         </Space.Compact>
-        <Popover
-          trigger="hover"
-          placement="bottomRight"
-          content={
-            <div className="w-72">
-              <div style={{ fontSize: 12, color: palette.textMuted, marginBottom: 6 }}>Version note (optional)</div>
-              <Input.TextArea
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                autoSize={{ minRows: 2, maxRows: 4 }}
-                maxLength={1000}
-                placeholder="What changed?"
-              />
-            </div>
-          }
-        >
-          <Tooltip title={saveBlockedReason}>
-            <Button
-              type="primary"
-              icon={<SaveOutlined />}
-              loading={saving}
-              disabled={!canSave}
-              onClick={() => {
-                onSave(notes.trim() || null);
-                setNotes('');
-              }}
-            >
+        {!readOnly && (
+          <Tooltip title={saveBlockedReason ?? 'Save to your local copy (Ctrl+S). Push to publish it.'}>
+            <Button icon={<SaveOutlined />} loading={saving} disabled={!canSave} onClick={onSave}>
               Save
             </Button>
           </Tooltip>
-        </Popover>
-      </Space>
-    </div>
+        )}
+        {workspaceActions}
+      </Space>    </div>
   );
 }

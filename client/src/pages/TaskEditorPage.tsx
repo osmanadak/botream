@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { App, Button, Result, Spin } from 'antd';
-import { findNode, validateCommands } from '@task1/shared';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { App, Button, Dropdown, Result, Space, Spin, Tooltip } from 'antd';
+import { CloudDownloadOutlined, CloudUploadOutlined, DownOutlined, LaptopOutlined } from '@ant-design/icons';
+import { findNode, validateCommands, type TaskDetailDto, type TaskWorkspace } from '@task1/shared';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
+import { CompareVersionsModal, type CompareSide } from '@/components/Editor/CompareVersionsModal';
 import { EditorToolbar } from '@/components/Editor/EditorToolbar';
 import { DebugPanel } from '@/components/Execution/DebugPanel';
 import { ExecutionOverlay } from '@/components/Execution/ExecutionOverlay';
 import { RunTaskModal } from '@/components/Execution/RunTaskModal';
 import { IdeLayout } from '@/components/Editor/IdeLayout';
 import { VersionHistoryDrawer } from '@/components/Editor/VersionHistoryDrawer';
+import { useWorkspaceActions } from '@/components/Tasks/useWorkspaceActions';
 import { useTask, useTaskMutations } from '@/hooks/useTasks';
 import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
 import { selectIsDirty, useEditorStore } from '@/store/editorStore';
@@ -18,14 +21,28 @@ import { getErrorMessage, toApiError } from '@/utils/apiError';
 /** The debugger docks under the editor while a debug run is active. */
 const DEBUG_PANEL_HEIGHT = 300;
 
+/** Public versions and clones are shown, not edited: only a pulled copy can change. */
+const isReadOnly = (task: TaskDetailDto) => task.workspace === 'public' || task.local?.kind !== 'pull';
+
+/**
+ * What the editor has loaded; a different task, workspace or kind of copy reloads it, and so does
+ * another version in a read-only view (an updated clone, a newer public version).
+ */
+const loadKey = (task: TaskDetailDto) =>
+  `${task.id}:${task.workspace}:${task.local?.kind ?? ''}:${isReadOnly(task) ? (task.workspace === 'local' ? task.local?.baseVersionNumber : task.versionNumber) : ''}`;
+
 export default function TaskEditorPage() {
   const taskId = Number(useParams().id);
+  const [searchParams] = useSearchParams();
+  const wsParam = searchParams.get('ws');
+  const requested: TaskWorkspace | undefined = wsParam === 'public' || wsParam === 'local' ? wsParam : undefined;
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
-  const { data: task, isPending, isError, error } = useTask(taskId);
-  const { saveVersion } = useTaskMutations();
-  const loadedTaskId = useEditorStore((state) => state.taskId);
+  const { data: task, isPending, isError, error } = useTask(taskId, requested);
+  const { saveDraft } = useTaskMutations();
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [compare, setCompare] = useState<{ left?: CompareSide; right?: CompareSide } | null>(null);
   const [runOpen, setRunOpen] = useState<RunRequest | null>(null);
   const [executionId, setExecutionId] = useState<string | null>(null);
   const closeExecution = useCallback(() => setExecutionId(null), []);
@@ -33,12 +50,25 @@ export default function TaskEditorPage() {
   const breakpoints = useDebugStore(selectBreakpoints(taskId));
   const closeDebug = useCallback(() => useDebugStore.getState().endSession(), []);
 
+  const openIn = useCallback((workspace: TaskWorkspace) => navigate(`/tasks/${taskId}?ws=${workspace}`, { replace: true }), [navigate, taskId]);
+  const actions = useWorkspaceActions({
+    onLocal: () => openIn('local'),
+    onPushed: (pushed) => {
+      if (pushed.workspace === 'local') useEditorStore.getState().markSaved(pushed);
+      openIn(pushed.workspace);
+    },
+    onLocalGone: (_task, deleted) => (deleted ? navigate('/tasks') : openIn('public')),
+  });
+
   useEffect(() => {
-    if (task && task.id !== useEditorStore.getState().taskId) useEditorStore.getState().load(task);
-  }, [task]);
+    if (task && loadKey(task) !== loadedKey) {
+      useEditorStore.getState().load(task, isReadOnly(task));
+      setLoadedKey(loadKey(task));
+    }
+  }, [task, loadedKey]);
 
   // Leave the editor in a clean state for the next task.
-  useEffect(() => () => useEditorStore.setState({ taskId: null, selectedId: null, selectedIds: [], mode: 'blocks' }), []);
+  useEffect(() => () => useEditorStore.setState({ taskId: null, readOnly: false, selectedId: null, selectedIds: [], mode: 'blocks' }), []);
 
   // Warn before closing the browser tab with unsaved changes.
   useEffect(() => {
@@ -49,24 +79,18 @@ export default function TaskEditorPage() {
     return () => window.removeEventListener('beforeunload', handler);
   }, []);
 
-  const save = useCallback(
-    async (notes: string | null) => {
-      const { commands, baseVersionNumber } = useEditorStore.getState();
-      try {
-        const saved = await saveVersion.mutateAsync({ id: taskId, request: { commands, notes, baseVersionNumber } });
-        useEditorStore.getState().markSaved(saved);
-        message.success(`Saved as version ${saved.versionNumber}`);
-      } catch (err) {
-        const apiError = toApiError(err);
-        if (apiError?.statusCode === 409) {
-          modal.warning({ title: 'Task changed elsewhere', content: apiError.message });
-        } else {
-          message.error(getErrorMessage(err, 'Save failed'));
-        }
-      }
-    },
-    [taskId, saveVersion, message, modal],
-  );
+  const save = useCallback(async () => {
+    const { commands } = useEditorStore.getState();
+    try {
+      const saved = await saveDraft.mutateAsync({ id: taskId, commands });
+      useEditorStore.getState().markSaved(saved);
+      message.success('Saved to your local copy');
+    } catch (err) {
+      const apiError = toApiError(err);
+      if (apiError?.statusCode === 409) modal.warning({ title: 'Cannot save', content: apiError.message });
+      else message.error(getErrorMessage(err, 'Save failed'));
+    }
+  }, [taskId, saveDraft, message, modal]);
 
   // Ctrl+S / Cmd+S saves when possible.
   useEffect(() => {
@@ -74,34 +98,36 @@ export default function TaskEditorPage() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
         const state = useEditorStore.getState();
-        if (!selectIsDirty(state) || saveVersion.isPending) return;
+        if (state.readOnly || !selectIsDirty(state) || saveDraft.isPending) return;
         const problems = state.codeHasSyntaxErrors ? 1 : validateCommands(state.commands).length;
         if (problems > 0) {
           message.warning(`Complete or fix ${problems} ${problems === 1 ? 'item' : 'items'} before saving.`);
           return;
         }
-        void save(null);
+        void save();
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [save, saveVersion.isPending, message]);
+  }, [save, saveDraft.isPending, message]);
 
   // Run from here / Debug from here in a block's menu: the same checks as the toolbar buttons.
   const runRequest = useRunRequestStore((state) => state.request);
   useEffect(() => {
     if (!runRequest) return;
     useRunRequestStore.getState().clear();
-    const state = useEditorStore.getState();
     if (debugSession) message.warning('A debug run is active: continue or stop it first');
-    else if (!state.baseVersionNumber) message.warning('Save the task before running it');
-    else if (selectIsDirty(state)) message.warning('Save your changes first: agents run the saved version');
+    else if (selectIsDirty(useEditorStore.getState())) message.warning('Save your changes first: agents run the saved local copy');
     else setRunOpen(runRequest);
   }, [runRequest, debugSession, message]);
 
   const goBack = () => {
-    // Back to the folder the task is in.
-    const target = task?.folderId ? `/tasks?folder=${task.folderId}` : '/tasks';
+    // Back to the workspace and folder the task is in.
+    const params = new URLSearchParams();
+    if (task?.workspace === 'public') params.set('ws', 'public');
+    if (task?.folderId) params.set('folder', String(task.folderId));
+    const query = params.toString();
+    const target = query ? `/tasks?${query}` : '/tasks';
     if (!selectIsDirty(useEditorStore.getState())) return navigate(target);
     modal.confirm({
       title: 'Leave without saving?',
@@ -113,17 +139,23 @@ export default function TaskEditorPage() {
   };
 
   if (isError) {
+    const notFound = toApiError(error)?.statusCode === 404;
     return (
       <Result
-        status={toApiError(error)?.statusCode === 404 ? '404' : 'error'}
-        title={toApiError(error)?.statusCode === 404 ? 'Task not found' : 'Could not load the task'}
+        status={notFound ? '404' : 'error'}
+        title={notFound ? 'Task not found' : 'Could not load the task'}
         subTitle={getErrorMessage(error)}
-        extra={<Button onClick={() => navigate('/tasks')}>Back to tasks</Button>}
+        extra={
+          <Space>
+            {requested === 'local' && <Button onClick={() => openIn('public')}>Open the public version</Button>}
+            <Button onClick={() => navigate('/tasks')}>Back to tasks</Button>
+          </Space>
+        }
       />
     );
   }
 
-  if (isPending || loadedTaskId !== taskId) {
+  if (isPending || loadedKey !== loadKey(task)) {
     return (
       <div className="flex h-full items-center justify-center">
         <Spin size="large" />
@@ -131,14 +163,76 @@ export default function TaskEditorPage() {
     );
   }
 
+  const pulledByMe = task.local?.kind === 'pull';
+  const menu = actions.menuItems(task, task.workspace).filter((item) => item && 'key' in item && item.key !== 'push' && item.key !== 'pull');
+  const more = menu.length > 0 && (
+    <Dropdown menu={{ items: menu }} trigger={['click']} placement="bottomRight">
+      <Button icon={<DownOutlined />} aria-label="More workspace actions" />
+    </Dropdown>
+  );
+
+  let workspaceActions;
+  if (task.workspace === 'local' && pulledByMe) {
+    const nothingToPush = task.versionNumber !== null && !task.local?.modified;
+    workspaceActions = (
+      <Space.Compact>
+        <Tooltip title={nothingToPush ? 'Nothing to push: your local copy is the same as the public version' : 'Publish your local copy as the next public version'}>
+          <Button
+            type="primary"
+            icon={<CloudUploadOutlined />}
+            disabled={nothingToPush}
+            onClick={() => {
+              if (selectIsDirty(useEditorStore.getState())) message.warning('Save your changes first: the saved local copy is pushed');
+              else actions.push(task);
+            }}
+          >
+            Push
+          </Button>
+        </Tooltip>
+        {more}
+      </Space.Compact>
+    );
+  } else if (task.workspace === 'public' && task.local) {
+    workspaceActions = (
+      <Space.Compact>
+        <Button type="primary" icon={<LaptopOutlined />} onClick={() => openIn('local')}>
+          Open local copy
+        </Button>
+        {more}
+      </Space.Compact>
+    );
+  } else {
+    const lockedBy = task.pulledBy && !pulledByMe ? task.pulledBy : null;
+    workspaceActions = (
+      <Space.Compact>
+        <Tooltip title={lockedBy ? `Pulled by ${lockedBy}: you can clone it meanwhile` : 'Copy to your local workspace to change it (locks it for others)'}>
+          <Button type="primary" icon={<CloudDownloadOutlined />} disabled={lockedBy !== null} onClick={() => void actions.pull(task)}>
+            Pull
+          </Button>
+        </Tooltip>
+        {more}
+      </Space.Compact>
+    );
+  }
+
+  // Compare: the local copy in the editor against a version, else two versions.
+  const editorSide = task.workspace === 'local' ? { label: pulledByMe ? 'Your local copy (editor)' : 'Your local clone', text: useEditorStore.getState().code } : undefined;
+  const openCompare = (versionNumber?: number) => {
+    if (versionNumber === undefined) setCompare({});
+    else if (editorSide) setCompare({ left: versionNumber, right: 'editor' });
+    else setCompare({ left: versionNumber > 1 ? versionNumber - 1 : versionNumber, right: versionNumber });
+  };
+
   return (
     <div className="flex h-full flex-col">
       <EditorToolbar
         task={task}
-        saving={saveVersion.isPending}
+        saving={saveDraft.isPending}
         onBack={goBack}
-        onSave={(notes) => void save(notes)}
+        onSave={() => void save()}
         onOpenHistory={() => setHistoryOpen(true)}
+        onCompare={() => openCompare()}
+        workspaceActions={workspaceActions}
         onRun={() => setRunOpen({ mode: 'run' })}
         onDebug={() => setRunOpen({ mode: 'debug' })}
         debugging={debugSession !== null}
@@ -153,7 +247,16 @@ export default function TaskEditorPage() {
           </ErrorBoundary>
         </div>
       )}
-      <VersionHistoryDrawer taskId={taskId} open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      <VersionHistoryDrawer
+        taskId={taskId}
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        onCompare={(versionNumber) => {
+          setHistoryOpen(false);
+          openCompare(versionNumber);
+        }}
+      />
+      <CompareVersionsModal taskId={taskId} open={compare !== null} onClose={() => setCompare(null)} editor={editorSide} initial={compare ?? undefined} />
       <RunTaskModal
         task={task}
         open={runOpen !== null}
@@ -167,6 +270,7 @@ export default function TaskEditorPage() {
         }}
       />
       <ExecutionOverlay executionId={executionId} onClose={closeExecution} />
+      {actions.dialogs}
     </div>
   );
 }

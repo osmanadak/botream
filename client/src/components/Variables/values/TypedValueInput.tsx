@@ -8,7 +8,6 @@ import {
   parseDataTableLiteral,
   parseDictionaryLiteral,
   parseListLiteral,
-  referenceTo,
   type DeclaredVariable,
   type VariableType,
 } from '@task1/shared';

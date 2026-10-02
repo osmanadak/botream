@@ -92,6 +92,8 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
         inputs,
         ...(debug ? { debug: { breakpoints: [...debug.breakpoints], pauseOnError: values.pauseOnError === true } } : {}),
         ...(startAt ? { startAt } : {}),
+        // The editor runs what it shows: the local copy, or the public version.
+        workspace: task.workspace,
       });
       onStarted(execution);
       onClose();
@@ -102,7 +104,7 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
 
   return (
     <Modal
-      title={`${debug ? 'Debug' : 'Run'} ${task.name}${startAt ? ' from here' : ''}`}
+      title={`${debug ? 'Debug' : 'Run'} ${task.name}${startAt ? ' from here' : ''}${task.workspace === 'local' ? ' (local copy)' : ''}`}
       open={open}
       onCancel={onClose}
       onOk={() => void submit()}

@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/Common/PageHeader';
 import { EXECUTION_STATUS_VIEW, ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { useAgents, useExecutionList, useLiveExecutionUpdates } from '@/hooks/useExecutions';
 import { palette } from '@/theme/themeConfig';
-import { formatDateTime, formatDuration, formatRelativeTime } from '@/utils/format';
+import { formatDateTime, formatDuration, formatRelativeTime, versionLabel } from '@/utils/format';
 
 const PAGE_SIZE = 20;
 
@@ -36,7 +36,7 @@ export default function ExecutionHistoryPage() {
         <div className="min-w-0">
           <div style={{ fontWeight: 550, color: palette.textStrong }}>{execution.taskName}</div>
           <div style={{ color: palette.textSubtle, fontSize: 12 }}>
-            #{execution.id} · v{execution.versionNumber}
+            #{execution.id} · {versionLabel(execution)}
           </div>
         </div>
       ),

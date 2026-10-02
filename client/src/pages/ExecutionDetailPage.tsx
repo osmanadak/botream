@@ -9,7 +9,7 @@ import { useExecutionMonitor, useExecutionMutations } from '@/hooks/useExecution
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
-import { formatDateTime, formatDuration } from '@/utils/format';
+import { formatDateTime, formatDuration, versionLabel } from '@/utils/format';
 
 function formatValue(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value);
@@ -86,7 +86,7 @@ export default function ExecutionDetailPage() {
             <ExecutionStatusTag status={execution.status} />
           </div>
           <div style={{ color: palette.textMuted, fontSize: 13 }}>
-            Execution #{execution.id} · version {execution.versionNumber}
+            Execution #{execution.id} · {versionLabel(execution)}
           </div>
         </div>
         {!finished && (

@@ -245,7 +245,7 @@ export class ScheduleService {
     if (agentId !== null && agentGroupId !== null) throw AppError.badRequest('Choose an agent or an agent group, not both');
     const task = await this.prisma.task.findFirst({ where: { id: taskId, isActive: true } });
     if (!task) throw AppError.notFound('Task not found');
-    if (!task.currentVersionId) throw AppError.badRequest('Save the task before scheduling it');
+    if (!task.currentVersionId) throw AppError.badRequest('Push the task before scheduling it: schedules run its public version');
     if (agentId !== null && !(await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } }))) {
       throw AppError.notFound('Agent not found');
     }

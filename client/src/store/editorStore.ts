@@ -26,7 +26,12 @@ const COALESCE_MS = 1000;
 
 interface EditorState {
   taskId: number | null;
-  /** Version the editor started from (for optimistic concurrency on save). */
+  /**
+   * The task is shown, not edited: a public version, or a clone in the local workspace. Every
+   * change to the commands is ignored (selection, folding and the view mode still work).
+   */
+  readOnly: boolean;
+  /** Public version the editor content is based on: the one shown, or the one the local copy was pulled or cloned from. */
   baseVersionNumber: number | null;
   /** Canonical DSL of the last saved version, used for the dirty check. */
   savedText: string;
@@ -52,7 +57,7 @@ interface EditorState {
   /** Unfolds these blocks (e.g. the ancestors of a block that gets selected). */
   expand: (ids: readonly string[]) => void;
 
-  load: (task: TaskDetailDto) => void;
+  load: (task: TaskDetailDto, readOnly?: boolean) => void;
   markSaved: (task: TaskDetailDto) => void;
   /** Replace the tree (blocks editor, properties panel, version restore); optionally set the selection. Undoable. */
   setCommands: (commands: Command[], select?: string | null | string[], options?: SetCommandsOptions) => void;
@@ -93,6 +98,8 @@ function reconcileClauses(previous: readonly CommandClause[], next: CommandClaus
   });
 }
 
+const baseVersionOf = (task: TaskDetailDto): number | null => (task.workspace === 'local' ? (task.local?.baseVersionNumber ?? null) : task.versionNumber);
+
 export const useEditorStore = create<EditorState>()((set, get) => {
   /**
    * History entries for a change about to replace the current tree: the current state goes on
@@ -131,6 +138,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
   return {
     taskId: null,
+    readOnly: false,
     baseVersionNumber: null,
     savedText: '',
     commands: [],
@@ -159,11 +167,12 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       if (ids.some((id) => collapsedIds.includes(id))) set({ collapsedIds: collapsedIds.filter((collapsed) => !ids.includes(collapsed)) });
     },
 
-    load: (task) => {
+    load: (task, readOnly = false) => {
       const code = serializeDsl(task.commands);
       set({
         taskId: task.id,
-        baseVersionNumber: task.versionNumber,
+        readOnly,
+        baseVersionNumber: baseVersionOf(task),
         savedText: code,
         commands: task.commands,
         code,
@@ -178,10 +187,11 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     },
 
     markSaved: (task) => {
-      set({ baseVersionNumber: task.versionNumber, savedText: serializeDsl(task.commands) });
+      set({ baseVersionNumber: baseVersionOf(task), savedText: serializeDsl(task.commands) });
     },
 
     setCommands: (commands, select, options) => {
+      if (get().readOnly) return;
       const selection =
         select === undefined
           ? {}
@@ -192,10 +202,11 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       set({ ...history, commands, code: serializeDsl(commands), codeHasSyntaxErrors: false, ...selection });
     },
 
-    undo: () => step('undo'),
-    redo: () => step('redo'),
+    undo: () => !get().readOnly && step('undo'),
+    redo: () => !get().readOnly && step('redo'),
 
     setCode: (code) => {
+      if (get().readOnly) return;
       const parsed = parseDsl(code);
       if (parsed.diagnostics.length > 0) {
         set({ code, codeHasSyntaxErrors: true });

@@ -39,7 +39,7 @@ interface ScheduleFormModalProps {
 export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModalProps) {
   const [form] = Form.useForm<Values>();
   const { message } = App.useApp();
-  const { data: tasks = [] } = useTaskList({});
+  const { data: tasks = [] } = useTaskList({ workspace: 'public' });
   const { data: agents = [] } = useAgents(open);
   const { data: groups = [] } = useAgentGroups(open);
   const taskId = Form.useWatch('taskId', form);
@@ -111,7 +111,7 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
                 value: task.id,
                 label: task.name,
                 disabled: task.versionNumber === null,
-                title: task.versionNumber === null ? 'Save the task before scheduling it' : undefined,
+                title: task.versionNumber === null ? 'Push the task before scheduling it: schedules run its public version' : undefined,
               }))}
             />
           </Form.Item>

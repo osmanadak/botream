@@ -86,7 +86,7 @@ test('marks the area to watch for a screen change', async ({ adminPage: page }) 
     await expect(page.getByText('320 × 90', { exact: true })).toBeVisible();
     await expect(page.getByText('px at 12, 60 of the window')).toBeVisible();
     // The window under the area became a window variable.
-    await expect(page.getByText(/Added window variable \$window1$/)).toBeVisible();
+    await expect(page.getByText(/Added window variable \$window1\$/)).toBeVisible();
     await expect(page.locator('input[value="$window1$"]')).toBeVisible();
 
     await page.getByRole('button', { name: 'Clear' }).click();

@@ -172,7 +172,7 @@ describe('versions', () => {
       data: { commandsJson: JSON.stringify(legacy), dslText: 'legacy', syntaxVersion: 1 },
     });
 
-    const read = (await call('GET', `/api/tasks/${task.id}`)).json<TaskDetailDto>();
+    const read = (await call('GET', `/api/tasks/${task.id}?workspace=public`)).json<TaskDetailDto>();
     expect(read.commands[1]?.params.message).toBe('Total $total$, first $items[0]$');
     expect(read.commands[2]?.params.code).toBe('return $total;');
     expect(read.dslText).toContain('log --message:"Total $total$, first $items[0]$"');

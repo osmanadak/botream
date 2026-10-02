@@ -27,7 +27,7 @@ test.describe('sign in', () => {
 });
 
 test.describe('tasks', () => {
-  test('creates a task, writes it in code and saves a version', async ({ adminPage: page }) => {
+  test('creates a task locally, saves it, pushes, pulls, compares and cancels the pull', async ({ adminPage: page }) => {
     const name = `E2E task ${Date.now()}`;
     await page.getByRole('link', { name: 'Tasks' }).or(page.getByText('Tasks', { exact: true })).first().click();
     await page.getByRole('button', { name: 'New task' }).click();
@@ -35,8 +35,8 @@ test.describe('tasks', () => {
     await page.getByPlaceholder('What does this automation do?').fill('Created by the browser tests');
     await page.getByRole('button', { name: 'Create and open' }).click();
 
-    await expect(page).toHaveURL(/\/tasks\/\d+$/);
-    await expect(page.getByText('Not saved yet')).toBeVisible();
+    await expect(page).toHaveURL(/\/tasks\/\d+\?ws=local$/);
+    await expect(page.getByText('Local · never pushed')).toBeVisible();
 
     await page.getByText('Code', { exact: true }).click();
     const editor = page.locator('.monaco-editor').first();
@@ -52,15 +52,49 @@ test.describe('tasks', () => {
     await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
     await expect(page.getByText('No problems')).toBeVisible();
 
+    // Saving changes the local copy only.
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('v1', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved to your local copy')).toBeVisible();
     await expect(page.getByText('Unsaved changes', { exact: true })).toHaveCount(0);
 
     // The blocks view shows the same command.
     await page.getByText('Blocks', { exact: true }).click();
     await expect(page.getByText('Hello from the browser tests').first()).toBeVisible();
 
+    // Push: the task becomes public, read-only until pulled.
+    await page.getByRole('button', { name: 'Push' }).click();
+    await page.getByPlaceholder('Version note (optional)').fill('First version');
+    await page.getByRole('button', { name: 'Push as version 1' }).click();
+    await expect(page).toHaveURL(/\?ws=public$/);
+    await expect(page.getByText('Public · v1')).toBeVisible();
+    await expect(page.getByText('Read-only', { exact: true })).toBeVisible();
+
+    // Pull it back, change it and compare with the public version.
+    await page.getByRole('button', { name: 'Pull' }).click();
+    await expect(page).toHaveURL(/\?ws=local$/);
+    await expect(page.getByText('Local · pulled from v1')).toBeVisible();
+    await page.getByText('Code', { exact: true }).click();
+    await page.locator('.monaco-editor').first().click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type('log --message:"Changed locally"');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Saved to your local copy')).toBeVisible();
+    await page.getByRole('button', { name: 'Compare versions' }).click();
+    const diff = page.getByRole('dialog', { name: 'Compare versions' });
+    await expect(diff.getByText('Changed locally').first()).toBeVisible();
+    await expect(diff.getByText('Hello from the browser tests').first()).toBeVisible();
+    await diff.getByRole('button', { name: 'Close' }).click();
+
+    // Cancel the pull: the change is discarded, the task stays public.
+    await page.getByRole('button', { name: 'More workspace actions' }).click();
+    await page.getByRole('menuitem', { name: 'Cancel pull' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel pull' }).click();
+    await expect(page).toHaveURL(/\?ws=public$/);
+    await page.getByText('Blocks', { exact: true }).click();
+    await expect(page.getByText('Hello from the browser tests').first()).toBeVisible();
+
     await page.getByRole('button', { name: 'Back to tasks' }).click();
+    await expect(page).toHaveURL(/\/tasks\?ws=public$/);
     await expect(page.getByRole('row', { name: new RegExp(name) })).toBeVisible();
   });
 });

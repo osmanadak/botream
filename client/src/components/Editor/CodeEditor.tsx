@@ -39,6 +39,7 @@ export function CodeEditor() {
   const commands = useEditorStore((state) => state.commands);
   const setCode = useEditorStore((state) => state.setCode);
   const taskId = useEditorStore((state) => state.taskId);
+  const readOnly = useEditorStore((state) => state.readOnly);
   const breakpoints = useDebugStore(selectBreakpoints(taskId));
   const paused = useDebugStore((state) => state.paused);
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -151,6 +152,8 @@ export function CodeEditor() {
       onMount={handleMount}
       wrapperProps={{ className: 'task1-code-editor' }}
       options={{
+        readOnly,
+        readOnlyMessage: { value: 'Read-only: pull the task to change it' },
         fontFamily: "'Cascadia Code', 'JetBrains Mono', Consolas, monospace",
         fontSize: 13,
         lineHeight: 22,

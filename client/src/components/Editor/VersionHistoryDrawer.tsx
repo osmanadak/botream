@@ -1,5 +1,5 @@
-import { App, Button, Drawer, Empty, Skeleton, Tag } from 'antd';
-import { HistoryOutlined } from '@ant-design/icons';
+import { App, Button, Drawer, Empty, Skeleton, Space, Tag } from 'antd';
+import { DiffOutlined, HistoryOutlined } from '@ant-design/icons';
 import { useTaskVersions } from '@/hooks/useTasks';
 import { taskService } from '@/services/taskService';
 import { selectIsDirty, useEditorStore } from '@/store/editorStore';
@@ -11,19 +11,22 @@ interface VersionHistoryDrawerProps {
   taskId: number;
   open: boolean;
   onClose: () => void;
+  /** Opens the comparison of this version with the editor (or the previous version). */
+  onCompare: (versionNumber: number) => void;
 }
 
-export function VersionHistoryDrawer({ taskId, open, onClose }: VersionHistoryDrawerProps) {
+export function VersionHistoryDrawer({ taskId, open, onClose, onCompare }: VersionHistoryDrawerProps) {
   const { modal, message } = App.useApp();
   const { data: versions, isPending } = useTaskVersions(taskId, open);
   const currentVersion = useEditorStore((state) => state.baseVersionNumber);
+  const readOnly = useEditorStore((state) => state.readOnly);
 
   const restore = async (versionNumber: number) => {
     const apply = async () => {
       try {
         const version = await taskService.getVersion(taskId, versionNumber);
         useEditorStore.getState().setCommands(version.commands, null);
-        message.success(`Version ${versionNumber} loaded. Save to make it the current version.`);
+        message.success(`Version ${versionNumber} loaded into your local copy. Save, then push to publish it.`);
         onClose();
       } catch (error) {
         message.error(getErrorMessage(error));
@@ -42,9 +45,9 @@ export function VersionHistoryDrawer({ taskId, open, onClose }: VersionHistoryDr
   };
 
   return (
-    <Drawer title="Version history" open={open} onClose={onClose} width={420}>
+    <Drawer title="Version history" open={open} onClose={onClose} width={440}>
       {isPending && <Skeleton active />}
-      {versions?.length === 0 && <Empty description="No saved versions yet" />}
+      {versions?.length === 0 && <Empty description="Nothing pushed yet" />}
       <ol className="m-0 list-none p-0">
         {versions?.map((version) => (
           <li
@@ -56,18 +59,25 @@ export function VersionHistoryDrawer({ taskId, open, onClose }: VersionHistoryDr
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span style={{ fontWeight: 600, color: palette.textStrong }}>Version {version.versionNumber}</span>
-                {version.versionNumber === currentVersion && <Tag color="blue">Current</Tag>}
+                {version.versionNumber === currentVersion && <Tag color="blue">{readOnly ? 'Shown' : 'Base'}</Tag>}
+                {version.versionNumber === versions[0]?.versionNumber && <Tag>Latest</Tag>}
               </div>
               {version.notes && <div style={{ color: palette.text, marginTop: 2 }}>{version.notes}</div>}
               <div style={{ color: palette.textSubtle, fontSize: 12, marginTop: 4 }} title={formatDateTime(version.createdAt)}>
                 {version.createdBy} · {formatRelativeTime(version.createdAt)}
               </div>
             </div>
-            {version.versionNumber !== currentVersion && (
-              <Button size="small" onClick={() => void restore(version.versionNumber)}>
-                Load
+            <Space size={4}>
+              <Button size="small" icon={<DiffOutlined />} onClick={() => onCompare(version.versionNumber)}>
+                Compare
               </Button>
-            )}
+              {/* Loading an older version is a change: only in a pulled (editable) copy. */}
+              {!readOnly && version.versionNumber !== currentVersion && (
+                <Button size="small" onClick={() => void restore(version.versionNumber)}>
+                  Load
+                </Button>
+              )}
+            </Space>
           </li>
         ))}
       </ol>

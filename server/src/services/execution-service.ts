@@ -23,6 +23,7 @@ import {
   type ExecutionLogDto,
   type ExecutionStatus,
   type PaginatedExecutions,
+  type TaskWorkspace,
   type listExecutionsQuerySchema,
 } from '@task1/shared';
 import type { z } from 'zod';
@@ -32,7 +33,7 @@ import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { SettingsService } from './settings-service.js';
-import { parseStoredCommands } from './task-service.js';
+import { localCopyCommands, parseStoredCommands } from './task-service.js';
 
 type ListExecutionsInput = z.output<typeof listExecutionsQuerySchema>;
 
@@ -68,7 +69,8 @@ function toDto(execution: ExecutionWithRelations): ExecutionDto {
     id: execution.id.toString(),
     taskId: execution.taskId,
     taskName: execution.task.name,
-    versionNumber: execution.taskVersion.versionNumber,
+    versionNumber: execution.taskVersion?.versionNumber ?? null,
+    local: execution.isLocal,
     agentId: execution.agentId,
     agentName: execution.agent.name,
     status: execution.status as ExecutionStatus,
@@ -159,10 +161,12 @@ export class ExecutionService {
     ipAddress: string,
     debug?: DebugOptions,
     startAt?: string,
+    workspace: TaskWorkspace = 'public',
   ): Promise<ExecutionDto> {
     // Debugging shows every variable's value, so it is for the roles that edit tasks.
     if (debug && !DEBUG_ROLES.has(actor.role)) throw AppError.forbidden('Only Admins and Developers can debug tasks');
-    return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress, debug, startAt });
+    if (workspace === 'local' && !DEBUG_ROLES.has(actor.role)) throw AppError.forbidden('Only Admins and Developers can run local copies');
+    return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress, debug, startAt, local: workspace === 'local' });
   }
 
   /**
@@ -197,20 +201,29 @@ export class ExecutionService {
     debug?: DebugOptions;
     /** Run from here: main-level command (or step) to start at. */
     startAt?: string;
+    /** Run the triggering user's local copy (and theirs of the tasks it calls) instead of the public versions. */
+    local?: boolean;
   }): Promise<ExecutionDto> {
     const { taskId, agentId, inputs } = request;
-    const task = await this.prisma.task.findFirst({ where: { id: taskId, isActive: true }, include: { currentVersion: true } });
-    if (!task) throw AppError.notFound('Task not found');
-    if (!task.currentVersion) throw AppError.badRequest('Save the task before running it');
+    const localUserId = request.local ? request.triggeredById : null;
+    const task = await this.prisma.task.findFirst({
+      where: { id: taskId, isActive: true },
+      include: { currentVersion: true, localCopies: { where: { userId: request.triggeredById }, include: { version: true } } },
+    });
+    // Others' never pushed tasks exist only in their local workspace.
+    if (!task || (!task.currentVersion && !task.localCopies[0])) throw AppError.notFound('Task not found');
+    const copy = localUserId !== null ? task.localCopies[0] : undefined;
+    if (localUserId !== null && !copy) throw AppError.badRequest('This task is not in your local workspace. Pull or clone it first.');
+    if (localUserId === null && !task.currentVersion) throw AppError.badRequest('Push the task before running it');
 
     // Disabled commands are left out and steps flattened into their commands (older agents know neither).
-    const stored = withCanonicalLineNumbers(parseStoredCommands(task.currentVersion));
+    const stored = withCanonicalLineNumbers(copy ? localCopyCommands(copy) : parseStoredCommands(task.currentVersion!));
     // Run from here: the commands before the starting point are left out (declarations still run).
     const source = request.startAt ? runFrom(stored, request.startAt) : stored;
     if (!source) {
       throw AppError.badRequest('Run from here starts at a command of the main level: not inside if, loop or try, and not a disabled one');
     }
-    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withoutSteps(withoutDisabled(source)));
+    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withoutSteps(withoutDisabled(source)), localUserId);
     const { commands, tasks } = called;
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
@@ -220,7 +233,9 @@ export class ExecutionService {
     const execution = await this.prisma.execution.create({
       data: {
         taskId: task.id,
-        taskVersionId: task.currentVersion.id,
+        // A local run records the version its copy is based on (none for a task never pushed).
+        taskVersionId: copy ? copy.versionId : task.currentVersion!.id,
+        isLocal: copy !== undefined,
         agentId: agent,
         status: 'Pending',
         inputValuesJson: JSON.stringify(inputs),
@@ -243,6 +258,7 @@ export class ExecutionService {
         ...(request.scheduleId ? { scheduleId: request.scheduleId } : {}),
         ...(debug ? { debug: true } : {}),
         ...(request.startAt ? { startAt: request.startAt } : {}),
+        ...(copy ? { local: true } : {}),
       },
       ipAddress: request.ipAddress,
     });
@@ -501,6 +517,7 @@ export class ExecutionService {
 
   /**
    * Current versions of every task reachable through runtask, so the agent can run them offline.
+   * A local run (localUserId) takes the user's local copies where there are any.
    * Task names are unique per folder only, so each `runtask --name` is resolved here (a folder
    * path, or a name in the caller's folder, else the only task of that name) and rewritten to
    * an unambiguous reference (the name when no other task has it, else the full path); the called
@@ -510,9 +527,15 @@ export class ExecutionService {
   private async collectCalledTasks(
     root: ReferenceTask,
     commands: readonly Command[],
+    localUserId: number | null = null,
   ): Promise<{ commands: Command[]; tasks: ExecuteTaskPayload['tasks'] }> {
+    // Public tasks, plus the user's own local ones on a local run.
+    const visible: Prisma.TaskWhereInput =
+      localUserId === null
+        ? { currentVersionId: { not: null } }
+        : { OR: [{ currentVersionId: { not: null } }, { localCopies: { some: { userId: localUserId } } }] };
     const [tasks, folders] = await Promise.all([
-      this.prisma.task.findMany({ where: { isActive: true }, select: { id: true, name: true, folderId: true } }),
+      this.prisma.task.findMany({ where: { isActive: true, ...visible }, select: { id: true, name: true, folderId: true } }),
       this.prisma.taskFolder.findMany({ select: { id: true, name: true, parentFolderId: true } }),
     ]);
     const pending: ReferenceTask[] = [];
@@ -539,12 +562,17 @@ export class ExecutionService {
       const target = pending.pop()!;
       if (found.has(target.id)) continue;
       const path = taskReferenceFor(target, tasks, folders);
-      const called = await this.prisma.task.findFirst({ where: { id: target.id, isActive: true }, include: { currentVersion: true } });
-      if (!called?.currentVersion) throw AppError.badRequest(`runtask calls '${path}', which has never been saved`);
+      const called = await this.prisma.task.findFirst({
+        where: { id: target.id, isActive: true },
+        include: { currentVersion: true, localCopies: { where: { userId: localUserId ?? -1 }, include: { version: true } } },
+      });
+      const calledCopy = called?.localCopies[0];
+      if (!called?.currentVersion && !calledCopy) throw AppError.badRequest(`runtask calls '${path}', which has never been pushed`);
       // Registered before its own calls are rewritten, so recursion ends here.
       const entry = { name: path, commands: [] as Command[] };
       found.set(target.id, entry);
-      entry.commands = rewrite(withoutSteps(withoutDisabled(withCanonicalLineNumbers(parseStoredCommands(called.currentVersion)))), target.folderId);
+      const calledCommands = calledCopy ? localCopyCommands(calledCopy) : parseStoredCommands(called!.currentVersion!);
+      entry.commands = rewrite(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands))), target.folderId);
     }
     return { commands: rootCommands, tasks: [...found.values()] };
   }

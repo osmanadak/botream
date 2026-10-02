@@ -53,6 +53,8 @@ model User {
   updatedSettings   SystemSetting[]   @relation("SettingUpdater")
   taskPermissions   TaskPermission[]  @relation("TaskPermissionUser")
   grantedTaskPerms  TaskPermission[]  @relation("TaskPermissionGrantor")
+  pulledTasks       Task[]            @relation("TaskPuller")
+  localTaskCopies   TaskLocalCopy[]   @relation("TaskLocalCopyOwner")
 
   @@index([roleId])
 }
@@ -172,10 +174,14 @@ model Task {
   // Not @unique: SQL Server unique indexes allow a single NULL, which would limit us to one unsaved task.
   currentVersionId Int?
   isActive         Boolean  @default(true)
+  /// Who has pulled the task: it is locked for everyone else until pushed or the pull is cancelled.
+  pulledById       Int?
+  pulledAt         DateTime?
   createdById      Int
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
+  pulledBy       User?        @relation("TaskPuller", fields: [pulledById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   folder         TaskFolder?  @relation(fields: [folderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   createdBy      User         @relation("TaskCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   currentVersion TaskVersion? @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -187,11 +193,13 @@ model Task {
   schedules   Schedule[]
   executions  Execution[]
   permissions TaskPermission[]
+  localCopies TaskLocalCopy[]
 
   // SQL Server treats NULLs as equal here, so names are unique among tasks without a folder too.
   @@unique([folderId, name])
   @@index([folderId])
   @@index([currentVersionId])
+  @@index([pulledById])
 }
 
 model TaskVersion {
@@ -210,9 +218,36 @@ model TaskVersion {
   createdBy       User        @relation("TaskVersionCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   currentForTasks Task[]      @relation("CurrentVersion")
   executions      Execution[]
+  localCopies     TaskLocalCopy[]
 
   @@unique([taskId, versionNumber])
   @@index([createdById])
+}
+
+/// A user's local copy of a task. Pull: an editable draft (the task is locked for others, see
+/// Task.pulledById). Clone: a read-only copy of a public version (versionId).
+model TaskLocalCopy {
+  id            Int      @id @default(autoincrement())
+  taskId        Int
+  userId        Int
+  kind          String   @db.VarChar(10) // pull, clone
+  /// Public version pulled or cloned; null for a task never pushed.
+  versionId     Int?
+  /// Pull: the draft commands (JSON); null for clones, which show their version.
+  commandsJson  String?  @db.NVarChar(Max)
+  syntaxVersion Int      @default(2)
+  /// Pull: the draft differs from the version it was pulled from.
+  modified      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  task    Task         @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user    User         @relation("TaskLocalCopyOwner", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  version TaskVersion? @relation(fields: [versionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([taskId, userId])
+  @@index([userId])
+  @@index([versionId])
 }
 
 model TaskInput {
@@ -360,7 +395,10 @@ model Schedule {
 model Execution {
   id               BigInt    @id @default(autoincrement())
   taskId           Int
-  taskVersionId    Int
+  /// Null for runs of a local copy that was never pushed.
+  taskVersionId    Int?
+  /// A run of the user's local copy (from the editor) rather than a public version.
+  isLocal          Boolean   @default(false)
   agentId          Int
   scheduleId       Int?
   status           String    @db.VarChar(50) // Pending, Running, Completed, Failed, Cancelled
@@ -374,7 +412,7 @@ model Execution {
   createdAt        DateTime  @default(now())
 
   task        Task           @relation(fields: [taskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  taskVersion TaskVersion    @relation(fields: [taskVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  taskVersion TaskVersion?   @relation(fields: [taskVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   agent       Agent          @relation(fields: [agentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   schedule    Schedule?      @relation(fields: [scheduleId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   triggeredBy User?          @relation("ExecutionTrigger", fields: [triggeredById], references: [id], onDelete: NoAction, onUpdate: NoAction)

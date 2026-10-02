@@ -42,7 +42,7 @@ afterEach(() => {
   for (const socket of sockets.splice(0)) socket.disconnect();
 });
 
-function call(method: 'GET' | 'POST', url: string, payload?: object) {
+function call(method: 'GET' | 'POST' | 'PUT', url: string, payload?: object) {
   return app.inject({ method, url, headers: bearer(token), ...(payload ? { payload } : {}) });
 }
 
@@ -184,6 +184,32 @@ describe('agents and executions', () => {
     await waitForStatus(started.json<ExecutionDto>().id, 'Completed');
     expect(received?.commands[1]?.params.message).toBe(message);
     expect(received?.variableSyntax).toBe(syntax);
+  });
+
+  it('runs the local copy from the editor, with the local copies of the tasks it calls', async () => {
+    const child = await createSavedTask('LocalChild', LOG_ONLY);
+    const parent = await createSavedTask('LocalParent', [{ id: 'r', type: 'runtask', params: { name: 'LocalChild' } }]);
+    // Both are still pulled (the API save keeps them pulled): change the child locally only.
+    await call('PUT', `/api/tasks/${child.id}/draft`, { commands: [{ id: 'a', type: 'log', params: { message: 'local change' } }] });
+    const draftOnly = (await call('POST', '/api/tasks', { name: 'NeverPushed' })).json<TaskDetailDto>();
+    const received: ExecuteTaskPayload[] = [];
+    await connectAgent('Robot-L', (socket, payload) => {
+      received.push(payload);
+      complete(socket, payload);
+    });
+
+    const local = await call('POST', '/api/executions', { taskId: parent.id, workspace: 'local' });
+    expect(local.statusCode).toBe(201);
+    const localRun = await waitForStatus(local.json<ExecutionDto>().id, 'Completed');
+    expect(localRun).toMatchObject({ local: true, versionNumber: 1 });
+    expect(received[0]?.tasks[0]?.commands[0]?.params.message).toBe('local change');
+
+    const pub = await call('POST', '/api/executions', { taskId: parent.id });
+    expect((await waitForStatus(pub.json<ExecutionDto>().id, 'Completed')).local).toBe(false);
+    expect(received[1]?.tasks[0]?.commands[0]?.params.message).toBe('hello');
+
+    // A task never pushed runs only locally.
+    expect((await call('POST', '/api/executions', { taskId: draftOnly.id })).statusCode).toBe(400);
   });
 
   it('resolves runtask names per folder and sends the called tasks under their path', async () => {
@@ -380,6 +406,6 @@ describe('agents and executions', () => {
     const draft = (await call('POST', '/api/tasks', { name: 'Draft' })).json<TaskDetailDto>();
     const response = await call('POST', '/api/executions', { taskId: draft.id });
     expect(response.statusCode).toBe(400);
-    expect(response.json<{ message: string }>().message).toBe('Save the task before running it');
+    expect(response.json<{ message: string }>().message).toBe('Push the task before running it');
   });
 });

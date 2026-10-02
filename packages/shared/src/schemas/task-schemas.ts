@@ -45,13 +45,39 @@ const taskName = z
   .regex(/^[^\\/:*?"<>|]+$/, 'Task name cannot contain \\ / : * ? " < > |');
 const taskDescription = z.string().trim().max(1000);
 
+/**
+ * Where a task is looked at. Public: the pushed versions everyone runs (schedules, the task
+ * list). Local: the user's own copy, pulled (editable, the task is locked for others) or
+ * cloned (a read-only copy of a public version).
+ */
+export const TASK_WORKSPACES = ['public', 'local'] as const;
+export type TaskWorkspace = (typeof TASK_WORKSPACES)[number];
+
+export const LOCAL_COPY_KINDS = ['pull', 'clone'] as const;
+export type LocalCopyKind = (typeof LOCAL_COPY_KINDS)[number];
+
+/** The user's local copy of a task. */
+export const localCopyDtoSchema = z.object({
+  kind: z.enum(LOCAL_COPY_KINDS),
+  /** Public version the copy was pulled or cloned from; null for a task never pushed. */
+  baseVersionNumber: z.number().int().nullable(),
+  /** Pulled copies: the draft differs from the version it was pulled from (or was never pushed). */
+  modified: z.boolean(),
+  updatedAt: z.string(),
+});
+export type LocalCopyDto = z.infer<typeof localCopyDtoSchema>;
+
 export const taskSummaryDtoSchema = z.object({
   id: z.number().int(),
   name: z.string(),
   description: z.string().nullable(),
   folderId: z.number().int().nullable(),
-  /** Current version number; null before the first save. */
+  /** Current public version number; null while the task was never pushed. */
   versionNumber: z.number().int().nullable(),
+  /** Who has pulled the task (it is locked for everyone else), or null. */
+  pulledBy: z.string().nullable(),
+  /** The requesting user's local copy, or null. */
+  local: localCopyDtoSchema.nullable(),
   createdBy: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -72,6 +98,8 @@ export const taskOutputDtoSchema = z.object({ name: z.string(), type: z.string()
 export type TaskOutputDto = z.infer<typeof taskOutputDtoSchema>;
 
 export const taskDetailDtoSchema = taskSummaryDtoSchema.extend({
+  /** What `commands` holds: the public version, or the user's local copy. */
+  workspace: z.enum(TASK_WORKSPACES),
   commands: z.array(commandSchema),
   dslText: z.string(),
   /** Interface used by `runtask` callers to map inputs and outputs. */
@@ -84,8 +112,22 @@ export const listTasksQuerySchema = z.object({
   /** Numeric folder id, or `root` for tasks outside any folder. Omit for all tasks. */
   folderId: z.union([z.literal('root'), z.coerce.number().int().positive()]).optional(),
   search: z.string().trim().max(100).optional(),
+  /** Public: pushed tasks. Local: the user's copies. Omitted: both (pickers, e.g. runtask). */
+  workspace: z.enum(TASK_WORKSPACES).optional(),
 });
 export type ListTasksQuery = z.input<typeof listTasksQuerySchema>;
+
+export const getTaskQuerySchema = z.object({
+  /** Omitted: the user's local copy when there is one, else the public version. */
+  workspace: z.enum(TASK_WORKSPACES).optional(),
+});
+export type GetTaskQuery = z.input<typeof getTaskQuerySchema>;
+
+export const listFoldersQuerySchema = z.object({
+  /** Which tasks the folders' task counts include (all by default). */
+  workspace: z.enum(TASK_WORKSPACES).optional(),
+});
+export type ListFoldersQuery = z.input<typeof listFoldersQuerySchema>;
 
 export const createTaskRequestSchema = z.object({
   name: taskName,
@@ -125,3 +167,46 @@ export const taskVersionDtoSchema = taskVersionSummaryDtoSchema.extend({
   dslText: z.string(),
 });
 export type TaskVersionDto = z.infer<typeof taskVersionDtoSchema>;
+
+// ─── Public / local workspaces ────────────────────────────────────────
+
+/** Saves the editor contents to the user's pulled copy (no version is created). */
+export const saveDraftRequestSchema = z.object({
+  commands: z.array(commandSchema),
+});
+export type SaveDraftRequest = z.infer<typeof saveDraftRequestSchema>;
+
+export const pushTaskRequestSchema = z.object({
+  notes: z.string().trim().max(1000).nullable().optional(),
+  /** Keep the task pulled (and locked) after pushing; by default the local copy is released. */
+  keepPulled: z.boolean().default(false),
+});
+export type PushTaskRequest = z.input<typeof pushTaskRequestSchema>;
+
+/** What to do with a task the pulled one calls through runtask. */
+export const DEPENDENCY_MODES = ['pull', 'clone', 'skip'] as const;
+export type DependencyMode = (typeof DEPENDENCY_MODES)[number];
+
+export const pullTaskRequestSchema = z.object({
+  /** Advanced: tasks called through runtask to pull or clone along with this one. */
+  dependencies: z
+    .array(z.object({ taskId: z.number().int().positive(), mode: z.enum(DEPENDENCY_MODES) }))
+    .max(500)
+    .default([]),
+});
+export type PullTaskRequest = z.input<typeof pullTaskRequestSchema>;
+
+/** A task reachable through runtask from the public version of another one. */
+export const taskDependencyDtoSchema = z.object({
+  taskId: z.number().int(),
+  name: z.string(),
+  /** Folder path and name, as runtask refers to it. */
+  path: z.string(),
+  versionNumber: z.number().int().nullable(),
+  pulledBy: z.string().nullable(),
+  local: localCopyDtoSchema.nullable(),
+  /** Called directly by the task (else through another dependency). */
+  direct: z.boolean(),
+});
+export type TaskDependencyDto = z.infer<typeof taskDependencyDtoSchema>;
+export const taskDependencyListSchema = z.array(taskDependencyDtoSchema);

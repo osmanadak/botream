@@ -11,8 +11,8 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { Group, Panel, Separator } from 'react-resizable-panels';
-import { App, Segmented, Spin } from 'antd';
-import { AppstoreOutlined, CodeOutlined } from '@ant-design/icons';
+import { App, ConfigProvider, Segmented, Spin } from 'antd';
+import { AppstoreOutlined, CodeOutlined, LockOutlined } from '@ant-design/icons';
 import { findNode, isWithin, type Command, type TreeLocation } from '@task1/shared';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
@@ -101,6 +101,7 @@ export function IdeLayout() {
   const mode = useEditorStore((state) => state.mode);
   const setMode = useEditorStore((state) => state.setMode);
   const commands = useEditorStore((state) => state.commands);
+  const readOnly = useEditorStore((state) => state.readOnly);
   const active = useDragStore((state) => state.active);
   const setActive = useDragStore((state) => state.setActive);
   const setTarget = useDragStore((state) => state.setTarget);
@@ -109,6 +110,7 @@ export function IdeLayout() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const handleDragStart = (event: DragStartEvent) => {
+    if (readOnly) return;
     setActive((event.active.data.current as DragSource | undefined) ?? null);
   };
 
@@ -145,7 +147,7 @@ export function IdeLayout() {
     const source = event.active.data.current as DragSource | undefined;
     const drop = computeDrop(event);
     setActive(null);
-    if (!source || !drop) return;
+    if (!source || !drop || readOnly) return;
 
     if (source.source === 'clause') {
       // Sections join the if/try block they are dropped on (or into).
@@ -205,7 +207,20 @@ export function IdeLayout() {
             </div>
             <div className="min-h-0 flex-1">
               <ErrorBoundary key={leftTab} area={leftTab === 'commands' ? 'command palette' : 'variables panel'} compact>
-                {leftTab === 'commands' ? <CommandPalette /> : <VariablesPanel />}
+                {leftTab === 'commands' ? (
+                  readOnly ? (
+                    <div className="flex flex-col items-center gap-2 px-6 py-10 text-center" style={{ color: palette.textMuted, fontSize: 13 }}>
+                      <LockOutlined style={{ fontSize: 20, color: palette.textSubtle }} />
+                      Read-only. Pull the task to add or change commands.
+                    </div>
+                  ) : (
+                    <CommandPalette />
+                  )
+                ) : (
+                  <ConfigProvider componentDisabled={readOnly}>
+                    <VariablesPanel />
+                  </ConfigProvider>
+                )}
               </ErrorBoundary>
             </div>
           </div>
@@ -228,7 +243,9 @@ export function IdeLayout() {
                 ]}
               />
               <span style={{ color: palette.textSubtle, fontSize: 12 }}>
-                {mode === 'blocks'
+                {readOnly
+                  ? 'Read-only · F9 breakpoint'
+                  : mode === 'blocks'
                   ? 'Drag to reorder · Del to delete · Ctrl+D to duplicate · Ctrl+/ to disable · F9 breakpoint'
                   : 'Ctrl+Space for suggestions · F2 to insert a variable · F9 breakpoint'}
               </span>
@@ -242,7 +259,9 @@ export function IdeLayout() {
             <PanelTitle>PROPERTIES</PanelTitle>
             <div className="min-h-0 flex-1">
               <ErrorBoundary area="properties panel" compact>
-                <PropertiesPanel />
+                <ConfigProvider componentDisabled={readOnly}>
+                  <PropertiesPanel />
+                </ConfigProvider>
               </ErrorBoundary>
             </div>
           </div>

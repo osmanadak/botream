@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { createFolderRequestSchema, updateFolderRequestSchema, type FolderDto } from '@task1/shared';
+import { createFolderRequestSchema, listFoldersQuerySchema, updateFolderRequestSchema, type FolderDto } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { FolderService } from '../services/folder-service.js';
 import { parseOrThrow } from '../utils/errors.js';
@@ -15,7 +15,10 @@ export interface FolderRoutesOptions {
 export const folderRoutes: FastifyPluginAsync<FolderRoutesOptions> = async (app, { folderService }) => {
   app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
 
-  app.get('/folders', async (): Promise<FolderDto[]> => folderService.list());
+  app.get('/folders', async (request): Promise<FolderDto[]> => {
+    const { workspace } = parseOrThrow(listFoldersQuerySchema, request.query);
+    return folderService.list(requireUser(request), workspace);
+  });
 
   app.post('/folders', async (request, reply): Promise<FolderDto> => {
     const body = parseOrThrow(createFolderRequestSchema, request.body);
@@ -26,7 +29,7 @@ export const folderRoutes: FastifyPluginAsync<FolderRoutesOptions> = async (app,
 
   app.put('/folders/:id', async (request): Promise<FolderDto> => {
     const { id } = parseOrThrow(idParamsSchema, request.params);
-    return folderService.update(id, parseOrThrow(updateFolderRequestSchema, request.body));
+    return folderService.update(id, parseOrThrow(updateFolderRequestSchema, request.body), requireUser(request));
   });
 
   app.delete('/folders/:id', async (request, reply) => {

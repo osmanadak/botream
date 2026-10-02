@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { commandSchema } from './command-schemas.js';
+import { TASK_WORKSPACES } from './task-schemas.js';
 
 // ─── Real-time events ─────────────────────────────────────────────────
 
@@ -152,6 +153,11 @@ export const startExecutionRequestSchema = z.object({
    * are skipped, except input/output and typed set declarations.
    */
   startAt: z.string().min(1).max(100).optional(),
+  /**
+   * Public (default): the task's pushed version. Local (Admins and Developers): the user's own copy,
+   * with the tasks it calls taken from the user's local copies where there are any.
+   */
+  workspace: z.enum(TASK_WORKSPACES).default('public'),
 });
 export type StartExecutionRequest = z.input<typeof startExecutionRequestSchema>;
 
@@ -172,7 +178,10 @@ export const executionDtoSchema = z.object({
   id: z.string(),
   taskId: z.number().int(),
   taskName: z.string(),
-  versionNumber: z.number().int(),
+  /** Public version that ran; null for a run of a local copy never pushed. */
+  versionNumber: z.number().int().nullable(),
+  /** A run of the user's local copy (from the editor) rather than a public version. */
+  local: z.boolean(),
   agentId: z.number().int(),
   agentName: z.string(),
   status: z.enum(EXECUTION_STATUSES),
