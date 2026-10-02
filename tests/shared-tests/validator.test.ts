@@ -100,6 +100,104 @@ describe('params', () => {
   });
 
   it.each([
+    ['pdf --action:gettext --file:C:\\Invoices\\a.pdf --output:text', null],
+    ['pdf --action:gettext --file:$file.Path$ --pages:1-3,5 --password:$pw$ --output:text', null],
+    ['pdf --action:getpagecount --file:a.pdf --output:count', null],
+    ['pdf --action:getinfo --file:a.pdf --output:info', null],
+    ['pdf --action:merge --files:$files$ --destination:C:\\Out\\all.pdf', null],
+    ['pdf --action:merge --files:"a.pdf, b.pdf" --destination:all.pdf', null],
+    ['pdf --action:extractpages --file:a.pdf --pages:2- --destination:rest.pdf', null],
+    ['pdf --action:split --file:a.pdf --folder:C:\\Out\\pages --output:created', null],
+    ['pdf --action:gettext --file:a.pdf', 'Missing required parameter --output'],
+    ['pdf --action:extractpages --file:a.pdf --destination:b.pdf', 'Missing required parameter --pages'],
+    ['pdf --action:rotate --file:a.pdf', 'rotate'],
+  ])('%s', (source, expected) => {
+    const diagnostics = analyze(source);
+    if (expected === null) expect(diagnostics).toEqual([]);
+    else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
+  it.each([
+    ['screenshot --file:C:\\Shots\\error.png', null],
+    ['screenshot --file:shot.jpg --window:$erp$ --x:10 --y:20 --width:300 --height:200 --output:saved', null],
+    ['screenshot --window:$erp$', 'Missing required parameter --file'],
+    ['browser --action:newtab --url:https://example.com', null],
+    ['browser --browser:$page$ --action:switchtab --title:*Invoice* --timeout:10', null],
+    ['browser --action:switchtab --url:*orders/new*', null],
+    ['browser --action:closetab', null],
+    ['browser --action:gettabs --output:tabs', null],
+    ['browser --action:ondialog --accept:false', null],
+    ['browser --action:ondialog --text:"duplicate order"', null],
+    ['browser --action:getlastdialog --output:message', null],
+    ['browser --action:setcookie --name:session --value:$token$ --domain:example.com', null],
+    ['browser --action:getcookies --output:cookies', null],
+    ['browser --action:clearcookies', null],
+    ['browser --action:setcookie --name:session', 'Missing required parameter --value'],
+    ['capture --action:click --frame:#payment --dompath:"#pay"', null],
+    ['capture --action:gettext --frame:"#outer >> #inner" --dompath:h1 --output:title', null],
+    ['capture --action:upload --dompath:"input[type=file]" --file:"C:\\a.pdf, C:\\b.pdf"', null],
+    ['capture --action:download --dompath:"#export" --path:C:\\Downloads --output:file', null],
+    ['capture --action:upload --dompath:"#file"', 'Missing required parameter --file'],
+    ['wait --type:element --frame:#payment --dompath:"#pay"', null],
+    ['restapi --action:get --url:https://example.com/report.pdf --saveto:C:\\Downloads\\report.pdf --output:response', null],
+    ['variable --action:between --name:text --start:"[" --end:"]" --output:code', null],
+    ['variable --action:between --name:text --start:"Total: " --output:total', null],
+    ['variable --action:base64encode --name:text --output:encoded', null],
+    ['variable --action:urldecode --name:text', null],
+    ['variable --action:hash --name:text --algorithm:md5 --output:digest', null],
+    ['variable --action:hash --name:text --algorithm:crc32', 'expected one of: md5, sha1, sha256, sha512'],
+    ['excel --action:writeformula --session:Book --row:10 --col:C --formula:"=SUM(C2:C9)"', null],
+    ['excel --action:find --session:Book --value:$orderNo$ --col:A --output:cells', null],
+    ['excel --action:find --session:Book --value:x --match:fuzzy --output:cells', 'expected one of: exact, contains'],
+    ['excel --action:writeformula --session:Book --row:1 --col:A', 'Missing required parameter --formula'],
+  ])('%s', (source, expected) => {
+    const diagnostics = analyze(source);
+    if (expected === null) expect(diagnostics).toEqual([]);
+    else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
+  it.each([
+    ['prompt --message:"Order number?" --output:orderNo', null],
+    ['prompt --title:Unit --message:"Which unit?" --type:choice --options:"kg, lt" --default:kg --output:unit', null],
+    ['prompt --message:"Which?" --type:colour --output:x', 'expected one of: text, password, number, choice, file, folder'],
+    ['prompt --message:"Name?"', 'Missing required parameter --output'],
+    ['mouse --action:click --x:100 --y:50', null],
+    ['mouse --action:rightclick', null],
+    ['mouse --action:drag --window:$erp$ --x:10 --y:20 --tox:200 --toy:20', null],
+    ['mouse --action:scroll --amount:-3', null],
+    ['mouse --action:getposition --output:pos', null],
+    ['mouse --action:move --x:5', 'Missing required parameter --y'],
+    ['clipboard --action:settext --text:$orderNo$', null],
+    ['clipboard --action:gettext --output:copied', null],
+    ['clipboard --action:clear', null],
+    ['clipboard --action:gettext', 'Missing required parameter --output'],
+    ['csv --action:read --file:C:\\Data\\orders.csv --output:orders', null],
+    ['csv --action:read --file:orders.csv --delimiter:";" --header:false --encoding:windows-1254 --output:orders', null],
+    ['csv --action:write --data:$orders$ --file:out.csv --delimiter:tab --append:true', null],
+    ['csv --action:write --file:out.csv', 'Missing required parameter --data'],
+    ['zip --action:compress --source:$files$ --destination:C:\\Out\\all.zip', null],
+    ['zip --action:extract --file:all.zip --destination:C:\\Out\\all --overwrite:false', null],
+    ['zip --action:list --file:all.zip --output:entries', null],
+    ['zip --action:extract --file:all.zip', 'Missing required parameter --destination'],
+    ['process --action:exists --name:notepad.exe --output:running', null],
+    ['process --action:kill --name:$pid$ --tree:true', null],
+    ['process --action:list --output:all', null],
+    ['process --action:waitexit --name:excel --timeout:30', null],
+    ['process --action:exists --name:notepad', 'Missing required parameter --output'],
+    ['mail --action:read --server:imap.example.com --credential:$mailbox$ --subject:Invoice --since:$yesterday$ --max:10 --output:messages', null],
+    ['mail --action:saveattachments --server:imap.example.com --credential:$mailbox$ --id:$message.Id$ --destination:C:\\Inbox --filter:*.pdf --output:files', null],
+    ['mail --action:move --server:imap.example.com --credential:$mailbox$ --id:$message.Id$ --target:Processed', null],
+    ['mail --action:delete --server:imap.example.com --port:143 --ssl:false --credential:$mailbox$ --folder:Spam --id:7', null],
+    ['mail --action:markread --server:imap.example.com --credential:$mailbox$ --id:7 --read:false', null],
+    ['mail --action:read --server:imap.example.com --output:messages', 'Missing required parameter --credential'],
+    ['mail --action:move --server:imap.example.com --credential:$mailbox$ --id:7', 'Missing required parameter --target'],
+  ])('%s', (source, expected) => {
+    const diagnostics = analyze(source);
+    if (expected === null) expect(diagnostics).toEqual([]);
+    else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
+  it.each([
     ['javascript --code:"return price * (1 + rate);" --inputs:"$price$,rate=0.18" --output:gross', null],
     ['javascript --code:"const s = `${a}`;`nreturn s;" --output:s --timeout:5', null],
     ['javascript --inputs:$price$ --output:x', 'Missing required parameter --code'],

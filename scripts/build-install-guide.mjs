@@ -1,0 +1,141 @@
+// Builds KURULUM.pdf (the Turkish installation guide, with a cover and a table of contents)
+// from KURULUM.md. Run with `pnpm docs:pdf` after changing the guide, the logo or the version.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from '@playwright/test';
+import { marked } from 'marked';
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+
+const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+let md = readFileSync(join(root, 'KURULUM.md'), 'utf8');
+md = md.replace(/^# .*\r?\n/, '');
+
+const slug = (text) =>
+  text
+    .toLowerCase()
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^a-z0-9ığüşöç]+/gi, '-')
+    .replace(/^-|-$/g, '');
+const sections = [];
+const renderer = new marked.Renderer();
+renderer.heading = function ({ tokens, depth }) {
+  const html = this.parser.parseInline(tokens);
+  const id = slug(html);
+  if (depth === 2) {
+    const match = html.match(/^(\d+)\.\s*(.*)$/);
+    sections.push({ id, number: match?.[1] ?? '', title: match?.[2] ?? html });
+    return `<h2 id="${id}">${match ? `<span class="num">${match[1]}</span>${match[2]}` : html}</h2>`;
+  }
+  return `<h${depth} id="${id}">${html}</h${depth}>`;
+};
+const body = marked.parse(md, { renderer, gfm: true });
+
+const toc = sections
+  .map(
+    (s) =>
+      `<li><a href="#${s.id}"><span class="num">${s.number}</span><span>${s.title}</span></a></li>`,
+  )
+  .join('');
+const logo = pathToFileURL(join(root, 'logo.png')).href;
+const mark = pathToFileURL(join(root, 'client/public/logo-mark.png')).href;
+const date = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(
+  new Date(),
+);
+
+const html = `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Task1 Kurulum Kılavuzu</title>
+<style>
+  :root { --brand: #5053d8; --brand-dark: #393baa; --ink: #1f2333; --muted: #6b7083; --line: #e4e6f0; --tint: #f4f5fd; }
+  @page {
+    size: A4; margin: 22mm 18mm 20mm;
+    @bottom-left { content: "Task1 Kurulum Kılavuzu"; font: 8pt "Segoe UI", sans-serif; color: #9a9eb3; }
+    @bottom-right { content: counter(page); font: 600 8.5pt "Segoe UI", sans-serif; color: #5053d8; }
+  }
+  @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 10.2pt/1.55 "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+
+  .cover { height: 297mm; display: flex; flex-direction: column; page-break-after: always; position: relative; overflow: hidden; }
+  .cover-top { flex: 1; padding: 34mm 24mm 0; }
+  .cover-top img { width: 92mm; display: block; margin-left: -4mm; }
+  .cover-rule { width: 22mm; height: 1.6mm; border-radius: 1mm; background: var(--brand); margin: 30mm 0 9mm; }
+  .cover h1 { font-size: 38pt; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; margin: 0; }
+  .cover p.lead { font-size: 13pt; color: var(--muted); margin: 6mm 0 0; max-width: 125mm; }
+  .cover-gear { position: absolute; right: -38mm; bottom: 28mm; width: 150mm; opacity: 0.07; }
+  .cover-band { background: linear-gradient(120deg, var(--brand) 0%, var(--brand-dark) 100%); color: #fff; padding: 11mm 24mm; display: flex; justify-content: space-between; align-items: flex-end; position: relative; }
+  .cover-band .label { font-size: 8pt; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.75; }
+  .cover-band .value { font-size: 12.5pt; font-weight: 600; margin-top: 1mm; }
+
+  .toc { page-break-after: always; }
+  .toc h2 { border: 0; padding: 0; margin: 0 0 8mm; font-size: 20pt; }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc li a { display: flex; align-items: center; gap: 5mm; padding: 3.6mm 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 12pt; }
+  .num { display: inline-flex; align-items: center; justify-content: center; min-width: 8.5mm; height: 8.5mm; border-radius: 2.4mm; background: var(--brand); color: #fff; font-weight: 650; font-size: 10.5pt; flex: none; }
+
+  .intro { background: var(--tint); border-radius: 3mm; padding: 5mm 6mm 2mm; margin-bottom: 4mm; }
+  h2 { font-size: 17pt; font-weight: 650; letter-spacing: -0.01em; margin: 11mm 0 4mm; padding-bottom: 2.5mm; border-bottom: 2px solid var(--line); display: flex; align-items: center; gap: 3.5mm; break-after: avoid; }
+  h3 { font-size: 12pt; font-weight: 650; color: var(--brand-dark); margin: 7mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  a { color: var(--brand); }
+  hr { display: none; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.3mm; }
+  li::marker { color: var(--brand); font-weight: 600; }
+  strong { font-weight: 650; }
+  code { font: 9pt Consolas, "Cascadia Mono", monospace; background: #eef0fb; color: var(--brand-dark); padding: 0.3mm 1.3mm; border-radius: 1mm; }
+  pre { background: #1f2333; color: #e8eaf6; border-radius: 2.5mm; padding: 4mm 5mm; margin: 0 0 4mm; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+  pre code { background: none; color: inherit; padding: 0; font-size: 8.2pt; line-height: 1.5; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 1mm 0 5mm; font-size: 9.4pt; border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; break-inside: avoid; }
+  th { background: var(--brand); color: #fff; text-align: left; font-weight: 600; padding: 2.4mm 3.5mm; }
+  td { padding: 2.4mm 3.5mm; border-top: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #fafbff; }
+  blockquote { margin: 4mm 0 5mm; padding: 4mm 5mm 1.5mm; background: #fff8e6; border-left: 1.4mm solid #e8a200; border-radius: 0 2.5mm 2.5mm 0; break-inside: avoid; }
+</style>
+</head>
+<body>
+  <section class="cover">
+    <div class="cover-top">
+      <img src="${logo}" alt="Task1">
+      <div class="cover-rule"></div>
+      <h1>Kurulum<br>Kılavuzu</h1>
+      <p class="lead">Task1 RPA platformunun kurum içi kurulumu: sunucu, veritabanı, agent'lar ve tarayıcı eklentisi.</p>
+    </div>
+    <img class="cover-gear" src="${mark}" alt="">
+    <div class="cover-band">
+      <div><div class="label">Sürüm</div><div class="value">${version}</div></div>
+      <div style="text-align:right"><div class="label">Tarih</div><div class="value">${date}</div></div>
+    </div>
+  </section>
+  <section class="toc">
+    <h2>İçindekiler</h2>
+    <ol>${toc}</ol>
+  </section>
+  <main>${body}</main>
+</body>
+</html>`;
+
+// Loaded from a file, not setContent: the images are file:// URLs.
+const workDir = mkdtempSync(join(tmpdir(), 'task1-guide-'));
+const htmlPath = join(workDir, 'kurulum.html');
+writeFileSync(htmlPath, html, 'utf8');
+// An installed browser prints the page; no Playwright browser download is needed.
+const browser = await chromium
+  .launch({ channel: 'chrome' })
+  .catch(() => chromium.launch({ channel: 'msedge' }));
+try {
+  const page = await browser.newPage();
+  await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'load' });
+  const out = join(root, 'KURULUM.pdf');
+  await page.pdf({ path: out, preferCSSPageSize: true, printBackground: true });
+  console.log(`Done: ${out}`);
+} finally {
+  await browser.close();
+  rmSync(workDir, { recursive: true, force: true });
+}

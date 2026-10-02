@@ -99,7 +99,7 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
     {
         var desktop = Desktop(context);
         WindowQuery? window = command.Param("window") is null ? null : DesktopParams.Window(command, context);
-        var area = Area(command, context);
+        var area = DesktopParams.Area(command, context);
         var until = command.Text(context, "until", "change").ToLowerInvariant();
         if (until is not ("change" or "stable")) throw new DslRuntimeException($"Unknown --until '{until}'. Use change or stable.");
         var tolerance = (double)command.Number(context, "tolerance", 0);
@@ -123,19 +123,6 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
             reference = current;
             unchangedSince = DateTime.UtcNow;
         }
-    }
-
-    /// <summary><c>--x --y --width --height</c>: part of the window (or screen) to watch; null means all of it.</summary>
-    private static ScreenArea? Area(CommandNode command, TaskExecutionContext context)
-    {
-        if (command.Param("x") is null && command.Param("y") is null && command.Param("width") is null && command.Param("height") is null) return null;
-        if (command.Param("width") is null || command.Param("height") is null) throw new DslRuntimeException("An area to watch needs --width and --height (--x and --y default to 0)");
-        var area = new ScreenArea(
-            (int)command.Number(context, "x", 0),
-            (int)command.Number(context, "y", 0),
-            (int)command.Number(context, "width"),
-            (int)command.Number(context, "height"));
-        return area.Width > 0 && area.Height > 0 ? area : throw new DslRuntimeException("--width and --height must be greater than 0");
     }
 
     private IDesktopAutomation Desktop(TaskExecutionContext context) => DesktopParams.Session(context, desktopFactory);

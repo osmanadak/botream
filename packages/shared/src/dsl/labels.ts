@@ -12,7 +12,7 @@ const WORDS = [
   'refresh', 'regexmatch', 'replace', 'reverse', 'screenshot', 'postgresql', 'sqlserver', 'formdata', 'urlencoded',
   'restore', 'maximize', 'minimize', 'multiply', 'subtract', 'substring', 'uncheck', 'warning', 'yesnocancel',
   'okcancel', 'pageload', 'condition', 'excelrows', 'column', 'columns', 'current', 'delete', 'divide', 'double',
-  'execute', 'expand', 'folder', 'folders', 'forward', 'insert', 'modulo', 'number', 'oracle', 'record', 'remove',
+  'execute', 'expand', 'extract', 'formula', 'cookies', 'cookie', 'dialog', 'switch', 'encode', 'decode', 'tabs', 'tab', 'new', 'merge', 'pages', 'page', 'attachments', 'position', 'middle', 'mark', 'exit', 'folder', 'folders', 'forward', 'insert', 'modulo', 'number', 'oracle', 'record', 'remove',
   'rename', 'resize', 'second', 'seconds', 'select', 'sheets', 'sqlite', 'string', 'submit', 'toggle', 'bearer',
   'apikey', 'append', 'browser', 'window', 'create', 'concat', 'contains', 'format', 'length', 'lower', 'upper',
   'minute', 'minutes', 'months', 'month', 'years', 'year', 'hours', 'hour', 'days', 'day', 'split', 'value', 'values',
@@ -25,7 +25,7 @@ const WORDS = [
   'min', 'key', 'pad', 'put', 'for', 'col', 'all', 'end', 'ok', 'no', 'or', 'to', 'at', 'as', 'of', 'js', 'by', 'id',
 ].sort((a, b) => b.length - a.length);
 
-const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', json: 'JSON', xml: 'XML', id: 'ID', xpath: 'XPath', sqlserver: 'SQL Server', postgresql: 'PostgreSQL', mysql: 'MySQL', sqlite: 'SQLite', apikey: 'API key', automationid: 'Automation ID', classname: 'Class name', formdata: 'Form data', urlencoded: 'URL-encoded', pageload: 'Page load', datatable: 'Data table', datetime: 'Date time', dayofweek: 'Day of week', dayofyear: 'Day of year', yesnocancel: 'Yes / No / Cancel', okcancel: 'OK / Cancel', excelrows: 'Excel rows', regexmatch: 'Regex match', containskey: 'Contains key',
+const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', json: 'JSON', xml: 'XML', pdf: 'PDF', csv: 'CSV', id: 'ID', xpath: 'XPath', sqlserver: 'SQL Server', postgresql: 'PostgreSQL', mysql: 'MySQL', sqlite: 'SQLite', apikey: 'API key', automationid: 'Automation ID', classname: 'Class name', formdata: 'Form data', urlencoded: 'URL-encoded', pageload: 'Page load', datatable: 'Data table', datetime: 'Date time', dayofweek: 'Day of week', dayofyear: 'Day of year', yesnocancel: 'Yes / No / Cancel', okcancel: 'OK / Cancel', excelrows: 'Excel rows', regexmatch: 'Regex match', containskey: 'Contains key',
   fileexists: 'File exists', filenotexists: 'File does not exist', folderexists: 'Folder exists',
   foldernotexists: 'Folder does not exist', windowexists: 'Window exists', windownotexists: 'Window does not exist',
   screenchange: 'Screen change', element: 'Web element appears', elementgone: 'Web element disappears',
@@ -33,6 +33,7 @@ const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', j
   todatatable: 'To data table', stringify: 'To JSON text', isnumber: 'Is number', tonumber: 'To number', toboolean: 'To boolean',
   todatetime: 'To date time', titlecase: 'Title case', lastindexof: 'Last index of', indexof: 'Index of', sqrt: 'Square root',
   notequals: 'Does not equal', notcontains: 'Does not contain', isempty: 'Is empty', isnotempty: 'Is not empty',
+  ondialog: 'Answer dialogs', base64encode: 'Base64 encode', base64decode: 'Base64 decode', saveto: 'Save to',
   ignorecase: 'Ignore case', matches: 'Matches (regex)', equals: 'Equals', contains: 'Contains' };
 
 /**
@@ -50,10 +51,10 @@ function splitWords(value: string): string[] | null {
 }
 
 export function humanizeIdentifier(value: string): string {
-  if (!/^[a-z]+$/i.test(value)) return value; // operators like ">=" or mixed text stay as written
   const lower = value.toLowerCase();
   const whole = ACRONYMS[lower];
   if (whole) return whole;
+  if (!/^[a-z]+$/i.test(value)) return value; // operators like ">=" or mixed text stay as written
   // Unknown compounds are only capitalized — never cut into fragments like "M at ch es".
   const text = (splitWords(lower) ?? [lower]).map((word) => ACRONYMS[word] ?? word).join(' ');
   return text.charAt(0).toUpperCase() + text.slice(1);

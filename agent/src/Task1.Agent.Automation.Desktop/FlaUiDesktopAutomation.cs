@@ -275,24 +275,94 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
         Wait.UntilInputIsProcessed();
     }
 
+    // ─── Mouse ─────────────────────────────────────────────────────────
+
+    public async Task MouseAsync(WindowQuery? query, MouseRequest request, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var origin = await MouseOriginAsync(query, activate: true, timeout, cancellationToken);
+        System.Drawing.Point? At(int? x, int? y) => x is null || y is null ? null : new System.Drawing.Point(origin.X + x.Value, origin.Y + y.Value);
+        var point = At(request.X, request.Y);
+        System.Drawing.Point Required() => point ?? throw new ArgumentException($"Mouse {request.Action} needs a position (x and y)");
+
+        switch (request.Action)
+        {
+            case MouseAction.Move:
+                Mouse.MoveTo(Required());
+                break;
+            case MouseAction.Click:
+                Click(point, MouseButton.Left);
+                break;
+            case MouseAction.RightClick:
+                Click(point, MouseButton.Right);
+                break;
+            case MouseAction.MiddleClick:
+                Click(point, MouseButton.Middle);
+                break;
+            case MouseAction.DoubleClick:
+                if (point is { } target) Mouse.DoubleClick(target, MouseButton.Left);
+                else Mouse.DoubleClick(MouseButton.Left);
+                break;
+            case MouseAction.Drag:
+                Mouse.Drag(Required(), At(request.ToX, request.ToY) ?? throw new ArgumentException("Mouse Drag needs a destination (tox and toy)"), MouseButton.Left);
+                break;
+            case MouseAction.Scroll:
+                if (point is { } over) Mouse.MoveTo(over);
+                Mouse.Scroll(request.Amount);
+                break;
+        }
+        Wait.UntilInputIsProcessed();
+    }
+
+    public async Task<(int X, int Y)> GetMousePositionAsync(WindowQuery? query, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var origin = await MouseOriginAsync(query, activate: false, timeout, cancellationToken);
+        var position = Mouse.Position;
+        return (position.X - origin.X, position.Y - origin.Y);
+    }
+
+    private static void Click(System.Drawing.Point? point, MouseButton button)
+    {
+        if (point is { } target) Mouse.Click(target, button);
+        else Mouse.Click(button);
+    }
+
+    /// <summary>The screen position mouse coordinates are counted from: the window's top-left corner, or the screen's.</summary>
+    private async Task<System.Drawing.Point> MouseOriginAsync(WindowQuery? query, bool activate, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        if (query is null) return System.Drawing.Point.Empty;
+        var window = await RequireWindowAsync(query, timeout, cancellationToken);
+        if (activate)
+        {
+            BringToFront(window.AsWindow());
+            await Task.Delay(150, cancellationToken); // let the window come to the front
+        }
+        return window.BoundingRectangle.Location;
+    }
+
     // ─── Screen ────────────────────────────────────────────────────────
 
-    public async Task<ScreenSnapshot> CaptureScreenAsync(WindowQuery? query, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken)
+    public async Task<ScreenSnapshot> CaptureScreenAsync(WindowQuery? query, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken) =>
+        ScreenCapture.Capture(await ScreenBoundsAsync(query, area, activate: false, timeout, cancellationToken));
+
+    public async Task SaveScreenshotAsync(WindowQuery? query, ScreenArea? area, string path, TimeSpan timeout, CancellationToken cancellationToken) =>
+        ScreenCapture.Save(await ScreenBoundsAsync(query, area, activate: true, timeout, cancellationToken), path);
+
+    /// <summary>The screen rectangle of a window, of the whole screen, or of an area of either.</summary>
+    private async Task<System.Drawing.Rectangle> ScreenBoundsAsync(WindowQuery? query, ScreenArea? area, bool activate, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        System.Drawing.Rectangle bounds;
-        if (query is null)
+        if (query is null) return area is null ? ScreenCapture.VirtualScreen() : new(area.X, area.Y, area.Width, area.Height);
+
+        var window = await RequireWindowAsync(query, timeout, cancellationToken);
+        if (activate)
         {
-            bounds = area is null ? ScreenCapture.VirtualScreen() : new(area.X, area.Y, area.Width, area.Height);
+            // A picture shows what is on the screen: a covered window would show the windows over it.
+            BringToFront(window.AsWindow());
+            await Task.Delay(300, cancellationToken);
         }
-        else
-        {
-            var window = await RequireWindowAsync(query, timeout, cancellationToken);
-            var windowBounds = window.BoundingRectangle;
-            bounds = area is null
-                ? windowBounds
-                : System.Drawing.Rectangle.Intersect(windowBounds, new(windowBounds.X + area.X, windowBounds.Y + area.Y, area.Width, area.Height));
-        }
-        return ScreenCapture.Capture(bounds);
+        var windowBounds = window.BoundingRectangle;
+        return area is null
+            ? windowBounds
+            : System.Drawing.Rectangle.Intersect(windowBounds, new(windowBounds.X + area.X, windowBounds.Y + area.Y, area.Width, area.Height));
     }
 
     private static VirtualKeyShort ToVirtualKey(string key) => key switch

@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/obj/**',
       '**/playwright-report/**',
       '**/test-results/**',
+      'installer/out/**',
       'agent/**',
       'tests/agent-tests/**',
     ],
@@ -28,7 +29,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['server/**/*.ts', 'packages/**/*.ts'],
+    files: ['server/**/*.ts', 'packages/**/*.ts', '**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   {

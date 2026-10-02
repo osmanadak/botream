@@ -37,6 +37,24 @@ public enum ElementAction
     WaitFor,
 }
 
+public enum MouseAction
+{
+    Move,
+    Click,
+    DoubleClick,
+    RightClick,
+    MiddleClick,
+    Drag,
+    Scroll,
+}
+
+/// <summary>
+/// What the mouse does. Positions are pixels from the window's top-left corner, or from the
+/// screen's when no window is given; without a position clicks and scrolling happen where the
+/// pointer is. <see cref="Amount"/> is wheel notches for Scroll (positive up, negative down).
+/// </summary>
+public sealed record MouseRequest(MouseAction Action, int? X = null, int? Y = null, int? ToX = null, int? ToY = null, double Amount = 0);
+
 /// <summary>An element inside a window, located by UI Automation property, XPath or index.</summary>
 public sealed record ElementQuery(WindowQuery Window, ElementLocator By, string Target);
 
@@ -114,11 +132,24 @@ public interface IDesktopAutomation : IWindowProbe, IDisposable
     /// <summary>Types keys into the window (brought to the front first when <paramref name="activate"/>).</summary>
     Task SendKeysAsync(WindowQuery window, IReadOnlyList<KeyToken> keys, TimeSpan interval, bool activate, TimeSpan timeout, CancellationToken cancellationToken);
 
+    /// <summary>Moves, clicks, drags or scrolls the mouse; a given window is brought to the front first.</summary>
+    Task MouseAsync(WindowQuery? window, MouseRequest request, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>Where the pointer is: relative to the window's top-left corner, or on the screen without one.</summary>
+    Task<(int X, int Y)> GetMousePositionAsync(WindowQuery? window, TimeSpan timeout, CancellationToken cancellationToken);
+
     /// <summary>
     /// Captures the window (waited for up to the timeout), or the whole screen when
     /// <paramref name="window"/> is null; <paramref name="area"/> narrows it to a part of that.
     /// </summary>
     Task<ScreenSnapshot> CaptureScreenAsync(WindowQuery? window, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Saves a picture of the window (brought to the front first), of the whole screen when
+    /// <paramref name="window"/> is null, or of an <paramref name="area"/> of either. The file
+    /// extension picks the format: .png, .jpg or .bmp.
+    /// </summary>
+    Task SaveScreenshotAsync(WindowQuery? window, ScreenArea? area, string path, TimeSpan timeout, CancellationToken cancellationToken);
 }
 
 public interface IDesktopAutomationFactory

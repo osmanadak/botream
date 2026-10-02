@@ -84,6 +84,25 @@ public class DesktopCommandsTests
         public Task SendKeysAsync(WindowQuery window, IReadOnlyList<KeyToken> keys, TimeSpan interval, bool activate, TimeSpan timeout, CancellationToken cancellationToken) =>
             Done($"keys {keys.Count} {interval.TotalMilliseconds} {activate}", window);
 
+        public Task SaveScreenshotAsync(WindowQuery? window, ScreenArea? area, string path, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Screenshots are saved as .png, .jpg or .bmp");
+            LastArea = area;
+            Calls.Add($"screenshot {window?.Title} {path}");
+            return Task.CompletedTask;
+        }
+
+        public List<(WindowQuery? Window, MouseRequest Request)> Mouse { get; } = [];
+
+        public Task MouseAsync(WindowQuery? window, MouseRequest request, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            Mouse.Add((window, request));
+            return Task.CompletedTask;
+        }
+
+        public Task<(int X, int Y)> GetMousePositionAsync(WindowQuery? window, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult(window is null ? (300, 200) : (30, 20));
+
         /// <summary>What the screen shows on each capture; the last one stays once the others are used up.</summary>
         public Queue<ScreenSnapshot> Screens { get; } = [];
 
@@ -112,7 +131,8 @@ public class DesktopCommandsTests
     private static async Task<(ExecutionResult Result, Context.TaskExecutionContext Context, FakeDesktop Desktop)> Run(params CommandNode[] commands)
     {
         var desktop = new FakeDesktop();
-        var engine = CreateEngine(new WindowExecutor(desktop), new DesktopExecutor(desktop), new SendKeysExecutor(desktop));
+        var engine = CreateEngine(
+            new WindowExecutor(desktop), new DesktopExecutor(desktop), new SendKeysExecutor(desktop), new MouseExecutor(desktop), new ScreenshotExecutor(desktop));
         var (result, context, _) = await RunAsync(commands, engine: engine);
         return (result, context, desktop);
     }
@@ -185,6 +205,75 @@ public class DesktopCommandsTests
         var child = (Dictionary<string, object?>)Assert.Single((List<object?>)context.GetVariable("children")!)!;
         Assert.Equal("okButton", child["AutomationId"]);
         Assert.Equal(ElementLocator.Name, desktop.LastElement!.By);
+    }
+
+    [Fact]
+    public async Task Mouse_actions_reach_the_desktop_with_their_positions()
+    {
+        var (result, context, desktop) = await Run(
+            Cmd("mouse", P("action", "click"), P("x", "100"), P("y", "50")),
+            Cmd("mouse", P("action", "doubleclick"), P("window", "Invoices*"), P("x", "10"), P("y", "20")),
+            Cmd("mouse", P("action", "rightclick")),
+            Cmd("mouse", P("action", "middleclick"), P("x", "1"), P("y", "2")),
+            Cmd("mouse", P("action", "move"), P("x", "5"), P("y", "6")),
+            Cmd("mouse", P("action", "drag"), P("x", "5"), P("y", "6"), P("tox", "50"), P("toy", "60")),
+            Cmd("mouse", P("action", "scroll"), P("amount", "-3")),
+            Cmd("mouse", P("action", "getposition"), P("output", "screen")),
+            Cmd("mouse", P("action", "getposition"), P("window", "Invoices*"), P("output", "inWindow")));
+
+        Assert.Null(result.Error);
+        Assert.Equal(
+            [
+                new MouseRequest(MouseAction.Click, 100, 50),
+                new MouseRequest(MouseAction.DoubleClick, 10, 20),
+                new MouseRequest(MouseAction.RightClick),
+                new MouseRequest(MouseAction.MiddleClick, 1, 2),
+                new MouseRequest(MouseAction.Move, 5, 6),
+                new MouseRequest(MouseAction.Drag, 5, 6, 50, 60),
+                new MouseRequest(MouseAction.Scroll, Amount: -3),
+            ],
+            desktop.Mouse.Select(call => call.Request));
+        Assert.Null(desktop.Mouse[0].Window);
+        Assert.Equal("Invoices*", desktop.Mouse[1].Window!.Title);
+        Assert.Equal(300m, ((Dictionary<string, object?>)context.GetVariable("screen")!)["X"]);
+        Assert.Equal(20m, ((Dictionary<string, object?>)context.GetVariable("inWindow")!)["Y"]);
+    }
+
+    [Fact]
+    public async Task Screenshots_take_a_window_an_area_or_the_whole_screen()
+    {
+        var file = Path.Combine(Path.GetTempPath(), "task1-shot.png");
+        var (result, context, desktop) = await Run(
+            Cmd("screenshot", P("file", file), P("output", "saved")),
+            Cmd("screenshot", P("file", file), P("window", "Invoices*"), P("x", "10"), P("width", "200"), P("height", "100")));
+
+        Assert.Null(result.Error);
+        Assert.Equal([$"screenshot  {file}", $"screenshot Invoices* {file}"], desktop.Calls.Where(call => call.StartsWith("screenshot")));
+        Assert.Equal(new ScreenArea(10, 0, 200, 100), desktop.LastArea);
+        Assert.Equal(file, context.GetVariable("saved"));
+
+        var (wrongType, _, _) = await Run(Cmd("screenshot", P("file", "shot.gif")));
+        Assert.Contains("saved as .png, .jpg or .bmp", wrongType.Error!.Message);
+        var (halfArea, _, _) = await Run(Cmd("screenshot", P("file", file), P("width", "200")));
+        Assert.Contains("An area needs --width and --height", halfArea.Error!.Message);
+    }
+
+    [Theory]
+    [InlineData("move", "Missing required parameter --x")]
+    [InlineData("halfclick", "--x and --y must be given together")]
+    [InlineData("drag", "Missing required parameter --tox")]
+    [InlineData("scroll", "Missing required parameter --amount")]
+    [InlineData("wave", "Unknown mouse action 'wave'")]
+    public async Task Invalid_mouse_commands_explain_themselves(string kind, string expected)
+    {
+        var command = kind switch
+        {
+            "halfclick" => Cmd("mouse", P("action", "click"), P("x", "1")),
+            "drag" => Cmd("mouse", P("action", "drag"), P("x", "1"), P("y", "2")),
+            _ => Cmd("mouse", P("action", kind)),
+        };
+        var (result, _, _) = await Run(command);
+        Assert.Contains(expected, result.Error!.Message);
     }
 
     [Theory]

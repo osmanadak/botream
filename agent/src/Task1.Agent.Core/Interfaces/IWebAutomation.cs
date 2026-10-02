@@ -17,6 +17,10 @@ public enum WebClickKind
     Right,
 }
 
+public sealed record WebTab(string Title, string Url, bool IsCurrent);
+
+public sealed record WebCookie(string Name, string Value, string Domain, string Path, DateTime? Expires);
+
 /// <summary>
 /// Browser automation for one task run. Commands act on the current session (the last one
 /// opened). Selectors are XPath (starting with <c>/</c> or <c>(</c>) or CSS. Timeouts apply to
@@ -103,6 +107,57 @@ public interface IWebAutomation : IAsyncDisposable
     Task SetPropertyAsync(string selector, string property, string value, TimeSpan timeout, CancellationToken cancellationToken);
 
     Task ElementScreenshotAsync(string selector, string path, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Elements of the following commands are looked up inside this iframe (a selector; nested
+    /// frames as <c>outer &gt;&gt; inner</c>), or in the page itself when null.
+    /// </summary>
+    void UseFrame(string? frameSelector);
+
+    /// <summary>
+    /// Makes another tab (or pop-up) of the current browser the one commands act on: the first whose
+    /// title or URL matches (<c>*</c>/<c>?</c> wildcards), waited for up to the timeout. Throws
+    /// <see cref="InvalidOperationException"/> when none matches.
+    /// </summary>
+    Task SwitchTabAsync(string? titlePattern, string? urlPattern, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>Opens a new tab in the current browser and makes it current.</summary>
+    Task NewTabAsync(string? url, CancellationToken cancellationToken);
+
+    /// <summary>Closes the current tab; the browser's most recent other tab becomes current.</summary>
+    Task CloseTabAsync(CancellationToken cancellationToken);
+
+    /// <summary>Titles and URLs of the current browser's tabs.</summary>
+    Task<IReadOnlyList<WebTab>> GetTabsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Chooses files for an upload: sets them on a file input, or clicks the element and answers
+    /// the file dialog the page then opens.
+    /// </summary>
+    Task UploadAsync(string selector, IReadOnlyList<string> files, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Clicks the element and saves the file the site then downloads. <paramref name="path"/> is
+    /// the file to write, or a folder (the site's file name is used). Returns the saved file.
+    /// </summary>
+    Task<string> DownloadAsync(string selector, string path, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// How alert, confirm and prompt dialogs of pages are answered from now on: accepted (OK, with
+    /// <paramref name="promptText"/> for a prompt) or dismissed (Cancel), which is the default.
+    /// </summary>
+    void SetDialogAnswer(bool accept, string? promptText);
+
+    /// <summary>The message of the last dialog a page showed; null when there was none.</summary>
+    string? LastDialogMessage { get; }
+
+    /// <summary>Cookies of the current browser.</summary>
+    Task<IReadOnlyList<WebCookie>> GetCookiesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Sets a cookie; without a domain it belongs to the current page's site.</summary>
+    Task SetCookieAsync(string name, string value, string? domain, string? path, CancellationToken cancellationToken);
+
+    Task ClearCookiesAsync(CancellationToken cancellationToken);
 
     /// <summary>Waits for the load event; throws <see cref="TimeoutException"/> when it does not come in time.</summary>
     Task WaitForPageLoadAsync(TimeSpan timeout, CancellationToken cancellationToken);

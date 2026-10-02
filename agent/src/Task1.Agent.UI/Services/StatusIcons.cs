@@ -9,12 +9,13 @@ using Task1.Agent.Hosting;
 namespace Task1.Agent.UI.Services;
 
 /// <summary>
-/// The Task1 mark (indigo tile with a play glyph) with a status dot, drawn at runtime so every
-/// connection state has its own tray icon without shipping image files.
+/// The Task1 mark (embedded logo image) with a status dot, composed at runtime so every
+/// connection state has its own tray icon without shipping one image per state.
 /// </summary>
 public static class StatusIcons
 {
     private static readonly Dictionary<ConnectionState, Icon> Cache = [];
+    private static readonly Lazy<Bitmap> Mark = new(LoadMark);
 
     public static System.Drawing.Color DotColor(ConnectionState state) => state switch
     {
@@ -47,16 +48,10 @@ public static class StatusIcons
         using (var graphics = Graphics.FromImage(bitmap))
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
             graphics.Clear(System.Drawing.Color.Transparent);
-            using (var tile = RoundedRectangle(new RectangleF(4, 4, 56, 56), 14))
-            using (var fill = new SolidBrush(System.Drawing.Color.FromArgb(0x4F, 0x46, 0xE5)))
-            {
-                graphics.FillPath(fill, tile);
-            }
-            using (var glyph = new SolidBrush(System.Drawing.Color.White))
-            {
-                graphics.FillPolygon(glyph, [new PointF(25, 19), new PointF(45, 32), new PointF(25, 45)]);
-            }
+            graphics.DrawImage(Mark.Value, new Rectangle(0, 0, size, size));
             if (dot is { } color)
             {
                 using var ring = new SolidBrush(System.Drawing.Color.White);
@@ -76,16 +71,13 @@ public static class StatusIcons
         }
     }
 
-    private static GraphicsPath RoundedRectangle(RectangleF bounds, float radius)
+    private static Bitmap LoadMark()
     {
-        var path = new GraphicsPath();
-        var diameter = radius * 2;
-        path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
-        path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
-        path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
-        path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
-        path.CloseFigure();
-        return path;
+        using var stream = typeof(StatusIcons).Assembly.GetManifestResourceStream("Task1.Agent.UI.logo-mark.png")
+            ?? throw new InvalidOperationException("The logo resource is missing from the assembly.");
+        // Copied so the bitmap does not depend on the stream staying open.
+        using var image = Image.FromStream(stream);
+        return new Bitmap(image);
     }
 
     private static ImageSource ToImageSource(Icon icon)

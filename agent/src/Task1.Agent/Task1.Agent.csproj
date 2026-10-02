@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
+    <ApplicationIcon>..\..\Task1.ico</ApplicationIcon>
     <UserSecretsId>dotnet-Task1.Agent-45927965-3cff-419f-b8c7-699884ef8b70</UserSecretsId>
   </PropertyGroup>
 

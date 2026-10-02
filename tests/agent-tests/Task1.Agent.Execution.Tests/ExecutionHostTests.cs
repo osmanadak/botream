@@ -135,7 +135,9 @@ public sealed class ExecutionHostTests
     {
         var host = CreateHost();
         var channel = new FakeChannel();
-        Assert.True(host.TryStart(Payload("10", [Cmd("a", "delay", new { milliseconds = "100" }, 1), Cmd("b", "log", new { message = "never" }, 2)]), channel));
+        Assert.True(host.TryStart(Payload("10", [Cmd("a", "delay", new { milliseconds = "500" }, 1), Cmd("b", "log", new { message = "never" }, 2)]), channel));
+        // The run starts on its own thread; pausing is possible once it has (as in the test above).
+        for (var i = 0; i < 200 && host.Progress is null; i++) await Task.Delay(10);
         Assert.True(host.Pause());
         Assert.True(host.Cancel("10"));
         var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));

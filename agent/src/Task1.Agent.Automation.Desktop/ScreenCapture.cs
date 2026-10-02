@@ -20,14 +20,34 @@ internal static class ScreenCapture
         GetSystemMetrics(SmCxVirtualScreen),
         GetSystemMetrics(SmCyVirtualScreen));
 
+    /// <summary>Saves the screen area as a picture; the file extension picks the format (.png, .jpg/.jpeg, .bmp).</summary>
+    public static void Save(Rectangle bounds, string path)
+    {
+        var format = Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".png" => ImageFormat.Png,
+            ".jpg" or ".jpeg" => ImageFormat.Jpeg,
+            ".bmp" => ImageFormat.Bmp,
+            var other => throw new ArgumentException($"Screenshots are saved as .png, .jpg or .bmp, not '{other}'"),
+        };
+        using var bitmap = Grab(bounds);
+        var folder = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+        bitmap.Save(path, format);
+    }
+
+    private static Bitmap Grab(Rectangle bounds)
+    {
+        if (bounds.Width <= 0 || bounds.Height <= 0) throw new ArgumentException($"The screen area is empty ({bounds.Width}x{bounds.Height})");
+        var bitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb);
+        using var graphics = Graphics.FromImage(bitmap);
+        graphics.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size, CopyPixelOperation.SourceCopy);
+        return bitmap;
+    }
+
     public static ScreenSnapshot Capture(Rectangle bounds)
     {
-        if (bounds.Width <= 0 || bounds.Height <= 0) throw new ArgumentException($"The area to watch is empty ({bounds.Width}x{bounds.Height})");
-        using var bitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb);
-        using (var graphics = Graphics.FromImage(bitmap))
-        {
-            graphics.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size, CopyPixelOperation.SourceCopy);
-        }
+        using var bitmap = Grab(bounds);
 
         var data = bitmap.LockBits(new Rectangle(Point.Empty, bounds.Size), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
         try

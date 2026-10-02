@@ -34,6 +34,34 @@ public sealed class ExcelXmlTests : IDisposable
     }
 
     [Fact]
+    public async Task Formulas_are_written_and_calculated_and_values_are_found()
+    {
+        var orders = CreateOrders();
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("excel", P("action", "open"), P("file", orders), P("session", "Orders")),
+            Cmd("excel", P("action", "writeformula"), P("session", "Orders"), P("row", "4"), P("col", "C"), P("formula", "=SUM(C2:C3)")),
+            Cmd("excel", P("action", "readcell"), P("session", "Orders"), P("row", "4"), P("col", "C"), P("output", "sum")),
+            Cmd("excel", P("action", "find"), P("session", "Orders"), P("value", "ayse"), P("output", "exact")),
+            Cmd("excel", P("action", "find"), P("session", "Orders"), P("value", "a"), P("col", "B"), P("match", "contains"), P("output", "inColumn")),
+            Cmd("excel", P("action", "find"), P("session", "Orders"), P("value", "20"), P("output", "number")),
+            Cmd("excel", P("action", "find"), P("session", "Orders"), P("value", "nobody"), P("output", "none")),
+            Cmd("excel", P("action", "close"), P("session", "Orders"), P("save", "true")),
+        ], engine: DataEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        Assert.Equal(30.5m, context.GetVariable("sum"));
+        var exact = (Dictionary<string, object?>)Assert.Single((List<object?>)context.GetVariable("exact")!)!;
+        Assert.Equal((3m, 2m, "B", "B3", "Ayse"), (exact["Row"], exact["Column"], exact["ColumnLetter"], exact["Address"], exact["Value"]));
+        Assert.Equal(["B2", "B3"], ((List<object?>)context.GetVariable("inColumn")!).Select(cell => ((Dictionary<string, object?>)cell!)["Address"]));
+        Assert.Equal("C3", ((Dictionary<string, object?>)Assert.Single((List<object?>)context.GetVariable("number")!)!)["Address"]);
+        Assert.Empty((List<object?>)context.GetVariable("none")!);
+
+        using var saved = new XLWorkbook(orders);
+        Assert.Equal("SUM(C2:C3)", saved.Worksheet("Orders").Cell("C4").FormulaA1);
+    }
+
+    [Fact]
     public async Task Two_workbooks_are_open_at_once_under_their_session_names()
     {
         var orders = CreateOrders();

@@ -119,7 +119,7 @@ public sealed class WaitCommandsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("screenchange", "width", "An area to watch needs --width and --height")]
+    [InlineData("screenchange", "width", "An area needs --width and --height")]
     [InlineData("screenchange", "until", "Unknown --until 'soon'")]
     [InlineData("desktopelement", "by", "Unknown locator 'css'")]
     [InlineData("imageappears", "type", "Unknown wait type 'imageappears'")]

@@ -25,12 +25,18 @@ public static class ServiceCollectionExtensions
         // Hosts in the user's desktop session register IUserPrompt (the tray app).
         services.AddSingleton<ICommandExecutor>(provider => new MessageBoxExecutor(provider.GetService<IUserPrompt>()));
         services.AddSingleton<ICommandExecutor>(provider => new SetExecutor(provider.GetService<ICredentialProvider>()));
+        services.AddSingleton<ICommandExecutor>(provider => new PromptExecutor(provider.GetService<IUserPrompt>()));
         services.AddSingleton<ICommandExecutor, InputExecutor>();
         services.AddSingleton<ICommandExecutor, OutputExecutor>();
         services.AddSingleton<ICommandExecutor, VariableExecutor>();
         services.AddSingleton<ICommandExecutor, ExcelExecutor>();
         services.AddSingleton<ICommandExecutor, XmlExecutor>();
         services.AddSingleton<ICommandExecutor, JsonExecutor>();
+        services.AddSingleton<ICommandExecutor, PdfExecutor>();
+        services.AddSingleton<ICommandExecutor, CsvExecutor>();
+        services.AddSingleton<ICommandExecutor, ZipExecutor>();
+        services.AddSingleton<ICommandExecutor, ClipboardExecutor>();
+        services.AddSingleton<ICommandExecutor, ProcessExecutor>();
         services.AddSingleton<ICommandExecutor, JavaScriptExecutor>();
         services.AddSingleton<ICommandExecutor, DatabaseExecutor>();
         services.AddSingleton<ICommandExecutor, FileExecutor>();
@@ -55,6 +61,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, WindowExecutor>();
         services.AddSingleton<ICommandExecutor, DesktopExecutor>();
         services.AddSingleton<ICommandExecutor, SendKeysExecutor>();
+        services.AddSingleton<ICommandExecutor, MouseExecutor>();
+        services.AddSingleton<ICommandExecutor, ScreenshotExecutor>();
         // Waits on files, windows, desktop/web elements and the screen.
         services.AddSingleton<ICommandExecutor, WaitExecutor>();
         services.AddSingleton(provider => new ConditionEvaluator(provider.GetService<IWindowProbe>()));

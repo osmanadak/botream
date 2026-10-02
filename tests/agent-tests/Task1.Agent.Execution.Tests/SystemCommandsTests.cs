@@ -222,6 +222,30 @@ public sealed class SystemCommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task Restapi_saves_a_successful_response_to_a_file()
+    {
+        using var server = new FakeHttpServer();
+        var file = At(@"downloads\echo.json");
+        var failed = At("failed.bin");
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("restapi", P("action", "get"), P("url", server.Url + "echo"), P("saveto", file), P("output", "response")),
+            Cmd("restapi", P("action", "get"), P("url", server.Url + "fail"), P("saveto", failed), P("output", "error")),
+        ], engine: SystemEngine());
+
+        AssertCompleted(result, log);
+        var response = (Dictionary<string, object?>)context.GetVariable("response")!;
+        Assert.Equal(file, response["File"]);
+        Assert.Equal(string.Empty, response["Body"]);
+        Assert.Contains("\"method\":\"GET\"", System.IO.File.ReadAllText(file));
+        // An error answer is not saved as the file; its text stays in Body.
+        var error = (Dictionary<string, object?>)context.GetVariable("error")!;
+        Assert.Null(error["File"]);
+        Assert.Equal("boom", error["Body"]);
+        Assert.False(System.IO.File.Exists(failed));
+    }
+
+    [Fact]
     public async Task Mail_is_sent_over_smtp_with_attachment()
     {
         using var smtp = new FakeSmtpServer();

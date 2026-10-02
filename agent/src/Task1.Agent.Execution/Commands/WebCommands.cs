@@ -33,10 +33,15 @@ internal static class Web
             {
                 throw new DslRuntimeException($"{exception.Message} ({command.Param("window")})");
             }
+            UseFrame(web, command, context);
             return web;
         }
         return Target(command, context, factory);
     }
+
+    /// <summary><c>--frame</c>: the iframe the command's element is in; without it the page itself.</summary>
+    private static void UseFrame(IWebAutomation web, CommandNode command, TaskExecutionContext context) =>
+        web.UseFrame(command.Param("frame") is null ? null : command.Text(context, "frame"));
 
     /// <summary>
     /// The automation with the page from <c>--browser:$var$</c> made current; without the param the
@@ -45,6 +50,7 @@ internal static class Web
     public static IWebAutomation Target(CommandNode command, TaskExecutionContext context, IWebAutomationFactory factory)
     {
         var web = Session(context, factory);
+        UseFrame(web, command, context);
         if (command.Param("browser") is null) return web;
         var value = command.Value(context, "browser");
         if (value is not IDictionary<string, object?> record
@@ -130,9 +136,82 @@ public sealed class BrowserExecutor(IWebAutomationFactory factory) : ICommandExe
             case "executejs":
                 Web.SetOutput(command, context, await web.ExecuteScriptAsync(command.Text(context, "script"), cancellationToken));
                 break;
+            case "newtab":
+                await Checked(web.NewTabAsync(command.Param("url") is null ? null : command.Text(context, "url"), cancellationToken));
+                break;
+            case "switchtab":
+            {
+                var title = command.Param("title") is null ? null : command.Text(context, "title");
+                var tabUrl = command.Param("url") is null ? null : command.Text(context, "url");
+                if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(tabUrl)) throw new DslRuntimeException("browser --action:switchtab needs --title or --url");
+                await Checked(web.SwitchTabAsync(
+                    string.IsNullOrWhiteSpace(title) ? null : title, string.IsNullOrWhiteSpace(tabUrl) ? null : tabUrl, Web.Timeout(command, context), cancellationToken));
+                break;
+            }
+            case "closetab":
+                await Checked(web.CloseTabAsync(cancellationToken));
+                break;
+            case "gettabs":
+                Web.SetOutput(command, context, (await Checked(web.GetTabsAsync(cancellationToken))).Select(tab =>
+                {
+                    var record = ValueConverter.NewRecord();
+                    record["Title"] = tab.Title;
+                    record["Url"] = tab.Url;
+                    record["IsCurrent"] = tab.IsCurrent;
+                    return (object?)record;
+                }).ToList(), required: true);
+                break;
+            case "ondialog":
+                web.SetDialogAnswer(command.Bool(context, "accept", true), command.Param("text") is null ? null : command.Text(context, "text"));
+                break;
+            case "getlastdialog":
+                Web.SetOutput(command, context, web.LastDialogMessage ?? string.Empty, required: true);
+                break;
+            case "getcookies":
+                Web.SetOutput(command, context, (await web.GetCookiesAsync(cancellationToken)).Select(cookie =>
+                {
+                    var record = ValueConverter.NewRecord();
+                    record["Name"] = cookie.Name;
+                    record["Value"] = cookie.Value;
+                    record["Domain"] = cookie.Domain;
+                    record["Path"] = cookie.Path;
+                    record["Expires"] = cookie.Expires;
+                    return (object?)record;
+                }).ToList(), required: true);
+                break;
+            case "setcookie":
+                await Checked(web.SetCookieAsync(
+                    command.Text(context, "name"),
+                    command.Text(context, "value"),
+                    command.Param("domain") is null ? null : command.Text(context, "domain"),
+                    command.Param("path") is null ? null : command.Text(context, "path"),
+                    cancellationToken));
+                break;
+            case "clearcookies":
+                await web.ClearCookiesAsync(cancellationToken);
+                break;
             default:
                 throw new DslRuntimeException($"Unknown browser action '{command.Param("action")}'");
         }
+    }
+
+    /// <summary>Problems the task author can fix (no such tab, last tab…) as plain task errors.</summary>
+    private static async Task Checked(Task action)
+    {
+        try
+        {
+            await action;
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new DslRuntimeException(exception.Message);
+        }
+    }
+
+    private static async Task<T> Checked<T>(Task<T> action)
+    {
+        await Checked((Task)action);
+        return await action;
     }
 }
 
@@ -164,6 +243,24 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             case "scrollto": await web.ScrollIntoViewAsync(selector, timeout, ct); break;
             case "waitfor": await web.WaitForElementAsync(selector, timeout, ct); break;
             case "screenshot": await web.ElementScreenshotAsync(selector, command.Text(context, "path"), timeout, ct); break;
+            case "upload":
+            {
+                var files = Credentials.SplitList(command.Text(context, "file")).Select(Path.GetFullPath).ToList();
+                if (files.Count == 0) throw new DslRuntimeException("--file is empty: nothing to upload");
+                foreach (var file in files)
+                {
+                    if (!File.Exists(file)) throw new DslRuntimeException($"File not found: {file}");
+                }
+                await web.UploadAsync(selector, files, timeout, ct);
+                break;
+            }
+            case "download":
+            {
+                var saved = await web.DownloadAsync(selector, Path.GetFullPath(command.Text(context, "path")), timeout, ct);
+                context.Log(ExecutionLogLevel.Info, $"Downloaded {saved}");
+                Web.SetOutput(command, context, saved);
+                break;
+            }
             case "exists":
                 Web.SetOutput(command, context, await web.ExistsAsync(selector, ct), required: true);
                 break;

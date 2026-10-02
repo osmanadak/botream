@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Task1.ServerHost</RootNamespace>
     <AssemblyName>Task1.ServerHost</AssemblyName>
+    <ApplicationIcon>Task1.ico</ApplicationIcon>
     <!-- One self-contained exe: the server machine needs no .NET installation. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

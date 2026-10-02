@@ -42,6 +42,19 @@ public static class DesktopParams
             : throw new DslRuntimeException($"Unknown locator '{locatorName}'. Use automationid, name, classname, xpath or index.");
     }
 
+    /// <summary><c>--x --y --width --height</c>: a part of the window (or screen); null means all of it.</summary>
+    internal static ScreenArea? Area(CommandNode command, TaskExecutionContext context)
+    {
+        if (command.Param("x") is null && command.Param("y") is null && command.Param("width") is null && command.Param("height") is null) return null;
+        if (command.Param("width") is null || command.Param("height") is null) throw new DslRuntimeException("An area needs --width and --height (--x and --y default to 0)");
+        var area = new ScreenArea(
+            (int)command.Number(context, "x", 0),
+            (int)command.Number(context, "y", 0),
+            (int)command.Number(context, "width"),
+            (int)command.Number(context, "height"));
+        return area.Width > 0 && area.Height > 0 ? area : throw new DslRuntimeException("--width and --height must be greater than 0");
+    }
+
     internal static IDesktopAutomation Session(TaskExecutionContext context, IDesktopAutomationFactory factory) =>
         context.GetOrAddResource(factory.Create);
 

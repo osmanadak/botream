@@ -77,6 +77,127 @@ public sealed class WebAutomationTests : IDisposable
         Assert.True(new FileInfo(screenshot).Length > 0);
     }
 
+    /// <summary>A page with an iframe, upload controls, a download link, dialogs and a link that opens a tab.</summary>
+    private string CreateToolsPage()
+    {
+        File.WriteAllText(Path.Combine(_folder, "inner.html"), "<html><body><input id='inside' /><iframe id='deep' src='page2.html'></iframe></body></html>");
+        var page = Path.Combine(_folder, "tools.html");
+        File.WriteAllText(page, """
+            <html><head><title>Tools</title></head><body>
+              <iframe id="frame" src="inner.html"></iframe>
+              <input id="file" type="file" multiple onchange="document.getElementById('picked').textContent = [...this.files].map(f => f.name).join(',')" />
+              <button id="choose" onclick="document.getElementById('file').click()">Choose…</button>
+              <div id="picked"></div>
+              <a id="download" href="data:text/plain,report content" download="monthly-report.txt">Download</a>
+              <button id="ask" onclick="document.getElementById('answer').textContent = confirm('Delete the order?') + '|' + prompt('Why?')">Ask</button>
+              <div id="answer"></div>
+              <a id="popup" href="page2.html" target="_blank">Open in a new tab</a>
+            </body></html>
+            """);
+        return new Uri(page).AbsoluteUri;
+    }
+
+    [Fact]
+    public async Task Works_inside_iframes_and_uploads_and_downloads_files()
+    {
+        var tools = CreateToolsPage();
+        var first = Path.Combine(_folder, "a.txt");
+        var second = Path.Combine(_folder, "b.txt");
+        File.WriteAllText(first, "a");
+        File.WriteAllText(second, "b");
+        var downloads = Directory.CreateDirectory(Path.Combine(_folder, "downloads")).FullName;
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", tools), P("headless", "true")),
+            Cmd("capture", P("action", "type"), P("frame", "#frame"), P("dompath", "#inside"), P("value", "in the frame")),
+            Cmd("capture", P("action", "getproperty"), P("frame", "#frame"), P("dompath", "#inside"), P("property", "value"), P("output", "framed")),
+            Cmd("capture", P("action", "gettext"), P("frame", "#frame >> #deep"), P("dompath", "h1"), P("output", "nested")),
+            Cmd("capture", P("action", "exists"), P("dompath", "#inside"), P("output", "outside")),
+            Cmd("capture", P("action", "upload"), P("dompath", "#file"), P("file", $"{first}, {second}")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#picked"), P("output", "picked")),
+            Cmd("capture", P("action", "upload"), P("dompath", "#choose"), P("file", second)),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#picked"), P("output", "pickedByDialog")),
+            Cmd("capture", P("action", "download"), P("dompath", "#download"), P("path", downloads), P("output", "byName")),
+            Cmd("capture", P("action", "download"), P("dompath", "#download"), P("path", Path.Combine(downloads, "sub", "mine.txt")), P("output", "byPath")),
+            Cmd("browser", P("action", "close")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        Assert.Equal("in the frame", context.GetVariable("framed"));
+        Assert.Equal("Page two", context.GetVariable("nested"));
+        Assert.Equal(false, context.GetVariable("outside")); // without --frame the page itself is searched
+        Assert.Equal("a.txt,b.txt", context.GetVariable("picked"));
+        Assert.Equal("b.txt", context.GetVariable("pickedByDialog"));
+        Assert.Equal(Path.Combine(downloads, "monthly-report.txt"), context.GetVariable("byName"));
+        Assert.Equal("report content", File.ReadAllText((string)context.GetVariable("byName")!));
+        Assert.Equal("report content", File.ReadAllText((string)context.GetVariable("byPath")!));
+    }
+
+    [Fact]
+    public async Task Switches_tabs_answers_dialogs_and_manages_cookies()
+    {
+        var tools = CreateToolsPage();
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", tools), P("headless", "true"), P("output", "page")),
+            // Dialogs are dismissed unless the task says otherwise.
+            Cmd("capture", P("action", "click"), P("dompath", "#ask")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#answer"), P("output", "dismissed")),
+            Cmd("browser", P("action", "ondialog"), P("accept", "true"), P("text", "duplicate")),
+            Cmd("capture", P("action", "click"), P("dompath", "#ask")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#answer"), P("output", "accepted")),
+            Cmd("browser", P("action", "getlastdialog"), P("output", "lastDialog")),
+            // A link opens a second tab; the browser variable follows the tab the task switches to.
+            Cmd("capture", P("action", "click"), P("dompath", "#popup")),
+            Cmd("browser", P("action", "switchtab"), P("title", "Second"), P("timeout", "10")),
+            Cmd("capture", P("browser", "$page$"), P("action", "gettext"), P("dompath", "h1"), P("output", "inSecondTab")),
+            Cmd("browser", P("action", "gettabs"), P("output", "tabs")),
+            Cmd("browser", P("action", "newtab"), P("url", new Uri(_page1).AbsoluteUri)),
+            Cmd("browser", P("action", "gettitle"), P("output", "newTabTitle")),
+            Cmd("browser", P("action", "closetab")),
+            Cmd("browser", P("action", "switchtab"), P("url", "*tools.html")),
+            Cmd("browser", P("action", "gettitle"), P("output", "backTitle")),
+            Cmd("browser", P("action", "setcookie"), P("name", "session"), P("value", "abc"), P("domain", "example.com")),
+            Cmd("browser", P("action", "getcookies"), P("output", "cookies")),
+            Cmd("browser", P("action", "clearcookies")),
+            Cmd("browser", P("action", "getcookies"), P("output", "noCookies")),
+            Cmd("browser", P("action", "close")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        Assert.Equal("false|null", context.GetVariable("dismissed"));
+        Assert.Equal("true|duplicate", context.GetVariable("accepted"));
+        Assert.Equal("Why?", context.GetVariable("lastDialog"));
+        Assert.Equal("Page two", context.GetVariable("inSecondTab"));
+        var tabs = ((List<object?>)context.GetVariable("tabs")!).Cast<Dictionary<string, object?>>().ToList();
+        Assert.Equal(["Tools", "Second"], tabs.Select(tab => tab["Title"]));
+        Assert.Equal([false, true], tabs.Select(tab => tab["IsCurrent"]));
+        Assert.Equal("Order form", context.GetVariable("newTabTitle"));
+        Assert.Equal("Tools", context.GetVariable("backTitle"));
+        var cookie = (Dictionary<string, object?>)Assert.Single((List<object?>)context.GetVariable("cookies")!)!;
+        Assert.Equal(("session", "abc", "example.com"), (cookie["Name"], cookie["Value"], cookie["Domain"]));
+        Assert.Empty((List<object?>)context.GetVariable("noCookies")!);
+    }
+
+    [Theory]
+    [InlineData("switchtab", "No tab of this browser has the title 'Invoices'")]
+    [InlineData("noswitch", "needs --title or --url")]
+    [InlineData("closetab", "last tab")]
+    [InlineData("upload", "File not found")]
+    public async Task Tab_and_file_problems_are_plain_errors(string kind, string expected)
+    {
+        var command = kind switch
+        {
+            "switchtab" => Cmd("browser", P("action", "switchtab"), P("title", "Invoices"), P("timeout", "1")),
+            "noswitch" => Cmd("browser", P("action", "switchtab")),
+            "closetab" => Cmd("browser", P("action", "closetab")),
+            _ => Cmd("capture", P("action", "upload"), P("dompath", "#file"), P("file", Path.Combine(_folder, "nope.txt"))),
+        };
+        var (result, _, _) = await RunAsync(
+            [Cmd("browser", P("action", "open"), P("url", CreateToolsPage()), P("headless", "true")), command], engine: WebEngine());
+        Assert.Contains(expected, result.Error!.Message);
+    }
+
     [Fact]
     public async Task Missing_elements_time_out_and_can_be_retried()
     {
@@ -262,6 +383,38 @@ public sealed class WebAutomationTests : IDisposable
         {
             foreach (var profile in RunningProfiles(profiles).Except(before)) await CloseBrowserAsync(profile);
         }
+    }
+
+    /// <summary>
+    /// Tabs, dialogs and downloads in a visible window, which the agent attaches to differently
+    /// than to a headless browser (TASK1_TEST_DESKTOP=1).
+    /// </summary>
+    [Fact]
+    public async Task Visible_browsers_download_switch_tabs_and_answer_dialogs()
+    {
+        if (Environment.GetEnvironmentVariable("TASK1_TEST_DESKTOP") != "1") return;
+        var downloads = Directory.CreateDirectory(Path.Combine(_folder, "visible-downloads")).FullName;
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("browser", "edge"), P("url", CreateToolsPage()), P("output", "page")),
+            Cmd("browser", P("action", "ondialog"), P("accept", "true"), P("text", "visible")),
+            Cmd("capture", P("action", "click"), P("dompath", "#ask")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#answer"), P("output", "accepted")),
+            Cmd("capture", P("action", "download"), P("dompath", "#download"), P("path", downloads), P("output", "file")),
+            Cmd("capture", P("action", "click"), P("dompath", "#popup")),
+            Cmd("browser", P("action", "switchtab"), P("title", "Second"), P("timeout", "10")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "h1"), P("output", "inSecondTab")),
+            Cmd("browser", P("action", "newtab"), P("url", new Uri(_page1).AbsoluteUri)),
+            Cmd("browser", P("action", "gettitle"), P("output", "newTabTitle")),
+            Cmd("browser", P("action", "closetab")),
+            Cmd("browser", P("browser", "$page$"), P("action", "close")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        Assert.Equal("true|visible", context.GetVariable("accepted"));
+        Assert.Equal("report content", File.ReadAllText((string)context.GetVariable("file")!));
+        Assert.Equal("Page two", context.GetVariable("inSecondTab"));
+        Assert.Equal("Order form", context.GetVariable("newTabTitle"));
     }
 
     /// <summary>Task1 browser profiles whose browser is running (it keeps the profile's lockfile open).</summary>

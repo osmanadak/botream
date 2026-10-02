@@ -25,6 +25,36 @@ public class VariableExecutorTests
         Cmd("variable", [P("action", action), .. parameters]);
 
     [Fact]
+    public async Task Text_between_markers_encodings_and_hashes()
+    {
+        var context = await Run(
+            Cmd("set", P("name", "s"), P("type", "string"), P("value", "Sipariş No: [A-42] Tutar: 12,50 TL")),
+            Var("between", P("name", "s"), P("start", "["), P("end", "]"), P("output", "order")),
+            Var("between", P("name", "s"), P("start", "Tutar: "), P("end", ""), P("output", "tail")),
+            Var("between", P("name", "s"), P("start", "<"), P("end", ">"), P("output", "none")),
+            Var("base64encode", P("name", "s"), P("output", "encoded")),
+            Var("base64decode", P("name", "encoded"), P("output", "decoded")),
+            Cmd("set", P("name", "q"), P("type", "string"), P("value", "çay & şeker/1")),
+            Var("urlencode", P("name", "q"), P("output", "escaped")),
+            Var("urldecode", P("name", "escaped"), P("output", "unescaped")),
+            Cmd("set", P("name", "h"), P("type", "string"), P("value", "abc")),
+            Var("hash", P("name", "h"), P("output", "sha256")),
+            Var("hash", P("name", "h"), P("algorithm", "MD5"), P("output", "md5")));
+
+        Assert.Equal("A-42", context.GetVariable("order"));
+        Assert.Equal("12,50 TL", context.GetVariable("tail"));
+        Assert.Equal(string.Empty, context.GetVariable("none"));
+        Assert.Equal("Sipariş No: [A-42] Tutar: 12,50 TL", context.GetVariable("decoded"));
+        Assert.Equal("%C3%A7ay%20%26%20%C5%9Feker%2F1", context.GetVariable("escaped"));
+        Assert.Equal("çay & şeker/1", context.GetVariable("unescaped"));
+        Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", context.GetVariable("sha256"));
+        Assert.Equal("900150983cd24fb0d6963f7d28e17f72", context.GetVariable("md5"));
+
+        Assert.Contains("not valid Base64", await Fails(Cmd("set", P("name", "s"), P("value", "%%%")), Var("base64decode", P("name", "s"))));
+        Assert.Contains("Unknown --algorithm 'crc'", await Fails(Cmd("set", P("name", "s"), P("value", "x")), Var("hash", P("name", "s"), P("algorithm", "crc"))));
+    }
+
+    [Fact]
     public async Task String_actions()
     {
         var context = await Run(

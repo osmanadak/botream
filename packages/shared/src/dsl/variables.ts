@@ -46,6 +46,12 @@ const VARIABLE_ACTION_TYPES: Partial<Record<string, VariableType>> = {
   sqrt: 'number',
   power: 'number',
   titlecase: 'string',
+  between: 'string',
+  base64encode: 'string',
+  base64decode: 'string',
+  urlencode: 'string',
+  urldecode: 'string',
+  hash: 'string',
   repeat: 'string',
   length: 'number',
   count: 'number',
@@ -65,16 +71,31 @@ const VARIABLE_ACTION_TYPES: Partial<Record<string, VariableType>> = {
   containskey: 'boolean',
 };
 
+/** `<command> --action:<action> --output:x`: the type of x, for commands whose actions always give the same type. */
+const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, VariableType>>>> = {
+  variable: VARIABLE_ACTION_TYPES,
+  browser: { open: 'browser', gettabs: 'list', getcookies: 'list', getlastdialog: 'string' },
+  capture: { download: 'string' },
+  excel: { find: 'list' },
+  window: { open: 'window', attach: 'window' },
+  database: { query: 'datatable' },
+  json: { todatatable: 'datatable' },
+  csv: { read: 'datatable' },
+  pdf: { gettext: 'string', getpagecount: 'number', getinfo: 'record', split: 'list' },
+  zip: { list: 'list' },
+  clipboard: { gettext: 'string' },
+  mouse: { getposition: 'record' },
+  process: { exists: 'boolean', kill: 'number', list: 'list' },
+  mail: { read: 'list', saveattachments: 'list' },
+};
+
 /** Known type of a command's --output. */
 function outputType(command: Command): VariableType | undefined {
   const { action } = command.params;
   if (command.type === 'restapi') return 'record';
-  if (command.type === 'browser' && action === 'open') return 'browser';
-  if (command.type === 'window' && (action === 'open' || action === 'attach')) return 'window';
-  if (command.type === 'database' && action === 'query') return 'datatable';
-  if (command.type === 'json' && action === 'todatatable') return 'datatable';
-  if (command.type === 'variable' && action) return VARIABLE_ACTION_TYPES[action];
-  return undefined;
+  if (command.type === 'prompt') return command.params.type === 'number' ? 'number' : 'string';
+  if (command.type === 'screenshot') return 'string';
+  return action ? ACTION_OUTPUT_TYPES[command.type]?.[action] : undefined;
 }
 
 function asVariableType(value: string | undefined): VariableType | undefined {
@@ -85,7 +106,9 @@ function asVariableType(value: string | undefined): VariableType | undefined {
 
 const FILE_FIELDS = ['Name', 'NameWithoutExtension', 'Extension', 'Path', 'Directory', 'Size', 'CreatedDate', 'ModifiedDate'];
 const FOLDER_FIELDS = ['Name', 'Path', 'Parent', 'FileCount', 'CreatedDate'];
-const REST_FIELDS = ['StatusCode', 'IsSuccess', 'Body', 'Json', 'Headers', 'ContentType', 'ElapsedMs'];
+const PDF_INFO_FIELDS = ['PageCount', 'Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreatedDate', 'ModifiedDate', 'IsEncrypted'];
+const MOUSE_POSITION_FIELDS = ['X', 'Y'];
+const REST_FIELDS = ['StatusCode', 'IsSuccess', 'Body', 'Json', 'Headers', 'ContentType', 'ElapsedMs', 'File'];
 const ERROR_FIELDS = ['Message', 'CommandLine', 'CommandType', 'Timestamp'];
 const WINDOW_FIELDS = ['Title', 'Path', 'ProcessId', 'X', 'Y', 'Width', 'Height', 'IsMinimized', 'IsMaximized', 'Handle'];
 const CREDENTIAL_FIELDS = ['Username', 'Password'];
@@ -182,6 +205,14 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
           break;
       }
       if (p.output) add(p.output, `${command.type} output`, outputType(command), command.id);
+      const fields =
+        command.type === 'pdf' && p.action === 'getinfo' ? PDF_INFO_FIELDS
+        : command.type === 'mouse' && p.action === 'getposition' ? MOUSE_POSITION_FIELDS
+        : undefined;
+      if (p.output && fields) {
+        const record = found.get(p.output);
+        if (record && !record.fields) record.fields = fields;
+      }
       if (command.body) visit(command.body);
       for (const clause of command.branches ?? []) {
         if (clause.type === 'catch') {

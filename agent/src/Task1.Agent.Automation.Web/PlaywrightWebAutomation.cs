@@ -23,12 +23,33 @@ public sealed class PlaywrightWebAutomationFactory(WebAutomationOptions options)
 /// </summary>
 public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWebAutomation
 {
-    /// <summary>One opened browser; <see cref="Detached"/> ones outlive the run (see <see cref="DetachedChromium"/>).</summary>
-    private sealed record Session(string Id, IBrowser Browser, IPage Page, bool Detached);
+    /// <summary>
+    /// One opened browser; <see cref="Detached"/> ones outlive the run (see <see cref="DetachedChromium"/>).
+    /// <see cref="Page"/> is the tab its <c>--browser:$variable$</c> stands for (changed by switching tabs).
+    /// </summary>
+    private sealed class Session(string id, IBrowser browser, IPage page, bool detached)
+    {
+        public string Id { get; } = id;
+
+        public IBrowser Browser { get; } = browser;
+
+        public IPage Page { get; set; } = page;
+
+        public bool Detached { get; } = detached;
+
+        public IEnumerable<IPage> Pages => Browser.Contexts.SelectMany(context => context.Pages).Where(candidate => !candidate.IsClosed);
+    }
 
     private readonly List<Session> _sessions = [];
+    private readonly HashSet<IBrowserContext> _watchedContexts = [];
+    private readonly HashSet<IPage> _watchedPages = [];
     private IPlaywright? _playwright;
     private IPage? _current;
+    private string? _frame;
+    private bool _acceptDialogs;
+    private string? _promptText;
+
+    public string? LastDialogMessage { get; private set; }
 
     private IPage Page => _current ?? throw new InvalidOperationException("No browser is open. Use browser --action:open first.");
 
@@ -49,11 +70,13 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         else
         {
             browser = await LaunchAsync(_playwright, resolved, headless);
-            page = await browser.NewPageAsync();
+            // An explicit context, so more tabs can be opened in it later (browser --action:newtab).
+            page = await (await browser.NewContextAsync()).NewPageAsync();
         }
         var id = Guid.NewGuid().ToString("N");
         _sessions.Add(new Session(id, browser, page, detached));
         _current = page;
+        WatchDialogs(page.Context);
         if (!string.IsNullOrWhiteSpace(url)) await page.GotoAsync(url);
         return id;
     }
@@ -128,7 +151,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public async Task CloseAsync(CancellationToken cancellationToken)
     {
         // The current page may also be a tab or pop-up of the session (see UseByTitleAsync).
-        var session = _sessions.FindLast(entry => entry.Page == _current || entry.Browser.Contexts.Any(context => context.Pages.Contains(_current)));
+        var session = CurrentSession();
         if (session is null) return;
         _sessions.Remove(session);
         // For a detached browser Browser.CloseAsync would only disconnect; the task asked to close it.
@@ -212,7 +235,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         Find(selector).WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = Ms(timeout) });
 
     public async Task<bool> ExistsAsync(string selector, CancellationToken cancellationToken) =>
-        await Page.Locator(Normalize(selector)).CountAsync() > 0;
+        await Locate(selector).CountAsync() > 0;
 
     public Task<string> GetTextAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
         Find(selector).InnerTextAsync(new() { Timeout = Ms(timeout) });
@@ -278,7 +301,210 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         selector.StartsWith('/') || selector.StartsWith('(') ? $"xpath={selector}" : selector;
 
     /// <summary>The first matching element (DSL commands act on one element).</summary>
-    private ILocator Find(string selector) => Page.Locator(Normalize(selector)).First;
+    private ILocator Find(string selector) => Locate(selector).First;
+
+    /// <summary>The elements matching the selector, in the page or in the iframe set with <see cref="UseFrame"/>.</summary>
+    private ILocator Locate(string selector)
+    {
+        if (_frame is null) return Page.Locator(Normalize(selector));
+        var frames = _frame.Split(">>", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var frame = Page.FrameLocator(Normalize(frames[0]));
+        foreach (var inner in frames.Skip(1)) frame = frame.FrameLocator(Normalize(inner));
+        return frame.Locator(Normalize(selector));
+    }
+
+    public void UseFrame(string? frameSelector) => _frame = string.IsNullOrWhiteSpace(frameSelector) ? null : frameSelector.Trim();
+
+    // ─── Tabs ──────────────────────────────────────────────────────────
+
+    /// <summary>The browser the current page belongs to (the page may be a tab or pop-up of it).</summary>
+    private Session? CurrentSession() =>
+        _sessions.FindLast(entry => entry.Page == _current || entry.Browser.Contexts.Any(context => context.Pages.Contains(_current)));
+
+    private Session RequireSession() => CurrentSession() ?? throw new InvalidOperationException("No browser is open. Use browser --action:open first.");
+
+    private void MakeCurrent(Session session, IPage page)
+    {
+        session.Page = page;
+        _current = page;
+    }
+
+    public async Task SwitchTabAsync(string? titlePattern, string? urlPattern, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var session = RequireSession();
+        var titles = titlePattern is null ? null : BrowserTitle.Patterns(titlePattern);
+        var url = urlPattern is null ? null : Wildcard(urlPattern);
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            foreach (var page in session.Pages)
+            {
+                if (url is not null && !url.IsMatch(page.Url)) continue;
+                if (titles is not null)
+                {
+                    string title;
+                    try
+                    {
+                        title = await page.TitleAsync();
+                    }
+                    catch (PlaywrightException)
+                    {
+                        continue; // Navigating or closing right now.
+                    }
+                    if (!titles.Any(pattern => pattern.IsMatch(title))) continue;
+                }
+                MakeCurrent(session, page);
+                await page.BringToFrontAsync();
+                return;
+            }
+            if (DateTime.UtcNow >= deadline)
+            {
+                throw new InvalidOperationException($"No tab of this browser has {(titlePattern is null ? $"a URL like '{urlPattern}'" : $"the title '{titlePattern}'")}");
+            }
+            await Task.Delay(250, cancellationToken);
+        }
+    }
+
+    public async Task NewTabAsync(string? url, CancellationToken cancellationToken)
+    {
+        var session = RequireSession();
+        var page = await Page.Context.NewPageAsync();
+        MakeCurrent(session, page);
+        if (!string.IsNullOrWhiteSpace(url)) await page.GotoAsync(url);
+    }
+
+    public async Task CloseTabAsync(CancellationToken cancellationToken)
+    {
+        var session = RequireSession();
+        var closing = Page;
+        var next = session.Pages.LastOrDefault(page => page != closing)
+            ?? throw new InvalidOperationException("This is the browser's last tab; use browser --action:close to close the browser");
+        await closing.CloseAsync();
+        MakeCurrent(session, next);
+        await next.BringToFrontAsync();
+    }
+
+    public async Task<IReadOnlyList<WebTab>> GetTabsAsync(CancellationToken cancellationToken)
+    {
+        var tabs = new List<WebTab>();
+        foreach (var page in RequireSession().Pages)
+        {
+            string title;
+            try
+            {
+                title = await page.TitleAsync();
+            }
+            catch (PlaywrightException)
+            {
+                title = string.Empty; // Navigating right now.
+            }
+            tabs.Add(new WebTab(title, page.Url, page == _current));
+        }
+        return tabs;
+    }
+
+    // ─── Files ─────────────────────────────────────────────────────────
+
+    public async Task UploadAsync(string selector, IReadOnlyList<string> files, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = Find(selector);
+        var isFileInput = await element.EvaluateAsync<bool>("element => element instanceof HTMLInputElement && element.type === 'file'", null, new() { Timeout = Ms(timeout) });
+        if (isFileInput)
+        {
+            await element.SetInputFilesAsync(files, new() { Timeout = Ms(timeout) });
+            return;
+        }
+        // A button or drop zone: clicking it opens the file dialog, which is answered here.
+        var chooser = await Page.RunAndWaitForFileChooserAsync(() => element.ClickAsync(new() { Timeout = Ms(timeout) }), new() { Timeout = Ms(timeout) });
+        await chooser.SetFilesAsync(files);
+    }
+
+    public async Task<string> DownloadAsync(string selector, string path, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var download = await Page.RunAndWaitForDownloadAsync(() => Find(selector).ClickAsync(new() { Timeout = Ms(timeout) }), new() { Timeout = Ms(timeout) });
+        var target = Directory.Exists(path) || path.EndsWith('\\') || path.EndsWith('/')
+            ? Path.Combine(path, Path.GetFileName(download.SuggestedFilename))
+            : path;
+        var folder = Path.GetDirectoryName(target);
+        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+        // Waits until the download is complete; a failed one throws with the browser's reason.
+        await download.SaveAsAsync(target);
+        return target;
+    }
+
+    // ─── Dialogs ───────────────────────────────────────────────────────
+
+    public void SetDialogAnswer(bool accept, string? promptText)
+    {
+        _acceptDialogs = accept;
+        _promptText = promptText;
+    }
+
+    /// <summary>Answers the dialogs of every page of the context, including tabs and pop-ups opened later.</summary>
+    private void WatchDialogs(IBrowserContext context)
+    {
+        if (!_watchedContexts.Add(context)) return;
+        context.Page += (_, page) => WatchDialogs(page);
+        foreach (var page in context.Pages) WatchDialogs(page);
+    }
+
+    private void WatchDialogs(IPage page)
+    {
+        lock (_watchedPages)
+        {
+            if (!_watchedPages.Add(page)) return;
+        }
+        page.Dialog += async (_, dialog) =>
+        {
+            try
+            {
+                // "Leave this page?" must not keep a tab or browser from closing.
+                if (dialog.Type.Equals("beforeunload", StringComparison.OrdinalIgnoreCase))
+                {
+                    await dialog.AcceptAsync();
+                    return;
+                }
+                LastDialogMessage = dialog.Message;
+                if (_acceptDialogs) await dialog.AcceptAsync(_promptText);
+                else await dialog.DismissAsync();
+            }
+            catch (PlaywrightException)
+            {
+                // The page closed, or the dialog was answered by the user.
+            }
+        };
+    }
+
+    // ─── Cookies ───────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<WebCookie>> GetCookiesAsync(CancellationToken cancellationToken) =>
+        (await Page.Context.CookiesAsync()).Select(cookie => new WebCookie(
+            cookie.Name,
+            cookie.Value,
+            cookie.Domain,
+            cookie.Path,
+            cookie.Expires > 0 ? DateTimeOffset.FromUnixTimeMilliseconds((long)(cookie.Expires * 1000)).LocalDateTime : null)).ToList();
+
+    public Task SetCookieAsync(string name, string value, string? domain, string? path, CancellationToken cancellationToken)
+    {
+        var cookie = new Cookie { Name = name, Value = value };
+        if (string.IsNullOrWhiteSpace(domain))
+        {
+            if (!Page.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Open the site first, or give the cookie's --domain");
+            cookie.Url = Page.Url;
+        }
+        else
+        {
+            cookie.Domain = domain;
+            cookie.Path = string.IsNullOrWhiteSpace(path) ? "/" : path;
+        }
+        return Page.Context.AddCookiesAsync([cookie]);
+    }
+
+    public Task ClearCookiesAsync(CancellationToken cancellationToken) => Page.Context.ClearCookiesAsync();
+
+    private static Regex Wildcard(string pattern) =>
+        new("^" + Regex.Escape(pattern).Replace("\\*", ".*").Replace("\\?", ".") + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static float Ms(TimeSpan timeout) => (float)timeout.TotalMilliseconds;
 }

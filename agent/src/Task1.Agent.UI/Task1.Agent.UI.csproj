@@ -17,7 +17,12 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>..\..\Task1.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\logo-mark.png" LogicalName="Task1.Agent.UI.logo-mark.png" />
+  </ItemGroup>
 
 </Project>
 

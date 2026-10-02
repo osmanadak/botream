@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Context;
@@ -89,6 +91,12 @@ public sealed class VariableExecutor : ICommandExecutor
             "repeat" => IntParam("count") is var count and >= 0
                 ? string.Concat(Enumerable.Repeat(TargetText(), count))
                 : throw new DslRuntimeException("--count cannot be negative"),
+            "between" => Between(TargetText(), command.Text(context, "start", string.Empty), command.Text(context, "end", string.Empty)),
+            "base64encode" => Convert.ToBase64String(Encoding.UTF8.GetBytes(TargetText())),
+            "base64decode" => FromBase64(TargetText()),
+            "urlencode" => Uri.EscapeDataString(TargetText()),
+            "urldecode" => Uri.UnescapeDataString(TargetText().Replace('+', ' ')),
+            "hash" => Hash(TargetText(), command.Text(context, "algorithm", "sha256")),
 
             // ── Conversions ──
             "tonumber" => ValueConverter.ToNumber(Target(), $"${name}$"),
@@ -219,6 +227,43 @@ public sealed class VariableExecutor : ICommandExecutor
         var target = command.Param("output") ?? name ?? throw new DslRuntimeException("Missing --output");
         context.SetVariable(target, result);
         return Task.CompletedTask;
+    }
+
+    /// <summary>The text after the first <paramref name="start"/> and before the next <paramref name="end"/>; empty when either is missing.</summary>
+    private static string Between(string text, string start, string end)
+    {
+        var from = start.Length == 0 ? 0 : text.IndexOf(start, StringComparison.Ordinal);
+        if (from < 0) return string.Empty;
+        from += start.Length;
+        var to = end.Length == 0 ? text.Length : text.IndexOf(end, from, StringComparison.Ordinal);
+        return to < 0 ? string.Empty : text[from..to];
+    }
+
+    private static string FromBase64(string text)
+    {
+        try
+        {
+            return Encoding.UTF8.GetString(Convert.FromBase64String(text.Trim()));
+        }
+        catch (FormatException)
+        {
+            throw new DslRuntimeException("The text is not valid Base64");
+        }
+    }
+
+    /// <summary>The hash of the text's UTF-8 bytes, as lowercase hex.</summary>
+    private static string Hash(string text, string algorithm)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        var hash = algorithm.ToLowerInvariant().Replace("-", string.Empty) switch
+        {
+            "md5" => MD5.HashData(bytes),
+            "sha1" => SHA1.HashData(bytes),
+            "sha256" => SHA256.HashData(bytes),
+            "sha512" => SHA512.HashData(bytes),
+            _ => throw new DslRuntimeException($"Unknown --algorithm '{algorithm}'. Use md5, sha1, sha256 or sha512"),
+        };
+        return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
     private static char PaddingChar(CommandNode command, TaskExecutionContext context)

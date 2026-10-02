@@ -31,4 +31,28 @@ public sealed class WpfUserPrompt : IUserPrompt
         });
         return answer.Task;
     }
+
+    public Task<string?> AskAsync(PromptRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var answer = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var dispatcher = Application.Current.Dispatcher;
+        dispatcher.BeginInvoke(() =>
+        {
+            var window = new InputPromptWindow(request);
+            var registration = cancellationToken.Register(() => dispatcher.BeginInvoke(() =>
+            {
+                answer.TrySetCanceled(cancellationToken);
+                window.Close();
+            }));
+            window.Closed += (_, _) =>
+            {
+                registration.Dispose();
+                answer.TrySetResult(window.Answer);
+            };
+            window.Show();
+            window.Activate();
+        });
+        return answer.Task;
+    }
 }

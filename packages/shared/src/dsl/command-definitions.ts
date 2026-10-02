@@ -19,6 +19,7 @@ export const COMMAND_NAMES = [
   'log',
   'logtofile',
   'messagebox',
+  'prompt',
   'delay',
   'wait',
   'input',
@@ -39,11 +40,16 @@ export const COMMAND_NAMES = [
   'window',
   'desktop',
   'sendkeys',
+  'mouse',
+  'screenshot',
+  'clipboard',
   // Data
   'variable',
   'excel',
   'xml',
   'json',
+  'csv',
+  'pdf',
   'javascript',
   'database',
   // Communication
@@ -52,7 +58,9 @@ export const COMMAND_NAMES = [
   // System
   'file',
   'folder',
+  'zip',
   'run',
+  'process',
 ] as const;
 
 export const CLAUSE_NAMES = ['elseif', 'else', 'catch', 'finally'] as const;
@@ -203,6 +211,9 @@ const DESKTOP_ELEMENT = [
   CAPTURE_IMAGE,
 ] as const;
 const WEB_ELEMENT = required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' });
+const WEB_FRAME = optional('frame', 'string', {
+  description: 'Selector of the iframe the element is in, e.g. #payment; nested frames as outer >> inner. The page itself when empty',
+});
 const WEB_ELEMENT_PROPERTIES = [
   optional('properties', 'string', { description: OBJECT_PROPERTIES_DESCRIPTION, picker: 'webProperties', primary: true }),
   CAPTURE_IMAGE,
@@ -217,6 +228,20 @@ const JSON_SOURCE = required('source', 'value', { description: 'JSON: a variable
 const JSON_PATH_DESCRIPTION = 'e.g. data.items[0].name, items[$i$].price or ["key with spaces"]';
 const JSON_PATH = required('path', 'string', { description: JSON_PATH_DESCRIPTION });
 const JSON_PATH_OPTIONAL = optional('path', 'string', { description: `${JSON_PATH_DESCRIPTION}; the whole JSON when empty` });
+const PDF_FILE = required('file', 'string', { pathType: 'file', description: 'PDF file' });
+const PDF_PASSWORD = optional('password', 'string', { description: 'Password that opens the document, when it is protected' });
+const PDF_PAGES_DESCRIPTION = 'Page numbers and ranges, e.g. 1-3,5 or 4- (page 4 to the last)';
+const PDF_DESTINATION = required('destination', 'string', { pathType: 'file', description: 'PDF file to write (replaced when it exists)' });
+/** The IMAP mailbox the mail read/saveattachments/move/delete/markread actions work on. */
+const MAILBOX = [
+  required('server', 'string', { description: 'IMAP server, e.g. imap.gmail.com or outlook.office365.com' }),
+  optional('port', 'number', { default: '993' }),
+  optional('ssl', 'boolean', { default: 'true' }),
+  required('credential', 'variable', { description: 'Mailbox user name and password (a credential variable)' }),
+  optional('folder', 'string', { default: 'INBOX', description: 'Mail folder' }),
+] as const;
+const MAIL_ID = required('id', 'value', { description: 'Id of a message from mail read, e.g. $message.Id$ (valid in the folder it was read from)' });
+const PROCESS_NAME_DESCRIPTION = 'Program name (notepad or notepad.exe; * and ? allowed) or a process id';
 const NAME = required('name', 'identifier', { description: 'Variable to operate on' });
 const FILE_PATH = required('path', 'string', { description: 'File path', pathType: 'file' });
 const FOLDER_PATH = required('path', 'string', { description: 'Folder path', pathType: 'folder' });
@@ -376,6 +401,25 @@ const definitions: readonly CommandDefinition[] = [
     ],
   },
   {
+    name: 'prompt',
+    category: 'Messages & Logs',
+    kind: 'simple',
+    description:
+      'Asks the person at the agent machine for a value: text, a password, a number, one of a list of choices, or a file or folder. ' +
+      'Cancelling the dialog fails the command (handle it with try/catch).',
+    params: [
+      optional('title', 'string', { default: 'Task1' }),
+      required('message', 'string', { description: 'The question shown above the input' }),
+      oneOf('type', ['text', 'password', 'number', 'choice', 'file', 'folder'], {
+        default: 'text',
+        description: 'password is hidden while typed and masked in logs; file and folder offer a Browse button',
+      }),
+      optional('options', 'value', { description: 'The choices of --type:choice: a list variable or comma-separated values' }),
+      optional('default', 'value', { description: 'Value filled in when the dialog opens' }),
+      OUTPUT_REQUIRED,
+    ],
+  },
+  {
     name: 'delay',
     category: 'Wait & Delay',
     kind: 'simple',
@@ -431,8 +475,8 @@ const definitions: readonly CommandDefinition[] = [
         },
         desktopelement: { description: 'Until the desktop element appears.', params: DESKTOP_ELEMENT },
         desktopelementgone: { description: 'Until the desktop element disappears.', params: DESKTOP_ELEMENT },
-        element: { description: 'Until the web element is visible.', params: [BROWSER_TARGET, WEB_ELEMENT, ...WEB_ELEMENT_PROPERTIES] },
-        elementgone: { description: 'Until the web element is hidden or removed from the page.', params: [BROWSER_TARGET, WEB_ELEMENT, ...WEB_ELEMENT_PROPERTIES] },
+        element: { description: 'Until the web element is visible.', params: [BROWSER_TARGET, WEB_ELEMENT, WEB_FRAME, ...WEB_ELEMENT_PROPERTIES] },
+        elementgone: { description: 'Until the web element is hidden or removed from the page.', params: [BROWSER_TARGET, WEB_ELEMENT, WEB_FRAME, ...WEB_ELEMENT_PROPERTIES] },
         pageload: { description: 'Until the web page has loaded.', params: [BROWSER_TARGET] },
         url: { description: 'Until the page URL matches.', params: [BROWSER_TARGET, required('value', 'string', { description: 'URL pattern (wildcards allowed)' })] },
       },
@@ -589,6 +633,37 @@ const definitions: readonly CommandDefinition[] = [
         screenshot: { params: [BROWSER_TARGET, required('screenshot', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
         ...variantsWith(['getcurrenturl', 'gettitle'], [BROWSER_TARGET, OUTPUT_REQUIRED]),
         executejs: { params: [BROWSER_TARGET, required('script', 'string'), OUTPUT] },
+        newtab: { description: 'Opens a new tab in the browser; the following commands act on it.', params: [BROWSER_TARGET, optional('url', 'string')] },
+        switchtab: {
+          description: 'Makes another tab (or pop-up) of the browser the one commands act on; --browser:$variable$ then means that tab.',
+          params: [
+            BROWSER_TARGET,
+            optional('title', 'string', { primary: true, description: 'Title of the tab (wildcards: *Invoice*)' }),
+            optional('url', 'string', { primary: true, description: 'Address of the tab (wildcards: *orders/new*); used with or instead of the title' }),
+            TIMEOUT(30),
+          ],
+        },
+        closetab: { description: 'Closes the current tab; the previous one becomes current.', params: [BROWSER_TARGET] },
+        gettabs: { description: 'The tabs of the browser as records (Title, Url, IsCurrent).', params: [BROWSER_TARGET, OUTPUT_REQUIRED] },
+        ondialog: {
+          description: 'How alert, confirm and prompt dialogs of pages are answered from now on. Without this command they are dismissed (Cancel).',
+          params: [
+            optional('accept', 'boolean', { default: 'true', description: 'true answers OK, false Cancel' }),
+            optional('text', 'string', { description: 'Text typed into prompt dialogs' }),
+          ],
+        },
+        getlastdialog: { description: 'The message of the last dialog a page showed.', params: [OUTPUT_REQUIRED] },
+        getcookies: { description: 'The cookies of the browser as records (Name, Value, Domain, Path, Expires).', params: [BROWSER_TARGET, OUTPUT_REQUIRED] },
+        setcookie: {
+          params: [
+            BROWSER_TARGET,
+            required('name', 'string'),
+            required('value', 'string'),
+            optional('domain', 'string', { description: "Site the cookie belongs to; the current page's site when empty" }),
+            optional('path', 'string', { default: '/' }),
+          ],
+        },
+        clearcookies: { params: [BROWSER_TARGET] },
       },
     },
   },
@@ -605,6 +680,7 @@ const definitions: readonly CommandDefinition[] = [
       }),
       BROWSER_TARGET,
       WEB_ELEMENT,
+      WEB_FRAME,
       ...WEB_ELEMENT_PROPERTIES,
       TIMEOUT(30),
       ...RETRY,
@@ -627,6 +703,17 @@ const definitions: readonly CommandDefinition[] = [
         getattribute: { params: [required('property', 'string', { description: 'Attribute name', suggestions: WEB_ATTRIBUTES }), OUTPUT_REQUIRED] },
         ...variantsWith(['gettext', 'exists'], [OUTPUT_REQUIRED]),
         screenshot: { params: [required('path', 'string', { description: 'Screenshot file path', pathType: 'file' })] },
+        upload: {
+          description: 'Chooses files for an upload: on a file input, or on the button that opens the file dialog.',
+          params: [required('file', 'string', { pathType: 'file', description: 'File to upload; several separated by commas' })],
+        },
+        download: {
+          description: 'Clicks the element and saves the file the site then downloads; --output receives the saved file.',
+          params: [
+            required('path', 'string', { pathType: 'file', description: "File to save as, or a folder (the site's file name is used)" }),
+            OUTPUT,
+          ],
+        },
       },
     },
   },
@@ -707,6 +794,81 @@ const definitions: readonly CommandDefinition[] = [
       optional('activate', 'boolean', { default: 'true', description: 'Bring the window to the front first' }),
     ],
   },
+  {
+    name: 'mouse',
+    category: 'Desktop',
+    kind: 'simple',
+    description:
+      'Clicks, moves, drags and scrolls the mouse at pixel positions: for programs whose elements cannot be captured ' +
+      '(remote desktops, drawings). Prefer Capture where it works; positions break when the layout changes.',
+    params: [
+      optional('window', 'variable', {
+        picker: 'windowVariable',
+        description: 'Positions are counted from the top-left corner of this window, which is brought to the front; from the screen corner when empty',
+      }),
+    ],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ...variantsWith(
+          ['click', 'doubleclick', 'rightclick', 'middleclick'],
+          [
+            optional('x', 'number', { primary: true, description: 'Pixels from the left; where the pointer is when empty' }),
+            optional('y', 'number', { primary: true, description: 'Pixels from the top' }),
+          ],
+        ),
+        move: { params: [required('x', 'number', { description: 'Pixels from the left' }), required('y', 'number', { description: 'Pixels from the top' })] },
+        drag: {
+          description: 'Presses the left button at x,y, moves to tox,toy and releases.',
+          params: [required('x', 'number'), required('y', 'number'), required('tox', 'number'), required('toy', 'number')],
+        },
+        scroll: {
+          params: [
+            required('amount', 'number', { description: 'Wheel steps: positive scrolls up, negative down' }),
+            optional('x', 'number', { description: 'Scroll over this position; where the pointer is when empty' }),
+            optional('y', 'number'),
+          ],
+        },
+        getposition: { description: 'Where the pointer is, as a record with X and Y.', params: [OUTPUT_REQUIRED] },
+      },
+    },
+  },
+  {
+    name: 'screenshot',
+    category: 'Desktop',
+    kind: 'simple',
+    description: 'Saves a picture of the screen, of a window or of an area of either, e.g. as evidence when something goes wrong.',
+    params: [
+      required('file', 'string', { pathType: 'file', description: 'Picture to write: .png, .jpg or .bmp' }),
+      optional('window', 'variable', {
+        description: 'Window to take (brought to the front first); the whole screen when empty. Mark area: drag a rectangle on the screen',
+        picker: 'screenRegion',
+        primary: true,
+      }),
+      optional('x', 'number', { default: '0', description: 'Area: left edge, relative to the window (or the screen)' }),
+      optional('y', 'number', { default: '0', description: 'Area: top edge, relative to the window (or the screen)' }),
+      optional('width', 'number', { description: 'Area: width in pixels (the whole window when empty)' }),
+      optional('height', 'number', { description: 'Area: height in pixels (the whole window when empty)' }),
+      optional('output', 'identifier', { description: 'Variable that receives the path of the saved file' }),
+    ],
+  },
+  {
+    name: 'clipboard',
+    category: 'Desktop',
+    kind: 'simple',
+    description: 'Reads and writes the text on the Windows clipboard, e.g. after sendkeys [CTRL+C].',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        settext: { params: [required('text', 'value')] },
+        gettext: { description: 'The text on the clipboard (empty when it holds none).', params: [OUTPUT_REQUIRED] },
+        clear: { params: [] },
+      },
+    },
+  },
 
   // ── Data ──
   {
@@ -753,6 +915,20 @@ const definitions: readonly CommandDefinition[] = [
         todatetime: {
           description: 'Text → date/time (e.g. 2026-09-30 14:30 or with --format like dd.MM.yyyy).',
           params: [NAME, optional('format', 'string', { description: 'e.g. dd.MM.yyyy HH:mm; any common format when empty' }), OUTPUT],
+        },
+        between: {
+          description: 'The text after the first --start and before the next --end (empty when either is not found).',
+          params: [
+            NAME,
+            optional('start', 'string', { primary: true, description: 'Text before the part you want; from the beginning when empty' }),
+            optional('end', 'string', { primary: true, description: 'Text after the part you want; to the end when empty' }),
+            OUTPUT,
+          ],
+        },
+        ...variantsWith(['base64encode', 'base64decode', 'urlencode', 'urldecode'], [NAME, OUTPUT]),
+        hash: {
+          description: 'The hash of the text as lowercase hex.',
+          params: [NAME, oneOf('algorithm', ['md5', 'sha1', 'sha256', 'sha512'], { default: 'sha256' }), OUTPUT],
         },
         lastindexof: { description: 'Position of the last occurrence of --value in the text (-1 when missing).', params: [NAME, required('value', 'string'), OUTPUT] },
         repeat: { description: 'The text repeated --count times.', params: [NAME, required('count', 'number'), OUTPUT] },
@@ -865,6 +1041,20 @@ const definitions: readonly CommandDefinition[] = [
           ],
         },
         readcell: { params: [EXCEL_SESSION, required('row', 'number'), required('col', 'value'), OUTPUT_REQUIRED] },
+        writeformula: {
+          description: 'Puts a formula into a cell; readcell then gives its calculated value.',
+          params: [EXCEL_SESSION, required('row', 'number'), required('col', 'value'), required('formula', 'string', { description: 'e.g. =SUM(C2:C10)' })],
+        },
+        find: {
+          description: 'The cells holding a value, top to bottom, as records (Row, Column, ColumnLetter, Address, Value); an empty list when there is none.',
+          params: [
+            EXCEL_SESSION,
+            required('value', 'value', { description: 'Value to look for (compared as text, ignoring case)' }),
+            optional('col', 'value', { description: 'Search only this column (letter or number)' }),
+            oneOf('match', ['exact', 'contains'], { default: 'exact' }),
+            OUTPUT_REQUIRED,
+          ],
+        },
         writecell: { params: [EXCEL_SESSION, required('row', 'number'), required('col', 'value'), required('value', 'value')] },
         readrow: { params: [EXCEL_SESSION, required('row', 'number'), OUTPUT_REQUIRED] },
         writerow: { params: [EXCEL_SESSION, required('row', 'number'), required('data', 'variable')] },
@@ -1014,6 +1204,77 @@ const definitions: readonly CommandDefinition[] = [
     },
   },
   {
+    name: 'csv',
+    category: 'Data',
+    kind: 'simple',
+    description: 'Reads CSV files into data tables and writes data tables as CSV. Every cell is read as text.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        read: {
+          params: [
+            required('file', 'string', { pathType: 'file' }),
+            optional('delimiter', 'string', { default: 'auto', description: 'auto finds comma, semicolon, tab or |; or give the character (or its name: comma, semicolon, tab, pipe)' }),
+            optional('header', 'boolean', { default: 'true', description: 'The first row holds the column names; otherwise they are Column1, Column2…' }),
+            optional('encoding', 'string', { default: 'utf-8', description: 'e.g. utf-8 or windows-1254' }),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        write: {
+          params: [
+            required('data', 'variable', { description: 'A data table (or a list of records)' }),
+            required('file', 'string', { pathType: 'file' }),
+            optional('delimiter', 'string', { default: ',', description: 'One character (or its name: comma, semicolon, tab, pipe)' }),
+            optional('header', 'boolean', { default: 'true', description: 'Write the column names as the first row' }),
+            optional('encoding', 'string', { default: 'utf-8' }),
+            optional('append', 'boolean', { default: 'false', description: 'Add the rows to an existing file (its header is not repeated)' }),
+          ],
+        },
+      },
+    },
+  },
+  {
+    name: 'pdf',
+    category: 'Data',
+    kind: 'simple',
+    description:
+      'Reads the text of PDF files and merges, splits or extracts their pages (no PDF program needed). ' +
+      'Scanned pages are images and have no text.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        gettext: {
+          description: 'The text of the document, or of some of its pages.',
+          params: [PDF_FILE, optional('pages', 'string', { description: `${PDF_PAGES_DESCRIPTION}; all pages when empty` }), PDF_PASSWORD, OUTPUT_REQUIRED],
+        },
+        getpagecount: { description: 'The number of pages.', params: [PDF_FILE, PDF_PASSWORD, OUTPUT_REQUIRED] },
+        getinfo: {
+          description: 'A record with PageCount, Title, Author, Subject, Keywords, Creator, Producer, CreatedDate, ModifiedDate and IsEncrypted.',
+          params: [PDF_FILE, PDF_PASSWORD, OUTPUT_REQUIRED],
+        },
+        merge: {
+          description: 'Joins PDF files into one, in the given order.',
+          params: [
+            required('files', 'value', { description: 'A list variable (e.g. from folder listfiles) or comma-separated paths' }),
+            PDF_DESTINATION,
+          ],
+        },
+        extractpages: {
+          description: 'Writes some pages of a document to a new PDF, in the order given.',
+          params: [PDF_FILE, required('pages', 'string', { description: PDF_PAGES_DESCRIPTION }), PDF_DESTINATION, PDF_PASSWORD],
+        },
+        split: {
+          description: 'Writes every page to its own PDF (<name>_1.pdf, <name>_2.pdf, …); --output receives the list of files.',
+          params: [PDF_FILE, required('folder', 'string', { pathType: 'folder', description: 'Folder for the page files (created when missing)' }), PDF_PASSWORD, OUTPUT],
+        },
+      },
+    },
+  },
+  {
     name: 'javascript',
     category: 'Scripts & Programs',
     kind: 'simple',
@@ -1061,7 +1322,9 @@ const definitions: readonly CommandDefinition[] = [
     name: 'mail',
     category: 'Email & API',
     kind: 'simple',
-    description: 'Sends email via SMTP.',
+    description:
+      'Sends email (SMTP) and works with a mailbox (IMAP): read lists messages as records; their Id is what ' +
+      'saveattachments, move, delete and markread take.',
     params: [...RETRY],
     discriminator: {
       param: 'action',
@@ -1083,6 +1346,32 @@ const definitions: readonly CommandDefinition[] = [
             optional('credential', 'variable'),
           ],
         },
+        read: {
+          description: 'Messages of a folder, newest first, as a list of records (Id, From, FromName, To, Cc, Subject, Date, Body, HtmlBody, IsRead, Attachments).',
+          params: [
+            ...MAILBOX,
+            optional('unread', 'boolean', { default: 'true', description: 'Only unread messages' }),
+            optional('from', 'string', { description: 'Only messages whose sender contains this' }),
+            optional('subject', 'string', { description: 'Only messages whose subject contains this' }),
+            optional('since', 'value', { description: 'Only messages received on or after this date' }),
+            optional('max', 'number', { default: '50', description: 'At most this many messages' }),
+            optional('markread', 'boolean', { default: 'false', description: 'Mark the returned messages as read' }),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        saveattachments: {
+          description: 'Saves the attachments of a message into a folder; --output receives the list of files.',
+          params: [
+            ...MAILBOX,
+            MAIL_ID,
+            required('destination', 'string', { pathType: 'folder', description: 'Folder for the files (existing files are kept; a number is added to the name)' }),
+            optional('filter', 'string', { default: '*', description: 'File name pattern, e.g. *.pdf' }),
+            OUTPUT,
+          ],
+        },
+        move: { params: [...MAILBOX, MAIL_ID, required('target', 'string', { description: 'Mail folder to move the message to, e.g. Processed' })] },
+        delete: { params: [...MAILBOX, MAIL_ID] },
+        markread: { params: [...MAILBOX, MAIL_ID, optional('read', 'boolean', { default: 'true', description: 'false marks the message as unread' })] },
       },
     },
   },
@@ -1098,6 +1387,10 @@ const definitions: readonly CommandDefinition[] = [
       optional('body', 'value'),
       oneOf('bodytype', ['json', 'xml', 'text', 'formdata', 'urlencoded'], { default: 'json' }),
       optional('file', 'string', { description: 'File to upload (formdata)', pathType: 'file' }),
+      optional('saveto', 'string', {
+        pathType: 'file',
+        description: 'Download: save the response to this file instead of reading it (the record then has File; an error answer stays in Body)',
+      }),
       optional('credential', 'variable'),
       oneOf('authtype', ['basic', 'bearer', 'apikey']),
       optional('apikey', 'string', { default: 'X-API-Key', description: 'API key header name' }),
@@ -1169,6 +1462,37 @@ const definitions: readonly CommandDefinition[] = [
     },
   },
   {
+    name: 'zip',
+    category: 'Files & Folders',
+    kind: 'simple',
+    description: 'Compresses files and folders into a .zip file, extracts one and lists what is in it.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        compress: {
+          description: 'Files go into the archive under their name, folders under their name with everything inside them.',
+          params: [
+            required('source', 'value', { description: 'A file, a folder, a list variable or comma-separated paths' }),
+            required('destination', 'string', { pathType: 'file', description: 'Zip file to write (replaced when it exists)' }),
+          ],
+        },
+        extract: {
+          params: [
+            required('file', 'string', { pathType: 'file', description: 'Zip file' }),
+            required('destination', 'string', { pathType: 'folder', description: 'Folder to extract into (created when missing)' }),
+            optional('overwrite', 'boolean', { default: 'true', description: 'Replace files that already exist' }),
+          ],
+        },
+        list: {
+          description: 'The paths of the files in the archive, as a list.',
+          params: [required('file', 'string', { pathType: 'file', description: 'Zip file' }), OUTPUT_REQUIRED],
+        },
+      },
+    },
+  },
+  {
     name: 'run',
     category: 'Scripts & Programs',
     kind: 'simple',
@@ -1185,6 +1509,36 @@ const definitions: readonly CommandDefinition[] = [
       optional('captureoutput', 'boolean', { default: 'false' }),
       OUTPUT,
     ],
+  },
+  {
+    name: 'process',
+    category: 'Scripts & Programs',
+    kind: 'simple',
+    description: 'Checks, lists, waits for and stops running programs.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        exists: { description: 'true when the program is running.', params: [required('name', 'value', { description: PROCESS_NAME_DESCRIPTION }), OUTPUT_REQUIRED] },
+        kill: {
+          description: 'Stops every matching process without asking it to save; --output receives how many were stopped.',
+          params: [
+            required('name', 'value', { description: PROCESS_NAME_DESCRIPTION }),
+            optional('tree', 'boolean', { default: 'false', description: 'Also stop the processes it started' }),
+            OUTPUT,
+          ],
+        },
+        list: {
+          description: 'Running processes as records (Name, Id, WindowTitle, Path, StartTime, MemoryMb).',
+          params: [optional('name', 'value', { description: `${PROCESS_NAME_DESCRIPTION}; every process when empty` }), OUTPUT_REQUIRED],
+        },
+        waitexit: {
+          description: 'Waits until the program is no longer running; fails after --timeout.',
+          params: [required('name', 'value', { description: PROCESS_NAME_DESCRIPTION }), TIMEOUT(60)],
+        },
+      },
+    },
   },
 ];
 

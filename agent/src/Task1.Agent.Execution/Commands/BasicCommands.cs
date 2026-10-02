@@ -103,6 +103,55 @@ public sealed class MessageBoxExecutor(IUserPrompt? prompt = null) : ICommandExe
     }
 }
 
+/// <summary>
+/// <c>prompt --title --message --type:text|password|number|choice|file|folder --options --default --output</c>:
+/// asks the person at the machine for a value. Cancelling the dialog fails the command (a
+/// <c>try</c> block can handle it); a password is masked in logs like vault secrets.
+/// </summary>
+public sealed class PromptExecutor(IUserPrompt? prompt = null) : ICommandExecutor
+{
+    public string CommandType => "prompt";
+
+    public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        if (prompt is null)
+        {
+            throw new CommandNotSupportedException("prompt needs the Task1 Agent tray app; the Windows service has no desktop to show dialogs on");
+        }
+        var output = command.Required("output");
+        var typeName = command.Text(context, "type", "text");
+        if (!Enum.TryParse<PromptKind>(typeName, ignoreCase: true, out var kind) || !Enum.IsDefined(kind))
+        {
+            throw new DslRuntimeException($"Unknown --type '{typeName}'. Use text, password, number, choice, file or folder");
+        }
+        var options = Options(command, context);
+        if (kind == PromptKind.Choice && options.Count == 0) throw new DslRuntimeException("--type:choice needs --options");
+
+        var title = command.Text(context, "title", string.Empty).Trim();
+        var request = new PromptRequest(
+            title.Length > 0 ? title : "Task1",
+            command.Text(context, "message"),
+            kind,
+            command.Param("default") is null ? null : command.Text(context, "default"),
+            options);
+        var answer = await prompt.AskAsync(request, cancellationToken) ?? throw new DslRuntimeException("The prompt was cancelled by the user");
+
+        if (kind == PromptKind.Password && answer.Length > 0) context.Secrets.Add(answer);
+        context.SetVariable(output, kind == PromptKind.Number ? ValueConverter.ToNumber(answer, "the entered value") : answer);
+        context.Log(ExecutionLogLevel.Info, kind == PromptKind.Password ? "Prompt answered" : $"Prompt answered: {answer}");
+    }
+
+    /// <summary><c>--options</c>: a list variable, or choices separated by commas.</summary>
+    private static List<string> Options(CommandNode command, TaskExecutionContext context) =>
+        (command.Param("options") is null ? null : command.Value(context, "options")) switch
+        {
+            null => [],
+            string text => Credentials.SplitList(text).ToList(),
+            System.Collections.IEnumerable items => items.Cast<object?>().Select(ValueConverter.ToText).ToList(),
+            var other => [ValueConverter.ToText(other)],
+        };
+}
+
 /// <summary><c>delay --seconds | --milliseconds</c></summary>
 public sealed class DelayExecutor : ICommandExecutor
 {

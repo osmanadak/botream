@@ -32,6 +32,9 @@ importers:
       globals:
         specifier: ^16.0.0
         version: 16.5.0
+      marked:
+        specifier: ^14.0.0
+        version: 14.0.0
       prettier:
         specifier: ^3.5.0
         version: 3.9.9

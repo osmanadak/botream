@@ -78,17 +78,25 @@ public partial class App : Application
     /// <summary>Stops the connection (cancelling a running task) and exits.</summary>
     public async Task ExitAsync()
     {
-        if (_host is not null)
+        try
         {
-            await Services.GetRequiredService<AgentConnection>().StopAsync();
-            Services.GetRequiredService<TrayIconService>().Dispose();
-            await _host.StopAsync(TimeSpan.FromSeconds(5));
-            _host.Dispose();
+            if (_host is not null)
+            {
+                await Services.GetRequiredService<AgentConnection>().StopAsync();
+                Services.GetRequiredService<TrayIconService>().Dispose();
+                await _host.StopAsync(TimeSpan.FromSeconds(5));
+                // Not Dispose(): some services (the connection, the capture bridge) only dispose asynchronously.
+                await ((IAsyncDisposable)_host).DisposeAsync();
+            }
+            _showSignal?.Dispose();
+            _singleInstance?.ReleaseMutex();
+            _singleInstance?.Dispose();
         }
-        _showSignal?.Dispose();
-        _singleInstance?.ReleaseMutex();
-        _singleInstance?.Dispose();
-        Shutdown();
+        finally
+        {
+            // Whatever failed while stopping, the process must not stay behind without its tray icon.
+            Shutdown();
+        }
     }
 
     private static IHost BuildHost(AgentUiMode mode, string[] hostArgs)
@@ -120,10 +128,16 @@ public partial class App : Application
     {
         _host = BuildHost(mode, hostArgs);
         var window = Services.GetRequiredService<SettingsWindow>();
-        window.Closed += (_, _) =>
+        window.Closed += async (_, _) =>
         {
-            _host.Dispose();
-            Shutdown();
+            try
+            {
+                await ((IAsyncDisposable)_host).DisposeAsync();
+            }
+            finally
+            {
+                Shutdown();
+            }
         };
         window.Show();
         window.Activate();

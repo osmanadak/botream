@@ -36,18 +36,24 @@ internal static class Credentials
         text.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
-/// <summary><c>mail --action:send</c> through SMTP (MailKit).</summary>
+/// <summary>
+/// <c>mail --action:send</c> through SMTP and <c>read|saveattachments|move|delete|markread</c> on an
+/// IMAP mailbox (<see cref="Mailbox"/>), both with MailKit.
+/// </summary>
 public sealed class MailExecutor(ICredentialProvider? credentials = null) : ICommandExecutor
 {
     public string CommandType => "mail";
 
-    public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
-    {
-        if (!command.Required("action").Equals("send", StringComparison.OrdinalIgnoreCase))
+    public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken) =>
+        command.Required("action").ToLowerInvariant() switch
         {
-            throw new DslRuntimeException($"Unknown mail action '{command.Param("action")}'");
-        }
+            "send" => SendAsync(command, context, cancellationToken),
+            "read" or "saveattachments" or "move" or "delete" or "markread" => Mailbox.ExecuteAsync(command, context, credentials, cancellationToken),
+            _ => throw new DslRuntimeException($"Unknown mail action '{command.Param("action")}'"),
+        };
 
+    private async Task SendAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
         var message = new MimeMessage();
         message.From.Add(MailboxAddress.Parse(command.Text(context, "from")));
         AddAddresses(message.To, command, context, "to");
@@ -128,11 +134,14 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
         ApplyHeaders(request, command, context);
         await ApplyAuthAsync(request, command, context, cancellationToken);
 
+        // --saveto: the response body goes to a file (downloads) instead of into the record.
+        var saveTo = command.Param("saveto") is null ? null : FileSystem.FullPath(command, context, "saveto");
         var stopwatch = Stopwatch.StartNew();
         HttpResponseMessage response;
         try
         {
-            response = await client.SendAsync(request, cancellationToken);
+            // A download is streamed to the file rather than held in memory.
+            response = await client.SendAsync(request, saveTo is null ? HttpCompletionOption.ResponseContentRead : HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -140,13 +149,23 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
         }
         using (response)
         {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            // An error answer is not the file that was asked for: it stays readable in Body.
+            var saved = saveTo is not null && response.IsSuccessStatusCode;
+            var body = string.Empty;
+            if (saved)
+            {
+                FileSystem.EnsureParent(saveTo!);
+                await using var file = File.Create(saveTo!);
+                await response.Content.CopyToAsync(file, cancellationToken);
+            }
+            else body = await response.Content.ReadAsStringAsync(cancellationToken);
             stopwatch.Stop();
             var record = ValueConverter.NewRecord();
             record["StatusCode"] = (decimal)(int)response.StatusCode;
             record["IsSuccess"] = response.IsSuccessStatusCode;
             record["Body"] = body;
-            record["Json"] = JsonData.TryParse(body);
+            record["Json"] = saved ? null : JsonData.TryParse(body);
+            record["File"] = saved ? saveTo : null;
             record["ContentType"] = response.Content.Headers.ContentType?.MediaType;
             record["ElapsedMs"] = (decimal)stopwatch.ElapsedMilliseconds;
             var headers = ValueConverter.NewRecord();

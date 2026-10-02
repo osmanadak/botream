@@ -108,6 +108,50 @@ public sealed class DesktopAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Mouse_moves_to_screen_positions_and_reports_where_it_is()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var timeout = TimeSpan.FromSeconds(5);
+        var (startX, startY) = await desktop.GetMousePositionAsync(null, timeout, CancellationToken.None);
+        try
+        {
+            await desktop.MouseAsync(null, new MouseRequest(MouseAction.Move, 240, 180), timeout, CancellationToken.None);
+            Assert.Equal((240, 180), await desktop.GetMousePositionAsync(null, timeout, CancellationToken.None));
+            await Assert.ThrowsAsync<ArgumentException>(() => desktop.MouseAsync(null, new MouseRequest(MouseAction.Move), timeout, CancellationToken.None));
+        }
+        finally
+        {
+            await desktop.MouseAsync(null, new MouseRequest(MouseAction.Move, startX, startY), timeout, CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task Saves_screenshots_as_picture_files()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var folder = Directory.CreateTempSubdirectory("task1-shot").FullName;
+        try
+        {
+            var png = Path.Combine(folder, "sub", "area.png");
+            await desktop.SaveScreenshotAsync(null, new ScreenArea(0, 0, 120, 80), png, TimeSpan.FromSeconds(5), CancellationToken.None);
+            using (var image = System.Drawing.Image.FromFile(png))
+            {
+                Assert.Equal((120, 80), (image.Width, image.Height));
+            }
+            var jpg = Path.Combine(folder, "screen.jpg");
+            await desktop.SaveScreenshotAsync(null, null, jpg, TimeSpan.FromSeconds(5), CancellationToken.None);
+            Assert.True(new FileInfo(jpg).Length > 0);
+            await Assert.ThrowsAsync<ArgumentException>(() => desktop.SaveScreenshotAsync(null, null, Path.Combine(folder, "x.gif"), TimeSpan.FromSeconds(5), CancellationToken.None));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Captures_the_screen_and_an_area_of_it()
     {
         if (!Enabled) return;

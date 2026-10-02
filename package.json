@@ -20,6 +20,7 @@
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:agent": "dotnet test agent/Task1.Agent.sln",
     "agent:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-dev-agent.ps1",
+    "docs:pdf": "node scripts/build-install-guide.mjs",
     "ci": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci.ps1"
   },
   "devDependencies": {
@@ -31,6 +32,7 @@
     "eslint": "^9.20.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "globals": "^16.0.0",
+    "marked": "^14.0.0",
     "prettier": "^3.5.0",
     "typescript": "^5.8.0",
     "typescript-eslint": "^8.24.0"

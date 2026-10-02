@@ -51,6 +51,8 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
     {
         connection.Changed -= Refresh;
         host.Changed -= Refresh;
+        // An open menu would stay on screen once its icon is gone.
+        if (_icon?.ContextMenu is { } menu) menu.IsOpen = false;
         _icon?.Dispose();
         _icon = null;
     }

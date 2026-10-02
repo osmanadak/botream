@@ -57,6 +57,16 @@ public sealed class ExcelExecutor : ICommandExecutor
             case "writecell":
                 Excel.Write(sheet.Cell(Row(command, context), Excel.Column(command, context)), command.Value(context, "value"));
                 break;
+            case "writeformula":
+            {
+                var formula = command.Text(context, "formula").Trim();
+                if (formula.Length == 0) throw new DslRuntimeException("--formula is empty");
+                sheet.Cell(Row(command, context), Excel.Column(command, context)).FormulaA1 = formula.TrimStart('=');
+                break;
+            }
+            case "find":
+                Web.SetOutput(command, context, Find(command, context, sheet), required: true);
+                break;
             case "readrow":
                 var row = Row(command, context);
                 Web.SetOutput(command, context, Enumerable.Range(1, Excel.LastColumn(sheet)).Select(col => Excel.Read(sheet.Cell(row, col))).ToList(), required: true);
@@ -170,6 +180,38 @@ public sealed class ExcelExecutor : ICommandExecutor
             source?.Dispose();
             throw;
         }
+    }
+
+    /// <summary>
+    /// <c>find --value [--col] [--match:exact|contains]</c>: the cells holding the value (compared as
+    /// text, ignoring case), top to bottom, as records with Row, Column, ColumnLetter, Address and Value.
+    /// </summary>
+    private static List<object?> Find(CommandNode command, TaskExecutionContext context, IXLWorksheet sheet)
+    {
+        var wanted = command.Text(context, "value");
+        var match = command.Text(context, "match", "exact").ToLowerInvariant();
+        if (match is not ("exact" or "contains")) throw new DslRuntimeException($"Unknown --match '{match}'. Use exact or contains");
+        int? column = command.Param("col") is null ? null : Excel.Column(command, context);
+
+        var found = new List<object?>();
+        foreach (var cell in sheet.CellsUsed().OrderBy(cell => cell.Address.RowNumber).ThenBy(cell => cell.Address.ColumnNumber))
+        {
+            if (column is not null && cell.Address.ColumnNumber != column) continue;
+            var value = Excel.Read(cell);
+            var text = ValueConverter.ToText(value);
+            var matches = match == "exact"
+                ? text.Equals(wanted, StringComparison.OrdinalIgnoreCase)
+                : text.Contains(wanted, StringComparison.OrdinalIgnoreCase);
+            if (!matches) continue;
+            var record = ValueConverter.NewRecord();
+            record["Row"] = (decimal)cell.Address.RowNumber;
+            record["Column"] = (decimal)cell.Address.ColumnNumber;
+            record["ColumnLetter"] = cell.Address.ColumnLetter;
+            record["Address"] = cell.Address.ToString();
+            record["Value"] = value;
+            found.Add(record);
+        }
+        return found;
     }
 
     private static int Row(CommandNode command, TaskExecutionContext context)
