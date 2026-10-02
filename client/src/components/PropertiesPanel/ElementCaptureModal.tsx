@@ -47,6 +47,7 @@ const TEXTS: Record<CaptureKind, { title: string; icon: ReactNode; instruction: 
 
 function describeRegion(region: CapturedRegion): string {
   const where = region.window ? `in ${region.window.title || region.window.processName}` : 'on the screen';
+  if (region.width === 1 && region.height === 1) return `the point ${region.x}, ${region.y} ${where}`;
   return `a ${region.width} × ${region.height} area ${where}`;
 }
 
@@ -99,16 +100,26 @@ interface ElementCaptureModalProps<K extends CaptureKind> {
   window?: CaptureWindow;
   /** Web capture without --window: the --browser page's address; the browser shows that tab. */
   browserUrl?: string;
+  /** Region capture of a single point (a click instead of a drag): the result is a 1 × 1 area. */
+  point?: boolean;
   onPick: (element: CapturedElements[K]) => void;
   onClose: () => void;
 }
+
+const POINT_TEXTS: (typeof TEXTS)['region'] = {
+  title: 'Pick the point on the screen',
+  icon: <AimOutlined />,
+  instruction: 'Click the point on the screen',
+  hint: 'The screen is dimmed; click where the mouse action should happen. With a --window the position is counted from that window. Esc or a right-click cancels.',
+  requirement: 'The Task1 Agent tray app must run on this computer.',
+};
 
 /**
  * Runs an element capture on the agent of this computer: in Chrome through the Task1 extension
  * (web) or with the agent's desktop picker (desktop). The picked element comes back here, and
  * when several locators were found the user chooses the one to use.
  */
-export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window, browserUrl, onPick, onClose }: ElementCaptureModalProps<K>) {
+export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window, browserUrl, point = false, onPick, onClose }: ElementCaptureModalProps<K>) {
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const online = agents.filter((agent) => agent.status !== 'Offline');
@@ -117,9 +128,9 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
   const [chosen, setChosen] = useState<string>('');
   const abort = useRef<AbortController | null>(null);
   // Parents pass new callbacks (and window objects) on every render; the running capture must not restart because of that.
-  const callbacks = useRef({ onPick, onClose, window, browserUrl });
-  callbacks.current = { onPick, onClose, window, browserUrl };
-  const texts = TEXTS[kind];
+  const callbacks = useRef({ onPick, onClose, window, browserUrl, point });
+  callbacks.current = { onPick, onClose, window, browserUrl, point };
+  const texts = kind === 'region' && point ? POINT_TEXTS : TEXTS[kind];
 
   const finish = useCallback(
     (element: CapturedElements[K]) => {
@@ -138,7 +149,7 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
       abort.current = controller;
       setStage({ name: 'waiting' });
       try {
-        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window, callbacks.current.browserUrl);
+        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window, callbacks.current.browserUrl, callbacks.current.point);
         if (controller.signal.aborted) return;
         if (outcome.status === 'captured') {
           const options = locatorOptions(kind, outcome.element);

@@ -78,10 +78,11 @@ export const captureService = {
     signal: AbortSignal,
     window?: CaptureWindow,
     browserUrl?: string,
+    point = false,
   ): Promise<CaptureOutcome<K>> {
     const { data } = await httpClient.post<{ status: string; element?: unknown; message?: string | null }>(
       `/captures/${kind}`,
-      { ...(agentId === undefined ? {} : { agentId }), ...(window ? { window } : {}), ...(browserUrl ? { browserUrl } : {}) },
+      { ...(agentId === undefined ? {} : { agentId }), ...(window ? { window } : {}), ...(browserUrl ? { browserUrl } : {}), ...(point ? { point } : {}) },
       { signal, timeout: (WEB_CAPTURE_TIMEOUT_SECONDS + 15) * 1000 },
     );
     if (data.status === 'captured') {

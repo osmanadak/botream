@@ -60,13 +60,13 @@ public sealed class DesktopPicker : IDesktopElementPicker
         }
     }
 
-    public Task<RegionPickResult> PickRegionAsync(CancellationToken cancellationToken)
+    public Task<RegionPickResult> PickRegionAsync(CancellationToken cancellationToken, bool point = false)
     {
         var outcome = new TaskCompletionSource<RegionPickResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var dispatcher = Application.Current.Dispatcher;
         dispatcher.BeginInvoke(() =>
         {
-            var overlay = new RegionPickerWindow();
+            var overlay = new RegionPickerWindow(point);
             var registration = cancellationToken.Register(() => dispatcher.BeginInvoke(() => overlay.Cancel("Cancelled in the editor")));
             overlay.Finished += (area, message) =>
             {

@@ -816,19 +816,24 @@ const definitions: readonly CommandDefinition[] = [
         ...variantsWith(
           ['click', 'doubleclick', 'rightclick', 'middleclick'],
           [
-            optional('x', 'number', { primary: true, description: 'Pixels from the left; where the pointer is when empty' }),
+            optional('x', 'number', { primary: true, picker: 'screenPoint', description: 'Pixels from the left; where the pointer is when empty. Pick: click the point on the screen' }),
             optional('y', 'number', { primary: true, description: 'Pixels from the top' }),
           ],
         ),
-        move: { params: [required('x', 'number', { description: 'Pixels from the left' }), required('y', 'number', { description: 'Pixels from the top' })] },
+        move: { params: [required('x', 'number', { picker: 'screenPoint', description: 'Pixels from the left. Pick: click the point on the screen' }), required('y', 'number', { description: 'Pixels from the top' })] },
         drag: {
           description: 'Presses the left button at x,y, moves to tox,toy and releases.',
-          params: [required('x', 'number'), required('y', 'number'), required('tox', 'number'), required('toy', 'number')],
+          params: [
+            required('x', 'number', { picker: 'screenPoint', description: 'Where to press. Pick: click the point on the screen' }),
+            required('y', 'number'),
+            required('tox', 'number', { picker: 'screenPoint', description: 'Where to release. Pick: click the point on the screen' }),
+            required('toy', 'number'),
+          ],
         },
         scroll: {
           params: [
             required('amount', 'number', { description: 'Wheel steps: positive scrolls up, negative down' }),
-            optional('x', 'number', { description: 'Scroll over this position; where the pointer is when empty' }),
+            optional('x', 'number', { picker: 'screenPoint', description: 'Scroll over this position; where the pointer is when empty. Pick: click the point on the screen' }),
             optional('y', 'number'),
           ],
         },

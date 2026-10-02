@@ -639,7 +639,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private string? StartRegionPick(string captureId, nint editorWindow, JsonElement request) =>
         StartPick(captureId, editorWindow, "Screen area", AgentEvents.CaptureRegionResult, async cancellationToken =>
         {
-            var picked = await _desktopPicker!.PickRegionAsync(cancellationToken);
+            var point = request.TryGetProperty("point", out var pointValue) && pointValue.ValueKind == JsonValueKind.True;
+            var picked = await _desktopPicker!.PickRegionAsync(cancellationToken, point);
             if (picked.Status != "captured" || picked.Area is not { } area) return new PickOutcome(picked.Status, string.Empty, null, picked.Message);
 
             PickedWindow? relativeTo = picked.Window;

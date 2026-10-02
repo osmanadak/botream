@@ -84,8 +84,8 @@ export class CaptureService {
   }
 
   /** The user drags a rectangle on the agent's screen; relative to `window` when given. */
-  captureRegion(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow): Promise<RegionCaptureOutcome> {
-    return this.capture('region', agentId, aborted, window);
+  captureRegion(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, point = false): Promise<RegionCaptureOutcome> {
+    return this.capture('region', agentId, aborted, window, null, point ? { point: true } : {});
   }
 
   /** The titled windows open on the agent machine (for choosing a window variable). */

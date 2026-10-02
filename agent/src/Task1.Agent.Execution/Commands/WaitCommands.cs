@@ -13,7 +13,7 @@ namespace Task1.Agent.Execution.Commands;
 /// command fails, unless <c>--output</c> is given: it then receives false (true when the wait
 /// succeeded) and the task goes on.
 /// </summary>
-public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutomationFactory desktopFactory) : ICommandExecutor
+public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutomationFactory desktopFactory, IScreenHighlighter? highlighter = null) : ICommandExecutor
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
 
@@ -109,6 +109,8 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
         var deadline = DateTime.UtcNow + timeout;
         TimeSpan Remaining() => deadline > DateTime.UtcNow ? deadline - DateTime.UtcNow : TimeSpan.Zero;
 
+        // The person at the machine sees which part of the screen the task is watching.
+        using var mark = highlighter is null ? null : highlighter.Show(await desktop.ResolveScreenAreaAsync(window, area, timeout, ct));
         var reference = await desktop.CaptureScreenAsync(window, area, timeout, ct);
         var unchangedSince = DateTime.UtcNow;
         while (true)

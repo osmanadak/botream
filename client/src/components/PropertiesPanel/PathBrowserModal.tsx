@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Empty, Input, Modal, Select, Spin, Tooltip } from 'antd';
 import { ArrowUpOutlined, DatabaseOutlined, FileOutlined, FolderFilled, FolderOutlined, HddOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { DirectoryListing, FileEntry } from '@task1/shared';
@@ -62,93 +62,7 @@ function EntryIcon({ kind }: { kind: FileEntry['kind'] }) {
  * browsers never reveal full local paths, and the agent's disk is what matters at run time.
  * Click selects, double-click opens a folder; the path can always be typed as well.
  */
-export function PathBrowserModal(props: PathBrowserModalProps) {
-  const { open, pathType, newFile = false, initialPath, onPick, onClose } = props;
-  // First the Windows dialog on the agent machine (usually the user's own computer); the
-  // in-page browser of the agent's disk is the fallback and the alternative.
-  const [mode, setMode] = useState<'windows' | 'browse'>('windows');
-  const request = useRef<AbortController | null>(null);
-  const callbacks = useRef({ onPick, onClose });
-  callbacks.current = { onPick, onClose };
-
-  useEffect(() => {
-    if (!open) {
-      request.current?.abort();
-      request.current = null;
-      setMode('windows');
-      return;
-    }
-    // One request per opening (also when React runs the effect twice in development).
-    if (mode !== 'windows' || request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
-    const isCurrent = () => request.current === controller;
-    captureService.pickPath({ type: pathType, newFile, ...(initialPath?.trim() ? { initialPath: initialPath.trim() } : {}) }, controller.signal).then(
-      (picked) => {
-        if (!isCurrent()) return;
-        request.current = null;
-        if (picked) callbacks.current.onPick(picked);
-        callbacks.current.onClose();
-      },
-      () => {
-        // No agent with a desktop, several agents, an older agent…: browse its disk here instead.
-        if (!isCurrent()) return;
-        request.current = null;
-        setMode('browse');
-      },
-    );
-  }, [open, mode, pathType, newFile, initialPath]);
-
-  const stopWaiting = () => {
-    request.current?.abort();
-    request.current = null;
-  };
-
-  if (mode === 'browse') return <AgentDiskBrowser {...props} />;
-  return (
-    <Modal
-      open={open}
-      title="Choose in the Windows dialog"
-      width={520}
-      destroyOnHidden
-      onCancel={() => {
-        stopWaiting();
-        onClose();
-      }}
-      footer={
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            onClick={() => {
-              stopWaiting();
-              setMode('browse');
-            }}
-          >
-            Browse the agent&apos;s disk here instead
-          </Button>
-          <Button
-            onClick={() => {
-              stopWaiting();
-              onClose();
-            }}
-          >
-            Cancel
-          </Button>
-        </div>
-      }
-    >
-      <div className="flex items-start gap-3 py-2">
-        <Spin />
-        <div style={{ color: palette.textMuted }}>
-          The Windows {pathType === 'folder' ? 'folder' : newFile ? 'Save' : 'Open'} dialog has opened on the agent machine. Choose the {pathType} there; it
-          may be behind this window. If the agent runs on another computer, browse its disk here instead.
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-/** The agent's disk listed in the page: folders and files as the agent sees them. */
-function AgentDiskBrowser({ open, pathType, newFile = false, initialPath, onPick, onClose }: PathBrowserModalProps) {
+export function PathBrowserModal({ open, pathType, newFile = false, initialPath, onPick, onClose }: PathBrowserModalProps) {
   const saving = pathType === 'file' && newFile;
   const [fileName, setFileName] = useState('');
   const { data: agents = [] } = useAgents(open);

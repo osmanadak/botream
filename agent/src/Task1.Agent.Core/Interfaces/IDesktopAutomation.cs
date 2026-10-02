@@ -65,6 +65,17 @@ public sealed record ElementInfo(string Name, string AutomationId, string ClassN
 /// <summary>A rectangle in pixels: relative to a window's top-left corner, or to the screen when no window is given.</summary>
 public sealed record ScreenArea(int X, int Y, int Width, int Height);
 
+/// <summary>
+/// Marks a part of the screen while a command works on it (the area a <c>wait --type:screenchange</c>
+/// watches), so the person at the machine sees what the task is looking at. Hosts with a desktop
+/// (the tray app) provide it; disposing the mark removes it.
+/// </summary>
+public interface IScreenHighlighter
+{
+    /// <summary>Draws a frame around the area (screen pixels); the frame lies outside it, so the pixels inside stay as they are.</summary>
+    IDisposable Show(ScreenArea screenArea);
+}
+
 /// <summary>The pixels of a screen area at one moment (ARGB, row by row), for detecting screen changes.</summary>
 public sealed class ScreenSnapshot(int width, int height, int[] pixels)
 {
@@ -143,6 +154,9 @@ public interface IDesktopAutomation : IWindowProbe, IDisposable
     /// <paramref name="window"/> is null; <paramref name="area"/> narrows it to a part of that.
     /// </summary>
     Task<ScreenSnapshot> CaptureScreenAsync(WindowQuery? window, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>Where on the screen (pixels) a window, the whole screen, or an area of either is right now.</summary>
+    Task<ScreenArea> ResolveScreenAreaAsync(WindowQuery? window, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>
     /// Saves a picture of the window (brought to the front first), of the whole screen when

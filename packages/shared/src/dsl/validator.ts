@@ -41,6 +41,8 @@ class CommandValidator {
   constructor(
     private readonly sourceMap: SourceMap | undefined,
     private readonly variableNames: ReadonlySet<string>,
+    /** Lower-cased names a `browser --action:open --output` fills (anywhere in the task). */
+    private readonly openedBrowsers: ReadonlySet<string> = new Set(),
   ) {}
 
   validateList(commands: readonly Command[], scope: Scope, isRoot: boolean): void {
@@ -85,9 +87,28 @@ class CommandValidator {
 
       const definition = COMMAND_DEFINITIONS[command.type];
       this.validateParams(command, definition);
+      this.validateBrowserReference(command);
       this.validateStructure(command, definition);
       this.validateChildren(command, scope);
     }
+  }
+
+  /**
+   * `--browser:$x$` needs a page: a variable that only `set --type:browser` declares holds none
+   * until a `browser --action:open --output:x` fills it, which fails at run time.
+   */
+  private validateBrowserReference(command: Command): void {
+    if (command.type === 'browser' && command.params.action === 'open') return;
+    const name = /^\$([A-Za-z_][A-Za-z0-9_]*)\$$/.exec(command.params.browser?.trim() ?? '')?.[1]?.toLowerCase();
+    if (!name || !this.variableNames.has(name) || this.openedBrowsers.has(name)) return;
+    this.report(
+      command,
+      'browser-not-opened',
+      `$${name}$ is never opened: no browser --action:open has --output:${name} (a set --type:browser alone holds no page)`,
+      'browser',
+      'value',
+      'warning',
+    );
   }
 
   private validateChildren(command: Command, scope: Scope): void {
@@ -311,7 +332,16 @@ export function checkValue(definition: ParamDefinition, value: string): string |
 /** Validates a command tree (from the parser or the blocks editor) against the command definitions. */
 export function validateCommands(commands: readonly Command[], options: ValidateOptions = {}): DslDiagnostic[] {
   const variableNames = new Set(collectVariables(commands).map((variable) => variable.name.toLowerCase()));
-  const validator = new CommandValidator(options.sourceMap, variableNames);
+  const openedBrowsers = new Set<string>();
+  const collectOpened = (list: readonly Command[]): void => {
+    for (const command of list) {
+      if (command.type === 'browser' && command.params.action === 'open' && command.params.output) openedBrowsers.add(command.params.output.toLowerCase());
+      if (command.body) collectOpened(command.body);
+      for (const clause of command.branches ?? []) collectOpened(clause.body);
+    }
+  };
+  collectOpened(commands);
+  const validator = new CommandValidator(options.sourceMap, variableNames, openedBrowsers);
   validator.validateList(commands, { loopDepth: 0, catchDepth: 0 }, true);
   return sortDiagnostics(validator.diagnostics);
 }

@@ -117,6 +117,17 @@ describe('params', () => {
     else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
   });
 
+  it('warns when --browser names a variable no browser open fills', () => {
+    const warning = analyze('set --name:page --type:browser\nbrowser --action:open --url:https://example.com\ncapture --browser:$page$ --action:click --dompath:"#go"');
+    expect(warning).toEqual([expect.objectContaining({ severity: 'warning', code: 'browser-not-opened', commandId: expect.any(String) })]);
+    expect(warning[0]!.message).toContain('no browser --action:open has --output:page');
+
+    const fine = analyze('browser --action:open --url:https://example.com --output:page\ncapture --browser:$page$ --action:click --dompath:"#go"\nbrowser --browser:$page$ --action:close');
+    expect(fine).toEqual([]);
+    // An open inside a block counts too, and unknown variables are not this check's business.
+    expect(analyze('step --description:a\n    browser --action:open --output:Shop\nendstep\ncapture --browser:$shop$ --action:click --dompath:"#go"')).toEqual([]);
+  });
+
   it.each([
     ['screenshot --file:C:\\Shots\\error.png', null],
     ['screenshot --file:shot.jpg --window:$erp$ --x:10 --y:20 --width:300 --height:200 --output:saved', null],

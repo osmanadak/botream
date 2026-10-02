@@ -86,6 +86,6 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureRegion(body.agentId, aborted.signal, body.window);
+    return captureService.captureRegion(body.agentId, aborted.signal, body.window, body.point ?? false);
   });
 };

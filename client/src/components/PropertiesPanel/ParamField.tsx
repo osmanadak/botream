@@ -1,17 +1,18 @@
-import { useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { App, AutoComplete, Button, Dropdown, Input, InputNumber, Radio, Select, Space, Tooltip, type MenuProps } from 'antd';
 import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { collectSessions, findNode, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
+import { captureService } from '@/services/captureService';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { PathBrowserModal } from './PathBrowserModal';
 import { ScriptEditor } from './ScriptEditor';
 import { useVariableCompletion } from './VariableCompletion';
 import { VariablePickerModal } from './VariablePickerModal';
-import { applyDesktopCapture, applyRegionCapture, applyWebCapture, applyWindowChoice, captureBrowserUrlFor, captureWindowFor } from './desktopCapture';
+import { applyDesktopCapture, applyPointCapture, applyRegionCapture, applyWebCapture, applyWindowChoice, captureBrowserUrlFor, captureWindowFor } from './desktopCapture';
 import { RegionSummary } from './RegionSummary';
 import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
@@ -98,6 +99,39 @@ type TextElement = HTMLInputElement | HTMLTextAreaElement;
 export function ParamField({ definition, value, variables, onChange }: ParamFieldProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
+  // Browse: the Windows dialog on the agent machine (usually the user's own computer) while this
+  // request runs; the in-page browser of the agent's disk when the agent cannot show one.
+  const [browsing, setBrowsing] = useState(false);
+  const browseRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => browseRequest.current?.abort(), []);
+  const browseInPage = () => {
+    browseRequest.current?.abort();
+    browseRequest.current = null;
+    setBrowsing(false);
+    setBrowseOpen(true);
+  };
+  const browse = async () => {
+    if (!definition.pathType || browseRequest.current) return;
+    const controller = new AbortController();
+    browseRequest.current = controller;
+    setBrowsing(true);
+    try {
+      const picked = await captureService.pickPath(
+        { type: definition.pathType, newFile: definition.newFile ?? false, ...(value?.trim() ? { initialPath: value.trim() } : {}) },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (picked) onChange(picked);
+    } catch {
+      // No agent with a desktop, several agents, an older agent, the dialog already open…
+      if (!controller.signal.aborted) setBrowseOpen(true);
+    } finally {
+      if (browseRequest.current === controller) {
+        browseRequest.current = null;
+        setBrowsing(false);
+      }
+    }
+  };
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
@@ -107,7 +141,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const currentTaskId = useEditorStore((state) => state.taskId);
   const commands = useEditorStore((state) => state.commands);
   // Capture buttons bring the window of the command's --window variable to the front.
-  const isCapturePicker = definition.picker === 'webElement' || definition.picker === 'desktopElement' || definition.picker === 'screenRegion';
+  const isCapturePicker =
+    definition.picker === 'webElement' || definition.picker === 'desktopElement' || definition.picker === 'screenRegion' || definition.picker === 'screenPoint';
   const windowReference = useEditorStore((state) =>
     isCapturePicker && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.window : undefined,
   );
@@ -246,6 +281,13 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
               placeholder={placeholder}
               onChange={(next) => set(next ?? undefined)}
             />
+            {definition.picker === 'screenPoint' && (
+              <Tooltip title="Pick: click the point on the agent's screen (fills both coordinates)">
+                <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
+                  Pick
+                </Button>
+              </Tooltip>
+            )}
             {variableButton}
           </div>
         ) : (
@@ -441,14 +483,21 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             </Button>
           </Space.Compact>
         ) : definition.pathType ? (
-          <Space.Compact className="w-full">
-            {input}
-            <Tooltip title={definition.newFile ? 'Choose the folder and file name to save to' : `Choose a ${definition.pathType}`}>
-              <Button icon={<FolderOpenOutlined />} onClick={() => setBrowseOpen(true)}>
-                Browse
+          <div>
+            <Space.Compact className="w-full">
+              {input}
+              <Tooltip title={browsing ? 'Choose in the Windows dialog that opened on the agent machine' : definition.newFile ? 'Choose the folder and file name to save to' : `Choose a ${definition.pathType}`}>
+                <Button icon={<FolderOpenOutlined />} loading={browsing} onClick={() => void browse()}>
+                  Browse
+                </Button>
+              </Tooltip>
+            </Space.Compact>
+            {browsing && (
+              <Button type="link" size="small" className="px-0" onClick={() => browseInPage()}>
+                The dialog is on the agent machine; browse its disk here instead
               </Button>
-            </Tooltip>
-          </Space.Compact>
+            )}
+          </div>
         ) : (
           input
         );
@@ -519,6 +568,21 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           window={captureWindow}
           onPick={(region) => {
             const added = applyRegionCapture(region);
+            if (added) message.info(`Added ${added} for ${region.window?.title || region.window?.processName}`);
+          }}
+          onClose={() => setCaptureOpen(false)}
+        />
+      )}
+      {definition.picker === 'screenPoint' && (
+        <ElementCaptureModal
+          kind="region"
+          point
+          open={captureOpen}
+          window={captureWindow}
+          onPick={(region) => {
+            // The param and its partner: --x/--y, or --tox/--toy for the end of a drag.
+            const names: [string, string] = definition.name === 'tox' ? ['tox', 'toy'] : ['x', 'y'];
+            const added = applyPointCapture(region, names);
             if (added) message.info(`Added ${added} for ${region.window?.title || region.window?.processName}`);
           }}
           onClose={() => setCaptureOpen(false)}

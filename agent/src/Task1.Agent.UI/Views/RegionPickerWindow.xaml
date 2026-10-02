@@ -27,7 +27,7 @@
                 <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.35" Color="#4F46E5" />
             </Border.Effect>
             <TextBlock Foreground="White" FontSize="13">
-                <Run Text="Task1: drag a rectangle around the area to watch" FontWeight="SemiBold" />
+                <Run x:Name="InstructionText" Text="Task1: drag a rectangle around the area to watch" FontWeight="SemiBold" />
                 <Run Text="   Esc or right-click to cancel" Foreground="#DDE0FF" />
             </TextBlock>
         </Border>

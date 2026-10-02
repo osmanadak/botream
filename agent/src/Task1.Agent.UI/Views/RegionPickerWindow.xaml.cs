@@ -22,13 +22,17 @@ public partial class RegionPickerWindow : Window
     private const double MinSize = 4;
 
     private readonly HookProc _keyboardProc;
+    private readonly bool _point;
     private IntPtr _keyboardHook;
     private Point? _start;
     private int _finished;
 
-    public RegionPickerWindow()
+    /// <param name="point">Pick one point with a click (the result is a 1 × 1 area) instead of dragging an area.</param>
+    public RegionPickerWindow(bool point = false)
     {
         InitializeComponent();
+        _point = point;
+        if (point) InstructionText.Text = "Task1: click the point for the mouse action";
         _keyboardProc = OnKeyboard; // kept alive while the hook exists
         MouseLeftButtonDown += OnMouseDown;
         MouseMove += OnMouseMove;
@@ -72,6 +76,12 @@ public partial class RegionPickerWindow : Window
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
+        if (_point)
+        {
+            var clicked = PointToScreen(e.GetPosition(Surface));
+            Finish(new ScreenRect((int)Math.Round(clicked.X), (int)Math.Round(clicked.Y), 1, 1), null);
+            return;
+        }
         _start = e.GetPosition(Surface);
         CaptureMouse();
         Update(_start.Value);

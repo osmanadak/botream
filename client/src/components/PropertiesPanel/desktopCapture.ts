@@ -189,18 +189,24 @@ function windowVariableFor(
  * relative to the screen. Returns what was added, for the confirmation message.
  */
 export function applyRegionCapture(region: CapturedRegion): string | null {
+  return applyRegionParams(region, { x: String(region.x), y: String(region.y), width: String(region.width), height: String(region.height) });
+}
+
+/**
+ * Applies a picked point to the selected command (`mouse`): the two params named here (x/y or
+ * tox/toy) get the position, relative to the window as for areas.
+ */
+export function applyPointCapture(region: CapturedRegion, names: readonly [string, string]): string | null {
+  return applyRegionParams(region, { [names[0]]: String(region.x), [names[1]]: String(region.y) });
+}
+
+function applyRegionParams(region: CapturedRegion, values: Record<string, string>): string | null {
   const { commands, selectedId, setCommands } = useEditorStore.getState();
   if (!selectedId) return null;
   const found = findNode(commands, selectedId);
   if (!found) return null;
 
-  const params: Record<string, string> = {
-    ...found.node.params,
-    x: String(region.x),
-    y: String(region.y),
-    width: String(region.width),
-    height: String(region.height),
-  };
+  const params: Record<string, string> = { ...found.node.params, ...values };
   let next: Command[] = commands.slice();
   let added: string | null = null;
   if (!params.window && region.window && region.windowSource === 'detected') {

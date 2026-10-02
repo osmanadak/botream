@@ -46,6 +46,9 @@ public interface IDesktopElementPicker
     /// <summary>Shows the picker until the user clicks an element or presses Esc, or the token is cancelled.</summary>
     Task<DesktopPickResult> PickAsync(CancellationToken cancellationToken);
 
-    /// <summary>Lets the user drag a rectangle on the screen (wait for a screen change); Esc or a right-click cancels.</summary>
-    Task<RegionPickResult> PickRegionAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// Lets the user drag a rectangle on the screen (wait for a screen change), or with
+    /// <paramref name="point"/> click one point (a 1 × 1 area, for mouse positions); Esc or a right-click cancels.
+    /// </summary>
+    Task<RegionPickResult> PickRegionAsync(CancellationToken cancellationToken, bool point = false);
 }

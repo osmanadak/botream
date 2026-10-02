@@ -57,7 +57,16 @@ internal static class Web
             || !(record.TryGetValue("Kind", out var kind) && ValueConverter.ToText(kind) == "browser")
             || !record.TryGetValue("SessionId", out var id))
         {
-            throw new DslRuntimeException($"--browser must be a variable from browser --action:open --output (got '{command.Param("browser")}')");
+            // The usual mistake: a set --type:browser variable that no open ever filled.
+            var holds = value switch
+            {
+                null or "" => "nothing",
+                string text => $"the text '{(text.Length > 60 ? text[..60] + "…" : text)}'",
+                _ => JsonData.Describe(value),
+            };
+            throw new DslRuntimeException(
+                $"--browser must be a page from browser --action:open --output: {command.Param("browser")} holds {holds}. " +
+                $"Give the open command --output:{command.Param("browser")?.Trim('$')} (a set --type:browser alone holds no page)");
         }
         try
         {

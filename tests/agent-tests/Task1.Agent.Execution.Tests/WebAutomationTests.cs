@@ -319,7 +319,8 @@ public sealed class WebAutomationTests : IDisposable
             Cmd("set", P("name", "text"), P("value", "hello")),
             Cmd("capture", P("browser", "$text$"), P("action", "click"), P("dompath", "#x")),
         ], engine: WebEngine());
-        Assert.Contains("--browser must be a variable from browser --action:open", wrong.Error!.Message);
+        Assert.Contains("--browser must be a page from browser --action:open --output: $text$ holds the text 'hello'", wrong.Error!.Message);
+        Assert.Contains("a set --type:browser alone holds no page", wrong.Error.Message);
     }
 
     [Fact]

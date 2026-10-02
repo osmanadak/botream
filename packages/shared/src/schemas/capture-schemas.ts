@@ -124,6 +124,8 @@ export const startWebCaptureRequestSchema = z.object({
    * browser tab showing it (or the last used one) is brought to the front.
    */
   browserUrl: z.string().max(2000).optional(),
+  /** Region capture: a single click picks a point (sent as a 1 × 1 area) instead of a drag marking an area. */
+  point: z.boolean().optional(),
 });
 export type StartWebCaptureRequest = z.input<typeof startWebCaptureRequestSchema>;
 

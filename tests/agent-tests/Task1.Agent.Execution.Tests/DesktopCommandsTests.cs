@@ -84,6 +84,11 @@ public class DesktopCommandsTests
         public Task SendKeysAsync(WindowQuery window, IReadOnlyList<KeyToken> keys, TimeSpan interval, bool activate, TimeSpan timeout, CancellationToken cancellationToken) =>
             Done($"keys {keys.Count} {interval.TotalMilliseconds} {activate}", window);
 
+        public Task<ScreenArea> ResolveScreenAreaAsync(WindowQuery? window, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken) =>
+            Task.FromResult(window is null
+                ? area ?? new ScreenArea(0, 0, 1920, 1080)
+                : new ScreenArea(Window.X + (area?.X ?? 0), Window.Y + (area?.Y ?? 0), area?.Width ?? Window.Width, area?.Height ?? Window.Height));
+
         public Task SaveScreenshotAsync(WindowQuery? window, ScreenArea? area, string path, TimeSpan timeout, CancellationToken cancellationToken)
         {
             if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Screenshots are saved as .png, .jpg or .bmp");

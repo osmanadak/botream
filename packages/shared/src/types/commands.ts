@@ -87,7 +87,8 @@ export interface ParamDefinition {
    * `desktopElement` captures --by/--target with the agent's desktop picker, `window` fills
    * --title/--path from the windows open on the agent machine, `windowVariable` suggests the
    * task's window variables and creates a new one from an open window, `screenRegion` is a window
-   * variable plus marking an area on the agent's screen (fills --x/--y/--width/--height), `vault`/`vaultCredential`
+   * variable plus marking an area on the agent's screen (fills --x/--y/--width/--height), `screenPoint` clicks a
+   * point on the agent's screen (fills this param and its partner: --x/--y or --tox/--toy), `vault`/`vaultCredential`
    * suggest the vaults (and their credentials) the user can use. `webProperties`/`desktopProperties`
    * edit the object properties of a captured element (see dsl/element-properties.ts).
    */
@@ -98,6 +99,7 @@ export interface ParamDefinition {
     | 'window'
     | 'windowVariable'
     | 'screenRegion'
+    | 'screenPoint'
     | 'vault'
     | 'vaultCredential'
     | 'webProperties'

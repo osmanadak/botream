@@ -344,6 +344,12 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
     public async Task<ScreenSnapshot> CaptureScreenAsync(WindowQuery? query, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken) =>
         ScreenCapture.Capture(await ScreenBoundsAsync(query, area, activate: false, timeout, cancellationToken));
 
+    public async Task<ScreenArea> ResolveScreenAreaAsync(WindowQuery? query, ScreenArea? area, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var bounds = await ScreenBoundsAsync(query, area, activate: false, timeout, cancellationToken);
+        return new ScreenArea(bounds.X, bounds.Y, bounds.Width, bounds.Height);
+    }
+
     public async Task SaveScreenshotAsync(WindowQuery? query, ScreenArea? area, string path, TimeSpan timeout, CancellationToken cancellationToken) =>
         ScreenCapture.Save(await ScreenBoundsAsync(query, area, activate: true, timeout, cancellationToken), path);
 

@@ -112,6 +112,7 @@ public partial class App : Application
         builder.Services.AddSingleton<Task1.Agent.Core.Interfaces.IUserPrompt, WpfUserPrompt>();
         builder.Services.AddSingleton<IDesktopElementPicker, DesktopPicker>();
         builder.Services.AddSingleton<IPathPicker, WpfPathPicker>();
+        builder.Services.AddSingleton<Task1.Agent.Core.Interfaces.IScreenHighlighter, WpfScreenHighlighter>();
         builder.Services.AddSingleton<WindowService>();
         builder.Services.AddSingleton<TrayIconService>();
         builder.Services.AddSingleton<ProgressWindowService>();
