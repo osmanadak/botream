@@ -127,6 +127,8 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
 
         // The person at the machine sees which part of the screen the task is watching.
         using var mark = highlighter is null ? null : highlighter.Show(await desktop.ResolveScreenAreaAsync(window, area, timeout, ct));
+        // At the screen's edges the frame lies inside the watched area: it must be on screen before the first picture.
+        if (mark is not null) await Task.Delay(100, ct);
         var reference = await desktop.CaptureScreenAsync(window, area, timeout, ct);
         var unchangedSince = DateTime.UtcNow;
         while (true)
