@@ -87,7 +87,16 @@ public sealed class MailExecutor(ICredentialProvider? credentials = null) : ICom
         if (command.Param("credential") is not null)
         {
             var secret = await Credentials.ResolveAsync(command.Value(context, "credential"), credentials, cancellationToken);
-            await client.AuthenticateAsync(secret.Username, secret.Password, cancellationToken);
+            if (MailOAuth.IsOAuth(command, context))
+            {
+                // The mailbox sent from is the one the application signs in to, unless --mailbox says otherwise.
+                var mailbox = command.Param("mailbox") is null ? message.From.Mailboxes.First().Address : command.Text(context, "mailbox").Trim();
+                await MailOAuth.AuthenticateAsync(client, command, context, secret, mailbox, cancellationToken);
+            }
+            else
+            {
+                await client.AuthenticateAsync(secret.Username, secret.Password, cancellationToken);
+            }
         }
         await client.SendAsync(message, cancellationToken);
         await client.DisconnectAsync(quit: true, cancellationToken);

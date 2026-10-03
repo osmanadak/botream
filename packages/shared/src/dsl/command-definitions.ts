@@ -257,13 +257,27 @@ const PDF_FILE = required('file', 'string', { pathType: 'file', description: 'PD
 const PDF_PASSWORD = optional('password', 'string', { description: 'Password that opens the document, when it is protected' });
 const PDF_PAGES_DESCRIPTION = 'Page numbers and ranges, e.g. 1-3,5 or 4- (page 4 to the last)';
 const PDF_DESTINATION = required('destination', 'string', { pathType: 'file', newFile: true, description: 'PDF file to write (replaced when it exists)' });
+/**
+ * How the mail server is signed in to: password (the default), or OAuth 2.0 for Microsoft 365
+ * mailboxes where basic authentication is switched off (an app registration with application
+ * permissions; the credential holds its client id and secret).
+ */
+const MAIL_AUTH = [
+  oneOf('authtype', ['password', 'oauth2'], {
+    default: 'password',
+    description: 'oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp); the credential is its client id and secret',
+  }),
+  optional('tenant', 'string', { description: 'oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id' }),
+  optional('mailbox', 'string', { description: 'oauth2: the address whose mailbox is used (send: the --from address when empty)' }),
+] as const;
 /** The IMAP mailbox the mail read/saveattachments/move/delete/markread actions work on. */
 const MAILBOX = [
   required('server', 'string', { description: 'IMAP server, e.g. imap.gmail.com or outlook.office365.com' }),
   optional('port', 'number', { default: '993' }),
   optional('ssl', 'boolean', { default: 'true' }),
-  required('credential', 'variable', { description: 'Mailbox user name and password (a credential variable)' }),
+  required('credential', 'variable', { description: 'Mailbox user name and password (a credential variable); with --authtype:oauth2 the app registration (client id / secret)' }),
   optional('folder', 'string', { default: 'INBOX', description: 'Mail folder' }),
+  ...MAIL_AUTH,
 ] as const;
 const MAIL_ID = required('id', 'value', { description: 'Id of a message from mail read, e.g. $message.Id$ (valid in the folder it was read from)' });
 const PROCESS_NAME_DESCRIPTION = 'Program name (notepad or notepad.exe; * and ? allowed) or a process id';
@@ -1462,7 +1476,8 @@ const definitions: readonly CommandDefinition[] = [
             required('body', 'string'),
             oneOf('bodytype', ['text', 'html'], { default: 'text' }),
             optional('attachment', 'string', { description: 'Comma-separated file paths', pathType: 'file' }),
-            optional('credential', 'variable'),
+            optional('credential', 'variable', { description: 'SMTP user name and password; with --authtype:oauth2 the app registration (client id / secret)' }),
+            ...MAIL_AUTH,
           ],
         },
         read: {

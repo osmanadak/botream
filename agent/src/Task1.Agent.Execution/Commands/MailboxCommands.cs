@@ -30,10 +30,12 @@ internal static class Mailbox
             : SecureSocketOptions.StartTls;
         var secret = await Credentials.ResolveAsync(
             command.Value(context, "credential") ?? throw new DslRuntimeException("Missing required parameter --credential"), credentials, cancellationToken);
+        var oauth = MailOAuth.IsOAuth(command, context);
         try
         {
             await client.ConnectAsync(server, port, security, cancellationToken);
-            await client.AuthenticateAsync(secret.Username, secret.Password, cancellationToken);
+            if (oauth) await MailOAuth.AuthenticateAsync(client, command, context, secret, command.Param("mailbox") is null ? string.Empty : command.Text(context, "mailbox").Trim(), cancellationToken);
+            else await client.AuthenticateAsync(secret.Username, secret.Password, cancellationToken);
         }
         catch (AuthenticationException)
         {

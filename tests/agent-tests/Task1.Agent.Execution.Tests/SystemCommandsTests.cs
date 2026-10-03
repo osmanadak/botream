@@ -178,6 +178,44 @@ public sealed class SystemCommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task Mail_oauth2_fetches_a_token_for_the_application_and_explains_refusals()
+    {
+        using var server = new FakeHttpServer();
+        var previous = MailOAuth.TokenUrl;
+        MailOAuth.TokenUrl = tenant => $"{server.Url}{tenant}/oauth2/v2.0/token";
+        try
+        {
+            Assert.Equal("tok-123", await MailOAuth.TokenAsync("contoso.onmicrosoft.com", "app-id", "s3cret", CancellationToken.None));
+
+            var refused = await Assert.ThrowsAsync<DslRuntimeException>(() => MailOAuth.TokenAsync("contoso.onmicrosoft.com", "app-id", "wrong", CancellationToken.None));
+            Assert.Equal("Microsoft 365 refused the application sign-in for tenant 'contoso.onmicrosoft.com': AADSTS7000215: Invalid client secret provided.", refused.Message);
+            Assert.DoesNotContain("wrong", refused.Message);
+
+            var empty = await Assert.ThrowsAsync<DslRuntimeException>(() => MailOAuth.TokenAsync("t", "", "", CancellationToken.None));
+            Assert.Contains("application (client) id", empty.Message);
+
+            // The mail commands insist on the parameters before they talk to anyone.
+            var credential = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Username"] = "app-id", ["Password"] = "s3cret" };
+            var (noTenant, _, _) = await RunAsync(
+            [
+                Cmd("input", P("name", "app"), P("type", "record")),
+                Cmd("mail", P("action", "read"), P("server", "127.0.0.1"), P("port", "1"), P("ssl", "false"), P("credential", "$app$"), P("authtype", "oauth2"), P("mailbox", "robot@contoso.com"), P("output", "m")),
+            ], new Dictionary<string, object?> { ["app"] = credential }, SystemEngine());
+            Assert.True(noTenant.Error!.Message.Contains("--tenant") || noTenant.Error.Message.Contains("refused", StringComparison.OrdinalIgnoreCase), noTenant.Error.Message);
+            var (badType, _, _) = await RunAsync(
+            [
+                Cmd("input", P("name", "app"), P("type", "record")),
+                Cmd("mail", P("action", "read"), P("server", "127.0.0.1"), P("port", "1"), P("ssl", "false"), P("credential", "$app$"), P("authtype", "kerberos"), P("output", "m")),
+            ], new Dictionary<string, object?> { ["app"] = credential }, SystemEngine());
+            Assert.Contains("Unknown --authtype 'kerberos'", badType.Error!.Message);
+        }
+        finally
+        {
+            MailOAuth.TokenUrl = previous;
+        }
+    }
+
+    [Fact]
     public async Task Restapi_sends_json_and_auth_and_parses_the_response()
     {
         using var server = new FakeHttpServer();
@@ -310,7 +348,21 @@ public sealed class SystemCommandsTests : IDisposable
                 var buffer = new char[int.Parse(headers.GetValueOrDefault("Content-Length", "0"))];
                 if (buffer.Length > 0) await reader.ReadBlockAsync(buffer);
 
-                var ok = requestLine[1].Split('?')[0] == "/echo";
+                var path = requestLine[1].Split('?')[0];
+                // A Microsoft-like token endpoint: the right client secret gets a token, anything else the usual error JSON.
+                if (path.EndsWith("/oauth2/v2.0/token", StringComparison.Ordinal))
+                {
+                    var form = new string(buffer);
+                    var good = form.Contains("client_secret=s3cret") && form.Contains("grant_type=client_credentials") && form.Contains("outlook.office365.com");
+                    var json = good
+                        ? """{"token_type":"Bearer","expires_in":3599,"access_token":"tok-123"}"""
+                        : """{"error":"invalid_client","error_description":"AADSTS7000215: Invalid client secret provided.\r\nTrace ID: x"}""";
+                    var payload = Encoding.UTF8.GetBytes(json);
+                    await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(good ? "200 OK" : "401 Unauthorized")}\r\nContent-Type: application/json\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n"));
+                    await stream.WriteAsync(payload);
+                    return;
+                }
+                var ok = path == "/echo";
                 var body = ok
                     ? System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
                     {
