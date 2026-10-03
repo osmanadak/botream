@@ -10,8 +10,8 @@ namespace Task1.Agent.Execution.Commands;
 /// <summary>
 /// <c>wait --type:...</c>: waits until something happens (a file appears, a window closes, the
 /// screen changes, ...), checking every 250 ms for up to <c>--timeout</c> seconds. On timeout the
-/// command fails, unless <c>--output</c> is given: it then receives false (true when the wait
-/// succeeded) and the task goes on.
+/// task goes on with a warning (and <c>--output</c>, when given, receives false); with
+/// <c>--failontimeout:true</c> the command fails instead.
 /// </summary>
 public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutomationFactory desktopFactory, IScreenHighlighter? highlighter = null) : ICommandExecutor
 {
@@ -27,10 +27,9 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
         var (met, what) = await WaitAsync(type, command, context, timeout, cancellationToken);
 
         if (command.Param("output") is { } output) context.SetVariable(output, met);
-        else if (!met) throw new DslRuntimeException($"Timed out after {timeout.TotalSeconds:0.##}s waiting until {what}");
-        context.Log(ExecutionLogLevel.Debug, met
-            ? $"Waited {stopwatch.Elapsed.TotalSeconds:0.##}s until {what}"
-            : $"Gave up after {timeout.TotalSeconds:0.##}s waiting until {what}");
+        if (!met && command.Bool(context, "failontimeout", false)) throw new DslRuntimeException($"Timed out after {timeout.TotalSeconds:0.##}s waiting until {what}");
+        if (met) context.Log(ExecutionLogLevel.Debug, $"Waited {stopwatch.Elapsed.TotalSeconds:0.##}s until {what}");
+        else context.Log(ExecutionLogLevel.Warning, $"Gave up after {timeout.TotalSeconds:0.##}s waiting until {what}; the task goes on");
     }
 
     private async Task<(bool Met, string What)> WaitAsync(string type, CommandNode command, TaskExecutionContext context, TimeSpan timeout, CancellationToken ct)

@@ -477,11 +477,15 @@ const definitions: readonly CommandDefinition[] = [
     kind: 'simple',
     description:
       'Waits until something happens: a file appears, a window closes, the screen changes, an element shows up… ' +
-      'Fails after --timeout unless --output is given.',
+      'After --timeout the task goes on (with a warning) unless --failontimeout:true.',
     params: [
       TIMEOUT(30),
+      optional('failontimeout', 'boolean', {
+        default: 'false',
+        description: 'true: the command fails when the time is up (the nearest catch handles it); false: the task goes on and --output tells what happened',
+      }),
       optional('output', 'identifier', {
-        description: 'Receives true when the wait succeeded, false on timeout; with it a timeout does not stop the task',
+        description: 'Receives true when the wait succeeded, false on timeout',
       }),
     ],
     discriminator: {

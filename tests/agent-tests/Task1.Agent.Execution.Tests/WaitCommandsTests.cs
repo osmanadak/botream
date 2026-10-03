@@ -44,16 +44,23 @@ public sealed class WaitCommandsTests : IDisposable
     }
 
     [Fact]
-    public async Task A_timeout_fails_the_task_unless_output_is_given()
+    public async Task A_timeout_lets_the_task_go_on_unless_failontimeout_is_set()
     {
-        var (failed, _, _) = await Run(null, Cmd("wait", P("type", "fileexists"), P("path", At("never.txt")), P("timeout", "0.3")));
-        Assert.Contains("Timed out after 0.3s waiting until file", failed.Error!.Message);
-
-        var (result, context, _) = await Run(null,
+        // The default: a warning, --output false, and the next command runs.
+        var engine = CreateEngine(new WaitExecutor(new PlaywrightWebAutomationFactory(new WebAutomationOptions()), new DesktopCommandsTests.FakeDesktop()));
+        var (result, context, log) = await RunAsync(
+        [
             Cmd("wait", P("type", "fileexists"), P("path", At("never.txt")), P("timeout", "0.3"), P("output", "found")),
-            Cmd("log", P("message", "still running")));
+            Cmd("wait", P("type", "fileexists"), P("path", At("never.txt")), P("timeout", "0.3")),
+            Cmd("log", P("message", "still running")),
+        ], engine: engine);
         Assert.Null(result.Error);
         Assert.Equal(false, context.GetVariable("found"));
+        Assert.Contains("still running", log.Messages());
+        Assert.Equal(2, log.Messages(ExecutionLogLevel.Warning).Count(message => message.StartsWith("Gave up after 0.3s")));
+
+        var (failed, _, _) = await Run(null, Cmd("wait", P("type", "fileexists"), P("path", At("never.txt")), P("timeout", "0.3"), P("failontimeout", "true")));
+        Assert.Contains("Timed out after 0.3s waiting until file", failed.Error!.Message);
     }
 
     [Fact]
