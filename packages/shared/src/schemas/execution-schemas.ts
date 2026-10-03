@@ -317,7 +317,16 @@ export const dashboardStatsSchema = z.object({
   /** Share of completed runs among finished runs in the period (null without runs). */
   successRate: z.number().nullable(),
   averageDurationMs: z.number().nullable(),
-  daily: z.array(z.object({ date: z.string(), completed: z.number().int(), failed: z.number().int(), cancelled: z.number().int() })),
+  daily: z.array(
+    z.object({
+      date: z.string(),
+      completed: z.number().int(),
+      failed: z.number().int(),
+      cancelled: z.number().int(),
+      /** Average duration of the completed runs of that day; null without any (older servers omit it). */
+      averageDurationMs: z.number().nullable().optional(),
+    }),
+  ),
   topFailures: z.array(z.object({ taskId: z.number().int(), taskName: z.string(), failures: z.number().int() })),
   schedules: z.object({ active: z.number().int(), nextRunAt: z.string().nullable() }),
 });

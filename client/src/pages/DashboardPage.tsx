@@ -13,6 +13,7 @@ import {
 import type { AgentDto, ExecutionDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import type { RunsChartPoint } from '@/components/Dashboard/RunsChart';
+import type { TrendPoint } from '@/components/Dashboard/TrendChart';
 import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { useAgents, useDashboardStats, useExecutionList, useLiveExecutionUpdates } from '@/hooks/useExecutions';
 import { useAuthStore } from '@/store/authStore';
@@ -79,6 +80,7 @@ function AgentCards({ agents }: { agents: AgentDto[] }) {
 }
 
 const RunsChart = lazy(() => import('@/components/Dashboard/RunsChart'));
+const TrendChart = lazy(() => import('@/components/Dashboard/TrendChart'));
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user);
@@ -118,6 +120,18 @@ function MonitoringDashboard() {
     [stats],
   );
   const totalRuns = stats?.daily.reduce((sum, day) => sum + day.completed + day.failed + day.cancelled, 0) ?? 0;
+  const trendData = useMemo(
+    () =>
+      (stats?.daily ?? []).map((day): TrendPoint => {
+        const finished = day.completed + day.failed + day.cancelled;
+        return {
+          date: new Date(`${day.date}T12:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' }),
+          successRate: finished > 0 ? Math.round((day.completed / finished) * 100) : null,
+          averageSeconds: day.averageDurationMs === null || day.averageDurationMs === undefined ? null : Math.round(day.averageDurationMs / 100) / 10,
+        };
+      }),
+    [stats],
+  );
 
   const recentColumns: TableProps<ExecutionDto>['columns'] = [
     { title: 'Task', dataIndex: 'taskName', ellipsis: true, render: (name: string) => <span style={{ fontWeight: 550, color: palette.textStrong }}>{name}</span> },
@@ -215,6 +229,21 @@ function MonitoringDashboard() {
         </Card>
         <Card title="Agents" extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>live</span>}>
           <AgentCards agents={agents} />
+        </Card>
+
+        <Card
+          title="Trend"
+          className="xl:col-span-3"
+          extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>success rate and average duration per day</span>}
+          styles={{ body: { paddingTop: 8 } }}
+        >
+          {totalRuns === 0 ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`No finished runs in the last ${days} days`} style={{ padding: '60px 0' }} />
+          ) : (
+            <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
+              <TrendChart data={trendData} />
+            </Suspense>
+          )}
         </Card>
 
         <Card

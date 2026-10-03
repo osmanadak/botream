@@ -41,8 +41,10 @@ export class DashboardService {
       this.prisma.schedule.findFirst({ where: { isActive: true, nextRunAt: { not: null } }, orderBy: { nextRunAt: 'asc' }, select: { nextRunAt: true } }),
     ]);
 
-    const daily = new Map<string, { completed: number; failed: number; cancelled: number }>();
-    for (let offset = 0; offset < days; offset++) daily.set(dayKey(new Date(start.getTime() + offset * DAY_MS + DAY_MS / 2)), { completed: 0, failed: 0, cancelled: 0 });
+    const daily = new Map<string, { completed: number; failed: number; cancelled: number; durationTotal: number; durationCount: number }>();
+    for (let offset = 0; offset < days; offset++) {
+      daily.set(dayKey(new Date(start.getTime() + offset * DAY_MS + DAY_MS / 2)), { completed: 0, failed: 0, cancelled: 0, durationTotal: 0, durationCount: 0 });
+    }
     const last24h = { total: 0, completed: 0, failed: 0, cancelled: 0 };
     const failures = new Map<number, { taskName: string; failures: number }>();
     let durationTotal = 0;
@@ -64,6 +66,10 @@ export class DashboardService {
       if (run.status === 'Completed' && run.durationMs !== null) {
         durationTotal += run.durationMs;
         durationCount++;
+        if (bucket) {
+          bucket.durationTotal += run.durationMs;
+          bucket.durationCount++;
+        }
       }
     }
 
@@ -82,7 +88,13 @@ export class DashboardService {
       last24h,
       successRate: runs.length > 0 ? completed / runs.length : null,
       averageDurationMs: durationCount > 0 ? Math.round(durationTotal / durationCount) : null,
-      daily: [...daily].map(([date, totals]) => ({ date, ...totals })),
+      daily: [...daily].map(([date, { completed, failed, cancelled, durationTotal: total, durationCount: n }]) => ({
+        date,
+        completed,
+        failed,
+        cancelled,
+        averageDurationMs: n > 0 ? Math.round(total / n) : null,
+      })),
       topFailures: [...failures]
         .map(([taskId, entry]) => ({ taskId, ...entry }))
         .sort((a, b) => b.failures - a.failures)
