@@ -34,6 +34,7 @@ import {
   PartitionOutlined,
   PlayCircleOutlined,
   OrderedListOutlined,
+  ScanOutlined,
   ProfileOutlined,
   RetweetOutlined,
   SafetyOutlined,
@@ -108,6 +109,7 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   mouse: <DragOutlined />,
   clipboard: <CopyOutlined />,
   screenshot: <CameraOutlined />,
+  ocr: <ScanOutlined />,
   zip: <FileZipOutlined />,
   process: <ControlOutlined />,
   javascript: <FunctionOutlined />,
@@ -126,6 +128,7 @@ const LABELS: Partial<Record<CommandName | ClauseName, string>> = {
   json: 'JSON',
   pdf: 'PDF',
   csv: 'CSV',
+  ocr: 'OCR',
   javascript: 'JavaScript',
   sendkeys: 'Send keys',
   // Desktop element interaction; the DSL keyword stays `desktop` because `capture` is the web command.

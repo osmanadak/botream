@@ -89,6 +89,7 @@ const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, Va
   process: { exists: 'boolean', kill: 'number', list: 'list' },
   mail: { read: 'list', saveattachments: 'list' },
   queue: { add: 'string', next: 'record', count: 'number' },
+  ocr: { read: 'string', readlines: 'list', find: 'record', languages: 'list' },
 };
 
 /** Known type of a command's --output. */
@@ -112,6 +113,7 @@ const PDF_INFO_FIELDS = ['PageCount', 'Title', 'Author', 'Subject', 'Keywords', 
 const MOUSE_POSITION_FIELDS = ['X', 'Y'];
 /** A work item as `queue --action:next` and `loop --type:queue` give it (Found is false for an empty queue). */
 const WORK_ITEM_FIELDS = ['Found', 'Id', 'Reference', 'Data', 'Attempt', 'Priority', 'Status'];
+const OCR_POSITION_FIELDS = ['Found', 'Text', 'X', 'Y', 'Width', 'Height', 'CenterX', 'CenterY'];
 const REST_FIELDS = ['StatusCode', 'IsSuccess', 'Body', 'Json', 'Headers', 'ContentType', 'ElapsedMs', 'File'];
 const ERROR_FIELDS = ['Message', 'CommandLine', 'CommandType', 'Timestamp'];
 const WINDOW_FIELDS = ['Title', 'Path', 'ProcessId', 'X', 'Y', 'Width', 'Height', 'IsMinimized', 'IsMaximized', 'Handle'];
@@ -213,6 +215,7 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
         command.type === 'pdf' && p.action === 'getinfo' ? PDF_INFO_FIELDS
         : command.type === 'mouse' && p.action === 'getposition' ? MOUSE_POSITION_FIELDS
         : command.type === 'queue' && p.action === 'next' ? WORK_ITEM_FIELDS
+        : command.type === 'ocr' && p.action === 'find' ? OCR_POSITION_FIELDS
         : undefined;
       if (p.output && fields) {
         const record = found.get(p.output);

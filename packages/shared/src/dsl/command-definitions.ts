@@ -43,6 +43,7 @@ export const COMMAND_NAMES = [
   'sendkeys',
   'mouse',
   'screenshot',
+  'ocr',
   'clipboard',
   // Data
   'variable',
@@ -929,6 +930,38 @@ const definitions: readonly CommandDefinition[] = [
       optional('height', 'number', { description: 'Area: height in pixels (the whole window when empty)' }),
       optional('output', 'identifier', { description: 'Variable that receives the path of the saved file' }),
     ],
+  },
+  {
+    name: 'ocr',
+    category: 'Desktop',
+    kind: 'simple',
+    description: "Reads text from the screen or a picture with Windows' built-in OCR: for applications and scans where elements cannot be captured (terminals, Citrix, images).",
+    params: [
+      optional('window', 'variable', {
+        description: 'Window to read; the whole screen when empty (not with --file). Mark area: drag a rectangle on the screen',
+        picker: 'screenRegion',
+        primary: true,
+      }),
+      optional('x', 'number', { default: '0', description: 'Area: left edge, relative to the window (or the screen)' }),
+      optional('y', 'number', { default: '0', description: 'Area: top edge, relative to the window (or the screen)' }),
+      optional('width', 'number', { description: 'Area: width in pixels (the whole window when empty)' }),
+      optional('height', 'number', { description: 'Area: height in pixels (the whole window when empty)' }),
+      optional('file', 'string', { pathType: 'file', description: 'Read a picture file (.png, .jpg, .bmp, .tif) instead of the screen' }),
+      optional('language', 'string', { description: 'OCR language installed in Windows, e.g. tr, en, de; the Windows display languages when empty' }),
+    ],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        read: { description: 'All the text, lines separated by line breaks.', params: [OUTPUT_REQUIRED] },
+        readlines: { description: 'Each line with its position: Text, X, Y, Width, Height, CenterX, CenterY.', params: [OUTPUT_REQUIRED] },
+        find: {
+          description: 'Where a text is: a record with Found and the position (click it with mouse --x:$pos.CenterX$ --y:$pos.CenterY$).',
+          params: [required('text', 'string', { description: 'Text to look for (part of a line, case does not matter)' }), OUTPUT_REQUIRED],
+        },
+        languages: { description: 'The OCR languages installed on the agent machine.', params: [OUTPUT_REQUIRED] },
+      },
+    },
   },
   {
     name: 'clipboard',

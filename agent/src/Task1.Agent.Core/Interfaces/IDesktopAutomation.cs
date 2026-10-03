@@ -1,4 +1,4 @@
-using Task1.Agent.Core.Input;
+﻿using Task1.Agent.Core.Input;
 
 namespace Task1.Agent.Core.Interfaces;
 
@@ -137,7 +137,7 @@ public sealed class ScreenSnapshot(int width, int height, int[] pixels)
     public int Height { get; } = height;
 
     /// <summary>
-    /// Percentage (0–100) of pixels that differ from <paramref name="other"/>; 100 when the size
+    /// Percentage (0â€“100) of pixels that differ from <paramref name="other"/>; 100 when the size
     /// changed (e.g. the window was resized).
     /// </summary>
     public double DifferenceFrom(ScreenSnapshot other)
@@ -151,6 +151,29 @@ public sealed class ScreenSnapshot(int width, int height, int[] pixels)
         }
         return changed * 100.0 / _pixels.Length;
     }
+
+    /// <summary>The pixels as 32-bit BGRA (the order GDI and Windows imaging use), row by row.</summary>
+    public int[] Pixels => _pixels;
+}
+
+/// <summary>A line of recognised text and where it is (pixels, relative to the picture read).</summary>
+public sealed record OcrLine(string Text, int X, int Y, int Width, int Height);
+
+/// <summary>What OCR read: the whole text (lines joined with newlines) and each line with its position.</summary>
+public sealed record OcrReading(string Text, IReadOnlyList<OcrLine> Lines);
+
+/// <summary>
+/// Reads text from pictures (Windows' built-in OCR). Languages are the ones installed on the
+/// machine (Settings â†’ Language); null picks the user's languages.
+/// </summary>
+public interface IOcrEngine
+{
+    /// <summary>Language tags that can be read on this machine, e.g. "en-US", "tr".</summary>
+    IReadOnlyList<string> Languages { get; }
+
+    Task<OcrReading> ReadAsync(ScreenSnapshot picture, string? language, CancellationToken cancellationToken);
+
+    Task<OcrReading> ReadFileAsync(string path, string? language, CancellationToken cancellationToken);
 }
 
 /// <summary>
