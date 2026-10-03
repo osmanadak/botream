@@ -24,10 +24,11 @@ Sıra: **1) SQL Server → 2) Sunucu → 3) Tarayıcıda ilk kurulum → 4) Agen
 Node.js veya .NET kurmanız gerekmez; ikisi de paketin içindedir.
 
 ### Agent makineleri
-- Windows 10/11, 64 bit
+- Windows 10 (sürüm 1809 veya üstü) / Windows 11, 64 bit
 - Yönetici yetkisi (kurulum için)
 - Sunucuya ağ erişimi (`http://<sunucu>:<port>`)
-- Web otomasyonunda element yakalamak için Google Chrome veya Microsoft Edge
+- Web otomasyonunda element yakalamak ve kayıt (Record) için Google Chrome veya Microsoft Edge
+- `ocr` komutu Windows'un kendi metin tanımasını kullanır: okunacak dil Ayarlar → Zaman ve dil → Dil altında kurulu olmalıdır (Windows'un görüntü dili zaten kuruludur)
 
 .NET kurmanız gerekmez; paketin içindedir.
 
@@ -171,7 +172,7 @@ msiexec /i Task1-Agent-<sürüm>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<be
 ## 6. Güncelleme
 
 - **Sunucu**: Yeni sunucu MSI'ını mevcut kurulumun üzerine çalıştırın. Port, veritabanı bağlantısı ve ayarlar korunur; bekleyen veritabanı güncellemeleri sunucu açılırken kendiliğinden uygulanır.
-- **Agent'lar**: Otomatik güncellenir. Task1Agent servisi 30 dakikada bir sunucuya sorar; sunucuda daha yeni bir agent paketi varsa ve o anda görev çalışmıyorsa paketi indirir, bütünlüğünü doğrular ve sessizce kurar. Ayarlar ve agent kimliği korunur. Yeni sunucu MSI'ı agent paketini de içerir; yalnızca agent'ı güncellemek için yeni agent MSI'ını `<sunucu kurulum klasörü>\web\downloads` klasörüne kopyalamanız yeterlidir.
+- **Agent'lar**: Otomatik güncellenir. Task1Agent servisi 30 dakikada bir sunucuya sorar; sunucuda daha yeni bir agent paketi varsa ve o anda görev çalışmıyorsa paketi indirir, bütünlüğünü doğrular ve sessizce kurar. Ayarlar ve agent kimliği korunur. Yeni sunucu MSI'ı agent paketini de içerir; yalnızca agent'ı güncellemek için yeni agent MSI'ını **Administration → Agents → Install an agent → Upload a newer version** ile yükleyin (ya da `<sunucu kurulum klasörü>\web\downloads` klasörüne kopyalayın).
 - Otomatik güncellemeyi **Administration → Settings → Update agents automatically** ile kapatabilirsiniz. Agents listesi geride kalan agent'ları işaretler.
 - Agent'ı elle güncellemek için yeni MSI'ı makinede çalıştırın; kayıtlı ayarlar korunur.
 
