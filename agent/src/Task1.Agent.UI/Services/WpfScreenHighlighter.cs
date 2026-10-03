@@ -1,74 +1,86 @@
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using Task1.Agent.Core.Interfaces;
 
 namespace Task1.Agent.UI.Services;
 
 /// <summary>
-/// A red frame around a screen area, drawn by four click-through strips that never take the focus:
-/// what <c>wait --type:screenchange</c> watches. The frame lies just outside the area; where the
-/// area reaches the edge of the screen (the whole screen, a maximized window) that side is drawn
-/// inside instead, so the frame is always visible. <see cref="Show"/> returns once the frame has
-/// been rendered, so a picture taken right after it already contains it.
+/// A red frame around a screen area: what <c>wait --type:screenchange</c> watches. Four thin
+/// native layered windows (click-through, never activated, created on the UI thread so its
+/// message loop drives them): they are created at their final position in screen pixels, so
+/// nothing flashes, no DPI scaling applies and WPF never re-lays them out. The frame lies just
+/// outside the area; where the area reaches the edge of the screen (the whole screen, a maximized
+/// window) that side is drawn inside instead, so the frame is always visible. <see cref="Show"/>
+/// returns once the strips are on screen.
 /// </summary>
 public sealed class WpfScreenHighlighter : IScreenHighlighter
 {
     private const int Thickness = 3;
+    private const string ClassName = "Task1.ScreenFrame";
 
     public IDisposable Show(ScreenArea screenArea)
     {
         var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-        var strips = new List<Window>();
+        var handles = new List<nint>();
         var frame = FrameRectangle(screenArea);
-        using var rendered = new CountdownEvent(4);
+        using var shown = new ManualResetEventSlim(false);
         dispatcher.BeginInvoke(() =>
         {
-            // Four thin strips rather than one window: a window the size of the screen is treated as
-            // full-screen by Windows and gets enlarged, which hid all but one pixel of the frame.
-            foreach (var (x, y, width, height) in Strips(frame)) strips.Add(Strip(x, y, width, height, () => rendered.Signal()));
+            try
+            {
+                EnsureClass();
+                foreach (var (x, y, width, height) in Strips(frame)) handles.Add(CreateStrip(x, y, width, height));
+            }
+            finally
+            {
+                shown.Set();
+            }
         });
-        // The execution thread waits until the frame is drawn; the UI thread itself (tests) must not block.
-        if (!dispatcher.CheckAccess()) rendered.Wait(TimeSpan.FromSeconds(2));
+        // The execution thread waits for the frame; the UI thread itself (tests) must not block.
+        if (!dispatcher.CheckAccess()) shown.Wait(TimeSpan.FromSeconds(2));
         return new Mark(() => dispatcher.BeginInvoke(() =>
         {
-            foreach (var strip in strips) strip.Close();
+            foreach (var handle in handles) DestroyWindow(handle);
         }));
     }
 
-    private static Window Strip(int x, int y, int width, int height, Action onRendered)
+    private static nint CreateStrip(int x, int y, int width, int height)
     {
-        var window = new Window
-        {
-            WindowStyle = WindowStyle.None,
-            AllowsTransparency = true,
-            Background = Red,
-            ResizeMode = ResizeMode.NoResize,
-            ShowInTaskbar = false,
-            ShowActivated = false,
-            Topmost = true,
-            IsHitTestVisible = false,
-            // Position and size are set in screen pixels below; WPF would re-apply any Left/Top/Width/Height given here.
-        };
-        window.ContentRendered += (_, _) => onRendered();
-        var handle = new WindowInteropHelper(window).EnsureHandle();
-        // Clicks go through to what is under the strip, and it never comes to the foreground.
-        SetWindowLongPtr(handle, GwlExStyle, GetWindowLongPtr(handle, GwlExStyle) | WsExTransparent | WsExNoActivate | WsExToolWindow);
-        window.Show();
-        SetWindowPos(handle, HwndTopmost, x, y, width, height, SwpNoActivate | SwpShowWindow);
-        return window;
+        var handle = CreateWindowEx(
+            WsExLayered | WsExTransparent | WsExTopmost | WsExNoActivate | WsExToolWindow,
+            ClassName, string.Empty, WsPopup, x, y, width, height, 0, 0, Marshal.GetHINSTANCE(typeof(WpfScreenHighlighter).Module), 0);
+        if (handle == 0) throw new InvalidOperationException($"Could not create the screen frame (error {Marshal.GetLastWin32Error()})");
+        SetLayeredWindowAttributes(handle, 0, 255, LwaAlpha);
+        ShowWindow(handle, SwShowNoActivate);
+        return handle;
     }
 
-    // Frozen: usable from the UI thread whichever thread first touched this class.
-    private static readonly Brush Red = Frozen(new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26)));
+    private static readonly object ClassGate = new();
+    private static WndProc? _procedure; // kept alive for the lifetime of the class
+    private static bool _registered;
 
-    private static Brush Frozen(Brush brush)
+    /// <summary>A window class whose background brush is the frame colour; DefWindowProc paints it.</summary>
+    private static void EnsureClass()
     {
-        brush.Freeze();
-        return brush;
+        lock (ClassGate)
+        {
+            if (_registered) return;
+            _procedure = DefWindowProc;
+            var wc = new WndClassEx
+            {
+                cbSize = (uint)Marshal.SizeOf<WndClassEx>(),
+                lpfnWndProc = Marshal.GetFunctionPointerForDelegate(_procedure),
+                hInstance = Marshal.GetHINSTANCE(typeof(WpfScreenHighlighter).Module),
+                hbrBackground = CreateSolidBrush(0x002626DC), // COLORREF is 0x00BBGGRR: #DC2626
+                lpszClassName = ClassName,
+            };
+            if (RegisterClassEx(ref wc) == 0 && Marshal.GetLastWin32Error() != ErrorClassAlreadyExists)
+            {
+                throw new InvalidOperationException($"Could not register the screen frame window class (error {Marshal.GetLastWin32Error()})");
+            }
+            _registered = true;
+        }
     }
 
     /// <summary>Top, bottom, left and right strips of the frame rectangle.</summary>
@@ -110,24 +122,59 @@ public sealed class WpfScreenHighlighter : IScreenHighlighter
     private const int SmYVirtualScreen = 77;
     private const int SmCxVirtualScreen = 78;
     private const int SmCyVirtualScreen = 79;
-    private const int GwlExStyle = -20;
-    private const nint WsExTransparent = 0x20;
-    private const nint WsExToolWindow = 0x80;
-    private const nint WsExNoActivate = 0x08000000;
-    private static readonly nint HwndTopmost = -1;
-    private const uint SwpNoActivate = 0x0010;
-    private const uint SwpShowWindow = 0x0040;
+    private const uint WsPopup = 0x80000000;
+    private const uint WsExTransparent = 0x20;
+    private const uint WsExToolWindow = 0x80;
+    private const uint WsExTopmost = 0x8;
+    private const uint WsExLayered = 0x80000;
+    private const uint WsExNoActivate = 0x08000000;
+    private const uint LwaAlpha = 0x2;
+    private const int SwShowNoActivate = 4;
+    private const int ErrorClassAlreadyExists = 1410;
+
+    private delegate nint WndProc(nint hwnd, uint message, nint wParam, nint lParam);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct WndClassEx
+    {
+        public uint cbSize;
+        public uint style;
+        public nint lpfnWndProc;
+        public int cbClsExtra;
+        public int cbWndExtra;
+        public nint hInstance;
+        public nint hIcon;
+        public nint hCursor;
+        public nint hbrBackground;
+        [MarshalAs(UnmanagedType.LPWStr)] public string? lpszMenuName;
+        [MarshalAs(UnmanagedType.LPWStr)] public string lpszClassName;
+        public nint hIconSm;
+    }
 
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int index);
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
-    private static extern nint GetWindowLongPtr(nint handle, int index);
+    [DllImport("user32.dll", EntryPoint = "RegisterClassExW", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern ushort RegisterClassEx(ref WndClassEx wc);
 
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
-    private static extern nint SetWindowLongPtr(nint handle, int index, nint value);
+    [DllImport("user32.dll", EntryPoint = "DefWindowProcW")]
+    private static extern nint DefWindowProc(nint hwnd, uint message, nint wParam, nint lParam);
+
+    [DllImport("user32.dll", EntryPoint = "CreateWindowExW", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern nint CreateWindowEx(uint exStyle, string className, string windowName, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint param);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetWindowPos(nint handle, nint insertAfter, int x, int y, int width, int height, uint flags);
+    private static extern bool SetLayeredWindowAttributes(nint hwnd, uint colorKey, byte alpha, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(nint hwnd, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyWindow(nint hwnd);
+
+    [DllImport("gdi32.dll")]
+    private static extern nint CreateSolidBrush(uint color);
 }
