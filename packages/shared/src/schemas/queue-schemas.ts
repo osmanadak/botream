@@ -105,7 +105,14 @@ export const queueRequestPayloadSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('add'), executionId: z.string().regex(/^\d+$/), queue: queueName, item: addWorkItemSchema }),
   z.object({ action: z.literal('next'), executionId: z.string().regex(/^\d+$/), queue: queueName }),
   z.object({ action: z.literal('complete'), executionId: z.string().regex(/^\d+$/), itemId: z.string().regex(/^\d+$/), result: itemData.optional() }),
-  z.object({ action: z.literal('fail'), executionId: z.string().regex(/^\d+$/), itemId: z.string().regex(/^\d+$/), reason: z.string().max(10_000) }),
+  z.object({
+    action: z.literal('fail'),
+    executionId: z.string().regex(/^\d+$/),
+    itemId: z.string().regex(/^\d+$/),
+    reason: z.string().max(10_000),
+    /** False for a business error (bad data): the item fails for good, retries are for technical failures. */
+    retry: z.boolean().optional(),
+  }),
   z.object({ action: z.literal('count'), executionId: z.string().regex(/^\d+$/), queue: queueName, status: z.enum(WORK_ITEM_STATUSES).optional() }),
 ]);
 export type QueueRequestPayload = z.infer<typeof queueRequestPayloadSchema>;

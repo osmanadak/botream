@@ -226,6 +226,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                     message = error.Message,
                     line = error.CommandLine,
                     commandType = error.CommandType,
+                    type = error.Type.ToString(),
                     // Older servers ignore these two fields.
                     variables = error.Snapshot is null ? null : JsonValues.ToJson(error.Snapshot.Variables),
                     screenshot = error.Snapshot?.Screen is { } screen

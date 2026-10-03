@@ -51,7 +51,9 @@ public sealed class QueueExecutor(IWorkQueueClient? queues) : ICommandExecutor
             {
                 var item = ItemRecord(command, context);
                 var reason = command.Text(context, "reason");
-                var retried = await Checked(client.FailAsync(ItemId(item), reason, cancellationToken));
+                // A failure reported by hand is a business decision unless the task says otherwise.
+                var allowRetry = command.Param("retry") is not null && command.Bool(context, "retry", false);
+                var retried = await Checked(client.FailAsync(ItemId(item), reason, allowRetry, cancellationToken));
                 item["Status"] = retried ? "New" : "Failed";
                 context.Log(ExecutionLogLevel.Warning, $"Item {item["Id"]} failed: {reason}{(retried ? " (back in the queue for another try)" : string.Empty)}");
                 break;

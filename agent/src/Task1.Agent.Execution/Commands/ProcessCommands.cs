@@ -271,7 +271,7 @@ public sealed class RunTaskExecutor(Func<ExecutionEngine> engine, ITaskResolver?
             case ExecutionStatus.Failed:
                 var error = result.Error!;
                 // The called task's variables and screen explain the failure better than the caller's.
-                throw new DslRuntimeException($"Task '{task.Name}' failed at line {error.CommandLine?.ToString() ?? "?"}: {error.Message}") { Snapshot = error.Snapshot };
+                throw new DslRuntimeException($"Task '{task.Name}' failed at line {error.CommandLine?.ToString() ?? "?"}: {error.Message}") { Snapshot = error.Snapshot, Type = error.Type };
         }
 
         foreach (var (output, variable) in outputs)

@@ -217,7 +217,8 @@ export class QueueService {
       case 'fail': {
         const item = await this.prisma.workItem.findFirst({ where: { id: BigInt(payload.itemId), executionId: execution.id, status: 'InProgress' }, include: { queue: { select: { maxRetries: true } } } });
         if (!item) throw AppError.conflict(`Item ${payload.itemId} is not being processed by this run`);
-        const retry = item.attempt <= item.queue.maxRetries;
+        // A business error (bad data) is final; retries are for technical failures.
+        const retry = payload.retry !== false && item.attempt <= item.queue.maxRetries;
         await this.prisma.workItem.update({
           where: { id: item.id },
           data: { status: retry ? 'New' : 'Failed', errorMessage: payload.reason, completedAt: retry ? null : new Date() },

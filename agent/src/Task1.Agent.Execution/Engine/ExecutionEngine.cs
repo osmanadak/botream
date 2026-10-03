@@ -58,7 +58,7 @@ public sealed class ExecutionEngine
         {
             var message = context.Secrets.Redact(exception.Message);
             // Taken before the browsers and sessions are disposed, while the screen still shows the failure.
-            var error = new ExecutionError(message, exception.Line, exception.CommandType, DateTimeOffset.Now, exception.Snapshot ?? TakeSnapshot(context));
+            var error = new ExecutionError(message, exception.Line, exception.CommandType, DateTimeOffset.Now, exception.Snapshot ?? TakeSnapshot(context), exception.Type);
             context.Log(ExecutionLogLevel.Error, $"Failed at line {exception.Line?.ToString() ?? "?"} ({exception.CommandType}): {message}");
             _logger.LogWarning("Task failed at line {Line}: {Message}", exception.Line, message);
             return new ExecutionResult(ExecutionStatus.Failed, new Dictionary<string, object?>(), error);
@@ -121,7 +121,7 @@ public sealed class ExecutionEngine
                 case "continue":
                     return FlowSignal.Continue;
                 case "throw":
-                    throw new DslRuntimeException(ThrowMessage(command, context));
+                    throw new DslRuntimeException(ThrowMessage(command, context)) { Type = ThrowType(command, context) };
             }
 
             if (!_executors.TryGetValue(command.Type, out var executor))
@@ -161,6 +161,25 @@ public sealed class ExecutionEngine
             ? ValueConverter.ToText(caught)
             : "Error thrown by the task";
     }
+
+    /// <summary>
+    /// <c>throw --type</c>: business (the default: the task author states a rule is broken) or
+    /// system. Without a message inside a catch section, the caught error keeps its type.
+    /// </summary>
+    private static ErrorType ThrowType(CommandNode command, TaskExecutionContext context)
+    {
+        if (command.Param("type") is not null)
+        {
+            var name = command.Text(context, "type").Trim();
+            return Enum.TryParse<ErrorType>(name, ignoreCase: true, out var type) ? type : throw new DslRuntimeException($"Unknown --type '{name}'. Use business or system");
+        }
+        if (command.Param("message") is null && context.HasVariable("error") && context.GetVariable("error") is IDictionary<string, object?> error
+            && error.TryGetValue("Type", out var caught) && Enum.TryParse<ErrorType>(ValueConverter.ToText(caught), ignoreCase: true, out var caughtType))
+        {
+            return caughtType;
+        }
+        return ErrorType.Business;
+    }
     /// <summary>Runs a block command one level deeper (the debugger steps over or into it by this depth).</summary>
     private static async Task<FlowSignal> InBlockAsync(TaskExecutionContext context, Func<Task<FlowSignal>> run)
     {
@@ -187,7 +206,8 @@ public sealed class ExecutionEngine
                 await executor.ExecuteAsync(command, context, cancellationToken);
                 return;
             }
-            catch (Exception exception) when (attempt < retries && exception is not OperationCanceledException and not CommandNotSupportedException)
+            // Business errors (a rule of the process, e.g. from a called task) are not cured by trying again.
+            catch (Exception exception) when (attempt < retries && exception is not OperationCanceledException and not CommandNotSupportedException and not DslRuntimeException { Type: ErrorType.Business })
             {
                 context.Log(ExecutionLogLevel.Warning, $"Attempt {attempt + 1} of {retries + 1} failed: {exception.Message}. Retrying in {interval.TotalSeconds:0.##}s");
                 await Task.Delay(interval, cancellationToken);
@@ -312,9 +332,10 @@ public sealed class ExecutionEngine
             catch (DslRuntimeException exception)
             {
                 var message = context.Secrets.Redact(exception.Message);
-                var retried = await QueueExecutor.Checked(queues.FailAsync(item.Id, $"Line {exception.Line?.ToString() ?? "?"}: {message}", cancellationToken));
+                // A business error (bad data) is final; a technical one gets the queue's retries.
+                var retried = await QueueExecutor.Checked(queues.FailAsync(item.Id, $"Line {exception.Line?.ToString() ?? "?"}: {message}", exception.Type != ErrorType.Business, cancellationToken));
                 context.CurrentCommand = command;
-                context.Log(ExecutionLogLevel.Warning, $"Item {item.Id} failed at line {exception.Line?.ToString() ?? "?"}: {message}{(retried ? " (back in the queue for another try)" : string.Empty)}");
+                context.Log(ExecutionLogLevel.Warning, $"Item {item.Id} failed at line {exception.Line?.ToString() ?? "?"} ({exception.Type.ToString().ToLowerInvariant()} error): {message}{(retried ? " (back in the queue for another try)" : string.Empty)}");
                 failed++;
                 continue;
             }
@@ -429,9 +450,18 @@ public sealed class ExecutionEngine
             context.CatchDepth--;
         }
 
+        // A catch for one error type lets the other type pass on to an outer catch (after finally).
+        if (handler.Param("errortype") is { } wanted && !string.IsNullOrWhiteSpace(wanted) && !wanted.Trim().Equals(exception.Type.ToString(), StringComparison.OrdinalIgnoreCase))
+        {
+            if (!Enum.TryParse<ErrorType>(wanted.Trim(), ignoreCase: true, out _)) throw new DslRuntimeException($"Unknown --errortype '{wanted.Trim()}'. Use business or system") { Line = handler.Line, CommandType = handler.Type };
+            context.Log(ExecutionLogLevel.Debug, $"The catch at line {handler.Line?.ToString() ?? "?"} handles {wanted.Trim().ToLowerInvariant()} errors only; the {exception.Type.ToString().ToLowerInvariant()} error at line {exception.Line?.ToString() ?? "?"} goes on");
+            throw exception;
+        }
+
         var message = context.Secrets.Redact(exception.Message);
         var error = ValueConverter.NewRecord();
         error["Message"] = message;
+        error["Type"] = exception.Type.ToString();
         error["CommandLine"] = exception.Line is { } line ? (decimal)line : null;
         error["CommandType"] = exception.CommandType;
         error["Timestamp"] = DateTime.Now;

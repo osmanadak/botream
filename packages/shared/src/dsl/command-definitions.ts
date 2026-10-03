@@ -628,6 +628,11 @@ const definitions: readonly CommandDefinition[] = [
         description: 'Error message, e.g. "Invoice $no$ has no total"; inside catch, empty re-throws the caught error',
         primary: true,
       }),
+      oneOf('type', ['business', 'system'], {
+        default: 'business',
+        description:
+          'business: a rule of the process is broken (bad data, missing approval) - never retried, the item is skipped. system: the application or network failed - retried like other technical errors',
+      }),
     ],
   },
   {
@@ -669,8 +674,12 @@ const definitions: readonly CommandDefinition[] = [
         },
         complete: { description: 'Marks the item taken by this run as completed.', params: [WORK_ITEM, optional('result', 'value', { description: 'Outcome kept with the item' })] },
         fail: {
-          description: 'Marks the item as failed; it goes back to the queue while the queue has retries left.',
-          params: [WORK_ITEM, required('reason', 'string', { description: 'Why it failed, e.g. $error.Message$' })],
+          description: 'Marks the item as failed. By hand this is final (a business decision); with --retry:true it goes back to the queue while the queue has retries left.',
+          params: [
+            WORK_ITEM,
+            required('reason', 'string', { description: 'Why it failed, e.g. $error.Message$' }),
+            optional('retry', 'boolean', { default: 'false', description: 'true: a technical failure, try the item again later (within the queue’s retries)' }),
+          ],
         },
         count: { params: [QUEUE_NAME, oneOf('status', ['new', 'inprogress', 'completed', 'failed'], { description: 'All items when empty' }), OUTPUT_REQUIRED] },
       },
@@ -1666,6 +1675,9 @@ export const CLAUSE_DEFINITIONS: Readonly<Record<ClauseName, ClauseDefinition>> 
     params: [
       optional('errormessage', 'identifier', { description: 'Variable that receives the error message ($error.Message$)' }),
       optional('errorline', 'identifier', { description: 'Variable that receives the failing line number ($error.CommandLine$)' }),
+      oneOf('errortype', ['business', 'system'], {
+        description: 'Handle only errors of this type ($error.Type$); the other type passes on to an outer catch. Every error when empty',
+      }),
     ],
     repeatable: false,
     // try needs catch or finally (CommandDefinition.requiresOneClauseOf), not necessarily both.

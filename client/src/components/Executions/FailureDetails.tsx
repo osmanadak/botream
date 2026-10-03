@@ -1,4 +1,4 @@
-import { Alert, Collapse, Image, Spin, Tag } from 'antd';
+import { Alert, Collapse, Image, Spin, Tag, Tooltip } from 'antd';
 import { PictureOutlined } from '@ant-design/icons';
 import { isCommandName, type ExecutionDto } from '@task1/shared';
 import { commandLabel } from '@/components/Editor/commandVisuals';
@@ -14,14 +14,27 @@ export function FailureDetails({ execution }: { execution: ExecutionDto }) {
   const { details, isLoading, screenshotUrl } = useExecutionFailure(execution.id, execution.hasFailureDetails);
   if (!execution.errorMessage) return null;
 
-  const where = details && (details.line !== null || details.commandType) && (
-    <span style={{ color: palette.textMuted, fontSize: 13 }}>
+  const where = details && (details.line !== null || details.commandType || details.errorType) && (
+    <span className="inline-flex flex-wrap items-center gap-1" style={{ color: palette.textMuted, fontSize: 13 }}>
       {details.line !== null && <>Line {details.line}</>}
       {details.commandType && (
         <>
           {details.line !== null && ' · '}
           <Tag style={{ marginInlineEnd: 0 }}>{isCommandName(details.commandType) ? commandLabel(details.commandType) : details.commandType}</Tag>
         </>
+      )}
+      {details.errorType && (
+        <Tooltip
+          title={
+            details.errorType === 'Business'
+              ? 'A rule of the process was broken (thrown by the task): fix the data or the process, a retry would not help'
+              : 'The application, the network or the machine failed: a retry may work'
+          }
+        >
+          <Tag color={details.errorType === 'Business' ? 'gold' : 'volcano'} style={{ marginInlineEnd: 0 }}>
+            {details.errorType === 'Business' ? 'Business rule' : 'System error'}
+          </Tag>
+        </Tooltip>
       )}
     </span>
   );

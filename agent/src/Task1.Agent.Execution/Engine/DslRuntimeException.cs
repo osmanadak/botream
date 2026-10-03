@@ -15,6 +15,9 @@ public class DslRuntimeException : Exception
 
     public int? Line { get; internal set; }
 
+    /// <summary>Business (a rule of the process, from <c>throw</c>) or System (technical, the default).</summary>
+    public ErrorType Type { get; init; } = ErrorType.System;
+
     public string? CommandType { get; internal set; }
 
     /// <summary>The debugger already stopped at this error (it is not shown again by outer blocks).</summary>

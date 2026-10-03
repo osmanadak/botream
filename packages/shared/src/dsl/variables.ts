@@ -115,7 +115,7 @@ const MOUSE_POSITION_FIELDS = ['X', 'Y'];
 const WORK_ITEM_FIELDS = ['Found', 'Id', 'Reference', 'Data', 'Attempt', 'Priority', 'Status'];
 const OCR_POSITION_FIELDS = ['Found', 'Text', 'X', 'Y', 'Width', 'Height', 'CenterX', 'CenterY'];
 const REST_FIELDS = ['StatusCode', 'IsSuccess', 'Body', 'Json', 'Headers', 'ContentType', 'ElapsedMs', 'File'];
-const ERROR_FIELDS = ['Message', 'CommandLine', 'CommandType', 'Timestamp'];
+const ERROR_FIELDS = ['Message', 'Type', 'CommandLine', 'CommandType', 'Timestamp'];
 const WINDOW_FIELDS = ['Title', 'Path', 'ProcessId', 'X', 'Y', 'Width', 'Height', 'IsMinimized', 'IsMaximized', 'Handle'];
 const CREDENTIAL_FIELDS = ['Username', 'Password'];
 

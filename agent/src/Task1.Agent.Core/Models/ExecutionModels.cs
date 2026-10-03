@@ -33,8 +33,19 @@ public sealed record ScreenPicture(byte[] Jpeg, int Width, int Height);
 /// </summary>
 public sealed record FailureSnapshot(IReadOnlyDictionary<string, object?> Variables, ScreenPicture? Screen);
 
+/// <summary>
+/// What kind of error stopped the work: a <see cref="Business"/> error is a rule of the process
+/// (bad data, missing approval; raised with <c>throw</c>) and is never retried; a <see cref="System"/>
+/// error is the application, the network or the machine failing, which a retry may cure.
+/// </summary>
+public enum ErrorType
+{
+    System,
+    Business,
+}
+
 /// <summary>Details of the error that stopped a task or was handled by <c>catch</c> (<c>$error$</c>).</summary>
-public sealed record ExecutionError(string Message, int? CommandLine, string? CommandType, DateTimeOffset Timestamp, FailureSnapshot? Snapshot = null);
+public sealed record ExecutionError(string Message, int? CommandLine, string? CommandType, DateTimeOffset Timestamp, FailureSnapshot? Snapshot = null, ErrorType Type = ErrorType.System);
 
 public sealed record ExecutionResult(
     ExecutionStatus Status,

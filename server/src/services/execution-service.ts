@@ -454,11 +454,12 @@ export class ExecutionService {
       : null;
     // Written before the status changes, so the page that refreshes on "Failed" already finds it.
     if (payload.status === 'Failed' && payload.error && (payload.error.variables || payload.error.screenshot || payload.error.line)) {
-      const { line, commandType, variables, screenshot } = payload.error;
+      const { line, commandType, type, variables, screenshot } = payload.error;
       const image = screenshot ? Buffer.from(screenshot.data, 'base64') : null;
       const data = {
         line: line ?? null,
         commandType: commandType ?? null,
+        errorType: type ?? null,
         variablesJson: variables ? JSON.stringify(variables) : null,
         imageContentType: screenshot?.contentType ?? null,
         imageData: image,
@@ -475,12 +476,13 @@ export class ExecutionService {
     await this.getVisible(id, user);
     const failure = await this.prisma.executionFailure.findUnique({
       where: { executionId: BigInt(id) },
-      select: { line: true, commandType: true, variablesJson: true, imageWidth: true, imageHeight: true },
+      select: { line: true, commandType: true, errorType: true, variablesJson: true, imageWidth: true, imageHeight: true },
     });
     if (!failure) return null;
     return {
       line: failure.line,
       commandType: failure.commandType,
+      errorType: failure.errorType === 'Business' || failure.errorType === 'System' ? failure.errorType : null,
       variables: parseJsonRecord(failure.variablesJson),
       screenshot: failure.imageWidth !== null && failure.imageHeight !== null ? { width: failure.imageWidth, height: failure.imageHeight } : null,
     };

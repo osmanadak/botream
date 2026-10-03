@@ -1,6 +1,7 @@
 using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Commands;
+using Task1.Agent.Execution.Context;
 using Task1.Agent.Execution.Engine;
 using static Task1.Agent.Execution.Tests.Dsl;
 
@@ -251,6 +252,77 @@ public class EngineTests
 
         Assert.Equal(ExecutionStatus.Failed, result.Status);
         Assert.Equal(2, flaky.Calls);
+    }
+
+    [Fact]
+    public async Task Errors_have_a_type_business_from_throw_system_from_failures()
+    {
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "n"), P("type", "number"), P("value", "1")),
+            Block("try", [], [Cmd("variable", P("action", "divide"), P("name", "n"), P("value", "0"))],
+                Clause("catch", [], Cmd("set", P("name", "first"), P("type", "string"), P("value", "$error.Type$")))),
+            Block("try", [], [Cmd("throw", P("message", "No approval"))],
+                Clause("catch", [], Cmd("set", P("name", "second"), P("type", "string"), P("value", "$error.Type$")))),
+            Block("try", [], [Cmd("throw", P("message", "Service down"), P("type", "system"))],
+                Clause("catch", [], Cmd("set", P("name", "third"), P("type", "string"), P("value", "$error.Type$")))),
+            // A catch for business errors lets a system error pass to the outer catch (finally still runs).
+            Block("try", [],
+                [
+                    Block("try", [], [Cmd("variable", P("action", "divide"), P("name", "n"), P("value", "0"))],
+                        Clause("catch", [P("errortype", "business")], Cmd("set", P("name", "wrong"), P("type", "string"), P("value", "handled by the inner catch"))),
+                        Clause("finally", [], Cmd("set", P("name", "cleaned"), P("type", "boolean"), P("value", "true")))),
+                ],
+                Clause("catch", [P("errortype", "system")], Cmd("set", P("name", "outer"), P("type", "string"), P("value", "$error.Message$ ($error.Type$)")))),
+            // Re-throwing without a message keeps the caught type.
+            Block("try", [], [Block("try", [], [Cmd("throw", P("message", "Rule"), P("type", "business"))], Clause("catch", [], Cmd("throw")))],
+                Clause("catch", [], Cmd("set", P("name", "kept"), P("type", "string"), P("value", "$error.Type$")))),
+            Cmd("throw", P("message", "Stop here")),
+        ]);
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Equal(ErrorType.Business, result.Error!.Type);
+        Assert.Equal("System", context.GetVariable("first"));
+        Assert.Equal("Business", context.GetVariable("second"));
+        Assert.Equal("System", context.GetVariable("third"));
+        Assert.False(context.HasVariable("wrong"));
+        Assert.Equal(true, context.GetVariable("cleaned"));
+        Assert.Equal("Division by zero (System)", context.GetVariable("outer"));
+        Assert.Equal("Business", context.GetVariable("kept"));
+
+        var (badType, _, _) = await RunAsync([Cmd("throw", P("message", "x"), P("type", "fatal"))]);
+        Assert.Contains("Unknown --type 'fatal'", badType.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Retry_does_not_repeat_business_errors()
+    {
+        // A called task that breaks a rule: trying again changes nothing.
+        ExecutionEngine? engine = null;
+        var child = new ResolvedTask("Check", [Cmd("throw", P("message", "Invoice already booked"))]);
+        var runs = 0;
+        var counter = new CountingExecutor(() => runs++);
+        engine = CreateEngine(counter, new RunTaskExecutor(() => engine!, new InMemoryTaskResolver([child])));
+
+        var (result, _, log) = await RunAsync(
+        [
+            Block("try", [], [Cmd("runtask", P("name", "Check"), P("retry", "3"), P("retryinterval", "0"))], Clause("catch", [], Cmd("counting"))),
+        ], engine: engine);
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal(1, runs);
+        Assert.DoesNotContain(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("Attempt"));
+    }
+
+    private sealed class CountingExecutor(Action onRun) : ICommandExecutor
+    {
+        public string CommandType => "counting";
+
+        public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+        {
+            onRun();
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

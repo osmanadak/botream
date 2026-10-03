@@ -278,6 +278,8 @@ export const agentCompletePayloadSchema = z.object({
       message: z.string(),
       line: z.number().int().nullable().optional(),
       commandType: z.string().nullable().optional(),
+      /** Business: a rule of the process (thrown by the task); System: the application, network or data failed. Older agents send none. */
+      type: z.enum(['Business', 'System']).nullable().optional(),
       /** The task's variables at the failure (secrets masked, long values cut); agents from before the snapshot send none. */
       variables: z.record(z.string(), z.unknown()).nullable().optional(),
       screenshot: failureScreenshotSchema.nullable().optional(),
@@ -291,6 +293,8 @@ export type AgentCompletePayload = z.infer<typeof agentCompletePayloadSchema>;
 export const executionFailureDtoSchema = z.object({
   line: z.number().int().nullable(),
   commandType: z.string().nullable(),
+  /** Business (a rule of the process, thrown by the task) or System (technical); null when unknown. */
+  errorType: z.enum(['Business', 'System']).nullable(),
   variables: z.record(z.string(), z.unknown()).nullable(),
   /** Size of the screen picture (`GET /executions/:id/failure/screenshot`), null without one. */
   screenshot: z.object({ width: z.number().int(), height: z.number().int() }).nullable(),

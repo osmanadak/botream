@@ -47,8 +47,11 @@ public interface IWorkQueueClient
 
     Task CompleteAsync(string itemId, object? result, CancellationToken cancellationToken);
 
-    /// <summary>Fails the item; true when it went back to the queue for another try.</summary>
-    Task<bool> FailAsync(string itemId, string reason, CancellationToken cancellationToken);
+    /// <summary>
+    /// Fails the item; true when it went back to the queue for another try. With
+    /// <paramref name="allowRetry"/> false (a business error: bad data) it fails for good.
+    /// </summary>
+    Task<bool> FailAsync(string itemId, string reason, bool allowRetry, CancellationToken cancellationToken);
 
     /// <summary>Items in the queue, of one status (New, InProgress, Completed, Failed) or all.</summary>
     Task<int> CountAsync(string queue, string? status, CancellationToken cancellationToken);

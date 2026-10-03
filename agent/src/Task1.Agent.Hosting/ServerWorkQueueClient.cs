@@ -35,9 +35,9 @@ public sealed class ServerWorkQueueClient(IServiceProvider services) : IWorkQueu
     public Task CompleteAsync(string itemId, object? result, CancellationToken cancellationToken) =>
         RequestAsync(new { action = "complete", executionId = ExecutionId(), itemId, result = JsonValues.ToJson(result) }, cancellationToken);
 
-    public async Task<bool> FailAsync(string itemId, string reason, CancellationToken cancellationToken)
+    public async Task<bool> FailAsync(string itemId, string reason, bool allowRetry, CancellationToken cancellationToken)
     {
-        var reply = await RequestAsync(new { action = "fail", executionId = ExecutionId(), itemId, reason }, cancellationToken);
+        var reply = await RequestAsync(new { action = "fail", executionId = ExecutionId(), itemId, reason, retry = allowRetry }, cancellationToken);
         return reply.TryGetProperty("retried", out var retried) && retried.ValueKind == JsonValueKind.True;
     }
 

@@ -448,6 +448,8 @@ model ExecutionFailure {
   executionId      BigInt  @id
   line             Int?
   commandType      String? @db.VarChar(100)
+  /// Business (a rule of the process, thrown by the task) or System (technical); null for older agents.
+  errorType        String? @db.VarChar(20)
   variablesJson    String? @db.NVarChar(Max)
   imageContentType String? @db.VarChar(50)
   imageData        Bytes?  @db.VarBinary(Max)

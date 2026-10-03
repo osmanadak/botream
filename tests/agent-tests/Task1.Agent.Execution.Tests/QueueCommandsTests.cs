@@ -63,11 +63,11 @@ public class QueueCommandsTests
             return Task.CompletedTask;
         }
 
-        public Task<bool> FailAsync(string itemId, string reason, CancellationToken cancellationToken)
+        public Task<bool> FailAsync(string itemId, string reason, bool allowRetry, CancellationToken cancellationToken)
         {
-            Calls.Add($"fail {itemId}");
+            Calls.Add($"fail {itemId}{(allowRetry ? string.Empty : " final")}");
             var entry = InProgress(itemId);
-            var retry = entry.Attempt <= maxRetries;
+            var retry = allowRetry && entry.Attempt <= maxRetries;
             entry.Status = retry ? "New" : "Failed";
             entry.Error = reason;
             return Task.FromResult(retry);
@@ -120,6 +120,7 @@ public class QueueCommandsTests
         Assert.Equal("Completed", item["Status"]);
         var second = (Dictionary<string, object?>)context.GetVariable("second")!;
         Assert.Equal("A-1", second["Reference"]);
+        Assert.Contains("fail 1 final", queues.Calls); // failed by hand: a business decision, no retry
         Assert.Equal(10m, ((Dictionary<string, object?>)second["Data"]!)["Total"]);
         Assert.Equal("Failed", second["Status"]);
         var none = (Dictionary<string, object?>)context.GetVariable("none")!;
@@ -143,7 +144,7 @@ public class QueueCommandsTests
     {
         var queues = new MemoryQueues(maxRetries: 1);
         queues.Create("Orders");
-        foreach (var (reference, amount) in new[] { ("O-1", "10"), ("O-2", "x"), ("O-3", "30"), ("O-4", "40") })
+        foreach (var (reference, amount) in new[] { ("O-1", "10"), ("O-2", "x"), ("O-3", "30"), ("O-5", "-5"), ("O-4", "40") })
         {
             await queues.AddAsync("Orders", new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Amount"] = amount }, reference, 0, CancellationToken.None);
         }
@@ -161,25 +162,32 @@ public class QueueCommandsTests
                     // Closed by the round itself: the loop must not complete it again.
                     Cmd("queue", P("action", "fail"), P("item", "$order$"), P("reason", "needs approval")),
                 ]),
+                // A rule of the process: a business error is final, the item is not tried again.
+                Block("if", [P("condition", "$amount$ < 0")], [Cmd("throw", P("message", "Negative amount"))]),
                 Block("if", [P("condition", "$order.Reference$ = \"O-4\"")], [Cmd("break")]),
             ]),
             Cmd("queue", P("action", "count"), P("queue", "Orders"), P("status", "completed"), P("output", "done")),
         ], engine: Engine(queues));
 
         Assert.True(result.Error is null, result.Error?.Message);
-        // O-2 fails twice (one retry), O-3 is failed by hand (retried once, failed by hand again), O-4 breaks the loop after being completed.
+        // O-2 fails twice (a system error: one retry), O-3 is failed by hand (final), O-5 breaks a rule (final), O-4 breaks the loop after being completed.
         var items = queues.Items("Orders").ToDictionary(entry => entry.Id);
         Assert.Equal("Completed", items["1"].Status);
         Assert.Equal(("Failed", 2), (items["2"].Status, items["2"].Attempt));
         Assert.StartsWith("Line ", items["2"].Error);
-        Assert.Equal(("Failed", 2), (items["3"].Status, items["3"].Attempt));
+        Assert.Equal(("Failed", 1), (items["3"].Status, items["3"].Attempt));
         Assert.Equal("needs approval", items["3"].Error);
-        Assert.Equal("Completed", items["4"].Status);
+        Assert.Equal(("Failed", 1), (items["4"].Status, items["4"].Attempt));
+        Assert.EndsWith("Negative amount", items["4"].Error);
+        Assert.Equal("Completed", items["5"].Status);
         Assert.Equal(2m, context.GetVariable("done"));
-        Assert.Equal(10m + 30m + 30m + 40m, context.GetVariable("sum")); // O-3 counted on both attempts
-        Assert.Contains(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("Item 2 failed at line") && message.Contains("(back in the queue for another try)"));
+        Assert.Equal(10m + 30m - 5m + 40m, context.GetVariable("sum"));
+        Assert.Contains(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("Item 2 failed at line") && message.Contains("(system error)") && message.Contains("(back in the queue for another try)"));
+        Assert.Contains(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("Item 4 failed at line") && message.Contains("(business error)") && !message.Contains("another try"));
         Assert.Equal("Queue 'Orders': 6 round(s), 2 completed, 4 failed", log.Messages().Last(message => message.StartsWith("Queue 'Orders'")));
         Assert.DoesNotContain("complete 3", queues.Calls);
+        Assert.Contains("fail 3 final", queues.Calls);
+        Assert.Contains("fail 4 final", queues.Calls);
     }
 
     [Fact]

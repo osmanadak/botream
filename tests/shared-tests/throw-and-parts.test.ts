@@ -44,6 +44,6 @@ describe('variableParts', () => {
     expect(parts.n?.shape).toBe('value');
     expect(parts.response?.keys).toContain('StatusCode');
     expect(parts.file?.keys).toContain('Extension');
-    expect(parts.error?.keys).toEqual(['Message', 'CommandLine', 'CommandType', 'Timestamp']);
+    expect(parts.error?.keys).toEqual(['Message', 'Type', 'CommandLine', 'CommandType', 'Timestamp']);
   });
 });
