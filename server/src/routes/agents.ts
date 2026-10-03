@@ -15,7 +15,7 @@ import { requireUser } from '../plugins/auth.js';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { AgentGroupService } from '../services/agent-group-service.js';
 import type { AgentService } from '../services/agent-service.js';
-import { AgentInstallerHashes, findAgentInstaller } from '../services/agent-installer.js';
+import { AgentInstallerHashes, checkInstallerUpload, findAgentInstaller, saveAgentInstaller } from '../services/agent-installer.js';
 import type { SettingsService } from '../services/settings-service.js';
 import { secretsMatch } from '../utils/crypto.js';
 import { AppError, parseOrThrow } from '../utils/errors.js';
@@ -35,6 +35,9 @@ export interface AgentRoutesOptions {
 
 const INSTALLATION_CHECKS_PER_MINUTE = 20;
 const UPDATE_CHECKS_PER_MINUTE = 60;
+/** An agent MSI with Playwright's browsers is a few hundred MB at most. */
+const INSTALLER_UPLOAD_LIMIT = 600 * 1024 * 1024;
+const installerUploadQuerySchema = z.object({ fileName: z.string().min(1).max(100) });
 
 /**
  * Agent administration (approval, deactivation) and agent groups. Groups can be read by the
@@ -77,6 +80,28 @@ export const agentRoutes: FastifyPluginAsync<AgentRoutesOptions> = async (app, {
 
   /** The agent MSI in the web app's downloads folder (put there by the server installer). */
   app.get('/admin/agents/installer', adminOnly, async (): Promise<AgentInstallerInfoDto> => ({ installer: await findAgentInstaller(downloadsDir) }));
+
+  /**
+   * A newer agent installer, uploaded by an administrator (the body is the MSI itself). Agents
+   * with auto-update on install it when idle; the Install agent dialog offers it from then on.
+   */
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: INSTALLER_UPLOAD_LIMIT }, (_request, body, done) => done(null, body));
+  app.put('/admin/agents/installer', { ...adminOnly, bodyLimit: INSTALLER_UPLOAD_LIMIT }, async (request): Promise<AgentInstallerInfoDto> => {
+    if (!downloadsDir) throw AppError.conflict('This server serves no web app, so it cannot offer installers');
+    const { fileName } = parseOrThrow(installerUploadQuerySchema, request.query);
+    if (!Buffer.isBuffer(request.body)) throw AppError.badRequest('Send the MSI as the request body (application/octet-stream)');
+    const problem = checkInstallerUpload(fileName, request.body);
+    if (problem) throw AppError.badRequest(problem);
+    const installer = await saveAgentInstaller(downloadsDir, fileName, request.body);
+    await auditService.record({
+      userId: requireUser(request).id,
+      action: AUDIT_ACTIONS.agentInstallerUpload,
+      entityType: 'Agent',
+      details: { fileName: installer.fileName, version: installer.version, sizeBytes: installer.sizeBytes },
+      ipAddress: request.ip,
+    });
+    return { installer: await findAgentInstaller(downloadsDir) };
+  });
 
   /** Polled by the Task1Agent service of installed agents (no user, like the download itself). */
   const hashes = downloadsDir ? new AgentInstallerHashes(downloadsDir) : null;

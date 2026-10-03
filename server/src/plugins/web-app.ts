@@ -48,6 +48,13 @@ export const webAppPlugin = fp<{ root: string }>(
         response.header('cache-control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
       },
     });
+    // Installers uploaded while the server runs (PUT /api/admin/agents/installer) have no route of
+    // their own yet, so downloads are served by name here.
+    app.get<{ Params: { file: string } }>('/downloads/:file', { config: { public: true } }, async (request, reply) => {
+      const { file } = request.params;
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(file)) return reply.status(404).type('text/plain').send('Not found');
+      return reply.header('cache-control', 'no-cache').sendFile(`downloads/${file}`);
+    });
     // Chrome/Edge poll this for the Task1 extension the agent installer adds to their policies.
     app.get('/extension/update.xml', { config: { public: true } }, async (request, reply) => {
       const extension = await readExtensionInfo(root);

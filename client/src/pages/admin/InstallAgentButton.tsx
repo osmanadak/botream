@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Alert, App, Button, Modal, Segmented, Typography } from 'antd';
-import { CloudDownloadOutlined, DownloadOutlined, KeyOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { Alert, App, Button, Modal, Segmented, Tooltip, Typography, Upload } from 'antd';
+import { CloudDownloadOutlined, DownloadOutlined, KeyOutlined, UploadOutlined } from '@ant-design/icons';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminService } from '@/services/adminService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -59,6 +59,8 @@ export function InstallAgentButton() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [loadingToken, setLoadingToken] = useState(false);
   const [mode, setMode] = useState<'workstation' | 'robot'>('workstation');
+  const [uploading, setUploading] = useState(false);
+  const queryClient = useQueryClient();
   const installer = useAgentInstaller(open);
 
   const serverUrl = window.location.origin;
@@ -97,15 +99,44 @@ export function InstallAgentButton() {
           </p>
 
           <Section number={1} title="Download the installer">
-            {installer.data ? (
-              <Button icon={<DownloadOutlined />} href={installer.data.url} download={installer.data.fileName}>
-                {installer.data.fileName} ({formatSize(installer.data.sizeBytes)})
-              </Button>
-            ) : (
-              <Typography.Text type="secondary">
-                {installer.isLoading ? 'Looking for the installer…' : 'This server has no agent installer to offer. Build it with installer\\build-agent.ps1; the server installer then includes it.'}
-              </Typography.Text>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {installer.data ? (
+                <Button icon={<DownloadOutlined />} href={installer.data.url} download={installer.data.fileName}>
+                  {installer.data.fileName} ({formatSize(installer.data.sizeBytes)})
+                </Button>
+              ) : (
+                <Typography.Text type="secondary">
+                  {installer.isLoading ? 'Looking for the installer…' : 'This server has no agent installer to offer. Build it with installer\\build-agent.ps1; the server installer then includes it.'}
+                </Typography.Text>
+              )}
+              <Upload
+                accept=".msi"
+                showUploadList={false}
+                customRequest={({ file, onSuccess, onError }) => {
+                  const chosen = file as File;
+                  setUploading(true);
+                  adminService.uploadAgentInstaller(chosen).then(
+                    (uploaded) => {
+                      setUploading(false);
+                      onSuccess?.(uploaded);
+                      void queryClient.invalidateQueries({ queryKey: ['admin', 'agent-installer'] });
+                      message.success(uploaded ? `${uploaded.fileName} is now offered; agents with auto-update install it when idle` : 'Uploaded');
+                    },
+                    (error: unknown) => {
+                      setUploading(false);
+                      onError?.(error as Error);
+                      message.error(getErrorMessage(error, 'The installer could not be uploaded'));
+                    },
+                  );
+                }}
+              >
+                <Tooltip title="Upload a newer Task1-Agent-x.y.z.msi: installed agents update themselves to it (Settings → Agents → auto-update)">
+                  <Button icon={<UploadOutlined />} loading={uploading}>
+                    Upload a newer version
+                  </Button>
+                </Tooltip>
+              </Upload>
+            </div>
           </Section>
 
           <Section number={2} title="Run it on the machine and enter">

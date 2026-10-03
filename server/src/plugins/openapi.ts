@@ -138,6 +138,7 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'GET /api/captures/windows': { summary: 'Windows open on the agent machine', query: shared.listWindowsQuerySchema, response: shared.openWindowListSchema, roles: EDITORS },
   'GET /api/admin/agents/registration-token': { summary: 'The agent registration token (audited)', response: shared.agentRegistrationTokenSchema, roles: ADMIN },
   'GET /api/admin/agents/installer': { summary: 'The agent installer offered for download', response: shared.agentInstallerInfoSchema, roles: ADMIN },
+  'PUT /api/admin/agents/installer': { summary: 'Upload a newer agent installer', description: 'The body is the MSI (application/octet-stream), `?fileName=Task1-Agent-x.y.z.msi`. Agents with auto-update on install it when idle.', query: z.object({ fileName: z.string() }), response: shared.agentInstallerInfoSchema, roles: ADMIN },
   'GET /api/agents/update': {
     summary: 'The newest agent installer, for self-updating agents',
     description: 'Polled by the Task1Agent service; the SHA-256 is checked before it installs the MSI.',

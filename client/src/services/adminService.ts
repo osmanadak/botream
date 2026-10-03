@@ -71,6 +71,15 @@ export const adminService = {
     const { data } = await httpClient.get<unknown>('/admin/agents/installer');
     return agentInstallerInfoSchema.parse(data).installer;
   },
+  /** A newer agent MSI, sent as the request body; answers the installer now offered. */
+  async uploadAgentInstaller(file: File): Promise<AgentInstallerInfoDto['installer']> {
+    const { data } = await httpClient.put<unknown>('/admin/agents/installer', file, {
+      params: { fileName: file.name },
+      headers: { 'Content-Type': 'application/octet-stream' },
+      timeout: 10 * 60 * 1000,
+    });
+    return agentInstallerInfoSchema.parse(data).installer;
+  },
   async updateAgent(id: number, request: UpdateAgentRequest): Promise<AdminAgentDto> {
     const { data } = await httpClient.put<unknown>(`/admin/agents/${id}`, request);
     return adminAgentDtoSchema.parse(data);

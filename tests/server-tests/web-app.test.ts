@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { createTestApp } from './setup/helpers.js';
+import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 let app: FastifyInstance;
 let webRoot: string;
@@ -87,5 +87,26 @@ describe('web app on the API port', () => {
       },
     });
     expect((await get('/downloads/Task1-Agent-0.3.0.msi')).body).toBe('abc');
+  });
+
+  it('lets an administrator upload a newer installer, which agents then update to', async () => {
+    await resetData(app);
+    const admin = (await login(app, 'admin')).body.accessToken;
+    const msi = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(2048, 1)]);
+    const upload = (fileName: string, body: Buffer, token = admin) =>
+      app.inject({ method: 'PUT', url: `/api/admin/agents/installer?fileName=${fileName}`, headers: { ...bearer(token), 'content-type': 'application/octet-stream' }, payload: body });
+
+    const uploaded = await upload('Task1-Agent-0.4.0.msi', msi);
+    expect(uploaded.statusCode).toBe(200);
+    expect(uploaded.json()).toMatchObject({ installer: { fileName: 'Task1-Agent-0.4.0.msi', version: '0.4.0', sizeBytes: msi.length } });
+    expect((await get('/api/agents/update')).json()).toMatchObject({ installer: { version: '0.4.0' } });
+    const download = await get('/downloads/Task1-Agent-0.4.0.msi');
+    expect([download.statusCode, download.rawPayload.length, download.headers['content-type']]).toEqual([200, msi.length, download.headers['content-type']]);
+    expect(download.rawPayload.equals(msi)).toBe(true);
+
+    expect((await upload('setup.msi', msi)).json().message).toContain('must be named');
+    expect((await upload('Task1-Agent-0.5.0.msi', Buffer.alloc(4096, 7))).json().message).toContain('not a Windows Installer package');
+    const developer = (await login(app, 'developer')).body.accessToken;
+    expect((await upload('Task1-Agent-0.5.0.msi', msi, developer)).statusCode).toBe(403);
   });
 });

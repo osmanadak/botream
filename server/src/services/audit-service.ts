@@ -47,6 +47,7 @@ export const AUDIT_ACTIONS = {
   agentGroupCreate: 'AGENT_GROUP_CREATE',
   agentGroupUpdate: 'AGENT_GROUP_UPDATE',
   agentGroupDelete: 'AGENT_GROUP_DELETE',
+  agentInstallerUpload: 'AGENT_INSTALLER_UPLOAD',
   queueCreate: 'QUEUE_CREATE',
   queueUpdate: 'QUEUE_UPDATE',
   queueDelete: 'QUEUE_DELETE',
