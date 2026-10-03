@@ -238,3 +238,103 @@ export function desktopPropertiesToLocator(properties: readonly ElementProperty[
   const xpath = conditions.length > 0 ? `${base}[${conditions.join(' and ')}]` : base;
   return { by: 'xpath', target: index === null ? xpath : `(${xpath})[${index}]` };
 }
+
+// ─── Fallback locators (--fallback) ───────────────────────────────────
+
+/** Separates the alternatives in a `--fallback` value (selectors never contain it). */
+export const FALLBACK_SEPARATOR = ' || ';
+
+/** Web properties that identify an element on their own, most stable first. */
+const WEB_IDENTIFYING = ['data-testid', 'id', 'name', 'aria-label', 'placeholder', 'title', 'for', 'href', 'src', 'alt', 'text', 'value'] as const;
+
+const DESKTOP_IDENTIFYING = ['automationid', 'name', 'helptext', 'classname'] as const;
+
+/** Values that change between sessions or builds are no help to find the element again later. */
+function stableValue(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === '' || trimmed === '*') return false;
+  // Generated ids: hex blobs, GUIDs, framework counters (ext-gen123, :r1a:, mui-7), long digit runs.
+  if (/^[0-9a-f]{12,}$/i.test(trimmed) || /[0-9a-f]{8}-[0-9a-f]{4}-/i.test(trimmed)) return false;
+  if (/^(ext-|yui_|:r[0-9a-z]+:|mui-\d|radix-)/i.test(trimmed) || /\d{5,}/.test(trimmed)) return false;
+  return true;
+}
+
+function propertyMap(properties: readonly ElementProperty[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const property of properties) {
+    const name = property.name.trim();
+    if (name && !map.has(name)) map.set(name, property.value);
+  }
+  return map;
+}
+
+/**
+ * Other ways to find a web element when its selector no longer matches, built from the whole
+ * properties table (checked or not): the checked properties without the index (the most common
+ * break), then the tag with one identifying property each. Never contains the primary selector.
+ */
+export function webFallbackSelectors(properties: readonly ElementProperty[], primary?: string | null): string[] {
+  const all = propertyMap(properties);
+  const tag = all.get('tag')?.trim().toLowerCase();
+  const tagProperty: ElementProperty[] = tag && !tag.includes('*') ? [{ name: 'tag', value: tag, use: true }] : [];
+  const results: string[] = [];
+  const add = (selector: string | null) => {
+    if (selector && selector !== primary && !results.includes(selector)) results.push(selector);
+  };
+
+  const withoutIndex = properties.filter((property) => property.use && property.name !== INDEX_PROPERTY && property.name !== 'path');
+  if (withoutIndex.length > 0) add(webPropertiesToXPath(withoutIndex));
+  for (const name of WEB_IDENTIFYING) {
+    const value = all.get(name);
+    if (value === undefined || !stableValue(value)) continue;
+    if (name === 'text' && value.trim().length > 80) continue; // long texts change
+    add(webPropertiesToXPath([...tagProperty, { name, value, use: true }]));
+  }
+  return results;
+}
+
+/**
+ * Other ways to find a desktop element: the checked properties without the index, then the
+ * control type with one identifying property each, then the identifying property alone.
+ */
+export function desktopFallbackLocators(properties: readonly ElementProperty[], primary?: DesktopLocator | null): DesktopLocator[] {
+  const all = propertyMap(properties);
+  const controlType = all.get('controltype')?.trim();
+  const typeProperty: ElementProperty[] = controlType && /^[A-Za-z]+$/.test(controlType) ? [{ name: 'controltype', value: controlType, use: true }] : [];
+  const results: DesktopLocator[] = [];
+  const add = (locator: DesktopLocator | null) => {
+    if (!locator) return;
+    if (primary && locator.by === primary.by && locator.target === primary.target) return;
+    if (!results.some((known) => known.by === locator.by && known.target === locator.target)) results.push(locator);
+  };
+
+  const withoutIndex = properties.filter((property) => property.use && property.name !== INDEX_PROPERTY);
+  if (withoutIndex.length > 0) add(desktopPropertiesToLocator(withoutIndex));
+  for (const name of DESKTOP_IDENTIFYING) {
+    const value = all.get(name);
+    if (value === undefined || !stableValue(value)) continue;
+    if (typeProperty.length > 0) add(desktopPropertiesToLocator([...typeProperty, { name, value, use: true }]));
+    add(desktopPropertiesToLocator([{ name, value, use: true }]));
+  }
+  return results;
+}
+
+/** `by=target` as written in a desktop `--fallback` or `--anchor` value. */
+export function formatDesktopLocator(locator: DesktopLocator): string {
+  return locator.by === 'xpath' ? locator.target : `${locator.by}=${locator.target}`;
+}
+
+/**
+ * The `--fallback` value an element command runs with: what the author wrote, followed by the
+ * alternatives derived from its `--properties` table. Undefined when there is nothing to add.
+ */
+export function fallbackParamFor(params: Readonly<Record<string, string | undefined>>, kind: ElementKind): string | undefined {
+  const properties = parseElementProperties(kind, params.properties);
+  const written = params.fallback?.trim() ? params.fallback.split(FALLBACK_SEPARATOR).map((part) => part.trim()).filter(Boolean) : [];
+  const derived =
+    kind === 'web'
+      ? webFallbackSelectors(properties, params.dompath)
+      : desktopFallbackLocators(properties, params.by && params.target ? { by: params.by as DesktopLocator['by'], target: params.target } : null).map(formatDesktopLocator);
+  const all = [...written, ...derived.filter((candidate) => !written.includes(candidate))];
+  return all.length > 0 ? all.join(FALLBACK_SEPARATOR) : undefined;
+}

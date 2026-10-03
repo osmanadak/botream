@@ -99,6 +99,14 @@ public interface IWebAutomation : IAsyncDisposable
     /// <summary>True when at least one element matches right now (no waiting).</summary>
     Task<bool> ExistsAsync(string selector, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Among the elements matching the selector, the one closest to the anchor in the given
+    /// direction, as a selector that finds exactly it. Waits for the anchor and for at least one
+    /// match up to the timeout; throws <see cref="TimeoutException"/> when either is missing,
+    /// <see cref="InvalidOperationException"/> when no match lies on that side.
+    /// </summary>
+    Task<string> ResolveNearAsync(string selector, string anchorSelector, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken);
+
     Task<string> GetTextAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary><c>value</c>, <c>text</c>, <c>innerhtml</c>, <c>outerhtml</c>, or any HTML attribute.</summary>

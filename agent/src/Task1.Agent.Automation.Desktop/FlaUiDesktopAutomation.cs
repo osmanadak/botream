@@ -229,6 +229,41 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
         return window is not null && FindElement(window, query) is not null;
     }
 
+    public async Task<ElementQuery> ResolveNearAsync(ElementQuery query, ElementQuery anchor, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var anchorElement = await RequireElementAsync(anchor, timeout, cancellationToken);
+        var anchorBounds = anchorElement.BoundingRectangle;
+        // The same XPath both lists the matches and, indexed, names the chosen one.
+        var xpath = AsXPath(query);
+        var matches = await PollAsync(
+            () => FindWindow(query.Window) is { } window && window.FindAllByXPath(xpath) is { Length: > 0 } found ? found : null,
+            timeout,
+            cancellationToken)
+            ?? throw new TimeoutException($"No element with {query.By.ToString().ToLowerInvariant()} '{query.Target}' in window {query.Window} (waited {timeout.TotalSeconds:0.#}s)");
+
+        var boxes = matches.Select(match =>
+        {
+            var bounds = match.BoundingRectangle;
+            return bounds.IsEmpty ? null : ((double, double, double, double)?)(bounds.X, bounds.Y, bounds.Width, bounds.Height);
+        }).ToList();
+        var picked = AnchorMath.Pick(position, (anchorBounds.X, anchorBounds.Y, anchorBounds.Width, anchorBounds.Height), boxes);
+        if (picked < 0) throw new InvalidOperationException($"None of the {matches.Length} elements matching '{query.Target}' lies {position.ToString().ToLowerInvariant()} the anchor '{anchor.Target}'");
+        return query with { By = ElementLocator.XPath, Target = $"({xpath})[{picked + 1}]" };
+    }
+
+    /// <summary>The query as an XPath over the window's UI Automation tree.</summary>
+    private static string AsXPath(ElementQuery query) => query.By switch
+    {
+        ElementLocator.XPath => query.Target,
+        ElementLocator.AutomationId => $"//*[@AutomationId={XPathLiteral(query.Target)}]",
+        ElementLocator.Name => $"//*[@Name={XPathLiteral(query.Target)}]",
+        ElementLocator.ClassName => $"//*[@ClassName={XPathLiteral(query.Target)}]",
+        _ => throw new ArgumentException("An anchor cannot be combined with --by:index; use automationid, name, classname or xpath"),
+    };
+
+    private static string XPathLiteral(string value) =>
+        !value.Contains('"') ? $"\"{value}\"" : !value.Contains('\'') ? $"'{value}'" : "concat(" + string.Join(", '\"', ", value.Split('"').Select(part => $"\"{part}\"")) + ")";
+
     public async Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = await RequireElementAsync(query, timeout, cancellationToken);

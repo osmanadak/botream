@@ -10,6 +10,7 @@ import {
   runFrom,
   VARIABLE_SYNTAX_VERSION,
   withCanonicalLineNumbers,
+  withFallbackLocators,
   withoutDisabled,
   withoutSteps,
   type AgentCompletePayload,
@@ -227,7 +228,8 @@ export class ExecutionService {
     if (!source) {
       throw AppError.badRequest('Run from here starts at a command of the main level: not inside if, loop or try, and not a disabled one');
     }
-    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withoutSteps(withoutDisabled(source)), localUserId);
+    // Element commands also get the fallback locators derived from their properties table.
+    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withFallbackLocators(withoutSteps(withoutDisabled(source))), localUserId);
     const { commands, tasks } = called;
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
@@ -614,7 +616,7 @@ export class ExecutionService {
       const entry = { name: path, commands: [] as Command[] };
       found.set(target.id, entry);
       const calledCommands = calledCopy ? localCopyCommands(calledCopy) : parseStoredCommands(called!.currentVersion!);
-      entry.commands = rewrite(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands))), target.folderId);
+      entry.commands = rewrite(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands)))), target.folderId);
     }
     return { commands: rootCommands, tasks: [...found.values()] };
   }

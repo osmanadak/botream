@@ -91,11 +91,14 @@ export interface ParamDefinition {
    * point on the agent's screen (fills this param and its partner: --x/--y or --tox/--toy), `vault`/`vaultCredential`
    * suggest the vaults (and their credentials) the user can use. `webProperties`/`desktopProperties`
    * edit the object properties of a captured element (see dsl/element-properties.ts).
+   * `webAnchor`/`desktopAnchor` capture a nearby element into --anchor (its selector only).
    */
   picker?:
     | 'task'
     | 'webElement'
     | 'desktopElement'
+    | 'webAnchor'
+    | 'desktopAnchor'
     | 'window'
     | 'windowVariable'
     | 'screenRegion'

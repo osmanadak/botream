@@ -22,6 +22,7 @@ export {
   serializeDsl,
   serializeValue,
   withCanonicalLineNumbers,
+  withFallbackLocators,
   withoutDisabled,
   withoutSteps,
   type SerializeOptions,

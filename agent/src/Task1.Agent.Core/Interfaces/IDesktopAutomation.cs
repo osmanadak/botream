@@ -58,6 +58,57 @@ public sealed record MouseRequest(MouseAction Action, int? X = null, int? Y = nu
 /// <summary>An element inside a window, located by UI Automation property, XPath or index.</summary>
 public sealed record ElementQuery(WindowQuery Window, ElementLocator By, string Target);
 
+/// <summary>Where the wanted element lies, seen from its anchor (<c>--anchorposition</c>).</summary>
+public enum AnchorPosition
+{
+    /// <summary>The closest match in any direction.</summary>
+    Near,
+    Right,
+    Left,
+    Below,
+    Above,
+}
+
+/// <summary>
+/// Picks, among several elements, the one closest to an anchor in a direction: the element's
+/// rectangle must lie on that side of the anchor's (overlapping it on the other axis is best).
+/// Shared by web and desktop automation; coordinates are in any common unit.
+/// </summary>
+public static class AnchorMath
+{
+    /// <summary>Index of the best candidate, or -1 when none lies on the wanted side.</summary>
+    public static int Pick(AnchorPosition position, (double X, double Y, double Width, double Height) anchor, IReadOnlyList<(double X, double Y, double Width, double Height)?> candidates)
+    {
+        var best = -1;
+        var bestScore = double.MaxValue;
+        var (ax, ay, aw, ah) = anchor;
+        var acx = ax + aw / 2;
+        var acy = ay + ah / 2;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            if (candidates[i] is not { } box) continue;
+            var (x, y, w, h) = box;
+            var cx = x + w / 2;
+            var cy = y + h / 2;
+            // Gap along the direction, plus how far the candidate sits off the anchor's line (weighted).
+            double? score = position switch
+            {
+                AnchorPosition.Right => x + w / 2 >= ax + aw / 2 ? Math.Max(0, x - (ax + aw)) + Math.Abs(cy - acy) * 2 : null,
+                AnchorPosition.Left => x + w / 2 <= ax + aw / 2 ? Math.Max(0, ax - (x + w)) + Math.Abs(cy - acy) * 2 : null,
+                AnchorPosition.Below => y + h / 2 >= ay + ah / 2 ? Math.Max(0, y - (ay + ah)) + Math.Abs(cx - acx) * 2 : null,
+                AnchorPosition.Above => y + h / 2 <= ay + ah / 2 ? Math.Max(0, ay - (y + h)) + Math.Abs(cx - acx) * 2 : null,
+                _ => Math.Sqrt((cx - acx) * (cx - acx) + (cy - acy) * (cy - acy)),
+            };
+            if (score is { } value && value < bestScore)
+            {
+                bestScore = value;
+                best = i;
+            }
+        }
+        return best;
+    }
+}
+
 public sealed record WindowInfo(string Title, string? Path, int ProcessId, int X, int Y, int Width, int Height, bool IsMinimized, bool IsMaximized, long Handle = 0);
 
 public sealed record ElementInfo(string Name, string AutomationId, string ClassName, string ControlType);
@@ -137,6 +188,14 @@ public interface IDesktopAutomation : IWindowProbe, IDisposable
 
     /// <summary>True when the element exists right now (the window may be waited for up to the timeout).</summary>
     Task<bool> ElementExistsAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Among the elements matching <paramref name="element"/>, the one closest to the anchor in the
+    /// given direction, as a query that finds exactly it (an indexed XPath). Waits for the anchor
+    /// and for at least one match up to the timeout; throws <see cref="TimeoutException"/> when
+    /// either is missing, <see cref="InvalidOperationException"/> when no match lies on that side.
+    /// </summary>
+    Task<ElementQuery> ResolveNearAsync(ElementQuery element, ElementQuery anchor, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken);
 

@@ -1,6 +1,7 @@
 import type { Command, CommandClause, CommandParams } from '../types/commands.js';
 import { BLOCK_END_KEYWORDS, DISABLED_PARAM } from './command-definitions.js';
 import { cloneCommands } from './command-tree.js';
+import { fallbackParamFor, type ElementKind } from './element-properties.js';
 
 export interface SerializeOptions {
   /** Indentation per nesting level. Defaults to four spaces. */
@@ -99,6 +100,29 @@ export function withoutSteps(commands: readonly Command[]): Command[] {
           },
         ],
   );
+}
+
+/** Element commands that run with fallback locators derived from their properties table. */
+const ELEMENT_COMMANDS: Readonly<Record<string, ElementKind>> = { capture: 'web', desktop: 'desktop' };
+const ELEMENT_WAITS: Readonly<Record<string, ElementKind>> = { element: 'web', elementgone: 'web', desktopelement: 'desktop', desktopelementgone: 'desktop' };
+
+/**
+ * The tree as an agent gets it for element commands (capture, desktop, element waits):
+ * `--fallback` completed with the alternatives derived from `--properties` (see fallbackParamFor),
+ * so a changed page or window is still found. Only for dispatch; the stored task keeps what the
+ * author wrote.
+ */
+export function withFallbackLocators(commands: readonly Command[]): Command[] {
+  return commands.map((command) => {
+    const kind = ELEMENT_COMMANDS[command.type] ?? (command.type === 'wait' && command.params.type ? ELEMENT_WAITS[command.params.type] : undefined);
+    const fallback = kind ? fallbackParamFor(command.params, kind) : undefined;
+    return {
+      ...command,
+      ...(fallback !== undefined ? { params: { ...command.params, fallback } } : {}),
+      ...(command.body ? { body: withFallbackLocators(command.body) } : {}),
+      ...(command.branches ? { branches: command.branches.map((clause) => ({ ...clause, body: withFallbackLocators(clause.body) })) } : {}),
+    };
+  });
 }
 
 /**

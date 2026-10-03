@@ -42,6 +42,34 @@ public static class DesktopParams
             : throw new DslRuntimeException($"Unknown locator '{locatorName}'. Use automationid, name, classname, xpath or index.");
     }
 
+    /// <summary>
+    /// A locator written as text: <c>name=OK</c>, <c>automationid=btnSave</c>, <c>classname=Button</c>,
+    /// or an XPath (anything starting with <c>/</c> or <c>(</c>); used by <c>--anchor</c> and <c>--fallback</c>.
+    /// </summary>
+    public static ElementQuery ParseLocator(string text, WindowQuery window)
+    {
+        var trimmed = text.Trim();
+        if (trimmed.StartsWith('/') || trimmed.StartsWith('(')) return new ElementQuery(window, ElementLocator.XPath, trimmed);
+        var separator = trimmed.IndexOf('=');
+        if (separator > 0 && Enum.TryParse<ElementLocator>(trimmed[..separator].Trim(), ignoreCase: true, out var locator) && locator != ElementLocator.Index)
+        {
+            return new ElementQuery(window, locator, trimmed[(separator + 1)..].Trim());
+        }
+        throw new DslRuntimeException($"'{trimmed}' is not a locator. Write name=…, automationid=…, classname=… or an XPath");
+    }
+
+    /// <summary>The <c>--anchor</c> element (in the command's window), or null.</summary>
+    public static ElementQuery? Anchor(CommandNode command, TaskExecutionContext context, WindowQuery window)
+    {
+        if (command.Param("anchor") is null) return null;
+        var text = command.Text(context, "anchor");
+        return string.IsNullOrWhiteSpace(text) ? null : ParseLocator(text, window);
+    }
+
+    /// <summary>The <c>--fallback</c> locators (in the command's window).</summary>
+    public static IReadOnlyList<ElementQuery> Fallbacks(CommandNode command, TaskExecutionContext context, WindowQuery window) =>
+        ElementLocating.Fallbacks(command, context).Select(text => ParseLocator(text, window)).ToList();
+
     /// <summary><c>--x --y --width --height</c>: a part of the window (or screen); null means all of it.</summary>
     internal static ScreenArea? Area(CommandNode command, TaskExecutionContext context)
     {
@@ -168,8 +196,44 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
         var element = DesktopParams.Element(command, context);
         var timeout = DesktopParams.Timeout(command, context, 30);
         var ct = cancellationToken;
+        var action = command.Required("action").ToLowerInvariant();
+        var fallbacks = DesktopParams.Fallbacks(command, context, element.Window);
+        var anchor = DesktopParams.Anchor(command, context, element.Window);
+        var position = ElementLocating.Position(command, context);
 
-        switch (command.Required("action").ToLowerInvariant())
+        async Task<ElementQuery> Resolve(ElementQuery candidate) => anchor is null ? candidate : await Checked(desktop.ResolveNearAsync(candidate, anchor, position, timeout, ct));
+
+        if (action == "exists")
+        {
+            var found = await desktop.ElementExistsAsync(element, TimeSpan.FromSeconds(2), ct)
+                || await ElementLocating.FirstExistingAsync(fallbacks, candidate => desktop.ElementExistsAsync(candidate, TimeSpan.Zero, ct)) is not null;
+            Web.SetOutput(command, context, found, required: true);
+            return;
+        }
+        await ElementLocating.WithFallbackAsync(
+            element,
+            fallbacks,
+            async candidate => await ActAsync(action, await Resolve(candidate), desktop, command, context, timeout, ct),
+            candidate => desktop.ElementExistsAsync(candidate, TimeSpan.Zero, ct),
+            candidate => $"element with {candidate.By.ToString().ToLowerInvariant()} '{candidate.Target}'",
+            context);
+    }
+
+    private static async Task<ElementQuery> Checked(Task<ElementQuery> resolve)
+    {
+        try
+        {
+            return await resolve;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
+        {
+            throw new DslRuntimeException(exception.Message);
+        }
+    }
+
+    private static async Task ActAsync(string action, ElementQuery element, IDesktopAutomation desktop, CommandNode command, TaskExecutionContext context, TimeSpan timeout, CancellationToken ct)
+    {
+        switch (action)
         {
             case "click": await desktop.ElementActionAsync(element, ElementAction.Click, null, timeout, ct); break;
             case "doubleclick": await desktop.ElementActionAsync(element, ElementAction.DoubleClick, null, timeout, ct); break;
@@ -192,9 +256,6 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
                 break;
             case "setproperty":
                 await desktop.SetElementPropertyAsync(element, command.Text(context, "property"), command.Text(context, "value"), timeout, ct);
-                break;
-            case "exists":
-                Web.SetOutput(command, context, await desktop.ElementExistsAsync(element, TimeSpan.FromSeconds(2), ct), required: true);
                 break;
             case "getchildren":
                 var children = await desktop.GetChildrenAsync(element, timeout, ct);

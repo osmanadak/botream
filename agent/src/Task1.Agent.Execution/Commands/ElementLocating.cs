@@ -1,0 +1,89 @@
+using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Context;
+using Task1.Agent.Execution.Engine;
+
+namespace Task1.Agent.Execution.Commands;
+
+/// <summary>
+/// Finding an element again when the page or window changed: <c>--fallback</c> lists other
+/// locators to try when the first finds nothing (the server adds the ones derived from the
+/// properties table), <c>--anchor</c> names a nearby element that does not change, so that among
+/// several matches the one closest to it (in <c>--anchorposition</c>) is used.
+/// </summary>
+internal static class ElementLocating
+{
+    /// <summary>Separates the alternatives in a <c>--fallback</c> value.</summary>
+    public const string FallbackSeparator = "||";
+
+    public static IReadOnlyList<string> Fallbacks(CommandNode command, TaskExecutionContext context) =>
+        command.Param("fallback") is null
+            ? []
+            : command.Text(context, "fallback").Split(FallbackSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    public static AnchorPosition Position(CommandNode command, TaskExecutionContext context)
+    {
+        var name = command.Param("anchorposition") is null ? "near" : command.Text(context, "anchorposition").Trim();
+        return Enum.TryParse<AnchorPosition>(name, ignoreCase: true, out var position)
+            ? position
+            : throw new DslRuntimeException($"Unknown --anchorposition '{name}'. Use near, right, left, below or above");
+    }
+
+    /// <summary>
+    /// Runs the action with the first locator; when that element cannot be found, with the first
+    /// fallback that exists (logged as a warning, so the task gets re-captured). An action that
+    /// fails although the element exists is not retried: the problem is not the locator.
+    /// </summary>
+    public static async Task WithFallbackAsync<TLocator>(
+        TLocator primary,
+        IReadOnlyList<TLocator> fallbacks,
+        Func<TLocator, Task> action,
+        Func<TLocator, Task<bool>> exists,
+        Func<TLocator, string> describe,
+        TaskExecutionContext context)
+        where TLocator : class
+    {
+        try
+        {
+            await action(primary);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException && fallbacks.Count > 0)
+        {
+            if (await Quietly(exists, primary)) throw;
+            var alternative = await FirstExistingAsync(fallbacks, exists);
+            if (alternative is null) throw;
+            context.Log(ExecutionLogLevel.Warning, $"Not found: {describe(primary)}. Using the fallback {describe(alternative)} instead; re-capture the element so the task stays reliable ({Brief(exception.Message)})");
+            await action(alternative);
+        }
+    }
+
+    /// <summary>The first fallback that exists right now, or null.</summary>
+    public static async Task<TLocator?> FirstExistingAsync<TLocator>(IReadOnlyList<TLocator> fallbacks, Func<TLocator, Task<bool>> exists)
+        where TLocator : class
+    {
+        foreach (var candidate in fallbacks)
+        {
+            if (await Quietly(exists, candidate)) return candidate;
+        }
+        return null;
+    }
+
+    /// <summary>An existence check must never turn a clear "not found" into a selector syntax error.</summary>
+    private static async Task<bool> Quietly<TLocator>(Func<TLocator, Task<bool>> exists, TLocator locator)
+    {
+        try
+        {
+            return await exists(locator);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private static string Brief(string message)
+    {
+        var line = message.Split('\n')[0].Trim();
+        return line.Length > 160 ? line[..160] + "…" : line;
+    }
+}

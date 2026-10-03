@@ -202,6 +202,17 @@ const WINDOW = required('window', 'variable', {
 const CAPTURE_IMAGE = optional('image', 'string', { hidden: true, description: 'Id of the capture screenshot' });
 const OBJECT_PROPERTIES_DESCRIPTION =
   'Object properties of the captured element. Every checked property must match; the selector is built from them';
+/**
+ * Finding the element again when the page or window changed: other locators to try, and a nearby
+ * element that does not change (anchor) to pick the right one among several matches.
+ */
+const FALLBACK = optional('fallback', 'string', {
+  description: 'Other selectors to try when the first finds nothing, separated by " || ". Alternatives from the properties table are tried after them by themselves',
+});
+const ANCHOR_POSITION = oneOf('anchorposition', ['near', 'right', 'left', 'below', 'above'], {
+  default: 'near',
+  description: 'Where the element is, seen from the anchor: the closest match on that side is used',
+});
 /** An element in a window, located by UI Automation (desktop command, wait for a desktop element). */
 const DESKTOP_ELEMENT = [
   WINDOW,
@@ -209,6 +220,12 @@ const DESKTOP_ELEMENT = [
   required('target', 'string', { description: 'Identifier value', picker: 'desktopElement' }),
   optional('properties', 'string', { description: OBJECT_PROPERTIES_DESCRIPTION, picker: 'desktopProperties', primary: true }),
   CAPTURE_IMAGE,
+  optional('anchor', 'string', {
+    description: 'A nearby element that does not change, e.g. name=Amount, automationid=lblTotal, classname=Static or an XPath; among several matches of --target the one closest to it is used',
+    picker: 'desktopAnchor',
+  }),
+  ANCHOR_POSITION,
+  FALLBACK,
 ] as const;
 const WEB_ELEMENT = required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' });
 const WEB_FRAME = optional('frame', 'string', {
@@ -217,6 +234,12 @@ const WEB_FRAME = optional('frame', 'string', {
 const WEB_ELEMENT_PROPERTIES = [
   optional('properties', 'string', { description: OBJECT_PROPERTIES_DESCRIPTION, picker: 'webProperties', primary: true }),
   CAPTURE_IMAGE,
+  optional('anchor', 'string', {
+    description: 'Selector of a nearby element that does not change (a label, a heading); among several matches of --dompath the one closest to it is used',
+    picker: 'webAnchor',
+  }),
+  ANCHOR_POSITION,
+  FALLBACK,
 ] as const;
 /** Which page a web command acts on: the variable from rowser --action:open --output:x. */
 const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser from browser --action:open --output (default: the page used last)' });

@@ -62,7 +62,13 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
                 var element = DesktopParams.Element(command, context);
                 var shouldExist = type == "desktopelement";
                 var desktop = Desktop(context);
-                var met = await PollAsync(async () => await desktop.ElementExistsAsync(element, TimeSpan.Zero, ct) == shouldExist, timeout, ct);
+                // Waiting for an element to appear also accepts its fallback locators (a changed window).
+                var alternatives = shouldExist ? DesktopParams.Fallbacks(command, context, element.Window) : [];
+                async Task<bool> Exists(ElementQuery query) => await desktop.ElementExistsAsync(query, TimeSpan.Zero, ct);
+                var met = await PollAsync(
+                    async () => await Exists(element) == shouldExist || (shouldExist && await ElementLocating.FirstExistingAsync(alternatives, Exists) is not null),
+                    timeout,
+                    ct);
                 return (met, $"element with {element.By.ToString().ToLowerInvariant()} '{element.Target}' {(shouldExist ? "appears" : "disappears")} in window {element.Window}");
             }
             case "screenchange":
@@ -75,6 +81,16 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
                 var met = type == "element"
                     ? await UntilTimeoutAsync(web.WaitForElementAsync(selector, timeout, ct))
                     : await UntilTimeoutAsync(web.WaitForElementHiddenAsync(selector, timeout, ct));
+                if (!met && type == "element")
+                {
+                    // The page changed: one of the fallback locators may show the element instead.
+                    var alternative = await ElementLocating.FirstExistingAsync(ElementLocating.Fallbacks(command, context), candidate => web.ExistsAsync(candidate, ct));
+                    if (alternative is not null)
+                    {
+                        context.Log(ExecutionLogLevel.Warning, $"Not found: web element '{selector}'. Its fallback '{alternative}' is on the page; re-capture the element so the task stays reliable");
+                        met = true;
+                    }
+                }
                 return (met, $"web element '{selector}' {(type == "element" ? "is visible" : "is gone")}");
             }
             case "pageload":

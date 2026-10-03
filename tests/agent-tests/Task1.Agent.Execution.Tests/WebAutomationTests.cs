@@ -77,6 +77,52 @@ public sealed class WebAutomationTests : IDisposable
         Assert.True(new FileInfo(screenshot).Length > 0);
     }
 
+    [Fact]
+    public async Task Anchors_pick_the_field_next_to_a_label_and_fallbacks_find_renamed_elements()
+    {
+        var page = Path.Combine(_folder, "form.html");
+        File.WriteAllText(page, """
+            <html><head><title>Anchors</title></head><body>
+              <table>
+                <tr><td><label>Customer</label></td><td><input class="f" /></td></tr>
+                <tr><td><label>Amount</label></td><td><input class="f" /></td></tr>
+                <tr><td><label>Note</label></td><td><input class="f" /></td></tr>
+              </table>
+              <div><span>Total</span></div>
+              <div><button data-testid="save-btn" onclick="document.getElementById('saved').textContent='yes'">Save</button></div>
+              <div id="saved"></div>
+            </body></html>
+            """);
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("action", "settext"), P("dompath", "input.f"), P("value", "42"), P("anchor", "//label[.=\"Amount\"]"), P("anchorposition", "right")),
+            Cmd("capture", P("action", "settext"), P("dompath", "//input"), P("value", "last"), P("anchor", "//span[.=\"Total\"]"), P("anchorposition", "above")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "(//input)[2]"), P("property", "value"), P("output", "amount")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "(//input)[3]"), P("property", "value"), P("output", "note")),
+            // The id the task was recorded with is gone; the fallbacks (as the server derives them from the properties) still find the button.
+            Cmd("capture", P("action", "click"), P("dompath", "#btnSave"), P("timeout", "1"), P("fallback", "//button[@name=\"nope\"] || //button[@data-testid=\"save-btn\"]")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#saved"), P("output", "saved")),
+            Cmd("capture", P("action", "exists"), P("dompath", "#btnSave"), P("fallback", "//button[@data-testid=\"save-btn\"]"), P("output", "exists")),
+            Cmd("capture", P("action", "click"), P("dompath", "#btnSave"), P("timeout", "1"), P("fallback", "#alsoMissing")),
+        ], engine: WebEngine());
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Contains("#btnSave", result.Error!.Message); // the last click: no fallback exists either
+        Assert.Equal("42", context.GetVariable("amount"));
+        Assert.Equal("last", context.GetVariable("note"));
+        Assert.Equal("yes", context.GetVariable("saved"));
+        Assert.Equal(true, context.GetVariable("exists"));
+        Assert.Contains(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("Not found: web element '#btnSave'. Using the fallback web element '//button[@data-testid=\"save-btn\"]'"));
+
+        var (noSide, _, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("action", "click"), P("dompath", "button"), P("anchor", "//span[.=\"Total\"]"), P("anchorposition", "above"), P("timeout", "2")),
+        ], engine: WebEngine());
+        Assert.Contains("is above the anchor", noSide.Error!.Message);
+    }
+
     /// <summary>A page with an iframe, upload controls, a download link, dialogs and a link that opens a tab.</summary>
     private string CreateToolsPage()
     {

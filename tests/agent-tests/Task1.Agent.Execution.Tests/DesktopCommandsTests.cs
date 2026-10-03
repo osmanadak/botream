@@ -56,11 +56,25 @@ public class DesktopCommandsTests
         public Task<IReadOnlyList<WindowInfo>> ListWindowsAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<WindowInfo>>([Window, Window with { Title = "Calculator", Handle = 7 }]);
 
+        /// <summary>Targets that are not in the window: actions on them time out, existence checks say no.</summary>
+        public HashSet<string> Missing { get; } = [];
+
+        /// <summary>Targets that exist besides "Save" (for fallback locators).</summary>
+        public HashSet<string> Present { get; } = [];
+
         public Task ElementActionAsync(ElementQuery element, ElementAction action, string? value, TimeSpan timeout, CancellationToken cancellationToken)
         {
+            if (Missing.Contains(element.Target)) throw new TimeoutException($"No element with {element.By} '{element.Target}'");
             LastElement = element;
             Calls.Add($"element {action} {value}");
             return Task.CompletedTask;
+        }
+
+        public Task<ElementQuery> ResolveNearAsync(ElementQuery element, ElementQuery anchor, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            if (Missing.Contains(element.Target)) throw new TimeoutException($"No element with {element.By} '{element.Target}'");
+            Calls.Add($"near {anchor.By}:{anchor.Target} {position}");
+            return Task.FromResult(element with { By = ElementLocator.XPath, Target = $"(//*[@Name=\"{element.Target}\"])[2]" });
         }
 
         public Task<string?> GetElementPropertyAsync(ElementQuery element, string property, TimeSpan timeout, CancellationToken cancellationToken)
@@ -76,7 +90,7 @@ public class DesktopCommandsTests
         }
 
         public Task<bool> ElementExistsAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken) =>
-            Task.FromResult(element.Target == "Save");
+            Task.FromResult(!Missing.Contains(element.Target) && (element.Target == "Save" || Present.Contains(element.Target)));
 
         public Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ElementInfo>>([new ElementInfo("OK", "okButton", "Button", "Button")]);
@@ -133,13 +147,59 @@ public class DesktopCommandsTests
         }
     }
 
-    private static async Task<(ExecutionResult Result, Context.TaskExecutionContext Context, FakeDesktop Desktop)> Run(params CommandNode[] commands)
+    private static async Task<(ExecutionResult Result, Context.TaskExecutionContext Context, FakeDesktop Desktop)> Run(params CommandNode[] commands) =>
+        await Run(new FakeDesktop(), commands);
+
+    private static async Task<(ExecutionResult Result, Context.TaskExecutionContext Context, FakeDesktop Desktop)> Run(FakeDesktop desktop, params CommandNode[] commands)
     {
-        var desktop = new FakeDesktop();
         var engine = CreateEngine(
             new WindowExecutor(desktop), new DesktopExecutor(desktop), new SendKeysExecutor(desktop), new MouseExecutor(desktop), new ScreenshotExecutor(desktop));
         var (result, context, _) = await RunAsync(commands, engine: engine);
         return (result, context, desktop);
+    }
+
+    [Fact]
+    public async Task A_missing_element_is_found_through_its_fallback_locators()
+    {
+        var desktop = new FakeDesktop();
+        desktop.Missing.Add("btnSaveOld");
+        desktop.Present.Add("Save document");
+        var (result, context, _) = await Run(desktop,
+            Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "automationid"), P("target", "btnSaveOld"),
+                P("fallback", "name=Nope || name=Save document || //Button[@Name=\"Save\"]")),
+            Cmd("desktop", P("action", "exists"), P("window", "Invoices*"), P("by", "automationid"), P("target", "btnSaveOld"), P("fallback", "name=Save"), P("output", "there")));
+
+        Assert.Null(result.Error);
+        Assert.Equal(new ElementQuery(new WindowQuery(null, "Invoices*"), ElementLocator.Name, "Save document"), desktop.LastElement);
+        Assert.Equal(true, context.GetVariable("there"));
+        var (_, _, log) = await RunAsync([Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "automationid"), P("target", "btnSaveOld"), P("fallback", "name=Save"))],
+            engine: CreateEngine(new DesktopExecutor(desktop)));
+        Assert.Contains(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("Not found: element with automationid 'btnSaveOld'. Using the fallback element with name 'Save'"));
+
+        // Without a fallback that exists, the original error stands.
+        desktop.Missing.Add("Save document");
+        var (failed, _, _) = await Run(desktop,
+            Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "automationid"), P("target", "btnSaveOld"), P("fallback", "name=Save document")));
+        Assert.Contains("No element with AutomationId 'btnSaveOld'", failed.Error!.Message);
+    }
+
+    [Fact]
+    public async Task An_anchor_picks_the_match_next_to_it()
+    {
+        var (result, _, desktop) = await Run(
+            Cmd("desktop", P("action", "settext"), P("window", "Invoices*"), P("by", "classname"), P("target", "Edit"), P("value", "42"),
+                P("anchor", "name=Amount"), P("anchorposition", "right")),
+            Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "name"), P("target", "OK"), P("anchor", "//Text[@Name=\"Total\"]")));
+
+        Assert.Null(result.Error);
+        Assert.Equal(["near Name:Amount Right", "element Type 42", "near XPath://Text[@Name=\"Total\"] Near", "element Click "], desktop.Calls.Where(call => call != "dispose"));
+        Assert.Equal(ElementLocator.XPath, desktop.LastElement!.By);
+        Assert.Equal("(//*[@Name=\"OK\"])[2]", desktop.LastElement.Target);
+
+        var (bad, _, _) = await Run(Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "name"), P("target", "OK"), P("anchor", "Amount")));
+        Assert.Contains("is not a locator", bad.Error!.Message);
+        var (badPosition, _, _) = await Run(Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "name"), P("target", "OK"), P("anchor", "name=A"), P("anchorposition", "under")));
+        Assert.Contains("Unknown --anchorposition 'under'", badPosition.Error!.Message);
     }
 
     [Fact]

@@ -237,6 +237,35 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public async Task<bool> ExistsAsync(string selector, CancellationToken cancellationToken) =>
         await Locate(selector).CountAsync() > 0;
 
+    public async Task<string> ResolveNearAsync(string selector, string anchorSelector, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var anchor = Find(anchorSelector);
+        await anchor.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = Ms(timeout) });
+        var anchorBox = await anchor.BoundingBoxAsync() ?? throw new InvalidOperationException($"The anchor {anchorSelector} has no position on the page");
+        var matches = Locate(selector);
+        await matches.First.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = Ms(timeout) });
+
+        var count = await matches.CountAsync();
+        var boxes = new List<(double, double, double, double)?>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var box = await matches.Nth(i).BoundingBoxAsync();
+            boxes.Add(box is null ? null : (box.X, box.Y, box.Width, box.Height));
+        }
+        var picked = AnchorMath.Pick(position, (anchorBox.X, anchorBox.Y, anchorBox.Width, anchorBox.Height), boxes);
+        if (picked < 0) throw new InvalidOperationException($"None of the {count} elements matching {selector} is {Describe(position)} the anchor {anchorSelector}");
+        return $"{Normalize(selector)} >> nth={picked}";
+    }
+
+    private static string Describe(AnchorPosition position) => position switch
+    {
+        AnchorPosition.Right => "to the right of",
+        AnchorPosition.Left => "to the left of",
+        AnchorPosition.Below => "below",
+        AnchorPosition.Above => "above",
+        _ => "near",
+    };
+
     public Task<string> GetTextAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
         Find(selector).InnerTextAsync(new() { Timeout = Ms(timeout) });
 

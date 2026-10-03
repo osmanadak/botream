@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { App, AutoComplete, Button, Dropdown, Input, InputNumber, Radio, Select, Space, Tooltip, type MenuProps } from 'antd';
 import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { collectSessions, findNode, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { collectSessions, findNode, formatDesktopLocator, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
@@ -142,7 +142,12 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const commands = useEditorStore((state) => state.commands);
   // Capture buttons bring the window of the command's --window variable to the front.
   const isCapturePicker =
-    definition.picker === 'webElement' || definition.picker === 'desktopElement' || definition.picker === 'screenRegion' || definition.picker === 'screenPoint';
+    definition.picker === 'webElement' ||
+    definition.picker === 'desktopElement' ||
+    definition.picker === 'webAnchor' ||
+    definition.picker === 'desktopAnchor' ||
+    definition.picker === 'screenRegion' ||
+    definition.picker === 'screenPoint';
   const windowReference = useEditorStore((state) =>
     isCapturePicker && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.window : undefined,
   );
@@ -152,7 +157,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   );
   // Web capture for a --browser page: its address, so the capture shows that tab.
   const browserReference = useEditorStore((state) =>
-    definition.picker === 'webElement' && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.browser : undefined,
+    (definition.picker === 'webElement' || definition.picker === 'webAnchor') && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.browser : undefined,
   );
   const captureBrowserUrl = useMemo(() => captureBrowserUrlFor(commands, browserReference), [commands, browserReference]);
   const isWindowVariableField = definition.picker === 'windowVariable' || definition.picker === 'screenRegion';
@@ -475,6 +480,15 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
               </Button>
             </Tooltip>
           </Space.Compact>
+        ) : definition.picker === 'webAnchor' || definition.picker === 'desktopAnchor' ? (
+          <Space.Compact className="w-full">
+            {input}
+            <Tooltip title="Click a nearby element that does not change (a label, a heading) to use it as the anchor">
+              <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
+                Capture
+              </Button>
+            </Tooltip>
+          </Space.Compact>
         ) : definition.picker === 'task' ? (
           <Space.Compact className="w-full">
             {input}
@@ -558,6 +572,26 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             const added = applyDesktopCapture(element);
             if (added) message.info(`Added ${added} for ${element.window.title || element.window.processName}`);
           }}
+          onClose={() => setCaptureOpen(false)}
+        />
+      )}
+      {definition.picker === 'webAnchor' && (
+        <ElementCaptureModal
+          kind="web"
+          open={captureOpen}
+          window={captureWindow}
+          browserUrl={captureBrowserUrl}
+          // Only the selector: the anchor is a reference point, not the element the command acts on.
+          onPick={(element) => set(element.selector)}
+          onClose={() => setCaptureOpen(false)}
+        />
+      )}
+      {definition.picker === 'desktopAnchor' && (
+        <ElementCaptureModal
+          kind="desktop"
+          open={captureOpen}
+          window={captureWindow}
+          onPick={(element) => set(formatDesktopLocator({ by: element.by, target: element.target }))}
           onClose={() => setCaptureOpen(false)}
         />
       )}

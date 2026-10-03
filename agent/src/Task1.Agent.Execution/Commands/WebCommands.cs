@@ -235,8 +235,33 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
         var selector = command.Text(context, "dompath");
         var timeout = Web.Timeout(command, context);
         var ct = cancellationToken;
+        var action = command.Required("action").ToLowerInvariant();
+        var fallbacks = ElementLocating.Fallbacks(command, context);
+        var anchor = command.Param("anchor") is null ? null : command.Text(context, "anchor").Trim();
+        if (string.IsNullOrEmpty(anchor)) anchor = null;
+        var position = ElementLocating.Position(command, context);
 
-        switch (command.Required("action").ToLowerInvariant())
+        // With an anchor, the selector may match several elements: the one closest to the anchor is meant.
+        async Task<string> Resolve(string candidate) => anchor is null ? candidate : await Checked(web.ResolveNearAsync(candidate, anchor, position, timeout, ct));
+
+        if (action == "exists")
+        {
+            var found = await web.ExistsAsync(selector, ct) || await ElementLocating.FirstExistingAsync(fallbacks, candidate => web.ExistsAsync(candidate, ct)) is not null;
+            Web.SetOutput(command, context, found, required: true);
+            return;
+        }
+        await ElementLocating.WithFallbackAsync(
+            selector,
+            fallbacks,
+            async candidate => await ActAsync(action, await Resolve(candidate), web, command, context, timeout, ct),
+            candidate => web.ExistsAsync(candidate, ct),
+            candidate => $"web element '{candidate}'",
+            context);
+    }
+
+    private static async Task ActAsync(string action, string selector, IWebAutomation web, CommandNode command, TaskExecutionContext context, TimeSpan timeout, CancellationToken ct)
+    {
+        switch (action)
         {
             case "click": await web.ClickAsync(selector, WebClickKind.Single, timeout, ct); break;
             case "doubleclick": await web.ClickAsync(selector, WebClickKind.Double, timeout, ct); break;
@@ -273,9 +298,6 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
                 Web.SetOutput(command, context, saved);
                 break;
             }
-            case "exists":
-                Web.SetOutput(command, context, await web.ExistsAsync(selector, ct), required: true);
-                break;
             case "gettext":
                 Web.SetOutput(command, context, await web.GetTextAsync(selector, timeout, ct), required: true);
                 break;
@@ -288,6 +310,19 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
                 break;
             default:
                 throw new DslRuntimeException($"Unknown capture action '{command.Param("action")}'");
+        }
+    }
+
+    /// <summary>Anchor problems the task author can fix (nothing on that side, no position) as plain task errors.</summary>
+    private static async Task<string> Checked(Task<string> resolve)
+    {
+        try
+        {
+            return await resolve;
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new DslRuntimeException(exception.Message);
         }
     }
 }

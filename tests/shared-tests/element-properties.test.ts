@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  desktopFallbackLocators,
   desktopPropertiesToLocator,
+  formatDesktopLocator,
   formatElementProperties,
   parseDsl,
   parseElementProperties,
   serializeDsl,
   validateCommands,
+  webFallbackSelectors,
   webPropertiesToXPath,
   wildcardCondition,
+  withFallbackLocators,
   type ElementProperty,
 } from '@task1/shared';
 
@@ -57,5 +61,71 @@ describe('object properties', () => {
     expect(diagnostics).toEqual([]);
     expect(validateCommands(commands)).toEqual([]);
     expect(serializeDsl(commands)).toBe(source);
+  });
+});
+
+describe('fallback locators', () => {
+  it('derives other ways to find a web element from the whole table, stable ones only', () => {
+    const table = [p('tag', 'button'), p('id', 'btnSave'), p('text', 'Save', false), p('data-testid', 'save-btn', false), p('class', 'btn', false), p('index', '2')];
+    expect(webFallbackSelectors(table, '(//button[@id="btnSave"])[2]')).toEqual([
+      '//button[@id="btnSave"]', // the checked properties without the index
+      '//button[@data-testid="save-btn"]',
+      '//button[normalize-space(.)="Save"]',
+    ]);
+    // Generated ids and empty values are no use later; the primary is never repeated.
+    expect(webFallbackSelectors([p('tag', 'input'), p('id', 'ext-gen1234'), p('name', '', false), p('placeholder', 'E-mail', false)], '//input[@placeholder="E-mail"]')).toEqual([
+      '//input[@id="ext-gen1234"]',
+    ]);
+    expect(webFallbackSelectors([], null)).toEqual([]);
+  });
+
+  it('derives desktop locators with and without the control type', () => {
+    const table = [p('controltype', 'Button'), p('automationid', 'btnOk'), p('name', 'OK', false), p('classname', 'Button', false)];
+    expect(desktopFallbackLocators(table, { by: 'xpath', target: '//Button[@AutomationId="btnOk"]' })).toEqual([
+      { by: 'automationid', target: 'btnOk' },
+      { by: 'xpath', target: '//Button[@Name="OK"]' },
+      { by: 'name', target: 'OK' },
+      { by: 'xpath', target: '//Button[@ClassName="Button"]' },
+      { by: 'classname', target: 'Button' },
+    ]);
+    expect(formatDesktopLocator({ by: 'name', target: 'OK' })).toBe('name=OK');
+    expect(formatDesktopLocator({ by: 'xpath', target: '//Button' })).toBe('//Button');
+  });
+
+  it('completes --fallback for dispatch and leaves the stored task alone', () => {
+    const { commands } = parseDsl(
+      [
+        'set --name:win --type:window --title:x',
+        'capture --action:click --dompath:#btnSave --fallback:"//button[.=`"Save`"]" --properties:{"match": {"tag": "button", "id": "btnSave"}, "other": {"data-testid": "save-btn"}}',
+        'if --condition:true',
+        '    desktop --action:click --window:$win$ --by:automationid --target:ok --properties:{"match": {"controltype": "Button", "automationid": "ok"}, "other": {"name": "OK"}}',
+        '    wait --type:desktopelement --window:$win$ --by:name --target:Done --properties:{"match": {"name": "Done"}, "other": {"automationid": "lblDone"}}',
+        'endif',
+        'capture --action:click --dompath:#plain',
+      ].join('\n'),
+    );
+    const sent = withFallbackLocators(commands);
+    expect(sent[1]!.params.fallback).toBe('//button[.="Save"] || //button[@id="btnSave"] || //button[@data-testid="save-btn"]');
+    // automationid=ok is the primary locator itself, so it is not repeated.
+    expect(sent[2]!.body![0]!.params.fallback).toBe('//Button[@AutomationId="ok"] || //Button[@Name="OK"] || name=OK');
+    expect(sent[2]!.body![1]!.params.fallback).toBe('automationid=lblDone');
+    expect(sent[3]!.params.fallback).toBeUndefined();
+    expect(commands[1]!.params.fallback).toBe('//button[.="Save"]'); // the original tree is untouched
+    expect(validateCommands(commands)).toEqual([]);
+  });
+
+  it('accepts anchors on web and desktop element commands', () => {
+    const { commands, diagnostics } = parseDsl(
+      [
+        'set --name:win --type:window --title:x',
+        'capture --action:settext --dompath:input.f --value:42 --anchor:"//label[.=`"Amount`"]" --anchorposition:right',
+        'desktop --action:click --window:$win$ --by:classname --target:Edit --anchor:name=Amount --anchorposition:below',
+        'desktop --action:click --window:$win$ --by:classname --target:Edit --anchor:name=Amount --anchorposition:under',
+      ].join('\n'),
+    );
+    expect(diagnostics).toEqual([]);
+    const problems = validateCommands(commands);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]!.message).toContain('anchorposition');
   });
 });
