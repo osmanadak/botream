@@ -12,6 +12,7 @@ import {
   type VariableType,
 } from '@task1/shared';
 import { editorActions, newId } from '@/components/Editor/editorActions';
+import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { OpenWindowSelect } from './OpenWindowSelect';
 import { EDITABLE_TYPES, TypedValueInput } from './values/TypedValueInput';
 import { nextNumberedName } from './variableNames';
@@ -138,6 +139,10 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
   const type = watchedType ?? (editing ? undefined : (lockedType ?? 'string'));
   const declaration = editing?.declaration;
   const renameOnly = editing !== undefined && declaration === undefined;
+  // Credential variables: the vaults the user may use and the credentials of the chosen one.
+  const { data: vaults } = useVaults(open && type === 'credential');
+  const chosenVault = Form.useWatch('vault', form);
+  const { data: vaultCredentials } = useVaultCredentials(vaults?.find((vault) => vault.name.toLowerCase() === chosenVault?.trim().toLowerCase())?.id);
   // A `set` that only re-assigns has no type; editing it must not force one.
   const typeRequired = !declaration || declaration.params.type !== undefined;
 
@@ -305,11 +310,28 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
         )}
         {!renameOnly && isSet && type === 'credential' && (
           <div className="flex gap-3">
-            <Form.Item name="vault" label="Vault" className="flex-1" rules={[{ required: true, message: 'Enter the vault name' }]}>
-              <Input placeholder="Production" />
+            <Form.Item name="vault" label="Vault" className="flex-1" rules={[{ required: true, message: 'Choose the vault' }]}>
+              <Select
+                showSearch
+                placeholder={vaults === undefined ? 'Loading vaults…' : vaults.length === 0 ? 'No vaults yet' : 'Choose a vault'}
+                options={(vaults ?? []).map((vault) => ({ value: vault.name, label: vault.name }))}
+                optionFilterProp="value"
+                notFoundContent="No vault with that name"
+                onChange={() => form.setFieldValue('credential', undefined)}
+              />
             </Form.Item>
-            <Form.Item name="credential" label="Credential" className="flex-1" rules={[{ required: true, message: 'Enter the credential name' }]}>
-              <Input placeholder="AdminLogin" />
+            <Form.Item name="credential" label="Credential" className="flex-1" rules={[{ required: true, message: 'Choose the credential' }]}>
+              <Select
+                showSearch
+                placeholder={!chosenVault ? 'Choose the vault first' : vaultCredentials === undefined ? 'Loading…' : vaultCredentials.length === 0 ? 'The vault is empty' : 'Choose a credential'}
+                disabled={!chosenVault}
+                options={(vaultCredentials ?? []).map((credential) => ({
+                  value: credential.name,
+                  label: credential.username ? `${credential.name} (${credential.username})` : credential.name,
+                }))}
+                optionFilterProp="label"
+                notFoundContent="No credential with that name"
+              />
             </Form.Item>
           </div>
         )}
