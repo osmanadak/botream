@@ -97,6 +97,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 captureId = result.CaptureId,
                 status = result.Status,
                 element = result.Element,
+                steps = result.Steps,
                 message = result.Message,
             }, CancellationToken.None);
         };
@@ -364,8 +365,15 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             // Without --window the browser shows the page to pick in (the --browser page's tab, else the last used one).
             var focus = CaptureWindowQuery(request) is null;
             var url = request.TryGetProperty("browserUrl", out var browserUrl) && browserUrl.ValueKind == JsonValueKind.String ? browserUrl.GetString() : null;
-            if (reason is null && !await _webCapture.StartCaptureAsync(captureId, focus, url)) reason = "Could not reach the Chrome extension";
+            var record = request.TryGetProperty("mode", out var mode) && mode.ValueKind == JsonValueKind.String && mode.GetString() == "record";
+            if (record && reason is null && !_webCapture.IsExtensionConnected) reason = "Recording needs the Task1 Chrome extension connected to this agent";
+            if (reason is null && !await _webCapture.StartCaptureAsync(captureId, focus, url, record)) reason = "Could not reach the Chrome extension";
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
+        });
+        client.On(AgentEvents.CaptureRecordFinish, async context =>
+        {
+            var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
+            await _webCapture.FinishRecordingAsync(captureId);
         });
         client.On(AgentEvents.CaptureDesktopStart, async context =>
         {

@@ -133,6 +133,8 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'POST /api/captures/web': { summary: 'Capture a web element', description: 'Long request: waits until the user picks an element in the agent’s browser.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'POST /api/captures/desktop': { summary: 'Capture a desktop element', description: 'Long request: waits for the pick on the agent’s desktop.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'POST /api/captures/region': { summary: 'Mark a screen area', description: 'Long request: waits until the user drags a rectangle on the agent’s screen (wait --type:screenchange).', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
+  'POST /api/captures/record/web': { summary: 'Record steps in the browser', description: 'Long request (up to 30 minutes): the Task1 extension records clicks, text, choices and pages until Stop; the steps come back for the editor to turn into commands.', body: shared.startWebCaptureRequestSchema, response: shared.webRecordingResultSchema, roles: EDITORS },
+  'POST /api/captures/record/finish': { summary: 'Stop the running recording', body: shared.startWebCaptureRequestSchema, response: z.object({ stopped: z.boolean() }), roles: EDITORS },
   'GET /api/captures/windows': { summary: 'Windows open on the agent machine', query: shared.listWindowsQuerySchema, response: shared.openWindowListSchema, roles: EDITORS },
   'GET /api/admin/agents/registration-token': { summary: 'The agent registration token (audited)', response: shared.agentRegistrationTokenSchema, roles: ADMIN },
   'GET /api/admin/agents/installer': { summary: 'The agent installer offered for download', response: shared.agentInstallerInfoSchema, roles: ADMIN },

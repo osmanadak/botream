@@ -231,6 +231,45 @@ describe('agent file browsing', () => {
   });
 });
 
+describe('web recording', () => {
+  it('starts a recording and returns the steps when the editor clicks Stop', async () => {
+    const steps = [
+      { action: 'open', url: 'https://example.com/form' },
+      { action: 'settext', element: ELEMENT, value: 'Ali' },
+      { action: 'settext', element: { ...ELEMENT, selector: '#pwd' }, value: '', secret: true },
+      { action: 'click', element: ELEMENT },
+    ];
+    let started: { captureId: string; mode?: string } | undefined;
+    const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
+      auth: { token: TEST_AGENT_TOKEN, machineKey: 'machine-key-of-Recorder'.padEnd(24, '0'), name: 'Recorder' },
+      transports: ['websocket'],
+      reconnection: false,
+    });
+    sockets.push(socket);
+    socket.on(CAPTURE_EVENTS.webStart, (payload: { captureId: string; mode?: string }, ack: (reply: unknown) => void) => {
+      started = payload;
+      ack({ accepted: true });
+    });
+    // Stop in the editor reaches the agent, which answers with the steps so far.
+    socket.on(CAPTURE_EVENTS.recordFinish, (payload: { captureId: string }) => {
+      socket.emit(CAPTURE_EVENTS.webResult, { captureId: payload.captureId, status: 'recorded', steps, element: null, message: null });
+    });
+    await new Promise<void>((resolve) => socket.once('connect', () => resolve()));
+
+    const recording = app.inject({ method: 'POST', url: '/api/captures/record/web', headers: bearer(token), payload: {} });
+    for (let attempt = 0; attempt < 50 && !started; attempt++) await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(started?.mode).toBe('record');
+    const stop = await app.inject({ method: 'POST', url: '/api/captures/record/finish', headers: bearer(token), payload: {} });
+    expect(stop.json()).toEqual({ stopped: true });
+    const response = await recording;
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'recorded', steps });
+
+    // Nothing runs any more.
+    expect((await app.inject({ method: 'POST', url: '/api/captures/record/finish', headers: bearer(token), payload: {} })).json()).toEqual({ stopped: false });
+  });
+});
+
 describe('web element capture', () => {
   it('returns the element the user picked on the agent', async () => {
     await connectAgent('Picker', (socket, captureId, ack) => {

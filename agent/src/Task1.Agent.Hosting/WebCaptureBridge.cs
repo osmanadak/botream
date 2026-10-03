@@ -10,8 +10,8 @@ using Task1.Agent.Core.Models;
 
 namespace Task1.Agent.Hosting;
 
-/// <summary>What the Chrome extension reported for a capture (the element is passed through as JSON).</summary>
-public sealed record WebCaptureResult(string CaptureId, string Status, JsonElement? Element, string? Message);
+/// <summary>What the Chrome extension reported for a capture (the element, or a recording's steps, passed through as JSON).</summary>
+public sealed record WebCaptureResult(string CaptureId, string Status, JsonElement? Element, string? Message, JsonElement? Steps = null);
 
 /// <summary>
 /// Local WebSocket endpoint for the Task1 Chrome extension (ws://127.0.0.1:17311). Only loopback
@@ -33,6 +33,8 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     private readonly List<WebSocket> _extensions = [];
     private TcpListener? _listener;
     private string? _activeCaptureId;
+    /// <summary>The active capture is a recording (several steps, stopped by the user).</summary>
+    private volatile bool _recording;
     private EscapeKeyWatcher? _escape;
     /// <summary>The robot browsers show the picker for the active capture.</summary>
     private volatile bool _robotsArmed;
@@ -86,21 +88,31 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     /// at least one got it. With <paramref name="focus"/> the page to pick in is shown: the one at
     /// <paramref name="url"/> (a task's browser first), else the last used.
     /// </summary>
-    public async Task<bool> StartCaptureAsync(string captureId, bool focus = false, string? url = null)
+    public async Task<bool> StartCaptureAsync(string captureId, bool focus = false, string? url = null, bool record = false)
     {
         _activeCaptureId = captureId;
-        var robot = await StartRobotsAsync(captureId, focus, url);
+        _recording = record;
+        // A recording happens in the user's own browser (the extension); task browsers only pick elements.
+        var robot = record ? RobotPickStart.None : await StartRobotsAsync(captureId, focus, url);
         // The extension shows a tab only when no task browser page was brought forward.
-        var sent = await BroadcastAsync(new { type = "capture:start", captureId, focus = focus && robot.FocusedTitle is null, url });
+        var sent = await BroadcastAsync(new { type = "capture:start", captureId, focus = focus && robot.FocusedTitle is null, url, mode = record ? "record" : "pick" });
         if (robot.FocusedTitle is { } title) TabFocused?.Invoke(captureId, title);
         if (sent || robot.Armed)
         {
-            activity.Add(ExecutionLogLevel.Info, "Web capture started: click the element in the browser");
-            WatchEscape(captureId);
+            activity.Add(ExecutionLogLevel.Info, record ? "Web recording started: work in the browser, then click Stop" : "Web capture started: click the element in the browser");
+            // Esc ends a pick anywhere; a recording is stopped with its Stop button (pages use Esc themselves).
+            if (!record) WatchEscape(captureId);
             return true;
         }
         _activeCaptureId = null;
         return false;
+    }
+
+    /// <summary>Stop clicked in the editor: the browser answers with the steps recorded so far.</summary>
+    public async Task FinishRecordingAsync(string captureId)
+    {
+        if (_activeCaptureId != captureId) return;
+        await BroadcastAsync(new { type = "capture:finish", captureId });
     }
 
     private async Task<RobotPickStart> StartRobotsAsync(string captureId, bool focus, string? url)
@@ -153,7 +165,7 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     /// Ends the active capture with the first result (browsers answer concurrently) and stops
     /// the picker everywhere else, without switching windows.
     /// </summary>
-    private async Task FinishAsync(string captureId, string status, JsonElement? element, string? message, WebSocket? from)
+    private async Task FinishAsync(string captureId, string status, JsonElement? element, string? message, WebSocket? from, JsonElement? steps = null)
     {
         lock (_gate)
         {
@@ -161,10 +173,15 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
             _activeCaptureId = null;
         }
         StopWatchingEscape();
-        activity.Add(ExecutionLogLevel.Info, status == "captured" ? "Web element captured" : $"Web capture {status}{(message is null ? string.Empty : $": {message}")}");
+        activity.Add(ExecutionLogLevel.Info, status switch
+        {
+            "captured" => "Web element captured",
+            "recorded" => $"Web recording finished ({steps?.GetArrayLength() ?? 0} steps)",
+            _ => $"Web capture {status}{(message is null ? string.Empty : $": {message}")}",
+        });
         await BroadcastAsync(new { type = "capture:cancel", captureId }, except: from);
         await StopRobotsAsync();
-        CaptureFinished?.Invoke(new WebCaptureResult(captureId, status, element, message));
+        CaptureFinished?.Invoke(new WebCaptureResult(captureId, status, element, message, steps));
     }
 
     /// <summary>
@@ -250,7 +267,7 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
             activity.Add(ExecutionLogLevel.Info, "Browser extension connected");
             Changed?.Invoke();
             // A browser that connects during a capture joins it.
-            if (_activeCaptureId is { } running) await SendAsync(new { type = "capture:start", captureId = running }, socket);
+            if (_activeCaptureId is { } running) await SendAsync(new { type = "capture:start", captureId = running, mode = _recording ? "record" : "pick" }, socket);
 
             using var pingStop = CancellationTokenSource.CreateLinkedTokenSource(stop);
             var pings = PingAsync(socket, pingStop.Token);
@@ -372,8 +389,9 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                 if (captureId is null) return;
                 var status = message.TryGetProperty("status", out var s) ? s.GetString() ?? "failed" : "failed";
                 JsonElement? element = message.TryGetProperty("element", out var e) ? e.Clone() : null;
+                JsonElement? steps = message.TryGetProperty("steps", out var st) && st.ValueKind == JsonValueKind.Array ? st.Clone() : null;
                 var text = message.TryGetProperty("message", out var m) ? m.GetString() : null;
-                await FinishAsync(captureId, status, element, text, from);
+                await FinishAsync(captureId, status, element, text, from, steps);
                 break;
         }
     }

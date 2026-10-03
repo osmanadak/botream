@@ -5,6 +5,7 @@
  */
 import type {
   AgentToExtension,
+  BackgroundToPicker,
   CapturedElement,
   ExtensionStatus,
   ExtensionToAgent,
@@ -12,16 +13,29 @@ import type {
   PickerStartReply,
   PickerToBackground,
   PopupToBackground,
+  RecordedStep,
 } from '../shared/protocol';
 import { AGENT_URL } from '../shared/protocol';
 import { chooseTargetTab } from './targetTab';
 
 interface ActiveCapture {
   captureId: string;
-  /** Tabs where the picker is showing. */
+  /** Tabs where the picker (or recorder) is showing. */
   tabs: Set<number>;
   editorTab?: { tabId: number; windowId: number };
+  /** A recording: what the user did so far, and where. */
+  recording?: {
+    steps: RecordedStep[];
+    /** Tab of the last element step and when it happened (a page load right after it is its result, not a navigation). */
+    lastStepTab?: number;
+    lastStepAt: number;
+    /** Current address of each armed tab, for the `open` step of the first action. */
+    urls: Map<number, string>;
+  };
 }
+
+/** A page load this soon after a click or submit is the page they led to, not an address typed in. */
+const NAVIGATION_FOLLOWS_MS = 15_000;
 
 const RECONNECT_DELAY_MS = 5000;
 let socket: WebSocket | null = null;
@@ -70,22 +84,25 @@ async function handleAgentMessage(message: AgentToExtension): Promise<void> {
       send({ type: 'pong' });
       break;
     case 'capture:start':
-      await startCapture(message.captureId);
+      await startCapture(message.captureId, message.mode === 'record');
       if (message.focus) await showTargetTab(message.captureId, message.url ?? null);
       break;
     case 'capture:cancel':
       if (capture?.captureId === message.captureId) await stopCapture();
+      break;
+    case 'capture:finish':
+      if (capture?.captureId === message.captureId) finishRecording();
       break;
   }
 }
 
 // ─── Capture ──────────────────────────────────────────────────────────
 
-async function startCapture(captureId: string): Promise<void> {
+async function startCapture(captureId: string, record = false): Promise<void> {
   // Replacing an unfinished capture must not switch to the editor: the agent has just brought
   // the window to capture in to the front.
   if (capture) finish({ status: 'cancelled', message: 'A new capture was started' }, false);
-  capture = { captureId, tabs: new Set() };
+  capture = { captureId, tabs: new Set(), ...(record ? { recording: { steps: [], lastStepAt: 0, urls: new Map() } } : {}) };
   void updateIndicator();
   const windows = await chrome.windows.getAll({ windowTypes: ['normal'], populate: true });
   // The last focused window first, so its tab is armed before the user moves the mouse.
@@ -121,7 +138,8 @@ async function armTab(tabId: number, windowId: number): Promise<void> {
   if (!active || active.tabs.has(tabId) || active.editorTab?.tabId === tabId) return;
   try {
     await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
-    const reply = (await chrome.tabs.sendMessage(tabId, { type: 'picker:start' })) as PickerStartReply | undefined;
+    const start: BackgroundToPicker = active.recording ? { type: 'recorder:start', count: active.recording.steps.length } : { type: 'picker:start' };
+    const reply = (await chrome.tabs.sendMessage(tabId, start)) as PickerStartReply | undefined;
     if (capture !== active) return;
     if (reply?.isEditor) active.editorTab = { tabId, windowId };
     else if (reply?.started) active.tabs.add(tabId);
@@ -131,12 +149,53 @@ async function armTab(tabId: number, windowId: number): Promise<void> {
 }
 
 function finish(
-  result: { status: 'captured'; element: CapturedElement } | { status: 'cancelled' | 'failed'; message: string },
+  result:
+    | { status: 'captured'; element: CapturedElement }
+    | { status: 'recorded'; steps: RecordedStep[] }
+    | { status: 'cancelled' | 'failed'; message: string },
   returnToEditor = true,
 ): void {
   if (!capture) return;
   send({ type: 'capture:result', captureId: capture.captureId, ...result });
   void stopCapture(returnToEditor);
+}
+
+// ─── Recording ────────────────────────────────────────────────────────
+
+const ELEMENT_ACTIONS = new Set(['click', 'submit', 'select', 'check', 'uncheck']);
+
+/** The recorder came up in a tab: the first action's page becomes `open`, a later typed address `navigate`. */
+function recorderLoaded(tabId: number, url: string): void {
+  const recording = capture?.recording;
+  if (!recording) return;
+  recording.urls.set(tabId, url);
+  if (recording.steps.length === 0) return;
+  // A load in the tab of the last click/submit soon after it is where that click led: the task's click goes there too.
+  const followsAction = recording.lastStepTab === tabId && Date.now() - recording.lastStepAt < NAVIGATION_FOLLOWS_MS;
+  const last = recording.steps[recording.steps.length - 1];
+  if (followsAction && last && ELEMENT_ACTIONS.has(last.action)) return;
+  if (last?.url === url) return;
+  recording.steps.push({ action: 'navigate', url });
+  void updateIndicator();
+}
+
+function recorderStep(tabId: number, step: RecordedStep): void {
+  const recording = capture?.recording;
+  if (!recording) return;
+  if (recording.steps.length === 0) recording.steps.push({ action: 'open', url: recording.urls.get(tabId) ?? step.element?.url ?? '' });
+  // Typing in the same field again replaces the earlier text.
+  const last = recording.steps[recording.steps.length - 1];
+  if (step.action === 'settext' && last?.action === 'settext' && last.element?.selector === step.element?.selector) recording.steps.pop();
+  recording.steps.push(step);
+  recording.lastStepTab = tabId;
+  recording.lastStepAt = Date.now();
+  void updateIndicator();
+}
+
+function finishRecording(): void {
+  const recording = capture?.recording;
+  if (!recording) return;
+  finish({ status: 'recorded', steps: recording.steps });
 }
 
 async function stopCapture(returnToEditor = false): Promise<void> {
@@ -145,7 +204,7 @@ async function stopCapture(returnToEditor = false): Promise<void> {
   capture = null;
   void updateIndicator();
   for (const tabId of ended.tabs) {
-    void chrome.tabs.sendMessage(tabId, { type: 'picker:stop' }).catch(() => undefined);
+    void chrome.tabs.sendMessage(tabId, { type: ended.recording ? 'recorder:stop' : 'picker:stop' } satisfies BackgroundToPicker).catch(() => undefined);
   }
   if (returnToEditor && ended.editorTab) {
     await chrome.tabs.update(ended.editorTab.tabId, { active: true }).catch(() => undefined);
@@ -225,11 +284,20 @@ chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackg
     case 'picker:cancel':
       finish({ status: 'cancelled', message: 'Cancelled in the browser' });
       return false;
+    case 'recorder:loaded':
+      if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) recorderLoaded(sender.tab.id, message.url);
+      return false;
+    case 'recorder:step':
+      if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) recorderStep(sender.tab.id, message.step);
+      return false;
+    case 'recorder:finish':
+      finishRecording();
+      return false;
     case 'reconnect':
       connect();
       return false;
     case 'status':
-      reply({ agentConnected: connected, capturing: capture !== null });
+      reply({ agentConnected: connected, capturing: capture !== null, recording: capture?.recording !== undefined });
       return false;
   }
   return false;
@@ -238,10 +306,17 @@ chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackg
 // ─── Indicator and lifetime ───────────────────────────────────────────
 
 async function updateIndicator(): Promise<void> {
-  await chrome.action.setBadgeBackgroundColor({ color: capture ? '#4f46e5' : '#dc2626' });
-  await chrome.action.setBadgeText({ text: capture ? 'PICK' : connected ? '' : '!' });
+  const recording = capture?.recording;
+  await chrome.action.setBadgeBackgroundColor({ color: recording ? '#dc2626' : capture ? '#4f46e5' : '#dc2626' });
+  await chrome.action.setBadgeText({ text: recording ? `REC${recording.steps.length > 0 ? ` ${recording.steps.length}` : ''}` : capture ? 'PICK' : connected ? '' : '!' });
   await chrome.action.setTitle({
-    title: capture ? 'Task1: click an element to capture it' : connected ? 'Task1 Element Capture: connected to the agent' : 'Task1 Element Capture: agent not running',
+    title: recording
+      ? `Task1: recording (${recording.steps.length} steps)`
+      : capture
+        ? 'Task1: click an element to capture it'
+        : connected
+          ? 'Task1 Element Capture: connected to the agent'
+          : 'Task1 Element Capture: agent not running',
   });
 }
 

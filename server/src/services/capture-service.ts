@@ -17,7 +17,10 @@ import {
   type OpenWindow,
   type WebCaptureResultPayload,
   type PickPathResult,
+  type RecordedWebStep,
+  type WebRecordingResult,
   PATH_PICK_TIMEOUT_SECONDS,
+  WEB_RECORD_TIMEOUT_SECONDS,
   directoryListingSchema,
   openWindowListSchema,
   pickPathResultSchema,
@@ -32,9 +35,10 @@ interface CapturedElements {
   region: CapturedRegion;
 }
 
-/** `element` holds what was captured: an element, or for `region` the marked area. */
+/** `element` holds what was captured: an element, or for `region` the marked area; a recording its steps. */
 export type CaptureOutcome<K extends CaptureKind> =
   | { status: 'captured'; element: CapturedElements[K] }
+  | { status: 'recorded'; steps: RecordedWebStep[] }
   | { status: 'cancelled' | 'failed'; message?: string };
 
 export type WebCaptureOutcome = CaptureOutcome<'web'>;
@@ -52,6 +56,8 @@ interface PendingCapture {
   agentId: number;
   /** Who started it (owner of the screenshot). */
   userId: number | null;
+  /** A web recording (several steps) rather than one element. */
+  recording: boolean;
   finish: (outcome: CaptureOutcome<CaptureKind>) => void;
 }
 
@@ -81,6 +87,29 @@ export class CaptureService {
 
   captureDesktopElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, userId: number | null = null): Promise<DesktopCaptureOutcome> {
     return this.capture('desktop', agentId, aborted, window, userId);
+  }
+
+  /**
+   * Records what the user does in the browser (clicks, text, choices, pages) until Stop is
+   * clicked in the page or in the editor (`finishRecording`), or the time is up.
+   */
+  async recordWeb(agentId: number | undefined, aborted: AbortSignal, userId: number | null = null, browserUrl?: string): Promise<WebRecordingResult> {
+    const outcome = await this.capture('web', agentId, aborted, undefined, userId, { mode: 'record', ...(browserUrl ? { browserUrl } : {}) }, {
+      timeoutMs: WEB_RECORD_TIMEOUT_SECONDS * 1000,
+      recording: true,
+    });
+    if (outcome.status === 'recorded') return outcome;
+    if (outcome.status === 'captured') return { status: 'failed', message: 'The browser answered with an element instead of a recording' };
+    return { status: outcome.status, message: outcome.message ?? null };
+  }
+
+  /** Stop clicked in the editor: the browser sends the steps so far (through the pending request). */
+  async finishRecording(agentId: number | undefined): Promise<boolean> {
+    const agent = await this.pickAgent(agentId);
+    const entry = [...this.pending.entries()].find(([, capture]) => capture.recording && capture.agentId === agent);
+    if (!entry) return false;
+    this.hub.emitToAgent(agent, CAPTURE_EVENTS.recordFinish, { captureId: entry[0] });
+    return true;
   }
 
   /** The user drags a rectangle on the agent's screen; relative to `window` when given. */
@@ -137,6 +166,11 @@ export class CaptureService {
   ): Promise<void> {
     const capture = this.pending.get(payload.captureId);
     if (!capture || capture.agentId !== agentId || capture.kind !== kind) return;
+    if (payload.status === 'recorded') {
+      const steps = 'steps' in payload ? (payload.steps ?? []) : [];
+      capture.finish(capture.recording ? { status: 'recorded', steps } : { status: 'failed', message: 'The browser sent a recording for an element capture' });
+      return;
+    }
     if (payload.status !== 'captured') {
       capture.finish({ status: payload.status, ...(payload.message ? { message: payload.message } : {}) });
       return;
@@ -216,10 +250,13 @@ export class CaptureService {
     userId: number | null = null,
     /** More for the agent's start event (web: the --browser page's address). */
     extra: Record<string, unknown> = {},
+    options: { timeoutMs?: number; recording?: boolean } = {},
   ): Promise<CaptureOutcome<K>> {
     const agent = await this.pickAgent(agentId);
     const captureId = randomUUID();
     const events = EVENTS[kind];
+    const timeoutMs = options.timeoutMs ?? this.timeoutMs;
+    const recording = options.recording ?? false;
 
     const outcome = new Promise<CaptureOutcome<K>>((resolve) => {
       const finish = (result: CaptureOutcome<CaptureKind>) => {
@@ -232,10 +269,10 @@ export class CaptureService {
         this.hub.emitToAgent(agent, events.cancel, { captureId });
         finish({ status: 'cancelled', message });
       };
-      const timer = setTimeout(() => cancelOnAgent('No element was picked in time'), this.timeoutMs);
+      const timer = setTimeout(() => cancelOnAgent(recording ? 'The recording ran out of time' : 'No element was picked in time'), timeoutMs);
       const onAbort = () => cancelOnAgent('Cancelled in the editor');
       aborted.addEventListener('abort', onAbort, { once: true });
-      this.pending.set(captureId, { kind, agentId: agent, userId, finish });
+      this.pending.set(captureId, { kind, agentId: agent, userId, recording, finish });
     });
 
     // The agent brings the window to the front first (older agents ignore it).

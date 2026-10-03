@@ -8,6 +8,7 @@ import {
   type CaptureImageDto,
   type DirectoryListing,
   type OpenWindow,
+  type WebRecordingResult,
 } from '@task1/shared';
 import { z } from 'zod';
 import { requireUser } from '../plugins/auth.js';
@@ -35,6 +36,25 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
       if (!reply.raw.writableEnded) aborted.abort();
     });
     return captureService.captureWebElement(body.agentId, aborted.signal, body.window, requireUser(request).id, body.browserUrl);
+  });
+
+  /**
+   * Records what the user does in Chrome until Stop (in the page banner or `/captures/record/finish`);
+   * answers the steps, which the editor turns into commands. A long request (up to 30 minutes).
+   */
+  app.post('/captures/record/web', async (request, reply): Promise<WebRecordingResult> => {
+    const body = parseOrThrow(startWebCaptureRequestSchema, request.body ?? {});
+    const aborted = new AbortController();
+    reply.raw.on('close', () => {
+      if (!reply.raw.writableEnded) aborted.abort();
+    });
+    return captureService.recordWeb(body.agentId, aborted.signal, requireUser(request).id, body.browserUrl);
+  });
+
+  /** Stop clicked in the editor: the pending recording request answers with the steps so far. */
+  app.post('/captures/record/finish', async (request): Promise<{ stopped: boolean }> => {
+    const body = parseOrThrow(startWebCaptureRequestSchema, request.body ?? {});
+    return { stopped: await captureService.finishRecording(body.agentId) };
   });
 
   /** Windows open on the agent machine, to fill in a window variable. */

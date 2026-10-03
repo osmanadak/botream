@@ -29,6 +29,7 @@ public static class AgentEvents
     public const string CaptureWebStart = "capture:web:start";
     public const string CaptureWebCancel = "capture:web:cancel";
     public const string CaptureWebResult = "capture:web:result";
+    public const string CaptureRecordFinish = "capture:record:finish";
     public const string CaptureDesktopStart = "capture:desktop:start";
     public const string CaptureDesktopCancel = "capture:desktop:cancel";
     public const string CaptureDesktopResult = "capture:desktop:result";

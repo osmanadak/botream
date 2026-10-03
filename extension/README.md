@@ -49,6 +49,12 @@ when there is one, otherwise an XPath using the element's text, otherwise the sh
 positional path. Generated ids and classes (React `:r1:`, CSS-module hashes, counters) are
 avoided.
 
+## Recording
+
+**Record** in the editor toolbar starts a recording instead of a pick: a red banner shows in the
+page and clicks, text, choices, Enter and the pages you open are noted (passwords are left out).
+Click **Stop** in the banner or in the editor; the steps are added to the task as commands.
+
 ## Limits
 
 - Elements inside iframes are not supported yet (the iframe itself is selected).

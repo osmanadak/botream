@@ -1,7 +1,10 @@
 import {
   PATH_PICK_TIMEOUT_SECONDS,
   WEB_CAPTURE_TIMEOUT_SECONDS,
+  WEB_RECORD_TIMEOUT_SECONDS,
   pickPathResultSchema,
+  webRecordingResultSchema,
+  type WebRecordingResult,
   captureImageDtoSchema,
   capturedDesktopElementSchema,
   type CaptureImageDto,
@@ -57,6 +60,25 @@ export const captureService = {
   ): Promise<string | null> {
     const { data } = await httpClient.post<unknown>('/captures/path', request, { signal, timeout: (PATH_PICK_TIMEOUT_SECONDS + 15) * 1000 });
     return pickPathResultSchema.parse(data).path;
+  },
+
+  /**
+   * Records what the user does in Chrome until Stop (in the page banner or `finishRecording`);
+   * resolves with the steps. A long request: up to 30 minutes.
+   */
+  async recordWeb(agentId: number | undefined, signal: AbortSignal, browserUrl?: string): Promise<WebRecordingResult> {
+    const { data } = await httpClient.post<unknown>(
+      '/captures/record/web',
+      { ...(agentId === undefined ? {} : { agentId }), ...(browserUrl ? { browserUrl } : {}) },
+      { signal, timeout: (WEB_RECORD_TIMEOUT_SECONDS + 15) * 1000 },
+    );
+    return webRecordingResultSchema.parse(data);
+  },
+
+  /** Stop clicked in the editor: the running `recordWeb` request answers with the steps so far. */
+  async finishRecording(agentId: number | undefined): Promise<boolean> {
+    const { data } = await httpClient.post<{ stopped: boolean }>('/captures/record/finish', agentId === undefined ? {} : { agentId });
+    return data.stopped;
   },
 
   /** Size of a capture screenshot and where the element is in it. */

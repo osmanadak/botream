@@ -16,12 +16,14 @@ import {
   SaveOutlined,
   ThunderboltOutlined,
   UndoOutlined,
+  VideoCameraOutlined,
 } from '@ant-design/icons';
 import { analyzeDsl, validateCommands, type DslDiagnostic, type TaskDetailDto } from '@task1/shared';
 import { useAuthStore } from '@/store/authStore';
 import { selectCanRedo, selectCanUndo, selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { AiTaskGeneratorModal } from './AiTaskGeneratorModal';
+import { WebRecorderModal } from './WebRecorderModal';
 
 /**
  * Ctrl+Z undoes, Ctrl+Y / Ctrl+Shift+Z redoes an editor change anywhere on the page, except
@@ -128,6 +130,7 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
   const canRedo = useEditorStore(selectCanRedo);
   useUndoShortcuts();
   const [aiOpen, setAiOpen] = useState(false);
+  const [recorderOpen, setRecorderOpen] = useState(false);
   const [problemsOpen, setProblemsOpen] = useState(false);
 
   const problems = useMemo(
@@ -218,11 +221,19 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
         </Space.Compact>
         )}
         {!readOnly && (
-          <Button icon={<ThunderboltOutlined />} onClick={() => setAiOpen(true)}>
-            AI Task Generator
-          </Button>
+          <Space.Compact>
+            <Tooltip title="Record what you do in Chrome and add it as commands">
+              <Button icon={<VideoCameraOutlined />} onClick={() => setRecorderOpen(true)}>
+                Record
+              </Button>
+            </Tooltip>
+            <Button icon={<ThunderboltOutlined />} onClick={() => setAiOpen(true)}>
+              AI Task Generator
+            </Button>
+          </Space.Compact>
         )}
         <AiTaskGeneratorModal open={aiOpen} onClose={() => setAiOpen(false)} />
+        <WebRecorderModal open={recorderOpen} onClose={() => setRecorderOpen(false)} />
         <Space.Compact>
           <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>
             History

@@ -3,6 +3,7 @@ import {
   addClause,
   cloneCommands,
   cloneWithNewIds,
+  collectVariables,
   createCommand,
   duplicateCommand,
   findNode,
@@ -11,6 +12,7 @@ import {
   moveCommand,
   moveCommands,
   parseDsl,
+  recordingToCommands,
   removeClause,
   removeCommand,
   removeCommands,
@@ -23,6 +25,7 @@ import {
   type CommandClause,
   type CommandName,
   type CommandParams,
+  type RecordedWebStep,
   type TreeLocation,
 } from '@task1/shared';
 import { useDebugStore } from '@/store/debugStore';
@@ -156,6 +159,21 @@ export const editorActions = {
   selectionText(): string | null {
     const selection = selectedCommands();
     return selection.length > 0 ? serializeDsl(selection) : null;
+  },
+
+  /**
+   * Inserts the commands of a web recording after the selection: `browser --action:open` into a
+   * page variable that no other variable uses, then the recorded steps. Returns how many were added.
+   */
+  insertRecording(steps: readonly RecordedWebStep[]): number {
+    const { commands, setCommands } = useEditorStore.getState();
+    const taken = new Set(collectVariables(commands).map((variable) => variable.name.toLowerCase()));
+    let browserVariable = 'page';
+    for (let n = 2; taken.has(browserVariable); n++) browserVariable = `page${n}`;
+    const recorded = recordingToCommands(steps, { browserVariable, createId: newId });
+    if (recorded.length === 0) return 0;
+    setCommands(insertCommands(commands, recorded, afterSelection(commands)), recorded.map((command) => command.id));
+    return recorded.length;
   },
 
   /** Inserts DSL text (from the clipboard) after the selection. Returns false if it is not valid DSL. */
