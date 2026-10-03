@@ -4,7 +4,7 @@ import { findNode, type Command, type CommandClause, type ContainerId, type Tree
  * One visual row of the blocks editor. `inactive` rows do not run: the command is disabled, or
  * it sits inside a disabled block.
  */
-export type BlockRow = { inactive: boolean } & (
+export type BlockRow = { inactive: boolean; /** Line in the canonical DSL text (what logs and the debugger report). */ line: number } & (
   | {
       kind: 'command';
       id: string;
@@ -51,15 +51,42 @@ export function countNested(command: Command): number {
 }
 
 /**
+ * The line each command, clause and block end (`end:<id>`) has in the canonical DSL text: the
+ * order the serializer writes them in (a block, its body, its clauses with their bodies, its end
+ * line), one line each. Folded blocks still count their hidden lines.
+ */
+export function canonicalLines(commands: readonly Command[]): Map<string, number> {
+  const lines = new Map<string, number>();
+  let line = 0;
+  const visit = (list: readonly Command[]): void => {
+    for (const command of list) {
+      lines.set(command.id, ++line);
+      if (!command.body) continue;
+      visit(command.body);
+      for (const clause of command.branches ?? []) {
+        lines.set(clause.id, ++line);
+        visit(clause.body);
+      }
+      lines.set(`end:${command.id}`, ++line);
+    }
+  };
+  visit(commands);
+  return lines;
+}
+
+/**
  * Flattens the tree into rows; block bodies are followed by clause headers and an end row.
  * Blocks in `collapsed` are shown as their header row only.
  */
 export function buildRows(commands: readonly Command[], collapsed: ReadonlySet<string> = new Set()): BlockRow[] {
   const rows: BlockRow[] = [];
+  const lines = canonicalLines(commands);
+  const lineOf = (id: string) => lines.get(id) ?? 0;
 
   const visit = (list: readonly Command[], container: ContainerId, depth: number, insideDisabled: boolean): void => {
     if (list.length === 0 && container !== null) {
-      rows.push({ kind: 'empty', id: `empty:${container}`, container, depth, inactive: insideDisabled });
+      // An empty body has no line of its own: it sits where its first command would go.
+      rows.push({ kind: 'empty', id: `empty:${container}`, container, depth, inactive: insideDisabled, line: lineOf(container) + 1 });
     }
     list.forEach((command, index) => {
       const inactive = insideDisabled || command.disabled === true;
@@ -74,17 +101,18 @@ export function buildRows(commands: readonly Command[], collapsed: ReadonlySet<s
         inactive,
         collapsed: folded,
         hiddenCount: folded ? countNested(command) : 0,
+        line: lineOf(command.id),
       });
       if (!command.body || folded) return;
 
       visit(command.body, command.id, depth + 1, inactive);
       let lastBody: ContainerId = command.id;
       for (const clause of command.branches ?? []) {
-        rows.push({ kind: 'clause', id: clause.id, clause, ownerId: command.id, depth, previousBody: lastBody, inactive });
+        rows.push({ kind: 'clause', id: clause.id, clause, ownerId: command.id, depth, previousBody: lastBody, inactive, line: lineOf(clause.id) });
         visit(clause.body, clause.id, depth + 1, inactive);
         lastBody = clause.id;
       }
-      rows.push({ kind: 'end', id: `end:${command.id}`, block: command, depth, container, index, lastBody, inactive });
+      rows.push({ kind: 'end', id: `end:${command.id}`, block: command, depth, container, index, lastBody, inactive, line: lineOf(`end:${command.id}`) });
     });
   };
 

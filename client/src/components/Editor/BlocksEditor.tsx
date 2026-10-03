@@ -6,7 +6,7 @@ import { validateCommands, type DslDiagnostic } from '@task1/shared';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { ancestorsOf, buildRows, descendantIds } from './blockRows';
-import { CommandBlock, type SelectModifiers } from './CommandBlock';
+import { CommandBlock, LINE_GUTTER, type SelectModifiers } from './CommandBlock';
 import { editorActions, useDragStore } from './editorActions';
 
 export const ROOT_END_DROP_ID = 'root-end';
@@ -164,7 +164,8 @@ export function BlocksEditor() {
         // select-none: Shift+click selects a range of blocks and must not highlight their text.
         className="flex-1 overflow-auto py-4 outline-none select-none"
         onClick={(event) => event.target === event.currentTarget && select(null)}
-        style={{ pointerEvents: codeHasSyntaxErrors ? 'none' : undefined, opacity: codeHasSyntaxErrors ? 0.6 : 1 }}
+        // The left padding is the line-number column of the rows.
+        style={{ paddingLeft: LINE_GUTTER, pointerEvents: codeHasSyntaxErrors ? 'none' : undefined, opacity: codeHasSyntaxErrors ? 0.6 : 1 }}
       >
         {rows.map((row) => (
           <CommandBlock

@@ -166,4 +166,42 @@ public class ExecutionHostStopReasonTests
         Assert.Equal("Stopped because the connection to the server was lost", finished.Error);
         await host.CancelAllAsync("nothing runs"); // no-op when idle
     }
+
+    private sealed class RecordingHighlighter : Task1.Agent.Core.Interfaces.IScreenHighlighter
+    {
+        public List<Task1.Agent.Core.Interfaces.ScreenArea> Shown { get; } = [];
+
+        public int Removed { get; private set; }
+
+        public IDisposable Show(Task1.Agent.Core.Interfaces.ScreenArea screenArea)
+        {
+            Shown.Add(screenArea);
+            return new Removal(() => Removed++);
+        }
+
+        private sealed class Removal(Action onDispose) : IDisposable
+        {
+            public void Dispose() => onDispose();
+        }
+    }
+
+    /// <summary>The host's wiring: a screen highlighter registered by the tray app reaches the wait command.</summary>
+    [Fact]
+    public async Task Screen_change_waits_mark_the_watched_area_through_the_registered_highlighter()
+    {
+        var highlighter = new RecordingHighlighter();
+        var services = new ServiceCollection().AddLogging();
+        services.AddTask1AgentHost(new AgentSettingsStore(Path.Combine(Path.GetTempPath(), $"task1-host-{Guid.NewGuid():N}.json")));
+        services.AddSingleton<Task1.Agent.Core.Interfaces.IScreenHighlighter>(highlighter);
+        var engine = services.BuildServiceProvider().GetRequiredService<ExecutionEngine>();
+
+        var (result, context, log) = await Dsl.RunAsync(
+            [Dsl.Cmd("wait", Dsl.P("type", "screenchange"), Dsl.P("x", "10"), Dsl.P("y", "20"), Dsl.P("width", "30"), Dsl.P("height", "40"), Dsl.P("timeout", "1"), Dsl.P("output", "changed"))],
+            engine: engine);
+
+        Assert.True(result.Error is null, string.Join("\n", log.Messages()));
+        Assert.Equal(false, context.GetVariable("changed")); // nothing changed in that second
+        Assert.Equal(new Task1.Agent.Core.Interfaces.ScreenArea(10, 20, 30, 40), Assert.Single(highlighter.Shown));
+        Assert.Equal(1, highlighter.Removed);
+    }
 }

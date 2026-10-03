@@ -29,6 +29,22 @@ const INDENT = 22;
 const ROW_GAP = 6;
 /** Rows that do not run (disabled, or inside a disabled block). */
 const INACTIVE_OPACITY = 0.45;
+/** Width of the line-number column left of the rows (the editor adds it as padding). */
+export const LINE_GUTTER = 34;
+
+/** The row's line in the DSL text, in the gutter: the number logs, errors and the debugger refer to. */
+function LineNumber({ line, height }: { line: number; height: number }) {
+  if (line <= 0) return null;
+  return (
+    <span
+      className="absolute text-right select-none"
+      style={{ left: -LINE_GUTTER, width: LINE_GUTTER - 10, top: 0, lineHeight: `${height}px`, color: palette.textSubtle, fontSize: 11, fontVariantNumeric: 'tabular-nums' }}
+      aria-hidden
+    >
+      {line}
+    </span>
+  );
+}
 
 /** Modifier keys of the click that selected a block. */
 export interface SelectModifiers {
@@ -197,6 +213,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
   if (row.kind === 'end') {
     return (
       <div ref={setDropRef} className="relative" style={{ ...outerStyle, marginBottom: ROW_GAP + 4 }}>
+        <LineNumber line={row.line} height={24} />
         <IndentGuides depth={row.depth} />
         {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
         <div className="flex h-6 items-center gap-2 pl-3" style={{ color: palette.textSubtle, fontSize: 12 }}>
@@ -232,6 +249,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
     const summary = summarizeCommand(row.clause);
     return (
       <div ref={setDropRef} className="group relative" style={outerStyle}>
+        <LineNumber line={row.line} height={32} />
         <IndentGuides depth={row.depth} />
         {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
         <div
@@ -465,6 +483,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
 
   return (
     <div ref={setDropRef} className="group relative" style={outerStyle} data-row-id={command.id}>
+      <LineNumber line={row.line} height={42} />
       <IndentGuides depth={row.depth} />
       {row.kind === 'command' && command.body && <FoldToggle id={command.id} depth={row.depth} collapsed={row.collapsed} />}
       {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
