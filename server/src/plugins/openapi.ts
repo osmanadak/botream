@@ -101,6 +101,13 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'GET /api/executions/{id}/failure/screenshot': { summary: 'Screen picture of a failed execution', description: 'JPEG of the agent’s screen when the task failed.', params: executionId, roles: RUNNERS },
   'POST /api/executions/{id}/cancel': { summary: 'Stop a running execution', params: executionId, response: shared.executionDtoSchema, roles: RUNNERS },
   'GET /api/dashboard/stats': { summary: 'Dashboard metrics', query: shared.dashboardQuerySchema, response: shared.dashboardStatsSchema, roles: RUNNERS },
+  // Performance
+  'GET /api/business-units': { summary: 'List business units', query: z.object({ includeInactive: z.enum(['true', 'false']).optional() }), response: shared.businessUnitListSchema, roles: EDITORS },
+  'POST /api/business-units': { summary: 'Create a business unit', body: shared.saveBusinessUnitRequestSchema, response: shared.businessUnitDtoSchema, status: 201, roles: ADMIN },
+  'PUT /api/business-units/{id}': { summary: 'Change a business unit', params: id, body: shared.saveBusinessUnitRequestSchema.partial(), response: shared.businessUnitDtoSchema, roles: ADMIN },
+  'DELETE /api/business-units/{id}': { summary: 'Delete a business unit', description: 'A unit with tasks or records is deactivated instead, so history keeps its labels.', params: id, status: 204, roles: ADMIN },
+  'GET /api/performance': { summary: 'Performance report', description: 'Robot time against human time per task, business unit, robot, day or month, with the records of the period (last 30 days by default).', query: shared.performanceQuerySchema, response: shared.performanceReportSchema, roles: ADMIN },
+  'GET /api/performance/export': { summary: 'Performance report as Excel', description: 'A workbook with a summary sheet and every record of the period.', query: shared.performanceQuerySchema, roles: ADMIN },
   // Work queues
   'GET /api/queues': { summary: 'List work queues', description: 'With the number of items per status.', response: shared.workQueueListSchema, roles: RUNNERS },
   'POST /api/queues': { summary: 'Create a work queue', body: shared.createWorkQueueRequestSchema, response: shared.workQueueDtoSchema, status: 201, roles: EDITORS },
@@ -220,6 +227,8 @@ const TAGS: Record<string, string> = {
   dashboard: 'Executions',
   schedules: 'Schedules',
   queues: 'Queues',
+  'business-units': 'Performance',
+  performance: 'Performance',
   vaults: 'Vaults',
   credentials: 'Vaults',
   captures: 'Captures',

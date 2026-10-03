@@ -325,6 +325,42 @@ public class EngineTests
         }
     }
 
+    private sealed class RecordingPerformance : IPerformanceSink
+    {
+        public List<PerformanceEntry> Entries { get; } = [];
+
+        public void Write(PerformanceEntry entry) => Entries.Add(entry);
+    }
+
+    [Fact]
+    public async Task Measured_loops_record_every_round_with_units_and_human_time()
+    {
+        var sink = new RecordingPerformance();
+        var context = new TaskExecutionContext(new CollectingSink()) { Performance = sink };
+        var loop = Block("loop", [P("type", "range"), P("from", "1"), P("to", "3"), P("variable", "i"), P("measure", "true"), P("unitcount", "$i$"), P("humanseconds", "30"), P("businessunit", "Finance")],
+        [
+            Cmd("delay", P("milliseconds", "20")),
+            Block("if", [P("condition", "$i$ = 3")], [Cmd("throw", P("message", "third one is bad"))]),
+        ]);
+        var result = await CreateEngine().RunAsync([loop], context, CancellationToken.None);
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Equal(3, sink.Entries.Count);
+        Assert.Equal([1, 2, 3], sink.Entries.Select(entry => entry.UnitCount));
+        Assert.Equal([30d, 60d, 90d], sink.Entries.Select(entry => entry.HumanSeconds)); // per unit × units
+        Assert.All(sink.Entries, entry => Assert.Equal("Finance", entry.BusinessUnit));
+        Assert.All(sink.Entries, entry => Assert.Equal(loop.Line, entry.Line));
+        Assert.All(sink.Entries.Take(2), entry => Assert.True(entry.Succeeded && entry.CompletedAt - entry.StartedAt >= TimeSpan.FromMilliseconds(15)));
+        Assert.False(sink.Entries[2].Succeeded);
+
+        // Not measured: nothing recorded; measured without a sink (no server): nothing breaks.
+        sink.Entries.Clear();
+        await CreateEngine().RunAsync([Block("loop", [P("type", "range"), P("from", "1"), P("to", "2"), P("variable", "i")], [Cmd("comment", P("text", "x"))])], context, CancellationToken.None);
+        Assert.Empty(sink.Entries);
+        var (plain, _, _) = await RunAsync([Block("loop", [P("type", "range"), P("from", "1"), P("to", "2"), P("variable", "i"), P("measure", "true")], [Cmd("comment", P("text", "x"))])]);
+        Assert.Null(plain.Error);
+    }
+
     [Fact]
     public async Task Inputs_defaults_required_inputs_and_outputs()
     {

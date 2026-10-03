@@ -234,11 +234,14 @@ public sealed class ExecutionEngine
     {
         var body = command.Body ?? [];
         var variable = command.Param("variable");
+        var measure = command.Bool(context, "measure", false);
 
         async Task<bool> IterationAsync(object? item)
         {
             if (variable is not null) context.SetVariable(variable, item);
-            var signal = await ExecuteBlockAsync(body, context, cancellationToken);
+            var signal = measure
+                ? await MeasuredAsync(command, context, () => ExecuteBlockAsync(body, context, cancellationToken))
+                : await ExecuteBlockAsync(body, context, cancellationToken);
             context.CurrentCommand = command;
             return signal != FlowSignal.Break;
         }
@@ -300,6 +303,49 @@ public sealed class ExecutionEngine
     }
 
     /// <summary>
+    /// <c>loop --measure:true</c>: one performance record per round, timed around the body. The
+    /// units and the human time are read after the round (they may use what the round computed,
+    /// e.g. <c>--unitcount:$order.Lines.Count$</c>); a round that fails is recorded as such and the
+    /// error goes on. Rounds that run without a sink (no server) are not recorded.
+    /// </summary>
+    private static async Task<FlowSignal> MeasuredAsync(CommandNode command, TaskExecutionContext context, Func<Task<FlowSignal>> round)
+    {
+        var startedAt = DateTimeOffset.Now;
+        var succeeded = false;
+        try
+        {
+            var signal = await round();
+            succeeded = true;
+            return signal;
+        }
+        catch (OperationCanceledException)
+        {
+            throw; // a cancelled round is not a measurement
+        }
+        finally
+        {
+            if (context.Performance is { } sink)
+            {
+                var completedAt = DateTimeOffset.Now;
+                context.CurrentCommand = command;
+                try
+                {
+                    var unitCount = Math.Max(0, (int)command.Number(context, "unitcount", 1));
+                    var humanPerUnit = command.Param("humanseconds") is null ? 0 : (double)command.Number(context, "humanseconds", 0);
+                    var businessUnit = command.Param("businessunit") is null ? null : command.Text(context, "businessunit").Trim();
+                    sink.Write(new PerformanceEntry(command.Line, startedAt, completedAt, unitCount, Math.Max(0, humanPerUnit) * unitCount, string.IsNullOrEmpty(businessUnit) ? null : businessUnit, succeeded));
+                }
+                catch (DslRuntimeException exception)
+                {
+                    // Bad figures must not hide the round's own outcome; the round is kept with the defaults.
+                    context.Log(ExecutionLogLevel.Warning, $"The round was recorded without its figures: {exception.Message}");
+                    sink.Write(new PerformanceEntry(command.Line, startedAt, completedAt, 1, 0, null, succeeded));
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// <c>loop --type:queue</c>: one work item per round until the queue is empty. A round that
     /// ends normally completes its item (unless the body completed or failed it itself); a round
     /// that fails with a task error fails the item (the server puts it back while retries are
@@ -311,6 +357,7 @@ public sealed class ExecutionEngine
         var queue = command.Text(context, "queue");
         var variable = command.Required("variable");
         var body = command.Body ?? [];
+        var measure = command.Bool(context, "measure", false);
         var processed = 0;
         var failed = 0;
         while (true)
@@ -327,7 +374,9 @@ public sealed class ExecutionEngine
             context.CatchDepth++;
             try
             {
-                signal = await ExecuteBlockAsync(body, context, cancellationToken);
+                signal = measure
+                    ? await MeasuredAsync(command, context, () => ExecuteBlockAsync(body, context, cancellationToken))
+                    : await ExecuteBlockAsync(body, context, cancellationToken);
             }
             catch (DslRuntimeException exception)
             {

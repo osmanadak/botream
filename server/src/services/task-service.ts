@@ -39,6 +39,7 @@ function taskInclude(userId: number) {
   return {
     createdBy: { select: { username: true } },
     pulledBy: { select: { username: true } },
+    businessUnit: { select: { name: true } },
     currentVersion: true,
     localCopies: { where: { userId }, include: { version: true } },
   } satisfies Prisma.TaskInclude;
@@ -75,6 +76,13 @@ function toSummary(task: TaskWithRelations): TaskSummaryDto {
     createdBy: task.createdBy.username,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
+    performance: {
+      measurePerformance: task.measurePerformance,
+      businessUnitId: task.businessUnitId,
+      businessUnitName: task.businessUnit?.name ?? null,
+      unitCount: task.unitCount,
+      humanSeconds: task.humanSeconds,
+    },
   };
 }
 
@@ -226,12 +234,21 @@ export class TaskService {
     const folderId = input.folderId !== undefined ? input.folderId : task.folderId;
     if (name !== task.name || folderId !== task.folderId) await this.assertNameFree(name, folderId, id);
 
+    const performance = input.performance ?? {};
+    if (performance.businessUnitId) {
+      const unit = await this.prisma.businessUnit.findFirst({ where: { id: performance.businessUnitId, isActive: true } });
+      if (!unit) throw AppError.notFound('Business unit not found');
+    }
     await this.prisma.task.update({
       where: { id },
       data: {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.folderId !== undefined ? { folderId: input.folderId } : {}),
+        ...(performance.measurePerformance !== undefined ? { measurePerformance: performance.measurePerformance } : {}),
+        ...(performance.businessUnitId !== undefined ? { businessUnitId: performance.businessUnitId } : {}),
+        ...(performance.unitCount !== undefined ? { unitCount: performance.unitCount } : {}),
+        ...(performance.humanSeconds !== undefined ? { humanSeconds: performance.humanSeconds } : {}),
       },
     });
     await this.audit.record({

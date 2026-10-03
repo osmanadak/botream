@@ -106,6 +106,7 @@ export interface ParamDefinition {
     | 'vault'
     | 'vaultCredential'
     | 'queue'
+    | 'businessUnit'
     | 'webProperties'
     | 'desktopProperties';
   /** Kept for editors only (e.g. the id of a capture screenshot); the properties panel does not show it as a field. */

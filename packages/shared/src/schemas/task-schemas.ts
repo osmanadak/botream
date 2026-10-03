@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { commandSchema } from './command-schemas.js';
+import { taskPerformanceSettingsSchema } from './performance-schemas.js';
 
 // ─── Folders ──────────────────────────────────────────────────────────
 
@@ -81,6 +82,8 @@ export const taskSummaryDtoSchema = z.object({
   createdBy: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  /** Performance measurement of the task's runs (see performance-schemas). */
+  performance: taskPerformanceSettingsSchema.extend({ businessUnitName: z.string().nullable() }),
 });
 export type TaskSummaryDto = z.infer<typeof taskSummaryDtoSchema>;
 export const taskListSchema = z.array(taskSummaryDtoSchema);
@@ -140,6 +143,7 @@ export const updateTaskRequestSchema = z.object({
   name: taskName.optional(),
   description: taskDescription.nullable().optional(),
   folderId: z.number().int().positive().nullable().optional(),
+  performance: taskPerformanceSettingsSchema.partial().optional(),
 });
 export type UpdateTaskRequest = z.infer<typeof updateTaskRequestSchema>;
 

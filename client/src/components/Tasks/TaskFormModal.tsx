@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { App, Form, Input, Modal, TreeSelect } from 'antd';
+import { App, Divider, Form, Input, InputNumber, Modal, Select, Switch, TreeSelect } from 'antd';
 import { FolderOutlined } from '@ant-design/icons';
 import type { FolderDto, TaskSummaryDto } from '@task1/shared';
+import { useBusinessUnits } from '@/hooks/usePerformance';
 import { useTaskMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -11,6 +12,10 @@ interface TaskFormValues {
   name: string;
   description?: string;
   folderId?: number;
+  measurePerformance: boolean;
+  businessUnitId?: number | null;
+  unitCount: number;
+  humanSeconds?: number | null;
 }
 
 interface TaskFormModalProps {
@@ -39,14 +44,24 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
   const [form] = Form.useForm<TaskFormValues>();
   const { message } = App.useApp();
   const { create, update } = useTaskMutations();
+  const { data: businessUnits = [] } = useBusinessUnits(open && task !== null);
+  const measure = Form.useWatch('measurePerformance', form);
 
   useEffect(() => {
     if (!open) return;
     form.resetFields();
     form.setFieldsValue(
       task
-        ? { name: task.name, description: task.description ?? undefined, folderId: task.folderId ?? undefined }
-        : { folderId: defaultFolderId ?? undefined },
+        ? {
+            name: task.name,
+            description: task.description ?? undefined,
+            folderId: task.folderId ?? undefined,
+            measurePerformance: task.performance.measurePerformance,
+            businessUnitId: task.performance.businessUnitId,
+            unitCount: task.performance.unitCount,
+            humanSeconds: task.performance.humanSeconds,
+          }
+        : { folderId: defaultFolderId ?? undefined, measurePerformance: false, unitCount: 1 },
     );
   }, [open, task, defaultFolderId, form]);
 
@@ -59,7 +74,18 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
     };
     try {
       if (task) {
-        await update.mutateAsync({ id: task.id, request });
+        await update.mutateAsync({
+          id: task.id,
+          request: {
+            ...request,
+            performance: {
+              measurePerformance: values.measurePerformance,
+              businessUnitId: values.businessUnitId ?? null,
+              unitCount: values.unitCount || 1,
+              humanSeconds: values.humanSeconds ?? null,
+            },
+          },
+        });
         message.success('Task updated');
         onClose();
       } else {
@@ -97,10 +123,39 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} placeholder="What does this automation do?" />
         </Form.Item>
         {task ? (
-          // Editing: the folder can change (moves the task).
-          <Form.Item name="folderId" label="Folder">
-            <TreeSelect allowClear treeDefaultExpandAll placeholder="No folder" treeData={folderOptions(folders, null)} />
-          </Form.Item>
+          // Editing: the folder can change (moves the task), and the performance figures are set here.
+          <>
+            <Form.Item name="folderId" label="Folder">
+              <TreeSelect allowClear treeDefaultExpandAll placeholder="No folder" treeData={folderOptions(folders, null)} />
+            </Form.Item>
+            <Divider orientation="left" plain style={{ margin: '8px 0 12px' }}>
+              <span style={{ color: palette.textMuted, fontSize: 13 }}>Performance</span>
+            </Divider>
+            <Form.Item name="businessUnitId" label="Business unit" extra="The department the task works for; its runs and measured loops are reported under it.">
+              <Select
+                allowClear
+                placeholder="None"
+                options={businessUnits.map((unit) => ({ value: unit.id, label: unit.name }))}
+                notFoundContent="No business units yet (Administration → Performance)"
+              />
+            </Form.Item>
+            <Form.Item name="measurePerformance" label="Measure every run" valuePropName="checked" style={{ marginBottom: 8 }}>
+              <Switch />
+            </Form.Item>
+            {measure && (
+              <div className="grid grid-cols-2 gap-3">
+                <Form.Item name="unitCount" label="Units per run" rules={[{ required: true, message: 'How many transactions one run handles' }]} extra="Business transactions one run handles">
+                  <InputNumber min={1} max={1_000_000} className="w-full" />
+                </Form.Item>
+                <Form.Item name="humanSeconds" label="Human seconds per unit" extra="How long a person needs for one unit">
+                  <InputNumber min={0} className="w-full" placeholder="e.g. 180" />
+                </Form.Item>
+              </div>
+            )}
+            <div style={{ color: palette.textSubtle, fontSize: 12 }}>
+              Loops inside the task can measure their rounds on their own: <code>loop --measure:true --unitcount --humanseconds</code>.
+            </div>
+          </>
         ) : (
           // New tasks go into the folder selected in the tree.
           <div className="flex items-center gap-2" style={{ color: palette.textMuted, fontSize: 13 }}>

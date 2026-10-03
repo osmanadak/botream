@@ -17,6 +17,7 @@ const RolesPage = lazy(() => import('@/pages/admin/RolesPage'));
 const AgentsPage = lazy(() => import('@/pages/admin/AgentsPage'));
 const SettingsPage = lazy(() => import('@/pages/admin/SettingsPage'));
 const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage'));
+const PerformancePage = lazy(() => import('@/pages/admin/PerformancePage'));
 const SystemHealthPage = lazy(() => import('@/pages/admin/SystemHealthPage'));
 const VaultsPage = lazy(() => import('@/pages/VaultsPage'));
 const SchedulesPage = lazy(() => import('@/pages/SchedulesPage'));
@@ -163,6 +164,14 @@ export default function App() {
               element={
                 <RequireAuth roles={['Admin']}>
                   <SettingsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/performance"
+              element={
+                <RequireAuth roles={['Admin']}>
+                  <PerformancePage />
                 </RequireAuth>
               }
             />

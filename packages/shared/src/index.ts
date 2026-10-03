@@ -10,6 +10,7 @@ export * from './schemas/setup-schemas.js';
 export * from './schemas/vault-schemas.js';
 export * from './schemas/schedule-schemas.js';
 export * from './schemas/queue-schemas.js';
+export * from './schemas/performance-schemas.js';
 export * from './schemas/admin-schemas.js';
 export { cronError, describeCron, nextRunTimes } from './schedule/cron.js';
 

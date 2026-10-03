@@ -4,6 +4,7 @@ import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, Thund
 import { collectSessions, findNode, formatDesktopLocator, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
+import { useBusinessUnits } from '@/hooks/usePerformance';
 import { useQueues } from '@/hooks/useQueues';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { captureService } from '@/services/captureService';
@@ -171,6 +172,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   );
   const { data: vaultCredentials } = useVaultCredentials(vaults?.find((vault) => vault.name === chosenVault)?.id);
   const { data: queues } = useQueues(definition.picker === 'queue');
+  const { data: businessUnits } = useBusinessUnits(definition.picker === 'businessUnit');
   const vaultOptions =
     definition.picker === 'vault'
       ? (vaults ?? []).map((vault) => ({ value: vault.name, label: vault.name }))
@@ -433,6 +435,14 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             options={sessionOptions}
             placeholder={sessionOptions[0]?.value ?? 'Session name'}
             onChange={(next: string) => set(next)}
+          />
+        ) : definition.picker === 'businessUnit' ? (
+          <AutoComplete
+            value={value}
+            options={(businessUnits ?? []).map((unit) => ({ value: unit.name }))}
+            placeholder="The task's business unit"
+            onChange={(next: string) => set(next)}
+            filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
           />
         ) : definition.picker === 'queue' ? (
           <AutoComplete

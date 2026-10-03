@@ -35,7 +35,8 @@ const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', j
   notequals: 'Does not equal', notcontains: 'Does not contain', isempty: 'Is empty', isnotempty: 'Is not empty',
   ondialog: 'Answer dialogs', base64encode: 'Base64 encode', base64decode: 'Base64 decode', saveto: 'Save to',
   ignorecase: 'Ignore case', matches: 'Matches (regex)', equals: 'Equals', contains: 'Contains',
-  anchorposition: 'Anchor position', inprogress: 'In progress', ocr: 'OCR', readlines: 'Read lines', languages: 'Languages' };
+  anchorposition: 'Anchor position', inprogress: 'In progress', ocr: 'OCR', readlines: 'Read lines', languages: 'Languages',
+  unitcount: 'Unit count', humanseconds: 'Human seconds', businessunit: 'Business unit', measure: 'Measure performance', failontimeout: 'Fail on timeout' };
 
 /**
  * Splits into known words (longest match first, with backtracking).

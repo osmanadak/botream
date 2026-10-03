@@ -17,6 +17,8 @@ import {
   debugStateSchema,
   QUEUE_EVENTS,
   queueRequestPayloadSchema,
+  PERFORMANCE_EVENTS,
+  agentPerformancePayloadSchema,
   webCaptureResultPayloadSchema,
   desktopCaptureResultPayloadSchema,
   regionCaptureResultPayloadSchema,
@@ -26,6 +28,7 @@ import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { AgentService } from '../services/agent-service.js';
 import type { CaptureService } from '../services/capture-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
+import type { PerformanceService } from '../services/performance-service.js';
 import type { QueueService } from '../services/queue-service.js';
 import type { VaultService } from '../services/vault-service.js';
 import { secretsMatch } from '../utils/crypto.js';
@@ -43,6 +46,7 @@ export interface SocketOptions {
   captureService: CaptureService;
   vaultService: VaultService;
   queueService: QueueService;
+  performanceService: PerformanceService;
   auditService: AuditService;
 }
 
@@ -72,7 +76,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
 }
 
 function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
-  const { hub, agentService, executionService, captureService, vaultService, queueService } = options;
+  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService } = options;
 
   agents.use((socket, next) => {
     void (async () => {
@@ -142,6 +146,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       await agentService.setStatus(agentId, 'Online');
     });
     on(AGENT_EVENTS.debugState, debugStateSchema, (payload) => executionService.handleDebugState(agentId, payload));
+    on(PERFORMANCE_EVENTS.report, agentPerformancePayloadSchema, (payload) => performanceService.recordLoopRounds(agentId, payload));
 
     on(CAPTURE_EVENTS.webResult, webCaptureResultPayloadSchema, async (payload) => captureService.handleResult('web', agentId, payload));
     on(CAPTURE_EVENTS.desktopResult, desktopCaptureResultPayloadSchema, async (payload) => captureService.handleResult('desktop', agentId, payload));

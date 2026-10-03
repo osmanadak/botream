@@ -181,7 +181,16 @@ model Task {
   createdById      Int
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  /// Performance measurement (see PerformanceRecord): every run of the task is recorded with these figures.
+  measurePerformance Boolean  @default(false)
+  /// The business unit the task works for (its runs and measured loops are reported under it).
+  businessUnitId     Int?
+  /// How many business transactions one run handles.
+  unitCount          Int      @default(1)
+  /// How many seconds a person would need for one unit of the work.
+  humanSeconds       Float?
 
+  businessUnit   BusinessUnit? @relation(fields: [businessUnitId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   pulledBy       User?        @relation("TaskPuller", fields: [pulledById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   folder         TaskFolder?  @relation(fields: [folderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   createdBy      User         @relation("TaskCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -195,6 +204,7 @@ model Task {
   executions  Execution[]
   permissions TaskPermission[]
   localCopies TaskLocalCopy[]
+  performance PerformanceRecord[]
 
   // SQL Server treats NULLs as equal here, so names are unique among tasks without a folder too.
   @@unique([folderId, name])
@@ -332,6 +342,7 @@ model Agent {
   groupMembers AgentGroupMember[]
   schedules    Schedule[]
   executions   Execution[]
+  performance  PerformanceRecord[]
 }
 
 model AgentGroup {
@@ -419,6 +430,7 @@ model Execution {
   triggeredBy User?          @relation("ExecutionTrigger", fields: [triggeredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   logs        ExecutionLog[]
   failure     ExecutionFailure?
+  performance PerformanceRecord[]
 
   @@index([taskId])
   @@index([taskVersionId])
@@ -457,6 +469,55 @@ model ExecutionFailure {
   imageHeight      Int?
 
   execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+// ─── Performance ──────────────────────────────────────────────────────
+
+/// A department or team automations work for (Finance, HR…): the axis performance is reported on.
+model BusinessUnit {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(500)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  tasks   Task[]
+  records PerformanceRecord[]
+}
+
+/// One measured piece of work: a whole run of a task with measurement on (scope Task), or one
+/// round of a `loop --measure:true` (scope Loop). Robot time against the time a person would need.
+model PerformanceRecord {
+  id             BigInt   @id @default(autoincrement())
+  executionId    BigInt
+  taskId         Int
+  businessUnitId Int?
+  agentId        Int
+  machineName    String?  @db.VarChar(255)
+  /// Task or Loop
+  scope          String   @db.VarChar(10)
+  /// Loop: the line of the loop command.
+  line           Int?
+  startedAt      DateTime
+  completedAt    DateTime
+  /// Business transactions handled (1 by default).
+  unitCount      Int
+  /// Seconds a person would have needed for all of them.
+  humanSeconds   Float
+  /// Seconds the robot needed.
+  robotSeconds   Float
+  succeeded      Boolean
+
+  execution    Execution     @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  task         Task          @relation(fields: [taskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  businessUnit BusinessUnit? @relation(fields: [businessUnitId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  agent        Agent         @relation(fields: [agentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([startedAt])
+  @@index([businessUnitId, startedAt])
+  @@index([agentId, startedAt])
+  @@index([taskId, startedAt])
+  @@index([executionId])
 }
 
 // ─── Work queues ──────────────────────────────────────────────────────

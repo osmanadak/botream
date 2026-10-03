@@ -17,6 +17,7 @@ import { isFromThisMachine } from './setup/setup-app.js';
 import { aiRoutes } from './routes/ai.js';
 import { captureRoutes } from './routes/captures.js';
 import { credentialRoutes } from './routes/credentials.js';
+import { performanceRoutes } from './routes/performance.js';
 import { queueRoutes } from './routes/queues.js';
 import { scheduleRoutes } from './routes/schedules.js';
 import { executionRoutes } from './routes/executions.js';
@@ -41,6 +42,7 @@ import { AuthService } from './services/auth-service.js';
 import { FolderService } from './services/folder-service.js';
 import { TaskService } from './services/task-service.js';
 import { UserService } from './services/user-service.js';
+import { PerformanceService } from './services/performance-service.js';
 import { QueueService } from './services/queue-service.js';
 import { VaultService } from './services/vault-service.js';
 import { ScheduleService } from './services/schedule-service.js';
@@ -147,6 +149,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const scheduler = new Scheduler(app.log);
   const scheduleService = new ScheduleService(app.prisma, executionService, scheduler, auditService, timeZone);
   await app.register(scheduleRoutes, { prefix: '/api', scheduleService });
+  const performanceService = new PerformanceService(app.prisma, auditService);
+  // Runs of tasks with measurement on become performance records when they finish.
+  executionService.onFinished((execution) => void performanceService.recordRun(execution).catch((error: unknown) => app.log.error({ err: error }, 'Recording run performance failed')));
+  await app.register(performanceRoutes, { prefix: '/api', performanceService });
   const queueService = new QueueService(app.prisma, auditService);
   // Items a run was processing when it ended go back to their queue.
   executionService.onFinished((execution) => void queueService.releaseItems(execution.id).catch((error: unknown) => app.log.error({ err: error }, 'Releasing work items failed')));
@@ -178,6 +184,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       captureService,
       vaultService,
       queueService,
+      performanceService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');

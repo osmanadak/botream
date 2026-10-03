@@ -572,7 +572,15 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Loop',
     kind: 'block',
     description: 'Repeats the enclosed commands.',
-    params: [],
+    params: [
+      optional('measure', 'boolean', {
+        default: 'false',
+        description: 'Record every round for the performance report: start, end, robot, units, human time against robot time (Administration → Performance)',
+      }),
+      optional('unitcount', 'number', { default: '1', description: 'Measured rounds: business transactions one round handles (e.g. invoices in the batch)' }),
+      optional('humanseconds', 'number', { description: 'Measured rounds: seconds a person needs for one unit of this work' }),
+      optional('businessunit', 'string', { description: "Measured rounds: business unit to report under (the task's unit when empty)", picker: 'businessUnit' }),
+    ],
     discriminator: {
       param: 'type',
       required: true,

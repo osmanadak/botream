@@ -26,6 +26,7 @@ public static class AgentEvents
     public const string Complete = "task:complete";
     public const string Debug = "task:debug";
     public const string DebugState = "task:debug:state";
+    public const string Performance = "task:performance";
     public const string CaptureWebStart = "capture:web:start";
     public const string CaptureWebCancel = "capture:web:cancel";
     public const string CaptureWebResult = "capture:web:result";
@@ -184,6 +185,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         await channel.EmitAsync(AgentEvents.Status, new { executionId = request.ExecutionId, status = "Running" }, CancellationToken.None);
 
         var sink = new StreamingLogSink(channel, request.ExecutionId, activity);
+        var performance = new StreamingPerformanceSink(channel, request.ExecutionId);
         var debugStates = new DebugStateReporter(channel, request.ExecutionId);
         try
         {
@@ -199,6 +201,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                     if (_progress is { } progress) _progress = progress with { Line = command.Line ?? progress.Line, Command = CommandDescriber.Describe(command) };
                 },
                 Debugger = request.Debug is { } debug ? CreateDebugger(debug, debugStates) : null,
+                Performance = performance,
             };
             if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
             lock (_gate) _context = context;
@@ -212,6 +215,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         }
 
         await sink.CompleteAsync();
+        await performance.CompleteAsync();
         await debugStates.CompleteAsync();
         var error = result.Error;
         var reported = await channel.EmitAsync(AgentEvents.Complete, new
@@ -359,6 +363,59 @@ internal sealed class DebugStateReporter
     private async Task PumpAsync()
     {
         await foreach (var state in _states.Reader.ReadAllAsync()) await _channel.EmitAsync(AgentEvents.DebugState, state, CancellationToken.None);
+    }
+}
+
+/// <summary>
+/// Measured loop rounds, sent in order in batches (<c>task:performance</c>); a loop of thousands
+/// of rounds never waits on the network. Older servers ignore the event.
+/// </summary>
+internal sealed class StreamingPerformanceSink : IPerformanceSink
+{
+    private const int MaxBatch = 200;
+    private readonly Channel<PerformanceEntry> _entries = Channel.CreateUnbounded<PerformanceEntry>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly IAgentChannel _channel;
+    private readonly string _executionId;
+    private readonly Task _pump;
+
+    public StreamingPerformanceSink(IAgentChannel channel, string executionId)
+    {
+        _channel = channel;
+        _executionId = executionId;
+        _pump = Task.Run(PumpAsync);
+    }
+
+    public void Write(PerformanceEntry entry) => _entries.Writer.TryWrite(entry);
+
+    public Task CompleteAsync()
+    {
+        _entries.Writer.TryComplete();
+        return _pump;
+    }
+
+    private async Task PumpAsync()
+    {
+        var batch = new List<PerformanceEntry>(MaxBatch);
+        while (await _entries.Reader.WaitToReadAsync())
+        {
+            await Task.Delay(250);
+            while (batch.Count < MaxBatch && _entries.Reader.TryRead(out var entry)) batch.Add(entry);
+            await _channel.EmitAsync(AgentEvents.Performance, new
+            {
+                executionId = _executionId,
+                entries = batch.Select(entry => new
+                {
+                    line = entry.Line,
+                    startedAt = entry.StartedAt.ToString("O"),
+                    completedAt = entry.CompletedAt.ToString("O"),
+                    unitCount = entry.UnitCount,
+                    humanSeconds = entry.HumanSeconds,
+                    businessUnit = entry.BusinessUnit,
+                    succeeded = entry.Succeeded,
+                }).ToList(),
+            }, CancellationToken.None);
+            batch.Clear();
+        }
     }
 }
 

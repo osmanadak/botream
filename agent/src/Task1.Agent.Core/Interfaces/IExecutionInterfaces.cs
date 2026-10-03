@@ -9,6 +9,18 @@ public interface IExecutionLogSink
 }
 
 /// <summary>
+/// One measured round of <c>loop --measure:true</c>: when it ran, how many business units of work
+/// it handled, how long a person would have needed, and whether it succeeded.
+/// </summary>
+public sealed record PerformanceEntry(int? Line, DateTimeOffset StartedAt, DateTimeOffset CompletedAt, int UnitCount, double HumanSeconds, string? BusinessUnit, bool Succeeded);
+
+/// <summary>Receives measured loop rounds (the host streams them to the server's performance report).</summary>
+public interface IPerformanceSink
+{
+    void Write(PerformanceEntry entry);
+}
+
+/// <summary>
 /// Identifies top-level windows. <see cref="Title"/> and <see cref="Path"/> are patterns with * and
 /// ? wildcards (title of the window; process executable as a full path or a file name such as
 /// <c>notepad.exe</c>). <see cref="Handle"/> pins one specific window, as returned by
