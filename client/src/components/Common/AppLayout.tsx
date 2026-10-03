@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Dropdown, Layout, Menu, Spin, type MenuProps } from 'antd';
 import {
   AppstoreOutlined,
+  BookOutlined,
   ClockCircleOutlined,
   OrderedListOutlined,
   DesktopOutlined,
@@ -51,6 +52,7 @@ const NAV_GROUPS: NavGroup[] = [
       { path: '/schedules', label: 'Schedules', icon: <ClockCircleOutlined />, roles: ['Admin', 'Developer'] },
       { path: '/queues', label: 'Queues', icon: <OrderedListOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
       { path: '/vaults', label: 'Vaults', icon: <SafetyCertificateOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
+      { path: '/help/commands', label: 'Command reference', icon: <BookOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
     ],
   },
   {
