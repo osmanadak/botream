@@ -21,7 +21,28 @@ export const executionKeys = {
   dashboard: (days: number) => ['executions', 'dashboard', days] as const,
   detail: (id: string) => ['executions', 'detail', id] as const,
   logs: (id: string) => ['executions', 'logs', id] as const,
+  failure: (id: string) => ['executions', 'failure', id] as const,
 };
+
+/** Why a failed run failed (line, variables, screen picture); nothing is fetched until `enabled`. */
+export function useExecutionFailure(id: string, enabled: boolean) {
+  const details = useQuery({
+    queryKey: executionKeys.failure(id),
+    queryFn: () => executionService.failure(id),
+    enabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const screenshotUrl = useQuery({
+    queryKey: [...executionKeys.failure(id), 'screenshot'],
+    queryFn: () => executionService.failureScreenshotUrl(id),
+    enabled: enabled && details.data?.screenshot !== null && details.data !== undefined,
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    retry: false,
+  });
+  return { details: details.data ?? null, isLoading: details.isLoading, screenshotUrl: screenshotUrl.data };
+}
 
 /** Agents with live status: refetched whenever the server reports a change. */
 export function useAgents(enabled = true) {

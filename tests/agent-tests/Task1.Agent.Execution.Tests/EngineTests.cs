@@ -1,4 +1,7 @@
+using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Commands;
+using Task1.Agent.Execution.Engine;
 using static Task1.Agent.Execution.Tests.Dsl;
 
 namespace Task1.Agent.Execution.Tests;
@@ -304,5 +307,92 @@ public class EngineTests
 
         await RunAsync([Cmd("logtofile", P("file", file), P("text", "only"), P("append", "false"))]);
         Assert.Equal(["only"], File.ReadAllLines(file));
+    }
+
+    private sealed class FakePictures : Task1.Agent.Core.Interfaces.IScreenPictureTaker
+    {
+        public int Taken { get; private set; }
+
+        public ScreenPicture? TakeScreen()
+        {
+            Taken++;
+            return new ScreenPicture([1, 2, 3], 16, 9);
+        }
+    }
+
+    private sealed class BrokenPictures : Task1.Agent.Core.Interfaces.IScreenPictureTaker
+    {
+        public ScreenPicture? TakeScreen() => throw new InvalidOperationException("no screen in this session");
+    }
+
+    [Fact]
+    public async Task A_failed_run_keeps_the_variables_and_the_screen_of_that_moment()
+    {
+        var pictures = new FakePictures();
+        var engine = new ExecutionEngine(
+            [new SetExecutor(), new VariableExecutor(), new LogExecutor()],
+            new Expressions.ConditionEvaluator(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ExecutionEngine>.Instance,
+            pictures);
+
+        var (result, _, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "orderNo"), P("type", "string"), P("value", "A-17")),
+            Cmd("set", P("name", "pwd"), P("type", "string"), P("value", "hunter2")),
+            Cmd("variable", P("action", "tonumber"), P("name", "orderNo"), P("output", "n")),
+        ], engine: engine);
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        var snapshot = result.Error!.Snapshot!;
+        Assert.Equal("A-17", snapshot.Variables["orderNo"]);
+        Assert.Equal(1, pictures.Taken);
+        Assert.Equal((16, 9), (snapshot.Screen!.Width, snapshot.Screen.Height));
+
+        // A handled error takes no picture; a completed run has no snapshot.
+        var (handled, _, _) = await RunAsync(
+            [Block("try", [], [Cmd("variable", P("action", "tonumber"), P("name", "x"), P("output", "n"))], Clause("catch", [], Cmd("log", P("message", "ok"))))],
+            engine: engine);
+        Assert.Equal(ExecutionStatus.Completed, handled.Status);
+        Assert.Null(handled.Error);
+        Assert.Equal(1, pictures.Taken);
+    }
+
+    [Fact]
+    public async Task A_screen_that_cannot_be_pictured_does_not_hide_the_variables()
+    {
+        var engine = new ExecutionEngine([new SetExecutor()], new Expressions.ConditionEvaluator(), Microsoft.Extensions.Logging.Abstractions.NullLogger<ExecutionEngine>.Instance, new BrokenPictures());
+        var (result, _, _) = await RunAsync([Cmd("set", P("name", "a"), P("type", "number"), P("value", "x"))], engine: engine);
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Null(result.Error!.Snapshot!.Screen);
+        Assert.NotNull(result.Error.Snapshot.Variables);
+    }
+
+    [Fact]
+    public async Task A_task_failing_inside_runtask_reports_its_own_variables()
+    {
+        var pictures = new FakePictures();
+        ExecutionEngine? engine = null;
+        var child = new ResolvedTask("Child", [
+            Cmd("set", P("name", "inner"), P("type", "string"), P("value", "seen")),
+            Cmd("variable", P("action", "tonumber"), P("name", "inner"), P("output", "n")),
+        ]);
+        engine = new ExecutionEngine(
+            [new SetExecutor(), new VariableExecutor(), new RunTaskExecutor(() => engine!, new Task1.Agent.Core.Interfaces.InMemoryTaskResolver([child]))],
+            new Expressions.ConditionEvaluator(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ExecutionEngine>.Instance,
+            pictures);
+
+        var (result, _, _) = await RunAsync(
+        [
+            Cmd("set", P("name", "outer"), P("type", "string"), P("value", "caller")),
+            Cmd("runtask", P("name", "Child")),
+        ], engine: engine);
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        var snapshot = result.Error!.Snapshot!;
+        Assert.Equal("seen", snapshot.Variables["inner"]);
+        Assert.False(snapshot.Variables.ContainsKey("outer"));
+        Assert.Equal(1, pictures.Taken); // once, where it failed
     }
 }

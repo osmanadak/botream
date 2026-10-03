@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Alert, App, Button, Card, Descriptions, Result, Spin, Tooltip } from 'antd';
+import { App, Button, Card, Descriptions, Result, Spin, Tooltip } from 'antd';
 import { ArrowLeftOutlined, ClockCircleOutlined, StopOutlined } from '@ant-design/icons';
 import type { ExecutionDto } from '@task1/shared';
 import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
+import { FailureDetails } from '@/components/Executions/FailureDetails';
 import { LogViewer } from '@/components/Executions/LogViewer';
 import { useExecutionMonitor, useExecutionMutations } from '@/hooks/useExecutions';
 import { useAuthStore } from '@/store/authStore';
@@ -119,7 +120,7 @@ export default function ExecutionDetailPage() {
             </Descriptions.Item>
           )}
         </Descriptions>
-        {execution.errorMessage && <Alert type="error" showIcon message={execution.errorMessage} className="mt-3" />}
+        <FailureDetails execution={execution} />
       </Card>
 
       <Card className="flex flex-col" style={{ height: 'calc(100vh - 300px)', minHeight: 420 }} styles={{ body: { padding: 0, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } }}>

@@ -1,3 +1,5 @@
+using Task1.Agent.Core.Models;
+
 namespace Task1.Agent.Execution.Engine;
 
 /// <summary>
@@ -17,6 +19,9 @@ public class DslRuntimeException : Exception
 
     /// <summary>The debugger already stopped at this error (it is not shown again by outer blocks).</summary>
     internal bool SeenByDebugger { get; set; }
+
+    /// <summary>Taken where the error happened (inside a task called by runtask), so the outer run keeps it.</summary>
+    internal FailureSnapshot? Snapshot { get; set; }
 }
 
 /// <summary>A command that this agent version cannot execute yet.</summary>

@@ -24,8 +24,17 @@ public sealed record ExecutionLogEntry(
     int? Line = null,
     string? CommandType = null);
 
+/// <summary>A JPEG of the screen, scaled down for storage (image pixels).</summary>
+public sealed record ScreenPicture(byte[] Jpeg, int Width, int Height);
+
+/// <summary>
+/// What the task looked like when it failed: its variables (secrets masked, long values cut) and
+/// the screen at that moment, for the execution page ("why did it fail?").
+/// </summary>
+public sealed record FailureSnapshot(IReadOnlyDictionary<string, object?> Variables, ScreenPicture? Screen);
+
 /// <summary>Details of the error that stopped a task or was handled by <c>catch</c> (<c>$error$</c>).</summary>
-public sealed record ExecutionError(string Message, int? CommandLine, string? CommandType, DateTimeOffset Timestamp);
+public sealed record ExecutionError(string Message, int? CommandLine, string? CommandType, DateTimeOffset Timestamp, FailureSnapshot? Snapshot = null);
 
 public sealed record ExecutionResult(
     ExecutionStatus Status,

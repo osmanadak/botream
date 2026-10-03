@@ -2,12 +2,14 @@ import {
   agentListSchema,
   dashboardStatsSchema,
   executionDtoSchema,
+  executionFailureDtoSchema,
   paginatedExecutionsSchema,
   executionLogListSchema,
   type AgentDto,
   type DashboardStats,
   type PaginatedExecutions,
   type ExecutionDto,
+  type ExecutionFailureDto,
   type ExecutionLogDto,
   type ListExecutionsQuery,
   type StartExecutionRequest,
@@ -42,5 +44,15 @@ export const executionService = {
   async cancel(id: string): Promise<ExecutionDto> {
     const { data } = await httpClient.post<unknown>(`/executions/${id}/cancel`);
     return executionDtoSchema.parse(data);
+  },
+  /** Why a run failed; null when the agent sent no details. */
+  async failure(id: string): Promise<ExecutionFailureDto | null> {
+    const { data } = await httpClient.get<unknown>(`/executions/${id}/failure`);
+    return executionFailureDtoSchema.nullable().parse(data);
+  },
+  /** The screen picture of a failed run as an object URL (revoke it when done). */
+  async failureScreenshotUrl(id: string): Promise<string> {
+    const { data } = await httpClient.get<Blob>(`/executions/${id}/failure/screenshot`, { responseType: 'blob' });
+    return URL.createObjectURL(data);
   },
 };

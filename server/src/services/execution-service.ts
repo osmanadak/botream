@@ -20,6 +20,7 @@ import {
   type DebugState,
   type ExecuteTaskPayload,
   type ExecutionDto,
+  type ExecutionFailureDto,
   type ExecutionLogDto,
   type ExecutionStatus,
   type PaginatedExecutions,
@@ -43,6 +44,8 @@ const EXECUTION_INCLUDE = {
   agent: { select: { name: true } },
   triggeredBy: { select: { username: true } },
   schedule: { select: { name: true } },
+  // Only the key: the variables and the picture are loaded by `failure()`.
+  failure: { select: { executionId: true } },
 } satisfies Prisma.ExecutionInclude;
 
 type ExecutionWithRelations = Prisma.ExecutionGetPayload<{ include: typeof EXECUTION_INCLUDE }>;
@@ -77,6 +80,7 @@ function toDto(execution: ExecutionWithRelations): ExecutionDto {
     inputs: parseJsonRecord(execution.inputValuesJson) ?? {},
     outputs: parseJsonRecord(execution.outputValuesJson),
     errorMessage: execution.errorMessage,
+    hasFailureDetails: execution.failure !== null,
     triggeredBy: execution.triggeredBy?.username ?? null,
     scheduleId: execution.scheduleId,
     scheduleName: execution.schedule?.name ?? null,
@@ -446,7 +450,45 @@ export class ExecutionService {
     const error = payload.error
       ? `${payload.error.line ? `Line ${payload.error.line}: ` : ''}${payload.error.message}`
       : null;
+    // Written before the status changes, so the page that refreshes on "Failed" already finds it.
+    if (payload.status === 'Failed' && payload.error && (payload.error.variables || payload.error.screenshot || payload.error.line)) {
+      const { line, commandType, variables, screenshot } = payload.error;
+      const image = screenshot ? Buffer.from(screenshot.data, 'base64') : null;
+      const data = {
+        line: line ?? null,
+        commandType: commandType ?? null,
+        variablesJson: variables ? JSON.stringify(variables) : null,
+        imageContentType: screenshot?.contentType ?? null,
+        imageData: image,
+        imageWidth: screenshot?.width ?? null,
+        imageHeight: screenshot?.height ?? null,
+      };
+      await this.prisma.executionFailure.upsert({ where: { executionId: owned.id }, create: { executionId: owned.id, ...data }, update: data });
+    }
     await this.finish(payload.executionId, payload.status, payload.outputs ?? null, error);
+  }
+
+  /** Where and with which values a run failed; null for runs without details (older agents, cancelled runs). */
+  async failure(id: string, user: AuthUser): Promise<ExecutionFailureDto | null> {
+    await this.getVisible(id, user);
+    const failure = await this.prisma.executionFailure.findUnique({
+      where: { executionId: BigInt(id) },
+      select: { line: true, commandType: true, variablesJson: true, imageWidth: true, imageHeight: true },
+    });
+    if (!failure) return null;
+    return {
+      line: failure.line,
+      commandType: failure.commandType,
+      variables: parseJsonRecord(failure.variablesJson),
+      screenshot: failure.imageWidth !== null && failure.imageHeight !== null ? { width: failure.imageWidth, height: failure.imageHeight } : null,
+    };
+  }
+
+  /** The screen picture of a failed run (bytes and content type), or null. */
+  async failureScreenshot(id: string, user: AuthUser): Promise<{ contentType: string; data: Uint8Array } | null> {
+    await this.getVisible(id, user);
+    const failure = await this.prisma.executionFailure.findUnique({ where: { executionId: BigInt(id) }, select: { imageContentType: true, imageData: true } });
+    return failure?.imageData && failure.imageContentType ? { contentType: failure.imageContentType, data: failure.imageData } : null;
   }
 
   /** Executions an agent was running when it disconnected can never finish. */

@@ -66,6 +66,8 @@ public static class ServiceCollectionExtensions
         // Waits on files, windows, desktop/web elements and the screen.
         services.AddSingleton<ICommandExecutor, WaitExecutor>();
         services.AddSingleton(provider => new ConditionEvaluator(provider.GetService<IWindowProbe>()));
+        // A failed run keeps a picture of the screen (hosts without a desktop may register none).
+        services.TryAddSingleton<IScreenPictureTaker, GdiScreenPictureTaker>();
         services.AddSingleton<ExecutionEngine>();
         return services;
     }

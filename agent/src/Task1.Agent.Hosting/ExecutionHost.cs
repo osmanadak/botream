@@ -218,7 +218,19 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
             executionId = request.ExecutionId,
             status = result.Status.ToString(),
             outputs = result.Status == ExecutionStatus.Completed ? JsonValues.ToJson(result.Outputs) : null,
-            error = error is null ? null : new { message = error.Message, line = error.CommandLine, commandType = error.CommandType },
+            error = error is null
+                ? null
+                : new
+                {
+                    message = error.Message,
+                    line = error.CommandLine,
+                    commandType = error.CommandType,
+                    // Older servers ignore these two fields.
+                    variables = error.Snapshot is null ? null : JsonValues.ToJson(error.Snapshot.Variables),
+                    screenshot = error.Snapshot?.Screen is { } screen
+                        ? new { contentType = "image/jpeg", width = screen.Width, height = screen.Height, data = Convert.ToBase64String(screen.Jpeg) }
+                        : null,
+                },
         }, CancellationToken.None);
         if (!reported) logger.LogWarning("Could not report the result of execution {ExecutionId}", request.ExecutionId);
 

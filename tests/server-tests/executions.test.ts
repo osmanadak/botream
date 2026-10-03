@@ -136,6 +136,55 @@ describe('agents and executions', () => {
     expect(logs).toMatchObject([{ level: 'Info', message: 'Ran 1 commands', lineNumber: 1, commandType: 'log' }]);
   });
 
+  it('keeps why a run failed: the line, the variables and the screen picture', async () => {
+    const task = await createSavedTask('Breaks', LOG_ONLY);
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    await connectAgent('Robot-F', (socket, payload) => {
+      void (async () => {
+        await socket.emitWithAck(AGENT_EVENTS.status, { executionId: payload.executionId, status: 'Running' });
+        await socket.emitWithAck(AGENT_EVENTS.complete, {
+          executionId: payload.executionId,
+          status: 'Failed',
+          error: {
+            message: 'Element not found',
+            line: 1,
+            commandType: 'capture',
+            variables: { orderNo: 'A-17', items: [1, 2] },
+            screenshot: { contentType: 'image/jpeg', width: 16, height: 9, data: jpeg.toString('base64') },
+          },
+        });
+      })().catch(() => undefined);
+    });
+
+    const started = await call('POST', '/api/executions', { taskId: task.id });
+    const execution = await waitForStatus(started.json<ExecutionDto>().id, 'Failed');
+    expect(execution).toMatchObject({ errorMessage: 'Line 1: Element not found', hasFailureDetails: true });
+
+    const failure = await call('GET', `/api/executions/${execution.id}/failure`);
+    expect(failure.json()).toEqual({ line: 1, commandType: 'capture', variables: { orderNo: 'A-17', items: [1, 2] }, screenshot: { width: 16, height: 9 } });
+
+    const picture = await call('GET', `/api/executions/${execution.id}/failure/screenshot`);
+    expect(picture.statusCode).toBe(200);
+    expect(picture.headers['content-type']).toBe('image/jpeg');
+    expect(picture.rawPayload.equals(jpeg)).toBe(true);
+
+    // A Runner who did not start the run cannot see its details either.
+    token = (await login(app, 'runner')).body.accessToken;
+    expect((await call('GET', `/api/executions/${execution.id}/failure`)).statusCode).toBe(404);
+  });
+
+  it('a failure without details (older agents) has none to fetch', async () => {
+    const task = await createSavedTask('Plain failure', LOG_ONLY);
+    await connectAgent('Robot-O', (socket, payload) => {
+      void socket.emitWithAck(AGENT_EVENTS.complete, { executionId: payload.executionId, status: 'Failed', error: { message: 'boom' } }).catch(() => undefined);
+    });
+    const started = await call('POST', '/api/executions', { taskId: task.id });
+    const execution = await waitForStatus(started.json<ExecutionDto>().id, 'Failed');
+    expect(execution).toMatchObject({ errorMessage: 'boom', hasFailureDetails: false });
+    expect((await call('GET', `/api/executions/${execution.id}/failure`)).json()).toBeNull();
+    expect((await call('GET', `/api/executions/${execution.id}/failure/screenshot`)).statusCode).toBe(404);
+  });
+
   it('keeps disabled commands in the task but does not send them to the agent', async () => {
     const task = await createSavedTask('WithDisabled', [
       { id: 'a', type: 'log', params: { message: 'runs' } },

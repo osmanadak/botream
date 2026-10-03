@@ -8,13 +8,14 @@ import {
   type DashboardStats,
   type PaginatedExecutions,
   type ExecutionDto,
+  type ExecutionFailureDto,
   type ExecutionLogDto,
 } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { AgentService } from '../services/agent-service.js';
 import type { DashboardService } from '../services/dashboard-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
-import { parseOrThrow } from '../utils/errors.js';
+import { AppError, parseOrThrow } from '../utils/errors.js';
 
 const executionParamsSchema = z.object({ id: z.string().regex(/^\d+$/, 'Invalid execution id') });
 
@@ -50,6 +51,19 @@ export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async
 
   app.get('/executions/:id/logs', async (request): Promise<ExecutionLogDto[]> => {
     return executionService.logs(parseOrThrow(executionParamsSchema, request.params).id, requireUser(request));
+  });
+
+  // Why a run failed: the failing line, the variables and whether a screen picture exists.
+  app.get('/executions/:id/failure', async (request): Promise<ExecutionFailureDto | null> => {
+    return executionService.failure(parseOrThrow(executionParamsSchema, request.params).id, requireUser(request));
+  });
+
+  app.get('/executions/:id/failure/screenshot', async (request, reply) => {
+    const picture = await executionService.failureScreenshot(parseOrThrow(executionParamsSchema, request.params).id, requireUser(request));
+    if (!picture) throw AppError.notFound('This run has no screen picture');
+    // The picture never changes once stored.
+    reply.header('Cache-Control', 'private, max-age=86400');
+    return reply.type(picture.contentType).send(Buffer.from(picture.data));
   });
 
   app.get('/dashboard/stats', async (request): Promise<DashboardStats> => {

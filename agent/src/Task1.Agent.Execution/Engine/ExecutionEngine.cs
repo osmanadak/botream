@@ -1,5 +1,6 @@
 using System.Collections;
 using Microsoft.Extensions.Logging;
+using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Commands;
 using Task1.Agent.Execution.Context;
@@ -25,12 +26,14 @@ public sealed class ExecutionEngine
     private readonly Dictionary<string, ICommandExecutor> _executors;
     private readonly ConditionEvaluator _conditions;
     private readonly ILogger<ExecutionEngine> _logger;
+    private readonly IScreenPictureTaker? _pictures;
 
-    public ExecutionEngine(IEnumerable<ICommandExecutor> executors, ConditionEvaluator conditions, ILogger<ExecutionEngine> logger)
+    public ExecutionEngine(IEnumerable<ICommandExecutor> executors, ConditionEvaluator conditions, ILogger<ExecutionEngine> logger, IScreenPictureTaker? pictures = null)
     {
         _executors = executors.ToDictionary(executor => executor.CommandType, StringComparer.OrdinalIgnoreCase);
         _conditions = conditions;
         _logger = logger;
+        _pictures = pictures;
     }
 
     public async Task<ExecutionResult> RunAsync(IReadOnlyList<CommandNode> commands, TaskExecutionContext context, CancellationToken cancellationToken)
@@ -52,7 +55,8 @@ public sealed class ExecutionEngine
         catch (DslRuntimeException exception)
         {
             var message = context.Secrets.Redact(exception.Message);
-            var error = new ExecutionError(message, exception.Line, exception.CommandType, DateTimeOffset.Now);
+            // Taken before the browsers and sessions are disposed, while the screen still shows the failure.
+            var error = new ExecutionError(message, exception.Line, exception.CommandType, DateTimeOffset.Now, exception.Snapshot ?? TakeSnapshot(context));
             context.Log(ExecutionLogLevel.Error, $"Failed at line {exception.Line?.ToString() ?? "?"} ({exception.CommandType}): {message}");
             _logger.LogWarning("Task failed at line {Line}: {Message}", exception.Line, message);
             return new ExecutionResult(ExecutionStatus.Failed, new Dictionary<string, object?>(), error);
@@ -62,6 +66,21 @@ public sealed class ExecutionEngine
             // Browsers and other per-run resources never outlive the run.
             await context.DisposeResourcesAsync();
         }
+    }
+
+    /// <summary>The variables and the screen at the moment of an unhandled error; a picture that cannot be taken is left out.</summary>
+    private FailureSnapshot TakeSnapshot(TaskExecutionContext context)
+    {
+        ScreenPicture? screen = null;
+        try
+        {
+            screen = _pictures?.TakeScreen();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDebug(exception, "No screen picture for the failed run");
+        }
+        return new FailureSnapshot(ExecutionDebugger.Snapshot(context), screen);
     }
 
     public async Task<FlowSignal> ExecuteBlockAsync(IReadOnlyList<CommandNode> commands, TaskExecutionContext context, CancellationToken cancellationToken)

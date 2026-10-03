@@ -97,6 +97,8 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'GET /api/executions': { summary: 'Execution history', description: 'Runners only see the runs they started.', query: shared.listExecutionsQuerySchema, response: shared.paginatedExecutionsSchema, roles: RUNNERS },
   'GET /api/executions/{id}': { summary: 'Get an execution', params: executionId, response: shared.executionDtoSchema, roles: RUNNERS },
   'GET /api/executions/{id}/logs': { summary: 'Log lines of an execution', params: executionId, response: shared.executionLogListSchema, roles: RUNNERS },
+  'GET /api/executions/{id}/failure': { summary: 'Why an execution failed', description: 'The failing line, the task’s variables at that moment (secrets masked) and whether a screen picture exists; null when the agent sent no details.', params: executionId, response: shared.executionFailureDtoSchema.nullable(), roles: RUNNERS },
+  'GET /api/executions/{id}/failure/screenshot': { summary: 'Screen picture of a failed execution', description: 'JPEG of the agent’s screen when the task failed.', params: executionId, roles: RUNNERS },
   'POST /api/executions/{id}/cancel': { summary: 'Stop a running execution', params: executionId, response: shared.executionDtoSchema, roles: RUNNERS },
   'GET /api/dashboard/stats': { summary: 'Dashboard metrics', query: shared.dashboardQuerySchema, response: shared.dashboardStatsSchema, roles: RUNNERS },
   // Schedules

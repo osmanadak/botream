@@ -188,6 +188,8 @@ export const executionDtoSchema = z.object({
   inputs: inputValuesSchema,
   outputs: inputValuesSchema.nullable(),
   errorMessage: z.string().nullable(),
+  /** A failed run with details kept (line, variables, screen picture): see `GET /executions/:id/failure`. */
+  hasFailureDetails: z.boolean(),
   triggeredBy: z.string().nullable(),
   /** Set when a schedule started the run. */
   scheduleId: z.number().int().nullable(),
@@ -258,16 +260,42 @@ export const agentLogPayloadSchema = z.object({
 });
 export type AgentLogPayload = z.infer<typeof agentLogPayloadSchema>;
 
+/** The screen when the task failed, as the agent sends it (JPEG at most 1600 px wide). */
+export const failureScreenshotSchema = z.object({
+  contentType: z.enum(['image/jpeg', 'image/png']),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  /** Base64 of the image bytes. */
+  data: z.string().max(8_000_000),
+});
+
 export const agentCompletePayloadSchema = z.object({
   executionId: z.string().regex(/^\d+$/),
   status: z.enum(['Completed', 'Failed', 'Cancelled']),
   outputs: inputValuesSchema.nullable().optional(),
   error: z
-    .object({ message: z.string(), line: z.number().int().nullable().optional(), commandType: z.string().nullable().optional() })
+    .object({
+      message: z.string(),
+      line: z.number().int().nullable().optional(),
+      commandType: z.string().nullable().optional(),
+      /** The task's variables at the failure (secrets masked, long values cut); agents from before the snapshot send none. */
+      variables: z.record(z.string(), z.unknown()).nullable().optional(),
+      screenshot: failureScreenshotSchema.nullable().optional(),
+    })
     .nullable()
     .optional(),
 });
 export type AgentCompletePayload = z.infer<typeof agentCompletePayloadSchema>;
+
+/** Why a run failed, for the execution page: where, with which values, and what the screen showed. */
+export const executionFailureDtoSchema = z.object({
+  line: z.number().int().nullable(),
+  commandType: z.string().nullable(),
+  variables: z.record(z.string(), z.unknown()).nullable(),
+  /** Size of the screen picture (`GET /executions/:id/failure/screenshot`), null without one. */
+  screenshot: z.object({ width: z.number().int(), height: z.number().int() }).nullable(),
+});
+export type ExecutionFailureDto = z.infer<typeof executionFailureDtoSchema>;
 
 // ─── Dashboard ────────────────────────────────────────────────────────
 
