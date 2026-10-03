@@ -84,7 +84,8 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
         request: {
           permissions: complete.map((grant) => {
             const [kind, id] = grant.principal!.split(':');
-            return { ...(kind === 'role' ? { roleId: Number(id) } : { userId: Number(id) }), canRead: grant.canRead, canWrite: grant.canWrite };
+            // Changing credentials is for admins only, so a grant never carries write access.
+            return { ...(kind === 'role' ? { roleId: Number(id) } : { userId: Number(id) }), canRead: grant.canRead, canWrite: false };
           }),
         },
       });
@@ -108,8 +109,8 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
       }
     >
       <p style={{ color: palette.textMuted, marginTop: 0 }}>
-        <strong>Use</strong> lets tasks started by these people read the credentials. <strong>Manage</strong> also lets them add, change and delete
-        credentials. Admins always have full access; nobody can view a stored password.
+        Tasks started by these roles and users may read the credentials of this vault. Admins and developers can use every vault without a grant;
+        only admins add, change and delete credentials. Nobody can view a stored password.
       </p>
       {isPending ? (
         <div className="flex justify-center py-8">
@@ -117,7 +118,7 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
         </div>
       ) : (
         <>
-          {grants.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Only admins can use this vault" />}
+          {grants.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Only admins and developers can use this vault" />}
           <div className="flex flex-col gap-2">
             {grants.map((grant) => (
               <div key={grant.key} className="flex items-center gap-3 rounded-lg px-3 py-2" style={{ border: `1px solid ${palette.border}` }}>
@@ -135,9 +136,6 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
                 />
                 <Checkbox checked={grant.canRead} onChange={(event) => change(grant.key, { canRead: event.target.checked })}>
                   Use
-                </Checkbox>
-                <Checkbox checked={grant.canWrite} onChange={(event) => change(grant.key, { canWrite: event.target.checked })}>
-                  Manage
                 </Checkbox>
                 <Tooltip title="Remove">
                   <Button

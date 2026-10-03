@@ -159,7 +159,7 @@ export default function VaultsPage() {
         <Card>
           <Empty
             image={<SafetyCertificateOutlined style={{ fontSize: 48, color: palette.textSubtle }} />}
-            description={isAdmin ? 'No vaults yet. Create one to store credentials.' : 'No vault has been shared with you yet. Ask an admin for access.'}
+            description={isAdmin ? 'No vaults yet. Create one to store credentials.' : 'No vaults you can use yet. Admins create vaults and grant access.'}
           >
             {isAdmin && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setVaultForm({ open: true, vault: null })}>

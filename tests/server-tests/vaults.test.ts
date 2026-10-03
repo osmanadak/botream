@@ -84,23 +84,25 @@ describe('vaults and credentials', () => {
     expect((await app.prisma.credential.findUniqueOrThrow({ where: { id: credential.id } })).passwordEncrypted).not.toBe(before);
   });
 
-  it('shows vaults only to granted roles and users, with read and write levels', async () => {
+  it('lets developers use every vault, runners the granted ones, and only admins change credentials', async () => {
     const { vault } = await createVaultWithCredential();
-    expect((await call('developer', 'GET', '/api/vaults')).json<VaultDto[]>()).toEqual([]);
-    expect((await call('developer', 'GET', `/api/vaults/${vault.id}/credentials`)).statusCode).toBe(404);
-
-    const developerRole = await roleId('Developer');
-    await call('admin', 'PUT', `/api/vaults/${vault.id}/permissions`, { permissions: [{ roleId: developerRole, canRead: true, canWrite: false }] });
+    // Developers see every vault without a grant, but cannot change anything in it.
     const visible = (await call('developer', 'GET', '/api/vaults')).json<VaultDto[]>();
     expect(visible).toMatchObject([{ name: 'Production', access: { canRead: true, canWrite: false }, credentialCount: 1 }]);
     expect((await call('developer', 'GET', `/api/vaults/${vault.id}/credentials`)).statusCode).toBe(200);
-    const denied = await call('developer', 'POST', `/api/vaults/${vault.id}/credentials`, { name: 'Other', password: 'x' });
-    expect(denied.statusCode).toBe(403);
-
+    expect((await call('developer', 'POST', `/api/vaults/${vault.id}/credentials`, { name: 'Other', password: 'x' })).statusCode).toBe(403);
+    // Not even with a grant that claims write access.
     const developer = await app.prisma.user.findUniqueOrThrow({ where: { username: 'developer' } });
-    await call('admin', 'PUT', `/api/vaults/${vault.id}/permissions`, { permissions: [{ userId: developer.id, canRead: false, canWrite: true }] });
-    expect((await call('developer', 'POST', `/api/vaults/${vault.id}/credentials`, { name: 'Other', password: 'x' })).statusCode).toBe(201);
+    await call('admin', 'PUT', `/api/vaults/${vault.id}/permissions`, { permissions: [{ userId: developer.id, canRead: true, canWrite: true }] });
+    expect((await call('developer', 'POST', `/api/vaults/${vault.id}/credentials`, { name: 'Other', password: 'x' })).statusCode).toBe(403);
+
+    // Runners get the vaults granted to them or their role.
     expect((await call('runner', 'GET', '/api/vaults')).json<VaultDto[]>()).toEqual([]);
+    expect((await call('runner', 'GET', `/api/vaults/${vault.id}/credentials`)).statusCode).toBe(404);
+    await call('admin', 'PUT', `/api/vaults/${vault.id}/permissions`, { permissions: [{ roleId: await roleId('Runner'), canRead: true, canWrite: false }] });
+    expect((await call('runner', 'GET', '/api/vaults')).json<VaultDto[]>()).toMatchObject([{ name: 'Production', access: { canRead: true, canWrite: false } }]);
+    expect((await call('runner', 'GET', `/api/vaults/${vault.id}/credentials`)).statusCode).toBe(200);
+    expect((await call('runner', 'POST', `/api/vaults/${vault.id}/credentials`, { name: 'Other', password: 'x' })).statusCode).toBe(403);
     // Managing vaults stays with admins.
     expect((await call('developer', 'POST', '/api/vaults', { name: 'Mine' })).statusCode).toBe(403);
   });
@@ -131,16 +133,19 @@ describe('vaults and credentials', () => {
     await waitFor(async () => (await call('developer', 'GET', `/api/executions/${execution.id}`)).json<ExecutionDto>().status === 'Running');
 
     const request = { executionId, vault: 'Production', credential: 'ERP Bot' };
-    // The developer has no access to the vault yet.
-    expect(await agent.emitWithAck(CREDENTIAL_EVENTS.get, request)).toMatchObject({ ok: false, reason: expect.stringContaining('no access') });
-
-    await call('admin', 'PUT', `/api/vaults/${vault.id}/permissions`, { permissions: [{ roleId: await roleId('Developer'), canRead: true, canWrite: false }] });
+    // A developer's task may use any vault; another agent, or a missing credential, gets nothing.
     expect(await agent.emitWithAck(CREDENTIAL_EVENTS.get, request)).toEqual({ ok: true, username: 'erp.bot', password: PASSWORD });
     expect(await intruder.emitWithAck(CREDENTIAL_EVENTS.get, request)).toMatchObject({ ok: false });
     expect(await agent.emitWithAck(CREDENTIAL_EVENTS.get, { ...request, credential: 'Missing' })).toMatchObject({ ok: false });
+    // A runner's task needs a grant on the vault.
+    await app.prisma.user.update({ where: { username: 'developer' }, data: { role: { connect: { id: await roleId('Runner') } } } });
+    expect(await agent.emitWithAck(CREDENTIAL_EVENTS.get, request)).toMatchObject({ ok: false, reason: expect.stringContaining('no access') });
+    await call('admin', 'PUT', `/api/vaults/${vault.id}/permissions`, { permissions: [{ roleId: await roleId('Runner'), canRead: true, canWrite: false }] });
+    expect(await agent.emitWithAck(CREDENTIAL_EVENTS.get, request)).toEqual({ ok: true, username: 'erp.bot', password: PASSWORD });
+    expect(vault.id).toBeGreaterThan(0);
 
     const audit = await app.prisma.auditLog.findMany({ where: { action: { in: ['CREDENTIAL_ACCESS', 'CREDENTIAL_ACCESS_DENIED'] } }, orderBy: { id: 'asc' } });
-    expect(audit.map((entry) => entry.action)).toEqual(['CREDENTIAL_ACCESS_DENIED', 'CREDENTIAL_ACCESS', 'CREDENTIAL_ACCESS_DENIED', 'CREDENTIAL_ACCESS_DENIED']);
+    expect(audit.map((entry) => entry.action)).toEqual(['CREDENTIAL_ACCESS', 'CREDENTIAL_ACCESS_DENIED', 'CREDENTIAL_ACCESS_DENIED', 'CREDENTIAL_ACCESS_DENIED', 'CREDENTIAL_ACCESS']);
     for (const entry of audit) expect(entry.details).not.toContain(PASSWORD);
   });
 });

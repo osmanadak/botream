@@ -20,6 +20,7 @@ import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 type PermissionInput = z.output<typeof replaceVaultPermissionsRequestSchema>['permissions'][number];
 
 const FULL_ACCESS: VaultAccess = { canRead: true, canWrite: true };
+const READ_ONLY: VaultAccess = { canRead: true, canWrite: false };
 
 /** Grants that apply to a user: to them directly or to their role. */
 function grantsFor(user: { id: number; role: string }): Prisma.VaultPermissionWhereInput {
@@ -40,9 +41,10 @@ function toCredentialDto(credential: Prisma.CredentialGetPayload<{ include: { cr
 }
 
 /**
- * Vaults, their access grants and credentials. Admins manage vaults and grants and have full
- * access everywhere; everyone else gets what the grants of their user and role allow. Passwords
- * are encrypted at rest and only ever decrypted for an agent running a task (audited).
+ * Vaults, their access grants and credentials. Admins manage vaults, grants and credentials and
+ * have full access everywhere; developers use every vault; everyone else uses the vaults the
+ * grants of their user and role allow. Passwords are encrypted at rest and only ever decrypted
+ * for an agent running a task (audited).
  */
 export class VaultService {
   constructor(
@@ -51,36 +53,34 @@ export class VaultService {
     private readonly audit: AuditService,
   ) {}
 
+  /**
+   * Admins manage everything. Developers use every vault (their tasks need the credentials);
+   * others use the vaults granted to them or their role. Only admins change credentials.
+   */
   async access(user: AuthUser, vaultId: number): Promise<VaultAccess> {
     if (user.role === 'Admin') return FULL_ACCESS;
+    if (user.role === 'Developer') return READ_ONLY;
     const grants = await this.prisma.vaultPermission.findMany({ where: { vaultId, ...grantsFor(user) } });
-    return { canRead: grants.some((grant) => grant.canRead || grant.canWrite), canWrite: grants.some((grant) => grant.canWrite) };
+    return { canRead: grants.some((grant) => grant.canRead || grant.canWrite), canWrite: false };
   }
 
   async list(user: AuthUser): Promise<VaultDto[]> {
-    const isAdmin = user.role === 'Admin';
+    const seesAll = user.role === 'Admin' || user.role === 'Developer';
     const vaults = await this.prisma.vault.findMany({
-      where: isAdmin ? {} : { permissions: { some: grantsFor(user) } },
-      include: {
-        createdBy: { select: { username: true } },
-        _count: { select: { credentials: true } },
-        permissions: isAdmin ? false : { where: grantsFor(user) },
-      },
+      where: seesAll ? {} : { permissions: { some: grantsFor(user) } },
+      include: { createdBy: { select: { username: true } }, _count: { select: { credentials: true } } },
       orderBy: { name: 'asc' },
     });
-    return vaults.map((vault) => {
-      const grants = 'permissions' in vault && Array.isArray(vault.permissions) ? vault.permissions : [];
-      return {
-        id: vault.id,
-        name: vault.name,
-        description: vault.description,
-        credentialCount: vault._count.credentials,
-        createdBy: vault.createdBy.username,
-        createdAt: vault.createdAt.toISOString(),
-        updatedAt: vault.updatedAt.toISOString(),
-        access: isAdmin ? FULL_ACCESS : { canRead: grants.length > 0, canWrite: grants.some((grant) => grant.canWrite) },
-      };
-    });
+    return vaults.map((vault) => ({
+      id: vault.id,
+      name: vault.name,
+      description: vault.description,
+      credentialCount: vault._count.credentials,
+      createdBy: vault.createdBy.username,
+      createdAt: vault.createdAt.toISOString(),
+      updatedAt: vault.updatedAt.toISOString(),
+      access: user.role === 'Admin' ? FULL_ACCESS : READ_ONLY,
+    }));
   }
 
   async create(input: CreateVaultRequest, actor: AuthUser, ipAddress: string): Promise<VaultDto> {
