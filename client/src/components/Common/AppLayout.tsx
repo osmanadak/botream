@@ -4,6 +4,7 @@ import { Button, Dropdown, Layout, Menu, Spin, type MenuProps } from 'antd';
 import {
   AppstoreOutlined,
   ClockCircleOutlined,
+  OrderedListOutlined,
   DesktopOutlined,
   FileSearchOutlined,
   HeartOutlined,
@@ -48,6 +49,7 @@ const NAV_GROUPS: NavGroup[] = [
       { path: '/tasks', label: 'Tasks', icon: <ThunderboltOutlined />, roles: ['Admin', 'Developer'] },
       { path: '/executions', label: 'Executions', icon: <HistoryOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
       { path: '/schedules', label: 'Schedules', icon: <ClockCircleOutlined />, roles: ['Admin', 'Developer'] },
+      { path: '/queues', label: 'Queues', icon: <OrderedListOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
       { path: '/vaults', label: 'Vaults', icon: <SafetyCertificateOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
     ],
   },

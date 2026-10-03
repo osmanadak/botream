@@ -4,6 +4,7 @@ import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, Thund
 import { collectSessions, findNode, formatDesktopLocator, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
+import { useQueues } from '@/hooks/useQueues';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { captureService } from '@/services/captureService';
 import { useEditorStore } from '@/store/editorStore';
@@ -169,6 +170,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
     definition.picker === 'vaultCredential' && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.vault : undefined,
   );
   const { data: vaultCredentials } = useVaultCredentials(vaults?.find((vault) => vault.name === chosenVault)?.id);
+  const { data: queues } = useQueues(definition.picker === 'queue');
   const vaultOptions =
     definition.picker === 'vault'
       ? (vaults ?? []).map((vault) => ({ value: vault.name, label: vault.name }))
@@ -431,6 +433,14 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             options={sessionOptions}
             placeholder={sessionOptions[0]?.value ?? 'Session name'}
             onChange={(next: string) => set(next)}
+          />
+        ) : definition.picker === 'queue' ? (
+          <AutoComplete
+            value={value}
+            options={(queues ?? []).map((queue) => ({ value: queue.name, label: `${queue.name}  ·  ${queue.counts.New} new` }))}
+            placeholder={queues && queues.length > 0 ? 'Queue name' : 'No queues yet - create one on the Queues page'}
+            onChange={(next: string) => set(next)}
+            filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
           />
         ) : isWindowVariableField ? (
           <div className="flex flex-col gap-1.5">

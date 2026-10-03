@@ -105,6 +105,7 @@ export interface ParamDefinition {
     | 'screenPoint'
     | 'vault'
     | 'vaultCredential'
+    | 'queue'
     | 'webProperties'
     | 'desktopProperties';
   /** Kept for editors only (e.g. the id of a capture screenshot); the properties panel does not show it as a field. */

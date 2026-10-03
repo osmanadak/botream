@@ -33,6 +33,7 @@ export const COMMAND_NAMES = [
   'continue',
   'throw',
   'runtask',
+  'queue',
   // Web
   'browser',
   'capture',
@@ -272,6 +273,9 @@ const FILE_PATH_TO_WRITE = required('path', 'string', { description: 'File path 
 const FOLDER_PATH = required('path', 'string', { description: 'Folder path', pathType: 'folder' });
 const SUBFOLDER = optional('subfolder', 'boolean', { default: 'false', description: 'Include subfolders' });
 const DB_SESSION = required('session', 'string', { session: 'database', description: 'Session name given when connecting' });
+/** A work queue created under Queues in the web UI. */
+const QUEUE_NAME = required('queue', 'string', { description: 'Name of the work queue (Queues page)', picker: 'queue' });
+const WORK_ITEM = required('item', 'variable', { description: 'The work item taken with queue --action:next or the loop variable of loop --type:queue' });
 const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs, e.g. id=$id$,status=active' });
 
 /**
@@ -581,6 +585,14 @@ const definitions: readonly CommandDefinition[] = [
           ],
         },
         eachfolder: { params: [required('folder', 'string', { pathType: 'folder' }), SUBFOLDER, required('variable', 'identifier')] },
+        queue: {
+          description:
+            'Takes work items from a queue until it is empty, one per round: an item whose round ends normally is completed, one whose round fails is failed (and retried later while the queue allows) while the loop goes on with the next item.',
+          params: [
+            QUEUE_NAME,
+            required('variable', 'identifier', { description: 'The work item: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$' }),
+          ],
+        },
       },
     },
   },
@@ -629,6 +641,39 @@ const definitions: readonly CommandDefinition[] = [
       }),
     ],
     allowsExtraParams: true,
+  },
+  {
+    name: 'queue',
+    category: 'Flow Control',
+    kind: 'simple',
+    description: 'Work queues: items (invoices, orders…) added by one task and processed one at a time by others, with retries. Queues are created on the Queues page.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        add: {
+          description: 'Adds a work item; --output receives its id.',
+          params: [
+            QUEUE_NAME,
+            required('data', 'value', { description: 'The item: a record ($invoice$) or any value' }),
+            optional('reference', 'string', { description: 'Business key (invoice number…): an item with the same reference that is new, in progress or completed is not added again' }),
+            optional('priority', 'number', { default: '0', description: 'Higher runs first' }),
+            OUTPUT,
+          ],
+        },
+        next: {
+          description: 'Takes the next new item (highest priority, oldest first) and marks it in progress for this run; the record has Found false when the queue is empty.',
+          params: [QUEUE_NAME, required('output', 'identifier', { description: 'Record: Found, Id, Reference, Data, Attempt, Priority' })],
+        },
+        complete: { description: 'Marks the item taken by this run as completed.', params: [WORK_ITEM, optional('result', 'value', { description: 'Outcome kept with the item' })] },
+        fail: {
+          description: 'Marks the item as failed; it goes back to the queue while the queue has retries left.',
+          params: [WORK_ITEM, required('reason', 'string', { description: 'Why it failed, e.g. $error.Message$' })],
+        },
+        count: { params: [QUEUE_NAME, oneOf('status', ['new', 'inprogress', 'completed', 'failed'], { description: 'All items when empty' }), OUTPUT_REQUIRED] },
+      },
+    },
   },
 
   // ── Web ──

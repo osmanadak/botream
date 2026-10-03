@@ -13,7 +13,7 @@ const WORDS = [
   'restore', 'maximize', 'minimize', 'multiply', 'subtract', 'substring', 'uncheck', 'warning', 'yesnocancel',
   'okcancel', 'pageload', 'condition', 'excelrows', 'column', 'columns', 'current', 'delete', 'divide', 'double',
   'execute', 'expand', 'extract', 'formula', 'cookies', 'cookie', 'dialog', 'switch', 'encode', 'decode', 'tabs', 'tab', 'new', 'merge', 'pages', 'page', 'attachments', 'position', 'middle', 'mark', 'exit', 'folder', 'folders', 'forward', 'insert', 'modulo', 'number', 'oracle', 'record', 'remove',
-  'rename', 'resize', 'second', 'seconds', 'select', 'sheets', 'sqlite', 'string', 'submit', 'toggle', 'bearer', 'anchor', 'fallback', 'below', 'above', 'near',
+  'rename', 'resize', 'second', 'seconds', 'select', 'sheets', 'sqlite', 'string', 'submit', 'toggle', 'bearer', 'anchor', 'fallback', 'below', 'above', 'near', 'queue', 'complete', 'fail', 'reference', 'priority', 'reason', 'result',
   'apikey', 'append', 'browser', 'window', 'create', 'concat', 'contains', 'format', 'length', 'lower', 'upper',
   'minute', 'minutes', 'months', 'month', 'years', 'year', 'hours', 'hour', 'days', 'day', 'split', 'value', 'values',
   'range', 'regex', 'right', 'round', 'scroll', 'sheet', 'store', 'close', 'count', 'debug', 'empty', 'error', 'exists',
@@ -35,7 +35,7 @@ const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', j
   notequals: 'Does not equal', notcontains: 'Does not contain', isempty: 'Is empty', isnotempty: 'Is not empty',
   ondialog: 'Answer dialogs', base64encode: 'Base64 encode', base64decode: 'Base64 decode', saveto: 'Save to',
   ignorecase: 'Ignore case', matches: 'Matches (regex)', equals: 'Equals', contains: 'Contains',
-  anchorposition: 'Anchor position' };
+  anchorposition: 'Anchor position', inprogress: 'In progress' };
 
 /**
  * Splits into known words (longest match first, with backtracking).

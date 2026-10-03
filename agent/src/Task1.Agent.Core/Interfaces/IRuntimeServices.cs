@@ -29,6 +29,31 @@ public interface ITaskResolver
     Task<ResolvedTask?> ResolveAsync(string name, CancellationToken cancellationToken);
 }
 
+/// <summary>A work item taken from a queue; <see cref="Data"/> is a DSL value (usually a record).</summary>
+public sealed record WorkItem(string Id, string? Reference, object? Data, int Attempt, int Priority, string Status);
+
+/// <summary>
+/// Work queues on the server, for the <c>queue</c> command and <c>loop --type:queue</c>: items
+/// are added, taken one at a time by the running execution, and completed or failed. Not
+/// registered means this agent runs without a server (queues cannot be used).
+/// </summary>
+public interface IWorkQueueClient
+{
+    /// <summary>Adds an item; Added is false when one with the same reference is already open or completed.</summary>
+    Task<(string Id, bool Added)> AddAsync(string queue, object? data, string? reference, int priority, CancellationToken cancellationToken);
+
+    /// <summary>The next new item (highest priority, oldest first), now in progress for this run; null when the queue is empty.</summary>
+    Task<WorkItem?> NextAsync(string queue, CancellationToken cancellationToken);
+
+    Task CompleteAsync(string itemId, object? result, CancellationToken cancellationToken);
+
+    /// <summary>Fails the item; true when it went back to the queue for another try.</summary>
+    Task<bool> FailAsync(string itemId, string reason, CancellationToken cancellationToken);
+
+    /// <summary>Items in the queue, of one status (New, InProgress, Completed, Failed) or all.</summary>
+    Task<int> CountAsync(string queue, string? status, CancellationToken cancellationToken);
+}
+
 /// <summary>Resolver over a fixed set of tasks (a run bundle, tests).</summary>
 public sealed class InMemoryTaskResolver(IEnumerable<ResolvedTask> tasks) : ITaskResolver
 {

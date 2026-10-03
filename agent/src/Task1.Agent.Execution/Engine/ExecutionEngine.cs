@@ -27,13 +27,15 @@ public sealed class ExecutionEngine
     private readonly ConditionEvaluator _conditions;
     private readonly ILogger<ExecutionEngine> _logger;
     private readonly IScreenPictureTaker? _pictures;
+    private readonly IWorkQueueClient? _queues;
 
-    public ExecutionEngine(IEnumerable<ICommandExecutor> executors, ConditionEvaluator conditions, ILogger<ExecutionEngine> logger, IScreenPictureTaker? pictures = null)
+    public ExecutionEngine(IEnumerable<ICommandExecutor> executors, ConditionEvaluator conditions, ILogger<ExecutionEngine> logger, IScreenPictureTaker? pictures = null, IWorkQueueClient? queues = null)
     {
         _executors = executors.ToDictionary(executor => executor.CommandType, StringComparer.OrdinalIgnoreCase);
         _conditions = conditions;
         _logger = logger;
         _pictures = pictures;
+        _queues = queues;
     }
 
     public async Task<ExecutionResult> RunAsync(IReadOnlyList<CommandNode> commands, TaskExecutionContext context, CancellationToken cancellationToken)
@@ -268,10 +270,70 @@ public sealed class ExecutionEngine
                     if (!await IterationAsync(row)) break;
                 }
                 break;
+            case "queue":
+                await RunQueueLoopAsync(command, context, cancellationToken);
+                break;
             default:
                 throw new DslRuntimeException($"Unknown loop type '{command.Param("type")}'");
         }
         return FlowSignal.Next;
+    }
+
+    /// <summary>
+    /// <c>loop --type:queue</c>: one work item per round until the queue is empty. A round that
+    /// ends normally completes its item (unless the body completed or failed it itself); a round
+    /// that fails with a task error fails the item (the server puts it back while retries are
+    /// left) and the loop goes on with the next item, so one bad invoice never stops the batch.
+    /// </summary>
+    private async Task RunQueueLoopAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var queues = _queues ?? throw new CommandNotSupportedException("Work queues need a connection to the Task1 server");
+        var queue = command.Text(context, "queue");
+        var variable = command.Required("variable");
+        var body = command.Body ?? [];
+        var processed = 0;
+        var failed = 0;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var item = await QueueExecutor.Checked(queues.NextAsync(queue, cancellationToken));
+            if (item is null) break;
+            var record = QueueExecutor.ToRecord(item);
+            context.SetVariable(variable, record);
+            context.Log(ExecutionLogLevel.Info, $"Processing item {item.Id}{(item.Reference is null ? string.Empty : $" '{item.Reference}'")} of queue '{queue}' (attempt {item.Attempt})");
+
+            FlowSignal signal;
+            // Errors of the round are handled here (the debugger does not stop at them).
+            context.CatchDepth++;
+            try
+            {
+                signal = await ExecuteBlockAsync(body, context, cancellationToken);
+            }
+            catch (DslRuntimeException exception)
+            {
+                var message = context.Secrets.Redact(exception.Message);
+                var retried = await QueueExecutor.Checked(queues.FailAsync(item.Id, $"Line {exception.Line?.ToString() ?? "?"}: {message}", cancellationToken));
+                context.CurrentCommand = command;
+                context.Log(ExecutionLogLevel.Warning, $"Item {item.Id} failed at line {exception.Line?.ToString() ?? "?"}: {message}{(retried ? " (back in the queue for another try)" : string.Empty)}");
+                failed++;
+                continue;
+            }
+            finally
+            {
+                context.CatchDepth--;
+            }
+
+            context.CurrentCommand = command;
+            if (Equals(record["Status"], "InProgress"))
+            {
+                await QueueExecutor.Checked(queues.CompleteAsync(item.Id, null, cancellationToken));
+                record["Status"] = "Completed";
+            }
+            if (Equals(record["Status"], "Completed")) processed++;
+            else failed++; // failed by the round itself (queue --action:fail)
+            if (signal == FlowSignal.Break) break;
+        }
+        context.Log(ExecutionLogLevel.Info, $"Queue '{queue}': {processed + failed} round(s), {processed} completed, {failed} failed");
     }
 
     private static IEnumerable<string> EnumerateEntries(CommandNode command, TaskExecutionContext context, bool files)

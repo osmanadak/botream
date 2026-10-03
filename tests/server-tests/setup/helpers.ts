@@ -34,6 +34,7 @@ export async function resetData(app: FastifyInstance): Promise<void> {
   await prisma.vault.deleteMany(); // cascades credentials and grants
   await prisma.execution.deleteMany(); // cascades logs
   await prisma.schedule.deleteMany();
+  await prisma.workQueue.deleteMany(); // cascades items
   await prisma.agentGroup.deleteMany(); // cascades members
   await prisma.systemSetting.deleteMany();
   await prisma.agent.deleteMany();

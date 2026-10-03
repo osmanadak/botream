@@ -17,6 +17,7 @@ import { isFromThisMachine } from './setup/setup-app.js';
 import { aiRoutes } from './routes/ai.js';
 import { captureRoutes } from './routes/captures.js';
 import { credentialRoutes } from './routes/credentials.js';
+import { queueRoutes } from './routes/queues.js';
 import { scheduleRoutes } from './routes/schedules.js';
 import { executionRoutes } from './routes/executions.js';
 import { folderRoutes } from './routes/folders.js';
@@ -40,6 +41,7 @@ import { AuthService } from './services/auth-service.js';
 import { FolderService } from './services/folder-service.js';
 import { TaskService } from './services/task-service.js';
 import { UserService } from './services/user-service.js';
+import { QueueService } from './services/queue-service.js';
 import { VaultService } from './services/vault-service.js';
 import { ScheduleService } from './services/schedule-service.js';
 import { Scheduler } from './services/scheduler.js';
@@ -145,6 +147,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const scheduler = new Scheduler(app.log);
   const scheduleService = new ScheduleService(app.prisma, executionService, scheduler, auditService, timeZone);
   await app.register(scheduleRoutes, { prefix: '/api', scheduleService });
+  const queueService = new QueueService(app.prisma, auditService);
+  // Items a run was processing when it ended go back to their queue.
+  executionService.onFinished((execution) => void queueService.releaseItems(execution.id).catch((error: unknown) => app.log.error({ err: error }, 'Releasing work items failed')));
+  await app.register(queueRoutes, { prefix: '/api', queueService });
   const healthService = new HealthService(app.prisma, scheduler, hub, options.scheduler !== false);
   await app.register(systemRoutes, { prefix: '/api/system', healthService });
   app.addHook('onClose', async () => {
@@ -171,6 +177,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       executionService,
       captureService,
       vaultService,
+      queueService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');

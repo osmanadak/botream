@@ -48,6 +48,7 @@ model User {
   createdVersions   TaskVersion[]     @relation("TaskVersionCreator")
   createdAgentGrps  AgentGroup[]      @relation("AgentGroupCreator")
   createdSchedules  Schedule[]        @relation("ScheduleCreator")
+  createdQueues     WorkQueue[]       @relation("WorkQueueCreator")
   triggeredExecs    Execution[]       @relation("ExecutionTrigger")
   auditLogs         AuditLog[]        @relation("AuditLogUser")
   updatedSettings   SystemSetting[]   @relation("SettingUpdater")
@@ -454,6 +455,52 @@ model ExecutionFailure {
   imageHeight      Int?
 
   execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+// ─── Work queues ──────────────────────────────────────────────────────
+
+/// A queue of work items (invoices, orders…) that tasks add to and take from, one transaction at
+/// a time: a failed item is retried up to maxRetries times, the others go on.
+model WorkQueue {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(500)
+  /// How many times a failed item goes back to New before it stays Failed.
+  maxRetries  Int      @default(0)
+  createdById Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy User       @relation("WorkQueueCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  items     WorkItem[]
+}
+
+model WorkItem {
+  id           BigInt    @id @default(autoincrement())
+  queueId      Int
+  /// New, InProgress, Completed, Failed
+  status       String    @default("New") @db.VarChar(20)
+  /// Higher runs first; equal priorities in order of arrival.
+  priority     Int       @default(0)
+  /// Optional business key (invoice number…): one open or completed item per reference and queue.
+  reference    String?   @db.VarChar(200)
+  dataJson     String    @db.NVarChar(Max)
+  resultJson   String?   @db.NVarChar(Max)
+  errorMessage String?   @db.NVarChar(Max)
+  /// 1 on the first processing; grows with every retry.
+  attempt      Int       @default(0)
+  /// The execution processing the item (InProgress), released when that run ends.
+  executionId  BigInt?
+  createdById  Int?
+  createdAt    DateTime  @default(now())
+  startedAt    DateTime?
+  completedAt  DateTime?
+
+  queue WorkQueue @relation(fields: [queueId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([queueId, status, priority, id])
+  @@index([queueId, reference])
+  @@index([executionId])
 }
 
 // ─── System ───────────────────────────────────────────────────────────

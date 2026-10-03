@@ -15,6 +15,8 @@ import {
   credentialRequestPayloadSchema,
   debugCommandSchema,
   debugStateSchema,
+  QUEUE_EVENTS,
+  queueRequestPayloadSchema,
   webCaptureResultPayloadSchema,
   desktopCaptureResultPayloadSchema,
   regionCaptureResultPayloadSchema,
@@ -24,6 +26,7 @@ import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { AgentService } from '../services/agent-service.js';
 import type { CaptureService } from '../services/capture-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
+import type { QueueService } from '../services/queue-service.js';
 import type { VaultService } from '../services/vault-service.js';
 import { secretsMatch } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
@@ -39,6 +42,7 @@ export interface SocketOptions {
   executionService: ExecutionService;
   captureService: CaptureService;
   vaultService: VaultService;
+  queueService: QueueService;
   auditService: AuditService;
 }
 
@@ -68,7 +72,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
 }
 
 function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
-  const { hub, agentService, executionService, captureService, vaultService } = options;
+  const { hub, agentService, executionService, captureService, vaultService, queueService } = options;
 
   agents.use((socket, next) => {
     void (async () => {
@@ -142,6 +146,17 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
     on(CAPTURE_EVENTS.webResult, webCaptureResultPayloadSchema, async (payload) => captureService.handleResult('web', agentId, payload));
     on(CAPTURE_EVENTS.desktopResult, desktopCaptureResultPayloadSchema, async (payload) => captureService.handleResult('desktop', agentId, payload));
     on(CAPTURE_EVENTS.regionResult, regionCaptureResultPayloadSchema, async (payload) => captureService.handleResult('region', agentId, payload));
+
+    // Queue operations of the running execution; the answer goes back in the acknowledgement.
+    socket.on(QUEUE_EVENTS.request, (raw: unknown, ack?: (reply: unknown) => void) => {
+      if (!ack) return;
+      const parsed = queueRequestPayloadSchema.safeParse(raw);
+      if (!parsed.success) return ack({ ok: false, reason: 'Invalid queue request' });
+      queueService.handleAgentRequest(agentId, parsed.data).then(
+        (result) => ack({ ok: true, ...(result as object) }),
+        (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The queue operation failed' }),
+      );
+    });
 
     // Secrets go back only in the acknowledgement of this socket (never broadcast, never logged).
     socket.on(CREDENTIAL_EVENTS.get, (raw: unknown, ack?: (reply: unknown) => void) => {

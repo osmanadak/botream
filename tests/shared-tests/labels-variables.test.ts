@@ -50,7 +50,7 @@ describe('humanizeIdentifier over every option in the registry', () => {
         for (const value of param.values ?? []) values.add(value);
       }
     }
-    const allowedShort = new Set(['to', 'as', 'of', 'at', 'or', 'by', 'is', 'no', 'ok', 'id', 'js', 'OK', 'ID', 'JS', '/']);
+    const allowedShort = new Set(['to', 'as', 'of', 'at', 'or', 'by', 'is', 'in', 'no', 'ok', 'id', 'js', 'OK', 'ID', 'JS', '/']);
     for (const value of values) {
       const label = humanizeIdentifier(value);
       for (const word of label.split(' ')) {

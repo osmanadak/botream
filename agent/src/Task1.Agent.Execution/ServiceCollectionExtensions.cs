@@ -48,6 +48,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor>(provider => new RestApiExecutor(provider.GetService<ICredentialProvider>()));
         services.AddSingleton<ICommandExecutor>(provider =>
             new RunTaskExecutor(provider.GetRequiredService<ExecutionEngine>, provider.GetService<ITaskResolver>()));
+        // Work queues live on the server; hosts with a connection register IWorkQueueClient.
+        services.AddSingleton<ICommandExecutor>(provider => new QueueExecutor(provider.GetService<IWorkQueueClient>()));
 
         // Web automation (hosts may register their own IWebAutomationFactory / options first).
         services.TryAddSingleton(new WebAutomationOptions());
