@@ -233,7 +233,7 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
         </Space.Compact>
         <Space.Compact>
           <Tooltip title={runBlockedReason ?? runHint}>
-            <Button icon={<CaretRightFilled />} disabled={runBlockedReason !== undefined} onClick={onRun}>
+            <Button color="green" variant="solid" icon={<CaretRightFilled />} disabled={runBlockedReason !== undefined} onClick={onRun}>
               Run
             </Button>
           </Tooltip>
@@ -247,7 +247,7 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
         </Space.Compact>
         {!readOnly && (
           <Tooltip title={saveBlockedReason ?? 'Save to your local copy (Ctrl+S). Push to publish it.'}>
-            <Button icon={<SaveOutlined />} loading={saving} disabled={!canSave} onClick={onSave}>
+            <Button color="blue" variant="solid" icon={<SaveOutlined />} loading={saving} disabled={!canSave} onClick={onSave}>
               Save
             </Button>
           </Tooltip>

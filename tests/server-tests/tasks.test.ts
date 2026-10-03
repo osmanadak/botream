@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { Command, FolderDto, TaskDetailDto, TaskSummaryDto, TaskVersionDto } from '@task1/shared';
+import { TASK_SYNTAX_VERSION, type Command, type FolderDto, type TaskDetailDto, type TaskSummaryDto, type TaskVersionDto } from '@task1/shared';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 let app: FastifyInstance;
@@ -179,7 +179,7 @@ describe('versions', () => {
 
     const saved = (await call('POST', `/api/tasks/${task.id}/versions`, { commands: read.commands, baseVersionNumber: 1 })).json<TaskDetailDto>();
     expect(saved.commands[1]?.params.message).toBe('Total $total$, first $items[0]$');
-    expect((await app.prisma.taskVersion.findFirstOrThrow({ where: { taskId: task.id, versionNumber: 2 } })).syntaxVersion).toBe(2);
+    expect((await app.prisma.taskVersion.findFirstOrThrow({ where: { taskId: task.id, versionNumber: 2 } })).syntaxVersion).toBe(TASK_SYNTAX_VERSION);
   });
 
   it('saves valid commands as numbered versions with canonical DSL and line numbers', async () => {

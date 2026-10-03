@@ -178,7 +178,8 @@ export default function TaskEditorPage() {
       <Space.Compact>
         <Tooltip title={nothingToPush ? 'Nothing to push: your local copy is the same as the public version' : 'Publish your local copy as the next public version'}>
           <Button
-            type="primary"
+            color="gold"
+            variant="solid"
             icon={<CloudUploadOutlined />}
             disabled={nothingToPush}
             onClick={() => {

@@ -64,7 +64,7 @@ browser --action:open --url:"https://example.com" --output:session
 browser --action:navigate --url:"https://other.com"
 browser --action:close
 capture --action:click --dompath:"//button[@id='login']"
-capture --action:type --dompath:"//input[@name='email']" --value:"user@test.com"
+capture --action:settext --dompath:"//input[@name='email']" --value:"user@test.com"
 capture --action:getproperty --dompath:"//h1" --property:text --output:pageTitle
 capture --action:select --dompath:"//select[@id='country']" --value:"Turkey"
 capture --action:exists --dompath:"//div[@class='error']" --output:hasError
@@ -82,7 +82,7 @@ window --action:resize --window:$notepadWin$ --width:800 --height:600
 window --action:move --window:$notepadWin$ --x:100 --y:100
 window --action:list --output:allWindows
 desktop --action:click --window:$notepadWin$ --by:automationid --target:"btnSave"
-desktop --action:type --window:$notepadWin$ --by:name --target:"Text Editor" --value:"Hello World"
+desktop --action:settext --window:$notepadWin$ --by:name --target:"Text Editor" --value:"Hello World"
 desktop --action:getproperty --window:$notepadWin$ --by:automationid --target:"statusBar" --property:value --output:statusText
 desktop --action:exists --window:$notepadWin$ --by:name --target:"Save" --output:saveExists
 excel --action:open --file:"C:\data.xlsx" --session:Invoices --sheet:"Sheet1"
@@ -245,6 +245,6 @@ browser --action:open --browser:firefox
 browser --action:open --url:"https://shop.example.com" --browser:edge --output:shop
 browser --action:open --url:"https://erp.local" --output:erp
 capture --browser:$shop$ --action:gettext --dompath:"#price" --output:price
-capture --browser:$erp$ --action:type --dompath:"#amount" --value:$price$
+capture --browser:$erp$ --action:settext --dompath:"#amount" --value:$price$
 wait --browser:$erp$ --type:element --dompath:"//button[.='Save']"
 browser --browser:$shop$ --action:close

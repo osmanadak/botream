@@ -4,6 +4,8 @@ import {
   COMMAND_NAMES,
   COMMAND_CATEGORIES,
   commandListSchema,
+  parseDsl,
+  upgradeStoredCommands,
   validateCommands,
   type Command,
 } from '@task1/shared';
@@ -115,6 +117,16 @@ describe('params', () => {
     const diagnostics = analyze(source);
     if (expected === null) expect(diagnostics).toEqual([]);
     else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
+  it('reads the old action name type as settext', () => {
+    const parsed = parseDsl('capture --action:type --dompath:"#name" --value:Ali\nstep --description:s\n    desktop --action:TYPE --window:$w$ --by:name --target:Edit --value:x\nendstep');
+    expect(parsed.commands[0]!.params.action).toBe('settext');
+    expect(parsed.commands[1]!.body![0]!.params.action).toBe('settext');
+    expect(analyze('capture --action:settext --dompath:"#name" --value:Ali')).toEqual([]);
+    expect(analyze('capture --action:type --dompath:"#name" --value:Ali')).toEqual([]);
+    expect(upgradeStoredCommands([{ id: 'a', type: 'capture', params: { action: 'type', dompath: '#x', value: '$v' } }], 1)[0]!.params).toEqual({ action: 'settext', dompath: '#x', value: '$v$' });
+    expect(upgradeStoredCommands([{ id: 'a', type: 'capture', params: { action: 'type', dompath: '#x' } }], 3)[0]!.params.action).toBe('type');
   });
 
   it('warns when --browser names a variable no browser open fills', () => {

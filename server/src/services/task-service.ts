@@ -3,9 +3,9 @@ import {
   resolveTaskReference,
   serializeDsl,
   taskReferenceFor,
-  upgradeCommandReferences,
+  TASK_SYNTAX_VERSION,
+  upgradeStoredCommands,
   validateCommands,
-  VARIABLE_SYNTAX_VERSION,
   withCanonicalLineNumbers,
   type Command,
   type CreateTaskRequest,
@@ -79,13 +79,13 @@ function toSummary(task: TaskWithRelations): TaskSummaryDto {
 }
 
 /**
- * Commands of a stored task version. Versions saved before enclosed variable references
- * (`syntaxVersion` 1: `$name`) are upgraded to `$name$` as they are read; the stored rows stay
- * as they were (versions are immutable).
+ * Commands of a stored task version. Versions saved with an older syntax (`syntaxVersion` 1:
+ * open `$name` references; 2: `capture --action:type`) are upgraded as they are read; the
+ * stored rows stay as they were (versions are immutable).
  */
 export function parseStoredCommands(version: { commandsJson: string; syntaxVersion: number }): Command[] {
   const commands = JSON.parse(version.commandsJson) as Command[];
-  return version.syntaxVersion < VARIABLE_SYNTAX_VERSION ? upgradeCommandReferences(commands) : commands;
+  return version.syntaxVersion < TASK_SYNTAX_VERSION ? upgradeStoredCommands(commands, version.syntaxVersion) : commands;
 }
 
 /** Commands of a local copy: a pulled draft, or the version a clone was made of. */
@@ -96,7 +96,7 @@ export function localCopyCommands(copy: { kind: string; commandsJson: string | n
 
 /** DSL text of a stored version, in the current syntax. */
 function storedDslText(version: { commandsJson: string; dslText: string | null; syntaxVersion: number }): string {
-  return version.syntaxVersion < VARIABLE_SYNTAX_VERSION ? serializeDsl(parseStoredCommands(version)) : (version.dslText ?? '');
+  return version.syntaxVersion < TASK_SYNTAX_VERSION ? serializeDsl(parseStoredCommands(version)) : (version.dslText ?? '');
 }
 
 /** The interface runtask callers map to: the `input`/`output` declarations. */
@@ -204,7 +204,7 @@ export class TaskService {
         createdById: actor.id,
         pulledById: actor.id,
         pulledAt: new Date(),
-        localCopies: { create: { userId: actor.id, kind: 'pull', commandsJson: '[]', syntaxVersion: VARIABLE_SYNTAX_VERSION, modified: true } },
+        localCopies: { create: { userId: actor.id, kind: 'pull', commandsJson: '[]', syntaxVersion: TASK_SYNTAX_VERSION, modified: true } },
       },
     });
     await this.audit.record({
@@ -283,7 +283,7 @@ export class TaskService {
       where: { id: copy.id },
       data: {
         commandsJson: JSON.stringify(withCanonicalLineNumbers(commands)),
-        syntaxVersion: VARIABLE_SYNTAX_VERSION,
+        syntaxVersion: TASK_SYNTAX_VERSION,
         modified: copy.version === null || serializeDsl(commands) !== serializeDsl(parseStoredCommands(copy.version)),
       },
     });
@@ -344,7 +344,7 @@ export class TaskService {
       if (copy?.kind === 'pull') {
         await tx.taskLocalCopy.update({
           where: { id: copy.id },
-          data: { versionId: version.id, commandsJson: JSON.stringify(commands), syntaxVersion: VARIABLE_SYNTAX_VERSION, modified: false },
+          data: { versionId: version.id, commandsJson: JSON.stringify(commands), syntaxVersion: TASK_SYNTAX_VERSION, modified: false },
         });
       }
       return version.versionNumber;
@@ -538,7 +538,7 @@ export class TaskService {
         versionNumber: (task.currentVersion?.versionNumber ?? 0) + 1,
         commandsJson: JSON.stringify(commands),
         dslText: serializeDsl(commands),
-        syntaxVersion: VARIABLE_SYNTAX_VERSION,
+        syntaxVersion: TASK_SYNTAX_VERSION,
         notes,
         createdById: actor.id,
       },
@@ -563,7 +563,7 @@ export class TaskService {
       kind: 'pull',
       versionId: task.currentVersion.id,
       commandsJson: JSON.stringify(parseStoredCommands(task.currentVersion)),
-      syntaxVersion: VARIABLE_SYNTAX_VERSION,
+      syntaxVersion: TASK_SYNTAX_VERSION,
       modified: false,
     };
     // A clone of the task becomes the pulled copy.

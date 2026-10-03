@@ -10,6 +10,7 @@ import {
   isCommandName,
 } from './command-definitions.js';
 import { didYouMean, sortDiagnostics, type DslDiagnostic, type SourceSpan } from './diagnostics.js';
+import { upgradeLegacyActions } from './legacy.js';
 import { tokenize, type TokenizedLine } from './tokenizer.js';
 
 export interface ParamSource {
@@ -159,5 +160,6 @@ export function parseDsl(source: string, options: ParseOptions = {}): ParseResul
     }
   }
 
-  return { commands: root, diagnostics: sortDiagnostics(diagnostics), sourceMap };
+  // Old spellings (capture --action:type) are read as their current form; the text is a view of the JSON.
+  return { commands: upgradeLegacyActions(root), diagnostics: sortDiagnostics(diagnostics), sourceMap };
 }

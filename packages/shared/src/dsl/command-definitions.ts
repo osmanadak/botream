@@ -692,7 +692,8 @@ const definitions: readonly CommandDefinition[] = [
       required: true,
       variants: {
         ...variantsWith(WEB_ELEMENT_SIMPLE_ACTIONS, []),
-        ...variantsWith(['type', 'select'], [required('value', 'string')]),
+        settext: { description: 'Replaces the text of a field (formerly: type).', params: [required('value', 'string')] },
+        select: { params: [required('value', 'string')] },
         getproperty: {
           params: [
             required('property', 'string', { description: 'value, text, innerhtml, outerhtml or any attribute', suggestions: WEB_READABLE_PROPERTIES }),
@@ -771,7 +772,8 @@ const definitions: readonly CommandDefinition[] = [
       required: true,
       variants: {
         ...variantsWith(DESKTOP_ELEMENT_SIMPLE_ACTIONS, []),
-        ...variantsWith(['type', 'select'], [required('value', 'string')]),
+        settext: { description: 'Replaces the text of a field (formerly: type).', params: [required('value', 'string')] },
+        select: { params: [required('value', 'string')] },
         getproperty: { params: [required('property', 'string', { description: 'Element property', suggestions: DESKTOP_PROPERTIES }), OUTPUT_REQUIRED] },
         setproperty: {
           params: [

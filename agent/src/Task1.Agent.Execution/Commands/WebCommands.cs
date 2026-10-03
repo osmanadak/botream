@@ -241,7 +241,10 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             case "click": await web.ClickAsync(selector, WebClickKind.Single, timeout, ct); break;
             case "doubleclick": await web.ClickAsync(selector, WebClickKind.Double, timeout, ct); break;
             case "rightclick": await web.ClickAsync(selector, WebClickKind.Right, timeout, ct); break;
-            case "type": await web.TypeAsync(selector, command.Text(context, "value"), timeout, ct); break;
+            case "settext":
+            case "type": // the action's old name (tasks saved by older servers)
+                await web.TypeAsync(selector, command.Text(context, "value"), timeout, ct);
+                break;
             case "clear": await web.ClearAsync(selector, timeout, ct); break;
             case "select": await web.SelectAsync(selector, command.Text(context, "value"), timeout, ct); break;
             case "check": await web.SetCheckedAsync(selector, true, timeout, ct); break;

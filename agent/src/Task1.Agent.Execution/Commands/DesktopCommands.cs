@@ -174,7 +174,10 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
             case "click": await desktop.ElementActionAsync(element, ElementAction.Click, null, timeout, ct); break;
             case "doubleclick": await desktop.ElementActionAsync(element, ElementAction.DoubleClick, null, timeout, ct); break;
             case "rightclick": await desktop.ElementActionAsync(element, ElementAction.RightClick, null, timeout, ct); break;
-            case "type": await desktop.ElementActionAsync(element, ElementAction.Type, command.Text(context, "value"), timeout, ct); break;
+            case "settext":
+            case "type": // the action's old name (tasks saved by older servers)
+                await desktop.ElementActionAsync(element, ElementAction.Type, command.Text(context, "value"), timeout, ct);
+                break;
             case "clear": await desktop.ElementActionAsync(element, ElementAction.Clear, null, timeout, ct); break;
             case "select": await desktop.ElementActionAsync(element, ElementAction.Select, command.Text(context, "value"), timeout, ct); break;
             case "check": await desktop.ElementActionAsync(element, ElementAction.Check, null, timeout, ct); break;

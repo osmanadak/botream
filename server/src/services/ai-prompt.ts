@@ -81,7 +81,7 @@ input --name:customerName --type:string
 output --name:orderCount --type:number
 step --description:"Open the shop and search for the customer"
     browser --action:open --url:"https://shop.example.com" --output:shop
-    capture --browser:$shop$ --action:type --dompath:"#search" --value:$customerName$
+    capture --browser:$shop$ --action:settext --dompath:"#search" --value:$customerName$
     capture --browser:$shop$ --action:click --dompath:"//button[@type='submit']"
     wait --browser:$shop$ --type:element --dompath:".results"
 endstep

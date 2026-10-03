@@ -68,6 +68,7 @@ export {
   VARIABLE_SYNTAX_VERSION,
   type ReferenceMatch,
 } from './dsl/references.js';
+export { TASK_SYNTAX_VERSION, upgradeLegacyActions, upgradeStoredCommands } from './dsl/legacy.js';
 export * from './dsl/element-properties.js';
 export { canRunFrom, isDeclaration, runFrom } from './dsl/run-from.js';
 export {
