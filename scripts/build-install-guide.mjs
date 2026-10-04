@@ -1,5 +1,6 @@
-// Builds KURULUM.pdf (the Turkish installation guide, with a cover and a table of contents)
-// from KURULUM.md. Run with `pnpm docs:pdf` after changing the guide, the logo or the version.
+// Builds the installation guides, each with a cover and a table of contents: KURULUM.pdf (Turkish)
+// from KURULUM.md and SETUP.pdf (English) from SETUP.md. Run with `pnpm docs:pdf` after changing a
+// guide, the logo or the version.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -8,10 +9,37 @@ import { chromium } from '@playwright/test';
 import { marked } from 'marked';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
-let md = readFileSync(join(root, 'KURULUM.md'), 'utf8');
-md = md.replace(/^# .*\r?\n/, '');
+// The full logo trimmed to its content (the root logo.png has wide transparent margins).
+const logo = pathToFileURL(join(root, 'client/public/logo-full.png')).href;
+const mark = pathToFileURL(join(root, 'client/public/logo-mark.png')).href;
+
+const GUIDES = [
+  {
+    source: 'KURULUM.md',
+    output: 'KURULUM.pdf',
+    lang: 'tr',
+    locale: 'tr-TR',
+    title: 'Robira Kurulum Kılavuzu',
+    heading: 'Kurulum<br>Kılavuzu',
+    lead: "Robira RPA platformunun kurum içi kurulumu: sunucu, veritabanı, agent'lar ve tarayıcı eklentisi.",
+    version: 'Sürüm',
+    date: 'Tarih',
+    contents: 'İçindekiler',
+  },
+  {
+    source: 'SETUP.md',
+    output: 'SETUP.pdf',
+    lang: 'en',
+    locale: 'en-US',
+    title: 'Robira Installation Guide',
+    heading: 'Installation<br>Guide',
+    lead: 'On-premise installation of the Robira RPA platform: server, database, agents and browser extension.',
+    version: 'Version',
+    date: 'Date',
+    contents: 'Contents',
+  },
+];
 
 const slug = (text) =>
   text
@@ -19,43 +47,42 @@ const slug = (text) =>
     .replace(/<[^>]+>/g, '')
     .replace(/[^a-z0-9ığüşöç]+/gi, '-')
     .replace(/^-|-$/g, '');
-const sections = [];
-const renderer = new marked.Renderer();
-renderer.heading = function ({ tokens, depth }) {
-  const html = this.parser.parseInline(tokens);
-  const id = slug(html);
-  if (depth === 2) {
-    const match = html.match(/^(\d+)\.\s*(.*)$/);
-    sections.push({ id, number: match?.[1] ?? '', title: match?.[2] ?? html });
-    return `<h2 id="${id}">${match ? `<span class="num">${match[1]}</span>${match[2]}` : html}</h2>`;
-  }
-  return `<h${depth} id="${id}">${html}</h${depth}>`;
-};
-const body = marked.parse(md, { renderer, gfm: true });
 
-const toc = sections
-  .map(
-    (s) =>
-      `<li><a href="#${s.id}"><span class="num">${s.number}</span><span>${s.title}</span></a></li>`,
-  )
-  .join('');
-// The full logo trimmed to its content (the root logo.png has wide transparent margins).
-const logo = pathToFileURL(join(root, 'client/public/logo-full.png')).href;
-const mark = pathToFileURL(join(root, 'client/public/logo-mark.png')).href;
-const date = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(
-  new Date(),
-);
+function buildHtml(guide) {
+  const md = readFileSync(join(root, guide.source), 'utf8').replace(/^# .*\r?\n/, '');
+  const sections = [];
+  const renderer = new marked.Renderer();
+  renderer.heading = function ({ tokens, depth }) {
+    const html = this.parser.parseInline(tokens);
+    const id = slug(html);
+    if (depth === 2) {
+      const match = html.match(/^(\d+)\.\s*(.*)$/);
+      sections.push({ id, number: match?.[1] ?? '', title: match?.[2] ?? html });
+      return `<h2 id="${id}">${match ? `<span class="num">${match[1]}</span>${match[2]}` : html}</h2>`;
+    }
+    return `<h${depth} id="${id}">${html}</h${depth}>`;
+  };
+  const body = marked.parse(md, { renderer, gfm: true });
+  const toc = sections
+    .map(
+      (s) =>
+        `<li><a href="#${s.id}"><span class="num">${s.number}</span><span>${s.title}</span></a></li>`,
+    )
+    .join('');
+  const date = new Intl.DateTimeFormat(guide.locale, { month: 'long', year: 'numeric' }).format(
+    new Date(),
+  );
 
-const html = `<!doctype html>
-<html lang="tr">
+  return `<!doctype html>
+<html lang="${guide.lang}">
 <head>
 <meta charset="utf-8">
-<title>Robira Kurulum Kılavuzu</title>
+<title>${guide.title}</title>
 <style>
   :root { --brand: #42525f; --brand-dark: #2c3740; --accent: #808a8c; --ink: #1f262d; --muted: #6b747c; --line: #e2e6ea; --tint: #f3f5f7; }
   @page {
     size: A4; margin: 22mm 18mm 20mm;
-    @bottom-left { content: "Robira Kurulum Kılavuzu"; font: 8pt "Segoe UI", sans-serif; color: #9aa3aa; }
+    @bottom-left { content: "${guide.title}"; font: 8pt "Segoe UI", sans-serif; color: #9aa3aa; }
     @bottom-right { content: counter(page); font: 600 8.5pt "Segoe UI", sans-serif; color: #42525f; }
   }
   @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
@@ -105,37 +132,40 @@ const html = `<!doctype html>
     <div class="cover-top">
       <img src="${logo}" alt="Robira">
       <div class="cover-rule"></div>
-      <h1>Kurulum<br>Kılavuzu</h1>
-      <p class="lead">Robira RPA platformunun kurum içi kurulumu: sunucu, veritabanı, agent'lar ve tarayıcı eklentisi.</p>
+      <h1>${guide.heading}</h1>
+      <p class="lead">${guide.lead}</p>
     </div>
     <img class="cover-gear" src="${mark}" alt="">
     <div class="cover-band">
-      <div><div class="label">Sürüm</div><div class="value">${version}</div></div>
-      <div style="text-align:right"><div class="label">Tarih</div><div class="value">${date}</div></div>
+      <div><div class="label">${guide.version}</div><div class="value">${version}</div></div>
+      <div style="text-align:right"><div class="label">${guide.date}</div><div class="value">${date}</div></div>
     </div>
   </section>
   <section class="toc">
-    <h2>İçindekiler</h2>
+    <h2>${guide.contents}</h2>
     <ol>${toc}</ol>
   </section>
   <main>${body}</main>
 </body>
 </html>`;
+}
 
-// Loaded from a file, not setContent: the images are file:// URLs.
-const workDir = mkdtempSync(join(tmpdir(), 'task1-guide-'));
-const htmlPath = join(workDir, 'kurulum.html');
-writeFileSync(htmlPath, html, 'utf8');
-// An installed browser prints the page; no Playwright browser download is needed.
+// Loaded from files, not setContent: the images are file:// URLs.
+const workDir = mkdtempSync(join(tmpdir(), 'robira-guide-'));
+// An installed browser prints the pages; no Playwright browser download is needed.
 const browser = await chromium
   .launch({ channel: 'chrome' })
   .catch(() => chromium.launch({ channel: 'msedge' }));
 try {
   const page = await browser.newPage();
-  await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'load' });
-  const out = join(root, 'KURULUM.pdf');
-  await page.pdf({ path: out, preferCSSPageSize: true, printBackground: true });
-  console.log(`Done: ${out}`);
+  for (const guide of GUIDES) {
+    const htmlPath = join(workDir, `${guide.lang}.html`);
+    writeFileSync(htmlPath, buildHtml(guide), 'utf8');
+    await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'load' });
+    const out = join(root, guide.output);
+    await page.pdf({ path: out, preferCSSPageSize: true, printBackground: true });
+    console.log(`Done: ${out}`);
+  }
 } finally {
   await browser.close();
   rmSync(workDir, { recursive: true, force: true });
