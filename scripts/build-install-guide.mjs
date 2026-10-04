@@ -39,7 +39,8 @@ const toc = sections
       `<li><a href="#${s.id}"><span class="num">${s.number}</span><span>${s.title}</span></a></li>`,
   )
   .join('');
-const logo = pathToFileURL(join(root, 'logo.png')).href;
+// The full logo trimmed to its content (the root logo.png has wide transparent margins).
+const logo = pathToFileURL(join(root, 'client/public/logo-full.png')).href;
 const mark = pathToFileURL(join(root, 'client/public/logo-mark.png')).href;
 const date = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(
   new Date(),
@@ -51,11 +52,11 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <title>Robira Kurulum Kılavuzu</title>
 <style>
-  :root { --brand: #5053d8; --brand-dark: #393baa; --ink: #1f2333; --muted: #6b7083; --line: #e4e6f0; --tint: #f4f5fd; }
+  :root { --brand: #42525f; --brand-dark: #2c3740; --accent: #808a8c; --ink: #1f262d; --muted: #6b747c; --line: #e2e6ea; --tint: #f3f5f7; }
   @page {
     size: A4; margin: 22mm 18mm 20mm;
-    @bottom-left { content: "Robira Kurulum Kılavuzu"; font: 8pt "Segoe UI", sans-serif; color: #9a9eb3; }
-    @bottom-right { content: counter(page); font: 600 8.5pt "Segoe UI", sans-serif; color: #5053d8; }
+    @bottom-left { content: "Robira Kurulum Kılavuzu"; font: 8pt "Segoe UI", sans-serif; color: #9aa3aa; }
+    @bottom-right { content: counter(page); font: 600 8.5pt "Segoe UI", sans-serif; color: #42525f; }
   }
   @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
   * { box-sizing: border-box; }
@@ -64,7 +65,7 @@ const html = `<!doctype html>
 
   .cover { height: 297mm; display: flex; flex-direction: column; page-break-after: always; position: relative; overflow: hidden; }
   .cover-top { flex: 1; padding: 34mm 24mm 0; }
-  .cover-top img { width: 92mm; display: block; margin-left: -4mm; }
+  .cover-top img { width: 96mm; display: block; }
   .cover-rule { width: 22mm; height: 1.6mm; border-radius: 1mm; background: var(--brand); margin: 30mm 0 9mm; }
   .cover h1 { font-size: 38pt; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; margin: 0; }
   .cover p.lead { font-size: 13pt; color: var(--muted); margin: 6mm 0 0; max-width: 125mm; }
@@ -89,13 +90,13 @@ const html = `<!doctype html>
   li { margin-bottom: 1.3mm; }
   li::marker { color: var(--brand); font-weight: 600; }
   strong { font-weight: 650; }
-  code { font: 9pt Consolas, "Cascadia Mono", monospace; background: #eef0fb; color: var(--brand-dark); padding: 0.3mm 1.3mm; border-radius: 1mm; }
-  pre { background: #1f2333; color: #e8eaf6; border-radius: 2.5mm; padding: 4mm 5mm; margin: 0 0 4mm; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+  code { font: 9pt Consolas, "Cascadia Mono", monospace; background: #eef1f4; color: var(--brand-dark); padding: 0.3mm 1.3mm; border-radius: 1mm; }
+  pre { background: #2c3740; color: #e9edf0; border-radius: 2.5mm; padding: 4mm 5mm; margin: 0 0 4mm; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
   pre code { background: none; color: inherit; padding: 0; font-size: 8.2pt; line-height: 1.5; }
   table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 1mm 0 5mm; font-size: 9.4pt; border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; break-inside: avoid; }
   th { background: var(--brand); color: #fff; text-align: left; font-weight: 600; padding: 2.4mm 3.5mm; }
   td { padding: 2.4mm 3.5mm; border-top: 1px solid var(--line); vertical-align: top; }
-  tbody tr:nth-child(even) td { background: #fafbff; }
+  tbody tr:nth-child(even) td { background: #f8f9fa; }
   blockquote { margin: 4mm 0 5mm; padding: 4mm 5mm 1.5mm; background: #fff8e6; border-left: 1.4mm solid #e8a200; border-radius: 0 2.5mm 2.5mm 0; break-inside: avoid; }
 </style>
 </head>
