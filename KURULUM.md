@@ -1,11 +1,11 @@
-# Task1 Kurulum Kılavuzu
+# Robira Kurulum Kılavuzu
 
-Bu kılavuz Task1 RPA platformunun kurum içi (on-premise) kurulumunu anlatır. Kurulum iki paketten oluşur:
+Bu kılavuz Robira RPA platformunun kurum içi (on-premise) kurulumunu anlatır. Kurulum iki paketten oluşur:
 
 | Paket | Nereye kurulur | Ne kurar |
 |---|---|---|
-| `Task1-Server-<sürüm>.msi` | Sunucu (bir kez) | Web uygulaması, API, zamanlayıcı ve **Task1Server** Windows servisi |
-| `Task1-Agent-<sürüm>.msi` | Görevlerin çalışacağı her Windows makinesi | Agent (tray uygulaması + **Task1Agent** Windows servisi) ve tarayıcı eklentisi |
+| `Robira-Server-<sürüm>.msi` | Sunucu (bir kez) | Web uygulaması, API, zamanlayıcı ve **RobiraServer** Windows servisi |
+| `Robira-Agent-<sürüm>.msi` | Görevlerin çalışacağı her Windows makinesi | Agent (tray uygulaması + **RobiraAgent** Windows servisi) ve tarayıcı eklentisi |
 
 Kurulum sihirbazlarının ve web arayüzünün dili İngilizcedir; bu kılavuzda ekranlardaki İngilizce adlar aynen verilmiştir.
 
@@ -17,7 +17,7 @@ Sıra: **1) SQL Server → 2) Sunucu → 3) Tarayıcıda ilk kurulum → 4) Agen
 
 ### Sunucu
 - Windows 10/11 veya Windows Server, 64 bit
-- **SQL Server 2019 veya üzeri** (ücretsiz Express sürümü yeterlidir). Aynı makinede ya da ağdaki başka bir makinede olabilir. Task1'in ihtiyaç duyduğu tek harici bileşen budur.
+- **SQL Server 2019 veya üzeri** (ücretsiz Express sürümü yeterlidir). Aynı makinede ya da ağdaki başka bir makinede olabilir. Robira'nın ihtiyaç duyduğu tek harici bileşen budur.
 - Kurulumu yapan kullanıcının yönetici (Administrator) yetkisi
 - Boş bir TCP portu (varsayılan **3000**)
 
@@ -36,11 +36,11 @@ Node.js veya .NET kurmanız gerekmez; ikisi de paketin içindedir.
 
 ## 2. Sunucu kurulumu
 
-`Task1-Server-<sürüm>.msi` dosyasını sunucuda çalıştırın. Sihirbaz şu sayfalardan geçer:
+`Robira-Server-<sürüm>.msi` dosyasını sunucuda çalıştırın. Sihirbaz şu sayfalardan geçer:
 
 1. **Welcome** — *Next*.
-2. **Destination Folder** — Kurulum klasörü. Varsayılan: `C:\Program Files\Task1 Server`.
-3. **Port** — Tarayıcıların ve agent'ların Task1'e ulaşacağı port (varsayılan 3000). Bu port Windows Güvenlik Duvarı'nda otomatik açılır. 3000 başka bir uygulama tarafından kullanılıyorsa farklı bir port seçin.
+2. **Destination Folder** — Kurulum klasörü. Varsayılan: `C:\Program Files\Robira Server`.
+3. **Port** — Tarayıcıların ve agent'ların Robira'ya ulaşacağı port (varsayılan 3000). Bu port Windows Güvenlik Duvarı'nda otomatik açılır. 3000 başka bir uygulama tarafından kullanılıyorsa farklı bir port seçin.
 4. **Database** — SQL Server'ın nerede olduğunu seçin:
 
    | Seçenek | Ne zaman | Sonraki sayfa |
@@ -51,14 +51,14 @@ Node.js veya .NET kurmanız gerekmez; ikisi de paketin içindedir.
 
 5. Seçiminize göre veritabanı ayrıntıları (aşağıya bakın).
 6. **Ready to install** — *Install*.
-7. Son sayfada **Open Task1 in the browser to finish the setup** işaretli kalsın ve *Finish* deyin; ilk kurulum sayfası tarayıcıda açılır.
+7. Son sayfada **Open Robira in the browser to finish the setup** işaretli kalsın ve *Finish* deyin; ilk kurulum sayfası tarayıcıda açılır.
 
 ### SQL Server bu makinede (On this computer)
 
 - **Instance**: Kurulu örnekler listelenir; kullanacağınızı seçin.
-- **Database**: Veritabanı adı (varsayılan `Task1`). Yoksa oluşturulur.
+- **Database**: Veritabanı adı (varsayılan `Robira`). Yoksa oluşturulur.
 - Oturum açma yöntemi:
-  - **My Windows account**: Windows hesabınız bu SQL Server'da yönetici (sysadmin) olmalıdır. Kurulum veritabanını ve ona sahip bir `task1` SQL kullanıcısını rastgele bir parolayla oluşturur. TCP/IP veya SQL Server oturum açma kapalıysa açar; bunun için SQL Server bir kez yeniden başlatılır.
+  - **My Windows account**: Windows hesabınız bu SQL Server'da yönetici (sysadmin) olmalıdır. Kurulum veritabanını ve ona sahip bir `robira` SQL kullanıcısını rastgele bir parolayla oluşturur. TCP/IP veya SQL Server oturum açma kapalıysa açar; bunun için SQL Server bir kez yeniden başlatılır.
   - **A SQL Server login**: Var olan bir SQL kullanıcısının adını ve parolasını girersiniz.
 - **Test connection** ile bağlantıyı deneyebilirsiniz; *Next* de aynı kontrolü yapar.
 
@@ -68,7 +68,7 @@ Bu makinede SQL Server yoksa sihirbaz bunu bildirir. Önce SQL Server'ı kurun v
 
 - **Server**: Makine adı veya IP adresi. **Port**: varsayılan 1433.
   Adlandırılmış bir örnek (named instance) için örnek adı yerine o örneğin sabit TCP portunu girin.
-- **Database**: Veritabanı adı (varsayılan `Task1`). Yoksa oluşturulur.
+- **Database**: Veritabanı adı (varsayılan `Robira`). Yoksa oluşturulur.
 - **SQL login / Password**: Veritabanını oluşturma yetkisi olan bir SQL kullanıcısı.
 - **Trust the server's certificate**: Şirket ağındaki SQL Server'lar için genellikle işaretli bırakılır.
 - **Test connection** ile bağlantıyı deneyin.
@@ -86,7 +86,7 @@ Kurulum bittiğinde tarayıcıda `http://localhost:<port>` açılır. Bu sayfa *
 
 Kurulum tamamlanınca sunucu yeniden başlatmaya gerek kalmadan normal çalışmaya geçer ve yönetici hesabıyla oturum açabilirsiniz. Diğer bilgisayarlardan adres: `http://<sunucu-adı>:<port>`.
 
-> **Önemli — yedekleyin.** Ayarlar ve gizli anahtarlar `C:\ProgramData\Task1\Server\server.json` dosyasındadır. Bu dosyadaki şifreleme anahtarı olmadan kasalardaki (vault) parolalar çözülemez. Dosyayı SQL veritabanıyla birlikte güvenli bir yere yedekleyin.
+> **Önemli — yedekleyin.** Ayarlar ve gizli anahtarlar `C:\ProgramData\Robira\Server\server.json` dosyasındadır. Bu dosyadaki şifreleme anahtarı olmadan kasalardaki (vault) parolalar çözülemez. Dosyayı SQL veritabanıyla birlikte güvenli bir yere yedekleyin.
 
 ---
 
@@ -96,7 +96,7 @@ Kurulum tamamlanınca sunucu yeniden başlatmaya gerek kalmadan normal çalışm
 
 Web uygulamasında yönetici olarak **Administration → Agents → Install an agent** sayfasını açın. Burada:
 
-- agent kurulum paketini (`Task1-Agent-<sürüm>.msi`) indirebilir,
+- agent kurulum paketini (`Robira-Agent-<sürüm>.msi`) indirebilir,
 - sunucu adresini ve **kayıt belirtecini (registration token)** görebilir,
 - sessiz kurulum için hazır komutu kopyalayabilirsiniz.
 
@@ -105,8 +105,8 @@ Web uygulamasında yönetici olarak **Administration → Agents → Install an a
 MSI dosyasını agent makinesinde çalıştırın:
 
 1. **Welcome** — *Next*.
-2. **Destination Folder** — Varsayılan: `C:\Program Files\Task1 Agent`.
-3. **Task1 server**
+2. **Destination Folder** — Varsayılan: `C:\Program Files\Robira Agent`.
+3. **Robira server**
    - **Server address**: Web uygulamasının adresi, örneğin `http://rpa-server:3000`.
    - **Registration token**: Yukarıdaki sayfadan aldığınız belirteç.
    - **Test connection** ile deneyin; *Next* de kontrol eder.
@@ -119,13 +119,13 @@ MSI dosyasını agent makinesinde çalıştırın:
      | **Workstation** | Agent, biri Windows'ta oturum açmışken çalışır. Geliştirici ve kullanıcı bilgisayarları için. |
      | **Unattended robot** | Windows her açılışta kendiliğinden oturum açar ve agent sürekli çalışır. Zamanlanmış görevleri çalıştıran makineler için. |
 
-   - **Install the Task1 extension in Chrome and Edge**: Web elementlerini yakalamak için gereklidir; işaretli bırakın.
+   - **Install the Robira extension in Chrome and Edge**: Web elementlerini yakalamak için gereklidir; işaretli bırakın.
 5. **Automatic sign-in** (yalnızca *Unattended robot* seçildiyse)
    - **Windows account**: Yerel hesap için `robot`, etki alanı hesabı için `SIRKET\robot` biçiminde. Tercihen yalnızca robotun kullandığı bir hesap olsun.
    - **Password**: Hesap, kurulumdan önce Windows ile doğrulanır. Parola Windows tarafından şifreli saklanır (LSA secret); dosyaya veya kayıt defterine yazılmaz.
 6. **Ready to install** — *Install*, ardından *Finish*.
 
-Kurulumdan sonra **Task1Agent** servisi çalışır ve agent, oturum açmış kullanıcının masaüstünde (sistem tepsisinde) başlayıp sunucuya bağlanır. Robot makinelerinde otomatik oturum açmayı denemek için Windows'u yeniden başlatın.
+Kurulumdan sonra **RobiraAgent** servisi çalışır ve agent, oturum açmış kullanıcının masaüstünde (sistem tepsisinde) başlayıp sunucuya bağlanır. Robot makinelerinde otomatik oturum açmayı denemek için Windows'u yeniden başlatın.
 
 > **Güvenlik.** Robot makinesinin ekranına ulaşabilen herkes robot hesabının masaüstüne erişir. Robot makinelerini kilitli bir yerde tutun veya yalnızca Uzak Masaüstü ile kullanın. Uzak Masaüstü oturumu kapandığında agent masaüstünü konsola geri taşır.
 
@@ -135,7 +135,7 @@ Kurulumdan sonra **Task1Agent** servisi çalışır ve agent, oturum açmış ku
 
 ### Tarayıcı eklentisi
 
-Kurulum, Task1 eklentisini Chrome ve Edge'in zorunlu eklenti ilkesine ekler; eklenti Task1 sunucusundan (`<sunucu>/extension/update.xml`) yüklenir. Tarayıcılar bu yöntemi yalnızca **etki alanına katılmış veya başka bir yolla yönetilen** makinelerde kabul eder. Yönetilmeyen bir makinede eklenti kendiliğinden yüklenmezse geliştirici kipinde elle yüklenmesi gerekir.
+Kurulum, Robira eklentisini Chrome ve Edge'in zorunlu eklenti ilkesine ekler; eklenti Robira sunucusundan (`<sunucu>/extension/update.xml`) yüklenir. Tarayıcılar bu yöntemi yalnızca **etki alanına katılmış veya başka bir yolla yönetilen** makinelerde kabul eder. Yönetilmeyen bir makinede eklenti kendiliğinden yüklenmezse geliştirici kipinde elle yüklenmesi gerekir.
 
 ---
 
@@ -147,13 +147,13 @@ Yönetici olarak açılmış bir komut satırında:
 
 ```powershell
 # Veritabanı sonra, tarayıcıda seçilecek
-msiexec /i Task1-Server-<sürüm>.msi /qn PORT=3000
+msiexec /i Robira-Server-<sürüm>.msi /qn PORT=3000
 
 # SQL Server bu makinede
-msiexec /i Task1-Server-<sürüm>.msi /qn SQLMODE=local [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Task1] [SQLUSER=.. SQLPASSWORD=..]
+msiexec /i Robira-Server-<sürüm>.msi /qn SQLMODE=local [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Robira] [SQLUSER=.. SQLPASSWORD=..]
 
 # SQL Server başka bir makinede
-msiexec /i Task1-Server-<sürüm>.msi /qn SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Task1] SQLUSER=.. SQLPASSWORD=.. [SQLTRUSTCERT=0]
+msiexec /i Robira-Server-<sürüm>.msi /qn SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Robira] SQLUSER=.. SQLPASSWORD=.. [SQLTRUSTCERT=0]
 ```
 
 `SQLMODE=local` kullanılıp `SQLUSER` verilmezse kurulumu çalıştıran Windows hesabıyla bağlanılır; bu hesap o örnekte sysadmin olmalıdır. Sessiz kurulumdan sonra ilk yönetici hesabını oluşturmak için sunucuda `http://localhost:<port>` adresini açın.
@@ -161,7 +161,7 @@ msiexec /i Task1-Server-<sürüm>.msi /qn SQLMODE=remote SQLSERVER=sql01 [SQLPOR
 ### Agent
 
 ```powershell
-msiexec /i Task1-Agent-<sürüm>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<belirteç> [AGENTNAME=<ad>]
+msiexec /i Robira-Agent-<sürüm>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<belirteç> [AGENTNAME=<ad>]
         [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<parola>] [EXTENSION=0]
 ```
 
@@ -172,7 +172,7 @@ msiexec /i Task1-Agent-<sürüm>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<be
 ## 6. Güncelleme
 
 - **Sunucu**: Yeni sunucu MSI'ını mevcut kurulumun üzerine çalıştırın. Port, veritabanı bağlantısı ve ayarlar korunur; bekleyen veritabanı güncellemeleri sunucu açılırken kendiliğinden uygulanır.
-- **Agent'lar**: Otomatik güncellenir. Task1Agent servisi 30 dakikada bir sunucuya sorar; sunucuda daha yeni bir agent paketi varsa ve o anda görev çalışmıyorsa paketi indirir, bütünlüğünü doğrular ve sessizce kurar. Ayarlar ve agent kimliği korunur. Yeni sunucu MSI'ı agent paketini de içerir; yalnızca agent'ı güncellemek için yeni agent MSI'ını **Administration → Agents → Install an agent → Upload a newer version** ile yükleyin (ya da `<sunucu kurulum klasörü>\web\downloads` klasörüne kopyalayın).
+- **Agent'lar**: Otomatik güncellenir. RobiraAgent servisi 30 dakikada bir sunucuya sorar; sunucuda daha yeni bir agent paketi varsa ve o anda görev çalışmıyorsa paketi indirir, bütünlüğünü doğrular ve sessizce kurar. Ayarlar ve agent kimliği korunur. Yeni sunucu MSI'ı agent paketini de içerir; yalnızca agent'ı güncellemek için yeni agent MSI'ını **Administration → Agents → Install an agent → Upload a newer version** ile yükleyin (ya da `<sunucu kurulum klasörü>\web\downloads` klasörüne kopyalayın).
 - Otomatik güncellemeyi **Administration → Settings → Update agents automatically** ile kapatabilirsiniz. Agents listesi geride kalan agent'ları işaretler.
 - Agent'ı elle güncellemek için yeni MSI'ı makinede çalıştırın; kayıtlı ayarlar korunur.
 
@@ -182,10 +182,10 @@ Güncelleme yalnızca **sürüm numarası daha büyük** olan paketlerle çalı�
 
 ## 7. Kaldırma
 
-**Ayarlar → Uygulamalar** (veya Denetim Masası → Program Ekle/Kaldır) üzerinden *Task1 Server* veya *Task1 Agent* kaldırılır.
+**Ayarlar → Uygulamalar** (veya Denetim Masası → Program Ekle/Kaldır) üzerinden *Robira Server* veya *Robira Agent* kaldırılır.
 
-- **Sunucu** kaldırıldığında servis ve güvenlik duvarı kuralı silinir. `C:\ProgramData\Task1\Server` klasörü (ayarlar ve günlükler) ile SQL veritabanı **silinmez**; yeniden kurulumda ayarlar bulunur.
-- **Agent** kaldırıldığında servis, tarayıcı eklentisi ilkesi ve kurulumun açtığı otomatik oturum açma kaldırılır. Makinenin agent kimliği (`C:\ProgramData\Task1\agent.json`) korunur.
+- **Sunucu** kaldırıldığında servis ve güvenlik duvarı kuralı silinir. `C:\ProgramData\Robira\Server` klasörü (ayarlar ve günlükler) ile SQL veritabanı **silinmez**; yeniden kurulumda ayarlar bulunur.
+- **Agent** kaldırıldığında servis, tarayıcı eklentisi ilkesi ve kurulumun açtığı otomatik oturum açma kaldırılır. Makinenin agent kimliği (`C:\ProgramData\Robira\agent.json`) korunur.
 
 ---
 
@@ -193,13 +193,13 @@ Güncelleme yalnızca **sürüm numarası daha büyük** olan paketlerle çalı�
 
 | Ne | Nerede |
 |---|---|
-| Sunucu programı | `C:\Program Files\Task1 Server` |
-| Sunucu ayarları ve günlükleri | `C:\ProgramData\Task1\Server` (günlükler günlük döner, 14 gün saklanır) |
-| Sunucu servisi | **Task1Server** (Local Service hesabı, otomatik başlar) |
-| Agent programı | `C:\Program Files\Task1 Agent` |
-| Agent ayarları | `C:\ProgramData\Task1\agent.json` |
-| Agent servis günlükleri | `C:\ProgramData\Task1\logs\agent-service-*.log` |
-| Agent servisi | **Task1Agent** (Local System hesabı, otomatik başlar) |
+| Sunucu programı | `C:\Program Files\Robira Server` |
+| Sunucu ayarları ve günlükleri | `C:\ProgramData\Robira\Server` (günlükler günlük döner, 14 gün saklanır) |
+| Sunucu servisi | **RobiraServer** (Local Service hesabı, otomatik başlar) |
+| Agent programı | `C:\Program Files\Robira Agent` |
+| Agent ayarları | `C:\ProgramData\Robira\agent.json` |
+| Agent servis günlükleri | `C:\ProgramData\Robira\logs\agent-service-*.log` |
+| Agent servisi | **RobiraAgent** (Local System hesabı, otomatik başlar) |
 
 ---
 
@@ -208,12 +208,12 @@ Güncelleme yalnızca **sürüm numarası daha büyük** olan paketlerle çalı�
 | Belirti | Olası neden ve çözüm |
 |---|---|
 | Kurulum sayfası başka bir bilgisayardan açılmıyor | İlk kurulum yalnızca sunucunun kendi tarayıcısından yapılır: sunucuda `http://localhost:<port>` açın. |
-| Web uygulamasına ağdan ulaşılamıyor | **Task1Server** servisinin çalıştığını ve seçilen portun aradaki güvenlik duvarlarında açık olduğunu kontrol edin. |
+| Web uygulamasına ağdan ulaşılamıyor | **RobiraServer** servisinin çalıştığını ve seçilen portun aradaki güvenlik duvarlarında açık olduğunu kontrol edin. |
 | Sihirbazda SQL bağlantı testi başarısız | SQL Server'da TCP/IP ve SQL Server kimlik doğrulaması açık mı, port doğru mu, kullanıcının veritabanı oluşturma yetkisi var mı kontrol edin. |
-| Sunucu açılıyor ama oturum açılamıyor / hata veriyor | `C:\ProgramData\Task1\Server` altındaki günlüklere bakın; SQL Server henüz ayakta değilse servis kendiliğinden yeniden dener. |
+| Sunucu açılıyor ama oturum açılamıyor / hata veriyor | `C:\ProgramData\Robira\Server` altındaki günlüklere bakın; SQL Server henüz ayakta değilse servis kendiliğinden yeniden dener. |
 | Agent "No agent is online" / bağlanmıyor | Sunucu adresi veya kayıt belirteci yanlış, ya da agent onay bekliyor. Tepsi simgesinin ipucu ve agent penceresi nedeni gösterir. |
-| Agent tepside görünmüyor | **Task1Agent** servisinin çalıştığını kontrol edin. Kullanıcı agent'ı kapattıysa bir sonraki oturum açışta yeniden başlar; Başlat menüsündeki **Task1 Agent** kısayolu ile de açılabilir. |
+| Agent tepside görünmüyor | **RobiraAgent** servisinin çalıştığını kontrol edin. Kullanıcı agent'ı kapattıysa bir sonraki oturum açışta yeniden başlar; Başlat menüsündeki **Robira Agent** kısayolu ile de açılabilir. |
 | Zamanlanmış görevler çalışmıyor | Zamanlayıcı sunucunun içinde çalışır. **Administration → System health** durumunu ve son hatayı gösterir. Hedef makinenin *Unattended robot* olarak kurulduğundan emin olun. |
-| Element yakalama çalışmıyor | Tarayıcıda Task1 eklentisinin yüklü olduğunu kontrol edin (bkz. *Tarayıcı eklentisi*). |
+| Element yakalama çalışmıyor | Tarayıcıda Robira eklentisinin yüklü olduğunu kontrol edin (bkz. *Tarayıcı eklentisi*). |
 
-Agent'lar sunucuya güvenilmeyen ağlar üzerinden ulaşıyorsa Task1'i HTTPS arkasında yayınlayın.
+Agent'lar sunucuya güvenilmeyen ağlar üzerinden ulaşıyorsa Robira'yı HTTPS arkasında yayınlayın.

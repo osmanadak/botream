@@ -402,7 +402,7 @@ public sealed class WebAutomationTests : IDisposable
     public async Task Visible_browsers_stay_open_after_the_run_until_the_task_closes_them()
     {
         if (Environment.GetEnvironmentVariable("TASK1_TEST_DESKTOP") != "1") return;
-        var profiles = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Task1", "browser-profiles");
+        var profiles = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Robira", "browser-profiles");
         var before = RunningProfiles(profiles);
         try
         {
@@ -464,7 +464,7 @@ public sealed class WebAutomationTests : IDisposable
         Assert.Equal("Order form", context.GetVariable("newTabTitle"));
     }
 
-    /// <summary>Task1 browser profiles whose browser is running (it keeps the profile's lockfile open).</summary>
+    /// <summary>Robira browser profiles whose browser is running (it keeps the profile's lockfile open).</summary>
     private static List<string> RunningProfiles(string profiles)
     {
         if (!Directory.Exists(profiles)) return [];

@@ -134,7 +134,7 @@ export function BlocksEditor() {
     const text = event.clipboardData.getData('text/plain');
     if (!text.trim()) return;
     event.preventDefault();
-    if (!editorActions.pasteText(text)) message.warning('The clipboard does not contain Task1 commands.');
+    if (!editorActions.pasteText(text)) message.warning('The clipboard does not contain Robira commands.');
   };
 
   return (

@@ -2,7 +2,7 @@
   "name": "@task1/server-tests",
   "version": "0.1.0",
   "private": true,
-  "description": "Integration tests for the Task1 API server (runs against a dedicated SQL Server test database)",
+  "description": "Integration tests for the Robira API server (runs against a dedicated SQL Server test database)",
   "type": "module",
   "scripts": {
     "test": "vitest run",

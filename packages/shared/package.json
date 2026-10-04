@@ -2,7 +2,7 @@
   "name": "@task1/shared",
   "version": "0.1.0",
   "private": true,
-  "description": "Shared DSL parser, types and Zod schemas for Task1",
+  "description": "Shared DSL parser, types and Zod schemas for Robira",
   "type": "module",
   "sideEffects": false,
   "exports": {

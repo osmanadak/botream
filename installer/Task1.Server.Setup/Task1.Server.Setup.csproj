@@ -2,7 +2,7 @@
 
   <!--
     Custom actions of the server installer (WiX DTF): SQL Server detection, connection tests and
-    preparing a local SQL Server for Task1. .NET Framework 4.7.2 x64, loaded by Windows Installer;
+    preparing a local SQL Server for Robira. .NET Framework 4.7.2 x64, loaded by Windows Installer;
     its SqlClient can sign in with the installing user's Windows account. The build produces
     Task1.Server.Setup.CA.dll, which installer/server/Package.wxs embeds.
   -->

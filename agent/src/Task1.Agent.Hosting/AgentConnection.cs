@@ -358,15 +358,15 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             _webEditorWindow = Foreground.Current();
             await BringCaptureWindowToFrontAsync(request);
             var reason = !_webCapture.IsRunning
-                ? "Web capture needs the Task1 Agent tray app on the computer where Chrome runs"
+                ? "Web capture needs the Robira Agent tray app on the computer where Chrome runs"
                 : !_webCapture.IsExtensionConnected && !_webCapture.HasRobotBrowsers
-                    ? "The Task1 Chrome extension is not connected to this agent. Install it and keep Chrome open, or open the page with a browser command first"
+                    ? "The Robira Chrome extension is not connected to this agent. Install it and keep Chrome open, or open the page with a browser command first"
                     : null;
             // Without --window the browser shows the page to pick in (the --browser page's tab, else the last used one).
             var focus = CaptureWindowQuery(request) is null;
             var url = request.TryGetProperty("browserUrl", out var browserUrl) && browserUrl.ValueKind == JsonValueKind.String ? browserUrl.GetString() : null;
             var record = request.TryGetProperty("mode", out var mode) && mode.ValueKind == JsonValueKind.String && mode.GetString() == "record";
-            if (record && reason is null && !_webCapture.IsExtensionConnected) reason = "Recording needs the Task1 Chrome extension connected to this agent";
+            if (record && reason is null && !_webCapture.IsExtensionConnected) reason = "Recording needs the Robira Chrome extension connected to this agent";
             if (reason is null && !await _webCapture.StartCaptureAsync(captureId, focus, url, record)) reason = "Could not reach the Chrome extension";
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
@@ -411,7 +411,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             object reply;
             if (_desktopPicker is null || _desktop is null)
             {
-                reply = new { reason = "Listing windows needs the Task1 Agent tray app (the Windows service has no desktop)" };
+                reply = new { reason = "Listing windows needs the Robira Agent tray app (the Windows service has no desktop)" };
             }
             else
             {
@@ -462,7 +462,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             object reply;
             if (_pathPicker is null)
             {
-                reply = new { reason = "The Windows file dialog needs the Task1 Agent tray app (the Windows service has no desktop)" };
+                reply = new { reason = "The Windows file dialog needs the Robira Agent tray app (the Windows service has no desktop)" };
             }
             else if (Interlocked.CompareExchange(ref _pathPickOpen, 1, 0) != 0)
             {
@@ -583,7 +583,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     /// </summary>
     private string? StartPick(string captureId, nint editorWindow, string what, string resultEvent, Func<CancellationToken, Task<PickOutcome>> run)
     {
-        if (_desktopPicker is null) return "Desktop capture needs the Task1 Agent tray app (the Windows service has no desktop)";
+        if (_desktopPicker is null) return "Desktop capture needs the Robira Agent tray app (the Windows service has no desktop)";
         if (_host.Current is not null) return "The agent is running a task; try again when it has finished";
         var cancel = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         var pick = new DesktopPick(captureId, cancel);

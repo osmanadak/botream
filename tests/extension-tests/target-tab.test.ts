@@ -22,7 +22,7 @@ describe('chooseTargetTab', () => {
     expect(chooseTargetTab([{ id: 1, url: 'chrome://newtab' }], undefined, null)).toBeUndefined();
   });
 
-  it('skips other tabs of the Task1 editor site', () => {
+  it('skips other tabs of the Robira editor site', () => {
     const withSecondEditor = [...tabs, { id: 6, url: 'http://localhost:5173/tasks', lastAccessed: 490 }];
     expect(chooseTargetTab(withSecondEditor, 1, null)?.id).toBe(3);
   });

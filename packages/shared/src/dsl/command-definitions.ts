@@ -452,7 +452,7 @@ const definitions: readonly CommandDefinition[] = [
       'Asks the person at the agent machine for a value: text, a password, a number, one of a list of choices, or a file or folder. ' +
       'Cancelling the dialog fails the command (handle it with try/catch).',
     params: [
-      optional('title', 'string', { default: 'Task1' }),
+      optional('title', 'string', { default: 'Robira' }),
       required('message', 'string', { description: 'The question shown above the input' }),
       oneOf('type', ['text', 'password', 'number', 'choice', 'file', 'folder'], {
         default: 'text',

@@ -134,7 +134,7 @@ public sealed class SupervisorService(SessionSupervisor supervisor, ILogger<Supe
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        logger.LogInformation("Task1 Agent service started");
+        logger.LogInformation("Robira Agent service started");
         using var timer = new PeriodicTimer(Interval);
         do
         {

@@ -1,4 +1,4 @@
-export const APP_NAME = 'Task1';
+export const APP_NAME = 'Robira';
 
 /** System roles, seeded in the database. */
 export const ROLE_NAMES = ['Admin', 'Developer', 'Runner', 'User'] as const;

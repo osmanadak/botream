@@ -12,12 +12,12 @@ function show(status: ExtensionStatus): void {
     hint.textContent = 'Click an element on the page. Press Esc to cancel.';
   } else if (status.agentConnected) {
     dot.className = 'dot ok';
-    statusText.textContent = 'Connected to the Task1 Agent';
-    hint.textContent = 'Use the capture button next to a selector in the Task1 editor, then click the element on your page.';
+    statusText.textContent = 'Connected to the Robira Agent';
+    hint.textContent = 'Use the capture button next to a selector in the Robira editor, then click the element on your page.';
   } else {
     dot.className = 'dot bad';
-    statusText.textContent = 'Task1 Agent not running';
-    hint.textContent = 'Start the Task1 Agent on this computer (tray icon). The extension connects to it automatically.';
+    statusText.textContent = 'Robira Agent not running';
+    hint.textContent = 'Start the Robira Agent on this computer (tray icon). The extension connects to it automatically.';
   }
   reconnect.hidden = status.agentConnected;
 }

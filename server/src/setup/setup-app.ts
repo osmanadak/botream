@@ -71,7 +71,7 @@ export async function buildSetupApp({ configPath, webRoot, logLevel, onComplete 
 
   // Everything else the web app might call before setup (e.g. refreshing a session).
   app.all('/api/*', async () => {
-    throw new AppError(503, 'SETUP_REQUIRED', 'Task1 is not set up yet: open it in a browser on the server to finish the setup');
+    throw new AppError(503, 'SETUP_REQUIRED', 'Robira is not set up yet: open it in a browser on the server to finish the setup');
   });
   return app;
 }

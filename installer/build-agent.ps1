@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds the Task1 Agent installer: installer\out\Task1-Agent-<version>.msi
+  Builds the Robira Agent installer: installer\out\Robira-Agent-<version>.msi
 
 .DESCRIPTION
   1. Publishes the service (Task1.Agent) and the tray app (Task1.Agent.UI) self-contained into one folder.
@@ -81,14 +81,14 @@ $caProject = Join-Path $PSScriptRoot 'Task1.Agent.Setup\Task1.Agent.Setup.csproj
 Invoke-Step 'Build the custom actions' { dotnet build $caProject -c Release --nologo -v quiet }
 $caDll = Join-Path $PSScriptRoot 'Task1.Agent.Setup\bin\x64\Release\net472\Task1.Agent.Setup.CA.dll'
 
-$msi = Join-Path $out "Task1-Agent-$Version.msi"
+$msi = Join-Path $out "Robira-Agent-$Version.msi"
 Invoke-Step "Build $msi" {
   wix build (Join-Path $PSScriptRoot 'agent\Package.wxs') -arch x64 `
     -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
     -d "StageDir=$stage" -d "CaDll=$caDll" -d "ProductVersion=$Version" -d "ExtensionId=$ExtensionId" -d "ExtensionUpdateUrl=$ExtensionUpdateUrl" `
     -o $msi
 }
-Remove-Item (Join-Path $out "Task1-Agent-$Version.wixpdb") -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $out "Robira-Agent-$Version.wixpdb") -ErrorAction SilentlyContinue
 
 $size = (Get-Item $msi).Length / 1MB
-Write-Host ("Done: {0} ({1:N1} MB){2}" -f $msi, $size, $(if ($ExtensionId) { ", extension $ExtensionId from $(if ($ExtensionUpdateUrl) { 'the Chrome Web Store' } else { 'the Task1 server' })" } else { ', without the browser extension policy' })) -ForegroundColor Green
+Write-Host ("Done: {0} ({1:N1} MB){2}" -f $msi, $size, $(if ($ExtensionId) { ", extension $ExtensionId from $(if ($ExtensionUpdateUrl) { 'the Chrome Web Store' } else { 'the Robira server' })" } else { ', without the browser extension policy' })) -ForegroundColor Green

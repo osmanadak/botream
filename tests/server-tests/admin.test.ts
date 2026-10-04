@@ -178,7 +178,7 @@ describe('system settings', () => {
 
     await saveSettings({ 'smtp.host': 'smtp.test.local', 'smtp.from': 'robots@company.com', 'smtp.password': 'pw' });
     expect((await call(admin, 'POST', '/api/settings/mail/test', { to: 'me@company.com' })).statusCode).toBe(204);
-    expect(sentMail).toEqual([{ host: 'smtp.test.local', message: expect.objectContaining({ to: ['me@company.com'], subject: 'Task1 test email' }) }]);
+    expect(sentMail).toEqual([{ host: 'smtp.test.local', message: expect.objectContaining({ to: ['me@company.com'], subject: 'Robira test email' }) }]);
 
     mailError = '535 Authentication failed';
     const refused = await call(admin, 'POST', '/api/settings/mail/test', { to: 'me@company.com' });

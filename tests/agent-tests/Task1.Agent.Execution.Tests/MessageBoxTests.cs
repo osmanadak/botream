@@ -46,7 +46,7 @@ public sealed class MessageBoxTests
         Assert.True(result.Error is null, string.Join("\n", log.Messages()));
         Assert.Equal(12.5m, context.GetVariable("amount"));
         Assert.Equal(("Order", "How many?", PromptKind.Number, "1"), (prompt.Asked[0].Title, prompt.Asked[0].Message, prompt.Asked[0].Kind, prompt.Asked[0].Default));
-        Assert.Equal("Task1", prompt.Asked[1].Title);
+        Assert.Equal("Robira", prompt.Asked[1].Title);
         Assert.Equal(["kg", "lt"], prompt.Asked[1].Options);
         // A typed password is a secret: it never shows in the log.
         Assert.DoesNotContain(log.Messages(), message => message.Contains("12.5") && message.StartsWith("typed"));

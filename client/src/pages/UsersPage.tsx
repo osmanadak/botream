@@ -122,7 +122,7 @@ export default function UsersPage() {
     <>
       <PageHeader
         title="Users"
-        description="Manage who can access Task1 and what they are allowed to do."
+        description="Manage who can access Robira and what they are allowed to do."
         actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setModal({ open: true, user: null })}>
             Add user

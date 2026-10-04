@@ -272,12 +272,12 @@ export class PerformanceService {
     const { where, from, to } = this.whereOf(query);
     const report = await this.report({ ...query, page: 1, pageSize: 1 });
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = 'Task1';
+    workbook.creator = 'Robira';
     workbook.created = new Date();
 
     const summary = workbook.addWorksheet('Summary');
     summary.columns = [{ width: 36 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 12 }];
-    summary.addRow(['Task1 performance report']).font = { bold: true, size: 14 };
+    summary.addRow(['Robira performance report']).font = { bold: true, size: 14 };
     summary.addRow([`Period: ${from.toLocaleString()} – ${to.toLocaleString()}`]);
     summary.addRow([]);
     const header = (label: string) => {

@@ -40,5 +40,5 @@ public static class ReconnectPolicy
                 ? "Choose another agent name in Settings."
                 : message.Contains("Agent connections are disabled", StringComparison.OrdinalIgnoreCase)
                     ? "Ask an administrator to set AGENT_REGISTRATION_TOKEN on the server."
-                    : "Ask a Task1 administrator to allow this agent (Administration → Agents).";
+                    : "Ask a Robira administrator to allow this agent (Administration → Agents).";
 }

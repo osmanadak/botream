@@ -15,14 +15,14 @@ export interface ServerConfigFile {
 }
 
 /**
- * TASK1_CONFIG, or %ProgramData%\Task1\Server\server.json on Windows (~/.task1/server.json
+ * TASK1_CONFIG, or %ProgramData%\Robira\Server\server.json on Windows (~/.robira/server.json
  * elsewhere). Its own folder, because the installer locks it down and an agent on the same machine
- * keeps its settings in %ProgramData%\Task1.
+ * keeps its settings in %ProgramData%\Robira.
  */
 export function serverConfigPath(env: NodeJS.ProcessEnv = process.env): string {
   if (env.TASK1_CONFIG) return env.TASK1_CONFIG;
-  if (process.platform === 'win32') return join(env.ProgramData ?? 'C:\\ProgramData', 'Task1', 'Server', 'server.json');
-  return join(homedir(), '.task1', 'server.json');
+  if (process.platform === 'win32') return join(env.ProgramData ?? 'C:\\ProgramData', 'Robira', 'Server', 'server.json');
+  return join(homedir(), '.robira', 'server.json');
 }
 
 export function readServerConfig(path: string): ServerConfigFile {

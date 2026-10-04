@@ -10,7 +10,7 @@ namespace Task1.Agent.Setup
 {
     /// <summary>
     /// What an earlier installation left on this machine: the agent settings in
-    /// %ProgramData%\Task1\agent.json (read by the agent as well, see AgentSettingsStore) and the
+    /// %ProgramData%\Robira\agent.json (read by the agent as well, see AgentSettingsStore) and the
     /// automatic sign-in state. Used to pre-fill the wizard on upgrades and reinstalls.
     /// </summary>
     internal sealed class ExistingInstallation
@@ -33,6 +33,10 @@ namespace Task1.Agent.Setup
         public string? AutoLogonUser { get; private set; }
 
         public static string SettingsPath =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Robira", "agent.json");
+
+        /// <summary>Written by agents installed under the product's earlier name; the agent moves it on first start.</summary>
+        private static string LegacySettingsPath =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Task1", "agent.json");
 
         public static ExistingInstallation Read()
@@ -45,10 +49,11 @@ namespace Task1.Agent.Setup
 
         private void ReadSettings()
         {
-            if (!File.Exists(SettingsPath)) return;
+            var path = File.Exists(SettingsPath) ? SettingsPath : LegacySettingsPath;
+            if (!File.Exists(path)) return;
             try
             {
-                using var stream = File.OpenRead(SettingsPath);
+                using var stream = File.OpenRead(path);
                 var stored = (StoredSettings?)new DataContractJsonSerializer(typeof(StoredSettings)).ReadObject(stream);
                 if (stored is null) return;
                 ServerUrl = Blank(stored.ServerUrl);

@@ -1,4 +1,4 @@
-/** Port of the Task1 Agent's local WebSocket (Task1.Agent.Hosting WebCaptureBridge.Port). */
+/** Port of the Robira Agent's local WebSocket (Task1.Agent.Hosting WebCaptureBridge.Port). */
 export const AGENT_PORT = 17311;
 export const AGENT_URL = `ws://127.0.0.1:${AGENT_PORT}/`;
 
@@ -81,7 +81,7 @@ export type BackgroundToPicker =
   | { type: 'recorder:start'; count: number }
   | { type: 'recorder:stop' };
 
-/** Reply to picker:start / recorder:start. The Task1 editor itself never shows the picker. */
+/** Reply to picker:start / recorder:start. The Robira editor itself never shows the picker. */
 export interface PickerStartReply {
   started: boolean;
   isEditor: boolean;
@@ -104,5 +104,5 @@ export interface ExtensionStatus {
   recording?: boolean;
 }
 
-/** The Task1 web editor marks its pages with this meta tag. */
+/** The Robira web editor marks its pages with this meta tag. */
 export const EDITOR_MARKER = 'meta[name="task1-editor"]';

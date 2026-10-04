@@ -1,4 +1,4 @@
-// Task1 RPA platform database schema. Source of truth: database.md
+// Robira RPA platform database schema. Source of truth: database.md
 // Connection URL is configured in prisma.config.ts (Prisma 7).
 
 generator client {

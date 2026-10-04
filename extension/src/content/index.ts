@@ -36,7 +36,7 @@ class Picker {
 
   constructor() {
     const root = this.host.attachShadow({ mode: 'closed' });
-    root.innerHTML = `<style>${STYLE}</style><div class="banner">Task1: click an element to capture it<span>Esc to cancel</span></div><div class="box"></div><div class="label"></div>`;
+    root.innerHTML = `<style>${STYLE}</style><div class="banner">Robira: click an element to capture it<span>Esc to cancel</span></div><div class="box"></div><div class="label"></div>`;
     this.box = root.querySelector('.box')!;
     this.label = root.querySelector('.label')!;
   }
@@ -153,7 +153,7 @@ class Recorder {
 
   constructor() {
     const root = this.host.attachShadow({ mode: 'closed' });
-    root.innerHTML = `<style>${RECORDER_STYLE}</style><div class="bar"><span class="dot"></span>Task1 recording<span class="count"></span><button type="button">Stop</button></div>`;
+    root.innerHTML = `<style>${RECORDER_STYLE}</style><div class="bar"><span class="dot"></span>Robira recording<span class="count"></span><button type="button">Stop</button></div>`;
     this.count = root.querySelector('.count')!;
     root.querySelector('button')!.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -247,7 +247,7 @@ function capture(element: Element): CapturedElement {
 }
 
 /**
- * The Task1 agent drives the picker itself in browsers a task opened (they have a fresh profile
+ * The Robira agent drives the picker itself in browsers a task opened (they have a fresh profile
  * without the extension): it defines this host before injecting the script, receives the
  * picker's messages through `send`, and gets `stop` back.
  */
@@ -276,7 +276,7 @@ const recorder = new Recorder();
 const isEditor = () => document.querySelector(EDITOR_MARKER) !== null;
 
 if (agentHost) {
-  // Driven by the agent: start right away (never in the Task1 editor itself).
+  // Driven by the agent: start right away (never in the Robira editor itself).
   agentHost.stop = () => picker.stop();
   if (!isEditor()) picker.start();
   document.addEventListener(RETIRE_EVENT, () => picker.stop(), { once: true });

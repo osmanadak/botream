@@ -41,10 +41,10 @@ namespace Task1.Server.Setup
         /// <summary>1: Windows authentication only; 2: SQL Server logins too.</summary>
         public bool SqlLoginsEnabled => Read(@"MSSQLServer", "LoginMode") is int mode && mode == 2;
 
-        /// <summary>The port Task1 will use: the fixed one, else the current dynamic one (made fixed), else 1433 / 14330.</summary>
+        /// <summary>The port Robira will use: the fixed one, else the current dynamic one (made fixed), else 1433 / 14330.</summary>
         public int PlannedPort => StaticPort ?? DynamicPort ?? (IsDefault ? 1433 : 14330);
 
-        /// <summary>What preparing it for Task1 changes (empty: nothing).</summary>
+        /// <summary>What preparing it for Robira changes (empty: nothing).</summary>
         public IReadOnlyList<string> NeededChanges()
         {
             var changes = new List<string>();

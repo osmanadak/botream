@@ -1,5 +1,5 @@
 <Project>
-    <!-- Shared settings for every project in the Task1 agent solution. -->
+    <!-- Shared settings for every project in the Robira agent solution. -->
     <PropertyGroup>
         <LangVersion>latest</LangVersion>
         <Nullable>enable</Nullable>
@@ -7,8 +7,8 @@
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <!-- CS1591: missing XML comment. Enforced gradually rather than failing early scaffolding. -->
         <NoWarn>$(NoWarn);CS1591</NoWarn>
-        <Company>Task1</Company>
-        <Product>Task1 Agent</Product>
+        <Company>Robira</Company>
+        <Product>Robira Agent</Product>
         <Version>0.1.0</Version>
     </PropertyGroup>
 </Project>

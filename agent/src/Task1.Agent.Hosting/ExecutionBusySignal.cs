@@ -1,7 +1,7 @@
 namespace Task1.Agent.Hosting;
 
 /// <summary>
-/// Tells the Task1Agent service (another session) that a task is running, so it does not update
+/// Tells the RobiraAgent service (another session) that a task is running, so it does not update
 /// the agent in the middle of one: a machine-wide named event exists exactly while
 /// <see cref="ExecutionHost.Current"/> is set. If the app dies, Windows removes the event with it.
 /// </summary>

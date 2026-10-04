@@ -43,7 +43,7 @@ function Draw-WhiteMark($graphics, [System.Drawing.Rectangle]$target, [single]$o
 # First and last page: a panel in the logo's color on the left, with the mark.
 $bitmap, $graphics = New-Canvas 493 312
 $panel = New-Object System.Drawing.Rectangle 0, 0, 164, 312
-$brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush $panel, ([System.Drawing.Color]::FromArgb(0x50, 0x53, 0xD8)), ([System.Drawing.Color]::FromArgb(0x39, 0x3B, 0xAA)), 60.0
+$brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush $panel, ([System.Drawing.Color]::FromArgb(0x4F, 0x60, 0x6E)), ([System.Drawing.Color]::FromArgb(0x2C, 0x37, 0x40)), 60.0
 $graphics.FillRectangle($brush, $panel)
 Draw-WhiteMark $graphics (New-Object System.Drawing.Rectangle 26, 34, 112, 112) 1.0
 # A large, faint copy running off the bottom corner.

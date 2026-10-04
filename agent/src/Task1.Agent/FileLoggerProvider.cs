@@ -1,7 +1,7 @@
 namespace Task1.Agent;
 
 /// <summary>
-/// Daily log files for the service (<c>%ProgramData%\Task1\logs\agent-service-yyyyMMdd.log</c>,
+/// Daily log files for the service (<c>%ProgramData%\Robira\logs\agent-service-yyyyMMdd.log</c>,
 /// kept 14 days), so support can read what happened without the Event Viewer.
 /// </summary>
 public sealed class FileLoggerProvider : ILoggerProvider
@@ -18,7 +18,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
     }
 
     public static string DefaultFolder =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Task1", "logs");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Robira", "logs");
 
     public ILogger CreateLogger(string categoryName) => new FileLogger(this, categoryName);
 

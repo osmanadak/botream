@@ -1,6 +1,6 @@
-# Task1 RPA Platform
+# Robira RPA Platform
 
-Task1 is a web-based Robotic Process Automation platform. You build automations ("tasks") in the browser, as blocks or as DSL code, and Windows agents run them: web pages through Playwright, desktop apps through Windows UI Automation (FlaUI), plus Excel, files, databases, mail and REST calls.
+Robira is a web-based Robotic Process Automation platform. You build automations ("tasks") in the browser, as blocks or as DSL code, and Windows agents run them: web pages through Playwright, desktop apps through Windows UI Automation (FlaUI), plus Excel, files, databases, mail and REST calls.
 
 ```
  Browser (React + antd)  ──REST / Socket.io──►  API server (Node.js, Fastify)  ──►  SQL Server (Prisma)
@@ -74,9 +74,9 @@ dotnet build Task1.Agent.sln
 dotnet run --project src/Task1.Agent.UI        # tray app: runs tasks on the user's desktop
 ```
 
-On first start, open the tray app's settings and enter the server URL (`http://localhost:3000`), an agent name and the `AGENT_REGISTRATION_TOKEN`. The token is stored encrypted for the current Windows user in `%LOCALAPPDATA%\Task1\agent.json`. `dotnet run --project src/Task1.Agent -- --settings <file>` runs a headless agent (no desktop automation) for development and tests.
+On first start, open the tray app's settings and enter the server URL (`http://localhost:3000`), an agent name and the `AGENT_REGISTRATION_TOKEN`. The token is stored encrypted for the current Windows user in `%LOCALAPPDATA%\Robira\agent.json`. `dotnet run --project src/Task1.Agent -- --settings <file>` runs a headless agent (no desktop automation) for development and tests.
 
-**Installed agent (one per machine).** On client machines the agent is installed machine-wide with the **Task1Agent** Windows service (`src/Task1.Agent`, LocalSystem, automatic start). Session 0 has no desktop, so the service does not run tasks itself: it starts the tray app (`Task1.Agent.UI.exe --machine`) on the signed-in user's desktop, restarts it after a crash and, when the user closes it, leaves it closed until the next sign-in. The tray app then uses the machine's settings in `%ProgramData%\Task1\agent.json` (token protected for the machine), so whoever signs in is the same agent to the server; only administrators change them (**Change as administrator** in the settings window). The service logs to `%ProgramData%\Task1\logs\agent-service-*.log`.
+**Installed agent (one per machine).** On client machines the agent is installed machine-wide with the **RobiraAgent** Windows service (`src/Task1.Agent`, LocalSystem, automatic start). Session 0 has no desktop, so the service does not run tasks itself: it starts the tray app (`Task1.Agent.UI.exe --machine`) on the signed-in user's desktop, restarts it after a crash and, when the user closes it, leaves it closed until the next sign-in. The tray app then uses the machine's settings in `%ProgramData%\Robira\agent.json` (token protected for the machine), so whoever signs in is the same agent to the server; only administrators change them (**Change as administrator** in the settings window). The service logs to `%ProgramData%\Robira\logs\agent-service-*.log`.
 
 Unattended robot machines (`--unattended true`) additionally sign in to Windows automatically, keep the display on with no screen saver, restart the agent whenever it exits and move a session left by Remote Desktop back to the console so it stays unlocked. The installer uses these commands of `Task1.Agent.exe` (elevated prompt); secrets come from standard input, an environment variable or a hidden prompt, never from the command line:
 
@@ -121,7 +121,7 @@ node server/dist/index.js                   # API, web app and scheduler on one 
 
 One process serves everything: the API, Socket.io, the scheduler and the web app (`client/dist`, or `WEB_ROOT`). It applies pending database migrations itself at start-up, so no Prisma CLI is needed on the server.
 
-**First run.** Without a configuration the server starts in setup mode: open `http://localhost:3000` **in a browser on the server** (setup requests from the network are refused). The wizard tests the SQL Server connection, creates the database and its tables, creates the first administrator and generates the secrets. Settings are saved to `%ProgramData%\Task1\Server\server.json` (`TASK1_CONFIG` overrides the path) and the server switches to normal mode without a restart. Environment variables and `server/.env` still override the file, which is how development works. The agent registration token can be looked up later under **Administration → Agents → Registration token**.
+**First run.** Without a configuration the server starts in setup mode: open `http://localhost:3000` **in a browser on the server** (setup requests from the network are refused). The wizard tests the SQL Server connection, creates the database and its tables, creates the first administrator and generates the secrets. Settings are saved to `%ProgramData%\Robira\Server\server.json` (`TASK1_CONFIG` overrides the path) and the server switches to normal mode without a restart. Environment variables and `server/.env` still override the file, which is how development works. The agent registration token can be looked up later under **Administration → Agents → Registration token**.
 
 Set `COOKIE_SECURE=true` when the server is reached over HTTPS.
 
@@ -130,23 +130,23 @@ Publish the agent with `dotnet publish agent/src/Task1.Agent.UI -c Release -r wi
 ### Server installer (MSI)
 
 ```powershell
-.\installer\build-server.ps1     # -> installer\out\Task1-Server-<version>.msi  (-SkipBuild reuses dist)
+.\installer\build-server.ps1     # -> installer\out\Robira-Server-<version>.msi  (-SkipBuild reuses dist)
 ```
 
 Needs the .NET 8 SDK and the WiX 5 tool (`dotnet tool install -g wix --version 5.0.2`, then `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2 WixToolset.Firewall.wixext/5.0.2`). The package carries its own Node.js, the server with only the files it loads (traced by `installer/scripts/trace-server.mjs`), the web app and `Task1.ServerHost.exe`.
 
-The installer asks for the folder, the port (default 3000) and where SQL Server is, registers the **Task1Server** Windows service (Local Service account, automatic start, restarted on failure), opens the port in the Windows firewall and finally opens the setup wizard in the browser. Only SQL Server is needed besides it.
+The installer asks for the folder, the port (default 3000) and where SQL Server is, registers the **RobiraServer** Windows service (Local Service account, automatic start, restarted on failure), opens the port in the Windows firewall and finally opens the setup wizard in the browser. Only SQL Server is needed besides it.
 
-- **On this computer**: setup lists the installed instances. With your Windows account (a SQL Server administrator) it creates the database and a `task1` SQL login that owns it (random password, only in the server's config), and turns on TCP/IP on a fixed port and SQL Server logins when they are off (SQL Server restarts once for that). Or enter an existing SQL login.
+- **On this computer**: setup lists the installed instances. With your Windows account (a SQL Server administrator) it creates the database and a `robira` SQL login that owns it (random password, only in the server's config), and turns on TCP/IP on a fixed port and SQL Server logins when they are off (SQL Server restarts once for that). Or enter an existing SQL login.
 - **On another computer**: host, port, database and a SQL login that may create the database; **Test connection** checks them.
 - **Decide later**: the browser setup asks, as before.
 
 With the database chosen in the installer, the browser setup only asks for the first administrator (it shows the prepared connection without its password, and **Use a different SQL Server** switches back to the form). Silent install:
 
 ```powershell
-msiexec /i Task1-Server-<version>.msi /qn PORT=3000                                    # database later, in the browser
-msiexec /i Task1-Server-<version>.msi /qn SQLMODE=local [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Task1] [SQLUSER=.. SQLPASSWORD=..]
-msiexec /i Task1-Server-<version>.msi /qn SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Task1] SQLUSER=.. SQLPASSWORD=.. [SQLTRUSTCERT=0]
+msiexec /i Robira-Server-<version>.msi /qn PORT=3000                                    # database later, in the browser
+msiexec /i Robira-Server-<version>.msi /qn SQLMODE=local [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Robira] [SQLUSER=.. SQLPASSWORD=..]
+msiexec /i Robira-Server-<version>.msi /qn SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Robira] SQLUSER=.. SQLPASSWORD=.. [SQLTRUSTCERT=0]
 ```
 
 `SQLMODE=local` without `SQLUSER` signs in with the Windows account running the installation, which must be a sysadmin of that instance. Upgrades keep the configured database.
@@ -154,21 +154,21 @@ msiexec /i Task1-Server-<version>.msi /qn SQLMODE=remote SQLSERVER=sql01 [SQLPOR
 ### Agent installer (MSI)
 
 ```powershell
-.\installer\build-agent.ps1      # -> installer\out\Task1-Agent-<version>.msi  (run before build-server.ps1)
+.\installer\build-agent.ps1      # -> installer\out\Robira-Agent-<version>.msi  (run before build-server.ps1)
 ```
 
 `build-server.ps1` puts the newest agent MSI into the web app's `downloads` folder, so administrators download it under **Administration → Agents → Install an agent**, which also shows the server address, the registration token and a ready-made silent command. The wizard asks for the server address and token (**Test connection**; Next checks them too), the agent name, and **Workstation** or **Unattended robot** (the robot account is verified with Windows before anything is installed). Upgrades and repairs keep the saved settings.
 
 ```powershell
-msiexec /i Task1-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
+msiexec /i Robira-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
         [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
 ```
 
-The installer also adds the Task1 browser extension to the Chrome and Edge ExtensionInstallForcelist policies: by default from the Task1 server (`<server>/extension/update.xml`, signed with `extension/dist.pem`; browsers accept this on domain-joined or otherwise managed machines), or from the Chrome Web Store with `build-agent.ps1 -ExtensionStoreId <id>` (any machine). See `extension/README.md`. Uninstalling removes the service, the policy and an automatic sign-in the installer set up, and keeps the machine's agent identity (`%ProgramData%\Task1\agent.json`).
+The installer also adds the Robira browser extension to the Chrome and Edge ExtensionInstallForcelist policies: by default from the Robira server (`<server>/extension/update.xml`, signed with `extension/dist.pem`; browsers accept this on domain-joined or otherwise managed machines), or from the Chrome Web Store with `build-agent.ps1 -ExtensionStoreId <id>` (any machine). See `extension/README.md`. Uninstalling removes the service, the policy and an automatic sign-in the installer set up, and keeps the machine's agent identity (`%ProgramData%\Robira\agent.json`).
 
-**Automatic updates.** The Task1Agent service asks the server every 30 minutes (`GET /api/agents/update`). When the server offers a newer agent MSI (the newest `Task1-Agent-x.y.z.msi` in its `downloads` folder) and no task is running, the service downloads it into `%ProgramData%\Task1\updates` (SYSTEM and administrators only), checks its SHA-256 and installs it silently; settings and identity are kept. So to update every agent, install the new server MSI built after `build-agent.ps1`, or copy the new agent MSI into `<server install>\web\downloads`. **Administration → Settings → Update agents automatically** turns it off; the Agents list marks agents that are behind. Serve Task1 over HTTPS when agents reach it across untrusted networks.
+**Automatic updates.** The RobiraAgent service asks the server every 30 minutes (`GET /api/agents/update`). When the server offers a newer agent MSI (the newest `Robira-Agent-x.y.z.msi` in its `downloads` folder) and no task is running, the service downloads it into `%ProgramData%\Robira\updates` (SYSTEM and administrators only), checks its SHA-256 and installs it silently; settings and identity are kept. So to update every agent, install the new server MSI built after `build-agent.ps1`, or copy the new agent MSI into `<server install>\web\downloads`. **Administration → Settings → Update agents automatically** turns it off; the Agents list marks agents that are behind. Serve Robira over HTTPS when agents reach it across untrusted networks.
 
-Server settings and logs live in `%ProgramData%\Task1\Server` (readable only by SYSTEM, Administrators and the service); logs rotate daily and are kept 14 days. Uninstalling keeps that folder, so a reinstall or upgrade finds its settings again.
+Server settings and logs live in `%ProgramData%\Robira\Server` (readable only by SYSTEM, Administrators and the service); logs rotate daily and are kept 14 days. Uninstalling keeps that folder, so a reinstall or upgrade finds its settings again.
 
 ## Configuration
 

@@ -47,17 +47,41 @@ public sealed class AgentSettingsStore(string path, DataProtectionScope scope = 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Task1.Agent.RegistrationToken");
 
-    /// <summary>%LOCALAPPDATA%\Task1\agent.json — the tray app's settings.</summary>
+    /// <summary>%LOCALAPPDATA%\Robira\agent.json — the tray app's settings.</summary>
     public static AgentSettingsStore ForCurrentUser() =>
-        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Task1", "agent.json"));
+        new(Adopted(Environment.SpecialFolder.LocalApplicationData));
 
     /// <summary>
-    /// %ProgramData%\Task1\agent.json — one identity for the whole machine, used by an installed
+    /// %ProgramData%\Robira\agent.json — one identity for the whole machine, used by an installed
     /// agent. Written by the service and the installer (administrators); every user of the machine
     /// can read it, which is also why the token is protected for the machine, not for one account.
     /// </summary>
     public static AgentSettingsStore ForMachine() =>
-        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Task1", "agent.json"), DataProtectionScope.LocalMachine);
+        new(Adopted(Environment.SpecialFolder.CommonApplicationData), DataProtectionScope.LocalMachine);
+
+    /// <summary>
+    /// The settings path under the folder; a file written by the product's earlier name (Task1) is
+    /// moved there first, so the agent keeps its identity and server across the rename.
+    /// </summary>
+    private static string Adopted(Environment.SpecialFolder folder)
+    {
+        var root = Environment.GetFolderPath(folder);
+        var path = Path.Combine(root, "Robira", "agent.json");
+        var legacy = Path.Combine(root, "Task1", "agent.json");
+        if (!File.Exists(path) && File.Exists(legacy))
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.Move(legacy, path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // A standard user cannot move the machine file: the service (an administrator) does it.
+            }
+        }
+        return path;
+    }
 
     public string FilePath => path;
 

@@ -6,12 +6,14 @@ namespace Task1.Agent.UI.Services;
 public static class AutoStart
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Task1 Agent";
+    private const string ValueName = "Robira Agent";
+    private const string LegacyValueName = "Task1 Agent";
 
     public static void Apply(bool enabled)
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
         if (key is null) return;
+        key.DeleteValue(LegacyValueName, throwOnMissingValue: false);
         var executable = Environment.ProcessPath;
         // `dotnet run` hosts are not worth registering; only the real executable is.
         if (enabled && executable is not null && executable.EndsWith("Task1.Agent.UI.exe", StringComparison.OrdinalIgnoreCase))

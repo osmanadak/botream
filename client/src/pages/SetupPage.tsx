@@ -17,7 +17,7 @@ interface AdminValues {
 const DEFAULT_CONNECTION: DatabaseConnectionInput = {
   host: 'localhost',
   port: 1433,
-  database: 'Task1',
+  database: 'Robira',
   username: 'sa',
   password: '',
   trustServerCertificate: true,
@@ -35,7 +35,7 @@ function Card({ children }: { children: ReactNode }) {
 }
 
 /** Opens the normal server once it has taken over from setup (a few seconds). */
-async function openTask1(): Promise<void> {
+async function openRobira(): Promise<void> {
   for (let attempt = 0; attempt < 60; attempt++) {
     if (!(await setupService.status()).setupRequired) break;
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -62,7 +62,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompleteSetupResponse | null>(null);
   const [opening, setOpening] = useState(false);
-  /** The server installer already connected Task1 to SQL Server: only confirm it. */
+  /** The server installer already connected Robira to SQL Server: only confirm it. */
   const [usePrepared, setUsePrepared] = useState(preparedDatabase !== null);
   const [preparedCheck, setPreparedCheck] = useState<DatabaseCheck | null>(null);
   // Re-render on every edit: a successful test only counts for the values it was made with.
@@ -84,7 +84,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
         <Card>
           <Result
             status="info"
-            title="Task1 is not set up yet"
+            title="Robira is not set up yet"
             subTitle={`For security, the first-run setup only works in a browser on the server itself. Open http://localhost:${window.location.port || '80'} there.`}
           />
         </Card>
@@ -154,7 +154,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
       {step === 0 && usePrepared && preparedDatabase && (
         <Card>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Database</h1>
-          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>The installer already connected Task1 to SQL Server.</p>
+          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>The installer already connected Robira to SQL Server.</p>
           <Descriptions
             column={1}
             size="small"
@@ -190,7 +190,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
         <Card>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Connect to SQL Server</h1>
           <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>
-            Task1 keeps everything in one SQL Server database. It is created if it does not exist yet.
+            Robira keeps everything in one SQL Server database. It is created if it does not exist yet.
           </p>
           {/* Named forms: both have a password field, and ids must stay unique on the page. */}
           <Form form={connectionForm} name="connection" layout="vertical" requiredMark={false} initialValues={DEFAULT_CONNECTION}>
@@ -203,7 +203,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
               </Form.Item>
             </div>
             <Form.Item name="database" label="Database" rules={[{ required: true, message: 'Enter a database name' }, { pattern: /^[A-Za-z_][A-Za-z0-9_]*$/, message: 'Letters, digits and _ only' }]}>
-              <Input placeholder="Task1" />
+              <Input placeholder="Robira" />
             </Form.Item>
             <div className="flex gap-3">
               <Form.Item name="username" label="SQL login" className="flex-1" rules={[{ required: true, message: 'Enter the login' }]}>
@@ -294,7 +294,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
 
       {step === 2 && result && (
         <Card>
-          <Result status="success" title="Task1 is ready" subTitle="Note down the two keys below; they are not shown again." className="pb-2" />
+          <Result status="success" title="Robira is ready" subTitle="Note down the two keys below; they are not shown again." className="pb-2" />
           <div className="flex flex-col gap-4">
             <KeyField
               label="Agent registration token"
@@ -317,10 +317,10 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
             disabled={opening}
             onClick={() => {
               setOpening(true);
-              void openTask1();
+              void openRobira();
             }}
           >
-            {opening ? 'Starting Task1…' : 'Open Task1'}
+            {opening ? 'Starting Robira…' : 'Open Robira'}
           </Button>
         </Card>
       )}
@@ -341,7 +341,7 @@ function DatabaseCheckAlert({ check }: { check: DatabaseCheck }) {
         !check.databaseExists
           ? 'The database does not exist yet; setup creates it.'
           : check.hasTask1Data
-            ? `This database already holds Task1 data (${check.userCount} ${check.userCount === 1 ? 'user' : 'users'}). It is updated and kept.`
+            ? `This database already holds Robira data (${check.userCount} ${check.userCount === 1 ? 'user' : 'users'}). It is updated and kept.`
             : 'The database exists and is empty; setup creates the tables.'
       }
     />

@@ -54,7 +54,7 @@ export function commandReference(): string {
   return lines.join('\n').trim();
 }
 
-const RULES = `You write automation tasks for the Task1 RPA platform in its line-based DSL. Answer with the DSL code only, in one \`\`\`task1 code block, with no explanation.
+const RULES = `You write automation tasks for the Robira RPA platform in its line-based DSL. Answer with the DSL code only, in one \`\`\`task1 code block, with no explanation.
 
 # Syntax
 - One command per line: \`command --param:value --other:value\`. Parameter names are lowercase.

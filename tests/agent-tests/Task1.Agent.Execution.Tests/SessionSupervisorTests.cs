@@ -7,7 +7,7 @@ namespace Task1.Agent.Execution.Tests;
 
 public class SessionSupervisorTests
 {
-    private const string Tray = @"C:\Program Files\Task1 Agent\Task1.Agent.UI.exe";
+    private const string Tray = @"C:\Program Files\Robira Agent\Task1.Agent.UI.exe";
 
     private readonly FakeSessions _sessions = new();
     private readonly FakeLauncher _launcher = new();

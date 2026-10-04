@@ -15,7 +15,7 @@ public sealed record RobotPickStart(bool Armed, string? FocusedTitle)
 
 /// <summary>
 /// Web capture in the Chrome/Edge windows tasks opened (<c>browser --action:open</c>). They run
-/// with a fresh profile that has no Task1 extension, so the agent shows the element picker in
+/// with a fresh profile that has no Robira extension, so the agent shows the element picker in
 /// them itself, over the DevTools protocol.
 /// </summary>
 public interface IRobotBrowserPicker

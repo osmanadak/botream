@@ -62,7 +62,7 @@ public partial class App : Application
         ListenForShowRequests(instanceName);
 
         var connection = Services.GetRequiredService<AgentConnection>();
-        // The Task1Agent service starts an installed agent; the Run key is only for per-user copies.
+        // The RobiraAgent service starts an installed agent; the Run key is only for per-user copies.
         AutoStart.Apply(!mode.Machine && connection.Settings.StartWithWindows);
         if (mode.Machine)
         {

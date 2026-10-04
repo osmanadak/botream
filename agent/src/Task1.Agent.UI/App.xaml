@@ -12,7 +12,7 @@
 
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-            <!-- Task1 palette (matches the web UI). -->
+            <!-- Robira palette (matches the web UI). -->
             <SolidColorBrush x:Key="Task1Primary" Color="#4F46E5" />
             <SolidColorBrush x:Key="Task1Success" Color="#16A34A" />
             <SolidColorBrush x:Key="Task1Warning" Color="#D97706" />

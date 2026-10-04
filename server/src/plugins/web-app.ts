@@ -55,7 +55,7 @@ export const webAppPlugin = fp<{ root: string }>(
       if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(file)) return reply.status(404).type('text/plain').send('Not found');
       return reply.header('cache-control', 'no-cache').sendFile(`downloads/${file}`);
     });
-    // Chrome/Edge poll this for the Task1 extension the agent installer adds to their policies.
+    // Chrome/Edge poll this for the Robira extension the agent installer adds to their policies.
     app.get('/extension/update.xml', { config: { public: true } }, async (request, reply) => {
       const extension = await readExtensionInfo(root);
       if (!extension) return reply.status(404).type('text/plain').send('No extension package on this server');

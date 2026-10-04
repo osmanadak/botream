@@ -30,7 +30,7 @@ public sealed class AgentUpdater(AgentSettingsStore store, ILogger<AgentUpdater>
             ? version
             : new Version(0, 0, 0);
 
-    private static string DataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Task1");
+    private static string DataDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Robira");
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -76,7 +76,7 @@ public sealed class AgentUpdater(AgentSettingsStore store, ILogger<AgentUpdater>
     private async Task<string> DownloadAsync(Uri url, AgentInstaller installer, CancellationToken cancellationToken)
     {
         var folder = CreateProtectedFolder(Path.Combine(DataDir, "updates"));
-        var path = Path.Combine(folder, $"Task1-Agent-{installer.Version}.msi");
+        var path = Path.Combine(folder, $"Robira-Agent-{installer.Version}.msi");
         using (var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
         {
             response.EnsureSuccessStatusCode();

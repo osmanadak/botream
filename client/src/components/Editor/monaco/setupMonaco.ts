@@ -28,7 +28,7 @@ const BLOCK_KEYWORDS = ['step', 'endstep', 'if', 'elseif', 'else', 'endif', 'loo
 
 let initialized = false;
 
-/** Bundles Monaco locally (no CDN) and registers the Task1 DSL language, theme and completions. */
+/** Bundles Monaco locally (no CDN) and registers the Robira DSL language, theme and completions. */
 export function setupMonaco(): void {
   if (initialized) return;
   initialized = true;

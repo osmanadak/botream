@@ -13,10 +13,10 @@ var settingsPath = builder.Configuration["settings"];
 
 if (WindowsServiceHelpers.IsWindowsService() && settingsPath is null)
 {
-    // The installed service ("Task1Agent", LocalSystem, starts at boot): keeps the agent — the tray
+    // The installed service ("RobiraAgent", LocalSystem, starts at boot): keeps the agent — the tray
     // app — running on the signed-in user's desktop, where desktop and browser automation work.
-    // Windows Logs > Application, source "Task1 Agent" (warnings, see appsettings.json), and daily files.
-    builder.Services.Configure<Microsoft.Extensions.Logging.EventLog.EventLogSettings>(settings => settings.SourceName = "Task1 Agent");
+    // Windows Logs > Application, source "Robira Agent" (warnings, see appsettings.json), and daily files.
+    builder.Services.Configure<Microsoft.Extensions.Logging.EventLog.EventLogSettings>(settings => settings.SourceName = "Robira Agent");
     builder.Logging.AddProvider(new FileLoggerProvider(FileLoggerProvider.DefaultFolder));
     var store = AgentSettingsStore.ForMachine();
     // Creates the machine's identity before the first tray app (a standard user) reads it.

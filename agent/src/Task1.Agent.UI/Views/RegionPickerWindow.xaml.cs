@@ -32,7 +32,7 @@ public partial class RegionPickerWindow : Window
     {
         InitializeComponent();
         _point = point;
-        if (point) InstructionText.Text = "Task1: click the point for the mouse action";
+        if (point) InstructionText.Text = "Robira: click the point for the mouse action";
         _keyboardProc = OnKeyboard; // kept alive while the hook exists
         MouseLeftButtonDown += OnMouseDown;
         MouseMove += OnMouseMove;

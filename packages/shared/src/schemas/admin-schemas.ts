@@ -305,7 +305,7 @@ export const agentRegistrationTokenSchema = z.object({ token: z.string().nullabl
 export type AgentRegistrationTokenDto = z.infer<typeof agentRegistrationTokenSchema>;
 
 /**
- * The agent installer's "Test" button: is this the Task1 server, is the token right and can this
+ * The agent installer's "Test" button: is this the Robira server, is the token right and can this
  * machine use the name. Public (the installer has no user), rate limited; the token is the proof.
  */
 export const agentInstallationCheckRequestSchema = z.object({
@@ -328,7 +328,7 @@ export const agentInstallerSchema = z.object({
   fileName: z.string(),
   /** x.y.z, from the file name. */
   version: z.string(),
-  /** Relative to the server, e.g. /downloads/Task1-Agent-0.1.0.msi */
+  /** Relative to the server, e.g. /downloads/Robira-Agent-0.1.0.msi */
   url: z.string(),
   sizeBytes: z.number().int(),
 });

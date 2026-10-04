@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds the Task1 Server installer: installer\out\Task1-Server-<version>.msi
+  Builds the Robira Server installer: installer\out\Robira-Server-<version>.msi
 
 .DESCRIPTION
   1. Builds the monorepo (shared, server, client).
@@ -89,7 +89,7 @@ try {
   }
 
   # The web app offers it under Administration > Agents > Install an agent (build-agent.ps1 makes it).
-  $agentMsi = Get-ChildItem $out -Filter 'Task1-Agent-*.msi' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+  $agentMsi = Get-ChildItem $out -Filter 'Robira-Agent-*.msi' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
   if ($agentMsi) {
     Invoke-Step "Stage the agent installer ($($agentMsi.Name))" {
       New-Item -ItemType Directory -Path (Join-Path $stage 'web\downloads') | Out-Null
@@ -118,14 +118,14 @@ try {
   }
   $caDll = Join-Path $PSScriptRoot 'Task1.Server.Setup\bin\x64\Release\net472\Task1.Server.Setup.CA.dll'
 
-  $msi = Join-Path $out "Task1-Server-$Version.msi"
+  $msi = Join-Path $out "Robira-Server-$Version.msi"
   Invoke-Step "Build $msi" {
     wix build (Join-Path $PSScriptRoot 'server\Package.wxs') -arch x64 `
       -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -ext WixToolset.Firewall.wixext `
       -d "StageDir=$stage" -d "CaDll=$caDll" -d "ProductVersion=$Version" `
       -o $msi
   }
-  Remove-Item (Join-Path $out "Task1-Server-$Version.wixpdb") -ErrorAction SilentlyContinue
+  Remove-Item (Join-Path $out "Robira-Server-$Version.wixpdb") -ErrorAction SilentlyContinue
 
   $size = (Get-Item $msi).Length / 1MB
   Write-Host ("Done: {0} ({1:N1} MB)" -f $msi, $size) -ForegroundColor Green

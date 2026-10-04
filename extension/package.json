@@ -2,7 +2,7 @@
   "name": "@task1/extension",
   "version": "0.2.2",
   "private": true,
-  "description": "Task1 Chrome extension for web element capture (Manifest V3). Load dist/ as an unpacked extension.",
+  "description": "Robira Chrome extension for web element capture (Manifest V3). Load dist/ as an unpacked extension.",
   "type": "module",
   "scripts": {
     "build": "vite build && vite build -c vite.content.config.ts",

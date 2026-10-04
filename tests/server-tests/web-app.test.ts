@@ -11,13 +11,13 @@ let webRoot: string;
 beforeAll(async () => {
   webRoot = mkdtempSync(join(tmpdir(), 'task1-web-'));
   mkdirSync(join(webRoot, 'assets'));
-  writeFileSync(join(webRoot, 'index.html'), '<!doctype html><title>Task1</title><div id="root"></div>');
+  writeFileSync(join(webRoot, 'index.html'), '<!doctype html><title>Robira</title><div id="root"></div>');
   writeFileSync(join(webRoot, 'assets', 'app-3f2a.js'), 'console.log("app")');
   mkdirSync(join(webRoot, 'extension'));
-  writeFileSync(join(webRoot, 'extension', 'extension.json'), JSON.stringify({ id: 'knkljfdmgidmlglompdlhdadajkonodp', version: '0.2.0', file: 'task1-extension-0.2.0.crx' }));
-  writeFileSync(join(webRoot, 'extension', 'task1-extension-0.2.0.crx'), 'Cr24');
+  writeFileSync(join(webRoot, 'extension', 'extension.json'), JSON.stringify({ id: 'knkljfdmgidmlglompdlhdadajkonodp', version: '0.2.0', file: 'robira-extension-0.2.0.crx' }));
+  writeFileSync(join(webRoot, 'extension', 'robira-extension-0.2.0.crx'), 'Cr24');
   mkdirSync(join(webRoot, 'downloads'));
-  writeFileSync(join(webRoot, 'downloads', 'Task1-Agent-0.3.0.msi'), 'abc');
+  writeFileSync(join(webRoot, 'downloads', 'Robira-Agent-0.3.0.msi'), 'abc');
   app = await createTestApp({ realtime: false, scheduler: false }, { WEB_ROOT: webRoot });
 });
 
@@ -70,8 +70,8 @@ describe('web app on the API port', () => {
     expect(manifest.statusCode).toBe(200);
     expect(manifest.headers['content-type']).toContain('application/xml');
     expect(manifest.body).toContain("<app appid='knkljfdmgidmlglompdlhdadajkonodp'>");
-    expect(manifest.body).toContain("codebase='http://rpa-server:3000/extension/task1-extension-0.2.0.crx' version='0.2.0'");
-    expect((await get('/extension/task1-extension-0.2.0.crx')).body).toBe('Cr24');
+    expect(manifest.body).toContain("codebase='http://rpa-server:3000/extension/robira-extension-0.2.0.crx' version='0.2.0'");
+    expect((await get('/extension/robira-extension-0.2.0.crx')).body).toBe('Cr24');
   });
 
   it('offers the agent installer in downloads to self-updating agents, with its SHA-256', async () => {
@@ -79,14 +79,14 @@ describe('web app on the API port', () => {
     expect(update.json()).toEqual({
       autoUpdate: true,
       installer: {
-        fileName: 'Task1-Agent-0.3.0.msi',
+        fileName: 'Robira-Agent-0.3.0.msi',
         version: '0.3.0',
-        url: '/downloads/Task1-Agent-0.3.0.msi',
+        url: '/downloads/Robira-Agent-0.3.0.msi',
         sizeBytes: 3,
         sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
       },
     });
-    expect((await get('/downloads/Task1-Agent-0.3.0.msi')).body).toBe('abc');
+    expect((await get('/downloads/Robira-Agent-0.3.0.msi')).body).toBe('abc');
   });
 
   it('lets an administrator upload a newer installer, which agents then update to', async () => {
@@ -96,17 +96,17 @@ describe('web app on the API port', () => {
     const upload = (fileName: string, body: Buffer, token = admin) =>
       app.inject({ method: 'PUT', url: `/api/admin/agents/installer?fileName=${fileName}`, headers: { ...bearer(token), 'content-type': 'application/octet-stream' }, payload: body });
 
-    const uploaded = await upload('Task1-Agent-0.4.0.msi', msi);
+    const uploaded = await upload('Robira-Agent-0.4.0.msi', msi);
     expect(uploaded.statusCode).toBe(200);
-    expect(uploaded.json()).toMatchObject({ installer: { fileName: 'Task1-Agent-0.4.0.msi', version: '0.4.0', sizeBytes: msi.length } });
+    expect(uploaded.json()).toMatchObject({ installer: { fileName: 'Robira-Agent-0.4.0.msi', version: '0.4.0', sizeBytes: msi.length } });
     expect((await get('/api/agents/update')).json()).toMatchObject({ installer: { version: '0.4.0' } });
-    const download = await get('/downloads/Task1-Agent-0.4.0.msi');
+    const download = await get('/downloads/Robira-Agent-0.4.0.msi');
     expect([download.statusCode, download.rawPayload.length, download.headers['content-type']]).toEqual([200, msi.length, download.headers['content-type']]);
     expect(download.rawPayload.equals(msi)).toBe(true);
 
     expect((await upload('setup.msi', msi)).json().message).toContain('must be named');
-    expect((await upload('Task1-Agent-0.5.0.msi', Buffer.alloc(4096, 7))).json().message).toContain('not a Windows Installer package');
+    expect((await upload('Robira-Agent-0.5.0.msi', Buffer.alloc(4096, 7))).json().message).toContain('not a Windows Installer package');
     const developer = (await login(app, 'developer')).body.accessToken;
-    expect((await upload('Task1-Agent-0.5.0.msi', msi, developer)).statusCode).toBe(403);
+    expect((await upload('Robira-Agent-0.5.0.msi', msi, developer)).statusCode).toBe(403);
   });
 });

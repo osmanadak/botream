@@ -7,7 +7,7 @@ if (args is ["open-browser", ..])
     return;
 }
 
-// Windows service "Task1Server": runs the Node.js server that the installer put next to this exe.
+// Windows service "RobiraServer": runs the Node.js server that the installer put next to this exe.
 // Started from a console it runs in the foreground, which helps when diagnosing an installation.
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(options => options.ServiceName = ServerLayout.ServiceName);

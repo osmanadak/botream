@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Runs the full Task1 check suite: lint, typecheck, unit and integration tests, the .NET build
+  Runs the full Robira check suite: lint, typecheck, unit and integration tests, the .NET build
   and tests, the production web build and the browser tests.
 
 .DESCRIPTION

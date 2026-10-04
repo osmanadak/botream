@@ -103,7 +103,7 @@ export const agentRoutes: FastifyPluginAsync<AgentRoutesOptions> = async (app, {
     return { installer: await findAgentInstaller(downloadsDir) };
   });
 
-  /** Polled by the Task1Agent service of installed agents (no user, like the download itself). */
+  /** Polled by the RobiraAgent service of installed agents (no user, like the download itself). */
   const hashes = downloadsDir ? new AgentInstallerHashes(downloadsDir) : null;
   app.get(
     '/agents/update',

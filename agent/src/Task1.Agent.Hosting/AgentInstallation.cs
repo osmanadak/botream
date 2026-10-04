@@ -3,15 +3,15 @@ using Microsoft.Win32;
 namespace Task1.Agent.Hosting;
 
 /// <summary>
-/// The machine-wide installation (Program Files, "Task1Agent" service), recorded by the installer
-/// under HKLM\SOFTWARE\Task1\Agent. A copy started from there uses the machine's settings, so
+/// The machine-wide installation (Program Files, "RobiraAgent" service), recorded by the installer
+/// under HKLM\SOFTWARE\Robira\Agent. A copy started from there uses the machine's settings, so
 /// every user of the machine is the same agent to the server.
 /// </summary>
 public static class AgentInstallation
 {
-    public const string ServiceName = "Task1Agent";
+    public const string ServiceName = "RobiraAgent";
 
-    public const string RegistryKey = @"SOFTWARE\Task1\Agent";
+    public const string RegistryKey = @"SOFTWARE\Robira\Agent";
 
     public const string TrayExecutableName = "Task1.Agent.UI.exe";
 

@@ -16,7 +16,7 @@ interface WebRecorderModalProps {
 }
 
 /**
- * Records what the user does in Chrome (through the agent and the Task1 extension) and inserts
+ * Records what the user does in Chrome (through the agent and the Robira extension) and inserts
  * the steps as commands: `browser --action:open`, then a `capture` per click, text, choice and
  * submit. Stop here or in the red banner the page shows.
  */
@@ -153,7 +153,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
           type="warning"
           showIcon
           message={stage.message}
-          description="The Task1 Agent tray app must run on this computer and the Task1 Element Capture extension must be installed in Chrome."
+          description="The Robira Agent tray app must run on this computer and the Robira Element Capture extension must be installed in Chrome."
           className="my-2"
         />
       )}

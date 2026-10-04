@@ -224,10 +224,10 @@ describe('agent file browsing', () => {
     expect((await pickPath({ type: 'folder' })).json()).toEqual({ path: null });
     expect(requests[1]).toEqual({ type: 'folder', newFile: false });
 
-    answer = { reason: 'The Windows file dialog needs the Task1 Agent tray app (the Windows service has no desktop)' };
+    answer = { reason: 'The Windows file dialog needs the Robira Agent tray app (the Windows service has no desktop)' };
     const refused = await pickPath({});
     expect(refused.statusCode).toBe(409);
-    expect(refused.json().message).toContain('needs the Task1 Agent tray app');
+    expect(refused.json().message).toContain('needs the Robira Agent tray app');
   });
 });
 
@@ -320,10 +320,10 @@ describe('web element capture', () => {
   });
 
   it('reports why the agent cannot capture', async () => {
-    await connectAgent('Service', (_socket, _captureId, ack) => ack({ accepted: false, reason: 'The Task1 Chrome extension is not connected' }));
+    await connectAgent('Service', (_socket, _captureId, ack) => ack({ accepted: false, reason: 'The Robira Chrome extension is not connected' }));
     const response = await capture();
     expect(response.statusCode).toBe(409);
-    expect(response.json<{ message: string }>().message).toBe('The Task1 Chrome extension is not connected');
+    expect(response.json<{ message: string }>().message).toBe('The Robira Chrome extension is not connected');
   });
 
   it('needs exactly one online agent unless one is chosen', async () => {

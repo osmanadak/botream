@@ -353,7 +353,7 @@ public sealed class ExecutionEngine
     /// </summary>
     private async Task RunQueueLoopAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var queues = _queues ?? throw new CommandNotSupportedException("Work queues need a connection to the Task1 server");
+        var queues = _queues ?? throw new CommandNotSupportedException("Work queues need a connection to the Robira server");
         var queue = command.Text(context, "queue");
         var variable = command.Required("variable");
         var body = command.Body ?? [];

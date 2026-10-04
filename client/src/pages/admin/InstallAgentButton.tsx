@@ -64,7 +64,7 @@ export function InstallAgentButton() {
   const installer = useAgentInstaller(open);
 
   const serverUrl = window.location.origin;
-  const fileName = installer.data?.fileName ?? 'Task1-Agent.msi';
+  const fileName = installer.data?.fileName ?? 'Robira-Agent.msi';
   const shownToken = token ?? '<token>';
   const command =
     `msiexec /i ${fileName} /qn SERVER=${serverUrl} TOKEN=${shownToken}` +
@@ -130,7 +130,7 @@ export function InstallAgentButton() {
                   );
                 }}
               >
-                <Tooltip title="Upload a newer Task1-Agent-x.y.z.msi: installed agents update themselves to it (Settings → Agents → auto-update)">
+                <Tooltip title="Upload a newer Robira-Agent-x.y.z.msi: installed agents update themselves to it (Settings → Agents → auto-update)">
                   <Button icon={<UploadOutlined />} loading={uploading}>
                     Upload a newer version
                   </Button>

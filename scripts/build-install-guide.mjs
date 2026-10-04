@@ -49,12 +49,12 @@ const html = `<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Task1 Kurulum Kılavuzu</title>
+<title>Robira Kurulum Kılavuzu</title>
 <style>
   :root { --brand: #5053d8; --brand-dark: #393baa; --ink: #1f2333; --muted: #6b7083; --line: #e4e6f0; --tint: #f4f5fd; }
   @page {
     size: A4; margin: 22mm 18mm 20mm;
-    @bottom-left { content: "Task1 Kurulum Kılavuzu"; font: 8pt "Segoe UI", sans-serif; color: #9a9eb3; }
+    @bottom-left { content: "Robira Kurulum Kılavuzu"; font: 8pt "Segoe UI", sans-serif; color: #9a9eb3; }
     @bottom-right { content: counter(page); font: 600 8.5pt "Segoe UI", sans-serif; color: #5053d8; }
   }
   @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
@@ -102,10 +102,10 @@ const html = `<!doctype html>
 <body>
   <section class="cover">
     <div class="cover-top">
-      <img src="${logo}" alt="Task1">
+      <img src="${logo}" alt="Robira">
       <div class="cover-rule"></div>
       <h1>Kurulum<br>Kılavuzu</h1>
-      <p class="lead">Task1 RPA platformunun kurum içi kurulumu: sunucu, veritabanı, agent'lar ve tarayıcı eklentisi.</p>
+      <p class="lead">Robira RPA platformunun kurum içi kurulumu: sunucu, veritabanı, agent'lar ve tarayıcı eklentisi.</p>
     </div>
     <img class="cover-gear" src="${mark}" alt="">
     <div class="cover-band">
