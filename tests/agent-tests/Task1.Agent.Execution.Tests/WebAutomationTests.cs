@@ -214,6 +214,51 @@ public sealed class WebAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Self_healing_clicks_the_most_similar_element_when_the_recorded_one_changed()
+    {
+        var page = Path.Combine(_folder, "healing.html");
+        // The button was recorded as id "btnSave", "Save order"; the site renamed it since.
+        File.WriteAllText(page, """
+            <html><head><title>Healing</title></head><body>
+              <button id="btnCancel" class="btn">Cancel</button>
+              <button id="btnSaveOrder" class="btn btn-primary" onclick="document.getElementById('saved').textContent='yes'">Save order</button>
+              <a href="#">Save order</a>
+              <div id="saved"></div>
+            </body></html>
+            """);
+        const string captured = """{"match":{"tag":"button","id":"btnSave"},"other":{"text":"Save order","class":"btn btn-primary","path":"/html/body/button[2]"}}""";
+        var healed = new List<HealingEntry>();
+        var log = new CollectingSink();
+        var context = new Context.TaskExecutionContext(log) { Healing = new HealingOptions(true, 0.8), HealingSink = new ListHealingSink(healed) };
+        var result = await WebEngine().RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("action", "click"), P("dompath", "#btnSave"), P("timeout", "1"), P("properties", captured)),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#saved"), P("output", "saved")),
+        ], context, CancellationToken.None);
+
+        Assert.Null(result.Error);
+        Assert.Equal("yes", context.GetVariable("saved"));
+        var entry = Assert.Single(healed);
+        Assert.Equal(("web", "#btnSave", "/html/body/button[2]"), (entry.Kind, entry.Original, entry.Healed));
+        Assert.Equal("btnSaveOrder", entry.Properties["id"]);
+
+        // At 95 % the renamed button is not similar enough: the step fails and says how close it came.
+        var strict = new Context.TaskExecutionContext(new CollectingSink()) { Healing = new HealingOptions(true, 0.95) };
+        var failed = await WebEngine().RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("action", "click"), P("dompath", "#btnSave"), P("timeout", "1"), P("properties", captured)),
+        ], strict, CancellationToken.None);
+        Assert.Matches(@"Self-healing: the most similar element, button ""Save order"", is \d+ % similar; 95 % is needed", failed.Error!.Message);
+    }
+
+    private sealed class ListHealingSink(List<HealingEntry> entries) : IHealingSink
+    {
+        public void Write(HealingEntry entry) => entries.Add(entry);
+    }
+
+    [Fact]
     public async Task Anchors_pick_the_field_next_to_a_label_and_fallbacks_find_renamed_elements()
     {
         var page = Path.Combine(_folder, "form.html");

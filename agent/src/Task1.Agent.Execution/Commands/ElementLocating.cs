@@ -31,8 +31,9 @@ internal static class ElementLocating
 
     /// <summary>
     /// Runs the action with the first locator; when that element cannot be found, with the first
-    /// fallback that exists (logged as a warning, so the task gets re-captured). An action that
-    /// fails although the element exists is not retried: the problem is not the locator.
+    /// fallback that exists (logged as a warning, so the task gets re-captured), and when none
+    /// exists, with the element <paramref name="heal"/> finds (self-healing). An action that fails
+    /// although the element exists is not retried: the problem is not the locator.
     /// </summary>
     public static async Task WithFallbackAsync<TLocator>(
         TLocator primary,
@@ -40,20 +41,33 @@ internal static class ElementLocating
         Func<TLocator, Task> action,
         Func<TLocator, Task<bool>> exists,
         Func<TLocator, string> describe,
-        TaskExecutionContext context)
+        TaskExecutionContext context,
+        Func<Task<ElementHealing.Outcome<TLocator>>>? heal = null)
         where TLocator : class
     {
         try
         {
             await action(primary);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException && fallbacks.Count > 0)
+        catch (Exception exception) when (exception is not OperationCanceledException && (fallbacks.Count > 0 || heal is not null))
         {
             if (await Quietly(exists, primary)) throw;
             var alternative = await FirstExistingAsync(fallbacks, exists);
-            if (alternative is null) throw;
-            context.Log(ExecutionLogLevel.Warning, $"Not found: {describe(primary)}. Using the fallback {describe(alternative)} instead; re-capture the element so the task stays reliable ({Brief(exception.Message)})");
-            await action(alternative);
+            if (alternative is not null)
+            {
+                context.Log(ExecutionLogLevel.Warning, $"Not found: {describe(primary)}. Using the fallback {describe(alternative)} instead; re-capture the element so the task stays reliable ({Brief(exception.Message)})");
+                await action(alternative);
+                return;
+            }
+            if (heal is null) throw;
+            var outcome = await heal();
+            if (outcome.Locator is { } healed)
+            {
+                await action(healed);
+                return;
+            }
+            // The step fails as before, now saying how close the best match came.
+            throw new DslRuntimeException($"{Brief(exception.Message)}. {outcome.Problem}");
         }
     }
 

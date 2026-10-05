@@ -92,6 +92,15 @@ public class DesktopCommandsTests
         public Task<bool> ElementExistsAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken) =>
             Task.FromResult(!Missing.Contains(element.Target) && (element.Target == "Save" || Present.Contains(element.Target)));
 
+        /// <summary>What self-healing finds in the window.</summary>
+        public List<ElementCandidate> Candidates { get; } = [];
+
+        public Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            Calls.Add($"candidates {controlType}");
+            return Task.FromResult<IReadOnlyList<ElementCandidate>>(Candidates);
+        }
+
         public Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ElementInfo>>([new ElementInfo("OK", "okButton", "Button", "Button")]);
 

@@ -21,6 +21,35 @@ public interface IPerformanceSink
 }
 
 /// <summary>
+/// Self-healing settings of a run: whether an element that is not found may be replaced with the
+/// most similar one, and how similar (0 … 1) it must be.
+/// </summary>
+public sealed record HealingOptions(bool Enabled, double Threshold)
+{
+    /// <summary>When the server sends none (older servers): on, at 90 %.</summary>
+    public static HealingOptions Default { get; } = new(true, 0.9);
+}
+
+/// <summary>
+/// An element used instead of one that was not found: the command, the locator that found
+/// nothing, the one used, how similar the element was and its object properties.
+/// </summary>
+public sealed record HealingEntry(string CommandId, int? Line, string Kind, string Original, string Healed, double Score, IReadOnlyDictionary<string, string> Properties);
+
+/// <summary>Receives healed elements (the host sends them to the server, the editor suggests the new locator).</summary>
+public interface IHealingSink
+{
+    void Write(HealingEntry entry);
+}
+
+/// <summary>
+/// An element that could be the one a command looks for: a locator that finds exactly it during
+/// this run, and its object properties (the names of the properties table: tag, id, text… on
+/// the web; controltype, automationid, name… on the desktop).
+/// </summary>
+public sealed record ElementCandidate(string Locator, IReadOnlyDictionary<string, string> Properties);
+
+/// <summary>
 /// Identifies top-level windows. <see cref="Title"/> and <see cref="Path"/> are patterns with * and
 /// ? wildcards (title of the window; process executable as a full path or a file name such as
 /// <c>notepad.exe</c>). <see cref="Handle"/> pins one specific window, as returned by

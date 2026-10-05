@@ -343,6 +343,26 @@ public sealed class DesktopAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Self_healing_candidates_carry_properties_and_an_xpath_that_finds_them()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var window = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), default);
+        _processes.Add(window.ProcessId);
+        var query = new WindowQuery(null, null, window.Handle);
+
+        // Notepad's text area is a Document control with the class name Edit.
+        var all = await desktop.FindCandidatesAsync(query, null, TimeSpan.FromSeconds(5), default);
+        var type = Assert.Single(all, candidate => candidate.Properties.GetValueOrDefault("classname") == "Edit").Properties["controltype"];
+        var candidates = await desktop.FindCandidatesAsync(query, type, TimeSpan.FromSeconds(5), default);
+        var edit = Assert.Single(candidates);
+        Assert.Equal("15", edit.Properties["automationid"]);
+        Assert.Equal($"(//{type})[1]", edit.Locator);
+        Assert.True(await desktop.ElementExistsAsync(new ElementQuery(query, ElementLocator.XPath, edit.Locator), TimeSpan.Zero, default));
+        Assert.Contains(all, candidate => candidate.Properties.GetValueOrDefault("name") == "Close" && candidate.Properties["controltype"] == "Button");
+    }
+
+    [Fact]
     public async Task Window_conditions_wait_for_appear_and_close()
     {
         if (!Enabled) return;

@@ -29,10 +29,16 @@ public sealed partial class TaskExecutionContext
     /// Context for a task called by <c>runtask</c>: same log, own variables, sessions and resources.
     /// </summary>
     public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs) =>
-        new(_logSink, inputs) { CallDepth = CallDepth + 1, Control = Control, Secrets = Secrets, Performance = Performance };
+        new(_logSink, inputs) { CallDepth = CallDepth + 1, Control = Control, Secrets = Secrets, Performance = Performance, Healing = Healing, HealingSink = HealingSink };
 
     /// <summary>Where measured loop rounds go (null: not measured, e.g. tests and local runs without a server).</summary>
     public IPerformanceSink? Performance { get; init; }
+
+    /// <summary>Self-healing of elements that are not found (see ElementHealing).</summary>
+    public HealingOptions Healing { get; init; } = HealingOptions.Default;
+
+    /// <summary>Where healed elements are reported (null: nowhere, e.g. tests).</summary>
+    public IHealingSink? HealingSink { get; init; }
 
     /// <summary>Passwords seen by this run; masked in everything the run reports.</summary>
     public SecretRegistry Secrets { get; private init; } = new();

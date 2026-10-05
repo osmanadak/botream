@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { commandSchema } from './command-schemas.js';
+import { failureAnalysisSchema } from './healing-schemas.js';
 import { TASK_WORKSPACES } from './task-schemas.js';
 
 // ─── Real-time events ─────────────────────────────────────────────────
@@ -236,6 +237,8 @@ export const executeTaskPayloadSchema = z.object({
   variableSyntax: z.number().int().optional(),
   /** Present for a debug run; older agents ignore it and simply run the task. */
   debug: z.object({ breakpoints: z.array(z.string()), pauseOnError: z.boolean() }).optional(),
+  /** Self-healing of elements that are not found (absent: the agent's default, on at 90 %). */
+  healing: z.object({ enabled: z.boolean(), threshold: z.number().min(0).max(100) }).optional(),
 });
 export type ExecuteTaskPayload = z.infer<typeof executeTaskPayloadSchema>;
 
@@ -298,6 +301,8 @@ export const executionFailureDtoSchema = z.object({
   variables: z.record(z.string(), z.unknown()).nullable(),
   /** Size of the screen picture (`GET /executions/:id/failure/screenshot`), null without one. */
   screenshot: z.object({ width: z.number().int(), height: z.number().int() }).nullable(),
+  /** The AI's explanation of the failure, once someone asked for it. */
+  analysis: failureAnalysisSchema.nullable(),
 });
 export type ExecutionFailureDto = z.infer<typeof executionFailureDtoSchema>;
 

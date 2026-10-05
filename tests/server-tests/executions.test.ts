@@ -162,7 +162,7 @@ describe('agents and executions', () => {
     expect(execution).toMatchObject({ errorMessage: 'Line 1: Element not found', hasFailureDetails: true });
 
     const failure = await call('GET', `/api/executions/${execution.id}/failure`);
-    expect(failure.json()).toEqual({ line: 1, commandType: 'capture', errorType: 'System', variables: { orderNo: 'A-17', items: [1, 2] }, screenshot: { width: 16, height: 9 } });
+    expect(failure.json()).toEqual({ line: 1, commandType: 'capture', errorType: 'System', variables: { orderNo: 'A-17', items: [1, 2] }, screenshot: { width: 16, height: 9 }, analysis: null });
 
     const picture = await call('GET', `/api/executions/${execution.id}/failure/screenshot`);
     expect(picture.statusCode).toBe(200);

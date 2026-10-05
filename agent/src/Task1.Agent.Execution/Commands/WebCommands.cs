@@ -259,7 +259,8 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             async candidate => await ActAsync(action, await Resolve(candidate), web, command, context, timeout, ct),
             candidate => web.ExistsAsync(candidate, ct),
             candidate => $"web element '{candidate}'",
-            context);
+            context,
+            ElementHealing.For<string>(command, context, "web", $"web element '{selector}'", selector, tag => web.FindCandidatesAsync(tag, ct), locator => locator));
     }
 
     private static async Task ActAsync(string action, string selector, IWebAutomation web, CommandNode command, TaskExecutionContext context, TimeSpan timeout, CancellationToken ct)

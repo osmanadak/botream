@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import {
   dashboardQuerySchema,
+  failureAnalysisRequestSchema,
   listExecutionsQuerySchema,
   startExecutionRequestSchema,
   type AgentDto,
@@ -10,11 +11,13 @@ import {
   type ExecutionDto,
   type ExecutionFailureDto,
   type ExecutionLogDto,
+  type FailureAnalysis,
 } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { AgentService } from '../services/agent-service.js';
 import type { DashboardService } from '../services/dashboard-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
+import type { FailureAnalysisService } from '../services/failure-analysis-service.js';
 import { AppError, parseOrThrow } from '../utils/errors.js';
 
 const executionParamsSchema = z.object({ id: z.string().regex(/^\d+$/, 'Invalid execution id') });
@@ -26,10 +29,11 @@ export interface ExecutionRoutesOptions {
   agentService: AgentService;
   executionService: ExecutionService;
   dashboardService: DashboardService;
+  failureAnalysisService: FailureAnalysisService;
 }
 
 /** Running tasks and watching agents: Admin, Developer and Runner. */
-export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async (app, { agentService, executionService, dashboardService }) => {
+export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async (app, { agentService, executionService, dashboardService, failureAnalysisService }) => {
   app.addHook('preHandler', app.requireRole('Admin', 'Developer', 'Runner'));
 
   app.get('/agents', async (): Promise<AgentDto[]> => agentService.list());
@@ -56,6 +60,13 @@ export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async
   // Why a run failed: the failing line, the variables and whether a screen picture exists.
   app.get('/executions/:id/failure', async (request): Promise<ExecutionFailureDto | null> => {
     return executionService.failure(parseOrThrow(executionParamsSchema, request.params).id, requireUser(request));
+  });
+
+  /** Asks the AI model why the run failed; the answer is kept with the failure details. */
+  app.post('/executions/:id/failure/analysis', async (request): Promise<FailureAnalysis> => {
+    const { id } = parseOrThrow(executionParamsSchema, request.params);
+    const { language } = parseOrThrow(failureAnalysisRequestSchema, request.body ?? {});
+    return failureAnalysisService.analyze(id, language, requireUser(request), request.ip);
   });
 
   app.get('/executions/:id/failure/screenshot', async (request, reply) => {

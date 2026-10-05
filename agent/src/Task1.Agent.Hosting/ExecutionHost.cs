@@ -27,6 +27,7 @@ public static class AgentEvents
     public const string Debug = "task:debug";
     public const string DebugState = "task:debug:state";
     public const string Performance = "task:performance";
+    public const string Healing = "task:healing";
     public const string CaptureWebStart = "capture:web:start";
     public const string CaptureWebCancel = "capture:web:cancel";
     public const string CaptureWebResult = "capture:web:result";
@@ -186,6 +187,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
 
         var sink = new StreamingLogSink(channel, request.ExecutionId, activity);
         var performance = new StreamingPerformanceSink(channel, request.ExecutionId);
+        var healings = new HealingReporter(channel, request.ExecutionId);
         var debugStates = new DebugStateReporter(channel, request.ExecutionId);
         try
         {
@@ -202,6 +204,8 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 },
                 Debugger = request.Debug is { } debug ? CreateDebugger(debug, debugStates) : null,
                 Performance = performance,
+                Healing = request.Healing,
+                HealingSink = healings,
             };
             if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
             lock (_gate) _context = context;
@@ -216,6 +220,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
 
         await sink.CompleteAsync();
         await performance.CompleteAsync();
+        await healings.CompleteAsync();
         await debugStates.CompleteAsync();
         var error = result.Error;
         var reported = await channel.EmitAsync(AgentEvents.Complete, new
@@ -288,7 +293,8 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         IReadOnlyList<CommandNode> Commands,
         IReadOnlyDictionary<string, object?> Inputs,
         IReadOnlyList<ResolvedTask> Tasks,
-        DebugOptions? Debug)
+        DebugOptions? Debug,
+        HealingOptions Healing)
     {
         public static ExecutionRequest Parse(JsonElement payload)
         {
@@ -317,7 +323,15 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                     ? new DebugOptions(
                         debug.TryGetProperty("breakpoints", out var ids) ? ids.EnumerateArray().Select(id => id.GetString()).OfType<string>().ToList() : [],
                         !debug.TryGetProperty("pauseOnError", out var onError) || onError.ValueKind != JsonValueKind.False)
-                    : null);
+                    : null,
+                // Older servers send no healing settings: the defaults apply.
+                payload.TryGetProperty("healing", out var healing) && healing.ValueKind == JsonValueKind.Object
+                    ? new HealingOptions(
+                        !healing.TryGetProperty("enabled", out var enabled) || enabled.ValueKind != JsonValueKind.False,
+                        healing.TryGetProperty("threshold", out var threshold) && threshold.ValueKind == JsonValueKind.Number
+                            ? Math.Clamp(threshold.GetDouble() / 100, 0, 1)
+                            : HealingOptions.Default.Threshold)
+                    : HealingOptions.Default);
         }
     }
 }
@@ -363,6 +377,45 @@ internal sealed class DebugStateReporter
     private async Task PumpAsync()
     {
         await foreach (var state in _states.Reader.ReadAllAsync()) await _channel.EmitAsync(AgentEvents.DebugState, state, CancellationToken.None);
+    }
+}
+
+/// <summary>
+/// Healed elements (<c>task:healing</c>), sent when the run ends, before its result; an element
+/// healed again and again in a loop is reported once. Older servers ignore the event.
+/// </summary>
+internal sealed class HealingReporter(IAgentChannel channel, string executionId) : IHealingSink
+{
+    private const int MaxBatch = 200;
+    private readonly object _gate = new();
+    private readonly Dictionary<string, HealingEntry> _entries = [];
+
+    public void Write(HealingEntry entry)
+    {
+        lock (_gate) _entries.TryAdd(entry.CommandId + "\n" + entry.Healed, entry);
+    }
+
+    public async Task CompleteAsync()
+    {
+        List<HealingEntry> entries;
+        lock (_gate) entries = [.. _entries.Values];
+        foreach (var batch in entries.Chunk(MaxBatch))
+        {
+            await channel.EmitAsync(AgentEvents.Healing, new
+            {
+                executionId,
+                entries = batch.Select(entry => new
+                {
+                    commandId = entry.CommandId,
+                    line = entry.Line,
+                    kind = entry.Kind,
+                    original = entry.Original,
+                    healed = entry.Healed,
+                    score = entry.Score,
+                    properties = entry.Properties,
+                }).ToList(),
+            }, CancellationToken.None);
+        }
     }
 }
 

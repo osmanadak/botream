@@ -230,6 +230,14 @@ public interface IDesktopAutomation : IWindowProbe, IDisposable
     /// </summary>
     Task<ElementQuery> ResolveNearAsync(ElementQuery element, ElementQuery anchor, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The elements of the window (waited for up to the timeout) that a lost element could have
+    /// become, for self-healing: those of the control type when given, otherwise all. Each with
+    /// its object properties (controltype, automationid, name, classname, helptext) and an
+    /// indexed XPath that finds it.
+    /// </summary>
+    Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, TimeSpan timeout, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>Types keys into the window (brought to the front first when <paramref name="activate"/>).</summary>

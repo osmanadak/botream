@@ -216,7 +216,15 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
             async candidate => await ActAsync(action, await Resolve(candidate), desktop, command, context, timeout, ct),
             candidate => desktop.ElementExistsAsync(candidate, TimeSpan.Zero, ct),
             candidate => $"element with {candidate.By.ToString().ToLowerInvariant()} '{candidate.Target}'",
-            context);
+            context,
+            ElementHealing.For<ElementQuery>(
+                command,
+                context,
+                "desktop",
+                $"element with {element.By.ToString().ToLowerInvariant()} '{element.Target}'",
+                $"{element.By.ToString().ToLowerInvariant()}={element.Target}",
+                controlType => desktop.FindCandidatesAsync(element.Window, controlType, timeout, ct),
+                locator => element with { By = ElementLocator.XPath, Target = locator }));
     }
 
     private static async Task<ElementQuery> Checked(Task<ElementQuery> resolve)

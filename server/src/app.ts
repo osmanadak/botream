@@ -33,7 +33,11 @@ import { HealthService } from './services/health-service.js';
 import { MailService, type MailTransport } from './services/mail-service.js';
 import { MaintenanceService } from './services/maintenance-service.js';
 import { SettingsService } from './services/settings-service.js';
-import { AiTaskService, type FetchLike } from './services/ai-task-service.js';
+import { AiClient, type FetchLike } from './services/ai-client.js';
+import { AiTaskService } from './services/ai-task-service.js';
+import { FailureAnalysisService } from './services/failure-analysis-service.js';
+import { HealingService } from './services/healing-service.js';
+import { healingRoutes } from './routes/healings.js';
 import { DashboardService } from './services/dashboard-service.js';
 import { AuditService } from './services/audit-service.js';
 import { CaptureService } from './services/capture-service.js';
@@ -139,7 +143,11 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     settingsService,
   });
   const dashboardService = new DashboardService(app.prisma, agentService);
-  await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService });
+  const aiClient = new AiClient(settingsService, options.aiFetch);
+  const failureAnalysisService = new FailureAnalysisService(app.prisma, executionService, aiClient, settingsService, auditService);
+  await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService, failureAnalysisService });
+  const healingService = new HealingService(app.prisma, auditService);
+  await app.register(healingRoutes, { prefix: '/api', healingService });
   const vaultService = new VaultService(app.prisma, secretBox, auditService);
   await app.register(vaultRoutes, { prefix: '/api', vaultService });
   await app.register(credentialRoutes, { prefix: '/api', vaultService });
@@ -167,7 +175,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
 
   const captureService = new CaptureService(app.prisma, hub);
   await app.register(captureRoutes, { prefix: '/api', captureService });
-  const aiTaskService = new AiTaskService(settingsService, auditService, options.aiFetch);
+  const aiTaskService = new AiTaskService(aiClient, auditService);
   await app.register(aiRoutes, { prefix: '/api', aiTaskService });
 
   if (options.realtime !== false) {
@@ -185,6 +193,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       vaultService,
       queueService,
       performanceService,
+      healingService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');

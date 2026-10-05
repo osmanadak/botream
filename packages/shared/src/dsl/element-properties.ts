@@ -239,6 +239,51 @@ export function desktopPropertiesToLocator(properties: readonly ElementProperty[
   return { by: 'xpath', target: index === null ? xpath : `(${xpath})[${index}]` };
 }
 
+// ─── Self-healing ─────────────────────────────────────────────────────
+
+/**
+ * The properties table after a self-healing suggestion is applied: the values of the element the
+ * agent used instead (`healed`, plus its DOM path on the web), with the same properties checked
+ * where that element has them. Properties it lacks are dropped, new ones are added unchecked, and
+ * the index is unchecked (positions changed). When no identifying property stays checked, the
+ * DOM path (web) or the control type and the first of AutomationId, Name and ClassName (desktop)
+ * are checked instead, so the locator never matches every element of the type.
+ */
+export function applyHealedProperties(
+  kind: ElementKind,
+  properties: readonly ElementProperty[],
+  healed: Readonly<Record<string, string>>,
+  healedLocator: string,
+): ElementProperty[] {
+  const gate = kind === 'web' ? 'tag' : 'controltype';
+  const values = new Map(Object.entries(healed).map(([name, value]) => [name.toLowerCase(), value] as const));
+  values.delete(INDEX_PROPERTY);
+  if (kind === 'web' && healedLocator.startsWith('/')) values.set('path', healedLocator);
+
+  const next: ElementProperty[] = [];
+  for (const property of properties) {
+    if (property.name === INDEX_PROPERTY) {
+      next.push({ ...property, use: false });
+      continue;
+    }
+    const value = values.get(property.name);
+    if (value === undefined || value === '') continue;
+    next.push({ name: property.name, value, use: property.use });
+    values.delete(property.name);
+  }
+  for (const [name, value] of values) {
+    if (value !== '') next.push({ name, value, use: false });
+  }
+
+  if (!next.some((property) => property.use && property.name !== gate && property.name !== INDEX_PROPERTY)) {
+    const identifying = kind === 'desktop' ? ['automationid', 'name', 'classname'].find((name) => next.some((property) => property.name === name)) : undefined;
+    for (const property of next) {
+      property.use = kind === 'web' ? property.name === 'path' : property.name === gate || property.name === identifying;
+    }
+  }
+  return sortProperties(kind, next);
+}
+
 // ─── Fallback locators (--fallback) ───────────────────────────────────
 
 /** Separates the alternatives in a `--fallback` value (selectors never contain it). */

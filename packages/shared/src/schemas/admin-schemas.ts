@@ -4,7 +4,7 @@ import { agentDtoSchema } from './execution-schemas.js';
 
 // ─── System settings ─────────────────────────────────────────────────
 
-export const SETTING_CATEGORIES = ['Agents', 'Executions', 'Notifications', 'Mail (SMTP)', 'AI', 'Audit'] as const;
+export const SETTING_CATEGORIES = ['Agents', 'Executions', 'Self-healing', 'Notifications', 'Mail (SMTP)', 'AI', 'Audit'] as const;
 export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
 
 interface SettingBase<T> {
@@ -72,6 +72,24 @@ export const SETTING_DEFINITIONS = {
     min: 0,
     max: 3650,
     unit: 'days',
+  },
+  'healing.enabled': {
+    type: 'boolean',
+    category: 'Self-healing',
+    label: 'Heal elements that are not found',
+    description:
+      'When a web or desktop element is not found by its selector or fallbacks, the agent looks for the most similar element (by the object properties saved at capture) and uses it when it is similar enough. Each healing is logged and suggested in the editor.',
+    defaultValue: true,
+  },
+  'healing.threshold': {
+    type: 'number',
+    category: 'Self-healing',
+    label: 'Minimum similarity',
+    description: 'How similar an element must be to the captured one to be used instead. Below this the step fails with the best score in its message.',
+    defaultValue: 90,
+    min: 50,
+    max: 100,
+    unit: '%',
   },
   'audit.retentionDays': {
     type: 'number',
@@ -170,6 +188,14 @@ export const SETTING_DEFINITIONS = {
     defaultValue: 'nvidia/nemotron-3-super-120b-a12b',
     maxLength: 200,
     placeholder: 'nvidia/nemotron-3-super-120b-a12b',
+  },
+  'ai.sendScreenshots': {
+    type: 'boolean',
+    category: 'AI',
+    label: 'Send failure screenshots to the model',
+    description:
+      'Failure analysis also sends the screenshot taken when the run failed (needs a model that reads images). Screens may show personal data: leave off unless the model runs on your own servers.',
+    defaultValue: false,
   },
   'ai.timeoutSeconds': {
     type: 'number',

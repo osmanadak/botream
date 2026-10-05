@@ -295,6 +295,43 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
         return query with { By = ElementLocator.XPath, Target = $"({xpath})[{picked + 1}]" };
     }
 
+    public async Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        // The same XPath lists the elements and, indexed, names each one.
+        var xpath = controlType is { Length: > 0 } && controlType.All(char.IsLetter) ? $"//{controlType}" : "//*";
+        var found = await PollAsync(() => FindWindow(window), timeout, cancellationToken)
+            ?? throw new TimeoutException($"Window {window} not found (waited {timeout.TotalSeconds:0.#}s)");
+        var candidates = new List<ElementCandidate>();
+        var elements = found.FindAllByXPath(xpath);
+        for (var i = 0; i < elements.Length && candidates.Count < MaxCandidates; i++)
+        {
+            try
+            {
+                var p = elements[i].Properties;
+                var properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["controltype"] = p.ControlType.ValueOrDefault.ToString(),
+                };
+                void Add(string name, string? value)
+                {
+                    if (!string.IsNullOrEmpty(value)) properties[name] = value;
+                }
+                Add("automationid", p.AutomationId.ValueOrDefault);
+                Add("name", p.Name.ValueOrDefault);
+                Add("classname", p.ClassName.ValueOrDefault);
+                Add("helptext", p.HelpText.ValueOrDefault);
+                candidates.Add(new ElementCandidate($"({xpath})[{i + 1}]", properties));
+            }
+            catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or FlaUI.Core.Exceptions.ElementNotAvailableException)
+            {
+                // The element went away while it was read.
+            }
+        }
+        return candidates;
+    }
+
+    private const int MaxCandidates = 3000;
+
     /// <summary>The query as an XPath over the window's UI Automation tree.</summary>
     private static string AsXPath(ElementQuery query) => query.By switch
     {

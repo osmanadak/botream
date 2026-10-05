@@ -235,6 +235,8 @@ export class ExecutionService {
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
       : undefined;
     const agent = await this.pickAgent(agentId, request.agentGroupId);
+    const healingSettings = await this.settings.getMany(['healing.enabled', 'healing.threshold']);
+    const healing = { enabled: healingSettings['healing.enabled'], threshold: healingSettings['healing.threshold'] };
 
     const execution = await this.prisma.execution.create({
       data: {
@@ -272,13 +274,14 @@ export class ExecutionService {
     // Agents from before enclosed references (`$name$`) get the commands in the syntax they know.
     const enclosed = this.hub.agentSupports(agent, ENCLOSED_VARIABLES_CAPABILITY);
     const payload: ExecuteTaskPayload = enclosed
-      ? { executionId, taskName: task.name, commands, inputs, tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, ...(debug ? { debug } : {}) }
+      ? { executionId, taskName: task.name, commands, inputs, tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, healing, ...(debug ? { debug } : {}) }
       : {
           executionId,
           taskName: task.name,
           commands: downgradeCommandReferences(commands),
           inputs,
           tasks: tasks.map((called) => ({ ...called, commands: downgradeCommandReferences(called.commands) })),
+          healing,
           ...(debug ? { debug } : {}),
         };
     if (debug) {
@@ -476,7 +479,7 @@ export class ExecutionService {
     await this.getVisible(id, user);
     const failure = await this.prisma.executionFailure.findUnique({
       where: { executionId: BigInt(id) },
-      select: { line: true, commandType: true, errorType: true, variablesJson: true, imageWidth: true, imageHeight: true },
+      select: { line: true, commandType: true, errorType: true, variablesJson: true, imageWidth: true, imageHeight: true, analysis: true, analysisModel: true, analyzedAt: true },
     });
     if (!failure) return null;
     return {
@@ -485,6 +488,7 @@ export class ExecutionService {
       errorType: failure.errorType === 'Business' || failure.errorType === 'System' ? failure.errorType : null,
       variables: parseJsonRecord(failure.variablesJson),
       screenshot: failure.imageWidth !== null && failure.imageHeight !== null ? { width: failure.imageWidth, height: failure.imageHeight } : null,
+      analysis: failure.analysis && failure.analyzedAt ? { analysis: failure.analysis, model: failure.analysisModel ?? '', analyzedAt: failure.analyzedAt.toISOString() } : null,
     };
   }
 

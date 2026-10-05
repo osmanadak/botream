@@ -167,36 +167,36 @@ model TaskFolder {
 }
 
 model Task {
-  id               Int      @id @default(autoincrement())
+  id                 Int       @id @default(autoincrement())
   /// Unique within its folder (tasks in different folders may share a name; runtask then uses the folder path).
-  name             String   @db.VarChar(255)
-  description      String?  @db.NVarChar(1000)
-  folderId         Int?
+  name               String    @db.VarChar(255)
+  description        String?   @db.NVarChar(1000)
+  folderId           Int?
   // Not @unique: SQL Server unique indexes allow a single NULL, which would limit us to one unsaved task.
-  currentVersionId Int?
-  isActive         Boolean  @default(true)
+  currentVersionId   Int?
+  isActive           Boolean   @default(true)
   /// Who has pulled the task: it is locked for everyone else until pushed or the pull is cancelled.
-  pulledById       Int?
-  pulledAt         DateTime?
-  createdById      Int
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  pulledById         Int?
+  pulledAt           DateTime?
+  createdById        Int
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
   /// Performance measurement (see PerformanceRecord): every run of the task is recorded with these figures.
-  measurePerformance Boolean  @default(false)
+  measurePerformance Boolean   @default(false)
   /// The business unit the task works for (its runs and measured loops are reported under it).
   businessUnitId     Int?
   /// How many business transactions one run handles.
-  unitCount          Int      @default(1)
+  unitCount          Int       @default(1)
   /// How many seconds a person would need for one unit of the work.
   humanSeconds       Float?
 
   businessUnit   BusinessUnit? @relation(fields: [businessUnitId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  pulledBy       User?        @relation("TaskPuller", fields: [pulledById], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  folder         TaskFolder?  @relation(fields: [folderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  createdBy      User         @relation("TaskCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  currentVersion TaskVersion? @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  pulledBy       User?         @relation("TaskPuller", fields: [pulledById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  folder         TaskFolder?   @relation(fields: [folderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdBy      User          @relation("TaskCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  currentVersion TaskVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  versions    TaskVersion[]    @relation("TaskVersions")
+  versions    TaskVersion[]       @relation("TaskVersions")
   inputs      TaskInput[]
   outputs     TaskOutput[]
   variables   TaskVariable[]
@@ -225,9 +225,9 @@ model TaskVersion {
   createdById   Int
   createdAt     DateTime @default(now())
 
-  task            Task        @relation("TaskVersions", fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  createdBy       User        @relation("TaskVersionCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  currentForTasks Task[]      @relation("CurrentVersion")
+  task            Task            @relation("TaskVersions", fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  createdBy       User            @relation("TaskVersionCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  currentForTasks Task[]          @relation("CurrentVersion")
   executions      Execution[]
   localCopies     TaskLocalCopy[]
 
@@ -423,14 +423,15 @@ model Execution {
   triggeredById    Int?
   createdAt        DateTime  @default(now())
 
-  task        Task           @relation(fields: [taskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  taskVersion TaskVersion?   @relation(fields: [taskVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  agent       Agent          @relation(fields: [agentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  schedule    Schedule?      @relation(fields: [scheduleId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  triggeredBy User?          @relation("ExecutionTrigger", fields: [triggeredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  task        Task                @relation(fields: [taskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  taskVersion TaskVersion?        @relation(fields: [taskVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  agent       Agent               @relation(fields: [agentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  schedule    Schedule?           @relation(fields: [scheduleId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  triggeredBy User?               @relation("ExecutionTrigger", fields: [triggeredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   logs        ExecutionLog[]
   failure     ExecutionFailure?
   performance PerformanceRecord[]
+  healings    HealingEvent[]
 
   @@index([taskId])
   @@index([taskVersionId])
@@ -457,18 +458,46 @@ model ExecutionLog {
 /// Why a run failed, as the agent reported it: the failing command, the task's variables at that
 /// moment (secrets masked) and a picture of the screen. Deleted with the execution.
 model ExecutionFailure {
-  executionId      BigInt  @id
+  executionId      BigInt    @id
   line             Int?
-  commandType      String? @db.VarChar(100)
+  commandType      String?   @db.VarChar(100)
   /// Business (a rule of the process, thrown by the task) or System (technical); null for older agents.
-  errorType        String? @db.VarChar(20)
-  variablesJson    String? @db.NVarChar(Max)
-  imageContentType String? @db.VarChar(50)
-  imageData        Bytes?  @db.VarBinary(Max)
+  errorType        String?   @db.VarChar(20)
+  variablesJson    String?   @db.NVarChar(Max)
+  imageContentType String?   @db.VarChar(50)
+  imageData        Bytes?    @db.VarBinary(Max)
   imageWidth       Int?
   imageHeight      Int?
+  /// The AI's explanation of the failure (asked for on the execution page).
+  analysis         String?   @db.NVarChar(Max)
+  analysisModel    String?   @db.VarChar(200)
+  analyzedAt       DateTime?
 
   execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// An element a run did not find by its selector and used the most similar one for instead
+/// (self-healing). The editor suggests the new locator for the command.
+model HealingEvent {
+  id          BigInt   @id @default(autoincrement())
+  executionId BigInt
+  /// The command's id in the task (the editor's block).
+  commandId   String   @db.VarChar(100)
+  line        Int?
+  /// web or desktop
+  kind        String   @db.VarChar(10)
+  original    String   @db.NVarChar(4000)
+  healed      String   @db.NVarChar(4000)
+  /// 0 … 1
+  score       Float
+  /// The used element's object properties (JSON).
+  properties  String   @db.NVarChar(Max)
+  createdAt   DateTime @default(now())
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([commandId, createdAt])
+  @@index([executionId])
 }
 
 // ─── Performance ──────────────────────────────────────────────────────

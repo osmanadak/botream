@@ -1,14 +1,16 @@
-import { Alert, Collapse, Image, Spin, Tag, Tooltip } from 'antd';
-import { PictureOutlined } from '@ant-design/icons';
-import { isCommandName, type ExecutionDto } from '@task1/shared';
+import { Alert, Button, Collapse, Image, Spin, Tag, Tooltip } from 'antd';
+import { BulbOutlined, PictureOutlined } from '@ant-design/icons';
+import { isCommandName, type ExecutionDto, type FailureAnalysis } from '@task1/shared';
 import { commandLabel } from '@/components/Editor/commandVisuals';
 import { VariablesTree } from '@/components/Execution/VariablesTree';
-import { useExecutionFailure } from '@/hooks/useExecutions';
+import { useAnalyzeFailure, useExecutionFailure } from '@/hooks/useExecutions';
 import { palette } from '@/theme/themeConfig';
+import { getErrorMessage } from '@/utils/apiError';
 
 /**
  * Why a run failed: the error with the failing line and command, the screen as the robot saw
- * it at that moment and the task's variables. Older agents send only the message.
+ * it at that moment and the task's variables. Older agents send only the message. The AI model
+ * can explain the failure (Settings → AI); its answer is kept with the details.
  */
 export function FailureDetails({ execution }: { execution: ExecutionDto }) {
   const { details, isLoading, screenshotUrl } = useExecutionFailure(execution.id, execution.hasFailureDetails);
@@ -42,6 +44,7 @@ export function FailureDetails({ execution }: { execution: ExecutionDto }) {
   return (
     <div className="mt-3 flex flex-col gap-3">
       <Alert type="error" showIcon message={execution.errorMessage} description={where || undefined} />
+      {execution.status === 'Failed' && <FailureAnalysisCard executionId={execution.id} stored={details?.analysis ?? null} />}
       {execution.hasFailureDetails && isLoading && <Spin size="small" />}
       {details && (
         <div className="flex flex-wrap gap-4">
@@ -81,6 +84,38 @@ export function FailureDetails({ execution }: { execution: ExecutionDto }) {
             </div>
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+function FailureAnalysisCard({ executionId, stored }: { executionId: string; stored: FailureAnalysis | null }) {
+  const analyze = useAnalyzeFailure(executionId);
+  const analysis = analyze.data ?? stored;
+  return (
+    <div className="flex flex-col gap-2 rounded-lg px-3 py-2.5" style={{ border: `1px solid ${palette.border}`, background: '#fafafa' }}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span style={{ color: palette.textStrong, fontWeight: 600, fontSize: 13 }}>
+          <BulbOutlined /> AI failure analysis
+        </span>
+        <Button size="small" loading={analyze.isPending} onClick={() => analyze.mutate()}>
+          {analysis ? 'Analyze again' : 'Analyze with AI'}
+        </Button>
+      </div>
+      {analyze.isError && <Alert type="warning" showIcon message={getErrorMessage(analyze.error, 'The analysis failed')} />}
+      {analysis ? (
+        <>
+          <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, color: palette.textStrong, lineHeight: 1.6 }}>{analysis.analysis}</div>
+          <span style={{ color: palette.textSubtle, fontSize: 11.5 }}>
+            Written by {analysis.model} on {new Date(analysis.analyzedAt).toLocaleString()}. AI can be wrong: check before you act on it.
+          </span>
+        </>
+      ) : (
+        !analyze.isPending && (
+          <span style={{ color: palette.textSubtle, fontSize: 12.5 }}>
+            Explains what happened, the likely cause and how to fix it, from the error, the failing command, the log and the variables (passwords are left out).
+          </span>
+        )
       )}
     </div>
   );

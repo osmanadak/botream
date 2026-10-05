@@ -289,6 +289,70 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public async Task<bool> ExistsAsync(string selector, CancellationToken cancellationToken) =>
         await Locate(selector).CountAsync() > 0;
 
+    public async Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(string? tag, CancellationToken cancellationToken)
+    {
+        var css = tag is not null && Regex.IsMatch(tag, "^[A-Za-z][A-Za-z0-9-]*$")
+            ? tag.ToLowerInvariant()
+            : "a, button, input, select, textarea, label, option, summary, [role], [onclick], [tabindex], [contenteditable], [data-testid], [data-test], [data-qa], [data-cy]";
+        var found = await Locate("css=" + css).EvaluateAllAsync<System.Text.Json.JsonElement>(CandidatesScript, MaxCandidates);
+        var candidates = new List<ElementCandidate>();
+        foreach (var item in found.EnumerateArray())
+        {
+            var properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var property in item.GetProperty("properties").EnumerateObject())
+            {
+                if (property.Value.GetString() is { Length: > 0 } value) properties[property.Name] = value;
+            }
+            candidates.Add(new ElementCandidate(item.GetProperty("xpath").GetString()!, properties));
+        }
+        return candidates;
+    }
+
+    private const int MaxCandidates = 3000;
+
+    /// <summary>
+    /// Properties as the extension's recorder captures them (extension/src/content/properties.ts),
+    /// of visible elements only, with each one's absolute DOM XPath.
+    /// </summary>
+    private const string CandidatesScript = """
+        (elements, max) => {
+          const listed = ['placeholder', 'aria-label', 'title', 'alt', 'role', 'href', 'src', 'for', 'value', 'data-testid', 'data-test', 'data-test-id', 'data-qa', 'data-cy'];
+          const position = (element) => {
+            const parent = element.parentElement;
+            if (!parent) return 0;
+            const same = [...parent.children].filter((child) => child.localName === element.localName);
+            return same.length > 1 ? same.indexOf(element) + 1 : 0;
+          };
+          const xpath = (element) => {
+            const steps = [];
+            for (let current = element; current; current = current.parentElement) {
+              const index = position(current);
+              steps.unshift(index > 0 ? `${current.localName.toLowerCase()}[${index}]` : current.localName.toLowerCase());
+            }
+            return '/' + steps.join('/');
+          };
+          const result = [];
+          for (const element of elements) {
+            if (result.length >= max) break;
+            const box = element.getBoundingClientRect();
+            if (box.width === 0 && box.height === 0) continue;
+            const style = getComputedStyle(element);
+            if (style.visibility === 'hidden' || style.display === 'none') continue;
+            const properties = { tag: element.localName.toLowerCase() };
+            const add = (name, value) => { if (value !== null && value !== undefined && value !== '' && value.length <= 300) properties[name] = value; };
+            add('id', element.getAttribute('id'));
+            add('name', element.getAttribute('name'));
+            add('type', element.getAttribute('type'));
+            const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim();
+            if (text.length <= 50) add('text', text);
+            add('class', [...element.classList].join(' '));
+            for (const attribute of listed) if (attribute !== 'value' || properties.type !== 'password') add(attribute, element.getAttribute(attribute));
+            result.push({ xpath: xpath(element), properties });
+          }
+          return result;
+        }
+        """;
+
     public async Task<string> ResolveNearAsync(string selector, string anchorSelector, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var anchor = Find(anchorSelector);

@@ -12,11 +12,13 @@ import {
   EyeInvisibleOutlined,
   EyeOutlined,
   HolderOutlined,
+  MedicineBoxOutlined,
   MoreOutlined,
   PlusOutlined,
   ScissorOutlined,
 } from '@ant-design/icons';
 import { canRemoveClause, canRunFrom, COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
+import { useHealedCommands } from '@/hooks/useHealings';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore } from '@/store/runRequestStore';
@@ -180,6 +182,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
   const hasBreakpoint = useDebugStore((state) => row.kind === 'command' && taskId !== null && (state.breakpoints[taskId]?.includes(row.id) ?? false));
   // Where a debug run is stopped: before this block, or at its error.
   const stoppedHere = useDebugStore((state) => (state.paused?.commandId === row.id ? (state.paused.reason ?? 'pause') : null));
+  const healed = useHealedCommands((state) => state.ids.has(row.id));
 
   const hasErrors = diagnostics.length > 0;
   // A block whose only problem is unfilled required fields is "incomplete", not broken.
@@ -440,6 +443,13 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
         >
           <CaretRightFilled /> {stoppedHere === 'error' ? 'Failed here' : 'Stopped here'}
         </span>
+      )}
+      {healed && (
+        <Tooltip title="Self-healed during a run: the element was not found and a similar one was used. Select the block to apply or dismiss the suggestion.">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5" style={{ background: '#fffaeb', color: '#b54708', fontSize: 11, fontWeight: 600 }}>
+            <MedicineBoxOutlined /> Healed
+          </span>
+        </Tooltip>
       )}
       {command.disabled ? (
         <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#f2f4f7', color: palette.textMuted, fontSize: 11, fontWeight: 600 }}>

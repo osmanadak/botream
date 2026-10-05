@@ -3,6 +3,7 @@ import {
   dashboardStatsSchema,
   executionDtoSchema,
   executionFailureDtoSchema,
+  failureAnalysisSchema,
   paginatedExecutionsSchema,
   executionLogListSchema,
   type AgentDto,
@@ -11,6 +12,7 @@ import {
   type ExecutionDto,
   type ExecutionFailureDto,
   type ExecutionLogDto,
+  type FailureAnalysis,
   type ListExecutionsQuery,
   type StartExecutionRequest,
 } from '@task1/shared';
@@ -54,5 +56,10 @@ export const executionService = {
   async failureScreenshotUrl(id: string): Promise<string> {
     const { data } = await httpClient.get<Blob>(`/executions/${id}/failure/screenshot`, { responseType: 'blob' });
     return URL.createObjectURL(data);
+  },
+  /** Asks the AI model why the run failed (in the given language); no client-side timeout, the server limits the call. */
+  async analyzeFailure(id: string, language: string): Promise<FailureAnalysis> {
+    const { data } = await httpClient.post<unknown>(`/executions/${id}/failure/analysis`, { language }, { timeout: 0 });
+    return failureAnalysisSchema.parse(data);
   },
 };

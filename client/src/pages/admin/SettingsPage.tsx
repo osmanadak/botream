@@ -22,9 +22,10 @@ type Value = boolean | number | string;
 const CATEGORY_DESCRIPTIONS: Record<SettingCategory, string> = {
   Agents: 'Which machines may run tasks.',
   Executions: 'How much execution history is kept.',
+  'Self-healing': 'What robots do when an element is not found by its selector.',
   Notifications: 'Who hears about problems.',
   'Mail (SMTP)': 'The mail server used for notification emails.',
-  AI: 'The language model behind the AI Task Generator in the editor.',
+  AI: 'The language model behind the AI Task Generator and the failure analysis.',
   Audit: 'How long security-relevant actions are kept.',
 };
 

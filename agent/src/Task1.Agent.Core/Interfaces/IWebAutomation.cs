@@ -103,6 +103,13 @@ public interface IWebAutomation : IAsyncDisposable
     Task<bool> ExistsAsync(string selector, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The visible elements of the current page (or frame) that a lost element could have become,
+    /// for self-healing: those with the tag when given, otherwise the usual interactive ones. Each
+    /// with its object properties (as the recorder captures them) and an XPath that finds it.
+    /// </summary>
+    Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(string? tag, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Among the elements matching the selector, the one closest to the anchor in the given
     /// direction, as a selector that finds exactly it. Waits for the anchor and for at least one
     /// match up to the timeout; throws <see cref="TimeoutException"/> when either is missing,

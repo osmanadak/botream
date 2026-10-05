@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyHealedProperties,
   desktopFallbackLocators,
   desktopPropertiesToLocator,
   formatDesktopLocator,
@@ -127,5 +128,30 @@ describe('fallback locators', () => {
     const problems = validateCommands(commands);
     expect(problems).toHaveLength(1);
     expect(problems[0]!.message).toContain('anchorposition');
+  });
+});
+
+describe('self-healing suggestions', () => {
+  it('puts the values of the element used into the table and keeps the choice where it can', () => {
+    const table = [p('tag', 'button'), p('id', 'btnSave'), p('text', 'Save', false), p('class', 'btn', false), p('path', '/html/body/button[1]', false), p('index', '2')];
+    const healed = applyHealedProperties('web', table, { tag: 'button', id: 'btnSaveOrder', text: 'Save order', 'aria-label': 'Save' }, '/html/body/button[2]');
+    expect(healed).toEqual([
+      p('tag', 'button'),
+      p('id', 'btnSaveOrder'),
+      p('text', 'Save order', false),
+      p('aria-label', 'Save', false),
+      p('path', '/html/body/button[2]', false),
+      p('index', '2', false),
+    ]);
+    expect(webPropertiesToXPath(healed)).toBe('//button[@id="btnSaveOrder"]');
+  });
+
+  it('falls back to the DOM path or the control type and a name when nothing identifying is left', () => {
+    const web = applyHealedProperties('web', [p('tag', 'a'), p('id', 'old')], { tag: 'a', text: 'Next' }, '/html/body/a[3]');
+    expect(webPropertiesToXPath(web)).toBe('/html/body/a[3]');
+
+    const desktop = applyHealedProperties('desktop', [p('controltype', 'Button'), p('automationid', 'btnOk')], { controltype: 'Button', name: 'OK', classname: 'Button' }, '(//Button)[4]');
+    expect(desktop).toEqual([p('controltype', 'Button'), p('name', 'OK'), p('classname', 'Button', false)]);
+    expect(desktopPropertiesToLocator(desktop)).toEqual({ by: 'xpath', target: '//Button[@Name="OK"]' });
   });
 });

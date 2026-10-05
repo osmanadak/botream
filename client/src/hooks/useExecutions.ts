@@ -44,6 +44,15 @@ export function useExecutionFailure(id: string, enabled: boolean) {
   return { details: details.data ?? null, isLoading: details.isLoading, screenshotUrl: screenshotUrl.data };
 }
 
+/** Asks the AI model why the run failed, in the browser's language; the answer is kept with the failure details. */
+export function useAnalyzeFailure(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => executionService.analyzeFailure(id, navigator.language),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: executionKeys.failure(id), exact: true }),
+  });
+}
+
 /** Agents with live status: refetched whenever the server reports a change. */
 export function useAgents(enabled = true) {
   const queryClient = useQueryClient();

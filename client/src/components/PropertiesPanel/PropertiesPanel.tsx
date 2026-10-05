@@ -16,6 +16,7 @@ import {
   type CommandParams,
   type DeclaredVariable,
   type DslDiagnostic,
+  type HealingSuggestion,
   type ParamDefinition,
   type ParamSpec,
   type VariableType,
@@ -23,9 +24,11 @@ import {
 import { CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
 import { EDITABLE_TYPES, TypedValueInput } from '@/components/Variables/values/TypedValueInput';
+import { useHealingSuggestions } from '@/hooks/useHealings';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { ElementPropertiesEditor } from './ElementPropertiesEditor';
+import { HealingSuggestionCard } from './HealingSuggestionCard';
 import { ParamField, paramLabel } from './ParamField';
 import { RunTaskMappings } from './RunTaskMappings';
 
@@ -234,7 +237,7 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
   );
 }
 
-function CommandProperties({ command, diagnostics, variables }: NodePropertiesProps & { command: Command }) {
+function CommandProperties({ command, diagnostics, variables, healing }: NodePropertiesProps & { command: Command; healing?: HealingSuggestion }) {
   const definition = COMMAND_DEFINITIONS[command.type];
   return (
     <>
@@ -243,6 +246,7 @@ function CommandProperties({ command, diagnostics, variables }: NodePropertiesPr
         description={definition.description}
         icon={<CommandIconTile type={command.type} size={34} />}
       />
+      {healing && <HealingSuggestionCard command={command} suggestion={healing} />}
       <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} />
       {(command.type === 'if' || command.type === 'try') && (
         <div className="px-5 pb-2">
@@ -367,6 +371,7 @@ export function PropertiesPanel() {
 
   const found = useMemo(() => (selectedId ? findNode(commands, selectedId) : null), [commands, selectedId]);
   const variables = useMemo(() => collectVariables(commands), [commands]);
+  const healings = useHealingSuggestions(commands);
   const diagnostics = useMemo(
     () => (selectedId ? validateCommands(commands).filter((diagnostic) => diagnostic.commandId === selectedId) : []),
     [commands, selectedId],
@@ -396,7 +401,7 @@ export function PropertiesPanel() {
       {found.isClause ? (
         <ClauseProperties clause={found.node as CommandClause} diagnostics={diagnostics} variables={variables} />
       ) : (
-        <CommandProperties command={found.node as Command} diagnostics={diagnostics} variables={variables} />
+        <CommandProperties command={found.node as Command} diagnostics={diagnostics} variables={variables} healing={healings.get(found.node.id)} />
       )}
     </div>
   );
