@@ -120,6 +120,36 @@ public sealed class WebAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Turns_the_wheel_over_the_page_and_over_a_scrolling_panel()
+    {
+        var page = Path.Combine(_folder, "wheel.html");
+        File.WriteAllText(page, """
+            <html><body style="margin:0">
+              <div id="panel" style="height:150px;overflow:auto;border:1px solid #ccc"><div style="height:2000px">Rows</div></div>
+              <div style="height:5000px">Long page</div>
+            </body></html>
+            """);
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            Cmd("browser", P("action", "scroll"), P("amount", "-3")),
+            Cmd("browser", P("action", "executejs"), P("script", "String(Math.round(window.scrollY))"), P("output", "down")),
+            Cmd("browser", P("action", "scroll"), P("amount", "1")),
+            Cmd("browser", P("action", "executejs"), P("script", "String(Math.round(window.scrollY))"), P("output", "back")),
+            // The pointer goes over the panel (the page scrolls back to show it), then the wheel scrolls the panel only.
+            Cmd("capture", P("action", "scroll"), P("dompath", "#panel"), P("amount", "-2")),
+            Cmd("browser", P("action", "executejs"), P("script", "String(document.getElementById('panel').scrollTop)"), P("output", "panel")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, result.Error?.Message);
+        // One notch is 100 pixels: three down, then one back up; two down in the panel.
+        var down = int.Parse((string)context.GetVariable("down")!);
+        Assert.InRange(down, 280, 320);
+        Assert.InRange(int.Parse((string)context.GetVariable("back")!), down - 120, down - 80);
+        Assert.Equal("200", context.GetVariable("panel"));
+    }
+
+    [Fact]
     public async Task Sends_keys_and_shortcuts_to_an_element()
     {
         var page = Path.Combine(_folder, "keys.html");

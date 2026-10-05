@@ -83,6 +83,14 @@ export function recordingToCommands(steps: readonly RecordedStep[], options: Rec
       case 'navigate':
         if (step.url) add('browser', { browser: page, action: 'navigate', url: step.url });
         break;
+      case 'scroll': {
+        // The page itself (no element), or a list or panel that scrolls inside it.
+        const amount = String(Math.round((step.amount ?? 0) * 100) / 100);
+        if (amount === '0') break;
+        if (step.element) add('capture', { browser: page, action: 'scroll', ...webElementParams(step), amount });
+        else add('browser', { browser: page, action: 'scroll', amount });
+        break;
+      }
       default: {
         if (!step.element) break;
         const params: CommandParams = { browser: page, action: step.action === 'keys' ? 'sendkeys' : step.action, ...webElementParams(step) };

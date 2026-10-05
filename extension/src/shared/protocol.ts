@@ -42,7 +42,7 @@ export interface PickedGeometry {
 
 /** Same shape as recordedStepSchema in @task1/shared: one thing the user did while recording. */
 export interface RecordedStep {
-  action: 'open' | 'navigate' | 'click' | 'doubleclick' | 'rightclick' | 'settext' | 'select' | 'check' | 'uncheck' | 'submit' | 'keys';
+  action: 'open' | 'navigate' | 'click' | 'doubleclick' | 'rightclick' | 'settext' | 'select' | 'check' | 'uncheck' | 'submit' | 'keys' | 'scroll';
   source?: 'web';
   /** When it happened (Date.now()), to order browser steps with the agent's desktop steps. */
   at?: number;
@@ -50,6 +50,8 @@ export interface RecordedStep {
   value?: string;
   /** keys: what was pressed, in sendkeys syntax ([TAB], [CTRL+A], text; [[ for a literal [). */
   keys?: string;
+  /** scroll: wheel notches (positive up); without an element the page itself scrolled. */
+  amount?: number;
   element?: CapturedElement;
   /** A password field: the value was not recorded. */
   secret?: boolean;

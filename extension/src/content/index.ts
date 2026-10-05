@@ -203,6 +203,8 @@ class Recorder {
   private pendingKeys: { element: Element; keys: string } | null = null;
   /** The last click, to turn a second click on the same element into a double click. */
   private lastClick: { element: Element; at: number } | null = null;
+  /** The wheel turning now: the list or panel it scrolls (null: the page), the notches so far and when it started. */
+  private pendingScroll: { element: Element | null; notches: number; at: number; timer: ReturnType<typeof setTimeout> } | null = null;
 
   constructor() {
     const root = this.host.attachShadow({ mode: 'closed' });
@@ -237,6 +239,8 @@ class Recorder {
     window.addEventListener('change', this.onChange, true);
     window.addEventListener('keydown', this.onKey, true);
     window.addEventListener('pagehide', this.onLeave, true);
+    // Passive: the recorder never slows down scrolling.
+    window.addEventListener('wheel', this.onWheel, { capture: true, passive: true });
     send({ type: 'recorder:loaded', url: location.href.slice(0, 2000) });
   }
 
@@ -249,6 +253,9 @@ class Recorder {
     window.removeEventListener('change', this.onChange, true);
     window.removeEventListener('keydown', this.onKey, true);
     window.removeEventListener('pagehide', this.onLeave, true);
+    window.removeEventListener('wheel', this.onWheel, { capture: true });
+    clearTimeout(this.pendingScroll?.timer);
+    this.pendingScroll = null;
     cancelAnimationFrame(this.hoverFrame);
     clearTimeout(this.flashTimer);
     this.host.remove();
@@ -267,6 +274,8 @@ class Recorder {
   /** The recording ends: what is typed but not recorded yet. */
   takePending(): RecordedStep[] {
     const steps: RecordedStep[] = [];
+    const scroll = this.scrollStep();
+    if (scroll) steps.push(scroll);
     const field = this.dirtyField;
     if (field) {
       const step = this.textStep(field);
@@ -291,6 +300,7 @@ class Recorder {
 
   /** Records what is pending before a new step, so the steps stay in the order they happened. */
   private flushPending(): void {
+    this.flushScroll();
     const field = this.dirtyField;
     if (field) this.recordText(field);
     const keys = this.keysStep();
@@ -475,10 +485,72 @@ class Recorder {
     }
   };
 
+  // ─── Mouse wheel ─────────────────────────────────────────────────────
+
+  private readonly onWheel = (event: WheelEvent) => {
+    // Ctrl+wheel zooms the page: not part of the task.
+    if (!event.isTrusted || event.deltaY === 0 || event.ctrlKey) return;
+    const element = this.targetOf(event);
+    if (!element) return;
+    const container = scrollContainer(element);
+    // Pixels (most mice), lines or pages, as the browser reports them; one notch is about 100 px.
+    const pixels = event.deltaMode === 1 ? event.deltaY * 40 : event.deltaMode === 2 ? event.deltaY * window.innerHeight : event.deltaY;
+    if (this.pendingScroll && this.pendingScroll.element !== container) this.flushScroll();
+    if (!this.pendingScroll) this.flushPending();
+    const pending = this.pendingScroll;
+    if (pending) clearTimeout(pending.timer);
+    this.pendingScroll = {
+      element: container,
+      notches: (pending?.notches ?? 0) - pixels / 100,
+      at: pending?.at ?? Date.now(),
+      // A pause in the wheel ends the step.
+      timer: setTimeout(() => this.flushScroll(), SCROLL_PAUSE_MS),
+    };
+  };
+
+  private scrollStep(): RecordedStep | null {
+    const pending = this.pendingScroll;
+    this.pendingScroll = null;
+    if (!pending) return null;
+    clearTimeout(pending.timer);
+    const amount = Math.round(pending.notches * 100) / 100;
+    if (amount === 0 || (pending.element && !pending.element.isConnected)) return null;
+    return { action: 'scroll', amount, ...(pending.element ? { element: capture(pending.element) } : {}), at: pending.at };
+  }
+
+  private flushScroll(): void {
+    const target = this.pendingScroll?.element ?? null;
+    const step = this.scrollStep();
+    if (!step) return;
+    const amount = step.amount ?? 0;
+    this.steps++;
+    this.render();
+    const what = `Scrolled ${amount > 0 ? 'up' : 'down'} ${Math.abs(amount)}${target ? ` in ${nameOf(target)}` : ''}`;
+    this.last.textContent = `· ${what}`;
+    if (target) this.showFlash(target, what);
+    send({ type: 'recorder:step', step });
+  }
+
   /** The page goes away (a link, a form, the address bar): what was typed in it is sent first. */
   private readonly onLeave = () => {
     for (const step of this.takePending()) send({ type: 'recorder:step', step });
   };
+}
+
+/** A pause in the wheel this long (ms) ends a scroll step. */
+const SCROLL_PAUSE_MS = 1000;
+
+/**
+ * What the wheel scrolls: the nearest list, panel or box around the element that scrolls by
+ * itself, or null for the page.
+ */
+function scrollContainer(element: Element): Element | null {
+  const page = new Set([document.documentElement, document.body, document.scrollingElement]);
+  for (let current: Element | null = element; current && !page.has(current); current = current.parentElement) {
+    const overflow = getComputedStyle(current).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') && current.scrollHeight > current.clientHeight + 1) return current;
+  }
+  return null;
 }
 
 /** Puts a frame around an element rectangle (viewport coordinates). */

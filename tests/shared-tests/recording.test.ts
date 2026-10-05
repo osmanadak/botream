@@ -116,6 +116,24 @@ describe('recording to commands', () => {
     expect(validateCommands(commands).filter((problem) => problem.severity === 'error')).toEqual([]);
   });
 
+  it('turns wheel steps in the browser into scrolling the page or a panel', () => {
+    const steps: RecordedStep[] = [
+      { action: 'open', url: 'https://shop.example.com/', at: 1 },
+      { action: 'scroll', amount: -3, at: 2 },
+      { action: 'scroll', element: element('#results'), amount: 1.5, at: 3 },
+      { action: 'scroll', amount: 0, at: 4 },
+    ];
+    const commands = recordingToCommands(steps, { browserVariable: 'page', createId: () => 'x' });
+    expect(serializeDsl(commands)).toBe(
+      [
+        'browser --action:open --url:https://shop.example.com/ --output:page',
+        'browser --browser:$page$ --action:scroll --amount:-3',
+        'capture --browser:$page$ --action:scroll --dompath:#results --amount:1.5',
+      ].join('\n'),
+    );
+    expect(validateCommands(commands).filter((problem) => problem.severity === 'error')).toEqual([]);
+  });
+
   it('uses a window variable the task already has', () => {
     const steps: RecordedStep[] = [{ action: 'click', source: 'desktop', desktopElement: desktopElement('File'), at: 1 }];
     const commands = recordingToCommands(steps, {

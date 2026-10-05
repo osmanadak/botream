@@ -113,6 +113,13 @@ public interface IWebAutomation : IAsyncDisposable
     Task<string> GetTextAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Turns the mouse wheel over the element (a list or panel that scrolls inside the page), or
+    /// over the middle of the page when <paramref name="selector"/> is null. <paramref name="notches"/>:
+    /// positive scrolls up, negative down; one notch is 100 pixels.
+    /// </summary>
+    Task WheelAsync(string? selector, double notches, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Focuses the element and presses the keys there as the keyboard would: text is typed key by
     /// key (without clearing the field), special keys and shortcuts are pressed.
     /// </summary>

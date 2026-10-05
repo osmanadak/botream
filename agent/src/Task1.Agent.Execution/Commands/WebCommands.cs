@@ -127,6 +127,9 @@ public sealed class BrowserExecutor(IWebAutomationFactory factory) : ICommandExe
             case "refresh":
                 await web.RefreshAsync(cancellationToken);
                 break;
+            case "scroll":
+                await web.WheelAsync(null, (double)command.Number(context, "amount"), Web.Timeout(command, context), cancellationToken);
+                break;
             case "back":
                 await web.BackAsync(cancellationToken);
                 break;
@@ -292,6 +295,7 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             case "focus": await web.FocusAsync(selector, timeout, ct); break;
             case "submit": await web.SubmitAsync(selector, timeout, ct); break;
             case "scrollto": await web.ScrollIntoViewAsync(selector, timeout, ct); break;
+            case "scroll": await web.WheelAsync(selector, (double)command.Number(context, "amount"), timeout, ct); break;
             case "waitfor": await web.WaitForElementAsync(selector, timeout, ct); break;
             case "screenshot": await web.ElementScreenshotAsync(selector, command.Text(context, "path"), timeout, ct); break;
             case "upload":

@@ -230,6 +230,8 @@ const DESKTOP_ELEMENT = [
   FALLBACK,
 ] as const;
 const WEB_ELEMENT = required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' });
+/** Mouse wheel turns in the browser (one notch is 100 pixels). */
+const WHEEL_AMOUNT = required('amount', 'number', { description: 'Wheel notches: positive scrolls up, negative down (one notch is about 100 pixels)' });
 const WEB_FRAME = optional('frame', 'string', {
   description: 'Selector of the iframe the element is in, e.g. #payment; nested frames as outer >> inner. The page itself when empty',
 });
@@ -742,6 +744,10 @@ const definitions: readonly CommandDefinition[] = [
           ],
         },
         navigate: { params: [BROWSER_TARGET, required('url', 'string')] },
+        scroll: {
+          description: 'Turns the mouse wheel over the middle of the page, as the user would (pages that load more as they scroll react too).',
+          params: [BROWSER_TARGET, WHEEL_AMOUNT],
+        },
         ...variantsWith(['close', 'refresh', 'back', 'forward'], [BROWSER_TARGET]),
         screenshot: { params: [BROWSER_TARGET, required('screenshot', 'string', { description: 'Screenshot file path', pathType: 'file', newFile: true })] },
         ...variantsWith(['getcurrenturl', 'gettitle'], [BROWSER_TARGET, OUTPUT_REQUIRED]),
@@ -804,6 +810,10 @@ const definitions: readonly CommandDefinition[] = [
       variants: {
         ...variantsWith(WEB_ELEMENT_SIMPLE_ACTIONS, []),
         settext: { description: 'Replaces the text of a field (formerly: type).', params: [required('value', 'string')] },
+        scroll: {
+          description: 'Turns the mouse wheel over the element: for lists, panels and tables that scroll inside the page.',
+          params: [WHEEL_AMOUNT],
+        },
         sendkeys: {
           description: 'Focuses the element and presses keys there, as the keyboard would: text, special keys and shortcuts.',
           params: [required('keys', 'keys', { description: 'Text and special keys in brackets, e.g. [TAB], [ESC], [CTRL+A], [DOWN][ENTER]. Use [[ for a literal [' })],

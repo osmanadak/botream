@@ -318,6 +318,53 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         _ => "near",
     };
 
+    public async Task WheelAsync(string? selector, double notches, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        if (selector is not null)
+        {
+            var element = Find(selector);
+            await IndicateAsync(element, "Scroll", timeout);
+            // The pointer over the element (scrolled into view first), so the wheel scrolls it.
+            await element.HoverAsync(new() { Timeout = Ms(timeout) });
+        }
+        else
+        {
+            // Pages opened without a fixed viewport (visible browsers) report their size themselves.
+            var size = Page.ViewportSize is { } viewport
+                ? [viewport.Width, viewport.Height]
+                : await Page.EvaluateAsync<int[]>("() => [window.innerWidth, window.innerHeight]");
+            await Page.Mouse.MoveAsync(size[0] / 2f, size[1] / 2f);
+        }
+        await Page.Mouse.WheelAsync(0, (float)(-notches * 100));
+        // The wheel does not wait for the (smooth) scrolling; the next command must see where it ended.
+        await (selector is null
+            ? Page.EvaluateAsync(ScrollSettledScript, null)
+            : Find(selector).EvaluateAsync(ScrollSettledScript, null, new LocatorEvaluateOptions { Timeout = Ms(timeout) }));
+    }
+
+    /// <summary>
+    /// Resolves once the page and the element's scrolling ancestors stopped moving (about a second
+    /// at most). Polled with timers: animation frames pause in background tabs.
+    /// </summary>
+    private const string ScrollSettledScript = """
+        async (element) => {
+          const read = () => {
+            let state = `${window.scrollX},${window.scrollY}`;
+            for (let node = element instanceof Element ? element : null; node; node = node.parentElement) state += `,${node.scrollTop},${node.scrollLeft}`;
+            return state;
+          };
+          const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          await pause(50);
+          let last = read(), still = 0;
+          for (let i = 0; i < 60 && still < 3; i++) {
+            await pause(16);
+            const now = read();
+            still = now === last ? still + 1 : 0;
+            last = now;
+          }
+        }
+        """;
+
     public async Task SendKeysAsync(string selector, IReadOnlyList<Task1.Agent.Core.Input.KeyToken> keys, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = Find(selector);
