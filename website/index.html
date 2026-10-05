@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robira — Kurum içi robotik süreç otomasyonu</title>
+<meta name="description" content="Robira: web ve masaüstü uygulamalarındaki tekrarlayan işleri kaydedin, düzenleyin, robotlara çalıştırın ve kazandığınız zamanı ölçün. Tamamen kurum içinde.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #42525f;
+    --brand-dark: #2c3740;
+    --brand-deep: #1f2830;
+    --steel: #808a8c;
+    --ink: #1f262d;
+    --text: #3d4851;
+    --muted: #6b747c;
+    --line: #e2e6ea;
+    --tint: #f3f5f7;
+    --soft: #edf0f3;
+    --white: #ffffff;
+    --accent: #f59e0b;
+    --green: #16a34a;
+    --red: #dc2626;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .06);
+    --shadow-lg: 0 24px 60px rgba(31, 40, 48, .18);
+    --max: 1180px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.65 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--text); background: var(--white); -webkit-font-smoothing: antialiased; }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3 { color: var(--ink); line-height: 1.15; letter-spacing: -.02em; margin: 0; }
+  p { margin: 0; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
+  .eyebrow::before { content: ''; width: 18px; height: 2px; background: var(--accent); border-radius: 2px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 12px 20px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; font-family: inherit; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--brand); color: var(--white); box-shadow: 0 6px 18px rgba(66, 82, 95, .28); }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-ghost { background: var(--white); color: var(--brand-dark); border-color: var(--line); }
+  .btn-ghost:hover { border-color: var(--steel); }
+  .btn svg { width: 18px; height: 18px; }
+
+  /* ── Navigation ── */
+  header.nav { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, .86); backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+  header.nav.scrolled { border-bottom-color: var(--line); }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 24px; }
+  .nav-logo img { height: 34px; width: auto; }
+  .nav-links { display: flex; gap: 28px; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-actions { display: flex; align-items: center; gap: 12px; }
+  .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang button { border: 0; background: var(--white); color: var(--muted); font: 600 12px 'Inter', sans-serif; padding: 6px 10px; cursor: pointer; }
+  .lang button.on { background: var(--brand); color: var(--white); }
+  .nav .btn { padding: 9px 16px; font-size: 14px; }
+  @media (max-width: 900px) { .nav-links { display: none; } }
+  @media (max-width: 520px) { .nav .btn-primary { display: none; } }
+
+  /* ── Hero ── */
+  .hero { position: relative; overflow: hidden; padding: 80px 0 72px; background: radial-gradient(1100px 520px at 85% -10%, #e4e9ee 0%, rgba(228, 233, 238, 0) 60%), linear-gradient(#fbfcfd, #ffffff); }
+  .hero-grid { display: grid; gap: 56px; justify-items: center; }
+  .hero h1 { font-size: clamp(38px, 5.2vw, 60px); font-weight: 800; margin: 18px 0 20px; }
+  .hero h1 em { font-style: normal; color: var(--brand); position: relative; white-space: nowrap; }
+  .hero h1 em::after { content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 10px; background: rgba(245, 158, 11, .25); z-index: -1; border-radius: 3px; }
+  .hero .lead { font-size: 19px; color: var(--muted); max-width: 680px; }
+  .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 30px 0 26px; }
+  .checks { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; font-size: 14px; color: var(--text); }
+  .checks span { display: inline-flex; align-items: center; gap: 8px; }
+  .checks svg { width: 18px; height: 18px; color: var(--green); flex: none; }
+  .shot { position: relative; border-radius: 16px; background: var(--white); border: 1px solid var(--line); box-shadow: var(--shadow-lg); overflow: hidden; }
+  .shot-bar { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; background: var(--tint); border-bottom: 1px solid var(--line); }
+  .shot-bar i { width: 10px; height: 10px; border-radius: 50%; background: #d5dae0; }
+  .shot-bar b { margin-left: 12px; font: 500 12px 'Inter', sans-serif; color: var(--muted); }
+  .hero-visual { position: relative; width: 100%; max-width: 1080px; }
+ .chip { position: absolute; display: flex; align-items: center; gap: 10px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow); font-size: 13px; color: var(--ink); white-space: nowrap; }
+  .chip small { display: block; color: var(--muted); font-size: 12px; }
+  .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(22, 163, 74, .15); }
+  .chip.run { left: -28px; bottom: -24px; }
+  .chip.saved { right: -28px; top: 84px; }
+  .chip.saved strong { color: var(--green); font-size: 18px; }
+  .pointer { position: absolute; width: 22px; height: 26px; left: 44%; top: 74%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); animation: glide 7s ease-in-out infinite; }
+  .pointer::after { content: ''; position: absolute; left: -12px; top: -12px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--accent); opacity: 0; animation: ripple 7s ease-out infinite; }
+  @keyframes glide { 0%, 12% { transform: translate(0, 0); } 30%, 46% { transform: translate(-150px, -90px); } 64%, 82% { transform: translate(-40px, 70px); } 100% { transform: translate(0, 0); } }
+  @keyframes ripple { 0%, 29% { opacity: 0; transform: scale(.4); } 31% { opacity: 1; } 38% { opacity: 0; transform: scale(1.8); } 63% { opacity: 0; transform: scale(.4); } 65% { opacity: 1; } 72%, 100% { opacity: 0; transform: scale(1.8); } }
+  @media (max-width: 1180px) { .chip.run { left: 12px; } .chip.saved { right: 12px; } }
+  @media (max-width: 640px) { .chip, .pointer { display: none; } }
+
+  /* ── Sections ── */
+  section { padding: 96px 0; }
+  .section-head { max-width: 720px; margin: 0 auto 56px; text-align: center; }
+  .section-head h2 { font-size: clamp(30px, 3.6vw, 42px); font-weight: 800; margin: 14px 0 14px; }
+  .section-head p { font-size: 18px; color: var(--muted); }
+  .alt { background: var(--tint); }
+
+  /* Steps */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; counter-reset: step; }
+  .step { position: relative; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 24px; box-shadow: var(--shadow); }
+  .step::before { counter-increment: step; content: counter(step, decimal-leading-zero); font: 600 13px 'JetBrains Mono', monospace; color: var(--steel); }
+  .step .ico { width: 44px; height: 44px; border-radius: 12px; background: var(--soft); color: var(--brand); display: grid; place-items: center; margin: 14px 0 16px; }
+  .step .ico svg { width: 22px; height: 22px; }
+  .step h3 { font-size: 19px; margin-bottom: 8px; }
+  .step p { font-size: 15px; color: var(--muted); }
+  @media (max-width: 980px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+
+  /* Feature rows */
+  .feature { display: grid; grid-template-columns: 1fr 1.15fr; gap: 64px; align-items: center; }
+  .feature + .feature { margin-top: 112px; }
+  .feature.flip .feature-text { order: 2; }
+  .feature h3 { font-size: clamp(26px, 3vw, 34px); font-weight: 800; margin: 14px 0 16px; }
+  .feature-text > p { font-size: 17px; color: var(--muted); margin-bottom: 22px; }
+  .bullets { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .bullets li { display: flex; gap: 12px; font-size: 15.5px; }
+  .bullets svg { width: 20px; height: 20px; color: var(--brand); flex: none; margin-top: 2px; }
+  .bullets b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 980px) { .feature { grid-template-columns: 1fr; gap: 36px; } .feature.flip .feature-text { order: 0; } }
+
+  .tech { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 600px) { .tech { grid-template-columns: 1fr; } }
+  .tech div { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: var(--shadow); }
+  .tech b { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; margin-bottom: 6px; }
+  .tech b svg { width: 20px; height: 20px; color: var(--brand); }
+  .tech span { font-size: 14px; color: var(--muted); }
+
+  /* Grid of capabilities */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: #d3d9df; }
+  .card .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--brand); color: var(--white); display: grid; place-items: center; margin-bottom: 16px; }
+  .card .ico svg { width: 20px; height: 20px; }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .card p { font-size: 14.5px; color: var(--muted); }
+  @media (max-width: 980px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ROI */
+  .roi { background: var(--white); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-lg); padding: 28px; }
+  .roi-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px; }
+  .roi-head b { color: var(--ink); font-size: 16px; }
+  .roi-head span { font-size: 12px; color: var(--steel); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .roi-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 26px; }
+  .roi-stats div { background: var(--tint); border-radius: 12px; padding: 14px 16px; }
+  .roi-stats small { display: block; font-size: 12.5px; color: var(--muted); }
+  .roi-stats strong { font-size: 24px; color: var(--ink); }
+  .roi-stats .good strong { color: var(--green); }
+  .bars { display: grid; gap: 16px; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr; gap: 14px; align-items: center; font-size: 13.5px; }
+  .bar-row > span { color: var(--text); font-weight: 500; }
+  .bar-pair { display: grid; gap: 5px; }
+  .bar { height: 10px; border-radius: 6px; background: var(--steel); width: var(--w); transform-origin: left; transform: scaleX(0); transition: transform 1.1s cubic-bezier(.2, .8, .2, 1); }
+  .bar.robot { background: var(--brand); }
+  .in .bar { transform: scaleX(1); }
+  .legend { display: flex; gap: 18px; margin-top: 20px; font-size: 12.5px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* Security band */
+  .band { background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand-deep) 100%); color: #cfd6dc; position: relative; overflow: hidden; }
+  .band::after { content: ''; position: absolute; right: -140px; bottom: -160px; width: 520px; height: 520px; background: url('assets/logo-mark.png') center / contain no-repeat; opacity: .05; filter: grayscale(1) brightness(3); }
+  .band h2, .band h3 { color: var(--white); }
+  .band .eyebrow { color: #c8d0d6; }
+  .band .section-head p { color: #aeb8c0; }
+  .sec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; position: relative; z-index: 1; }
+  .sec { border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); border-radius: var(--radius); padding: 24px; }
+  .sec svg { width: 24px; height: 24px; color: var(--accent); margin-bottom: 14px; }
+  .sec h3 { font-size: 17px; margin-bottom: 6px; }
+  .sec p { font-size: 14.5px; color: #aeb8c0; }
+  @media (max-width: 900px) { .sec-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .sec-grid { grid-template-columns: 1fr; } }
+
+  /* Integrations */
+  .logos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .logos > span { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); font-size: 14px; font-weight: 500; color: var(--text); }
+  .logos svg { width: 18px; height: 18px; color: var(--brand); }
+
+  /* FAQ */
+  .faq { max-width: 820px; margin: 0 auto; display: grid; gap: 12px; }
+  .faq details { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 0 22px; }
+  .faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; font-weight: 600; color: var(--ink); font-size: 16px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; font-size: 22px; font-weight: 400; color: var(--steel); transition: transform .2s; }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq details p { padding: 0 0 20px; color: var(--muted); font-size: 15.5px; }
+
+  /* Contact */
+  .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; background: var(--white); border: 1px solid var(--line); border-radius: 22px; padding: 48px; box-shadow: var(--shadow-lg); }
+  .contact h2 { font-size: clamp(28px, 3.4vw, 38px); font-weight: 800; margin: 14px 0 14px; }
+  .contact > div > p { color: var(--muted); font-size: 17px; margin-bottom: 20px; }
+  form { display: grid; gap: 14px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  label { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  input, textarea { font: 15px 'Inter', sans-serif; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--white); transition: border-color .15s, box-shadow .15s; }
+  input:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px var(--soft); }
+  textarea { min-height: 110px; resize: vertical; }
+  .note { font-size: 13px; color: var(--muted); }
+  @media (max-width: 900px) { .contact { grid-template-columns: 1fr; padding: 32px 24px; } .row2 { grid-template-columns: 1fr; } }
+
+  footer { padding: 40px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; }
+  .foot img { height: 28px; width: auto; }
+
+  /* Reveal on scroll */
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .pointer, .pointer::after { animation: none; } .bar { transform: none; transition: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></symbol>
+    <symbol id="i-blocks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></symbol>
+    <symbol id="i-web" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-desktop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7V4M9 4l1.5 3M15 4l-1.5 3M7 12H3M21 12h-4M7 17l-3 2M17 17l3 2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 20a6.5 6.5 0 0 0-2.5-5.1"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+    <symbol id="i-ocr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 10h8M8 14h5"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a href="#top" class="nav-logo" aria-label="Robira"><img src="assets/logo.png" alt="Robira"></a>
+    <nav class="nav-links">
+      <a href="#how" data-i18n="nav.how">Nasıl çalışır</a>
+      <a href="#features" data-i18n="nav.features">Özellikler</a>
+      <a href="#value" data-i18n="nav.value">Kazanç</a>
+      <a href="#security" data-i18n="nav.security">Güvenlik</a>
+      <a href="#faq" data-i18n="nav.faq">SSS</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="tr">TR</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <a href="#contact" class="btn btn-primary" data-i18n="cta.demo">Demo isteyin</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow" data-i18n="hero.eyebrow">Kurum içi robotik süreç otomasyonu</span>
+        <h1 data-i18n-html="hero.title">Tekrarlayan işi <em>robotlara</em> bırakın.</h1>
+        <p class="lead" data-i18n="hero.lead">Robira; web sitelerinde, ERP ekranlarında, Excel'de ve Windows uygulamalarında her gün aynı şekilde yapılan işleri bir kez kaydetmenizi, robotlara hatasız çalıştırmanızı ve kazandığınız zamanı ölçmenizi sağlar. Tamamen kendi sunucularınızda.</p>
+        <div class="hero-cta">
+          <a href="#contact" class="btn btn-primary"><span data-i18n="cta.demo">Demo isteyin</span><svg><use href="#i-arrow"/></svg></a>
+          <a href="#how" class="btn btn-ghost" data-i18n="cta.how">Nasıl çalıştığını görün</a>
+        </div>
+        <div class="checks">
+          <span><svg><use href="#i-check"/></svg><span data-i18n="hero.c1">Web + masaüstü otomasyonu</span></span>
+          <span><svg><use href="#i-check"/></svg><span data-i18n="hero.c2">Kod yazmadan kayıt</span></span>
+          <span><svg><use href="#i-check"/></svg><span data-i18n="hero.c3">Verileriniz kurum içinde kalır</span></span>
+        </div>
+      </div>
+      <div class="hero-visual reveal">
+        <div class="shot">
+          <div class="shot-bar"><i></i><i></i><i></i><b>Robira · Supplier invoices</b></div>
+          <img src="assets/app-editor-crop.png" alt="Robira görev editörü: bloklarla bir fatura işleme görevi" width="2246" height="1482" data-i18n-alt="hero.alt">
+        </div>
+        <svg class="pointer" viewBox="0 0 22 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15.2 L17.5 15.2 Z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <div class="chip run"><span class="dot"></span><div><span data-i18n="chip.run">Robot1 çalışıyor</span><small data-i18n="chip.step">Adım 11 / 17 · Capture · #amount</small></div></div>
+        <div class="chip saved"><div><small data-i18n="chip.saved">Bu ay kazanılan süre (örnek)</small><strong data-i18n="chip.hours">126 saat</strong></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="alt">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="how.eyebrow">Nasıl çalışır</span>
+        <h2 data-i18n="how.title">Kaydedin, düzenleyin, çalıştırın, ölçün.</h2>
+        <p data-i18n="how.lead">İşi bilen kişi süreci bir kez gösterir; Robira onu güvenilir bir robota dönüştürür.</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><div class="ico"><svg><use href="#i-rec"/></svg></div><h3 data-i18n="how.s1t">Kaydedin</h3><p data-i18n="how.s1">Record'a basın ve işi her zamanki gibi yapın: Chrome'daki tıklamalar, yazılar, seçimler ve Windows programlarındaki adımlar komuta dönüşür.</p></div>
+        <div class="step reveal"><div class="ico"><svg><use href="#i-blocks"/></svg></div><h3 data-i18n="how.s2t">Düzenleyin</h3><p data-i18n="how.s2">Adımları bloklarla ya da kodla düzenleyin: döngüler, koşullar, Excel satırları, hata yakalama ve değişkenler.</p></div>
+        <div class="step reveal"><div class="ico"><svg><use href="#i-play"/></svg></div><h3 data-i18n="how.s3t">Çalıştırın</h3><p data-i18n="how.s3">Görevi robot makinelerine gönderin, zamanlayın ya da iş kuyruğundan beslenmesini sağlayın. Gözetimsiz robotlar kendi oturumlarını açar.</p></div>
+        <div class="step reveal"><div class="ico"><svg><use href="#i-chart"/></svg></div><h3 data-i18n="how.s4t">Ölçün</h3><p data-i18n="how.s4">Her çalışmanın robot süresini insan süresiyle karşılaştırın; iş birimlerine göre raporu Excel'e aktarın.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features">
+    <div class="wrap">
+      <div class="feature">
+        <div class="feature-text reveal">
+          <span class="eyebrow" data-i18n="f1.eyebrow">Kayıt</span>
+          <h3 data-i18n="f1.title">Bir kez gösterin, robot hep aynı şekilde yapsın.</h3>
+          <p data-i18n="f1.lead">Kayıt sırasında farenin üzerindeki öğe çerçevelenir, kaydedilen her adım yeşil yanar; neyin kaydedildiğini anında görürsünüz.</p>
+          <ul class="bullets">
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="f1.b1"><b>Tarayıcı ve masaüstü birlikte:</b> Chrome'daki adımlar ile Windows uygulamalarındaki tıklamalar aynı kayıtta, oldukları sırayla.</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="f1.b2"><b>Klavye ve fare:</b> kısayollar, özel tuşlar, fare tekerleği ve sürükle-bırak da kaydedilir.</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="f1.b3"><b>Şifreler kaydedilmez:</b> şifre alanları için kasadaki kimlik bilgisini kullanmanız istenir.</span></li>
+          </ul>
+        </div>
+        <div class="reveal"><div class="shot"><div class="shot-bar"><i></i><i></i><i></i><b>ACME ERP</b></div><img src="assets/recorder.png" alt="Robira kaydedicisi bir ERP formunda Kaydet düğmesine tıklamayı kaydediyor" width="960" height="560" data-i18n-alt="f1.alt"></div></div>
+      </div>
+
+      <div class="feature flip">
+        <div class="feature-text reveal">
+          <span class="eyebrow" data-i18n="f2.eyebrow">Editör</span>
+          <h3 data-i18n="f2.title">Bloklarla başlayın, istediğinizde koda geçin.</h3>
+          <p data-i18n="f2.lead">Aynı görev hem sürükle-bırak bloklarla hem okunaklı bir komut diliyle görünür. İş birimindeki uzman da yazılımcı da aynı görev üzerinde çalışır.</p>
+          <ul class="bullets">
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="f2.b1"><b>Hata ayıklayıcı:</b> kesme noktaları, adım adım çalıştırma ve canlı değişken değerleri.</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="f2.b2"><b>Yapay zekâ ile görev:</b> yapılacak işi anlatın, taslak görev hazırlansın.</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="f2.b3"><b>Sürümler:</b> yerel çalışma kopyası, geçmiş ve yayınlanmış sürümler; robotlar her zaman onaylı sürümü çalıştırır.</span></li>
+          </ul>
+        </div>
+        <div class="reveal"><div class="shot"><div class="shot-bar"><i></i><i></i><i></i><b>Robira · Code</b></div><img src="assets/app-code-crop.png" alt="Aynı görevin komut dili görünümü" width="1562" height="907" data-i18n-alt="f2.alt"></div></div>
+      </div>
+
+      <div class="feature">
+        <div class="feature-text reveal">
+          <span class="eyebrow" data-i18n="f3.eyebrow">Güvenilir otomasyon</span>
+          <h3 data-i18n="f3.title">Ekran değişse de işini bitiren robotlar.</h3>
+          <p data-i18n="f3.lead">Robira öğeleri yalnızca tek bir seçiciyle değil, nesne özellikleri, yedek yollar ve yakındaki sabit bir etiketle bulur. Bir şey ters giderse hatanın ekran görüntüsü ve o anki değişkenler elinizdedir.</p>
+          <ul class="bullets">
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="f3.b1"><b>Çalışırken görünür:</b> robotun hangi adımda olduğunu işaretçi ve turuncu çerçeve ekranda gösterir.</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="f3.b2"><b>Yeniden deneme ve hata türleri:</b> sistem hataları otomatik denenir, iş kuralı hataları ayrı ele alınır.</span></li>
+          </ul>
+        </div>
+        <div class="tech reveal">
+          <div><b><svg><use href="#i-web"/></svg><span data-i18n="t1t">Web</span></b><span data-i18n="t1">Chrome, Edge ve Firefox; sekmeler, iletişim kutuları, dosya yükleme ve indirme, tablolar.</span></div>
+          <div><b><svg><use href="#i-desktop"/></svg><span data-i18n="t2t">Masaüstü</span></b><span data-i18n="t2">Windows UI Automation ile ERP, muhasebe ve kurum içi uygulamalar.</span></div>
+          <div><b><svg><use href="#i-ocr"/></svg><span data-i18n="t3t">OCR ve görüntü</span></b><span data-i18n="t3">Öğesi okunamayan ekranlarda (Citrix, terminal) metni ekrandan okur.</span></div>
+          <div><b><svg><use href="#i-target"/></svg><span data-i18n="t4t">Akıllı bulma</span></b><span data-i18n="t4">Nesne özellikleri, yedek seçiciler ve sabit bir etikete göre konum.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Capabilities -->
+  <section class="alt">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="cap.eyebrow">Tek platform</span>
+        <h2 data-i18n="cap.title">Bir iş sürecinin ihtiyaç duyduğu her şey.</h2>
+        <p data-i18n="cap.lead">Excel'den e-postaya, veritabanından REST servislerine; ek araç kurmadan.</p>
+      </div>
+      <div class="grid">
+        <div class="card reveal"><div class="ico"><svg><use href="#i-file"/></svg></div><h3 data-i18n="cap.1t">Excel, CSV ve PDF</h3><p data-i18n="cap.1">Satır satır okuma ve yazma, formüller, PDF'ten metin, bölme ve birleştirme.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-mail"/></svg></div><h3 data-i18n="cap.2t">E-posta</h3><p data-i18n="cap.2">Gelen kutusunu okuma, ekleri kaydetme, gönderme; Microsoft 365 OAuth desteği.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-db"/></svg></div><h3 data-i18n="cap.3t">Veritabanı ve API</h3><p data-i18n="cap.3">SQL Server, PostgreSQL, MySQL, Oracle ve SQLite sorguları; REST istekleri.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-queue"/></svg></div><h3 data-i18n="cap.4t">İş kuyrukları</h3><p data-i18n="cap.4">Binlerce kaydı robotlar arasında paylaştırın; tekrarları önleyin, hatalıları yeniden deneyin.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-clock"/></svg></div><h3 data-i18n="cap.5t">Zamanlama</h3><p data-i18n="cap.5">Görevleri saatine, gününe ya da cron ifadesine göre boştaki robota gönderin.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-lock"/></svg></div><h3 data-i18n="cap.6t">Kasalar</h3><p data-i18n="cap.6">Şifreler şifrelenmiş kasalarda; görevler yalnızca yetkili oldukları kimlik bilgisini kullanır.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-eye"/></svg></div><h3 data-i18n="cap.7t">Canlı izleme</h3><p data-i18n="cap.7">Çalışan görevleri, canlı logları, başarı oranını ve robotların durumunu anlık izleyin.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-sync"/></svg></div><h3 data-i18n="cap.8t">Otomatik güncelleme</h3><p data-i18n="cap.8">Robot makineleri yeni sürümü sunucudan kendisi alır; görev çalışırken asla güncellenmez.</p></div>
+        <div class="card reveal"><div class="ico"><svg><use href="#i-users"/></svg></div><h3 data-i18n="cap.9t">Roller ve denetim</h3><p data-i18n="cap.9">Yönetici, geliştirici ve kullanıcı rolleri; güvenlikle ilgili her işlem denetim kaydında.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Value -->
+  <section id="value">
+    <div class="wrap feature">
+      <div class="feature-text reveal">
+        <span class="eyebrow" data-i18n="v.eyebrow">Kazanç</span>
+        <h3 data-i18n="v.title">Otomasyonun kazandırdığını tahminle değil, ölçerek gösterin.</h3>
+        <p data-i18n="v.lead">Bir görevin ya da döngünün her turu için işlem adedini ve bir kişinin harcayacağı süreyi girin. Robira robot süresini kendisi ölçer; tasarrufu iş birimi, robot, görev, gün ve ay bazında raporlar.</p>
+        <ul class="bullets">
+          <li><svg><use href="#i-check"/></svg><span data-i18n="v.b1">Yöneticiye özel rapor sayfası ve tek tıkla Excel dışa aktarımı</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="v.b2">Döngü bazında ölçüm: binlerce faturanın her biri ayrı kayıt</span></li>
+          <li><svg><use href="#i-check"/></svg><span data-i18n="v.b3">Başarılı ve hatalı çalışmalar ayrı ayrı</span></li>
+        </ul>
+      </div>
+      <div class="roi reveal" id="roi">
+        <div class="roi-head"><b data-i18n="v.card">Performans raporu</b><span data-i18n="v.sample">Örnek veri</span></div>
+        <div class="roi-stats">
+          <div><small data-i18n="v.s1">İşlem adedi</small><strong>8.420</strong></div>
+          <div><small data-i18n="v.s2">Robot süresi</small><strong data-i18n="v.s2v">31 sa</strong></div>
+          <div class="good"><small data-i18n="v.s3">Kazanılan süre</small><strong data-i18n="v.s3v">412 sa</strong></div>
+        </div>
+        <div class="bars">
+          <div class="bar-row"><span data-i18n="v.r1">Fatura girişi</span><div class="bar-pair"><div class="bar" style="--w: 100%"></div><div class="bar robot" style="--w: 9%"></div></div></div>
+          <div class="bar-row"><span data-i18n="v.r2">Mutabakat</span><div class="bar-pair"><div class="bar" style="--w: 64%"></div><div class="bar robot" style="--w: 7%"></div></div></div>
+          <div class="bar-row"><span data-i18n="v.r3">Sipariş takibi</span><div class="bar-pair"><div class="bar" style="--w: 47%"></div><div class="bar robot" style="--w: 5%"></div></div></div>
+          <div class="bar-row"><span data-i18n="v.r4">Raporlama</span><div class="bar-pair"><div class="bar" style="--w: 30%"></div><div class="bar robot" style="--w: 3%"></div></div></div>
+        </div>
+        <div class="legend"><span><i style="background: var(--steel)"></i><span data-i18n="v.l1">İnsan süresi</span></span><span><i style="background: var(--brand)"></i><span data-i18n="v.l2">Robot süresi</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Security -->
+  <section id="security" class="band">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="s.eyebrow">Güvenlik ve kurulum</span>
+        <h2 data-i18n="s.title">Verileriniz binanızdan çıkmaz.</h2>
+        <p data-i18n="s.lead">Robira bütünüyle kendi sunucunuzda çalışır. Buluta bağımlılık yok, dışarıya veri gönderimi yok.</p>
+      </div>
+      <div class="sec-grid">
+        <div class="sec reveal"><svg><use href="#i-building"/></svg><h3 data-i18n="s.1t">Tamamen kurum içi</h3><p data-i18n="s.1">Sunucu, veritabanı ve robotlar sizin ağınızda; tek harici bileşen SQL Server.</p></div>
+        <div class="sec reveal"><svg><use href="#i-server"/></svg><h3 data-i18n="s.2t">Dakikalar içinde kurulum</h3><p data-i18n="s.2">Sunucu ve robot için birer kurulum sihirbazı; Windows servisleri olarak çalışır, ilk ayar tarayıcıdan yapılır.</p></div>
+        <div class="sec reveal"><svg><use href="#i-shield"/></svg><h3 data-i18n="s.3t">Şifreli kasalar</h3><p data-i18n="s.3">Kimlik bilgileri AES-256-GCM ile şifrelenir; robotlara yalnızca çalışma anında iletilir.</p></div>
+        <div class="sec reveal"><svg><use href="#i-users"/></svg><h3 data-i18n="s.4t">Rol tabanlı erişim</h3><p data-i18n="s.4">Kim neyi görebilir, kim çalıştırabilir; her API çağrısı kimlik doğrulamalı.</p></div>
+        <div class="sec reveal"><svg><use href="#i-log"/></svg><h3 data-i18n="s.5t">Denetim kaydı</h3><p data-i18n="s.5">Girişler, yetki değişiklikleri ve kasa kullanımı kayıt altında.</p></div>
+        <div class="sec reveal"><svg><use href="#i-desktop"/></svg><h3 data-i18n="s.6t">Gözetimsiz robotlar</h3><p data-i18n="s.6">Robot makineleri açılışta kendi oturumunu açar, kopan bağlantıyı kendisi kurar.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Integrations -->
+  <section>
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="i.eyebrow">Çalıştığı yerler</span>
+        <h2 data-i18n="i.title">Bugün kullandığınız uygulamalarla.</h2>
+        <p data-i18n="i.lead">Mevcut sistemlerinizi değiştirmeden; onları bir insanın kullandığı gibi kullanır.</p>
+      </div>
+      <div class="logos reveal">
+        <span><svg><use href="#i-web"/></svg>Google Chrome</span>
+        <span><svg><use href="#i-web"/></svg>Microsoft Edge</span>
+        <span><svg><use href="#i-web"/></svg>Firefox</span>
+        <span><svg><use href="#i-desktop"/></svg><span data-i18n="i.win">Windows uygulamaları</span></span>
+        <span><svg><use href="#i-file"/></svg>Excel</span>
+        <span><svg><use href="#i-file"/></svg>PDF · CSV · XML · JSON</span>
+        <span><svg><use href="#i-mail"/></svg>Microsoft 365 · IMAP · SMTP</span>
+        <span><svg><use href="#i-db"/></svg>SQL Server · PostgreSQL · MySQL · Oracle</span>
+        <span><svg><use href="#i-sync"/></svg>REST API</span>
+        <span><svg><use href="#i-ocr"/></svg>OCR</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="alt">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="q.eyebrow">Sık sorulanlar</span>
+        <h2 data-i18n="q.title">Aklınızdaki sorular</h2>
+      </div>
+      <div class="faq reveal">
+        <details><summary data-i18n="q.1q">Kurulum için neye ihtiyacımız var?</summary><p data-i18n="q.1a">Bir Windows sunucu, SQL Server (ücretsiz Express sürümü yeterli) ve görevleri çalıştıracak Windows makineleri. Node.js veya .NET kurmanız gerekmez; her şey kurulum paketlerinin içindedir.</p></details>
+        <details><summary data-i18n="q.2q">Görev geliştirmek için yazılım bilgisi gerekir mi?</summary><p data-i18n="q.2a">Hayır. Kayıt ve bloklarla görev hazırlanabilir. Daha karmaşık akışlar için aynı görev, okunaklı bir komut diliyle de düzenlenebilir.</p></details>
+        <details><summary data-i18n="q.3q">Robot makinesinin başında birinin olması gerekir mi?</summary><p data-i18n="q.3a">Hayır. Gözetimsiz robot olarak kurulan makineler açılışta kendi oturumunu açar; görevler zamanlanmış olarak ya da kuyruktan beslenerek çalışır.</p></details>
+        <details><summary data-i18n="q.4q">Ekran değişirse görevler bozulur mu?</summary><p data-i18n="q.4a">Robira öğeleri nesne özellikleri, yedek seçiciler ve yakındaki sabit bir etiketle bulur; küçük ekran değişikliklerinde görev çalışmaya devam eder. Bulamadığında hatanın ekran görüntüsünü ve o anki değişkenleri gösterir.</p></details>
+        <details><summary data-i18n="q.5q">Nasıl lisanslanıyor?</summary><p data-i18n="q.5a">Lisanslama robot (agent) sayısına göre yıllık olarak yapılır. Ayrıntılar ve size uygun yapı için bizimle iletişime geçin.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact">
+    <div class="wrap">
+      <div class="contact reveal">
+        <div>
+          <span class="eyebrow" data-i18n="c.eyebrow">Demo</span>
+          <h2 data-i18n="c.title">Kendi sürecinizde görün.</h2>
+          <p data-i18n="c.lead">Otomatikleştirmek istediğiniz işi anlatın; birlikte inceleyelim ve Robira'nın onu nasıl yapacağını canlı gösterelim.</p>
+          <ul class="bullets">
+            <li><svg><use href="#i-check"/></svg><span data-i18n="c.b1">Kendi uygulamalarınızla canlı demo</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="c.b2">Kazanç ve geri dönüş tahmini</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="c.b3">Kurum içi kurulum planı</span></li>
+          </ul>
+        </div>
+        <form id="contact-form" novalidate>
+          <div class="row2">
+            <label><span data-i18n="c.name">Ad soyad</span><input name="name" required autocomplete="name"></label>
+            <label><span data-i18n="c.company">Şirket</span><input name="company" autocomplete="organization"></label>
+          </div>
+          <label><span data-i18n="c.email">E-posta</span><input name="email" type="email" required autocomplete="email"></label>
+          <label><span data-i18n="c.message">Otomatikleştirmek istediğiniz iş</span><textarea name="message" data-i18n-placeholder="c.placeholder" placeholder="Örneğin: her ay 2.000 tedarikçi faturasını ERP'ye giriyoruz…"></textarea></label>
+          <button class="btn btn-primary" type="submit"><span data-i18n="c.send">Demo talebi gönder</span><svg><use href="#i-arrow"/></svg></button>
+          <p class="note" data-i18n="c.note">Formu gönderdiğinizde e-posta uygulamanız hazır bir mesajla açılır.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <img src="assets/logo.png" alt="Robira">
+    <span>© <span id="year">2026</span> Robira · <span data-i18n="foot">Robotik süreç otomasyonu</span></span>
+    <a href="#top" data-i18n="foot.top">Başa dön ↑</a>
+  </div>
+</footer>
+
+<script>
+  /** Where demo requests go: the form opens the visitor's mail app with this address. */
+  const CONTACT_EMAIL = 'demo@example.com';
+
+  const EN = {
+    'nav.how': 'How it works', 'nav.features': 'Features', 'nav.value': 'Value', 'nav.security': 'Security', 'nav.faq': 'FAQ',
+    'cta.demo': 'Request a demo', 'cta.how': 'See how it works',
+    'hero.eyebrow': 'On-premise robotic process automation',
+    'hero.title': 'Leave repetitive work to <em>robots</em>.',
+    'hero.lead': 'Robira lets you record the work done the same way every day in web apps, ERP screens, Excel and Windows programs once, have robots run it without mistakes, and measure the time you win back. Entirely on your own servers.',
+    'hero.c1': 'Web + desktop automation', 'hero.c2': 'Record without code', 'hero.c3': 'Your data stays in-house',
+    'hero.alt': 'The Robira task editor: an invoice processing task in blocks',
+    'chip.run': 'Robot1 is running', 'chip.step': 'Step 11 / 17 · Capture · #amount', 'chip.saved': 'Time saved this month (example)', 'chip.hours': '126 hours',
+    'how.eyebrow': 'How it works', 'how.title': 'Record, refine, run, measure.', 'how.lead': 'The person who knows the job shows the process once; Robira turns it into a reliable robot.',
+    'how.s1t': 'Record', 'how.s1': 'Press Record and do the work as usual: clicks, text and choices in Chrome and steps in Windows programs become commands.',
+    'how.s2t': 'Refine', 'how.s2': 'Edit the steps as blocks or as code: loops, conditions, Excel rows, error handling and variables.',
+    'how.s3t': 'Run', 'how.s3': 'Send the task to robot machines, schedule it, or feed it from a work queue. Unattended robots sign in by themselves.',
+    'how.s4t': 'Measure', 'how.s4': 'Compare the robot time of every run with the human time; export the report by business unit to Excel.',
+    'f1.eyebrow': 'Recorder', 'f1.title': 'Show it once, the robot does it the same way every time.',
+    'f1.lead': 'While recording, the element under the mouse is framed and every recorded step flashes green, so you always see what was captured.',
+    'f1.b1': '<b>Browser and desktop together:</b> steps in Chrome and clicks in Windows programs in one recording, in the order they happened.',
+    'f1.b2': '<b>Keyboard and mouse:</b> shortcuts, special keys, the mouse wheel and drag and drop are recorded too.',
+    'f1.b3': '<b>Passwords are never recorded:</b> password fields ask you to use a credential from a vault.',
+    'f1.alt': 'The Robira recorder recording a click on Save in an ERP form',
+    'f2.eyebrow': 'Editor', 'f2.title': 'Start with blocks, switch to code whenever you like.',
+    'f2.lead': 'The same task shows as drag-and-drop blocks and as a readable command language. Business experts and developers work on the same task.',
+    'f2.b1': '<b>Debugger:</b> breakpoints, step-by-step runs and live variable values.',
+    'f2.b2': '<b>Tasks from AI:</b> describe the job and get a draft task.',
+    'f2.b3': '<b>Versions:</b> a local working copy, history and published versions; robots always run the approved one.',
+    'f2.alt': 'The same task in the command language view',
+    'f3.eyebrow': 'Reliable automation', 'f3.title': 'Robots that finish the job even when the screen changes.',
+    'f3.lead': 'Robira finds elements not by a single selector but by object properties, fallback paths and a stable label nearby. When something goes wrong you get a screenshot of the failure and the variables at that moment.',
+    'f3.b1': '<b>Visible while running:</b> a pointer and an orange frame show which step the robot is on.',
+    'f3.b2': '<b>Retries and error types:</b> system errors are retried automatically, business rule errors are handled separately.',
+    't1t': 'Web', 't1': 'Chrome, Edge and Firefox; tabs, dialogs, uploads and downloads, tables.',
+    't2t': 'Desktop', 't2': 'ERP, accounting and in-house applications through Windows UI Automation.',
+    't3t': 'OCR and images', 't3': 'Reads text from the screen where elements cannot be read (Citrix, terminals).',
+    't4t': 'Smart locating', 't4': 'Object properties, fallback selectors and position relative to a stable label.',
+    'cap.eyebrow': 'One platform', 'cap.title': 'Everything a business process needs.', 'cap.lead': 'From Excel to email, from databases to REST services; no extra tools.',
+    'cap.1t': 'Excel, CSV and PDF', 'cap.1': 'Read and write row by row, formulas, text from PDFs, split and merge.',
+    'cap.2t': 'Email', 'cap.2': 'Read the inbox, save attachments, send; Microsoft 365 OAuth support.',
+    'cap.3t': 'Databases and APIs', 'cap.3': 'Queries on SQL Server, PostgreSQL, MySQL, Oracle and SQLite; REST requests.',
+    'cap.4t': 'Work queues', 'cap.4': 'Share thousands of items between robots; prevent duplicates, retry failures.',
+    'cap.5t': 'Scheduling', 'cap.5': 'Send tasks to a free robot by time, day or cron expression.',
+    'cap.6t': 'Vaults', 'cap.6': 'Passwords in encrypted vaults; tasks only use the credentials they are allowed to.',
+    'cap.7t': 'Live monitoring', 'cap.7': 'Watch running tasks, live logs, success rates and robot status as they happen.',
+    'cap.8t': 'Automatic updates', 'cap.8': 'Robot machines fetch new versions from the server themselves; never while a task runs.',
+    'cap.9t': 'Roles and audit', 'cap.9': 'Admin, developer and user roles; every security-related action in the audit log.',
+    'v.eyebrow': 'Value', 'v.title': 'Show what automation earns by measuring it, not guessing.',
+    'v.lead': 'For a task or each round of a loop, enter the number of items and the time a person would need. Robira measures the robot time itself and reports the savings by business unit, robot, task, day and month.',
+    'v.b1': 'Admin-only report page and one-click Excel export', 'v.b2': 'Per-round measurement: each of thousands of invoices is its own record', 'v.b3': 'Successful and failed runs separately',
+    'v.card': 'Performance report', 'v.sample': 'Sample data', 'v.s1': 'Items processed', 'v.s2': 'Robot time', 'v.s2v': '31 h', 'v.s3': 'Time saved', 'v.s3v': '412 h',
+    'v.r1': 'Invoice entry', 'v.r2': 'Reconciliation', 'v.r3': 'Order tracking', 'v.r4': 'Reporting', 'v.l1': 'Human time', 'v.l2': 'Robot time',
+    's.eyebrow': 'Security and installation', 's.title': 'Your data never leaves the building.', 's.lead': 'Robira runs entirely on your own servers. No cloud dependency, no data sent outside.',
+    's.1t': 'Fully on-premise', 's.1': 'Server, database and robots in your network; the only external component is SQL Server.',
+    's.2t': 'Installed in minutes', 's.2': 'One setup wizard for the server and one for robots; they run as Windows services and the first setup is done in the browser.',
+    's.3t': 'Encrypted vaults', 's.3': 'Credentials are encrypted with AES-256-GCM and reach robots only while a task runs.',
+    's.4t': 'Role-based access', 's.4': 'Who sees what, who can run what; every API call is authenticated.',
+    's.5t': 'Audit log', 's.5': 'Sign-ins, permission changes and vault use are recorded.',
+    's.6t': 'Unattended robots', 's.6': 'Robot machines sign in at startup and reconnect by themselves.',
+    'i.eyebrow': 'Where it works', 'i.title': 'With the applications you use today.', 'i.lead': 'Without changing your systems; it uses them the way a person does.', 'i.win': 'Windows applications',
+    'q.eyebrow': 'FAQ', 'q.title': 'Questions you may have',
+    'q.1q': 'What do we need to install it?', 'q.1a': 'A Windows server, SQL Server (the free Express edition is enough) and the Windows machines that will run tasks. No Node.js or .NET to install; everything is in the setup packages.',
+    'q.2q': 'Do we need programmers to build tasks?', 'q.2a': 'No. Tasks can be built by recording and with blocks. For more complex flows the same task can also be edited in a readable command language.',
+    'q.3q': 'Does someone have to sit at the robot machine?', 'q.3a': 'No. Machines installed as unattended robots sign in at startup; tasks run on a schedule or from a queue.',
+    'q.4q': 'Do tasks break when the screen changes?', 'q.4a': 'Robira finds elements by object properties, fallback selectors and a stable label nearby, so small changes do not stop a task. When it cannot find one, it shows a screenshot of the failure and the variables at that moment.',
+    'q.5q': 'How is it licensed?', 'q.5a': 'Licences are yearly, by the number of robots (agents). Contact us for details and the set-up that fits you.',
+    'c.eyebrow': 'Demo', 'c.title': 'See it on your own process.', 'c.lead': 'Tell us about the work you want to automate; we will look at it together and show live how Robira does it.',
+    'c.b1': 'A live demo with your own applications', 'c.b2': 'An estimate of savings and payback', 'c.b3': 'An on-premise installation plan',
+    'c.name': 'Full name', 'c.company': 'Company', 'c.email': 'Email', 'c.message': 'The work you want to automate',
+    'c.placeholder': 'For example: every month we enter 2,000 supplier invoices into our ERP…', 'c.send': 'Send demo request',
+    'c.note': 'Sending the form opens your email app with the message ready.',
+    'foot': 'Robotic process automation', 'foot.top': 'Back to top ↑',
+  };
+
+  // Turkish texts are the ones in the page; they are read once so the page can switch back.
+  const TR = {};
+  for (const node of document.querySelectorAll('[data-i18n]')) TR[node.dataset.i18n] = node.textContent;
+  for (const node of document.querySelectorAll('[data-i18n-html]')) TR[node.dataset.i18nHtml] = node.innerHTML;
+  for (const node of document.querySelectorAll('[data-i18n-alt]')) TR[node.dataset.i18nAlt] = node.alt;
+  for (const node of document.querySelectorAll('[data-i18n-placeholder]')) TR[node.dataset.i18nPlaceholder] = node.placeholder;
+  const TITLES = { tr: document.title, en: 'Robira — On-premise robotic process automation' };
+
+  function setLanguage(lang) {
+    const texts = lang === 'en' ? EN : TR;
+    document.documentElement.lang = lang;
+    document.title = TITLES[lang];
+    for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = texts[node.dataset.i18n] ?? node.textContent;
+    for (const node of document.querySelectorAll('[data-i18n-html]')) node.innerHTML = texts[node.dataset.i18nHtml] ?? node.innerHTML;
+    for (const node of document.querySelectorAll('[data-i18n-alt]')) node.alt = texts[node.dataset.i18nAlt] ?? node.alt;
+    for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = texts[node.dataset.i18nPlaceholder] ?? node.placeholder;
+    for (const button of document.querySelectorAll('[data-lang]')) button.classList.toggle('on', button.dataset.lang === lang);
+    try { localStorage.setItem('robira-lang', lang); } catch { /* private mode */ }
+  }
+
+  let saved = null;
+  try { saved = localStorage.getItem('robira-lang'); } catch { /* private mode */ }
+  setLanguage(saved ?? (navigator.language?.toLowerCase().startsWith('tr') ? 'tr' : 'en'));
+  for (const button of document.querySelectorAll('[data-lang]')) button.addEventListener('click', () => setLanguage(button.dataset.lang));
+
+  // A line under the navigation once the page scrolls.
+  const nav = document.querySelector('header.nav');
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // Sections fade in as they come into view; the report bars grow.
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('in');
+      observer.unobserve(entry.target);
+    }
+  }, { threshold: 0.15 });
+  for (const node of document.querySelectorAll('.reveal')) observer.observe(node);
+
+  document.getElementById('year').textContent = String(new Date().getFullYear());
+
+  // The demo form opens the visitor's mail app with the request written out.
+  document.getElementById('contact-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const data = Object.fromEntries(new FormData(form));
+    const subject = `Robira demo — ${data.company || data.name}`;
+    const body = `${data.name}\n${data.company}\n${data.email}\n\n${data.message}`;
+    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  });
+</script>
+</body>
+</html>
