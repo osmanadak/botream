@@ -25,7 +25,8 @@ import {
   type CommandClause,
   type CommandName,
   type CommandParams,
-  type RecordedWebStep,
+  type RecordedStep,
+  type RecordedWindow,
   type TreeLocation,
 } from '@task1/shared';
 import { useDebugStore } from '@/store/debugStore';
@@ -162,15 +163,21 @@ export const editorActions = {
   },
 
   /**
-   * Inserts the commands of a web recording after the selection: `browser --action:open` into a
-   * page variable that no other variable uses, then the recorded steps. Returns how many were added.
+   * Inserts the commands of a recording after the selection: `browser --action:open` into a page
+   * variable that no other variable uses, `window --action:attach` for desktop windows the task
+   * has no variable for yet, then the recorded steps. Returns how many were added.
    */
-  insertRecording(steps: readonly RecordedWebStep[]): number {
+  insertRecording(steps: readonly RecordedStep[], existingWindowVariable?: (window: RecordedWindow) => string | undefined): number {
     const { commands, setCommands } = useEditorStore.getState();
     const taken = new Set(collectVariables(commands).map((variable) => variable.name.toLowerCase()));
     let browserVariable = 'page';
     for (let n = 2; taken.has(browserVariable); n++) browserVariable = `page${n}`;
-    const recorded = recordingToCommands(steps, { browserVariable, createId: newId });
+    const recorded = recordingToCommands(steps, {
+      browserVariable,
+      createId: newId,
+      isTaken: (name) => taken.has(name.toLowerCase()),
+      ...(existingWindowVariable ? { existingWindowVariable } : {}),
+    });
     if (recorded.length === 0) return 0;
     setCommands(insertCommands(commands, recorded, afterSelection(commands)), recorded.map((command) => command.id));
     return recorded.length;

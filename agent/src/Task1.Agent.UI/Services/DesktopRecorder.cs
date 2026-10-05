@@ -1,0 +1,384 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Threading;
+using Microsoft.Extensions.Logging;
+using Task1.Agent.Automation.Desktop;
+using Task1.Agent.Hosting;
+using Task1.Agent.UI.Views;
+using AutomationElement = FlaUI.Core.AutomationElements.AutomationElement;
+
+namespace Task1.Agent.UI.Services;
+
+/// <summary>Starts desktop recordings on the UI thread (the hooks need its message loop).</summary>
+public sealed class DesktopRecorder(ILogger<DesktopRecorder> logger) : IDesktopRecorder
+{
+    public IDesktopRecording Start(Func<string, bool> skipProcess, nint editorWindow = 0)
+    {
+        var session = new DesktopRecordingSession(skipProcess, editorWindow, logger);
+        Application.Current.Dispatcher.Invoke(session.Start);
+        return session;
+    }
+}
+
+/// <summary>
+/// One desktop recording. Low-level hooks note every click and key press (and pass them on
+/// untouched); a worker thread reads the clicked element with UI Automation right away, while the
+/// program still shows it, and follows the mouse for the hover frame. Keys are turned into
+/// sendkeys text in the hook, with the keyboard layout of the window they go to.
+/// </summary>
+internal sealed class DesktopRecordingSession : IDesktopRecording
+{
+    private const int WhMouseLl = 14;
+    private const int WhKeyboardLl = 13;
+    private const int WmLButtonDown = 0x0201;
+    private const int WmRButtonDown = 0x0204;
+    private const int WmKeyDown = 0x0100;
+    private const int WmSysKeyDown = 0x0104;
+    private const int VkPacket = 0xE7;
+
+    private abstract record RecorderEvent(long At);
+    private sealed record ClickEvent(long At, int X, int Y, string Button) : RecorderEvent(At);
+    private sealed record KeyEvent(long At, nint Window, string Text) : RecorderEvent(At);
+
+    private readonly Func<string, bool> _skipProcess;
+    /// <summary>The editor the recording was started from: its clicks and keys are not part of the task.</summary>
+    private readonly nint _editorWindow;
+    private readonly ILogger _logger;
+    private readonly HookProc _mouseProc;
+    private readonly HookProc _keyboardProc;
+    private readonly BlockingCollection<RecorderEvent> _events = [];
+    private readonly DesktopRecordingTimeline _timeline = new(TimeSpan.FromMilliseconds(GetDoubleClickTime()));
+    private readonly TaskCompletionSource _workerDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly int _ownProcessId = Environment.ProcessId;
+    private Dispatcher? _dispatcher;
+    private RecorderOverlayWindow? _overlay;
+    private RecorderBarWindow? _bar;
+    private nint _mouseHook;
+    private nint _keyboardHook;
+    private int _stopped;
+    private int _stopRequested;
+    private IReadOnlyList<DesktopRecordedStep>? _result;
+
+    public DesktopRecordingSession(Func<string, bool> skipProcess, nint editorWindow, ILogger logger)
+    {
+        _skipProcess = skipProcess;
+        _editorWindow = editorWindow;
+        _logger = logger;
+        // Keep the delegates alive while the hooks exist.
+        _mouseProc = OnMouse;
+        _keyboardProc = OnKeyboard;
+    }
+
+    public event Action? StopRequested;
+
+    /// <summary>On the UI thread: windows, hooks and the worker.</summary>
+    public void Start()
+    {
+        _dispatcher = Dispatcher.CurrentDispatcher;
+        _overlay = new RecorderOverlayWindow();
+        _overlay.ShowOnScreen();
+        _bar = new RecorderBarWindow();
+        _bar.StopClicked += () =>
+        {
+            if (Interlocked.Exchange(ref _stopRequested, 1) == 0) StopRequested?.Invoke();
+        };
+        _bar.Update(0, "click and type in your programs");
+        _bar.Show();
+        _timeline.Recorded += step => _dispatcher.BeginInvoke(() => _bar?.Update(_timeline.Count, Describe(step)));
+
+        var module = GetModuleHandle(Process.GetCurrentProcess().MainModule?.ModuleName);
+        _mouseHook = SetWindowsHookEx(WhMouseLl, _mouseProc, module, 0);
+        _keyboardHook = SetWindowsHookEx(WhKeyboardLl, _keyboardProc, module, 0);
+        var worker = new Thread(Work) { IsBackground = true, Name = "Desktop recorder" };
+        worker.SetApartmentState(ApartmentState.MTA);
+        worker.Start();
+    }
+
+    public async Task<IReadOnlyList<DesktopRecordedStep>> StopAsync()
+    {
+        if (Interlocked.Exchange(ref _stopped, 1) == 0)
+        {
+            if (_dispatcher is { } dispatcher) await dispatcher.InvokeAsync(Unhook);
+            _events.CompleteAdding();
+            // The clicks and keys still queued are part of the recording.
+            await _workerDone.Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+            _result = _timeline.Finish();
+            if (_dispatcher is { } windows) await windows.InvokeAsync(CloseWindows);
+        }
+        return _result ?? [];
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await StopAsync();
+        }
+        catch (TimeoutException)
+        {
+            // The worker is stuck in UI Automation (a hung program); it ends with the process.
+        }
+    }
+
+    private void Unhook()
+    {
+        if (_mouseHook != 0) UnhookWindowsHookEx(_mouseHook);
+        if (_keyboardHook != 0) UnhookWindowsHookEx(_keyboardHook);
+        _mouseHook = _keyboardHook = 0;
+    }
+
+    private void CloseWindows()
+    {
+        _overlay?.Close();
+        _bar?.Close();
+        _overlay = null;
+        _bar = null;
+    }
+
+    private static string Describe(DesktopRecordedStep step) => step.Action switch
+    {
+        "keys" when step.Secret => $"Password typed in {step.Window.Title} (not recorded)",
+        "keys" => $"Typed {Shorten(step.Keys ?? string.Empty, 40)} in {Shorten(step.Window.Title, 30)}",
+        "doubleclick" => $"Double-clicked {ElementName(step)}",
+        "rightclick" => $"Right-clicked {ElementName(step)}",
+        _ => $"Clicked {ElementName(step)}",
+    };
+
+    private static string ElementName(DesktopRecordedStep step) =>
+        step.DesktopElement is Dictionary<string, object?> element
+            ? $"{element.GetValueOrDefault("controlType")} {(element.GetValueOrDefault("name") is string { Length: > 0 } name ? $"“{Shorten(name, 30)}”" : string.Empty)}".Trim()
+            : "an element";
+
+    private static string Shorten(string value, int length) => value.Length <= length ? value : value[..(length - 1)] + "…";
+
+    // ─── Worker: reads clicked elements and follows the mouse ──────────
+
+    private void Work()
+    {
+        try
+        {
+            using var inspector = new DesktopElementInspector();
+            var windows = new Dictionary<nint, RecordedWindow?>();
+            var lastCursor = new POINT { X = int.MinValue };
+            while (!_events.IsCompleted)
+            {
+                if (_events.TryTake(out var next, 60))
+                {
+                    try
+                    {
+                        Handle(next, inspector, windows);
+                    }
+                    catch (Exception exception) when (exception is COMException or TimeoutException or UnauthorizedAccessException or InvalidOperationException)
+                    {
+                        // The element or window vanished while it was read: that step is left out.
+                        _logger.LogDebug(exception, "A desktop recording step could not be read");
+                    }
+                    continue;
+                }
+                if (_stopped == 0 && GetCursorPos(out var cursor) && (cursor.X != lastCursor.X || cursor.Y != lastCursor.Y))
+                {
+                    lastCursor = cursor;
+                    FollowMouse(inspector, cursor);
+                }
+            }
+        }
+        finally
+        {
+            _workerDone.TrySetResult();
+        }
+    }
+
+    private void Handle(RecorderEvent next, DesktopElementInspector inspector, Dictionary<nint, RecordedWindow?> windows)
+    {
+        switch (next)
+        {
+            case ClickEvent click when _timeline.IsDoubleClick(click.At, click.X, click.Y, click.Button):
+                _timeline.AddClick(click.At, click.X, click.Y, click.Button, new RecordedWindow(string.Empty, null, string.Empty), null);
+                break;
+            case ClickEvent click:
+            {
+                var element = inspector.ElementAt(click.X, click.Y);
+                if (element is null || _skipProcess(DesktopElementInspector.ProcessNameOf(element))) return;
+                var inspected = inspector.Inspect(element);
+                var window = new RecordedWindow(inspected.Window.Title, inspected.Window.Path, inspected.Window.ProcessName);
+                _timeline.AddClick(click.At, click.X, click.Y, click.Button, window, ElementPayload(inspected));
+                var label = $"{(click.Button == "right" ? "Right-clicked" : "Clicked")} {inspected.ControlType}{(inspected.Name.Length > 0 ? $" “{Shorten(inspected.Name, 30)}”" : string.Empty)}";
+                _dispatcher?.BeginInvoke(() => _overlay?.Flash(inspected.Bounds, label));
+                break;
+            }
+            case KeyEvent key:
+            {
+                if (!windows.TryGetValue(key.Window, out var window))
+                {
+                    // One description per window, so a title that changes while typing ("*Untitled") keeps the keys together.
+                    var described = inspector.WindowOf(key.Window);
+                    window = described is null ? null : new RecordedWindow(described.Title, described.Path, described.ProcessName);
+                    windows[key.Window] = window;
+                }
+                if (window is null || _skipProcess(window.ProcessName)) return;
+                _timeline.AddKeys(key.At, window, key.Text, inspector.FocusIsPassword());
+                break;
+            }
+        }
+    }
+
+    /// <summary>The element as a desktop capture describes it (capturedDesktopElementSchema), without a screenshot.</summary>
+    private static Dictionary<string, object?> ElementPayload(InspectedElement element) => new()
+    {
+        ["by"] = element.By,
+        ["target"] = element.Target,
+        ["automationId"] = element.AutomationId,
+        ["name"] = element.Name,
+        ["className"] = element.ClassName,
+        ["controlType"] = element.ControlType,
+        ["window"] = new { title = element.Window.Title, path = element.Window.Path, processName = element.Window.ProcessName },
+        ["candidates"] = element.Candidates.Select(candidate => new { by = candidate.By, target = candidate.Target, unique = candidate.Unique }).ToList(),
+        ["properties"] = element.Properties.Select(property => new { name = property.Name, value = property.Value, use = property.Use }).ToList(),
+    };
+
+    private void FollowMouse(DesktopElementInspector inspector, POINT cursor)
+    {
+        AutomationElement? element = InEditor(cursor.X, cursor.Y) ? null : inspector.ElementAt(cursor.X, cursor.Y);
+        if (element is null || _skipProcess(DesktopElementInspector.ProcessNameOf(element)))
+        {
+            _dispatcher?.BeginInvoke(() => _overlay?.HideHover());
+            return;
+        }
+        try
+        {
+            var (bounds, label) = DesktopElementInspector.Preview(element);
+            _dispatcher?.BeginInvoke(() => _overlay?.ShowHover(bounds, label));
+        }
+        catch (COMException)
+        {
+            // The element vanished while we looked at it.
+        }
+    }
+
+    // ─── Hooks (on the UI thread; must return quickly) ─────────────────
+
+    private nint OnMouse(int code, nint message, nint data)
+    {
+        if (code >= 0 && _stopped == 0)
+        {
+            var kind = message.ToInt32();
+            if (kind is WmLButtonDown or WmRButtonDown)
+            {
+                var info = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(data);
+                var onBar = _bar?.ScreenBounds.Contains(info.pt.X, info.pt.Y) == true;
+                // Input sent by remote-control tools (AnyDesk, TeamViewer) and the on-screen keyboard is the user's too;
+                // no task runs while recording, so nothing else injects input.
+                if (!onBar && !InEditor(info.pt.X, info.pt.Y))
+                {
+                    Enqueue(new ClickEvent(Now(), info.pt.X, info.pt.Y, kind == WmRButtonDown ? "right" : "left"));
+                }
+            }
+        }
+        return CallNextHookEx(0, code, message, data);
+    }
+
+    private nint OnKeyboard(int code, nint message, nint data)
+    {
+        if (code >= 0 && _stopped == 0 && message.ToInt32() is WmKeyDown or WmSysKeyDown)
+        {
+            var info = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(data);
+            var foreground = GetForegroundWindow();
+            GetWindowThreadProcessId(foreground, out var processId);
+            if (processId != _ownProcessId && (_editorWindow == 0 || foreground != _editorWindow))
+            {
+                var modifiers = new KeyModifiers(
+                    Ctrl: Down(0x11),
+                    Alt: Down(0x12),
+                    Shift: Down(0x10),
+                    Win: Down(0x5B) || Down(0x5C));
+                // VK_PACKET: on-screen keyboards, IMEs and remote tools send the character itself in the scan code.
+                var character = info.vkCode == VkPacket ? ((char)info.scanCode).ToString() : KeyboardText.Character(info.vkCode, info.scanCode, modifiers, foreground);
+                if (KeyboardText.Text(info.vkCode, modifiers, character) is { } text) Enqueue(new KeyEvent(Now(), foreground, text));
+            }
+        }
+        return CallNextHookEx(0, code, message, data);
+    }
+
+    private void Enqueue(RecorderEvent next)
+    {
+        try
+        {
+            _events.TryAdd(next);
+        }
+        catch (InvalidOperationException)
+        {
+            // The recording has just stopped.
+        }
+    }
+
+    /// <summary>True for a point on the editor window the recording was started from.</summary>
+    private bool InEditor(int x, int y) => _editorWindow != 0 && GetAncestor(WindowFromPoint(new POINT { X = x, Y = y }), 2) == _editorWindow;
+
+    private static bool Down(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
+
+    private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    private delegate nint HookProc(int code, nint message, nint data);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSLLHOOKSTRUCT
+    {
+        public POINT pt;
+        public int mouseData;
+        public int flags;
+        public int time;
+        public nint dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KBDLLHOOKSTRUCT
+    {
+        public int vkCode;
+        public int scanCode;
+        public int flags;
+        public int time;
+        public nint dwExtraInfo;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern nint SetWindowsHookEx(int idHook, HookProc lpfn, nint hMod, uint dwThreadId);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnhookWindowsHookEx(nint hhk);
+
+    [DllImport("user32.dll")]
+    private static extern nint CallNextHookEx(nint hhk, int nCode, nint wParam, nint lParam);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern nint GetModuleHandle(string? lpModuleName);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out POINT point);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out int processId);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDoubleClickTime();
+
+    [DllImport("user32.dll")]
+    private static extern nint WindowFromPoint(POINT point);
+
+    [DllImport("user32.dll")]
+    private static extern nint GetAncestor(nint window, uint flags);
+}

@@ -804,6 +804,10 @@ const definitions: readonly CommandDefinition[] = [
       variants: {
         ...variantsWith(WEB_ELEMENT_SIMPLE_ACTIONS, []),
         settext: { description: 'Replaces the text of a field (formerly: type).', params: [required('value', 'string')] },
+        sendkeys: {
+          description: 'Focuses the element and presses keys there, as the keyboard would: text, special keys and shortcuts.',
+          params: [required('keys', 'keys', { description: 'Text and special keys in brackets, e.g. [TAB], [ESC], [CTRL+A], [DOWN][ENTER]. Use [[ for a literal [' })],
+        },
         select: { params: [required('value', 'string')] },
         getproperty: {
           params: [

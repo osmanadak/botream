@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Modal, Select, Spin } from 'antd';
-import { ChromeOutlined, LoadingOutlined, VideoCameraOutlined } from '@ant-design/icons';
-import { describeRecording } from '@task1/shared';
+import { LoadingOutlined, VideoCameraOutlined } from '@ant-design/icons';
+import { describeRecording, type RecordedWindow } from '@task1/shared';
+import { existingWindowVariable } from '@/components/PropertiesPanel/desktopCapture';
 import { useAgents } from '@/hooks/useExecutions';
+import { useEditorStore } from '@/store/editorStore';
 import { captureService } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
@@ -16,10 +18,17 @@ interface WebRecorderModalProps {
 }
 
 /**
- * Records what the user does in Chrome (through the agent and the Robira extension) and inserts
- * the steps as commands: `browser --action:open`, then a `capture` per click, text, choice and
- * submit. Stop here or in the red banner the page shows.
+ * Records what the user does in Chrome (through the agent and the Robira extension) and in Windows
+ * programs (through the agent's desktop recorder), then inserts the steps as commands: browser
+ * pages, `capture` and `desktop` per click, text and choice, `sendkeys` for what was typed.
+ * Stop here, in the red bar the page shows, or in the bar at the bottom of the screen.
  */
+/** A window variable the task already has for a recorded window (same program, or same title for store apps). */
+function windowVariableFor(window: RecordedWindow): string | undefined {
+  const program = window.path ? (window.path.split(/[\\/]/).pop() ?? null) : null;
+  return existingWindowVariable(useEditorStore.getState().commands, program, window.title) ?? undefined;
+}
+
 export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
@@ -42,7 +51,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
         const result = await captureService.recordWeb(chosenAgentId, controller.signal);
         if (controller.signal.aborted) return;
         if (result.status === 'recorded') {
-          const added = editorActions.insertRecording(result.steps);
+          const added = editorActions.insertRecording(result.steps, windowVariableFor);
           if (added === 0) message.info('Nothing was recorded');
           else message.success(`Added ${added} commands: ${describeRecording(result.steps)}`);
           onCloseRef.current();
@@ -115,7 +124,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
       onCancel={cancel}
       title={
         <span className="flex items-center gap-2">
-          <VideoCameraOutlined style={{ color: palette.danger }} /> Record in the browser
+          <VideoCameraOutlined style={{ color: palette.danger }} /> Record
         </span>
       }
       footer={footer}
@@ -126,12 +135,11 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
       {stage.name === 'recording' && (
         <div className="flex flex-col items-center gap-3 py-6 text-center">
           <Spin indicator={<LoadingOutlined style={{ fontSize: 28, color: palette.danger }} spin />} />
-          <div style={{ fontWeight: 600, color: palette.textStrong, fontSize: 15 }}>
-            <ChromeOutlined /> Switch to Chrome and do the steps
-          </div>
-          <div style={{ color: palette.textMuted, fontSize: 13, maxWidth: 380 }}>
-            Clicks, text you type, choices and pages you open are noted (a red banner shows the count). Passwords are not recorded. When you are done,
-            click <b>Stop</b> in the banner or here; the steps are added after the selected block.
+          <div style={{ fontWeight: 600, color: palette.textStrong, fontSize: 15 }}>Recording: do the steps in Chrome or in your Windows programs</div>
+          <div style={{ color: palette.textMuted, fontSize: 13, maxWidth: 400 }}>
+            Clicks, text, choices, keys and shortcuts, and the pages you open are noted. A dashed red frame shows the element under the mouse and each
+            recorded step flashes green; the red bar shows the last step. Passwords are not recorded. When you are done, click <b>Stop</b> in a bar or
+            here; the steps are added after the selected block.
           </div>
         </div>
       )}
@@ -153,7 +161,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
           type="warning"
           showIcon
           message={stage.message}
-          description="The Robira Agent tray app must run on this computer and the Robira Element Capture extension must be installed in Chrome."
+          description="The Robira Agent tray app must run on this computer. To record in Chrome, the Robira Element Capture extension must be installed there too."
           className="my-2"
         />
       )}

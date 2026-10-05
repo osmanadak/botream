@@ -51,9 +51,11 @@ avoided.
 
 ## Recording
 
-**Record** in the editor toolbar starts a recording instead of a pick: a red banner shows in the
-page and clicks, text, choices, Enter and the pages you open are noted (passwords are left out).
-Click **Stop** in the banner or in the editor; the steps are added to the task as commands.
+**Record** in the editor toolbar starts a recording instead of a pick: a dashed red frame shows the
+element under the mouse, each recorded step flashes green, and the red bar at the bottom shows the
+last step. Clicks (double and right clicks too), text, choices, keys and shortcuts and the pages you
+open are noted (passwords are left out). The agent records Windows programs at the same time.
+Click **Stop** in a bar or in the editor; the steps are added to the task as commands.
 
 ## Limits
 

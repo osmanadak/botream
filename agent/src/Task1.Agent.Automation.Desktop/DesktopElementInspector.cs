@@ -209,6 +209,47 @@ public sealed class DesktopElementInspector : IDisposable
         }
     }
 
+    /// <summary>The top-level window a window handle belongs to (e.g. the one in front), or null when it cannot be read.</summary>
+    public InspectedWindow? WindowOf(nint handle)
+    {
+        if (handle == 0) return null;
+        try
+        {
+            return DescribeWindow(TopLevelWindow(_automation.FromHandle(handle)));
+        }
+        catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or TimeoutException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>True when the element with the keyboard focus is a password field (its keys are not recorded).</summary>
+    public bool FocusIsPassword()
+    {
+        try
+        {
+            return _automation.FocusedElement()?.Properties.IsPassword.ValueOrDefault == true;
+        }
+        catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or TimeoutException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Name of the process that shows the element (e.g. notepad), or empty when it cannot be read.</summary>
+    public static string ProcessNameOf(AutomationElement element)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(element.Properties.ProcessId.ValueOrDefault);
+            return process.ProcessName;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            return string.Empty;
+        }
+    }
+
     /// <summary>The XPath from the element's window (what Inspect falls back to).</summary>
     public string XPathTo(AutomationElement element) => BuildXPath(TopLevelWindow(element), element);
 

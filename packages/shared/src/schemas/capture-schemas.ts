@@ -133,43 +133,6 @@ export const startWebCaptureRequestSchema = z.object({
 });
 export type StartWebCaptureRequest = z.input<typeof startWebCaptureRequestSchema>;
 
-// ─── Web recording ────────────────────────────────────────────────────
-
-/** What the recorder notes while the user works in the browser; each becomes a command. */
-export const RECORDED_WEB_ACTIONS = ['open', 'navigate', 'click', 'settext', 'select', 'check', 'uncheck', 'submit'] as const;
-export type RecordedWebAction = (typeof RECORDED_WEB_ACTIONS)[number];
-
-export const recordedWebStepSchema = z.object({
-  action: z.enum(RECORDED_WEB_ACTIONS),
-  /** open/navigate: the page address. */
-  url: z.string().max(2000).optional(),
-  /** settext: the text typed; select: the chosen option's text. */
-  value: z.string().max(4000).optional(),
-  /** Element actions: the element as a capture gives it (without a screenshot). */
-  element: capturedWebElementSchema.omit({ screenshot: true }).optional(),
-  /** A password field: the value was not recorded. */
-  secret: z.boolean().optional(),
-});
-export type RecordedWebStep = z.infer<typeof recordedWebStepSchema>;
-
-export const webCaptureResultPayloadSchema = z.object({
-  captureId: z.string().min(1).max(100),
-  /** `recorded`: a recording ended (Stop in the page or the editor); `steps` holds what was done. */
-  status: z.enum(['captured', 'recorded', 'cancelled', 'failed']),
-  // .NET agents send null for absent values.
-  element: agentCapturedWebElementSchema.nullish(),
-  steps: z.array(recordedWebStepSchema).max(1000).nullish(),
-  message: z.string().max(500).nullish(),
-});
-export type WebCaptureResultPayload = z.infer<typeof webCaptureResultPayloadSchema>;
-
-/** What `POST /captures/record/web` answers. */
-export const webRecordingResultSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('recorded'), steps: z.array(recordedWebStepSchema) }),
-  z.object({ status: z.enum(['cancelled', 'failed']), message: z.string().nullish() }),
-]);
-export type WebRecordingResult = z.infer<typeof webRecordingResultSchema>;
-
 // ─── Desktop ──────────────────────────────────────────────────────────
 
 export const DESKTOP_LOCATORS = ['automationid', 'name', 'classname', 'xpath'] as const;
@@ -217,6 +180,65 @@ export const desktopCaptureResultPayloadSchema = z.object({
 });
 export type DesktopCaptureResultPayload = z.infer<typeof desktopCaptureResultPayloadSchema>;
 
+// ─── Recording (browser and desktop) ─────────────────────────────────
+
+/**
+ * What the recorder notes while the user works; each becomes a command. In the browser (the
+ * extension): pages, clicks, text, choices, submits and keys. On the desktop (the agent): clicks
+ * on UI Automation elements and what is typed.
+ */
+export const RECORDED_ACTIONS = ['open', 'navigate', 'click', 'doubleclick', 'rightclick', 'settext', 'select', 'check', 'uncheck', 'submit', 'keys'] as const;
+export type RecordedAction = (typeof RECORDED_ACTIONS)[number];
+/** @deprecated Use RECORDED_ACTIONS. */
+export const RECORDED_WEB_ACTIONS = RECORDED_ACTIONS;
+export type RecordedWebAction = RecordedAction;
+
+export const recordedStepSchema = z.object({
+  action: z.enum(RECORDED_ACTIONS),
+  /** Where it happened; steps of older extensions have none (the browser). */
+  source: z.enum(['web', 'desktop']).nullish(),
+  /** When it happened (ms since 1970), to put browser and desktop steps in order. */
+  at: z.number().nullish(),
+  /** open/navigate: the page address. */
+  url: z.string().max(2000).nullish(),
+  /** settext: the text typed; select: the chosen option's text. */
+  value: z.string().max(4000).nullish(),
+  /** keys: what was typed, in sendkeys syntax (text, [ENTER], [CTRL+C], [[ for a literal [). */
+  keys: z.string().max(4000).nullish(),
+  /** Browser element actions: the element as a capture gives it (without a screenshot). */
+  element: capturedWebElementSchema.omit({ screenshot: true }).nullish(),
+  /** Desktop element actions: the element as a desktop capture gives it (without a screenshot). */
+  desktopElement: capturedDesktopElementSchema.omit({ screenshot: true }).nullish(),
+  /** Desktop steps: the window they happened in (keys go to it). */
+  window: capturedWindowSchema.nullish(),
+  /** A password field: the value (or the keys) was not recorded. */
+  secret: z.boolean().nullish(),
+});
+export type RecordedStep = z.infer<typeof recordedStepSchema>;
+/** @deprecated Use recordedStepSchema. */
+export const recordedWebStepSchema = recordedStepSchema;
+export type RecordedWebStep = RecordedStep;
+
+/** How many steps one recording may have. */
+export const MAX_RECORDED_STEPS = 2000;
+
+export const webCaptureResultPayloadSchema = z.object({
+  captureId: z.string().min(1).max(100),
+  /** `recorded`: a recording ended (Stop in the page, on the desktop or in the editor); `steps` holds what was done. */
+  status: z.enum(['captured', 'recorded', 'cancelled', 'failed']),
+  // .NET agents send null for absent values.
+  element: agentCapturedWebElementSchema.nullish(),
+  steps: z.array(recordedStepSchema).max(MAX_RECORDED_STEPS).nullish(),
+  message: z.string().max(500).nullish(),
+});
+export type WebCaptureResultPayload = z.infer<typeof webCaptureResultPayloadSchema>;
+
+/** What `POST /captures/record/web` answers. */
+export const webRecordingResultSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('recorded'), steps: z.array(recordedStepSchema) }),
+  z.object({ status: z.enum(['cancelled', 'failed']), message: z.string().nullish() }),
+]);
+export type WebRecordingResult = z.infer<typeof webRecordingResultSchema>;
 // ─── Screen area (wait --type:screenchange) ──────────────────────────
 
 const pixelRectSchema = z.object({

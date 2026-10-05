@@ -14,6 +14,7 @@ import type {
   PickerToBackground,
   PopupToBackground,
   RecordedStep,
+  RecorderFlushReply,
 } from '../shared/protocol';
 import { AGENT_URL } from '../shared/protocol';
 import { chooseTargetTab } from './targetTab';
@@ -91,7 +92,7 @@ async function handleAgentMessage(message: AgentToExtension): Promise<void> {
       if (capture?.captureId === message.captureId) await stopCapture();
       break;
     case 'capture:finish':
-      if (capture?.captureId === message.captureId) finishRecording();
+      if (capture?.captureId === message.captureId) void finishRecording();
       break;
   }
 }
@@ -175,27 +176,54 @@ function recorderLoaded(tabId: number, url: string): void {
   const last = recording.steps[recording.steps.length - 1];
   if (followsAction && last && ELEMENT_ACTIONS.has(last.action)) return;
   if (last?.url === url) return;
-  recording.steps.push({ action: 'navigate', url });
+  recording.steps.push({ action: 'navigate', url, at: Date.now() });
   void updateIndicator();
 }
 
 function recorderStep(tabId: number, step: RecordedStep): void {
   const recording = capture?.recording;
   if (!recording) return;
-  if (recording.steps.length === 0) recording.steps.push({ action: 'open', url: recording.urls.get(tabId) ?? step.element?.url ?? '' });
-  // Typing in the same field again replaces the earlier text.
+  if (recording.steps.length === 0) {
+    recording.steps.push({ action: 'open', url: recording.urls.get(tabId) ?? step.element?.url ?? '', ...(step.at ? { at: step.at - 1 } : {}) });
+  }
   const last = recording.steps[recording.steps.length - 1];
+  // Typing in the same field again replaces the earlier text.
   if (step.action === 'settext' && last?.action === 'settext' && last.element?.selector === step.element?.selector) recording.steps.pop();
+  // A double click arrives after the click it started with.
+  if (step.action === 'doubleclick' && last?.action === 'click' && last.element?.selector === step.element?.selector) recording.steps.pop();
   recording.steps.push(step);
   recording.lastStepTab = tabId;
   recording.lastStepAt = Date.now();
   void updateIndicator();
+  // Other tabs show the count of the whole recording.
+  for (const other of capture?.tabs ?? []) {
+    if (other !== tabId) void chrome.tabs.sendMessage(other, { type: 'recorder:count', count: recording.steps.length } satisfies BackgroundToPicker).catch(() => undefined);
+  }
 }
 
-function finishRecording(): void {
-  const recording = capture?.recording;
-  if (!recording) return;
-  finish({ status: 'recorded', steps: recording.steps });
+/** How long the pages get to send what is typed but not recorded yet. */
+const FLUSH_TIMEOUT_MS = 1500;
+
+/** Ends the recording: text still in a field of an open page is collected first. */
+async function finishRecording(): Promise<void> {
+  const active = capture;
+  const recording = active?.recording;
+  if (!active || !recording) return;
+  const flushes = [...active.tabs].map(async (tabId) => {
+    try {
+      const reply = (await Promise.race([
+        chrome.tabs.sendMessage(tabId, { type: 'recorder:flush' } satisfies BackgroundToPicker),
+        new Promise((resolve) => setTimeout(resolve, FLUSH_TIMEOUT_MS)),
+      ])) as RecorderFlushReply | undefined;
+      return { tabId, steps: reply?.steps ?? [] };
+    } catch {
+      return { tabId, steps: [] }; // the page is gone
+    }
+  });
+  for (const { tabId, steps } of await Promise.all(flushes)) {
+    for (const step of steps) if (capture === active) recorderStep(tabId, step);
+  }
+  if (capture === active) finish({ status: 'recorded', steps: recording.steps });
 }
 
 async function stopCapture(returnToEditor = false): Promise<void> {
@@ -291,7 +319,7 @@ chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackg
       if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) recorderStep(sender.tab.id, message.step);
       return false;
     case 'recorder:finish':
-      finishRecording();
+      void finishRecording();
       return false;
     case 'reconnect':
       connect();
@@ -307,7 +335,7 @@ chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackg
 
 async function updateIndicator(): Promise<void> {
   const recording = capture?.recording;
-  await chrome.action.setBadgeBackgroundColor({ color: recording ? '#dc2626' : capture ? '#4f46e5' : '#dc2626' });
+  await chrome.action.setBadgeBackgroundColor({ color: recording ? '#dc2626' : capture ? '#42525f' : '#dc2626' });
   await chrome.action.setBadgeText({ text: recording ? `REC${recording.steps.length > 0 ? ` ${recording.steps.length}` : ''}` : capture ? 'PICK' : connected ? '' : '!' });
   await chrome.action.setTitle({
     title: recording

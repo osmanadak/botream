@@ -266,6 +266,63 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         _ => "near",
     };
 
+    public async Task SendKeysAsync(string selector, IReadOnlyList<Task1.Agent.Core.Input.KeyToken> keys, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = Find(selector);
+        await element.FocusAsync(new() { Timeout = Ms(timeout) });
+        foreach (var token in keys)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            // Typed on the page's keyboard (not the element), so a key that moves the focus sends the rest to where it went.
+            if (token.Text is { } text) await Page.Keyboard.TypeAsync(text);
+            else await Page.Keyboard.PressAsync(PlaywrightKey(token));
+        }
+    }
+
+    /// <summary>[CTRL+SHIFT+TAB] as Playwright writes it: Control+Shift+Tab.</summary>
+    public static string PlaywrightKey(Task1.Agent.Core.Input.KeyToken token)
+    {
+        var key = token.Key switch
+        {
+            "ENTER" => "Enter",
+            "TAB" => "Tab",
+            "ESC" => "Escape",
+            "SPACE" => "Space",
+            "BACKSPACE" => "Backspace",
+            "DELETE" => "Delete",
+            "INSERT" => "Insert",
+            "HOME" => "Home",
+            "END" => "End",
+            "PAGEUP" => "PageUp",
+            "PAGEDOWN" => "PageDown",
+            "UP" => "ArrowUp",
+            "DOWN" => "ArrowDown",
+            "LEFT" => "ArrowLeft",
+            "RIGHT" => "ArrowRight",
+            "CAPSLOCK" => "CapsLock",
+            "NUMLOCK" => "NumLock",
+            "SCROLLLOCK" => "ScrollLock",
+            "PRINTSCREEN" => "PrintScreen",
+            "PAUSE" => "Pause",
+            "APPS" => "ContextMenu",
+            "CTRL" => "Control",
+            "ALT" => "Alt",
+            "SHIFT" => "Shift",
+            "WIN" => "Meta",
+            { Length: 1 } single when char.IsAsciiLetter(single[0]) => token.Modifiers.Count > 0 ? $"Key{single}" : single.ToLowerInvariant(),
+            { Length: 1 } digit => $"Digit{digit}",
+            var other => other ?? string.Empty, // F1..F24
+        };
+        var modifiers = token.Modifiers.Select(modifier => modifier switch
+        {
+            "CTRL" => "Control",
+            "ALT" => "Alt",
+            "SHIFT" => "Shift",
+            _ => "Meta",
+        });
+        return string.Join('+', modifiers.Append(key));
+    }
+
     public Task<string> GetTextAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
         Find(selector).InnerTextAsync(new() { Timeout = Ms(timeout) });
 

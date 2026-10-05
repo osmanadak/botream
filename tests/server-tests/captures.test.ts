@@ -238,6 +238,26 @@ describe('web recording', () => {
       { action: 'settext', element: ELEMENT, value: 'Ali' },
       { action: 'settext', element: { ...ELEMENT, selector: '#pwd' }, value: '', secret: true },
       { action: 'click', element: ELEMENT },
+      { action: 'keys', element: ELEMENT, keys: '[CTRL+S]', at: 1791210463000 },
+      // Desktop steps of the agent's recorder come with the browser's.
+      {
+        action: 'click',
+        source: 'desktop',
+        at: 1791210464000,
+        window: { title: 'Untitled - Notepad', path: 'C:\\Windows\\notepad.exe', processName: 'notepad' },
+        desktopElement: {
+          by: 'automationid',
+          target: '15',
+          automationId: '15',
+          name: 'Text Editor',
+          className: 'Edit',
+          controlType: 'Document',
+          window: { title: 'Untitled - Notepad', path: 'C:\\Windows\\notepad.exe', processName: 'notepad' },
+          candidates: [{ by: 'automationid', target: '15', unique: true }],
+          properties: [{ name: 'controltype', value: 'Document', use: true }],
+        },
+      },
+      { action: 'keys', source: 'desktop', at: 1791210465000, window: { title: 'Untitled - Notepad', path: null, processName: 'notepad' }, keys: 'Hello[ENTER]' },
     ];
     let started: { captureId: string; mode?: string } | undefined;
     const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {

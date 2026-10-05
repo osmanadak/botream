@@ -40,11 +40,16 @@ export interface PickedGeometry {
   viewport: { width: number; height: number };
 }
 
-/** Same shape as recordedWebStepSchema in @task1/shared: one thing the user did while recording. */
+/** Same shape as recordedStepSchema in @task1/shared: one thing the user did while recording. */
 export interface RecordedStep {
-  action: 'open' | 'navigate' | 'click' | 'settext' | 'select' | 'check' | 'uncheck' | 'submit';
+  action: 'open' | 'navigate' | 'click' | 'doubleclick' | 'rightclick' | 'settext' | 'select' | 'check' | 'uncheck' | 'submit' | 'keys';
+  source?: 'web';
+  /** When it happened (Date.now()), to order browser steps with the agent's desktop steps. */
+  at?: number;
   url?: string;
   value?: string;
+  /** keys: what was pressed, in sendkeys syntax ([TAB], [CTRL+A], text; [[ for a literal [). */
+  keys?: string;
   element?: CapturedElement;
   /** A password field: the value was not recorded. */
   secret?: boolean;
@@ -79,7 +84,16 @@ export type BackgroundToPicker =
   | { type: 'picker:stop' }
   /** Start the recorder in this tab; `count` is how many steps the recording has so far (for the banner). */
   | { type: 'recorder:start'; count: number }
-  | { type: 'recorder:stop' };
+  | { type: 'recorder:stop' }
+  /** The recording ends: answer with what is still pending (text typed into a field that has not lost the focus yet). */
+  | { type: 'recorder:flush' }
+  /** The step count changed (a step was recorded in another tab). */
+  | { type: 'recorder:count'; count: number };
+
+/** Reply to recorder:flush: the steps the page had not sent yet. */
+export interface RecorderFlushReply {
+  steps: RecordedStep[];
+}
 
 /** Reply to picker:start / recorder:start. The Robira editor itself never shows the picker. */
 export interface PickerStartReply {

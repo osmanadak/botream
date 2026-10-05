@@ -37,7 +37,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private readonly ExecutionHost _host;
     private readonly WebCaptureBridge _webCapture;
     private readonly IDesktopElementPicker? _desktopPicker;
+    private readonly IDesktopRecorder? _desktopRecorder;
     private readonly IPathPicker? _pathPicker;
+    private readonly object _recordingGate = new();
+    private RecordingSession? _recording;
     /// <summary>1 while a Windows file dialog is open for the editor (one at a time).</summary>
     private int _pathPickOpen;
     private readonly Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? _desktop;
@@ -57,6 +60,27 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
         public bool Replaced { get; set; }
     }
+
+    /// <summary>
+    /// A recording in progress: the browser part (the extension, <see cref="Web"/>) and the desktop
+    /// part (<see cref="Desktop"/>) end together, whichever Stop is clicked.
+    /// </summary>
+    private sealed class RecordingSession(string captureId, nint editorWindow)
+    {
+        public string CaptureId { get; } = captureId;
+
+        /// <summary>The editor the recording was started from; it comes back to the front at the end.</summary>
+        public nint EditorWindow { get; } = editorWindow;
+
+        public volatile bool Web;
+
+        public IDesktopRecording? Desktop { get; set; }
+
+        private int _ended;
+
+        /// <summary>True for the first caller only: the session ends once.</summary>
+        public bool TryEnd() => Interlocked.Exchange(ref _ended, 1) == 0;
+    }
     private readonly ILogger<AgentConnection> _logger;
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private CancellationTokenSource? _stop;
@@ -75,8 +99,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         ILogger<AgentConnection> logger,
         IDesktopElementPicker? desktopPicker = null,
         Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? desktop = null,
-        IPathPicker? pathPicker = null)
+        IPathPicker? pathPicker = null,
+        IDesktopRecorder? desktopRecorder = null)
     {
+        _desktopRecorder = desktopRecorder;
         _pathPicker = pathPicker;
         _desktop = desktop;
         _store = store;
@@ -90,6 +116,11 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         webCapture.TabFocused += (captureId, title) => _ = BringWindowToFrontAsync(new Task1.Agent.Core.Interfaces.WindowQuery(null, title + "*"));
         webCapture.CaptureFinished += result =>
         {
+            if (CurrentRecording(result.CaptureId) is { } session)
+            {
+                OnBrowserRecordingEnded(session, result);
+                return;
+            }
             // The extension returns to the editor tab only in its own browser; the editor may be in another one.
             if (result.Status is "captured" or "cancelled") Foreground.Bring(Interlocked.Exchange(ref _webEditorWindow, 0));
             _ = EmitAsync(AgentEvents.CaptureWebResult, new
@@ -366,14 +397,14 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             var focus = CaptureWindowQuery(request) is null;
             var url = request.TryGetProperty("browserUrl", out var browserUrl) && browserUrl.ValueKind == JsonValueKind.String ? browserUrl.GetString() : null;
             var record = request.TryGetProperty("mode", out var mode) && mode.ValueKind == JsonValueKind.String && mode.GetString() == "record";
-            if (record && reason is null && !_webCapture.IsExtensionConnected) reason = "Recording needs the Robira Chrome extension connected to this agent";
-            if (reason is null && !await _webCapture.StartCaptureAsync(captureId, focus, url, record)) reason = "Could not reach the Chrome extension";
+            if (record) reason = await StartRecordingAsync(captureId, url);
+            else if (reason is null && !await _webCapture.StartCaptureAsync(captureId, focus, url)) reason = "Could not reach the Chrome extension";
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
         client.On(AgentEvents.CaptureRecordFinish, async context =>
         {
             var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
-            await _webCapture.FinishRecordingAsync(captureId);
+            await FinishRecordingAsync(captureId);
         });
         client.On(AgentEvents.CaptureDesktopStart, async context =>
         {
@@ -496,6 +527,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         client.On(AgentEvents.CaptureWebCancel, async context =>
         {
             var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
+            if (CurrentRecording(captureId) is { } session && session.TryEnd()) await EndRecordingAsync(session);
             await _webCapture.CancelCaptureAsync(captureId);
         });
 
@@ -570,6 +602,154 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text : null;
         var query = new Task1.Agent.Core.Interfaces.WindowQuery(Part(window, "path"), Part(window, "title"));
         return query.Path is null && query.Title is null ? null : query;
+    }
+
+    /// <summary>How long the browser gets to answer Stop with its steps before the recording ends without them.</summary>
+    private static readonly TimeSpan BrowserStepsTimeout = TimeSpan.FromSeconds(5);
+
+    private RecordingSession? CurrentRecording(string captureId)
+    {
+        lock (_recordingGate) return _recording is { } session && session.CaptureId == captureId ? session : null;
+    }
+
+    /// <summary>
+    /// Starts a recording: in the browser through the extension (when one is connected) and on the
+    /// desktop through the tray app's recorder (when there is one and no task runs). Returns why
+    /// it cannot start, or null.
+    /// </summary>
+    private async Task<string?> StartRecordingAsync(string captureId, string? url)
+    {
+        var desktop = _desktopRecorder is not null && _host.Current is null;
+        var web = _webCapture.IsRunning && _webCapture.IsExtensionConnected;
+        if (!desktop && !web)
+        {
+            return _desktopRecorder is null
+                ? "Recording needs the Robira Agent tray app on this computer (the Windows service has no desktop)"
+                : "The agent is running a task; try again when it has finished";
+        }
+
+        RecordingSession? previous;
+        var session = new RecordingSession(captureId, _webEditorWindow);
+        lock (_recordingGate)
+        {
+            previous = _recording;
+            _recording = session;
+        }
+        if (previous is not null && previous.TryEnd()) await EndRecordingAsync(previous, "A new recording was started");
+
+        // The user chooses where to work: the editor stays in front.
+        if (web) web = await _webCapture.StartCaptureAsync(captureId, focus: false, url, record: true);
+        if (desktop)
+        {
+            try
+            {
+                var recording = _desktopRecorder!.Start(_webCapture.RecordsIn, session.EditorWindow);
+                recording.StopRequested += () => _ = FinishRecordingAsync(captureId);
+                session.Desktop = recording;
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "The desktop recorder could not start");
+                _activity.Add(ExecutionLogLevel.Warning, $"Desktop recording is unavailable: {exception.Message}");
+            }
+        }
+        session.Web = web;
+        if (!web && session.Desktop is null)
+        {
+            lock (_recordingGate)
+            {
+                if (_recording == session) _recording = null;
+            }
+            return "Could not start the recording";
+        }
+        var where = web && session.Desktop is not null ? "in the browser and on the desktop" : web ? "in the browser" : "on the desktop";
+        _activity.Add(ExecutionLogLevel.Info, $"Recording started {where}: do the steps, then click Stop");
+        return null;
+    }
+
+    /// <summary>
+    /// Stop (in the editor or on the desktop bar): the browser answers with its steps first, which
+    /// ends the recording; without a browser part it ends right away.
+    /// </summary>
+    private async Task FinishRecordingAsync(string captureId)
+    {
+        if (CurrentRecording(captureId) is not { } session) return;
+        if (!session.Web)
+        {
+            await CompleteRecordingAsync(session, null);
+            return;
+        }
+        await _webCapture.FinishRecordingAsync(captureId);
+        // A browser that does not answer (closed meanwhile) must not keep the recording open.
+        _ = Task.Delay(BrowserStepsTimeout).ContinueWith(_ => CompleteRecordingAsync(session, null), TaskScheduler.Default);
+    }
+
+    /// <summary>The extension ended its part: with the steps (Stop anywhere), or cancelled / failed.</summary>
+    private void OnBrowserRecordingEnded(RecordingSession session, WebCaptureResult result)
+    {
+        if (result.Status == "recorded")
+        {
+            _ = CompleteRecordingAsync(session, result.Steps);
+        }
+        else if (result.Status == "failed" && session.Desktop is not null)
+        {
+            // The browser is gone (closed, extension reloaded): the desktop part goes on.
+            session.Web = false;
+            _activity.Add(ExecutionLogLevel.Warning, $"The browser part of the recording ended{(result.Message is null ? string.Empty : $": {result.Message}")}; the desktop recording goes on");
+        }
+        else if (session.TryEnd())
+        {
+            _ = Task.Run(async () =>
+            {
+                await EndRecordingAsync(session);
+                await EmitAsync(AgentEvents.CaptureWebResult, new { captureId = session.CaptureId, status = result.Status, message = result.Message }, CancellationToken.None);
+            });
+        }
+    }
+
+    /// <summary>Ends the recording and sends the browser and desktop steps together (the server puts them in order).</summary>
+    private async Task CompleteRecordingAsync(RecordingSession session, JsonElement? browserSteps)
+    {
+        if (!session.TryEnd()) return;
+        var desktopSteps = await EndRecordingAsync(session);
+        var steps = new List<object>();
+        if (browserSteps is { ValueKind: JsonValueKind.Array } browser) steps.AddRange(browser.EnumerateArray().Select(step => (object)step.Clone()));
+        steps.AddRange(desktopSteps.Select(step => (object)step.ToPayload()));
+        if (steps.Count > MaxRecordedSteps)
+        {
+            _activity.Add(ExecutionLogLevel.Warning, $"The recording has {steps.Count} steps; the first {MaxRecordedSteps} are kept");
+            steps = steps.Take(MaxRecordedSteps).ToList();
+        }
+        Foreground.Bring(session.EditorWindow);
+        _activity.Add(ExecutionLogLevel.Info, $"Recording finished ({steps.Count} steps)");
+        await EmitAsync(AgentEvents.CaptureWebResult, new { captureId = session.CaptureId, status = "recorded", steps }, CancellationToken.None);
+    }
+
+    /// <summary>Must match MAX_RECORDED_STEPS in @task1/shared.</summary>
+    private const int MaxRecordedSteps = 2000;
+
+    /// <summary>Stops the desktop part (its steps are returned) and forgets the session.</summary>
+    private async Task<IReadOnlyList<DesktopRecordedStep>> EndRecordingAsync(RecordingSession session, string? reason = null)
+    {
+        lock (_recordingGate)
+        {
+            if (_recording == session) _recording = null;
+        }
+        if (reason is not null) await _webCapture.CancelCaptureAsync(session.CaptureId);
+        if (session.Desktop is not { } desktop) return [];
+        try
+        {
+            return await desktop.StopAsync();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The desktop recording could not be stopped cleanly");
+            return [];
+        }
+        finally
+        {
+            await desktop.DisposeAsync();
+        }
     }
 
     /// <summary>What a pick produced: the status, the captured value (sent under <see cref="Field"/>) and a message.</summary>

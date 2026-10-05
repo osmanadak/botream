@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeRecording, recordingToCommands, serializeDsl, validateCommands, type RecordedWebStep } from '@task1/shared';
+import { describeRecording, orderRecordedSteps, recordingToCommands, serializeDsl, validateCommands, type RecordedStep, type RecordedWebStep } from '@task1/shared';
 
 const element = (selector: string, properties?: { name: string; value: string; use: boolean }[]): NonNullable<RecordedWebStep['element']> => ({
   selector,
@@ -42,5 +42,80 @@ describe('recording to commands', () => {
     expect(validateCommands(commands).filter((problem) => problem.severity === 'error')).toEqual([]);
     expect(describeRecording(steps)).toBe('6 steps on shop.example.com');
     expect(recordingToCommands([], { browserVariable: 'page', createId: () => 'x' })).toEqual([]);
+  });
+
+  const notepad = { title: 'Untitled - Notepad', path: 'C:\\Windows\\notepad.exe', processName: 'notepad' };
+  const desktopElement = (name: string, window = notepad): NonNullable<RecordedStep['desktopElement']> => ({
+    by: 'name',
+    target: name,
+    automationId: '',
+    name,
+    className: '',
+    controlType: 'MenuItem',
+    window,
+    properties: [
+      { name: 'controltype', value: 'MenuItem', use: true },
+      { name: 'name', value: name, use: true },
+    ],
+  });
+
+  it('puts browser and desktop steps in the order they happened and attaches each window once', () => {
+    let n = 0;
+    const steps: RecordedStep[] = [
+      // Browser steps (with times) come first from the agent, desktop steps after them.
+      { action: 'open', url: 'https://shop.example.com/', at: 1000 },
+      { action: 'click', element: element('#export'), at: 1001 },
+      { action: 'keys', element: element('#grid'), keys: '[CTRL+A][CTRL+C]', at: 3000 },
+      { action: 'doubleclick', element: element('td.first'), at: 5000 },
+      { action: 'click', source: 'desktop', desktopElement: desktopElement('File'), at: 2000 },
+      { action: 'keys', source: 'desktop', window: notepad, keys: 'Total: 42[ENTER]', at: 2500 },
+      { action: 'keys', source: 'desktop', window: notepad, secret: true, at: 2600 },
+      { action: 'rightclick', source: 'desktop', desktopElement: desktopElement('Edit'), at: 4000 },
+      { action: 'keys', source: 'desktop', window: { title: 'Calculator', path: null, processName: 'ApplicationFrameHost' }, keys: '12+30=', at: 4500 },
+    ];
+    const commands = recordingToCommands(steps, {
+      browserVariable: 'page',
+      createId: () => `c${++n}`,
+      // window1 is taken by another variable of the task: the next free name is used.
+      isTaken: (name) => name === 'window1',
+    });
+    expect(serializeDsl(commands)).toBe(
+      [
+        'browser --action:open --url:https://shop.example.com/ --output:page',
+        'capture --browser:$page$ --action:click --dompath:#export',
+        'window --action:attach --path:notepad.exe --output:window2',
+        'desktop --window:$window2$ --action:click --by:xpath --target://MenuItem[@Name="File"] --properties:{"match": {"controltype": "MenuItem", "name": "File"}, "other": {}}',
+        'sendkeys --window:$window2$ --keys:"Total: 42[ENTER]"',
+        'comment --text:"Enter the password here: keep it in a vault and use a credential variable ($cred.Password$)"',
+        'capture --browser:$page$ --action:sendkeys --dompath:#grid --keys:[CTRL+A][CTRL+C]',
+        'desktop --window:$window2$ --action:rightclick --by:xpath --target://MenuItem[@Name="Edit"] --properties:{"match": {"controltype": "MenuItem", "name": "Edit"}, "other": {}}',
+        // Store apps have no program path: the window is attached by its title.
+        'window --action:attach --title:Calculator --output:window3',
+        'sendkeys --window:$window3$ --keys:12+30=',
+        'capture --browser:$page$ --action:doubleclick --dompath:td.first',
+      ].join('\n'),
+    );
+    expect(validateCommands(commands).filter((problem) => problem.severity === 'error')).toEqual([]);
+    expect(describeRecording(steps)).toBe('8 steps on shop.example.com and the desktop');
+  });
+
+  it('uses a window variable the task already has', () => {
+    const steps: RecordedStep[] = [{ action: 'click', source: 'desktop', desktopElement: desktopElement('File'), at: 1 }];
+    const commands = recordingToCommands(steps, {
+      browserVariable: 'page',
+      createId: () => 'x',
+      existingWindowVariable: (window) => (window.path?.endsWith('notepad.exe') ? 'editor' : undefined),
+    });
+    expect(serializeDsl(commands)).toContain('desktop --window:$editor$ --action:click');
+    expect(commands.some((command) => command.type === 'window')).toBe(false);
+  });
+
+  it('keeps steps without a time after the step before them', () => {
+    const ordered = orderRecordedSteps([
+      { action: 'open', url: 'https://a.example', at: 10 },
+      { action: 'click', element: element('#a') },
+      { action: 'keys', source: 'desktop', window: notepad, keys: 'x', at: 5 },
+    ]);
+    expect(ordered.map((step) => step.action)).toEqual(['keys', 'open', 'click']);
   });
 });

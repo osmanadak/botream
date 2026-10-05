@@ -3,14 +3,15 @@
  * the mouse; a click captures it (the page never receives that click), Esc cancels. All UI lives
  * in a closed shadow root so page styles cannot affect it.
  */
-import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBackground, RecordedStep } from '../shared/protocol';
+import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBackground, RecordedStep, RecorderFlushReply } from '../shared/protocol';
 import { EDITOR_MARKER } from '../shared/protocol';
+import { editsField, keyText } from './keys';
 import { buildProperties } from './properties';
 import { buildCandidates, buildSelectors, normalizeTarget, visibleText } from './selectors';
 
 const STYLE = `
   :host { all: initial; }
-  .box { position: fixed; pointer-events: none; border: 2px solid #4f46e5; background: rgba(79, 70, 229, 0.12);
+  .box { position: fixed; pointer-events: none; border: 2px solid #42525f; background: rgba(66, 82, 95, 0.12);
          border-radius: 3px; transition: all 60ms ease-out; z-index: 2147483647; display: none; }
   .label { position: fixed; pointer-events: none; z-index: 2147483647; display: none; max-width: 480px;
            font: 12px/1.4 Consolas, 'Cascadia Code', monospace; color: #fff; background: #111827;
@@ -18,7 +19,7 @@ const STYLE = `
            box-shadow: 0 4px 12px rgba(0,0,0,.2); }
   .banner { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2147483647;
             pointer-events: none; font: 600 13px/1.4 'Segoe UI', system-ui, sans-serif; color: #fff;
-            background: #4f46e5; padding: 8px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(79,70,229,.35); }
+            background: #42525f; padding: 8px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(66,82,95,.35); }
   .banner span { font-weight: 400; opacity: .85; margin-left: 8px; }
 `;
 
@@ -117,20 +118,33 @@ class Picker {
 
 const RECORDER_STYLE = `
   :host { all: initial; }
-  .bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2147483647; display: flex; align-items: center; gap: 12px;
-         font: 600 13px/1.4 'Segoe UI', system-ui, sans-serif; color: #fff; background: #b91c1c; padding: 7px 10px 7px 16px;
-         border-radius: 999px; box-shadow: 0 8px 24px rgba(185,28,28,.35); }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
+  .hover { position: fixed; pointer-events: none; z-index: 2147483646; display: none; border: 2px dashed #dc2626;
+           border-radius: 3px; background: rgba(220, 38, 38, 0.06); }
+  .hover-label { position: fixed; pointer-events: none; z-index: 2147483647; display: none; max-width: 420px;
+                 font: 12px/1.4 Consolas, 'Cascadia Code', monospace; color: #fff; background: rgba(17, 24, 39, .88);
+                 padding: 2px 7px; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .flash { position: fixed; pointer-events: none; z-index: 2147483647; display: none; border: 3px solid #16a34a;
+           border-radius: 4px; background: rgba(22, 163, 74, 0.18); box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.25);
+           transition: opacity 400ms ease-out; }
+  .flash-label { position: fixed; pointer-events: none; z-index: 2147483647; display: none; max-width: 420px;
+                 font: 600 12px/1.4 'Segoe UI', system-ui, sans-serif; color: #fff; background: #16a34a;
+                 padding: 3px 9px; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                 transition: opacity 400ms ease-out; }
+  .bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 2147483647; display: flex; align-items: center; gap: 10px;
+         max-width: min(720px, calc(100vw - 32px)); font: 600 13px/1.4 'Segoe UI', system-ui, sans-serif; color: #fff;
+         background: #b91c1c; padding: 7px 8px 7px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(185,28,28,.35); }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .25; } }
-  .count { font-weight: 400; opacity: .9; }
-  button { all: initial; cursor: pointer; font: 600 12px/1 'Segoe UI', system-ui, sans-serif; color: #b91c1c; background: #fff;
+  .count { flex: none; font-weight: 400; opacity: .9; }
+  .last { font-weight: 400; opacity: .95; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  button { all: initial; flex: none; cursor: pointer; font: 600 12px/1 'Segoe UI', system-ui, sans-serif; color: #b91c1c; background: #fff;
            padding: 6px 12px; border-radius: 999px; }
   button:hover { background: #fee2e2; }
 `;
 
 /** The clickable thing the user meant: the button/link around an icon or text, else the element itself. */
 function clickable(element: Element): Element {
-  return element.closest('button, a, [role="button"], [role="menuitem"], [role="tab"], [role="option"], summary, [onclick]') ?? element;
+  return element.closest('button, a, [role="button"], [role="menuitem"], [role="tab"], [role="option"], [role="link"], summary, [onclick]') ?? element;
 }
 
 function isTextField(element: Element): element is HTMLInputElement | HTMLTextAreaElement {
@@ -139,24 +153,72 @@ function isTextField(element: Element): element is HTMLInputElement | HTMLTextAr
   return !['checkbox', 'radio', 'button', 'submit', 'reset', 'image', 'file', 'range', 'color', 'hidden'].includes(element.type);
 }
 
+function isEditable(element: Element): boolean {
+  return isTextField(element) || (element as HTMLElement).isContentEditable;
+}
+
+function isToggle(element: Element): element is HTMLInputElement {
+  return element instanceof HTMLInputElement && (element.type === 'checkbox' || element.type === 'radio');
+}
+
+/** How a recorded element is named on the bar and in the flash: its text, label or tag. */
+function nameOf(element: Element): string {
+  const label =
+    visibleText(element) ??
+    element.getAttribute('aria-label') ??
+    element.getAttribute('placeholder') ??
+    element.getAttribute('title') ??
+    element.getAttribute('name') ??
+    (element.id || null);
+  return label ? `“${label.trim().slice(0, 40)}”` : element.localName;
+}
+
+/** How long two clicks on the same element may be apart to count as a double click (ms). */
+const DOUBLE_CLICK_MS = 500;
+
 /**
- * Records what the user does in the page (clicks, text, choices, Enter) without getting in the
- * way: every step goes to the service worker, which turns the whole recording into commands
- * when Stop is clicked here, in the editor, or the time is up.
+ * Records what the user does in the page without getting in the way: clicks (double and right
+ * clicks too), text, choices, Enter, other keys and shortcuts. A dashed frame shows the element
+ * under the mouse; each recorded step flashes its element green and is named on the bar. Every
+ * step goes to the service worker, which turns the recording into commands when Stop is clicked
+ * here, in the editor, on the desktop, or the time is up.
  */
 class Recorder {
   private readonly host = document.createElement('task1-recorder');
+  private readonly hover: HTMLDivElement;
+  private readonly hoverLabel: HTMLDivElement;
+  private readonly flash: HTMLDivElement;
+  private readonly flashLabel: HTMLDivElement;
   private readonly count: HTMLSpanElement;
+  private readonly last: HTMLSpanElement;
   private steps = 0;
+  private hovered: Element | null = null;
+  private hoverFrame = 0;
+  private flashTimer: ReturnType<typeof setTimeout> | undefined;
   /** Text already recorded per field, so a later change event with the same value is not a second step. */
   private readonly recorded = new WeakMap<Element, string>();
+  /** A text field typed in whose text is not recorded yet (it has not lost the focus). */
+  private dirtyField: HTMLInputElement | HTMLTextAreaElement | null = null;
+  /** Keys pressed outside form fields, collected until the focus moves or something else happens. */
+  private pendingKeys: { element: Element; keys: string } | null = null;
+  /** The last click, to turn a second click on the same element into a double click. */
+  private lastClick: { element: Element; at: number } | null = null;
 
   constructor() {
     const root = this.host.attachShadow({ mode: 'closed' });
-    root.innerHTML = `<style>${RECORDER_STYLE}</style><div class="bar"><span class="dot"></span>Robira recording<span class="count"></span><button type="button">Stop</button></div>`;
+    root.innerHTML =
+      `<style>${RECORDER_STYLE}</style><div class="hover"></div><div class="hover-label"></div><div class="flash"></div><div class="flash-label"></div>` +
+      `<div class="bar"><span class="dot"></span>Recording<span class="count"></span><span class="last"></span><button type="button">Stop</button></div>`;
+    this.hover = root.querySelector('.hover')!;
+    this.hoverLabel = root.querySelector('.hover-label')!;
+    this.flash = root.querySelector('.flash')!;
+    this.flashLabel = root.querySelector('.flash-label')!;
     this.count = root.querySelector('.count')!;
+    this.last = root.querySelector('.last')!;
     root.querySelector('button')!.addEventListener('click', (event) => {
       event.stopPropagation();
+      // Text still in a field is part of the recording: send it before asking to stop.
+      for (const step of this.takePending()) send({ type: 'recorder:step', step });
       this.stop();
       send({ type: 'recorder:finish' });
     });
@@ -167,69 +229,274 @@ class Recorder {
     this.steps = count;
     this.render();
     document.documentElement.appendChild(this.host);
+    window.addEventListener('mousemove', this.onMove, true);
+    window.addEventListener('scroll', this.onScroll, true);
     window.addEventListener('click', this.onClick, true);
+    window.addEventListener('contextmenu', this.onContextMenu, true);
+    window.addEventListener('input', this.onInput, true);
     window.addEventListener('change', this.onChange, true);
     window.addEventListener('keydown', this.onKey, true);
+    window.addEventListener('pagehide', this.onLeave, true);
     send({ type: 'recorder:loaded', url: location.href.slice(0, 2000) });
   }
 
   stop(): void {
+    window.removeEventListener('mousemove', this.onMove, true);
+    window.removeEventListener('scroll', this.onScroll, true);
     window.removeEventListener('click', this.onClick, true);
+    window.removeEventListener('contextmenu', this.onContextMenu, true);
+    window.removeEventListener('input', this.onInput, true);
     window.removeEventListener('change', this.onChange, true);
     window.removeEventListener('keydown', this.onKey, true);
+    window.removeEventListener('pagehide', this.onLeave, true);
+    cancelAnimationFrame(this.hoverFrame);
+    clearTimeout(this.flashTimer);
     this.host.remove();
+    this.hovered = null;
+    this.dirtyField = null;
+    this.pendingKeys = null;
+    this.lastClick = null;
+  }
+
+  /** The step count of the whole recording changed (a step in another tab). */
+  setCount(count: number): void {
+    this.steps = count;
+    this.render();
+  }
+
+  /** The recording ends: what is typed but not recorded yet. */
+  takePending(): RecordedStep[] {
+    const steps: RecordedStep[] = [];
+    const field = this.dirtyField;
+    if (field) {
+      const step = this.textStep(field);
+      if (step) steps.push(step);
+    }
+    const keys = this.keysStep();
+    if (keys) steps.push(keys);
+    return steps;
   }
 
   private render(): void {
     this.count.textContent = this.steps > 0 ? `· ${this.steps} step${this.steps === 1 ? '' : 's'}` : '';
   }
 
-  private record(step: RecordedStep): void {
+  private record(step: RecordedStep, element: Element | null, what: string): void {
     this.steps++;
     this.render();
-    send({ type: 'recorder:step', step });
+    this.last.textContent = `· ${what}`;
+    if (element) this.showFlash(element, what);
+    send({ type: 'recorder:step', step: { ...step, at: Date.now() } });
+  }
+
+  /** Records what is pending before a new step, so the steps stay in the order they happened. */
+  private flushPending(): void {
+    const field = this.dirtyField;
+    if (field) this.recordText(field);
+    const keys = this.keysStep();
+    if (keys) this.record(keys, null, `Pressed ${keys.keys}`);
+  }
+
+  // ─── What the mouse is over ─────────────────────────────────────────
+
+  private readonly onMove = (event: MouseEvent) => {
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    if (!target || target === this.host) return;
+    const element = normalizeTarget(target);
+    const shown = isEditable(element) || element instanceof HTMLSelectElement || isToggle(element) ? element : clickable(element);
+    if (shown === this.hovered) return;
+    this.hovered = shown;
+    cancelAnimationFrame(this.hoverFrame);
+    this.hoverFrame = requestAnimationFrame(() => this.showHover());
+  };
+
+  private readonly onScroll = () => {
+    if (this.hovered) this.showHover();
+  };
+
+  private showHover(): void {
+    const element = this.hovered;
+    if (!element || !element.isConnected) {
+      this.hover.style.display = this.hoverLabel.style.display = 'none';
+      return;
+    }
+    const rect = element.getBoundingClientRect();
+    place(this.hover, rect, 2);
+    this.hoverLabel.textContent = `${element.localName} ${nameOf(element)}`;
+    placeLabel(this.hoverLabel, rect);
+  }
+
+  private showFlash(element: Element, what: string): void {
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+    clearTimeout(this.flashTimer);
+    place(this.flash, rect, 3);
+    this.flashLabel.textContent = `✓ ${what}`;
+    placeLabel(this.flashLabel, rect);
+    this.flash.style.opacity = this.flashLabel.style.opacity = '1';
+    this.flashTimer = setTimeout(() => {
+      this.flash.style.opacity = this.flashLabel.style.opacity = '0';
+      this.flashTimer = setTimeout(() => (this.flash.style.display = this.flashLabel.style.display = 'none'), 400);
+    }, 900);
+  }
+
+  // ─── Clicks ──────────────────────────────────────────────────────────
+
+  private targetOf(event: Event): Element | null {
+    const raw = event.composedPath().find((node): node is Element => node instanceof Element && node !== this.host);
+    if (!raw || this.host.contains(raw) || !event.isTrusted) return null;
+    return normalizeTarget(raw);
   }
 
   private readonly onClick = (event: MouseEvent) => {
-    const path = event.composedPath();
-    const raw = path.find((node): node is Element => node instanceof Element && node !== this.host);
-    if (!raw || this.host.contains(raw) || !event.isTrusted) return;
-    const target = clickable(normalizeTarget(raw));
+    const element = this.targetOf(event);
+    if (!element) return;
+    const target = clickable(element);
     // Fields are recorded when their value changes; a label click just focuses or toggles its field.
-    if (isTextField(target) || target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && (target.type === 'checkbox' || target.type === 'radio'))) return;
+    if (isEditable(target) || target instanceof HTMLSelectElement || isToggle(target)) return;
     if (target instanceof HTMLLabelElement && target.control) return;
-    if ((target as HTMLElement).isContentEditable) return;
-    this.record({ action: 'click', element: capture(target) });
+    if (target.closest('select')) return; // options of a select: recorded as the select's change
+    this.flushPending();
+    const now = Date.now();
+    if (this.lastClick?.element === target && now - this.lastClick.at < DOUBLE_CLICK_MS && event.detail >= 2) {
+      // The service worker replaces the click just recorded with the double click.
+      this.lastClick = null;
+      this.record({ action: 'doubleclick', element: capture(target) }, target, `Double-clicked ${nameOf(target)}`);
+      return;
+    }
+    this.lastClick = { element: target, at: now };
+    this.record({ action: 'click', element: capture(target) }, target, `Clicked ${nameOf(target)}`);
+  };
+
+  private readonly onContextMenu = (event: MouseEvent) => {
+    const element = this.targetOf(event);
+    if (!element) return;
+    const target = clickable(element);
+    this.flushPending();
+    this.record({ action: 'rightclick', element: capture(target) }, target, `Right-clicked ${nameOf(target)}`);
+  };
+
+  // ─── Fields ──────────────────────────────────────────────────────────
+
+  private readonly onInput = (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || !event.isTrusted || !isTextField(target)) return;
+    if (this.dirtyField && this.dirtyField !== target) this.recordText(this.dirtyField);
+    this.dirtyField = target;
   };
 
   private readonly onChange = (event: Event) => {
     const target = event.target;
     if (!(target instanceof Element) || !event.isTrusted) return;
     if (target instanceof HTMLSelectElement) {
+      this.flushPending();
       const option = target.selectedOptions[0];
-      this.record({ action: 'select', element: capture(target), value: (option?.text ?? target.value).trim().slice(0, 4000) });
-    } else if (target instanceof HTMLInputElement && (target.type === 'checkbox' || target.type === 'radio')) {
-      this.record({ action: target.checked ? 'check' : 'uncheck', element: capture(target) });
+      const text = (option?.text ?? target.value).trim().slice(0, 4000);
+      this.record({ action: 'select', element: capture(target), value: text }, target, `Chose “${text.slice(0, 40)}”`);
+    } else if (isToggle(target)) {
+      this.flushPending();
+      this.record({ action: target.checked ? 'check' : 'uncheck', element: capture(target) }, target, `${target.checked ? 'Checked' : 'Unchecked'} ${nameOf(target)}`);
     } else if (isTextField(target)) {
       this.recordText(target);
     }
   };
 
-  private recordText(field: HTMLInputElement | HTMLTextAreaElement): void {
-    if (this.recorded.get(field) === field.value) return;
+  private textStep(field: HTMLInputElement | HTMLTextAreaElement): RecordedStep | null {
+    if (this.dirtyField === field) this.dirtyField = null;
+    if (this.recorded.get(field) === field.value) return null;
     this.recorded.set(field, field.value);
     const secret = field instanceof HTMLInputElement && field.type === 'password';
-    this.record({ action: 'settext', element: capture(field), value: secret ? '' : field.value.slice(0, 4000), ...(secret ? { secret: true } : {}) });
+    return { action: 'settext', element: capture(field), value: secret ? '' : field.value.slice(0, 4000), ...(secret ? { secret: true } : {}), at: Date.now() };
+  }
+
+  private recordText(field: HTMLInputElement | HTMLTextAreaElement): void {
+    const keys = this.keysStep();
+    if (keys) this.record(keys, null, `Pressed ${keys.keys}`);
+    const step = this.textStep(field);
+    if (!step) return;
+    const secret = step.secret === true;
+    this.record(step, field, secret ? `Password typed into ${nameOf(field)} (not recorded)` : `Typed “${(step.value ?? '').slice(0, 30)}” into ${nameOf(field)}`);
+  }
+
+  // ─── Keys ────────────────────────────────────────────────────────────
+
+  private keysStep(): RecordedStep | null {
+    const pending = this.pendingKeys;
+    this.pendingKeys = null;
+    if (!pending || !pending.element.isConnected || pending.keys.length === 0) return null;
+    return { action: 'keys', element: capture(pending.element), keys: pending.keys.slice(0, 4000), at: Date.now() };
   }
 
   private readonly onKey = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' || !event.isTrusted) return;
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement) || !isTextField(target)) return;
-    // Enter submits the form: the text typed so far first, then the submit.
-    this.recordText(target);
-    this.record({ action: 'submit', element: capture(target) });
+    if (!event.isTrusted || event.repeat) return;
+    const element = this.targetOf(event);
+    if (!element) return;
+    const press = {
+      key: event.key,
+      code: event.code,
+      ctrlKey: event.ctrlKey,
+      altKey: event.altKey,
+      shiftKey: event.shiftKey,
+      metaKey: event.metaKey,
+      altGraph: event.getModifierState?.('AltGraph') ?? false,
+    };
+    const text = keyText(press);
+    if (text === null) return;
+
+    if (isTextField(element)) {
+      if (element instanceof HTMLInputElement && element.type === 'password') {
+        if (press.key !== 'Enter' && editsField(press)) return;
+      } else if (editsField(press) || (press.key === 'Enter' && element instanceof HTMLTextAreaElement && !press.ctrlKey)) {
+        return; // the text is recorded when the field changes
+      }
+      // Enter submits the form: the text typed so far first, then the submit.
+      this.recordText(element);
+      if (press.key === 'Enter' && !press.ctrlKey && !press.altKey && !press.shiftKey && element instanceof HTMLInputElement) {
+        this.record({ action: 'submit', element: capture(element) }, element, `Pressed Enter in ${nameOf(element)}`);
+        return;
+      }
+      this.record({ action: 'keys', element: capture(element), keys: text }, element, `Pressed ${text}`);
+      return;
+    }
+
+    // Outside form fields (pages, lists, menus, rich text editors): keys are collected per element.
+    const target = (element as HTMLElement).isContentEditable ? (element.closest('[contenteditable]:not([contenteditable="false"])') ?? element) : element;
+    const dirty = this.dirtyField;
+    if (dirty) this.recordText(dirty);
+    if (this.pendingKeys && this.pendingKeys.element !== target) {
+      const keys = this.keysStep();
+      if (keys) this.record(keys, null, `Pressed ${keys.keys}`);
+    }
+    this.pendingKeys = { element: target, keys: (this.pendingKeys?.keys ?? '') + text };
+    // Named keys and shortcuts end the run: they usually do something (move, open, close).
+    if (text.startsWith('[') && !text.startsWith('[[')) {
+      const keys = this.keysStep();
+      if (keys) this.record(keys, target, `Pressed ${keys.keys}`);
+    }
   };
+
+  /** The page goes away (a link, a form, the address bar): what was typed in it is sent first. */
+  private readonly onLeave = () => {
+    for (const step of this.takePending()) send({ type: 'recorder:step', step });
+  };
+}
+
+/** Puts a frame around an element rectangle (viewport coordinates). */
+function place(box: HTMLDivElement, rect: DOMRect, pad: number): void {
+  Object.assign(box.style, {
+    display: 'block',
+    left: `${rect.left - pad}px`,
+    top: `${rect.top - pad}px`,
+    width: `${rect.width + pad * 2}px`,
+    height: `${rect.height + pad * 2}px`,
+  });
+}
+
+/** Above the element, or below it when there is no room. */
+function placeLabel(label: HTMLDivElement, rect: DOMRect): void {
+  label.style.display = 'block';
+  const top = rect.top > 30 ? rect.top - 26 : rect.bottom + 6;
+  Object.assign(label.style, { left: `${Math.max(4, rect.left)}px`, top: `${top}px` });
 }
 
 function capture(element: Element): CapturedElement {
@@ -281,8 +548,12 @@ if (agentHost) {
   if (!isEditor()) picker.start();
   document.addEventListener(RETIRE_EVENT, () => picker.stop(), { once: true });
 } else {
-  const onMessage = (message: BackgroundToPicker, _sender: chrome.runtime.MessageSender, reply: (response: PickerStartReply) => void) => {
-    if (message.type === 'picker:start' || message.type === 'recorder:start') {
+  const onMessage = (message: BackgroundToPicker, _sender: chrome.runtime.MessageSender, reply: (response: PickerStartReply | RecorderFlushReply) => void) => {
+    if (message.type === 'recorder:flush') {
+      reply({ steps: recorder.takePending() });
+    } else if (message.type === 'recorder:count') {
+      recorder.setCount(message.count);
+    } else if (message.type === 'picker:start' || message.type === 'recorder:start') {
       const editor = isEditor();
       if (!editor) {
         if (message.type === 'recorder:start') recorder.start(message.count);

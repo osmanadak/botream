@@ -222,7 +222,7 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
         )}
         {!readOnly && (
           <Space.Compact>
-            <Tooltip title="Record what you do in Chrome and add it as commands">
+            <Tooltip title="Record what you do in Chrome and in Windows programs, and add it as commands">
               <Button icon={<VideoCameraOutlined />} onClick={() => setRecorderOpen(true)}>
                 Record
               </Button>

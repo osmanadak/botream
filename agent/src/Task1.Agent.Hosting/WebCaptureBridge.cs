@@ -31,6 +31,8 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     private readonly CancellationTokenSource _stop = new();
     private readonly object _gate = new();
     private readonly List<WebSocket> _extensions = [];
+    /// <summary>The browser program of each connection (chrome, msedge…), from its hello.</summary>
+    private readonly Dictionary<WebSocket, string> _browsers = [];
     private TcpListener? _listener;
     private string? _activeCaptureId;
     /// <summary>The active capture is a recording (several steps, stopped by the user).</summary>
@@ -54,6 +56,19 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     public bool IsRunning => _listener is not null;
 
     public bool IsExtensionConnected => OpenExtensions().Count > 0;
+
+    /// <summary>
+    /// True when a connected extension runs in this browser program (e.g. chrome): it records the
+    /// browser itself, so a desktop recording leaves that program out.
+    /// </summary>
+    public bool RecordsIn(string processName)
+    {
+        lock (_gate) return _browsers.Where(entry => entry.Key.State == WebSocketState.Open).Any(entry => entry.Value.Equals(processName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>The browser program a user agent belongs to (Brave and other Chromium browsers report themselves as Chrome).</summary>
+    public static string BrowserProcess(string? userAgent) =>
+        userAgent is null ? "chrome" : userAgent.Contains("Edg/", StringComparison.Ordinal) ? "msedge" : userAgent.Contains("OPR/", StringComparison.Ordinal) ? "opera" : "chrome";
 
     /// <summary>A browser opened by a task is running (captures work there without the extension).</summary>
     public bool HasRobotBrowsers => robots?.HasOpenBrowsers == true;
@@ -279,7 +294,11 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
             {
                 await pingStop.CancelAsync();
                 await pings;
-                lock (_gate) _extensions.Remove(socket);
+                lock (_gate)
+                {
+                    _extensions.Remove(socket);
+                    _browsers.Remove(socket);
+                }
                 activity.Add(ExecutionLogLevel.Warning, "Browser extension disconnected");
                 // The capture fails only when no browser is left to pick in.
                 if (!IsExtensionConnected && !_robotsArmed && _activeCaptureId is { } captureId)
@@ -377,6 +396,8 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
         {
             case "hello":
                 var version = message.TryGetProperty("version", out var v) ? v.GetString() : "?";
+                var userAgent = message.TryGetProperty("browser", out var b) ? b.GetString() : null;
+                lock (_gate) _browsers[from] = BrowserProcess(userAgent);
                 logger.LogInformation("Chrome extension {Version} said hello", version);
                 break;
             case "capture:focused":

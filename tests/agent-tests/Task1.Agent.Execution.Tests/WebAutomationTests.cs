@@ -91,6 +91,35 @@ public sealed class WebAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Sends_keys_and_shortcuts_to_an_element()
+    {
+        var page = Path.Combine(_folder, "keys.html");
+        File.WriteAllText(page, """
+            <html><body>
+              <input id="first" value="old" /><input id="second" />
+              <div id="log" tabindex="0" onkeydown="this.textContent += event.key + ';'"></div>
+            </body></html>
+            """);
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            // Select all replaces the old text; Tab moves on and the rest goes to the next field.
+            Cmd("capture", P("action", "sendkeys"), P("dompath", "#first"), P("keys", "[CTRL+A]Ali[[1][TAB]Veli")),
+            Cmd("capture", P("action", "sendkeys"), P("dompath", "#log"), P("keys", "[DOWN][ESC][F2]")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#first"), P("property", "value"), P("output", "first")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#second"), P("property", "value"), P("output", "second")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#log"), P("output", "log")),
+            Cmd("capture", P("action", "sendkeys"), P("dompath", "#first"), P("keys", "[CTRL+NOPE]")),
+        ], engine: WebEngine());
+
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Contains("[CTRL+NOPE]", result.Error!.Message);
+        Assert.Equal("Ali[1]", context.GetVariable("first"));
+        Assert.Equal("Veli", context.GetVariable("second"));
+        Assert.Equal("ArrowDown;Escape;F2;", context.GetVariable("log"));
+    }
+
+    [Fact]
     public async Task Fills_a_form_reads_results_and_navigates()
     {
         var screenshot = Path.Combine(_folder, "shot.png");

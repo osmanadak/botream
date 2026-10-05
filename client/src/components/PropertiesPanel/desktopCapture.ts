@@ -24,7 +24,7 @@ function fileName(path: string): string {
  * A window variable already describing this window, by name: `set --type:window` or
  * `window --action:open/attach --output:x` with the same program (or, for store apps, title).
  */
-function existingWindowVariable(commands: readonly Command[], program: string | null, title: string): string | null {
+export function existingWindowVariable(commands: readonly Command[], program: string | null, title: string): string | null {
   for (const command of commands) {
     const { action, output, path, title: pattern, type, name } = command.params;
     const variable =

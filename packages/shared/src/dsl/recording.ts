@@ -1,26 +1,81 @@
-import type { RecordedWebStep } from '../schemas/capture-schemas.js';
+import type { RecordedStep } from '../schemas/capture-schemas.js';
 import type { Command, CommandParams } from '../types/commands.js';
-import { formatElementProperties, webPropertiesToXPath } from './element-properties.js';
+import { desktopPropertiesToLocator, formatElementProperties, webPropertiesToXPath } from './element-properties.js';
+
+/** The window of a desktop step, as the recorder reports it. */
+export interface RecordedWindow {
+  title: string;
+  path?: string | null;
+}
 
 export interface RecordingOptions {
   /** Variable that holds the page: `browser --action:open --output:<name>`, then `--browser:$name$`. */
   browserVariable: string;
   createId: () => string;
+  /** A window variable the task already has for this window; used instead of attaching it again. */
+  existingWindowVariable?: (window: RecordedWindow) => string | undefined;
+  /** True when a variable name is in use; new window variables get the next free `windowN`. */
+  isTaken?: (name: string) => boolean;
+}
+
+const PASSWORD_NOTE = 'Enter the password here: keep it in a vault and use a credential variable ($cred.Password$)';
+
+function fileName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
 }
 
 /**
- * The commands a web recording becomes: `browser --action:open` for the first page, a `capture`
- * per click, text, choice, check and submit, `browser --action:navigate` for addresses typed in.
- * Elements get the object properties the recorder read, so the selector is the one a capture
- * would give and fallback locators work later.
+ * Browser and desktop steps in the order they happened. Steps without a time (older extensions)
+ * keep their place after the step before them.
  */
-export function recordingToCommands(steps: readonly RecordedWebStep[], options: RecordingOptions): Command[] {
+export function orderRecordedSteps(steps: readonly RecordedStep[]): RecordedStep[] {
+  let last = 0;
+  const timed = steps.map((step, index) => {
+    if (typeof step.at === 'number') last = step.at;
+    return { step, index, at: last };
+  });
+  return timed.sort((a, b) => a.at - b.at || a.index - b.index).map((entry) => entry.step);
+}
+
+/**
+ * The commands a recording becomes. Browser: `browser --action:open` for the first page, a
+ * `capture` per click, text, choice, check, submit and keys, `browser --action:navigate` for
+ * addresses typed in. Desktop: `window --action:attach` the first time a window is used, then a
+ * `desktop` command per click and `sendkeys` for what was typed. Elements get the object
+ * properties the recorder read, so the locator is the one a capture would give and fallback
+ * locators work later.
+ */
+export function recordingToCommands(steps: readonly RecordedStep[], options: RecordingOptions): Command[] {
   const { browserVariable, createId } = options;
   const page = `$${browserVariable}$`;
   const commands: Command[] = [];
   const add = (type: Command['type'], params: CommandParams) => commands.push({ id: createId(), type, params });
+  const windows = new Map<string, string>();
+  const newNames = new Set<string>();
 
-  for (const step of steps) {
+  /** The window variable of a desktop step, attaching the window the first time. */
+  const windowVariable = (window: RecordedWindow): string => {
+    const program = window.path ? fileName(window.path) : null;
+    const key = (program ?? `title:${window.title}`).toLowerCase();
+    const known = windows.get(key);
+    if (known) return known;
+    let name = options.existingWindowVariable?.(window);
+    if (!name) {
+      let n = 1;
+      while (options.isTaken?.(`window${n}`) || newNames.has(`window${n}`)) n++;
+      name = `window${n}`;
+      newNames.add(name);
+      add('window', { action: 'attach', ...(program ? { path: program } : { title: window.title }), output: name });
+    }
+    windows.set(key, name);
+    return name;
+  };
+
+  for (const step of orderRecordedSteps(steps)) {
+    if (step.source === 'desktop') {
+      addDesktopStep(step, add, windowVariable);
+      continue;
+    }
     switch (step.action) {
       case 'open':
         if (step.url) add('browser', { action: 'open', url: step.url, output: browserVariable });
@@ -30,16 +85,19 @@ export function recordingToCommands(steps: readonly RecordedWebStep[], options: 
         break;
       default: {
         if (!step.element) break;
-        const params: CommandParams = { browser: page, action: step.action, ...elementParams(step) };
+        const params: CommandParams = { browser: page, action: step.action === 'keys' ? 'sendkeys' : step.action, ...webElementParams(step) };
         if (step.action === 'settext') {
-          if (step.secret) {
-            add('comment', { text: 'Enter the password here: keep it in a vault and use a credential variable ($cred.Password$)' });
-            params.value = '';
-          } else {
-            params.value = step.value ?? '';
-          }
+          if (step.secret) add('comment', { text: PASSWORD_NOTE });
+          params.value = step.secret ? '' : (step.value ?? '');
         } else if (step.action === 'select') {
           params.value = step.value ?? '';
+        } else if (step.action === 'keys') {
+          // Keys typed into a password field are not recorded: only the note to enter the password stays.
+          if (step.secret || !step.keys) {
+            if (step.secret) add('comment', { text: PASSWORD_NOTE });
+            break;
+          }
+          params.keys = step.keys;
         }
         add('capture', params);
       }
@@ -48,19 +106,43 @@ export function recordingToCommands(steps: readonly RecordedWebStep[], options: 
   return commands;
 }
 
-/** `--dompath` and `--properties` of a recorded element, as a capture sets them. */
-function elementParams(step: RecordedWebStep): CommandParams {
+function addDesktopStep(step: RecordedStep, add: (type: Command['type'], params: CommandParams) => void, windowVariable: (window: RecordedWindow) => string): void {
+  const window = step.desktopElement?.window ?? step.window;
+  if (!window) return;
+  if (step.action === 'keys') {
+    if (step.secret) add('comment', { text: PASSWORD_NOTE });
+    else if (step.keys) add('sendkeys', { window: `$${windowVariable(window)}$`, keys: step.keys });
+    return;
+  }
+  const element = step.desktopElement;
+  if (!element || !['click', 'doubleclick', 'rightclick', 'check', 'uncheck', 'settext', 'select'].includes(step.action)) return;
+  const properties = element.properties ?? [];
+  const locator = properties.length > 0 ? desktopPropertiesToLocator(properties) : null;
+  const formatted = properties.length > 0 ? formatElementProperties(properties) : undefined;
+  add('desktop', {
+    window: `$${windowVariable(window)}$`,
+    action: step.action,
+    by: locator?.by ?? element.by,
+    target: locator?.target ?? element.target,
+    ...(formatted ? { properties: formatted } : {}),
+    ...(step.action === 'settext' || step.action === 'select' ? { value: step.value ?? '' } : {}),
+  });
+}
+
+/** `--dompath` and `--properties` of a recorded browser element, as a capture sets them. */
+function webElementParams(step: RecordedStep): CommandParams {
   const element = step.element!;
   const properties = element.properties ?? [];
   const fromProperties = properties.length > 0 ? webPropertiesToXPath(properties) : null;
+  const formatted = properties.length > 0 ? formatElementProperties(properties) : undefined;
   return {
     dompath: fromProperties ?? element.selector,
-    ...(properties.length > 0 ? { properties: formatElementProperties(properties) } : {}),
+    ...(formatted ? { properties: formatted } : {}),
   };
 }
 
-/** A short description of a recording, for the editor's notice ("8 steps on example.com"). */
-export function describeRecording(steps: readonly RecordedWebStep[]): string {
+/** A short description of a recording, for the editor's notice ("8 steps on example.com and the desktop"). */
+export function describeRecording(steps: readonly RecordedStep[]): string {
   const actions = steps.filter((step) => step.action !== 'open' && step.action !== 'navigate').length;
   const first = steps.find((step) => step.url)?.url;
   let host: string | undefined;
@@ -69,5 +151,8 @@ export function describeRecording(steps: readonly RecordedWebStep[]): string {
   } catch {
     host = undefined;
   }
-  return `${actions} step${actions === 1 ? '' : 's'}${host ? ` on ${host}` : ''}`;
+  const desktop = steps.some((step) => step.source === 'desktop');
+  const where = [host, desktop ? 'the desktop' : undefined].filter(Boolean).join(' and ');
+  return `${actions} step${actions === 1 ? '' : 's'}${where ? ` on ${where}` : ''}`;
 }
+

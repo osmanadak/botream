@@ -113,6 +113,12 @@ public interface IWebAutomation : IAsyncDisposable
     Task<string> GetTextAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Focuses the element and presses the keys there as the keyboard would: text is typed key by
+    /// key (without clearing the field), special keys and shortcuts are pressed.
+    /// </summary>
+    Task SendKeysAsync(string selector, IReadOnlyList<Input.KeyToken> keys, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The cell texts of the HTML table the element is (or lies in, or contains), row by row; cells
     /// spanning several columns are repeated so the columns line up. Throws
     /// <see cref="InvalidOperationException"/> when there is no table there.

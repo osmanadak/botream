@@ -271,6 +271,20 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
                 await web.TypeAsync(selector, command.Text(context, "value"), timeout, ct);
                 break;
             case "clear": await web.ClearAsync(selector, timeout, ct); break;
+            case "sendkeys":
+            {
+                IReadOnlyList<Task1.Agent.Core.Input.KeyToken> keys;
+                try
+                {
+                    keys = Task1.Agent.Core.Input.KeySequence.Parse(command.Text(context, "keys"));
+                }
+                catch (FormatException exception)
+                {
+                    throw new DslRuntimeException(exception.Message);
+                }
+                await web.SendKeysAsync(selector, keys, timeout, ct);
+                break;
+            }
             case "select": await web.SelectAsync(selector, command.Text(context, "value"), timeout, ct); break;
             case "check": await web.SetCheckedAsync(selector, true, timeout, ct); break;
             case "uncheck": await web.SetCheckedAsync(selector, false, timeout, ct); break;
