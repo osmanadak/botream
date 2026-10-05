@@ -10,19 +10,62 @@ using Task1.Agent.Core.Interfaces;
 
 namespace Task1.Agent.Automation.Desktop;
 
-public sealed class FlaUiDesktopAutomationFactory : IDesktopAutomationFactory
+/// <param name="highlighter">Shows the element or point each action works on; null where there is no desktop to draw on.</param>
+public sealed class FlaUiDesktopAutomationFactory(IScreenHighlighter? highlighter = null) : IDesktopAutomationFactory
 {
-    public IDesktopAutomation Create() => new FlaUiDesktopAutomation();
+    public IDesktopAutomation Create() => new FlaUiDesktopAutomation(highlighter);
 }
 
 /// <summary>
 /// FlaUI (UIA3) implementation of <see cref="IDesktopAutomation"/>. Prefers UI Automation
 /// patterns (Invoke, Value, Toggle...) over simulated mouse/keyboard input.
 /// </summary>
-public sealed class FlaUiDesktopAutomation : IDesktopAutomation
+public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = null) : IDesktopAutomation
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
+    /// <summary>How long the orange frame stays around the element an action worked on.</summary>
+    private static readonly TimeSpan ActionMarkTime = TimeSpan.FromMilliseconds(900);
     private readonly UIA3Automation _automation = new();
+
+    /// <summary>
+    /// Shows which element the action works on: the mouse pointer goes there (also when UI Automation
+    /// acts without the mouse, e.g. Invoke) and an orange frame surrounds it for a moment. Purely visual;
+    /// a problem drawing it never fails the action.
+    /// </summary>
+    private void Indicate(AutomationElement element, bool movePointer)
+    {
+        if (highlighter is null) return;
+        try
+        {
+            var bounds = element.BoundingRectangle;
+            if (bounds.IsEmpty) return;
+            if (movePointer) Mouse.Position = element.TryGetClickablePoint(out var point) ? point : new System.Drawing.Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+            Mark(new ScreenArea(bounds.X, bounds.Y, bounds.Width, bounds.Height));
+        }
+        catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or InvalidOperationException or System.ComponentModel.Win32Exception or FlaUI.Core.Exceptions.PropertyNotSupportedException)
+        {
+            // The element changed while we looked at it; the action reports real problems.
+        }
+    }
+
+    /// <summary>An orange frame around a screen area for a moment.</summary>
+    private void Mark(ScreenArea area)
+    {
+        if (highlighter is null) return;
+        IDisposable mark;
+        try
+        {
+            mark = highlighter.Show(area, HighlightStyle.Action);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return;
+        }
+        _ = Task.Delay(ActionMarkTime).ContinueWith(_ => mark.Dispose(), TaskScheduler.Default);
+    }
+
+    /// <summary>A small frame around a screen point (mouse commands at positions).</summary>
+    private void MarkPoint(System.Drawing.Point point) => Mark(new ScreenArea(point.X - 12, point.Y - 12, 24, 24));
 
     // ─── Windows ───────────────────────────────────────────────────────
 
@@ -154,6 +197,7 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
     public async Task ElementActionAsync(ElementQuery query, ElementAction action, string? value, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = await RequireElementAsync(query, timeout, cancellationToken);
+        if (action != ElementAction.WaitFor) Indicate(element, movePointer: action != ElementAction.ScrollTo);
         switch (action)
         {
             case ElementAction.WaitFor:
@@ -284,6 +328,18 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
             BringToFront(window.AsWindow());
             await Task.Delay(150, cancellationToken); // let the window take focus
         }
+        // Where the keys go: the element with the keyboard focus.
+        if (highlighter is not null)
+        {
+            try
+            {
+                if (_automation.FocusedElement() is { } focused) Indicate(focused, movePointer: false);
+            }
+            catch (System.Runtime.InteropServices.COMException)
+            {
+                // No readable focus (an elevated window): the keys still go there.
+            }
+        }
 
         foreach (var token in keys)
         {
@@ -317,6 +373,8 @@ public sealed class FlaUiDesktopAutomation : IDesktopAutomation
         var origin = await MouseOriginAsync(query, activate: true, timeout, cancellationToken);
         System.Drawing.Point? At(int? x, int? y) => x is null || y is null ? null : new System.Drawing.Point(origin.X + x.Value, origin.Y + y.Value);
         var point = At(request.X, request.Y);
+        if (point is { } shown) MarkPoint(shown);
+        if (request.Action == MouseAction.Drag && At(request.ToX, request.ToY) is { } dropAt) MarkPoint(dropAt);
         System.Drawing.Point Required() => point ?? throw new ArgumentException($"Mouse {request.Action} needs a position (x and y)");
 
         switch (request.Action)

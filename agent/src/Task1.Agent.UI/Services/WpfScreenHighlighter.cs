@@ -6,7 +6,8 @@ using Task1.Agent.Core.Interfaces;
 namespace Task1.Agent.UI.Services;
 
 /// <summary>
-/// A red frame around a screen area: what <c>wait --type:screenchange</c> watches. Four thin
+/// A frame around a screen area: red for what <c>wait --type:screenchange</c> watches, orange for
+/// the element or point an action works on (see <see cref="HighlightStyle"/>). Four thin
 /// native layered windows (click-through, never activated, created on the UI thread so its
 /// message loop drives them): they are created at their final position in screen pixels, so
 /// nothing flashes, no DPI scaling applies and WPF never re-lays them out. The frame lies just
@@ -17,9 +18,14 @@ namespace Task1.Agent.UI.Services;
 public sealed class WpfScreenHighlighter : IScreenHighlighter
 {
     private const int Thickness = 3;
-    private const string ClassName = "Task1.ScreenFrame";
+    /// <summary>One window class per style; its background brush is the frame colour (COLORREF 0x00BBGGRR).</summary>
+    private static readonly Dictionary<HighlightStyle, (string Name, uint Color)> Classes = new()
+    {
+        [HighlightStyle.Watch] = ("Task1.ScreenFrame", 0x002626DC), // #DC2626
+        [HighlightStyle.Action] = ("Task1.ActionFrame", 0x000B9EF5), // #F59E0B
+    };
 
-    public IDisposable Show(ScreenArea screenArea)
+    public IDisposable Show(ScreenArea screenArea, HighlightStyle style = HighlightStyle.Watch)
     {
         var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         var handles = new List<nint>();
@@ -29,8 +35,8 @@ public sealed class WpfScreenHighlighter : IScreenHighlighter
         {
             try
             {
-                EnsureClass();
-                foreach (var (x, y, width, height) in Strips(frame)) handles.Add(CreateStrip(x, y, width, height));
+                var className = EnsureClass(style);
+                foreach (var (x, y, width, height) in Strips(frame)) handles.Add(CreateStrip(className, x, y, width, height));
             }
             finally
             {
@@ -45,11 +51,11 @@ public sealed class WpfScreenHighlighter : IScreenHighlighter
         }));
     }
 
-    private static nint CreateStrip(int x, int y, int width, int height)
+    private static nint CreateStrip(string className, int x, int y, int width, int height)
     {
         var handle = CreateWindowEx(
             WsExLayered | WsExTransparent | WsExTopmost | WsExNoActivate | WsExToolWindow,
-            ClassName, string.Empty, WsPopup, x, y, width, height, 0, 0, Marshal.GetHINSTANCE(typeof(WpfScreenHighlighter).Module), 0);
+            className, string.Empty, WsPopup, x, y, width, height, 0, 0, Marshal.GetHINSTANCE(typeof(WpfScreenHighlighter).Module), 0);
         if (handle == 0) throw new InvalidOperationException($"Could not create the screen frame (error {Marshal.GetLastWin32Error()})");
         SetLayeredWindowAttributes(handle, 0, 255, LwaAlpha);
         ShowWindow(handle, SwShowNoActivate);
@@ -58,28 +64,30 @@ public sealed class WpfScreenHighlighter : IScreenHighlighter
 
     private static readonly object ClassGate = new();
     private static WndProc? _procedure; // kept alive for the lifetime of the class
-    private static bool _registered;
+    private static readonly HashSet<HighlightStyle> Registered = [];
 
-    /// <summary>A window class whose background brush is the frame colour; DefWindowProc paints it.</summary>
-    private static void EnsureClass()
+    /// <summary>The window class of a style, whose background brush is the frame colour; DefWindowProc paints it.</summary>
+    private static string EnsureClass(HighlightStyle style)
     {
+        var (className, color) = Classes[style];
         lock (ClassGate)
         {
-            if (_registered) return;
-            _procedure = DefWindowProc;
+            if (Registered.Contains(style)) return className;
+            _procedure ??= DefWindowProc;
             var wc = new WndClassEx
             {
                 cbSize = (uint)Marshal.SizeOf<WndClassEx>(),
                 lpfnWndProc = Marshal.GetFunctionPointerForDelegate(_procedure),
                 hInstance = Marshal.GetHINSTANCE(typeof(WpfScreenHighlighter).Module),
-                hbrBackground = CreateSolidBrush(0x002626DC), // COLORREF is 0x00BBGGRR: #DC2626
-                lpszClassName = ClassName,
+                hbrBackground = CreateSolidBrush(color),
+                lpszClassName = className,
             };
             if (RegisterClassEx(ref wc) == 0 && Marshal.GetLastWin32Error() != ErrorClassAlreadyExists)
             {
                 throw new InvalidOperationException($"Could not register the screen frame window class (error {Marshal.GetLastWin32Error()})");
             }
-            _registered = true;
+            Registered.Add(style);
+            return className;
         }
     }
 

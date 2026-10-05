@@ -163,6 +163,50 @@ public sealed class DesktopAutomationTests : IDisposable
         Assert.Equal((120, 80), (area.Width, area.Height));
     }
 
+    private sealed class MarkRecorder : IScreenHighlighter
+    {
+        public List<(ScreenArea Area, HighlightStyle Style)> Marks { get; } = [];
+
+        public IDisposable Show(ScreenArea screenArea, HighlightStyle style = HighlightStyle.Watch)
+        {
+            lock (Marks) Marks.Add((screenArea, style));
+            return new Removal();
+        }
+
+        private sealed class Removal : IDisposable
+        {
+            public void Dispose()
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Actions_show_the_element_and_move_the_pointer_there()
+    {
+        if (!Enabled) return;
+        var marks = new MarkRecorder();
+        using var desktop = new FlaUiDesktopAutomation(marks);
+        var info = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), CancellationToken.None);
+        _processes.Add(info.ProcessId);
+        var window = new WindowQuery(null, null, info.Handle);
+        FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(info.X + 5, info.Y + 5);
+
+        // Focus works through UI Automation without the mouse: the pointer still goes to the element.
+        await desktop.ElementActionAsync(new ElementQuery(window, ElementLocator.AutomationId, "15"), ElementAction.Focus, null, TimeSpan.FromSeconds(5), CancellationToken.None);
+        var (area, style) = Assert.Single(marks.Marks);
+        Assert.Equal(HighlightStyle.Action, style);
+        var pointer = FlaUI.Core.Input.Mouse.Position;
+        Assert.InRange(pointer.X, area.X, area.X + area.Width);
+        Assert.InRange(pointer.Y, area.Y, area.Y + area.Height);
+
+        // Keys: the element they go to; a mouse click at a position: a small frame around it.
+        await desktop.SendKeysAsync(window, KeySequence.Parse("x"), TimeSpan.Zero, true, TimeSpan.FromSeconds(5), CancellationToken.None);
+        await desktop.MouseAsync(window, new MouseRequest(MouseAction.Move, 40, 60), TimeSpan.FromSeconds(5), CancellationToken.None);
+        Assert.Equal(3, marks.Marks.Count);
+        Assert.Equal(new ScreenArea(info.X + 40 - 12, info.Y + 60 - 12, 24, 24), marks.Marks[2].Area);
+    }
+
     [Fact]
     public async Task Screen_change_notices_typing_in_a_window()
     {

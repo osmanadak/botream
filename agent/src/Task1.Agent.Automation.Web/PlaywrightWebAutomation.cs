@@ -9,6 +9,15 @@ public sealed class WebAutomationOptions
 {
     /// <summary>Used for <see cref="BrowserKind.Default"/> when the system default cannot be automated.</summary>
     public BrowserKind Fallback { get; set; } = BrowserKind.Edge;
+
+    /// <summary>
+    /// A pointer moves to the element each action works on, which is framed and named ("Click",
+    /// "Type"), so the person watching sees which step runs. Only in visible browsers.
+    /// </summary>
+    public bool ShowActions { get; set; } = true;
+
+    /// <summary>Show actions in headless browsers too (tests).</summary>
+    public bool ShowActionsWhenHeadless { get; set; }
 }
 
 public sealed class PlaywrightWebAutomationFactory(WebAutomationOptions options) : IWebAutomationFactory
@@ -27,9 +36,11 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     /// One opened browser; <see cref="Detached"/> ones outlive the run (see <see cref="DetachedChromium"/>).
     /// <see cref="Page"/> is the tab its <c>--browser:$variable$</c> stands for (changed by switching tabs).
     /// </summary>
-    private sealed class Session(string id, IBrowser browser, IPage page, bool detached)
+    private sealed class Session(string id, IBrowser browser, IPage page, bool detached, bool headless = false)
     {
         public string Id { get; } = id;
+
+        public bool Headless { get; } = headless;
 
         public IBrowser Browser { get; } = browser;
 
@@ -37,7 +48,11 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
 
         public bool Detached { get; } = detached;
 
-        public IEnumerable<IPage> Pages => Browser.Contexts.SelectMany(context => context.Pages).Where(candidate => !candidate.IsClosed);
+        /// <summary>
+        /// A snapshot: Playwright adds pages to these lists from its own thread (pop-ups, new tabs), so
+        /// they are copied (ToArray copies without enumerating) before they are looked through.
+        /// </summary>
+        public IEnumerable<IPage> Pages => Browser.Contexts.ToArray().SelectMany(context => context.Pages.ToArray()).Where(candidate => !candidate.IsClosed).ToList();
     }
 
     private readonly List<Session> _sessions = [];
@@ -74,7 +89,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
             page = await (await browser.NewContextAsync()).NewPageAsync();
         }
         var id = Guid.NewGuid().ToString("N");
-        _sessions.Add(new Session(id, browser, page, detached));
+        _sessions.Add(new Session(id, browser, page, detached, headless));
         _current = page;
         WatchDialogs(page.Context);
         if (!string.IsNullOrWhiteSpace(url)) await page.GotoAsync(url);
@@ -94,7 +109,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         var deadline = DateTime.UtcNow + timeout;
         while (true)
         {
-            foreach (var page in _sessions.SelectMany(session => session.Browser.Contexts).SelectMany(context => context.Pages).Where(page => !page.IsClosed))
+            foreach (var page in _sessions.ToArray().SelectMany(session => session.Browser.Contexts.ToArray()).SelectMany(context => context.Pages.ToArray()).Where(page => !page.IsClosed).ToList())
             {
                 string title;
                 try
@@ -187,22 +202,44 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         };
     }
 
-    public Task ClickAsync(string selector, WebClickKind kind, TimeSpan timeout, CancellationToken cancellationToken) => kind switch
+    public async Task ClickAsync(string selector, WebClickKind kind, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        WebClickKind.Double => Find(selector).DblClickAsync(new() { Timeout = Ms(timeout) }),
-        WebClickKind.Right => Find(selector).ClickAsync(new() { Timeout = Ms(timeout), Button = MouseButton.Right }),
-        _ => Find(selector).ClickAsync(new() { Timeout = Ms(timeout) }),
-    };
+        var element = Find(selector);
+        switch (kind)
+        {
+            case WebClickKind.Double:
+                await IndicateAsync(element, "Double-click", timeout);
+                await element.DblClickAsync(new() { Timeout = Ms(timeout) });
+                break;
+            case WebClickKind.Right:
+                await IndicateAsync(element, "Right-click", timeout);
+                await element.ClickAsync(new() { Timeout = Ms(timeout), Button = MouseButton.Right });
+                break;
+            default:
+                await IndicateAsync(element, "Click", timeout);
+                await element.ClickAsync(new() { Timeout = Ms(timeout) });
+                break;
+        }
+    }
 
-    public Task TypeAsync(string selector, string text, TimeSpan timeout, CancellationToken cancellationToken) =>
-        Find(selector).FillAsync(text, new() { Timeout = Ms(timeout) });
+    public async Task TypeAsync(string selector, string text, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = Find(selector);
+        await IndicateAsync(element, "Type", timeout);
+        await element.FillAsync(text, new() { Timeout = Ms(timeout) });
+    }
 
-    public Task ClearAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
-        Find(selector).ClearAsync(new() { Timeout = Ms(timeout) });
+    public async Task ClearAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = Find(selector);
+        await IndicateAsync(element, "Clear", timeout);
+        await element.ClearAsync(new() { Timeout = Ms(timeout) });
+    }
 
     public async Task SelectAsync(string selector, string option, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = Find(selector);
+        await IndicateAsync(element, "Select", timeout);
         // Resolve by option value first, then visible text. (Playwright would otherwise wait for a
         // non-existent option until the timeout.)
         var value = await element.EvaluateAsync<string?>(
@@ -213,17 +250,32 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         await element.SelectOptionAsync(new SelectOptionValue { Value = value }, new() { Timeout = Ms(timeout) });
     }
 
-    public Task SetCheckedAsync(string selector, bool isChecked, TimeSpan timeout, CancellationToken cancellationToken) =>
-        Find(selector).SetCheckedAsync(isChecked, new() { Timeout = Ms(timeout) });
+    public async Task SetCheckedAsync(string selector, bool isChecked, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = Find(selector);
+        await IndicateAsync(element, isChecked ? "Check" : "Uncheck", timeout);
+        await element.SetCheckedAsync(isChecked, new() { Timeout = Ms(timeout) });
+    }
 
-    public Task HoverAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
-        Find(selector).HoverAsync(new() { Timeout = Ms(timeout) });
+    public async Task HoverAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = Find(selector);
+        await IndicateAsync(element, "Hover", timeout);
+        await element.HoverAsync(new() { Timeout = Ms(timeout) });
+    }
 
-    public Task FocusAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
-        Find(selector).FocusAsync(new() { Timeout = Ms(timeout) });
+    public async Task FocusAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = Find(selector);
+        await IndicateAsync(element, "Focus", timeout);
+        await element.FocusAsync(new() { Timeout = Ms(timeout) });
+    }
 
-    public Task SubmitAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
-        Find(selector).EvaluateAsync("element => (element.form ?? element).requestSubmit ? (element.form ?? element).requestSubmit() : (element.form ?? element).submit()", null, new() { Timeout = Ms(timeout) });
+    public async Task SubmitAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        await IndicateAsync(Find(selector), "Submit", timeout);
+        await Find(selector).EvaluateAsync("element => (element.form ?? element).requestSubmit ? (element.form ?? element).requestSubmit() : (element.form ?? element).submit()", null, new() { Timeout = Ms(timeout) });
+    }
 
     public Task ScrollIntoViewAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
         Find(selector).ScrollIntoViewIfNeededAsync(new() { Timeout = Ms(timeout) });
@@ -269,6 +321,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public async Task SendKeysAsync(string selector, IReadOnlyList<Task1.Agent.Core.Input.KeyToken> keys, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = Find(selector);
+        await IndicateAsync(element, "Keys", timeout);
         await element.FocusAsync(new() { Timeout = Ms(timeout) });
         foreach (var token in keys)
         {
@@ -433,6 +486,81 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     /// <summary>The first matching element (DSL commands act on one element).</summary>
     private ILocator Find(string selector) => Locate(selector).First;
 
+    /// <summary>How long the pointer takes to reach the element before the action happens.</summary>
+    private static readonly TimeSpan PointerTravel = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>
+    /// Shows which element the next action works on (see <see cref="WebAutomationOptions.ShowActions"/>):
+    /// a pointer glides there, the element is framed and named, and a ripple marks the spot. Drawn
+    /// with the DOM and Web Animations only (no style sheet), so a page's content security policy
+    /// does not block it; it never takes clicks. An element that is not there yet is waited for as
+    /// the action would; other problems only cost the indicator.
+    /// </summary>
+    private async Task IndicateAsync(ILocator element, string label, TimeSpan timeout)
+    {
+        if (!options.ShowActions || (CurrentSession()?.Headless == true && !options.ShowActionsWhenHeadless)) return;
+        try
+        {
+            await element.EvaluateAsync(PointerScript, label, new LocatorEvaluateOptions { Timeout = Ms(timeout) });
+            await Task.Delay(PointerTravel);
+        }
+        catch (PlaywrightException)
+        {
+            // A page that does not let us draw (or the element went away): the action itself tells.
+        }
+    }
+
+    private const string PointerScript = """
+        (element, label) => {
+          const doc = element.ownerDocument;
+          let rect = element.getBoundingClientRect();
+          const view = doc.defaultView;
+          if (rect.bottom < 0 || rect.top > view.innerHeight || rect.right < 0 || rect.left > view.innerWidth) {
+            element.scrollIntoView({ block: 'center', inline: 'center' });
+            rect = element.getBoundingClientRect();
+          }
+          const make = (tag, style) => { const node = doc.createElement(tag); Object.assign(node.style, style); return node; };
+          let host = doc.getElementById('__robira_pointer');
+          if (!host) {
+            host = make('div', { position: 'fixed', left: '0', top: '0', width: '0', height: '0', zIndex: '2147483647', pointerEvents: 'none' });
+            host.id = '__robira_pointer';
+            host.dataset.x = String(Math.round(view.innerWidth / 2));
+            host.dataset.y = String(Math.round(view.innerHeight / 2));
+            const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', '22'); svg.setAttribute('height', '26'); svg.setAttribute('viewBox', '0 0 22 26');
+            const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', 'M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15.2 L17.5 15.2 Z');
+            path.setAttribute('fill', '#111827'); path.setAttribute('stroke', '#ffffff'); path.setAttribute('stroke-width', '1.6'); path.setAttribute('stroke-linejoin', 'round');
+            svg.appendChild(path);
+            const cursor = make('div', { position: 'fixed', left: '0', top: '0', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.35))' });
+            cursor.dataset.part = 'cursor';
+            cursor.appendChild(svg);
+            host.appendChild(cursor);
+            doc.documentElement.appendChild(host);
+          }
+          const cursor = host.querySelector('[data-part="cursor"]');
+          const x = Math.round(rect.left + rect.width / 2), y = Math.round(rect.top + rect.height / 2);
+          const fromX = Number(host.dataset.x), fromY = Number(host.dataset.y);
+          host.dataset.x = String(x); host.dataset.y = String(y);
+          cursor.style.transform = `translate(${x - 2}px, ${y - 2}px)`;
+          cursor.animate([{ transform: `translate(${fromX - 2}px, ${fromY - 2}px)` }, { transform: `translate(${x - 2}px, ${y - 2}px)` }], { duration: 180, easing: 'ease-out' });
+
+          for (const old of host.querySelectorAll('[data-part="mark"]')) old.remove();
+          const frame = make('div', { position: 'fixed', left: `${rect.left - 3}px`, top: `${rect.top - 3}px`, width: `${rect.width + 6}px`, height: `${rect.height + 6}px`,
+            border: '2px solid #f59e0b', borderRadius: '4px', background: 'rgba(245, 158, 11, 0.12)', boxSizing: 'border-box' });
+          const tag = make('div', { position: 'fixed', left: `${Math.max(4, rect.left - 3)}px`, top: `${rect.top > 28 ? rect.top - 26 : rect.bottom + 6}px`,
+            font: '600 12px/1.4 "Segoe UI", system-ui, sans-serif', color: '#fff', background: '#f59e0b', padding: '2px 8px', borderRadius: '4px', whiteSpace: 'nowrap' });
+          tag.textContent = label;
+          const ripple = make('div', { position: 'fixed', left: `${x - 14}px`, top: `${y - 14}px`, width: '28px', height: '28px', borderRadius: '50%',
+            border: '3px solid #f59e0b', boxSizing: 'border-box', opacity: '0' });
+          for (const part of [frame, tag, ripple]) { part.dataset.part = 'mark'; host.insertBefore(part, cursor); }
+          ripple.animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 500, delay: 170, easing: 'ease-out' });
+          const fade = [{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }];
+          frame.animate(fade, { duration: 1400, fill: 'forwards' });
+          tag.animate(fade, { duration: 1400, fill: 'forwards' }).onfinish = () => { frame.remove(); tag.remove(); ripple.remove(); };
+        }
+        """;
+
     /// <summary>The elements matching the selector, in the page or in the iframe set with <see cref="UseFrame"/>.</summary>
     private ILocator Locate(string selector)
     {
@@ -449,7 +577,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
 
     /// <summary>The browser the current page belongs to (the page may be a tab or pop-up of it).</summary>
     private Session? CurrentSession() =>
-        _sessions.FindLast(entry => entry.Page == _current || entry.Browser.Contexts.Any(context => context.Pages.Contains(_current)));
+        _sessions.FindLast(entry => entry.Page == _current || entry.Browser.Contexts.ToArray().Any(context => context.Pages.ToArray().Contains(_current)));
 
     private Session RequireSession() => CurrentSession() ?? throw new InvalidOperationException("No browser is open. Use browser --action:open first.");
 
@@ -538,6 +666,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public async Task UploadAsync(string selector, IReadOnlyList<string> files, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = Find(selector);
+        await IndicateAsync(element, "Upload", timeout);
         var isFileInput = await element.EvaluateAsync<bool>("element => element instanceof HTMLInputElement && element.type === 'file'", null, new() { Timeout = Ms(timeout) });
         if (isFileInput)
         {
@@ -551,6 +680,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
 
     public async Task<string> DownloadAsync(string selector, string path, TimeSpan timeout, CancellationToken cancellationToken)
     {
+        await IndicateAsync(Find(selector), "Download", timeout);
         var download = await Page.RunAndWaitForDownloadAsync(() => Find(selector).ClickAsync(new() { Timeout = Ms(timeout) }), new() { Timeout = Ms(timeout) });
         var target = Directory.Exists(path) || path.EndsWith('\\') || path.EndsWith('/')
             ? Path.Combine(path, Path.GetFileName(download.SuggestedFilename))
@@ -575,7 +705,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     {
         if (!_watchedContexts.Add(context)) return;
         context.Page += (_, page) => WatchDialogs(page);
-        foreach (var page in context.Pages) WatchDialogs(page);
+        foreach (var page in context.Pages.ToArray()) WatchDialogs(page);
     }
 
     private void WatchDialogs(IPage page)

@@ -173,7 +173,7 @@ public class ExecutionHostStopReasonTests
 
         public int Removed { get; private set; }
 
-        public IDisposable Show(Task1.Agent.Core.Interfaces.ScreenArea screenArea)
+        public IDisposable Show(Task1.Agent.Core.Interfaces.ScreenArea screenArea, Task1.Agent.Core.Interfaces.HighlightStyle style = Task1.Agent.Core.Interfaces.HighlightStyle.Watch)
         {
             Shown.Add(screenArea);
             return new Removal(() => Removed++);

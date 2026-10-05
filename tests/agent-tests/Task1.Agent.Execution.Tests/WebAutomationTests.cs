@@ -91,6 +91,35 @@ public sealed class WebAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Shows_the_element_each_action_works_on_even_under_a_strict_content_security_policy()
+    {
+        var page = Path.Combine(_folder, "pointer.html");
+        File.WriteAllText(page, """
+            <html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'none'; script-src 'unsafe-inline'"></head>
+            <body><button id="go" onclick="document.getElementById('done').textContent = 'clicked'">Go</button><div id="done"></div><input id="name" /></body></html>
+            """);
+        var factory = new PlaywrightWebAutomationFactory(new WebAutomationOptions { ShowActionsWhenHeadless = true });
+        var engine = CreateEngine(new BrowserExecutor(factory), new CaptureExecutor(factory));
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("action", "click"), P("dompath", "#go")),
+            Cmd("capture", P("action", "settext"), P("dompath", "#name"), P("value", "Ali")),
+            // The pointer stays on the page; the frame and label of the last action are still there.
+            Cmd("browser", P("action", "executejs"), P("script", "(() => { const host = document.getElementById('__robira_pointer'); return [!!host?.querySelector('[data-part=cursor] svg'), [...host.querySelectorAll('[data-part=mark]')].map(n => n.textContent).join('|')].join(';'); })()"), P("output", "pointer")),
+            Cmd("capture", P("action", "gettext"), P("dompath", "#done"), P("output", "done")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#name"), P("property", "value"), P("output", "name")),
+        ], engine: engine);
+
+        Assert.True(result.Status == ExecutionStatus.Completed, result.Error?.Message);
+        // The indicator never takes the click or the typing.
+        Assert.Equal("clicked", context.GetVariable("done"));
+        Assert.Equal("Ali", context.GetVariable("name"));
+        // Frame, label and ripple of the last action only (the click's were replaced).
+        Assert.Equal("true;|Type|", context.GetVariable("pointer"));
+    }
+
+    [Fact]
     public async Task Sends_keys_and_shortcuts_to_an_element()
     {
         var page = Path.Combine(_folder, "keys.html");
