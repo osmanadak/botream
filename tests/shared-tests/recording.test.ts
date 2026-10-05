@@ -134,6 +134,18 @@ describe('recording to commands', () => {
     expect(validateCommands(commands).filter((problem) => problem.severity === 'error')).toEqual([]);
   });
 
+  it('works on the page the task already has when the selected command gives one', () => {
+    const steps: RecordedStep[] = [
+      { action: 'open', url: 'https://shop.example.com/', at: 1 },
+      { action: 'click', element: element('#export'), at: 2 },
+      { action: 'navigate', url: 'https://shop.example.com/orders', at: 3 },
+    ];
+    const commands = recordingToCommands(steps, { browserVariable: 'shop', pageExists: true, createId: () => 'x' });
+    expect(serializeDsl(commands)).toBe(
+      ['capture --browser:$shop$ --action:click --dompath:#export', 'browser --browser:$shop$ --action:navigate --url:https://shop.example.com/orders'].join('\n'),
+    );
+  });
+
   it('uses a window variable the task already has', () => {
     const steps: RecordedStep[] = [{ action: 'click', source: 'desktop', desktopElement: desktopElement('File'), at: 1 }];
     const commands = recordingToCommands(steps, {

@@ -167,13 +167,19 @@ export const editorActions = {
    * variable that no other variable uses, `window --action:attach` for desktop windows the task
    * has no variable for yet, then the recorded steps. Returns how many were added.
    */
-  insertRecording(steps: readonly RecordedStep[], existingWindowVariable?: (window: RecordedWindow) => string | undefined): number {
+  insertRecording(
+    steps: readonly RecordedStep[],
+    existingWindowVariable?: (window: RecordedWindow) => string | undefined,
+    /** The page the selected command works on: the browser steps use it instead of opening a new one. */
+    selectedBrowser?: string,
+  ): number {
     const { commands, setCommands } = useEditorStore.getState();
     const taken = new Set(collectVariables(commands).map((variable) => variable.name.toLowerCase()));
-    let browserVariable = 'page';
-    for (let n = 2; taken.has(browserVariable); n++) browserVariable = `page${n}`;
+    let browserVariable = selectedBrowser ?? 'page';
+    if (!selectedBrowser) for (let n = 2; taken.has(browserVariable); n++) browserVariable = `page${n}`;
     const recorded = recordingToCommands(steps, {
       browserVariable,
+      pageExists: selectedBrowser !== undefined,
       createId: newId,
       isTaken: (name) => taken.has(name.toLowerCase()),
       ...(existingWindowVariable ? { existingWindowVariable } : {}),

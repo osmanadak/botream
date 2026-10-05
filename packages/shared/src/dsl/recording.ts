@@ -11,6 +11,11 @@ export interface RecordedWindow {
 export interface RecordingOptions {
   /** Variable that holds the page: `browser --action:open --output:<name>`, then `--browser:$name$`. */
   browserVariable: string;
+  /**
+   * The task already has the page in `browserVariable` (the selected command's browser): no
+   * `browser --action:open` is added for the page the recording started on.
+   */
+  pageExists?: boolean;
   createId: () => string;
   /** A window variable the task already has for this window; used instead of attaching it again. */
   existingWindowVariable?: (window: RecordedWindow) => string | undefined;
@@ -78,7 +83,7 @@ export function recordingToCommands(steps: readonly RecordedStep[], options: Rec
     }
     switch (step.action) {
       case 'open':
-        if (step.url) add('browser', { action: 'open', url: step.url, output: browserVariable });
+        if (step.url && !options.pageExists) add('browser', { action: 'open', url: step.url, output: browserVariable });
         break;
       case 'navigate':
         if (step.url) add('browser', { browser: page, action: 'navigate', url: step.url });

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Modal, Select, Spin } from 'antd';
 import { LoadingOutlined, VideoCameraOutlined } from '@ant-design/icons';
-import { describeRecording, type RecordedWindow } from '@task1/shared';
-import { existingWindowVariable } from '@/components/PropertiesPanel/desktopCapture';
+import { describeRecording, findNode, referenceTo, referencedName, type Command, type RecordedWindow } from '@task1/shared';
+import { captureWindowFor, existingWindowVariable } from '@/components/PropertiesPanel/desktopCapture';
 import { useAgents } from '@/hooks/useExecutions';
 import { useEditorStore } from '@/store/editorStore';
 import { captureService } from '@/services/captureService';
@@ -17,18 +17,58 @@ interface WebRecorderModalProps {
   onClose: () => void;
 }
 
+const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
+/** `*` and `?` wildcards, case-insensitive, as window variables match titles and programs. */
+function matchesPattern(pattern: string, value: string): boolean {
+  const regex = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+  return new RegExp(`^${regex}$`, 'i').test(value);
+}
+
+/**
+ * The browser and window the selected command works on: `--browser:$x$` / `--window:$w$`, or the
+ * variable the selected command declares (`browser --action:open --output:x`, `window --action:open|attach`,
+ * `set --type:window`). The recording uses them instead of declaring its own.
+ */
+function selectedTargets(): { browser?: string; window?: string } {
+  const { commands, selectedId } = useEditorStore.getState();
+  const found = selectedId ? findNode(commands, selectedId) : null;
+  if (!found || found.isClause) return {};
+  const command = found.node as Command;
+  const { params } = command;
+  const browser = referencedName(params.browser) ?? (command.type === 'browser' && params.action === 'open' ? params.output : undefined);
+  const window =
+    referencedName(params.window) ??
+    (command.type === 'window' && (params.action === 'open' || params.action === 'attach')
+      ? params.output
+      : command.type === 'set' && params.type === 'window'
+        ? params.name
+        : undefined);
+  return { ...(browser ? { browser } : {}), ...(window ? { window } : {}) };
+}
+
+/**
+ * A window variable for a recorded window: the selected command's when its declaration matches
+ * that window (program, or title with wildcards), else one the task already has for the program.
+ */
+function windowVariableFor(window: RecordedWindow, selectedWindow: string | undefined): string | undefined {
+  const { commands } = useEditorStore.getState();
+  const program = window.path ? fileName(window.path) : null;
+  if (selectedWindow) {
+    const declared = captureWindowFor(commands, referenceTo(selectedWindow));
+    const samePath = declared?.path !== undefined && program !== null && matchesPattern(fileName(declared.path), program);
+    const sameTitle = declared?.title !== undefined && matchesPattern(declared.title, window.title);
+    if (samePath || sameTitle) return selectedWindow;
+  }
+  return existingWindowVariable(commands, program, window.title) ?? undefined;
+}
+
 /**
  * Records what the user does in Chrome (through the agent and the Robira extension) and in Windows
  * programs (through the agent's desktop recorder), then inserts the steps as commands: browser
  * pages, `capture` and `desktop` per click, text and choice, `sendkeys` for what was typed.
  * Stop here, in the red bar the page shows, or in the bar at the bottom of the screen.
  */
-/** A window variable the task already has for a recorded window (same program, or same title for store apps). */
-function windowVariableFor(window: RecordedWindow): string | undefined {
-  const program = window.path ? (window.path.split(/[\\/]/).pop() ?? null) : null;
-  return existingWindowVariable(useEditorStore.getState().commands, program, window.title) ?? undefined;
-}
-
 export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
@@ -51,7 +91,8 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
         const result = await captureService.recordWeb(chosenAgentId, controller.signal);
         if (controller.signal.aborted) return;
         if (result.status === 'recorded') {
-          const added = editorActions.insertRecording(result.steps, windowVariableFor);
+          const targets = selectedTargets();
+          const added = editorActions.insertRecording(result.steps, (window) => windowVariableFor(window, targets.window), targets.browser);
           if (added === 0) message.info('Nothing was recorded');
           else message.success(`Added ${added} commands: ${describeRecording(result.steps)}`);
           onCloseRef.current();
@@ -139,7 +180,8 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
           <div style={{ color: palette.textMuted, fontSize: 13, maxWidth: 400 }}>
             Clicks, text, choices, keys and shortcuts, and the pages you open are noted. A dashed red frame shows the element under the mouse and each
             recorded step flashes green; the red bar shows the last step. Passwords are not recorded. When you are done, click <b>Stop</b> in a bar or
-            here; the steps are added after the selected block.
+            here; the steps are added after the selected block and use its browser or window variable when it has one (otherwise the recording
+            declares its own).
           </div>
         </div>
       )}
