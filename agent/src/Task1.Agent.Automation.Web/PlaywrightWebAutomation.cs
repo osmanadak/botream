@@ -66,7 +66,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
 
     public string? LastDialogMessage { get; private set; }
 
-    private IPage Page => _current ?? throw new InvalidOperationException("No browser is open. Use browser --action:open first.");
+    internal IPage Page => _current ?? throw new InvalidOperationException("No browser is open. Use browser --action:open first.");
 
     public async Task<string> OpenAsync(string? url, BrowserKind kind, bool headless, CancellationToken cancellationToken)
     {

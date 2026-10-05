@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Input, Modal, Radio, Spin } from 'antd';
+import { Alert, App, Button, Input, Modal, Radio, Segmented, Spin } from 'antd';
 import { LoadingOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { serializeDsl, type GenerateTaskResponse } from '@task1/shared';
 import { aiService } from '@/services/aiService';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
+import { AiExplorePanel } from './AiExplorePanel';
 import { editorActions } from './editorActions';
 
 type Mode = 'append' | 'replace';
@@ -32,6 +33,9 @@ export function AiTaskGeneratorModal({ open, onClose }: AiTaskGeneratorModalProp
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<GenerateTaskResponse | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  /** write: the model writes DSL; explore: it works in a browser and the steps are recorded. */
+  const [kind, setKind] = useState<'write' | 'explore'>('write');
+  const [wide, setWide] = useState(false);
   const abort = useRef<AbortController | null>(null);
 
   // Seconds since Generate, so a slow AI service does not look like a hang.
@@ -47,6 +51,7 @@ export function AiTaskGeneratorModal({ open, onClose }: AiTaskGeneratorModalProp
     if (!open) return;
     setError(null);
     setDraft(null);
+    setWide(false);
     if (useEditorStore.getState().commands.length === 0) setMode('replace');
   }, [open]);
 
@@ -101,7 +106,7 @@ export function AiTaskGeneratorModal({ open, onClose }: AiTaskGeneratorModalProp
     <Modal
       open={open}
       onCancel={close}
-      width={680}
+      width={wide ? 1100 : 680}
       destroyOnHidden
       title={
         <span className="flex items-center gap-2">
@@ -109,7 +114,7 @@ export function AiTaskGeneratorModal({ open, onClose }: AiTaskGeneratorModalProp
         </span>
       }
       footer={
-        draft ? (
+        kind === 'explore' ? null : draft ? (
           <>
             <Button onClick={() => setDraft(null)}>Back</Button>
             <Button type="primary" onClick={() => applyAsText(draft.code)}>
@@ -126,7 +131,19 @@ export function AiTaskGeneratorModal({ open, onClose }: AiTaskGeneratorModalProp
         )
       }
     >
-      {draft ? (
+      <Segmented<'write' | 'explore'>
+        className="mb-3"
+        value={kind}
+        onChange={setKind}
+        disabled={busy}
+        options={[
+          { value: 'write', label: 'Write the task' },
+          { value: 'explore', label: 'Explore in a browser (captures the elements)' },
+        ]}
+      />
+      {kind === 'explore' ? (
+        <AiExplorePanel prompt={prompt} onPromptChange={setPrompt} onClose={close} onWide={setWide} />
+      ) : draft ? (
         <div className="flex flex-col gap-3 pt-1">
           <Alert
             type="warning"

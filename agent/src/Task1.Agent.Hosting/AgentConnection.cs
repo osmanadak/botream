@@ -38,6 +38,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private readonly WebCaptureBridge _webCapture;
     private readonly IDesktopElementPicker? _desktopPicker;
     private readonly IDesktopRecorder? _desktopRecorder;
+    private readonly Task1.Agent.Core.Interfaces.IWebExplorerFactory? _explorers;
+    /// <summary>The AI task generator's browser (one exploration at a time) and its session id.</summary>
+    private (string Id, Task1.Agent.Core.Interfaces.IWebExplorer Explorer)? _exploration;
+    private readonly SemaphoreSlim _explorationGate = new(1, 1);
     private readonly IPathPicker? _pathPicker;
     private readonly object _recordingGate = new();
     private RecordingSession? _recording;
@@ -100,8 +104,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         IDesktopElementPicker? desktopPicker = null,
         Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? desktop = null,
         IPathPicker? pathPicker = null,
-        IDesktopRecorder? desktopRecorder = null)
+        IDesktopRecorder? desktopRecorder = null,
+        Task1.Agent.Core.Interfaces.IWebExplorerFactory? explorers = null)
     {
+        _explorers = explorers;
         _desktopRecorder = desktopRecorder;
         _pathPicker = pathPicker;
         _desktop = desktop;
@@ -219,6 +225,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
+        await EndExplorationAsync(null);
         _lifecycle.Dispose();
     }
 
@@ -243,6 +250,67 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// <c>explore:start</c> (<c>{ sessionId, url }</c>: opens the browser) and <c>explore:act</c>
+    /// (<c>{ sessionId, action }</c>) for the AI task generator: answers <c>{ ok, result }</c> with
+    /// the explorer's JSON, or <c>{ ok: false, reason }</c>.
+    /// </summary>
+    private async Task<object> ExploreAsync(JsonElement request, bool start)
+    {
+        var sessionId = request.TryGetProperty("sessionId", out var id) ? id.GetString() : null;
+        if (sessionId is null) return new { ok = false, reason = "No exploration id" };
+        if (_explorers is null || _desktopPicker is null) return new { ok = false, reason = "Exploring needs the Robira Agent tray app (the Windows service has no desktop)" };
+        await _explorationGate.WaitAsync();
+        try
+        {
+            string json;
+            if (start)
+            {
+                if (_host.Current is not null) return new { ok = false, reason = "The agent is running a task; try again when it is done" };
+                if (_exploration is { } previous) await previous.Explorer.DisposeAsync();
+                var explorer = _explorers.Create();
+                _exploration = (sessionId, explorer);
+                _activity.Add(ExecutionLogLevel.Info, "The AI task generator is exploring a web page in a browser here");
+                json = await explorer.StartAsync(request.GetProperty("url").GetString() ?? "about:blank", CancellationToken.None);
+            }
+            else
+            {
+                if (_exploration is not { } current || current.Id != sessionId) return new { ok = false, reason = "This exploration has ended on the agent" };
+                json = await current.Explorer.ActAsync(request.GetProperty("action").GetRawText(), CancellationToken.None);
+            }
+            return new { ok = true, result = JsonDocument.Parse(json).RootElement };
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Exploration step failed");
+            return new { ok = false, reason = exception.Message.Split('\n')[0] };
+        }
+        finally
+        {
+            _explorationGate.Release();
+        }
+    }
+
+    private async Task EndExplorationAsync(string? sessionId)
+    {
+        await _explorationGate.WaitAsync();
+        try
+        {
+            if (_exploration is { } current && (sessionId is null || current.Id == sessionId))
+            {
+                _exploration = null;
+                await current.Explorer.DisposeAsync();
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Closing the exploration browser failed");
+        }
+        finally
+        {
+            _explorationGate.Release();
+        }
+    }
     /// <summary>Emits an event and returns the server's acknowledgement payload; null when it failed.</summary>
     public async Task<JsonElement?> RequestAsync(string eventName, object payload, CancellationToken cancellationToken, TimeSpan? timeout = null)
     {
@@ -343,7 +411,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 machineName = Environment.MachineName,
                 osVersion = Environment.OSVersion.VersionString,
                 agentVersion = AgentVersion,
-                capabilities = new[] { VariableSyntax.Capability },
+                // "explore": the AI task generator can drive a browser here (needs a desktop: the tray app).
+                capabilities = _explorers is not null && _desktopPicker is not null ? new[] { VariableSyntax.Capability, "explore" } : new[] { VariableSyntax.Capability },
             },
         });
 
@@ -437,6 +506,24 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         }
         client.On(AgentEvents.CaptureDesktopCancel, CancelPick);
         client.On(AgentEvents.CaptureRegionCancel, CancelPick);
+        client.On(AgentEvents.ExploreStart, async context =>
+        {
+            var request = context.GetValue<JsonElement>(0);
+            var reply = await ExploreAsync(request, start: true);
+            await context.SendAckDataAsync([reply]);
+        });
+        client.On(AgentEvents.ExploreAct, async context =>
+        {
+            var request = context.GetValue<JsonElement>(0);
+            var reply = await ExploreAsync(request, start: false);
+            await context.SendAckDataAsync([reply]);
+        });
+        client.On(AgentEvents.ExploreEnd, async context =>
+        {
+            var request = context.GetValue<JsonElement>(0);
+            await EndExplorationAsync(request.TryGetProperty("sessionId", out var id) ? id.GetString() : null);
+            await context.SendAckDataAsync([new { ok = true }]);
+        });
         client.On(AgentEvents.WindowsList, async context =>
         {
             object reply;

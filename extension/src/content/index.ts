@@ -6,6 +6,7 @@
 import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBackground, RecordedStep, RecorderFlushReply } from '../shared/protocol';
 import { EDITOR_MARKER } from '../shared/protocol';
 import { editsField, keyText } from './keys';
+import { webPropertiesToXPath } from '../../../packages/shared/src/dsl/element-properties';
 import { buildProperties } from './properties';
 import { buildCandidates, buildSelectors, normalizeTarget, visibleText } from './selectors';
 
@@ -593,6 +594,11 @@ function capture(element: Element): CapturedElement {
 interface AgentPickerHost {
   send: (message: PickerToBackground) => void;
   stop?: () => void;
+  /**
+   * `explore`: the agent's AI exploration drives the page itself and only asks for elements as
+   * the recorder captures them (`__task1Capture`); no picker is shown.
+   */
+  mode?: 'pick' | 'explore';
 }
 const agentHost = (globalThis as { __task1PickerHost?: AgentPickerHost }).__task1PickerHost;
 
@@ -614,7 +620,13 @@ const picker = new Picker();
 const recorder = new Recorder();
 const isEditor = () => document.querySelector(EDITOR_MARKER) !== null;
 
-if (agentHost) {
+if (agentHost?.mode === 'explore') {
+  // The element as a recorded step has it, plus the --dompath its properties give (recordingToCommands does the same).
+  (globalThis as { __task1Capture?: (element: Element) => CapturedElement & { dompath: string } }).__task1Capture = (element) => {
+    const captured = capture(element);
+    return { ...captured, dompath: webPropertiesToXPath(captured.properties ?? []) ?? captured.selector };
+  };
+} else if (agentHost) {
   // Driven by the agent: start right away (never in the Robira editor itself).
   agentHost.stop = () => picker.stop();
   if (!isEditor()) picker.start();

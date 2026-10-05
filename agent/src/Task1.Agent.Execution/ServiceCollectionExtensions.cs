@@ -56,6 +56,8 @@ public static class ServiceCollectionExtensions
         // Web automation (hosts may register their own IWebAutomationFactory / options first).
         services.TryAddSingleton(new WebAutomationOptions());
         services.TryAddSingleton<IWebAutomationFactory, PlaywrightWebAutomationFactory>();
+        // The AI task generator explores pages in a browser of its own.
+        services.TryAddSingleton<IWebExplorerFactory, WebExplorerFactory>();
         services.AddSingleton<ICommandExecutor, BrowserExecutor>();
         services.AddSingleton<ICommandExecutor, CaptureExecutor>();
 

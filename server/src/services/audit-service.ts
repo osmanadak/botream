@@ -39,6 +39,7 @@ export const AUDIT_ACTIONS = {
   aiAnalyzeFailure: 'AI_ANALYZE_FAILURE',
   aiTaskCommand: 'AI_TASK_COMMAND',
   aiRefineRecording: 'AI_REFINE_RECORDING',
+  aiExplore: 'AI_EXPLORE',
   healingApply: 'HEALING_APPLY',
   healingDismiss: 'HEALING_DISMISS',
   agentTokenView: 'AGENT_TOKEN_VIEW',

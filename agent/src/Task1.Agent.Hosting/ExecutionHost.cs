@@ -43,6 +43,9 @@ public static class AgentEvents
     public const string FilesList = "files:list";
     public const string PathPick = "path:pick";
     public const string Approval = "agent:approval";
+    public const string ExploreStart = "explore:start";
+    public const string ExploreAct = "explore:act";
+    public const string ExploreEnd = "explore:end";
 }
 
 public sealed record RunningExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt);

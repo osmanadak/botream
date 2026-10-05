@@ -288,7 +288,8 @@ export class CaptureService {
   }
 
   /** The requested agent, or the only online approved one. */
-  private async pickAgent(agentId: number | undefined): Promise<number> {
+  /** The agent to use: the given one (approved, online), else the only online one. */
+  async pickAgent(agentId: number | undefined): Promise<number> {
     if (agentId !== undefined) {
       const agent = await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } });
       if (!agent) throw AppError.notFound('Agent not found');

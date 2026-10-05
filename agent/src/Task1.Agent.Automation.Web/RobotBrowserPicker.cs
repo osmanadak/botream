@@ -100,7 +100,7 @@ public sealed class RobotBrowserPicker(ILogger<RobotBrowserPicker> logger) : IRo
         })();
         """;
 
-    private static string? LoadPickerScript()
+    internal static string? LoadPickerScript()
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(PickerResource);
         if (stream is null) return null; // built without extension/dist/content.js

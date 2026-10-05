@@ -39,6 +39,7 @@ import { FailureAnalysisService } from './services/failure-analysis-service.js';
 import { HealingService } from './services/healing-service.js';
 import { SelectorHealthService } from './services/selector-health-service.js';
 import { AiCommandService } from './services/ai-command-service.js';
+import { AiExploreService } from './services/ai-explore-service.js';
 import { healingRoutes } from './routes/healings.js';
 import { selectorHealthRoutes } from './routes/selector-health.js';
 import { DashboardService } from './services/dashboard-service.js';
@@ -183,7 +184,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const captureService = new CaptureService(app.prisma, hub);
   await app.register(captureRoutes, { prefix: '/api', captureService });
   const aiTaskService = new AiTaskService(aiClient, auditService);
-  await app.register(aiRoutes, { prefix: '/api', aiTaskService });
+  const aiExploreService = new AiExploreService(app.prisma, hub, captureService, aiClient, auditService, app.log);
+  await app.register(aiRoutes, { prefix: '/api', aiTaskService, aiExploreService });
 
   if (options.realtime !== false) {
     // Nothing survives a restart: agents reconnect and in-flight executions lost their agent.

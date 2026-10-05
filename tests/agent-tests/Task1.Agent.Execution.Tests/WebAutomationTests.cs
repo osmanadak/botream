@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Task1.Agent.Automation.Web;
 using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
@@ -211,6 +212,36 @@ public sealed class WebAutomationTests : IDisposable
         Assert.Equal("3", context.GetVariable("items"));
         Assert.Equal("Second", context.GetVariable("title2"));
         Assert.True(new FileInfo(screenshot).Length > 0);
+    }
+
+    [Fact]
+    public async Task The_explorer_numbers_elements_acts_on_them_and_returns_recorded_steps()
+    {
+        var options = new WebAutomationOptions { ShowActions = false };
+        await using var explorer = new WebExplorer(options);
+        // A visible browser (the explorer is for people to watch); closed with the explorer.
+        var started = JsonNode.Parse(await explorer.StartAsync(new Uri(_page1).AbsoluteUri, default))!;
+        Assert.Equal("open", (string?)started["step"]!["action"]);
+        var elements = started["snapshot"]!["elements"]!.AsArray();
+        var name = elements.First(element => (string?)element!["tag"] == "input" && (string?)element!["type"] is null)!;
+        var submit = elements.First(element => (string?)element!["text"] == "Send")!;
+        Assert.Equal("Order form", (string?)started["snapshot"]!["title"]);
+
+        var typed = JsonNode.Parse(await explorer.ActAsync($$"""{"type":"type","element":{{(int)name["n"]!}},"text":"Ada"}""", default))!;
+        Assert.Null(typed["error"]);
+        Assert.Equal(("settext", "Ada"), ((string?)typed["step"]!["action"], (string?)typed["step"]!["value"]));
+        var properties = typed["step"]!["element"]!["properties"]!.AsArray();
+        Assert.Contains(properties, property => (string?)property!["name"] == "id" && (string?)property!["value"] == "name" && (bool)property!["use"]!);
+
+        // Numbers change with every snapshot: the button is looked up again.
+        var button = typed["snapshot"]!["elements"]!.AsArray().First(element => (string?)element!["text"] == "Send")!;
+        var recordedOnly = JsonNode.Parse(await explorer.ActAsync($$"""{"type":"click","element":{{(int)button["n"]!}},"perform":false}""", default))!;
+        Assert.Equal("click", (string?)recordedOnly["step"]!["action"]);
+        Assert.DoesNotContain("result", recordedOnly["snapshot"]!["text"]!.ToString());
+
+        var missing = JsonNode.Parse(await explorer.ActAsync("""{"type":"click","element":999}""", default))!;
+        Assert.Contains("not on the page", (string?)missing["error"]);
+        Assert.NotNull(submit);
     }
 
     [Fact]
