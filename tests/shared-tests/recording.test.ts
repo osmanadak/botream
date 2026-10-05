@@ -99,6 +99,23 @@ describe('recording to commands', () => {
     expect(describeRecording(steps)).toBe('8 steps on shop.example.com and the desktop');
   });
 
+  it('turns the mouse wheel and drags into mouse commands at window positions', () => {
+    const steps: RecordedStep[] = [
+      { action: 'scroll', source: 'desktop', window: notepad, x: 300, y: 250, amount: -2.5, at: 1 },
+      { action: 'drag', source: 'desktop', window: notepad, x: 100, y: 50, tox: 400, toy: 350, at: 2 },
+      { action: 'scroll', source: 'desktop', window: notepad, x: 1, y: 1, amount: 0, at: 3 },
+    ];
+    const commands = recordingToCommands(steps, { browserVariable: 'page', createId: () => 'x' });
+    expect(serializeDsl(commands)).toBe(
+      [
+        'window --action:attach --path:notepad.exe --output:window1',
+        'mouse --window:$window1$ --action:scroll --amount:-2.5 --x:300 --y:250',
+        'mouse --window:$window1$ --action:drag --x:100 --y:50 --tox:400 --toy:350',
+      ].join('\n'),
+    );
+    expect(validateCommands(commands).filter((problem) => problem.severity === 'error')).toEqual([]);
+  });
+
   it('uses a window variable the task already has', () => {
     const steps: RecordedStep[] = [{ action: 'click', source: 'desktop', desktopElement: desktopElement('File'), at: 1 }];
     const commands = recordingToCommands(steps, {

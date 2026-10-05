@@ -46,6 +46,40 @@ public sealed class DesktopRecordingTests
     }
 
     [Fact]
+    public void Wheel_turns_and_drags_are_recorded_at_window_positions()
+    {
+        var timeline = new DesktopRecordingTimeline(TimeSpan.FromMilliseconds(500));
+        var bounds = new WindowBounds(100, 50, 800, 600);
+
+        // Turns at the same place soon after each other are one step; a pause or another place starts a new one.
+        timeline.AddScroll(1000, 400, 300, -1, Notepad, bounds);
+        timeline.AddScroll(1100, 402, 305, -1, Notepad, bounds);
+        timeline.AddScroll(1200, 401, 301, -0.5, Notepad, bounds);
+        timeline.AddScroll(5000, 401, 301, 2, Notepad, bounds);
+
+        // A press that moved before the release is a drag; one that did not stays a click.
+        timeline.AddClick(6000, 200, 100, "left", Notepad, new { name = "Row 1" });
+        Assert.True(timeline.CompleteDrag(500, 400, bounds));
+        timeline.AddClick(7000, 300, 300, "left", Notepad, new { name = "OK" });
+        Assert.False(timeline.CompleteDrag(302, 301, bounds));
+        // A press that was not recorded (another program): its release changes nothing.
+        timeline.ForgetPress();
+        Assert.False(timeline.CompleteDrag(700, 700, bounds));
+
+        var steps = timeline.Finish();
+        Assert.Equal(["scroll", "scroll", "drag", "click"], steps.Select(step => step.Action));
+        Assert.Equal(new MouseGesture(300, 250, Amount: -2.5), steps[0].Mouse);
+        Assert.Equal(2, steps[1].Mouse!.Amount);
+        Assert.Equal(new MouseGesture(100, 50, 400, 350), steps[2].Mouse);
+        Assert.Null(steps[2].DesktopElement);
+        Assert.Null(steps[3].Mouse);
+
+        var payload = steps[2].ToPayload();
+        Assert.Equal((100, 50, 400, 350), ((int)payload["x"]!, (int)payload["y"]!, (int)payload["tox"]!, (int)payload["toy"]!));
+        Assert.Equal(-2.5, steps[0].ToPayload()["amount"]);
+    }
+
+    [Fact]
     public void Keys_at_the_end_are_part_of_the_recording()
     {
         var timeline = new DesktopRecordingTimeline(TimeSpan.FromMilliseconds(500));

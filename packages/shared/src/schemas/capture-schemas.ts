@@ -185,9 +185,9 @@ export type DesktopCaptureResultPayload = z.infer<typeof desktopCaptureResultPay
 /**
  * What the recorder notes while the user works; each becomes a command. In the browser (the
  * extension): pages, clicks, text, choices, submits and keys. On the desktop (the agent): clicks
- * on UI Automation elements and what is typed.
+ * on UI Automation elements, what is typed, the mouse wheel and drags.
  */
-export const RECORDED_ACTIONS = ['open', 'navigate', 'click', 'doubleclick', 'rightclick', 'settext', 'select', 'check', 'uncheck', 'submit', 'keys'] as const;
+export const RECORDED_ACTIONS = ['open', 'navigate', 'click', 'doubleclick', 'rightclick', 'settext', 'select', 'check', 'uncheck', 'submit', 'keys', 'scroll', 'drag'] as const;
 export type RecordedAction = (typeof RECORDED_ACTIONS)[number];
 /** @deprecated Use RECORDED_ACTIONS. */
 export const RECORDED_WEB_ACTIONS = RECORDED_ACTIONS;
@@ -209,8 +209,16 @@ export const recordedStepSchema = z.object({
   element: capturedWebElementSchema.omit({ screenshot: true }).nullish(),
   /** Desktop element actions: the element as a desktop capture gives it (without a screenshot). */
   desktopElement: capturedDesktopElementSchema.omit({ screenshot: true }).nullish(),
-  /** Desktop steps: the window they happened in (keys go to it). */
+  /** Desktop steps: the window they happened in (keys go to it, positions are counted from its corner). */
   window: capturedWindowSchema.nullish(),
+  /** scroll: where the wheel turned; drag: where the button went down (pixels from the window's top-left corner). */
+  x: z.number().int().nullish(),
+  y: z.number().int().nullish(),
+  /** drag: where the button was released (pixels from the window's top-left corner). */
+  tox: z.number().int().nullish(),
+  toy: z.number().int().nullish(),
+  /** scroll: wheel notches, positive up, negative down. */
+  amount: z.number().nullish(),
   /** A password field: the value (or the keys) was not recorded. */
   secret: z.boolean().nullish(),
 });

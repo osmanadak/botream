@@ -41,7 +41,7 @@ export function orderRecordedSteps(steps: readonly RecordedStep[]): RecordedStep
  * The commands a recording becomes. Browser: `browser --action:open` for the first page, a
  * `capture` per click, text, choice, check, submit and keys, `browser --action:navigate` for
  * addresses typed in. Desktop: `window --action:attach` the first time a window is used, then a
- * `desktop` command per click and `sendkeys` for what was typed. Elements get the object
+ * `desktop` command per click, `sendkeys` for what was typed and `mouse` for the wheel and drags. Elements get the object
  * properties the recorder read, so the locator is the one a capture would give and fallback
  * locators work later.
  */
@@ -114,8 +114,19 @@ function addDesktopStep(step: RecordedStep, add: (type: Command['type'], params:
     else if (step.keys) add('sendkeys', { window: `$${windowVariable(window)}$`, keys: step.keys });
     return;
   }
+  if (step.action === 'scroll' || step.action === 'drag') {
+    // Pixels from the window's corner: the mouse command brings the window to the front and counts from there.
+    const at = (value: number | null | undefined) => String(Math.round(value ?? 0));
+    if (step.action === 'scroll') {
+      const amount = Math.round((step.amount ?? 0) * 100) / 100;
+      if (amount !== 0) add('mouse', { window: `$${windowVariable(window)}$`, action: 'scroll', amount: String(amount), x: at(step.x), y: at(step.y) });
+    } else {
+      add('mouse', { window: `$${windowVariable(window)}$`, action: 'drag', x: at(step.x), y: at(step.y), tox: at(step.tox), toy: at(step.toy) });
+    }
+    return;
+  }
   const element = step.desktopElement;
-  if (!element || !['click', 'doubleclick', 'rightclick', 'check', 'uncheck', 'settext', 'select'].includes(step.action)) return;
+  if (!element ||!['click', 'doubleclick', 'rightclick', 'check', 'uncheck', 'settext', 'select'].includes(step.action)) return;
   const properties = element.properties ?? [];
   const locator = properties.length > 0 ? desktopPropertiesToLocator(properties) : null;
   const formatted = properties.length > 0 ? formatElementProperties(properties) : undefined;

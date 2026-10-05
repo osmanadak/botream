@@ -33,6 +33,9 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
     private const int WhMouseLl = 14;
     private const int WhKeyboardLl = 13;
     private const int WmLButtonDown = 0x0201;
+    private const int WmLButtonUp = 0x0202;
+    private const int WmMouseWheel = 0x020A;
+    private const int SmCxDrag = 68;
     private const int WmRButtonDown = 0x0204;
     private const int WmKeyDown = 0x0100;
     private const int WmSysKeyDown = 0x0104;
@@ -41,6 +44,8 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
     private abstract record RecorderEvent(long At);
     private sealed record ClickEvent(long At, int X, int Y, string Button) : RecorderEvent(At);
     private sealed record KeyEvent(long At, nint Window, string Text) : RecorderEvent(At);
+    private sealed record WheelEvent(long At, int X, int Y, int Delta) : RecorderEvent(At);
+    private sealed record ButtonUpEvent(long At, int X, int Y) : RecorderEvent(At);
 
     private readonly Func<string, bool> _skipProcess;
     /// <summary>The editor the recording was started from: its clicks and keys are not part of the task.</summary>
@@ -58,6 +63,10 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
     private nint _mouseHook;
     private nint _keyboardHook;
     private int _stopped;
+    /// <summary>The left button's press was recorded (its release may make the click a drag).</summary>
+    private bool _leftDownRecorded;
+    /// <summary>The window of the last recorded click, for the positions of a drag that started there (worker thread).</summary>
+    private WindowBounds _lastClickWindow;
     private int _stopRequested;
     private IReadOnlyList<DesktopRecordedStep>? _result;
 
@@ -142,6 +151,8 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
         "keys" when step.Secret => $"Password typed in {step.Window.Title} (not recorded)",
         "keys" => $"Typed {Shorten(step.Keys ?? string.Empty, 40)} in {Shorten(step.Window.Title, 30)}",
         "doubleclick" => $"Double-clicked {ElementName(step)}",
+        "scroll" => $"Scrolled {(step.Mouse?.Amount >= 0 ? "up" : "down")} {Math.Abs(step.Mouse?.Amount ?? 0):0.##} in {Shorten(step.Window.Title, 30)}",
+        "drag" => $"Dragged in {Shorten(step.Window.Title, 30)}",
         "rightclick" => $"Right-clicked {ElementName(step)}",
         _ => $"Clicked {ElementName(step)}",
     };
@@ -199,13 +210,25 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
                 break;
             case ClickEvent click:
             {
+                _timeline.ForgetPress();
                 var element = inspector.ElementAt(click.X, click.Y);
                 if (element is null || _skipProcess(DesktopElementInspector.ProcessNameOf(element))) return;
                 var inspected = inspector.Inspect(element);
                 var window = new RecordedWindow(inspected.Window.Title, inspected.Window.Path, inspected.Window.ProcessName);
                 _timeline.AddClick(click.At, click.X, click.Y, click.Button, window, ElementPayload(inspected));
+                _lastClickWindow = new WindowBounds(inspected.WindowBounds.X, inspected.WindowBounds.Y, inspected.WindowBounds.Width, inspected.WindowBounds.Height);
                 var label = $"{(click.Button == "right" ? "Right-clicked" : "Clicked")} {inspected.ControlType}{(inspected.Name.Length > 0 ? $" “{Shorten(inspected.Name, 30)}”" : string.Empty)}";
                 _dispatcher?.BeginInvoke(() => _overlay?.Flash(inspected.Bounds, label));
+                break;
+            }
+            case ButtonUpEvent up:
+                _timeline.CompleteDrag(up.X, up.Y, _lastClickWindow, Math.Max(4, GetSystemMetrics(SmCxDrag)));
+                break;
+            case WheelEvent wheel:
+            {
+                if (inspector.WindowAt(wheel.X, wheel.Y) is not { } hit || _skipProcess(hit.Window.ProcessName)) return;
+                var window = new RecordedWindow(hit.Window.Title, hit.Window.Path, hit.Window.ProcessName);
+                _timeline.AddScroll(wheel.At, wheel.X, wheel.Y, wheel.Delta / 120.0, window, new WindowBounds(hit.Bounds.X, hit.Bounds.Y, hit.Bounds.Width, hit.Bounds.Height));
                 break;
             }
             case KeyEvent key:
@@ -264,15 +287,27 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
         if (code >= 0 && _stopped == 0)
         {
             var kind = message.ToInt32();
-            if (kind is WmLButtonDown or WmRButtonDown)
+            if (kind is WmLButtonDown or WmRButtonDown or WmLButtonUp or WmMouseWheel)
             {
                 var info = Marshal.PtrToStructure<MSLLHOOKSTRUCT>(data);
                 var onBar = _bar?.ScreenBounds.Contains(info.pt.X, info.pt.Y) == true;
                 // Input sent by remote-control tools (AnyDesk, TeamViewer) and the on-screen keyboard is the user's too;
                 // no task runs while recording, so nothing else injects input.
-                if (!onBar && !InEditor(info.pt.X, info.pt.Y))
+                var recorded = !onBar && !InEditor(info.pt.X, info.pt.Y);
+                switch (kind)
                 {
-                    Enqueue(new ClickEvent(Now(), info.pt.X, info.pt.Y, kind == WmRButtonDown ? "right" : "left"));
+                    case WmLButtonDown or WmRButtonDown:
+                        if (kind == WmLButtonDown) _leftDownRecorded = recorded;
+                        if (recorded) Enqueue(new ClickEvent(Now(), info.pt.X, info.pt.Y, kind == WmRButtonDown ? "right" : "left"));
+                        break;
+                    case WmLButtonUp:
+                        // Only the release of a recorded press: it may turn that click into a drag.
+                        if (_leftDownRecorded) Enqueue(new ButtonUpEvent(Now(), info.pt.X, info.pt.Y));
+                        _leftDownRecorded = false;
+                        break;
+                    case WmMouseWheel:
+                        if (recorded) Enqueue(new WheelEvent(Now(), info.pt.X, info.pt.Y, (short)(info.mouseData >> 16)));
+                        break;
                 }
             }
         }
@@ -375,6 +410,9 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
 
     [DllImport("user32.dll")]
     private static extern uint GetDoubleClickTime();
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
 
     [DllImport("user32.dll")]
     private static extern nint WindowFromPoint(POINT point);
