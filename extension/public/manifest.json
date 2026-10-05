@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Robira Element Capture",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Picks web elements and sends their selectors to the Robira RPA editor through the local Robira Agent.",
   "minimum_chrome_version": "116",
   "background": {
