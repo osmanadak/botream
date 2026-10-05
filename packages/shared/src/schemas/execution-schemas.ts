@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { commandSchema } from './command-schemas.js';
-import { failureAnalysisSchema } from './healing-schemas.js';
+import { failureAnalysisSchema, HEALING_POLICIES } from './healing-schemas.js';
 import { TASK_WORKSPACES } from './task-schemas.js';
 
 // ─── Real-time events ─────────────────────────────────────────────────
@@ -229,7 +229,8 @@ export const executeTaskPayloadSchema = z.object({
   taskName: z.string(),
   commands: z.array(commandSchema),
   inputs: inputValuesSchema,
-  tasks: z.array(z.object({ name: z.string(), commands: z.array(commandSchema) })),
+  /** Called tasks; healingMode is the called task's own self-healing policy (absent: the run's). */
+  tasks: z.array(z.object({ name: z.string(), commands: z.array(commandSchema), healingMode: z.enum(HEALING_POLICIES).optional() })),
   /**
    * 2: variables are written `$name$`. Absent (older servers, or agents without the
    * `enclosed-variables` capability): the open `$name` form.
@@ -237,8 +238,18 @@ export const executeTaskPayloadSchema = z.object({
   variableSyntax: z.number().int().optional(),
   /** Present for a debug run; older agents ignore it and simply run the task. */
   debug: z.object({ breakpoints: z.array(z.string()), pauseOnError: z.boolean() }).optional(),
-  /** Self-healing of elements that are not found (absent: the agent's default, on at 90 %). */
-  healing: z.object({ enabled: z.boolean(), threshold: z.number().min(0).max(100) }).optional(),
+  /**
+   * Self-healing of elements that are not found (absent: the agent's default, on at 90 %).
+   * enabled is for agents before task policies (true only in auto mode); newer agents use mode.
+   */
+  healing: z
+    .object({
+      enabled: z.boolean(),
+      threshold: z.number().min(0).max(100),
+      mode: z.enum(HEALING_POLICIES).optional(),
+      protectRiskyClicks: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type ExecuteTaskPayload = z.infer<typeof executeTaskPayloadSchema>;
 

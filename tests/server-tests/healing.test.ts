@@ -5,6 +5,10 @@ import {
   AGENT_EVENTS,
   AGENT_NAMESPACE,
   HEALING_EVENTS,
+  ELEMENT_EVENTS,
+  type ElementHealthEntry,
+  type SelectorHealthReport,
+  type SelectorHealthSummary,
   type ExecuteTaskPayload,
   type ExecutionDto,
   type ExecutionFailureDto,
@@ -73,7 +77,7 @@ function call(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: 
 }
 
 /** A fake agent that heals the capture command, then fails the run with the given variables. */
-function connectAgent(name: string, heal = true): Promise<Socket> {
+function connectAgent(name: string, heal = true, run: { elements?: ElementHealthEntry[]; status?: 'Completed' | 'Failed' } = {}): Promise<Socket> {
   const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
     auth: { token: TEST_AGENT_TOKEN, machineKey: `machine-key-of-${name}`.padEnd(24, '0'), name, machineName: 'ROBOT-PC-1', agentVersion: '1.0.0' },
     transports: ['websocket'],
@@ -105,6 +109,11 @@ function connectAgent(name: string, heal = true): Promise<Socket> {
           ],
         });
       }
+      if (run.elements) await socket.emitWithAck(ELEMENT_EVENTS.report, { executionId: payload.executionId, entries: run.elements });
+      if (run.status === 'Completed') {
+        await socket.emitWithAck(AGENT_EVENTS.complete, { executionId: payload.executionId, status: 'Completed' });
+        return;
+      }
       await socket.emitWithAck(AGENT_EVENTS.complete, {
         executionId: payload.executionId,
         status: 'Failed',
@@ -118,9 +127,9 @@ function connectAgent(name: string, heal = true): Promise<Socket> {
   });
 }
 
-async function createTask(): Promise<TaskDetailDto> {
-  const created = (await call('POST', '/api/tasks', { name: 'Save order' })).json<TaskDetailDto>();
-  expect((await call('POST', `/api/tasks/${created.id}/versions`, { commands: [CAPTURE], baseVersionNumber: null })).statusCode).toBe(201);
+async function createTask(name = 'Save order', commands: object[] = [CAPTURE]): Promise<TaskDetailDto> {
+  const created = (await call('POST', '/api/tasks', { name })).json<TaskDetailDto>();
+  expect((await call('POST', `/api/tasks/${created.id}/versions`, { commands, baseVersionNumber: null })).statusCode).toBe(201);
   return created;
 }
 
@@ -141,12 +150,12 @@ describe('self-healing', () => {
     await connectAgent('Robot-H');
     const task = await createTask();
     await runToEnd(task.id);
-    expect(payloads[0]!.healing).toEqual({ enabled: true, threshold: 90 });
+    expect(payloads[0]!.healing).toEqual({ enabled: true, threshold: 90, mode: 'auto', protectRiskyClicks: true });
 
     expect((await call('PUT', '/api/settings', { values: { 'healing.threshold': 85, 'healing.enabled': false } })).statusCode).toBe(200);
     expect((await call('PUT', '/api/settings', { values: { 'healing.threshold': 40 } })).statusCode).toBe(400);
     await runToEnd(task.id);
-    expect(payloads[1]!.healing).toEqual({ enabled: false, threshold: 85 });
+    expect(payloads[1]!.healing).toEqual({ enabled: false, threshold: 85, mode: 'off', protectRiskyClicks: true });
 
     const developer = (await login(app, 'developer')).body.accessToken;
     const lookup = await call('POST', '/api/healings/lookup', { commandIds: ['cmd-save', 'unknown'] }, developer);
@@ -220,5 +229,107 @@ describe('AI failure analysis', () => {
   it('leaves out secret-looking variables', () => {
     expect(JSON.parse(redactVariables('{"user":"bot","Password":"x","rows":[{"apiKey":"k","n":1}]}'))).toEqual({ user: 'bot', Password: '***', rows: [{ apiKey: '***', n: 1 }] });
     expect(redactVariables('not json')).toBe('{}');
+  });
+});
+
+describe('self-healing policy per task', () => {
+  it('sends the task policy, and called tasks their own', async () => {
+    await connectAgent('Robot-H', false);
+    const helper = await createTask('Helper', [{ id: 'h1', type: 'log', params: { message: 'hi' } }]);
+    const main = await createTask('Main', [CAPTURE, { id: 'call', type: 'runtask', params: { name: 'Helper' } }]);
+    expect(main.healingPolicy).toBeNull();
+
+    const developer = (await login(app, 'developer')).body.accessToken;
+    const updated = await call('PUT', `/api/tasks/${main.id}`, { healingPolicy: 'suggest' }, developer);
+    expect(updated.json<TaskDetailDto>().healingPolicy).toBe('suggest');
+    await call('PUT', `/api/tasks/${helper.id}`, { healingPolicy: 'off' }, developer);
+    expect((await call('PUT', `/api/tasks/${main.id}`, { healingPolicy: 'sometimes' }, developer)).statusCode).toBe(400);
+    await call('PUT', '/api/settings', { values: { 'healing.protectRiskyClicks': false } });
+
+    await runToEnd(main.id);
+    // Suggest only: agents that predate policies get enabled: false, so they never heal.
+    expect(payloads[0]!.healing).toEqual({ enabled: false, threshold: 90, mode: 'suggest', protectRiskyClicks: false });
+    expect(payloads[0]!.tasks).toMatchObject([{ name: 'Helper', healingMode: 'off' }]);
+
+    // Back to the setting.
+    await call('PUT', `/api/tasks/${main.id}`, { healingPolicy: null }, developer);
+    await runToEnd(main.id);
+    expect(payloads[1]!.healing).toMatchObject({ enabled: true, mode: 'auto' });
+  });
+
+  it('keeps whether a healed element was used', async () => {
+    await connectAgent('Robot-H', false);
+    const task = await createTask();
+    const run = await runToEnd(task.id);
+    const socket = sockets[0]!;
+    await socket.emitWithAck(HEALING_EVENTS.report, {
+      executionId: run.id,
+      entries: [{ commandId: 'cmd-save', kind: 'web', original: 'a', healed: 'b', score: 0.95, properties: {}, used: false }],
+    });
+    expect((await call('POST', '/api/healings/lookup', { commandIds: ['cmd-save'] })).json<HealingSuggestion[]>()[0]).toMatchObject({ used: false });
+  });
+});
+
+describe('selector health', () => {
+  const element = (commandId: string, outcome: ElementHealthEntry['outcome'], score: number | null): ElementHealthEntry => ({ commandId, line: 1, kind: 'web', outcome, score, uses: 1 });
+
+  it('reports every selector by its latest run, worst first, with the task and command', async () => {
+    const commands = [
+      CAPTURE,
+      { id: 'cmd-total', type: 'capture', params: { action: 'gettext', dompath: '#total', output: 'total', properties: '{"match":{"tag":"td"}}' } },
+      { id: 'cmd-name', type: 'capture', params: { action: 'settext', dompath: '#name', value: 'x', properties: '{"match":{"tag":"input"}}' } },
+    ];
+    const task = await createTask('Orders', commands);
+    // First run: everything fine. Second run: the save button was healed, the name field drifted.
+    await connectAgent('Robot-H', false, { status: 'Completed', elements: [element('cmd-save', 'Found', 1), element('cmd-total', 'Found', null), element('cmd-name', 'Found', 1)] });
+    await runToEnd(task.id);
+    sockets.splice(0).forEach((socket) => socket.disconnect());
+    await sleep(100);
+    await connectAgent('Robot-H', false, { status: 'Completed', elements: [element('cmd-save', 'Healed', 0.93), element('cmd-name', 'Found', 0.8), element('cmd-total', 'Fallback', 1)] });
+    await runToEnd(task.id);
+
+    const report = (await call('GET', '/api/selector-health?days=7')).json<SelectorHealthReport>();
+    expect(report.summary).toMatchObject({ checked: 3, statuses: { Healed: 1, Fallback: 1, Drifting: 1, Healthy: 0, Broken: 0 }, healedSteps: 1, fallbackSteps: 1, preventedFailures: 1 });
+    expect(report.items.map((item) => [item.commandId, item.status, item.runs])).toEqual([
+      ['cmd-save', 'Healed', 2],
+      ['cmd-total', 'Fallback', 2],
+      ['cmd-name', 'Drifting', 2],
+    ]);
+    expect(report.items[0]).toMatchObject({ taskId: task.id, taskName: 'Orders', line: 1, commandType: 'capture', lastScore: 0.93, minScore: 0.93 });
+    expect(report.items[0]!.summary).toContain('btnSave');
+
+    // The drift warning comes from the settings.
+    await call('PUT', '/api/settings', { values: { 'healing.driftWarning': 75 } });
+    const relaxed = (await call('GET', '/api/selector-health/summary?days=7')).json<SelectorHealthSummary>();
+    expect(relaxed.statuses).toMatchObject({ Drifting: 0, Healthy: 1 });
+
+    // Runners see the figures, not the report.
+    const runner = (await login(app, 'runner')).body.accessToken;
+    expect((await call('GET', '/api/selector-health/summary', undefined, runner)).statusCode).toBe(200);
+    expect((await call('GET', '/api/selector-health', undefined, runner)).statusCode).toBe(403);
+  });
+
+  it('emails the daily report in the configured hour, once, when something needs attention', async () => {
+    const { SelectorHealthService } = await import('../../server/src/services/selector-health-service.js');
+    const sent: { to: string[]; subject: string; text: string }[] = [];
+    const values: Record<string, unknown> = { 'notifications.selectorHealthEmails': 'rpa@example.com', 'notifications.selectorHealthHour': 6, 'healing.driftWarning': 95 };
+    const settings = { getMany: async (keys: string[]) => Object.fromEntries(keys.map((key) => [key, values[key]])) };
+    const mail = { send: async (message: (typeof sent)[number]) => void sent.push(message) };
+    const service = new SelectorHealthService(app.prisma, settings as never, mail as never, app.log);
+    const at = (hour: number) => new Date(2026, 9, 6, hour, 5);
+
+    // Nothing ran: no email.
+    expect(await service.sendDailyReportIfDue(at(6))).toBe(false);
+
+    const task = await createTask();
+    await connectAgent('Robot-H', false, { elements: [element('cmd-save', 'Failed', 0.5)] });
+    await runToEnd(task.id);
+    const fresh = new SelectorHealthService(app.prisma, settings as never, mail as never, app.log);
+    expect(await fresh.sendDailyReportIfDue(at(5))).toBe(false);
+    expect(await fresh.sendDailyReportIfDue(at(6))).toBe(true);
+    expect(await fresh.sendDailyReportIfDue(at(6))).toBe(false);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: ['rpa@example.com'], subject: 'Selector health: 1 broken' });
+    expect(sent[0]!.text).toContain('[Broken] Save order, line 1');
   });
 });

@@ -110,6 +110,13 @@ public interface IWebAutomation : IAsyncDisposable
     Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(string? tag, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The object properties of the element the selector finds right now (the first match, no
+    /// waiting), as <see cref="FindCandidatesAsync"/> reads them; null when it is not there or hidden.
+    /// For measuring how much an element changed since it was captured.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, string>?> ReadPropertiesAsync(string selector, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Among the elements matching the selector, the one closest to the anchor in the given
     /// direction, as a selector that finds exactly it. Waits for the anchor and for at least one
     /// match up to the timeout; throws <see cref="TimeoutException"/> when either is missing,

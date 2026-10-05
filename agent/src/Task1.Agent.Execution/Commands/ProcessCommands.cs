@@ -263,7 +263,7 @@ public sealed class RunTaskExecutor(Func<ExecutionEngine> engine, ITaskResolver?
         }
 
         context.Log(ExecutionLogLevel.Info, $"Calling task '{task.Name}'");
-        var result = await engine().RunAsync(task.Commands, context.CreateChild(inputs), cancellationToken);
+        var result = await engine().RunAsync(task.Commands, context.CreateChild(inputs, task.HealingMode), cancellationToken);
         switch (result.Status)
         {
             case ExecutionStatus.Cancelled:

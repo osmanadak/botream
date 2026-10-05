@@ -20,6 +20,8 @@ import {
   type DebugOptions,
   type DebugState,
   type ExecuteTaskPayload,
+  parseHealingPolicy,
+  type HealingPolicy,
   type ExecutionDto,
   type ExecutionFailureDto,
   type ExecutionLogDto,
@@ -235,8 +237,7 @@ export class ExecutionService {
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
       : undefined;
     const agent = await this.pickAgent(agentId, request.agentGroupId);
-    const healingSettings = await this.settings.getMany(['healing.enabled', 'healing.threshold']);
-    const healing = { enabled: healingSettings['healing.enabled'], threshold: healingSettings['healing.threshold'] };
+    const healing = await this.healingFor(task.healingPolicy);
 
     const execution = await this.prisma.execution.create({
       data: {
@@ -566,6 +567,16 @@ export class ExecutionService {
   }
 
   /**
+   * The run's self-healing: the task's policy, or the system setting when it has none. `enabled`
+   * keeps agents that predate policies from healing in a suggest-only task.
+   */
+  private async healingFor(taskPolicy: string | null): Promise<NonNullable<ExecuteTaskPayload['healing']>> {
+    const settings = await this.settings.getMany(['healing.enabled', 'healing.threshold', 'healing.protectRiskyClicks']);
+    const mode: HealingPolicy = parseHealingPolicy(taskPolicy) ?? (settings['healing.enabled'] ? 'auto' : 'off');
+    return { enabled: mode === 'auto', threshold: settings['healing.threshold'], mode, protectRiskyClicks: settings['healing.protectRiskyClicks'] };
+  }
+
+  /**
    * Current versions of every task reachable through runtask, so the agent can run them offline.
    * A local run (localUserId) takes the user's local copies where there are any.
    * Task names are unique per folder only, so each `runtask --name` is resolved here (a folder
@@ -607,7 +618,7 @@ export class ExecutionService {
       });
 
     const rootCommands = rewrite(commands, root.folderId);
-    const found = new Map<number, { name: string; commands: Command[] }>();
+    const found = new Map<number, ExecuteTaskPayload['tasks'][number]>();
     while (pending.length > 0) {
       const target = pending.pop()!;
       if (found.has(target.id)) continue;
@@ -619,7 +630,8 @@ export class ExecutionService {
       const calledCopy = called?.localCopies[0];
       if (!called?.currentVersion && !calledCopy) throw AppError.badRequest(`runtask calls '${path}', which has never been pushed`);
       // Registered before its own calls are rewritten, so recursion ends here.
-      const entry = { name: path, commands: [] as Command[] };
+      const policy = parseHealingPolicy(called?.healingPolicy);
+      const entry: ExecuteTaskPayload['tasks'][number] = { name: path, commands: [], ...(policy ? { healingMode: policy } : {}) };
       found.set(target.id, entry);
       const calledCommands = calledCopy ? localCopyCommands(calledCopy) : parseStoredCommands(called!.currentVersion!);
       entry.commands = rewrite(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands)))), target.folderId);

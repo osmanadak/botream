@@ -228,13 +228,16 @@ public sealed class WebAutomationTests : IDisposable
             """);
         const string captured = """{"match":{"tag":"button","id":"btnSave"},"other":{"text":"Save order","class":"btn btn-primary","path":"/html/body/button[2]"}}""";
         var healed = new List<HealingEntry>();
+        var health = new List<ElementHealthEntry>();
         var log = new CollectingSink();
-        var context = new Context.TaskExecutionContext(log) { Healing = new HealingOptions(true, 0.8), HealingSink = new ListHealingSink(healed) };
+        var context = new Context.TaskExecutionContext(log) { Healing = new HealingOptions(HealingMode.Auto, 0.8), HealingSink = new ListHealingSink(healed), ElementHealth = new ListHealthSink(health) };
         var result = await WebEngine().RunAsync(
         [
             Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
             Cmd("capture", P("action", "click"), P("dompath", "#btnSave"), P("timeout", "1"), P("properties", captured)),
             Cmd("capture", P("action", "gettext"), P("dompath", "#saved"), P("output", "saved")),
+            // Found by its id, but its class changed since the capture: drift.
+            Cmd("capture", P("action", "hover"), P("dompath", "#btnCancel"), P("properties", """{"match":{"tag":"button","id":"btnCancel"},"other":{"class":"btn btn-light","text":"Cancel"}}""")),
         ], context, CancellationToken.None);
 
         Assert.Null(result.Error);
@@ -242,9 +245,11 @@ public sealed class WebAutomationTests : IDisposable
         var entry = Assert.Single(healed);
         Assert.Equal(("web", "#btnSave", "/html/body/button[2]"), (entry.Kind, entry.Original, entry.Healed));
         Assert.Equal("btnSaveOrder", entry.Properties["id"]);
+        Assert.Equal([ElementOutcome.Healed, ElementOutcome.Found], health.Select(item => item.Outcome));
+        Assert.InRange(health[1].Score!.Value, 0.7, 0.95);
 
         // At 95 % the renamed button is not similar enough: the step fails and says how close it came.
-        var strict = new Context.TaskExecutionContext(new CollectingSink()) { Healing = new HealingOptions(true, 0.95) };
+        var strict = new Context.TaskExecutionContext(new CollectingSink()) { Healing = new HealingOptions(HealingMode.Auto, 0.95) };
         var failed = await WebEngine().RunAsync(
         [
             Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
@@ -256,6 +261,11 @@ public sealed class WebAutomationTests : IDisposable
     private sealed class ListHealingSink(List<HealingEntry> entries) : IHealingSink
     {
         public void Write(HealingEntry entry) => entries.Add(entry);
+    }
+
+    private sealed class ListHealthSink(List<ElementHealthEntry> entries) : IElementHealthSink
+    {
+        public void Write(ElementHealthEntry entry) => entries.Add(entry);
     }
 
     [Fact]

@@ -20,21 +20,67 @@ public interface IPerformanceSink
     void Write(PerformanceEntry entry);
 }
 
-/// <summary>
-/// Self-healing settings of a run: whether an element that is not found may be replaced with the
-/// most similar one, and how similar (0 … 1) it must be.
-/// </summary>
-public sealed record HealingOptions(bool Enabled, double Threshold)
+/// <summary>What self-healing may do in a task (the task's policy, or the system setting).</summary>
+public enum HealingMode
 {
-    /// <summary>When the server sends none (older servers): on, at 90 %.</summary>
-    public static HealingOptions Default { get; } = new(true, 0.9);
+    /// <summary>Elements that are not found fail the step.</summary>
+    Off,
+
+    /// <summary>The most similar element is reported as a suggestion for the editor, but the step still fails.</summary>
+    Suggest,
+
+    /// <summary>The most similar element is used (and reported).</summary>
+    Auto,
 }
 
 /// <summary>
-/// An element used instead of one that was not found: the command, the locator that found
-/// nothing, the one used, how similar the element was and its object properties.
+/// Self-healing settings of a run: what may happen when an element is not found, how similar
+/// (0 … 1) the replacement must be, and whether clicks that cannot be undone (Delete, Send,
+/// Approve…) are only suggested, never healed.
 /// </summary>
-public sealed record HealingEntry(string CommandId, int? Line, string Kind, string Original, string Healed, double Score, IReadOnlyDictionary<string, string> Properties);
+public sealed record HealingOptions(HealingMode Mode, double Threshold, bool ProtectRiskyClicks = true)
+{
+    /// <summary>When the server sends none (older servers): on, at 90 %.</summary>
+    public static HealingOptions Default { get; } = new(HealingMode.Auto, 0.9);
+
+    public bool Enabled => Mode != HealingMode.Off;
+}
+
+/// <summary>
+/// An element found for one that was not: the command, the locator that found nothing, the one
+/// found, how similar the element was and its object properties. <see cref="Used"/> is false when
+/// it was only suggested (the task's policy, or a click that cannot be undone).
+/// </summary>
+public sealed record HealingEntry(string CommandId, int? Line, string Kind, string Original, string Healed, double Score, IReadOnlyDictionary<string, string> Properties, bool Used = true);
+
+/// <summary>How an element command found its element in a run.</summary>
+public enum ElementOutcome
+{
+    /// <summary>By its own locator.</summary>
+    Found,
+
+    /// <summary>By a fallback locator.</summary>
+    Fallback,
+
+    /// <summary>By self-healing (the most similar element).</summary>
+    Healed,
+
+    /// <summary>Not at all: the step failed.</summary>
+    Failed,
+}
+
+/// <summary>
+/// The health of one element command in a run: how its element was found, and how similar the
+/// element was to the captured one (0 … 1, the lowest of the run; null when it could not be
+/// measured), out of how many uses. Reported once per command and run.
+/// </summary>
+public sealed record ElementHealthEntry(string CommandId, int? Line, string Kind, ElementOutcome Outcome, double? Score, int Uses);
+
+/// <summary>Receives element health (the host sends it to the server's selector health report).</summary>
+public interface IElementHealthSink
+{
+    void Write(ElementHealthEntry entry);
+}
 
 /// <summary>Receives healed elements (the host sends them to the server, the editor suggests the new locator).</summary>
 public interface IHealingSink

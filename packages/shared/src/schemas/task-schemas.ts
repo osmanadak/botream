@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { commandSchema } from './command-schemas.js';
 import { taskPerformanceSettingsSchema } from './performance-schemas.js';
+import { HEALING_POLICIES } from './healing-schemas.js';
 
 // ─── Folders ──────────────────────────────────────────────────────────
 
@@ -84,6 +85,8 @@ export const taskSummaryDtoSchema = z.object({
   updatedAt: z.string(),
   /** Performance measurement of the task's runs (see performance-schemas). */
   performance: taskPerformanceSettingsSchema.extend({ businessUnitName: z.string().nullable() }),
+  /** What self-healing may do in this task's runs; null: the system setting (Settings → Self-healing). */
+  healingPolicy: z.enum(HEALING_POLICIES).nullable(),
 });
 export type TaskSummaryDto = z.infer<typeof taskSummaryDtoSchema>;
 export const taskListSchema = z.array(taskSummaryDtoSchema);
@@ -144,6 +147,7 @@ export const updateTaskRequestSchema = z.object({
   description: taskDescription.nullable().optional(),
   folderId: z.number().int().positive().nullable().optional(),
   performance: taskPerformanceSettingsSchema.partial().optional(),
+  healingPolicy: z.enum(HEALING_POLICIES).nullable().optional(),
 });
 export type UpdateTaskRequest = z.infer<typeof updateTaskRequestSchema>;
 

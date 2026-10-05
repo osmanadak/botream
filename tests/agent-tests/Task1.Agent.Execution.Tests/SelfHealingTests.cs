@@ -34,13 +34,26 @@ public class SelfHealingTests
         return desktop;
     }
 
-    private static async Task<(ExecutionResult Result, CollectingSink Log, CollectingHealingSink Healed)> Run(DesktopCommandsTests.FakeDesktop desktop, HealingOptions healing, string? properties = SaveButton)
+    private sealed class CollectingHealthSink : IElementHealthSink
     {
-        var parameters = new List<(string, string)> { P("action", "click"), P("window", "Invoices*"), P("by", "automationid"), P("target", "btnSave") };
+        public List<ElementHealthEntry> Entries { get; } = [];
+
+        public void Write(ElementHealthEntry entry) => Entries.Add(entry);
+    }
+
+    private static async Task<(ExecutionResult Result, CollectingSink Log, CollectingHealingSink Healed)> Run(
+        DesktopCommandsTests.FakeDesktop desktop,
+        HealingOptions healing,
+        string? properties = SaveButton,
+        string action = "click",
+        CollectingHealthSink? health = null,
+        string target = "btnSave")
+    {
+        var parameters = new List<(string, string)> { P("action", action), P("window", "Invoices*"), P("by", "automationid"), P("target", target) };
         if (properties is not null) parameters.Add(P("properties", properties));
         var log = new CollectingSink();
         var healed = new CollectingHealingSink();
-        var context = new TaskExecutionContext(log) { Healing = healing, HealingSink = healed };
+        var context = new TaskExecutionContext(log) { Healing = healing, HealingSink = healed, ElementHealth = health };
         var result = await CreateEngine(new DesktopExecutor(desktop)).RunAsync([Cmd("desktop", [.. parameters])], context, CancellationToken.None);
         return (result, log, healed);
     }
@@ -49,7 +62,7 @@ public class SelfHealingTests
     public async Task A_lost_element_is_replaced_with_the_most_similar_one_and_reported()
     {
         var desktop = RenamedSaveButton();
-        var (result, log, healed) = await Run(desktop, new HealingOptions(true, 0.9));
+        var (result, log, healed) = await Run(desktop, new HealingOptions(HealingMode.Auto, 0.9));
 
         Assert.Null(result.Error);
         Assert.Equal(new ElementQuery(new WindowQuery(null, "Invoices*"), ElementLocator.XPath, "(//Button)[2]"), desktop.LastElement);
@@ -63,7 +76,7 @@ public class SelfHealingTests
     [Fact]
     public async Task Below_the_threshold_the_step_fails_with_the_best_score()
     {
-        var (result, _, healed) = await Run(RenamedSaveButton(), new HealingOptions(true, 0.99));
+        var (result, _, healed) = await Run(RenamedSaveButton(), new HealingOptions(HealingMode.Auto, 0.99));
 
         Assert.NotNull(result.Error);
         Assert.Contains("No element with AutomationId 'btnSave'", result.Error!.Message);
@@ -75,11 +88,11 @@ public class SelfHealingTests
     public async Task Healing_needs_the_setting_and_captured_properties()
     {
         var off = RenamedSaveButton();
-        var (disabled, _, _) = await Run(off, new HealingOptions(false, 0.9));
+        var (disabled, _, _) = await Run(off, new HealingOptions(HealingMode.Off, 0.9));
         Assert.Contains("No element with AutomationId 'btnSave'", disabled.Error!.Message);
         Assert.DoesNotContain(off.Calls, call => call.StartsWith("candidates"));
 
-        var (typedByHand, _, _) = await Run(RenamedSaveButton(), new HealingOptions(true, 0.9), properties: null);
+        var (typedByHand, _, _) = await Run(RenamedSaveButton(), new HealingOptions(HealingMode.Auto, 0.9), properties: null);
         Assert.DoesNotContain("Self-healing", typedByHand.Error!.Message);
     }
 
@@ -88,7 +101,7 @@ public class SelfHealingTests
     {
         var desktop = RenamedSaveButton();
         desktop.Candidates.Add(new ElementCandidate("(//Button)[3]", Props(("controltype", "Button"), ("automationid", "btnSave2"), ("name", "Save"), ("classname", "Button"))));
-        var (result, _, healed) = await Run(desktop, new HealingOptions(true, 0.9));
+        var (result, _, healed) = await Run(desktop, new HealingOptions(HealingMode.Auto, 0.9));
 
         Assert.Contains("several elements are 94 % similar", result.Error!.Message);
         Assert.Empty(healed.Entries);
@@ -114,5 +127,76 @@ public class SelfHealingTests
     {
         Assert.Equal("89 %", ElementHealing.Percent(0.8999));
         Assert.Equal("90 %", ElementHealing.Percent(0.9));
+    }
+
+    [Fact]
+    public async Task A_suggest_only_policy_reports_the_element_but_fails_the_step()
+    {
+        var desktop = RenamedSaveButton();
+        var (result, _, healed) = await Run(desktop, new HealingOptions(HealingMode.Suggest, 0.9));
+
+        Assert.Contains("Self-healing found Button \"Save\" (94 % similar), but this task's self-healing policy only suggests", result.Error!.Message);
+        var entry = Assert.Single(healed.Entries);
+        Assert.False(entry.Used);
+        Assert.Null(desktop.LastElement);
+    }
+
+    [Fact]
+    public async Task Clicks_that_cannot_be_undone_are_only_suggested()
+    {
+        const string deleteButton = """{"match":{"controltype":"Button","automationid":"btnDelete"},"other":{"name":"Delete invoice","classname":"Button"}}""";
+        var desktop = new DesktopCommandsTests.FakeDesktop();
+        desktop.Missing.Add("btnDelete");
+        desktop.Candidates.Add(new ElementCandidate("(//Button)[1]", Props(("controltype", "Button"), ("automationid", "btnDelete2"), ("name", "Delete invoice"), ("classname", "Button"))));
+
+        var (click, _, healed) = await Run(desktop, new HealingOptions(HealingMode.Auto, 0.9), deleteButton, target: "btnDelete");
+        Assert.Contains("a click on \"Delete invoice\" cannot be undone", click.Error!.Message);
+        Assert.False(Assert.Single(healed.Entries).Used);
+
+        // Other actions, or with the protection off, are healed.
+        var (hover, _, _) = await Run(desktop, new HealingOptions(HealingMode.Auto, 0.9), deleteButton, action: "hover", target: "btnDelete");
+        Assert.Null(hover.Error);
+        var (unprotected, _, _) = await Run(desktop, new HealingOptions(HealingMode.Auto, 0.9, ProtectRiskyClicks: false), deleteButton, target: "btnDelete");
+        Assert.Null(unprotected.Error);
+        Assert.Equal("Sil", ElementHealing.RiskyWord(Props(("text", "Sil"))));
+        Assert.Equal("Gönder", ElementHealing.RiskyWord(Props(("aria-label", "Gönder"))));
+        Assert.Null(ElementHealing.RiskyWord(Props(("text", "Save")), Props(("text", "Resend code later"))));
+    }
+
+    [Fact]
+    public async Task Element_health_reports_how_the_element_was_found_and_how_much_it_drifted()
+    {
+        var desktop = new DesktopCommandsTests.FakeDesktop();
+        // Found by its locator, but its name changed since the capture.
+        desktop.Live["btnSave"] = Props(("controltype", "Button"), ("automationid", "btnSave"), ("name", "Save all"), ("classname", "Button"));
+        var health = new CollectingHealthSink();
+        var (found, _, _) = await Run(desktop, HealingOptions.Default, health: health);
+        Assert.Null(found.Error);
+        var entry = Assert.Single(health.Entries);
+        Assert.Equal(ElementOutcome.Found, entry.Outcome);
+        Assert.InRange(entry.Score!.Value, 0.6, 0.99);
+
+        var healedHealth = new CollectingHealthSink();
+        await Run(RenamedSaveButton(), HealingOptions.Default, health: healedHealth);
+        Assert.Equal(ElementOutcome.Healed, healedHealth.Entries[0].Outcome);
+        Assert.Equal("94 %", ElementHealing.Percent(healedHealth.Entries[0].Score!.Value));
+
+        var failedHealth = new CollectingHealthSink();
+        await Run(RenamedSaveButton(), new HealingOptions(HealingMode.Off, 0.9), health: failedHealth);
+        Assert.Equal(ElementOutcome.Failed, Assert.Single(failedHealth.Entries).Outcome);
+
+        // Commands without captured properties are not measured.
+        var none = new CollectingHealthSink();
+        await Run(new DesktopCommandsTests.FakeDesktop(), HealingOptions.Default, properties: null, health: none);
+        Assert.Empty(none.Entries);
+    }
+
+    [Fact]
+    public void Drift_leaves_out_what_the_element_says()
+    {
+        var captured = ElementSimilarity.ParseCaptured("""{"match":{"tag":"td","class":"amount"},"other":{"text":"1.250,00"}}""");
+        Assert.Equal(1, ElementSimilarity.Drift("web", captured, Props(("tag", "td"), ("class", "amount"), ("text", "990,10"))));
+        Assert.Equal(0, ElementSimilarity.Drift("web", captured, Props(("tag", "th"), ("class", "amount"))));
+        Assert.True(ElementSimilarity.Drift("web", captured, Props(("tag", "td"), ("class", "total"))) < 0.5);
     }
 }

@@ -27,6 +27,7 @@ export class HealingService {
         healed: entry.healed,
         score: entry.score,
         properties: JSON.stringify(entry.properties),
+        used: entry.used ?? true,
       })),
     });
   }
@@ -37,7 +38,7 @@ export class HealingService {
     const events = await this.prisma.healingEvent.findMany({
       where: { commandId: { in: [...new Set(commandIds)] } },
       orderBy: { createdAt: 'desc' },
-      select: { commandId: true, executionId: true, kind: true, original: true, healed: true, score: true, properties: true, createdAt: true },
+      select: { commandId: true, executionId: true, kind: true, original: true, healed: true, score: true, properties: true, used: true, createdAt: true },
     });
     const byCommand = new Map<string, { latest: (typeof events)[number]; runs: Set<bigint> }>();
     for (const event of events) {
@@ -54,6 +55,7 @@ export class HealingService {
       original: latest.original,
       healed: latest.healed,
       properties: parseProperties(latest.properties),
+      used: latest.used,
     }));
   }
 

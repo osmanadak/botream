@@ -25,6 +25,7 @@ const QueuesPage = lazy(() => import('@/pages/QueuesPage'));
 const CommandReferencePage = lazy(() => import('@/pages/CommandReferencePage'));
 const ExecutionHistoryPage = lazy(() => import('@/pages/ExecutionHistoryPage'));
 const ExecutionDetailPage = lazy(() => import('@/pages/ExecutionDetailPage'));
+const SelectorHealthPage = lazy(() => import('@/pages/SelectorHealthPage'));
 const TaskListPage = lazy(() => import('@/pages/TaskListPage'));
 const TaskEditorPage = lazy(() => import('@/pages/TaskEditorPage'));
 
@@ -84,6 +85,14 @@ export default function App() {
               element={
                 <RequireAuth roles={['Admin', 'Developer', 'Runner']}>
                   <ExecutionDetailPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/selector-health"
+              element={
+                <RequireAuth roles={['Admin', 'Developer']}>
+                  <SelectorHealthPage />
                 </RequireAuth>
               }
             />

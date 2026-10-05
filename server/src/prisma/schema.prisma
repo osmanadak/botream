@@ -189,6 +189,8 @@ model Task {
   unitCount          Int       @default(1)
   /// How many seconds a person would need for one unit of the work.
   humanSeconds       Float?
+  /// Self-healing in this task's runs: auto, suggest or off; null follows Settings → Self-healing.
+  healingPolicy      String?   @db.VarChar(10)
 
   businessUnit   BusinessUnit? @relation(fields: [businessUnitId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   pulledBy       User?         @relation("TaskPuller", fields: [pulledById], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -432,6 +434,7 @@ model Execution {
   failure     ExecutionFailure?
   performance PerformanceRecord[]
   healings    HealingEvent[]
+  elementChecks ElementCheck[]
 
   @@index([taskId])
   @@index([taskVersionId])
@@ -492,10 +495,36 @@ model HealingEvent {
   score       Float
   /// The used element's object properties (JSON).
   properties  String   @db.NVarChar(Max)
+  /// False when the element was only suggested (the task's policy, or a click that cannot be undone).
+  used        Boolean  @default(true)
   createdAt   DateTime @default(now())
 
   execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([commandId, createdAt])
+  @@index([executionId])
+}
+
+/// Selector health: how an element command found its element in a run (own locator, fallback,
+/// self-healing, not at all) and how much the element still looked like the captured one.
+/// One row per command and run.
+model ElementCheck {
+  id          BigInt   @id @default(autoincrement())
+  executionId BigInt
+  commandId   String   @db.VarChar(100)
+  line        Int?
+  /// web or desktop
+  kind        String   @db.VarChar(10)
+  /// Found, Fallback, Healed, Failed (the worst of the run)
+  outcome     String   @db.VarChar(10)
+  /// 0 … 1, the lowest of the run; null when not measured
+  score       Float?
+  uses        Int
+  createdAt   DateTime @default(now())
+
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([createdAt])
   @@index([commandId, createdAt])
   @@index([executionId])
 }

@@ -17,8 +17,8 @@ public interface ICredentialProvider
     Task<CredentialSecret> GetAsync(string vault, string credential, CancellationToken cancellationToken);
 }
 
-/// <summary>A task called by <c>runtask</c>: its JSON command tree.</summary>
-public sealed record ResolvedTask(string Name, IReadOnlyList<CommandNode> Commands);
+/// <summary>A task called by <c>runtask</c>: its JSON command tree, and its self-healing policy (null: the caller's).</summary>
+public sealed record ResolvedTask(string Name, IReadOnlyList<CommandNode> Commands, HealingMode? HealingMode = null);
 
 /// <summary>
 /// Finds tasks for <c>runtask --name</c>. The host supplies the called tasks together with the

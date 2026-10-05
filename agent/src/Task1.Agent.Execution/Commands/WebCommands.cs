@@ -253,14 +253,20 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             Web.SetOutput(command, context, found, required: true);
             return;
         }
+        var check = ElementCheck.For(command, context, "web");
         await ElementLocating.WithFallbackAsync(
             selector,
             fallbacks,
-            async candidate => await ActAsync(action, await Resolve(candidate), web, command, context, timeout, ct),
+            async candidate =>
+            {
+                var target = await Resolve(candidate);
+                await ElementCheck.AroundAsync(check, () => web.ReadPropertiesAsync(target, ct), () => ActAsync(action, target, web, command, context, timeout, ct));
+            },
             candidate => web.ExistsAsync(candidate, ct),
             candidate => $"web element '{candidate}'",
             context,
-            ElementHealing.For<string>(command, context, "web", $"web element '{selector}'", selector, tag => web.FindCandidatesAsync(tag, ct), locator => locator));
+            ElementHealing.For<string>(command, context, "web", action, $"web element '{selector}'", selector, tag => web.FindCandidatesAsync(tag, ct), locator => locator),
+            check);
     }
 
     private static async Task ActAsync(string action, string selector, IWebAutomation web, CommandNode command, TaskExecutionContext context, TimeSpan timeout, CancellationToken ct)

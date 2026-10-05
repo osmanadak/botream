@@ -101,6 +101,12 @@ public class DesktopCommandsTests
             return Task.FromResult<IReadOnlyList<ElementCandidate>>(Candidates);
         }
 
+        /// <summary>What the element looks like now, by target (for drift measurement); absent: not readable.</summary>
+        public Dictionary<string, IReadOnlyDictionary<string, string>> Live { get; } = [];
+
+        public Task<IReadOnlyDictionary<string, string>?> ReadElementPropertiesAsync(ElementQuery element, CancellationToken cancellationToken) =>
+            Task.FromResult(Live.GetValueOrDefault(element.Target));
+
         public Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ElementInfo>>([new ElementInfo("OK", "okButton", "Button", "Button")]);
 

@@ -238,6 +238,12 @@ public interface IDesktopAutomation : IWindowProbe, IDisposable
     /// </summary>
     Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, TimeSpan timeout, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The object properties of the element right now (no waiting), as <see cref="FindCandidatesAsync"/>
+    /// reads them; null when it or its window is not there. For measuring how much an element changed since it was captured.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, string>?> ReadElementPropertiesAsync(ElementQuery element, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery element, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>Types keys into the window (brought to the front first when <paramref name="activate"/>).</summary>

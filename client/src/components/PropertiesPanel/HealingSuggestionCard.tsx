@@ -51,10 +51,17 @@ export function HealingSuggestionCard({ command, suggestion }: { command: Comman
     <div className="mx-5 mt-4 flex flex-col gap-2 rounded-lg px-3 py-2.5" style={{ background: '#fffaeb', border: '1px solid #fedf89' }}>
       <div className="flex items-start gap-2" style={{ fontSize: 13, color: '#93370d' }}>
         <MedicineBoxOutlined style={{ marginTop: 3 }} />
-        <span>
-          <b>Self-healed</b> in {suggestion.count === 1 ? 'a run' : `${suggestion.count} runs`} (last {new Date(suggestion.lastAt).toLocaleString()}): the element was not
-          found, so a {percent} % similar one was used.
-        </span>
+        {suggestion.used ? (
+          <span>
+            <b>Self-healed</b> in {suggestion.count === 1 ? 'a run' : `${suggestion.count} runs`} (last {new Date(suggestion.lastAt).toLocaleString()}): the element was not
+            found, so a {percent} % similar one was used.
+          </span>
+        ) : (
+          <span>
+            <b>Not found</b> in {suggestion.count === 1 ? 'a run' : `${suggestion.count} runs`} (last {new Date(suggestion.lastAt).toLocaleString()}). Self-healing found a{' '}
+            {percent} % similar element but did not use it (the task only suggests, or the click cannot be undone), so the step failed.
+          </span>
+        )}
       </div>
       <div className="truncate" style={{ fontSize: 12.5, color: palette.textStrong }} title={suggestion.healed}>
         Used: <code>{gate}</code>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { App, Divider, Form, Input, InputNumber, Modal, Select, Switch, TreeSelect } from 'antd';
 import { FolderOutlined } from '@ant-design/icons';
-import type { FolderDto, TaskSummaryDto } from '@task1/shared';
+import type { FolderDto, HealingPolicy, TaskSummaryDto } from '@task1/shared';
 import { useBusinessUnits } from '@/hooks/usePerformance';
 import { useTaskMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
@@ -16,7 +16,15 @@ interface TaskFormValues {
   businessUnitId?: number | null;
   unitCount: number;
   humanSeconds?: number | null;
+  healingPolicy: HealingPolicy | 'default';
 }
+
+const HEALING_OPTIONS: { value: HealingPolicy | 'default'; label: string }[] = [
+  { value: 'default', label: 'As in the settings' },
+  { value: 'auto', label: 'Use the most similar element' },
+  { value: 'suggest', label: 'Only suggest it (the step fails)' },
+  { value: 'off', label: 'Off' },
+];
 
 interface TaskFormModalProps {
   open: boolean;
@@ -60,6 +68,7 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
             businessUnitId: task.performance.businessUnitId,
             unitCount: task.performance.unitCount,
             humanSeconds: task.performance.humanSeconds,
+            healingPolicy: task.healingPolicy ?? 'default',
           }
         : { folderId: defaultFolderId ?? undefined, measurePerformance: false, unitCount: 1 },
     );
@@ -84,6 +93,7 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
               unitCount: values.unitCount || 1,
               humanSeconds: values.humanSeconds ?? null,
             },
+            healingPolicy: values.healingPolicy === 'default' ? null : values.healingPolicy,
           },
         });
         message.success('Task updated');
@@ -155,6 +165,16 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
             <div style={{ color: palette.textSubtle, fontSize: 12 }}>
               Loops inside the task can measure their rounds on their own: <code>loop --measure:true --unitcount --humanseconds</code>.
             </div>
+            <Divider orientation="left" plain style={{ margin: '16px 0 12px' }}>
+              <span style={{ color: palette.textMuted, fontSize: 13 }}>Self-healing</span>
+            </Divider>
+            <Form.Item
+              name="healingPolicy"
+              label="When an element is not found"
+              extra="Suggest only suits tasks whose clicks must never go to a wrong element: runs fail as before, and the editor shows the element self-healing would have used. Tasks called through runtask follow their own setting."
+            >
+              <Select options={HEALING_OPTIONS} />
+            </Form.Item>
           </>
         ) : (
           // New tasks go into the folder selected in the tree.

@@ -28,8 +28,18 @@ public sealed partial class TaskExecutionContext
     /// <summary>
     /// Context for a task called by <c>runtask</c>: same log, own variables, sessions and resources.
     /// </summary>
-    public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs) =>
-        new(_logSink, inputs) { CallDepth = CallDepth + 1, Control = Control, Secrets = Secrets, Performance = Performance, Healing = Healing, HealingSink = HealingSink };
+    /// <param name="healingMode">The called task's self-healing policy; null keeps the caller's.</param>
+    public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs, HealingMode? healingMode = null) =>
+        new(_logSink, inputs)
+        {
+            CallDepth = CallDepth + 1,
+            Control = Control,
+            Secrets = Secrets,
+            Performance = Performance,
+            Healing = healingMode is { } mode ? Healing with { Mode = mode } : Healing,
+            HealingSink = HealingSink,
+            ElementHealth = ElementHealth,
+        };
 
     /// <summary>Where measured loop rounds go (null: not measured, e.g. tests and local runs without a server).</summary>
     public IPerformanceSink? Performance { get; init; }
@@ -39,6 +49,9 @@ public sealed partial class TaskExecutionContext
 
     /// <summary>Where healed elements are reported (null: nowhere, e.g. tests).</summary>
     public IHealingSink? HealingSink { get; init; }
+
+    /// <summary>Where element commands report how they found their element (null: not measured, e.g. tests).</summary>
+    public IElementHealthSink? ElementHealth { get; init; }
 
     /// <summary>Passwords seen by this run; masked in everything the run reports.</summary>
     public SecretRegistry Secrets { get; private init; } = new();

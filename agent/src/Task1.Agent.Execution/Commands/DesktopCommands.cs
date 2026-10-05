@@ -210,10 +210,15 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
             Web.SetOutput(command, context, found, required: true);
             return;
         }
+        var check = ElementCheck.For(command, context, "desktop");
         await ElementLocating.WithFallbackAsync(
             element,
             fallbacks,
-            async candidate => await ActAsync(action, await Resolve(candidate), desktop, command, context, timeout, ct),
+            async candidate =>
+            {
+                var target = await Resolve(candidate);
+                await ElementCheck.AroundAsync(check, () => desktop.ReadElementPropertiesAsync(target, ct), () => ActAsync(action, target, desktop, command, context, timeout, ct));
+            },
             candidate => desktop.ElementExistsAsync(candidate, TimeSpan.Zero, ct),
             candidate => $"element with {candidate.By.ToString().ToLowerInvariant()} '{candidate.Target}'",
             context,
@@ -221,10 +226,12 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
                 command,
                 context,
                 "desktop",
+                action,
                 $"element with {element.By.ToString().ToLowerInvariant()} '{element.Target}'",
                 $"{element.By.ToString().ToLowerInvariant()}={element.Target}",
                 controlType => desktop.FindCandidatesAsync(element.Window, controlType, timeout, ct),
-                locator => element with { By = ElementLocator.XPath, Target = locator }));
+                locator => element with { By = ElementLocator.XPath, Target = locator }),
+            check);
     }
 
     private static async Task<ElementQuery> Checked(Task<ElementQuery> resolve)

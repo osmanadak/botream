@@ -64,8 +64,11 @@ export default function TaskEditorPage() {
     if (task && loadKey(task) !== loadedKey) {
       useEditorStore.getState().load(task, isReadOnly(task));
       setLoadedKey(loadKey(task));
+      // ?command=<id> (from the selector health report) opens the editor with that block selected.
+      const commandId = searchParams.get('command');
+      if (commandId && findNode(task.commands, commandId)) useEditorStore.getState().select(commandId);
     }
-  }, [task, loadedKey]);
+  }, [task, loadedKey, searchParams]);
 
   // Leave the editor in a clean state for the next task.
   useEffect(() => () => useEditorStore.setState({ taskId: null, readOnly: false, selectedId: null, selectedIds: [], mode: 'blocks' }), []);

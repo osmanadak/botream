@@ -1,4 +1,5 @@
 import {
+  parseHealingPolicy,
   findReferences,
   resolveTaskReference,
   serializeDsl,
@@ -83,6 +84,7 @@ function toSummary(task: TaskWithRelations): TaskSummaryDto {
       unitCount: task.unitCount,
       humanSeconds: task.humanSeconds,
     },
+    healingPolicy: parseHealingPolicy(task.healingPolicy),
   };
 }
 
@@ -249,6 +251,7 @@ export class TaskService {
         ...(performance.businessUnitId !== undefined ? { businessUnitId: performance.businessUnitId } : {}),
         ...(performance.unitCount !== undefined ? { unitCount: performance.unitCount } : {}),
         ...(performance.humanSeconds !== undefined ? { humanSeconds: performance.humanSeconds } : {}),
+        ...(input.healingPolicy !== undefined ? { healingPolicy: input.healingPolicy } : {}),
       },
     });
     await this.audit.record({

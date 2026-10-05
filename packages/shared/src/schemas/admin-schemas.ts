@@ -91,6 +91,25 @@ export const SETTING_DEFINITIONS = {
     max: 100,
     unit: '%',
   },
+  'healing.protectRiskyClicks': {
+    type: 'boolean',
+    category: 'Self-healing',
+    label: 'Only suggest for clicks that cannot be undone',
+    description:
+      'A click, double click or submit on an element labelled Delete, Remove, Send, Submit, Approve, Confirm, Pay, Transfer… (also Sil, Gönder, Onayla, Öde…) is never healed: the most similar element is only suggested and the step fails.',
+    defaultValue: true,
+  },
+  'healing.driftWarning': {
+    type: 'number',
+    category: 'Self-healing',
+    label: 'Report elements changed below',
+    description:
+      'Selector health: an element that was found but is less similar than this to the captured one is reported as drifting, before its selector breaks. Visible text and values are not compared (they are the data).',
+    defaultValue: 95,
+    min: 50,
+    max: 100,
+    unit: '%',
+  },
   'audit.retentionDays': {
     type: 'number',
     category: 'Audit',
@@ -110,6 +129,27 @@ export const SETTING_DEFINITIONS = {
     maxLength: 1000,
     placeholder: 'ops@company.com, lead@company.com',
     format: 'emails',
+  },
+  'notifications.selectorHealthEmails': {
+    type: 'string',
+    category: 'Notifications',
+    label: 'Daily selector health report',
+    description:
+      'Comma separated addresses that get a daily email listing the selectors that are broken, healed, found by a fallback or drifting (sent only when there are any). Needs the mail settings below.',
+    defaultValue: '',
+    maxLength: 1000,
+    placeholder: 'rpa-team@company.com',
+    format: 'emails',
+  },
+  'notifications.selectorHealthHour': {
+    type: 'number',
+    category: 'Notifications',
+    label: 'Send the selector health report at',
+    description: 'Hour of the day (server time, 0–23) when the daily report covering the last 24 hours is sent.',
+    defaultValue: 6,
+    min: 0,
+    max: 23,
+    unit: 'h',
   },
   'smtp.host': {
     type: 'string',

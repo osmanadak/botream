@@ -13,6 +13,7 @@ import {
 import type { AgentDto, ExecutionDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import type { RunsChartPoint } from '@/components/Dashboard/RunsChart';
+import { SelectorHealthCard } from '@/components/Dashboard/SelectorHealthCard';
 import type { TrendPoint } from '@/components/Dashboard/TrendChart';
 import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { useAgents, useDashboardStats, useExecutionList, useLiveExecutionUpdates } from '@/hooks/useExecutions';
@@ -101,6 +102,7 @@ export default function DashboardPage() {
 function MonitoringDashboard() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const isAuthor = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
   useLiveExecutionUpdates();
   const [days, setDays] = useState(14);
   const { data: stats, isPending } = useDashboardStats(days);
@@ -282,6 +284,7 @@ function MonitoringDashboard() {
             </div>
           )}
         </Card>
+        <SelectorHealthCard days={days} showReport={isAuthor} />
       </div>
     </div>
   );

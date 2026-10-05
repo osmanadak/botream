@@ -65,7 +65,20 @@ public static class ElementSimilarity
     public static string GateProperty(string kind) => kind == "desktop" ? "controltype" : "tag";
 
     /// <summary>0 … 1; 0 when the gate (tag / control type) differs or nothing comparable was captured.</summary>
-    public static double Score(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> candidate)
+    public static double Score(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> candidate) =>
+        Score(kind, captured, candidate, null);
+
+    /// <summary>
+    /// How much the element a locator found still looks like the one captured (0 … 1), for the
+    /// selector health report. What it says (web text and value) is left out: that is the data
+    /// a task reads and changes from run to run, not a sign that the page changed.
+    /// </summary>
+    public static double Drift(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> live) =>
+        Score(kind, captured, live, kind == "desktop" ? null : DataProperties);
+
+    private static readonly HashSet<string> DataProperties = new(StringComparer.OrdinalIgnoreCase) { "text", "value" };
+
+    private static double Score(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> candidate, HashSet<string>? ignore)
     {
         var gate = GateProperty(kind);
         if (captured.TryGetValue(gate, out var wanted) && (!Lookup(candidate, gate, out var actual) || !actual.Equals(wanted, StringComparison.OrdinalIgnoreCase))) return 0;
@@ -74,14 +87,15 @@ public static class ElementSimilarity
         double total = 0, earned = 0;
         foreach (var (name, value) in captured)
         {
-            if (name.Equals(gate, StringComparison.OrdinalIgnoreCase) || Positional.Contains(name)) continue;
+            if (name.Equals(gate, StringComparison.OrdinalIgnoreCase) || Positional.Contains(name) || ignore?.Contains(name) == true) continue;
             // Attributes the table does not know (aria-*, data-*) count like a plain attribute.
             var weight = weights.TryGetValue(name, out var known) ? known : kind == "desktop" ? 0 : 1;
             if (weight <= 0) continue;
             total += weight;
             if (Lookup(candidate, name, out var other)) earned += weight * Similarity(name, value, other);
         }
-        return total == 0 ? 0 : earned / total;
+        // Nothing comparable besides the gate: the same tag / control type is all that can be said.
+        return total == 0 ? (ignore is null ? 0 : 1) : earned / total;
     }
 
     /// <summary>The best candidate and its score, and whether another one is just as good (then none can be chosen safely).</summary>

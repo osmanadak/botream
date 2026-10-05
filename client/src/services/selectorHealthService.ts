@@ -1,0 +1,15 @@
+import { selectorHealthReportSchema, selectorHealthSummarySchema, type SelectorHealthReport, type SelectorHealthSummary } from '@task1/shared';
+import { httpClient } from './httpClient';
+
+export const selectorHealthService = {
+  /** The figures for the dashboard. */
+  async summary(days: number): Promise<SelectorHealthSummary> {
+    const { data } = await httpClient.get<unknown>('/selector-health/summary', { params: { days } });
+    return selectorHealthSummarySchema.parse(data);
+  },
+  /** Every element command that ran in the period, worst first. */
+  async report(days: number): Promise<SelectorHealthReport> {
+    const { data } = await httpClient.get<unknown>('/selector-health', { params: { days } });
+    return selectorHealthReportSchema.parse(data);
+  },
+};

@@ -294,7 +294,18 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         var css = tag is not null && Regex.IsMatch(tag, "^[A-Za-z][A-Za-z0-9-]*$")
             ? tag.ToLowerInvariant()
             : "a, button, input, select, textarea, label, option, summary, [role], [onclick], [tabindex], [contenteditable], [data-testid], [data-test], [data-qa], [data-cy]";
-        var found = await Locate("css=" + css).EvaluateAllAsync<System.Text.Json.JsonElement>(CandidatesScript, MaxCandidates);
+        return ToCandidates(await Locate("css=" + css).EvaluateAllAsync<System.Text.Json.JsonElement>(CandidatesScript, MaxCandidates));
+    }
+
+    public async Task<IReadOnlyDictionary<string, string>?> ReadPropertiesAsync(string selector, CancellationToken cancellationToken)
+    {
+        // The element the action uses (the first match), read only when it is there and visible right now.
+        var found = ToCandidates(await Locate(selector).First.EvaluateAllAsync<System.Text.Json.JsonElement>(CandidatesScript, 1));
+        return found.Count == 0 ? null : found[0].Properties;
+    }
+
+    private static List<ElementCandidate> ToCandidates(System.Text.Json.JsonElement found)
+    {
         var candidates = new List<ElementCandidate>();
         foreach (var item in found.EnumerateArray())
         {

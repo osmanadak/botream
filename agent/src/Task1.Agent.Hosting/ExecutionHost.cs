@@ -28,6 +28,7 @@ public static class AgentEvents
     public const string DebugState = "task:debug:state";
     public const string Performance = "task:performance";
     public const string Healing = "task:healing";
+    public const string Elements = "task:elements";
     public const string CaptureWebStart = "capture:web:start";
     public const string CaptureWebCancel = "capture:web:cancel";
     public const string CaptureWebResult = "capture:web:result";
@@ -188,6 +189,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         var sink = new StreamingLogSink(channel, request.ExecutionId, activity);
         var performance = new StreamingPerformanceSink(channel, request.ExecutionId);
         var healings = new HealingReporter(channel, request.ExecutionId);
+        var elementHealth = new ElementHealthReporter(channel, request.ExecutionId);
         var debugStates = new DebugStateReporter(channel, request.ExecutionId);
         try
         {
@@ -206,6 +208,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 Performance = performance,
                 Healing = request.Healing,
                 HealingSink = healings,
+                ElementHealth = elementHealth,
             };
             if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
             lock (_gate) _context = context;
@@ -221,6 +224,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         await sink.CompleteAsync();
         await performance.CompleteAsync();
         await healings.CompleteAsync();
+        await elementHealth.CompleteAsync();
         await debugStates.CompleteAsync();
         var error = result.Error;
         var reported = await channel.EmitAsync(AgentEvents.Complete, new
@@ -317,7 +321,8 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 payload.TryGetProperty("tasks", out var tasks)
                     ? tasks.EnumerateArray().Select(task => new ResolvedTask(
                         task.GetProperty("name").GetString() ?? string.Empty,
-                        Commands(task.GetProperty("commands")))).ToList()
+                        Commands(task.GetProperty("commands")),
+                        task.TryGetProperty("healingMode", out var mode) ? ParseMode(mode) : null)).ToList()
                     : [],
                 payload.TryGetProperty("debug", out var debug) && debug.ValueKind == JsonValueKind.Object
                     ? new DebugOptions(
@@ -325,14 +330,23 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                         !debug.TryGetProperty("pauseOnError", out var onError) || onError.ValueKind != JsonValueKind.False)
                     : null,
                 // Older servers send no healing settings: the defaults apply.
-                payload.TryGetProperty("healing", out var healing) && healing.ValueKind == JsonValueKind.Object
-                    ? new HealingOptions(
-                        !healing.TryGetProperty("enabled", out var enabled) || enabled.ValueKind != JsonValueKind.False,
-                        healing.TryGetProperty("threshold", out var threshold) && threshold.ValueKind == JsonValueKind.Number
-                            ? Math.Clamp(threshold.GetDouble() / 100, 0, 1)
-                            : HealingOptions.Default.Threshold)
-                    : HealingOptions.Default);
+                payload.TryGetProperty("healing", out var healing) && healing.ValueKind == JsonValueKind.Object ? ParseHealing(healing) : HealingOptions.Default);
         }
+
+        /// <summary>{ mode, threshold, protectRiskyClicks }; servers before task policies send only enabled.</summary>
+        private static HealingOptions ParseHealing(JsonElement healing)
+        {
+            var enabled = !healing.TryGetProperty("enabled", out var on) || on.ValueKind != JsonValueKind.False;
+            var mode = (healing.TryGetProperty("mode", out var named) ? ParseMode(named) : null) ?? (enabled ? HealingMode.Auto : HealingMode.Off);
+            var threshold = healing.TryGetProperty("threshold", out var value) && value.ValueKind == JsonValueKind.Number
+                ? Math.Clamp(value.GetDouble() / 100, 0, 1)
+                : HealingOptions.Default.Threshold;
+            var protect = !healing.TryGetProperty("protectRiskyClicks", out var risky) || risky.ValueKind != JsonValueKind.False;
+            return new HealingOptions(mode, threshold, protect);
+        }
+
+        private static HealingMode? ParseMode(JsonElement mode) =>
+            mode.ValueKind == JsonValueKind.String && Enum.TryParse<HealingMode>(mode.GetString(), ignoreCase: true, out var parsed) ? parsed : null;
     }
 }
 
@@ -413,6 +427,56 @@ internal sealed class HealingReporter(IAgentChannel channel, string executionId)
                     healed = entry.Healed,
                     score = entry.Score,
                     properties = entry.Properties,
+                    used = entry.Used,
+                }).ToList(),
+            }, CancellationToken.None);
+        }
+    }
+}
+
+/// <summary>
+/// Selector health (<c>task:elements</c>): one entry per element command of the run, with the
+/// worst way its element was found and the lowest similarity, sent when the run ends, before its
+/// result. Older servers ignore the event.
+/// </summary>
+internal sealed class ElementHealthReporter(IAgentChannel channel, string executionId) : IElementHealthSink
+{
+    private const int MaxBatch = 500;
+    private readonly object _gate = new();
+    private readonly Dictionary<string, ElementHealthEntry> _entries = [];
+
+    public void Write(ElementHealthEntry entry)
+    {
+        lock (_gate)
+        {
+            _entries[entry.CommandId] = _entries.TryGetValue(entry.CommandId, out var seen)
+                ? seen with
+                {
+                    Outcome = (ElementOutcome)Math.Max((int)seen.Outcome, (int)entry.Outcome),
+                    Score = seen.Score is { } a && entry.Score is { } b ? Math.Min(a, b) : seen.Score ?? entry.Score,
+                    Uses = seen.Uses + entry.Uses,
+                }
+                : entry;
+        }
+    }
+
+    public async Task CompleteAsync()
+    {
+        List<ElementHealthEntry> entries;
+        lock (_gate) entries = [.. _entries.Values];
+        foreach (var batch in entries.Chunk(MaxBatch))
+        {
+            await channel.EmitAsync(AgentEvents.Elements, new
+            {
+                executionId,
+                entries = batch.Select(entry => new
+                {
+                    commandId = entry.CommandId,
+                    line = entry.Line,
+                    kind = entry.Kind,
+                    outcome = entry.Outcome.ToString(),
+                    score = entry.Score,
+                    uses = entry.Uses,
                 }).ToList(),
             }, CancellationToken.None);
         }

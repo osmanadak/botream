@@ -305,29 +305,38 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
         var elements = found.FindAllByXPath(xpath);
         for (var i = 0; i < elements.Length && candidates.Count < MaxCandidates; i++)
         {
-            try
-            {
-                var p = elements[i].Properties;
-                var properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["controltype"] = p.ControlType.ValueOrDefault.ToString(),
-                };
-                void Add(string name, string? value)
-                {
-                    if (!string.IsNullOrEmpty(value)) properties[name] = value;
-                }
-                Add("automationid", p.AutomationId.ValueOrDefault);
-                Add("name", p.Name.ValueOrDefault);
-                Add("classname", p.ClassName.ValueOrDefault);
-                Add("helptext", p.HelpText.ValueOrDefault);
-                candidates.Add(new ElementCandidate($"({xpath})[{i + 1}]", properties));
-            }
-            catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or FlaUI.Core.Exceptions.ElementNotAvailableException)
-            {
-                // The element went away while it was read.
-            }
+            if (ReadProperties(elements[i]) is { } properties) candidates.Add(new ElementCandidate($"({xpath})[{i + 1}]", properties));
         }
         return candidates;
+    }
+
+    public Task<IReadOnlyDictionary<string, string>?> ReadElementPropertiesAsync(ElementQuery query, CancellationToken cancellationToken) =>
+        Task.FromResult(FindWindow(query.Window) is { } window && FindElement(window, query) is { } element ? ReadProperties(element) : null);
+
+    /// <summary>The object properties the inspector captures; null when the element went away while it was read.</summary>
+    private static IReadOnlyDictionary<string, string>? ReadProperties(AutomationElement element)
+    {
+        try
+        {
+            var p = element.Properties;
+            var properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["controltype"] = p.ControlType.ValueOrDefault.ToString(),
+            };
+            void Add(string name, string? value)
+            {
+                if (!string.IsNullOrEmpty(value)) properties[name] = value;
+            }
+            Add("automationid", p.AutomationId.ValueOrDefault);
+            Add("name", p.Name.ValueOrDefault);
+            Add("classname", p.ClassName.ValueOrDefault);
+            Add("helptext", p.HelpText.ValueOrDefault);
+            return properties;
+        }
+        catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or FlaUI.Core.Exceptions.ElementNotAvailableException)
+        {
+            return null;
+        }
     }
 
     private const int MaxCandidates = 3000;

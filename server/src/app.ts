@@ -37,7 +37,9 @@ import { AiClient, type FetchLike } from './services/ai-client.js';
 import { AiTaskService } from './services/ai-task-service.js';
 import { FailureAnalysisService } from './services/failure-analysis-service.js';
 import { HealingService } from './services/healing-service.js';
+import { SelectorHealthService } from './services/selector-health-service.js';
 import { healingRoutes } from './routes/healings.js';
+import { selectorHealthRoutes } from './routes/selector-health.js';
 import { DashboardService } from './services/dashboard-service.js';
 import { AuditService } from './services/audit-service.js';
 import { CaptureService } from './services/capture-service.js';
@@ -148,6 +150,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService, failureAnalysisService });
   const healingService = new HealingService(app.prisma, auditService);
   await app.register(healingRoutes, { prefix: '/api', healingService });
+  const selectorHealthService = new SelectorHealthService(app.prisma, settingsService, mailService, app.log);
+  await app.register(selectorHealthRoutes, { prefix: '/api', selectorHealthService });
   const vaultService = new VaultService(app.prisma, secretBox, auditService);
   await app.register(vaultRoutes, { prefix: '/api', vaultService });
   await app.register(credentialRoutes, { prefix: '/api', vaultService });
@@ -169,6 +173,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(systemRoutes, { prefix: '/api/system', healthService });
   app.addHook('onClose', async () => {
     maintenanceService.stop();
+    selectorHealthService.stop();
     healthService.stop();
     await scheduler.close();
   });
@@ -194,12 +199,14 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       queueService,
       performanceService,
       healingService,
+      selectorHealthService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');
   }
   if (options.scheduler !== false) {
     maintenanceService.start();
+    selectorHealthService.start();
     await scheduler.start(() => scheduleService.processDue());
   }
 
