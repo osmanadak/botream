@@ -166,6 +166,7 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   },
   'GET /api/setup/status': { summary: 'Whether the server still needs its first-run setup', response: shared.setupStatusSchema, public: true },
   'POST /api/ai/generate-task': { summary: 'Generate task DSL from a description (AI Task Generator)', body: shared.generateTaskRequestSchema, response: shared.generateTaskResponseSchema, roles: EDITORS },
+  'POST /api/ai/refine-recording': { summary: 'Refine a recording with AI', description: 'Groups the recorded commands into steps, turns typed values into variables and repeats into loops, adds waits; element locators are never changed (a result that invents one is reported in problems).', body: shared.refineRecordingRequestSchema, response: shared.refineRecordingResponseSchema, roles: EDITORS },
   'GET /api/captures/files': { summary: 'A folder (or the drives) on the agent machine', query: shared.listFilesQuerySchema, response: shared.directoryListingSchema, roles: EDITORS },
   'POST /api/captures/path': {
     summary: 'Choose a path with the Windows dialog on the agent machine',

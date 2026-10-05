@@ -9,8 +9,13 @@ import { captureService } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
 import { editorActions } from './editorActions';
+import { RecordingReview } from './RecordingReview';
 
-type Stage = { name: 'choose-agent' } | { name: 'recording' } | { name: 'error'; message: string };
+type Stage =
+  | { name: 'choose-agent' }
+  | { name: 'recording' }
+  | { name: 'review'; recorded: Command[]; description: string }
+  | { name: 'error'; message: string };
 
 interface WebRecorderModalProps {
   open: boolean;
@@ -76,6 +81,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
   const [stage, setStage] = useState<Stage>({ name: 'recording' });
   const [agentId, setAgentId] = useState<number | undefined>();
   const [stopping, setStopping] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -92,10 +98,14 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
         if (controller.signal.aborted) return;
         if (result.status === 'recorded') {
           const targets = selectedTargets();
-          const added = editorActions.insertRecording(result.steps, (window) => windowVariableFor(window, targets.window), targets.browser);
-          if (added === 0) message.info('Nothing was recorded');
-          else message.success(`Added ${added} commands: ${describeRecording(result.steps)}`);
-          onCloseRef.current();
+          const recorded = editorActions.recordedCommands(result.steps, (window) => windowVariableFor(window, targets.window), targets.browser);
+          if (recorded.length === 0) {
+            message.info('Nothing was recorded');
+            onCloseRef.current();
+          } else {
+            // Insert as recorded, or refine with AI first.
+            setStage({ name: 'review', recorded, description: describeRecording(result.steps) });
+          }
         } else if (result.status === 'cancelled') {
           message.info(result.message ?? 'Recording cancelled');
           onCloseRef.current();
@@ -136,7 +146,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
   };
 
   const footer =
-    stage.name === 'choose-agent' ? (
+    stage.name === 'review' ? null : stage.name === 'choose-agent' ? (
       <>
         <Button onClick={cancel}>Cancel</Button>
         <Button type="primary" disabled={agentId === undefined} onClick={() => void start(agentId)}>
@@ -169,7 +179,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
         </span>
       }
       footer={footer}
-      width={480}
+      width={stage.name === 'review' && comparing ? 1100 : 520}
       maskClosable={false}
       destroyOnHidden
     >
@@ -184,6 +194,26 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
             declares its own).
           </div>
         </div>
+      )}
+      {stage.name === 'review' && (
+        <RecordingReview
+          recorded={stage.recorded}
+          description={`Recorded: ${stage.description}`}
+          onComparing={setComparing}
+          onInsertRecorded={() => {
+            const added = editorActions.insertAfterSelection(stage.recorded);
+            message.success(`Added ${added} commands`);
+            onCloseRef.current();
+          }}
+          onInsertRefined={(code) => {
+            const added = editorActions.insertRefinedCode(code);
+            if (added === null) message.error('The refined code is not valid DSL');
+            else {
+              message.success(`Added ${added} commands, refined by AI`);
+              onCloseRef.current();
+            }
+          }}
+        />
       )}
       {stage.name === 'choose-agent' && (
         <div className="py-2">

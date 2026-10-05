@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { parseDsl, validateCommands, type GenerateTaskResponse } from '@task1/shared';
+import { parseDsl, validateCommands, type GenerateTaskResponse, type RefineRecordingResponse } from '@task1/shared';
 import { buildSystemPrompt, buildUserPrompt, extractCode } from '../../server/src/services/ai-prompt.js';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
@@ -134,6 +134,49 @@ describe('AI task generator', () => {
   });
 });
 
+describe('refining recordings', () => {
+  const recorded = [
+    'browser --action:open --url:"https://crm.example.com" --output:page',
+    'capture --browser:$page$ --action:settext --dompath:"//input[@id=\'search\']" --value:"Ahmet"',
+    'capture --browser:$page$ --action:click --dompath:"//button[.=\'Ara\']"',
+  ].join('\n');
+  const refine = async (payload: object) => {
+    const token = (await login(app, 'developer')).body.accessToken;
+    return app.inject({ method: 'POST', url: '/api/ai/refine-recording', headers: bearer(token), payload });
+  };
+
+  it('refines a recording, sends back a version that invents elements, and lists the changes', async () => {
+    await configure();
+    const good = [
+      'input --name:customer --type:string --default:"Ahmet"',
+      'step --description:"Search the customer"',
+      '    browser --action:open --url:"https://crm.example.com" --output:page',
+      '    capture --browser:$page$ --action:settext --dompath:"//input[@id=\'search\']" --value:$customer$',
+      '    capture --browser:$page$ --action:click --dompath:"//button[.=\'Ara\']"',
+      'endstep',
+    ].join('\n');
+    answers.push(
+      reply('```task1\ncapture --browser:$page$ --action:click --dompath:"#made-up"\n```\n- Invented a button'),
+      reply(`\`\`\`task1\n${good}\n\`\`\`\n- Grouped into a step\n- The search term is an input`),
+    );
+
+    const response = await refine({ code: recorded, goal: 'Find a customer', existingVariables: ['page'] });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<RefineRecordingResponse>()).toEqual({ code: good, problems: [], changes: ['Grouped into a step', 'The search term is an input'], model: 'z-ai/glm-5.3' });
+    expect(calls[0]!.body.messages[0]!.content).toContain('NEVER change how an element is found');
+    expect(calls[0]!.body.messages[1]!.content).toContain('What the recording is for: Find a customer');
+    expect(calls[0]!.body.messages[1]!.content).toContain('use them, do not declare them again): page');
+    expect(calls[1]!.body.messages.at(-1)!.content).toContain('capture uses an element that was not recorded: #made-up');
+  });
+
+  it('returns the problems when the model keeps inventing elements', async () => {
+    await configure();
+    answers.push(reply('```task1\ncapture --browser:$page$ --action:click --dompath:"#a"\n```'), reply('```task1\ncapture --browser:$page$ --action:click --dompath:"#b"\n```'));
+    const body = (await refine({ code: recorded })).json<RefineRecordingResponse>();
+    expect(body.problems).toEqual(['capture uses an element that was not recorded: #b']);
+    expect((await refine({ code: '' })).statusCode).toBe(400);
+  });
+});
 describe('AI prompts', () => {
   it('uses a valid example and covers every command', () => {
     const prompt = buildSystemPrompt();

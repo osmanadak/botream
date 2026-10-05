@@ -326,7 +326,26 @@ export const generateTaskResponseSchema = z.object({
   problems: z.array(z.string()),
   model: z.string(),
 });
-export type GenerateTaskResponse = z.infer<typeof generateTaskResponseSchema>;
+
+/** Body of POST /ai/refine-recording: the commands a recording became, as DSL text. */
+export const refineRecordingRequestSchema = z.object({
+  code: z.string().trim().min(1).max(100_000),
+  /** What the recording is for (the generator's prompt), to name steps and inputs. */
+  goal: z.string().trim().max(4000).optional(),
+  /** Variables the task already has: refined code reuses them instead of declaring them again. */
+  existingVariables: z.array(z.string().max(100)).max(500).default([]),
+});
+export type RefineRecordingRequest = z.input<typeof refineRecordingRequestSchema>;
+
+export const refineRecordingResponseSchema = z.object({
+  code: z.string(),
+  /** Remaining problems (invalid DSL, invented elements): the client then offers the recording as it was. */
+  problems: z.array(z.string()),
+  /** What the model changed, one short line each. */
+  changes: z.array(z.string()),
+  model: z.string(),
+});
+export type RefineRecordingResponse = z.infer<typeof refineRecordingResponseSchema>;export type GenerateTaskResponse = z.infer<typeof generateTaskResponseSchema>;
 
 export const settingDtoSchema = z.object({
   key: z.string(),

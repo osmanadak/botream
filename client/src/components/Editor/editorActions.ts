@@ -173,7 +173,16 @@ export const editorActions = {
     /** The page the selected command works on: the browser steps use it instead of opening a new one. */
     selectedBrowser?: string,
   ): number {
-    const { commands, setCommands } = useEditorStore.getState();
+    return editorActions.insertAfterSelection(editorActions.recordedCommands(steps, existingWindowVariable, selectedBrowser));
+  },
+
+  /** The commands a recording becomes in this task (see insertRecording), without inserting them. */
+  recordedCommands(
+    steps: readonly RecordedStep[],
+    existingWindowVariable?: (window: RecordedWindow) => string | undefined,
+    selectedBrowser?: string,
+  ): Command[] {
+    const { commands } = useEditorStore.getState();
     const taken = new Set(collectVariables(commands).map((variable) => variable.name.toLowerCase()));
     let browserVariable = selectedBrowser ?? 'page';
     if (!selectedBrowser) for (let n = 2; taken.has(browserVariable); n++) browserVariable = `page${n}`;
@@ -184,9 +193,31 @@ export const editorActions = {
       isTaken: (name) => taken.has(name.toLowerCase()),
       ...(existingWindowVariable ? { existingWindowVariable } : {}),
     });
-    if (recorded.length === 0) return 0;
-    setCommands(insertCommands(commands, recorded, afterSelection(commands)), recorded.map((command) => command.id));
-    return recorded.length;
+    return recorded;
+  },
+
+  /** Inserts commands after the selection in one undo step and selects them. Returns how many. */
+  insertAfterSelection(added: Command[]): number {
+    if (added.length === 0) return 0;
+    const { commands, setCommands } = useEditorStore.getState();
+    setCommands(insertCommands(commands, added, afterSelection(commands)), added.map((command) => command.id));
+    return added.length;
+  },
+
+  /**
+   * Inserts refined DSL (a recording improved by AI) after the selection, with its input/output
+   * declarations moved to the top where they must be. Null when the text is not valid DSL.
+   */
+  insertRefinedCode(code: string): number | null {
+    const parsed = parseDsl(code, { createId: newId });
+    if (parsed.commands.length === 0 || parsed.diagnostics.some((diagnostic) => diagnostic.severity === 'error')) return null;
+    const { commands, setCommands } = useEditorStore.getState();
+    let next = commands;
+    for (const command of parsed.commands.filter((command) => command.type === 'input' || command.type === 'output')) next = insertDeclaration(next, command);
+    const rest = parsed.commands.filter((command) => command.type !== 'input' && command.type !== 'output');
+    next = insertCommands(next, rest, afterSelection(next));
+    setCommands(next, parsed.commands.map((command) => command.id));
+    return parsed.commands.length;
   },
 
   /** Inserts DSL text (from the clipboard) after the selection. Returns false if it is not valid DSL. */

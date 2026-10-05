@@ -180,3 +180,41 @@ export function describeRecording(steps: readonly RecordedStep[]): string {
   return `${actions} step${actions === 1 ? '' : 's'}${where ? ` on ${where}` : ''}`;
 }
 
+// ─── Refining a recording (AI) ─────────────────────────────────────────
+
+/** How an element command finds its element: the web XPath, or the desktop by=target. */
+function elementLocator(params: CommandParams): string | null {
+  if (params.dompath) return `dompath:${params.dompath.trim()}`;
+  if (params.by && params.target) return `${params.by.trim().toLowerCase()}:${params.target.trim()}`;
+  return null;
+}
+
+function eachCommand(commands: readonly Command[], visit: (command: Command) => void): void {
+  for (const command of commands) {
+    visit(command);
+    if (command.body) eachCommand(command.body, visit);
+    for (const clause of command.branches ?? []) eachCommand(clause.body, visit);
+  }
+}
+
+/**
+ * Problems of a refined recording: element locators and object properties that are not in the
+ * original. Refining may reorder, group, repeat (loops) and parameterize, but never invent or
+ * change how an element is found: those were captured from the live page or window.
+ */
+export function inventedElements(original: readonly Command[], refined: readonly Command[]): string[] {
+  const locators = new Set<string>();
+  const properties = new Set<string>();
+  eachCommand(original, (command) => {
+    const locator = elementLocator(command.params);
+    if (locator) locators.add(locator);
+    if (command.params.properties) properties.add(command.params.properties.trim());
+  });
+  const problems: string[] = [];
+  eachCommand(refined, (command) => {
+    const locator = elementLocator(command.params);
+    if (locator && !locators.has(locator)) problems.push(`${command.type} uses an element that was not recorded: ${locator.slice(locator.indexOf(':') + 1).slice(0, 120)}`);
+    else if (command.params.properties && !properties.has(command.params.properties.trim())) problems.push(`${command.type} changed the recorded object properties of ${locator ?? 'an element'}`);
+  });
+  return [...new Set(problems)];
+}

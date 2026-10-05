@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { generateTaskRequestSchema, type GenerateTaskResponse } from '@task1/shared';
+import { generateTaskRequestSchema, refineRecordingRequestSchema, type GenerateTaskResponse, type RefineRecordingResponse } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { AiTaskService } from '../services/ai-task-service.js';
 import { parseOrThrow } from '../utils/errors.js';
@@ -16,5 +16,11 @@ export const aiRoutes: FastifyPluginAsync<AiRoutesOptions> = async (app, { aiTas
   app.post('/ai/generate-task', async (request): Promise<GenerateTaskResponse> => {
     const body = parseOrThrow(generateTaskRequestSchema, request.body ?? {});
     return aiTaskService.generate(body, requireUser(request), request.ip);
+  });
+
+  /** Turns the commands of a recording into a clean task; element locators stay as recorded. */
+  app.post('/ai/refine-recording', async (request): Promise<RefineRecordingResponse> => {
+    const body = parseOrThrow(refineRecordingRequestSchema, request.body ?? {});
+    return aiTaskService.refineRecording(body, requireUser(request), request.ip);
   });
 };

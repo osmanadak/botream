@@ -123,6 +123,50 @@ export function buildUserPrompt(prompt: string, currentCode: string, mode: 'appe
   return `Write a complete task for this request:\n${prompt}`;
 }
 
+/** What refining a recording may and may not do (added to the system prompt). */
+const REFINE_RULES = `# Refining a recording
+You get the commands a recorder produced while a person worked in a browser or a Windows program. Turn them into a clean, reusable task:
+- Remove noise: repeated clicks on the same element, clicks that only focus a field right before text is typed into it, scrolling that no later step needs, steps undone right after.
+- Group the commands into steps (step --description:"..." ... endstep), one per phase, with short descriptive names.
+- Replace values the person typed or chose that will differ per run (names, numbers, dates, search terms) with variables: an input (input --name:customerName --type:string --default:"<the recorded value>") for what the caller provides, or set for working values. Keep fixed values (URLs, menu choices) literal.
+- When the same sequence of commands repeats with different values, write it once inside a loop over a list input (input --type:list --default:[...the recorded values...]; loop --type:list --list:$items$ --variable:item).
+- After a click that opens a new page or dialog, add a wait for the element the next step uses (wait --browser:$page$ --type:element --dompath:<that step's exact dompath>) or for the page load.
+- Comments about passwords: replace the password step with the credential the task should use: declare set --name:login --type:credential --vault:"TODO_VAULT" --credential:"TODO_CREDENTIAL" once and type $login.Username$ / $login.Password$ into the fields. Do the same when $login.Username$ or $login.Password$ is already used but login is not declared.
+- NEVER change how an element is found: copy --dompath, --properties, --by, --target exactly as recorded (character by character), and keep --browser and --window variables. Use only elements that appear in the recording.
+- Keep the order of what the person did; the task must still do the same thing.
+Answer with the complete refined code in one \`\`\`task1 block, then a short list of what you changed, one line each starting with "- ".`;
+
+/** The system message for refining a recording: the DSL rules and reference, plus the refining rules. */
+export function buildRefineSystemPrompt(): string {
+  return `${buildSystemPrompt()}\n\n${REFINE_RULES}`;
+}
+
+/** The user message for refining: the goal, the variables the task has, and the recorded commands. */
+export function buildRefineUserPrompt(code: string, goal: string | undefined, existingVariables: readonly string[]): string {
+  return [
+    goal ? `What the recording is for: ${goal}` : null,
+    existingVariables.length > 0 ? `The task already has these variables (use them, do not declare them again): ${existingVariables.join(', ')}` : null,
+    'The recorded commands:',
+    '```task1',
+    code.trim(),
+    '```',
+  ]
+    .filter((line): line is string => line !== null)
+    .join('\n');
+}
+
+/** The "- " lines after the code block (what the model says it changed), at most 20. */
+export function extractChanges(answer: string): string[] {
+  const text = answer.replace(/\r\n/g, '\n');
+  const opening = /```[A-Za-z0-9_-]*[ \t]*\n/.exec(text);
+  const end = opening ? text.indexOf('```', opening.index + opening[0].length) : -1;
+  const after = end === -1 ? '' : text.slice(end + 3);
+  return after
+    .split('\n')
+    .map((line) => /^\s*[-*•]\s+(.+)$/.exec(line)?.[1]?.trim())
+    .filter((line): line is string => Boolean(line))
+    .slice(0, 20);
+}
 /**
  * The DSL inside the first fenced code block, or the whole answer when there is none. A block
  * that was never closed (the answer was cut off at the token limit) runs to the end.

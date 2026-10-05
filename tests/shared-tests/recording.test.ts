@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeRecording, orderRecordedSteps, recordingToCommands, serializeDsl, validateCommands, type RecordedStep, type RecordedWebStep } from '@task1/shared';
+import { describeRecording, inventedElements, orderRecordedSteps, parseDsl, recordingToCommands, serializeDsl, validateCommands, type RecordedStep, type RecordedWebStep } from '@task1/shared';
 
 const element = (selector: string, properties?: { name: string; value: string; use: boolean }[]): NonNullable<RecordedWebStep['element']> => ({
   selector,
@@ -164,5 +164,46 @@ describe('recording to commands', () => {
       { action: 'keys', source: 'desktop', window: notepad, keys: 'x', at: 5 },
     ]);
     expect(ordered.map((step) => step.action)).toEqual(['keys', 'open', 'click']);
+  });
+});
+
+describe('refined recordings', () => {
+  const recorded = parseDsl(
+    [
+      'browser --action:open --url:"https://crm.example.com" --output:page',
+      'capture --browser:$page$ --action:settext --dompath:"//input[@id=\'search\']" --properties:"{`"match`": {`"tag`": `"input`", `"id`": `"search`"}}" --value:"Ahmet"',
+      'capture --browser:$page$ --action:click --dompath:"//button[.=\'Ara\']"',
+      'desktop --window:$window1$ --action:click --by:automationid --target:btnSave',
+    ].join('\n'),
+  ).commands;
+
+  it('accepts reordering, loops, variables and waits on recorded elements', () => {
+    const refined = parseDsl(
+      [
+        'input --name:names --type:list --default:["Ahmet","Ayşe"]',
+        'loop --type:list --list:$names$ --variable:name',
+        '    capture --browser:$page$ --action:settext --dompath:"//input[@id=\'search\']" --properties:"{`"match`": {`"tag`": `"input`", `"id`": `"search`"}}" --value:$name$',
+        '    wait --browser:$page$ --type:element --dompath:"//button[.=\'Ara\']"',
+        '    capture --browser:$page$ --action:click --dompath:"//button[.=\'Ara\']"',
+        'endloop',
+        'desktop --window:$window1$ --action:click --by:automationid --target:btnSave',
+      ].join('\n'),
+    ).commands;
+    expect(inventedElements(recorded, refined)).toEqual([]);
+  });
+
+  it('reports elements that were not recorded and changed properties', () => {
+    const refined = parseDsl(
+      [
+        'capture --browser:$page$ --action:click --dompath:"//button[@id=\'submit\']"',
+        'capture --browser:$page$ --action:settext --dompath:"//input[@id=\'search\']" --properties:"{`"match`": {`"tag`": `"input`"}}" --value:x',
+        'desktop --window:$window1$ --action:click --by:name --target:Save',
+      ].join('\n'),
+    ).commands;
+    expect(inventedElements(recorded, refined)).toEqual([
+      "capture uses an element that was not recorded: //button[@id='submit']",
+      "capture changed the recorded object properties of dompath://input[@id='search']",
+      'desktop uses an element that was not recorded: Save',
+    ]);
   });
 });

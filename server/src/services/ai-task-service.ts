@@ -1,6 +1,6 @@
-import { parseDsl, validateCommands, type GenerateTaskResponse } from '@task1/shared';
+import { inventedElements, parseDsl, validateCommands, type GenerateTaskResponse, type RefineRecordingResponse } from '@task1/shared';
 import type { AuthUser } from '../utils/jwt.js';
-import { buildSystemPrompt, buildUserPrompt, extractCode } from './ai-prompt.js';
+import { buildRefineSystemPrompt, buildRefineUserPrompt, buildSystemPrompt, buildUserPrompt, extractChanges, extractCode } from './ai-prompt.js';
 import type { AiClient, ChatMessage } from './ai-client.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 
@@ -71,5 +71,62 @@ export class AiTaskService {
       ipAddress,
     });
     return { code, problems, model: config.model };
+  }
+
+
+  /**
+   * Turns the commands of a recording into a clean task (steps, variables, loops, waits) without
+   * touching how elements are found: a result that invents or changes an element locator is
+   * sent back once to be fixed, and otherwise returned with the problems listed, so the
+   * recording can be inserted as it was.
+   */
+  async refineRecording(
+    request: { code: string; goal?: string | undefined; existingVariables: string[] },
+    actor: AuthUser,
+    ipAddress: string,
+  ): Promise<RefineRecordingResponse> {
+    const config = await this.ai.config('Refining recordings with AI');
+    const original = parseDsl(request.code).commands;
+    const check = (code: string) => {
+      const problems = problemsOf(code);
+      return problems.length > 0 ? problems : inventedElements(original, parseDsl(code).commands);
+    };
+    const messages: ChatMessage[] = [
+      { role: 'system', content: buildRefineSystemPrompt() },
+      { role: 'user', content: buildRefineUserPrompt(request.code, request.goal, request.existingVariables) },
+    ];
+
+    const first = await this.ai.complete(config, messages);
+    let code = extractCode(first.content);
+    let changes = extractChanges(first.content);
+    let problems = first.truncated
+      ? [`The answer was cut off at the maximum answer length (${config.maxTokens} tokens). Raise "Maximum answer length" under Administration → Settings → AI, or record a shorter part.`]
+      : check(code);
+    if (!first.truncated && problems.length > 0) {
+      const second = await this.ai.complete(config, [
+        ...messages,
+        { role: 'assistant', content: first.content },
+        {
+          role: 'user',
+          content: `The code has these problems:\n${problems.slice(0, MAX_PROBLEMS_SENT).join('\n')}\nCopy every --dompath, --properties, --by and --target exactly from the recording. Return the complete corrected code in one \`\`\`task1 block, then the list of changes.`,
+        },
+      ]);
+      const fixed = extractCode(second.content);
+      const fixedProblems = check(fixed);
+      if (!second.truncated && fixedProblems.length <= problems.length) {
+        code = fixed;
+        problems = fixedProblems;
+        changes = extractChanges(second.content);
+      }
+    }
+
+    await this.audit.record({
+      userId: actor.id,
+      action: AUDIT_ACTIONS.aiRefineRecording,
+      entityType: 'Task',
+      details: { model: config.model, commands: original.length, problems: problems.length },
+      ipAddress,
+    });
+    return { code, problems, changes, model: config.model };
   }
 }
