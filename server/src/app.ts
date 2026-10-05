@@ -38,6 +38,7 @@ import { AiTaskService } from './services/ai-task-service.js';
 import { FailureAnalysisService } from './services/failure-analysis-service.js';
 import { HealingService } from './services/healing-service.js';
 import { SelectorHealthService } from './services/selector-health-service.js';
+import { AiCommandService } from './services/ai-command-service.js';
 import { healingRoutes } from './routes/healings.js';
 import { selectorHealthRoutes } from './routes/selector-health.js';
 import { DashboardService } from './services/dashboard-service.js';
@@ -146,6 +147,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   });
   const dashboardService = new DashboardService(app.prisma, agentService);
   const aiClient = new AiClient(settingsService, options.aiFetch);
+  const aiCommandService = new AiCommandService(app.prisma, aiClient, settingsService, auditService);
   const failureAnalysisService = new FailureAnalysisService(app.prisma, executionService, aiClient, settingsService, auditService);
   await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService, failureAnalysisService });
   const healingService = new HealingService(app.prisma, auditService);
@@ -200,6 +202,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       performanceService,
       healingService,
       selectorHealthService,
+      aiCommandService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');

@@ -91,6 +91,7 @@ const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, Va
   mail: { read: 'list', saveattachments: 'list' },
   queue: { add: 'string', next: 'record', count: 'number' },
   ocr: { read: 'string', readlines: 'list', find: 'record', languages: 'list' },
+  ai: { ask: 'string', extract: 'record', classify: 'record' },
 };
 
 /** Known type of a command's --output. */
@@ -115,6 +116,12 @@ const MOUSE_POSITION_FIELDS = ['X', 'Y'];
 /** A work item as `queue --action:next` and `loop --type:queue` give it (Found is false for an empty queue). */
 const WORK_ITEM_FIELDS = ['Found', 'Id', 'Reference', 'Data', 'Attempt', 'Priority', 'Status'];
 const OCR_POSITION_FIELDS = ['Found', 'Text', 'X', 'Y', 'Width', 'Height', 'CenterX', 'CenterY'];
+const AI_CLASSIFY_FIELDS = ['Label', 'Confidence', 'Reason'];
+/** The record fields of `ai --action:extract --fields:`Name, Total:number`: the names before any type. */
+function aiFieldNames(fields: string | undefined): string[] {
+  if (!fields || fields.includes('$')) return [];
+  return fields.split(',').map((field) => field.split(':')[0]!.trim()).filter((name) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name));
+}
 const REST_FIELDS = ['StatusCode', 'IsSuccess', 'Body', 'Json', 'Headers', 'ContentType', 'ElapsedMs', 'File'];
 const ERROR_FIELDS = ['Message', 'Type', 'CommandLine', 'CommandType', 'Timestamp'];
 const WINDOW_FIELDS = ['Title', 'Path', 'ProcessId', 'X', 'Y', 'Width', 'Height', 'IsMinimized', 'IsMaximized', 'Handle'];
@@ -224,8 +231,10 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
         : command.type === 'mouse' && p.action === 'getposition' ? MOUSE_POSITION_FIELDS
         : command.type === 'queue' && p.action === 'next' ? WORK_ITEM_FIELDS
         : command.type === 'ocr' && p.action === 'find' ? OCR_POSITION_FIELDS
+        : command.type === 'ai' && p.action === 'classify' ? AI_CLASSIFY_FIELDS
+        : command.type === 'ai' && p.action === 'extract' ? aiFieldNames(p.fields)
         : undefined;
-      if (p.output && fields) {
+      if (p.output && fields && fields.length > 0) {
         const record = found.get(p.output);
         if (record && !record.fields) record.fields = fields;
       }

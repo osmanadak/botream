@@ -73,6 +73,7 @@ const RULES = `You write automation tasks for the Robira RPA platform in its lin
 - Web pages: \`browser --action:open --url:... --output:page\`, then web commands (capture, wait) target it with --browser:$page$.
 - Desktop apps: \`window --action:open --path:notepad.exe --output:app\` (or attach, or a \`set --type:window\` variable), then desktop, sendkeys and window commands target it with --window:$app$.
 - Excel, XML and databases use a named session: \`excel --action:open --path:... --session:Book\`, later \`--session:Book\`.
+- Unstructured input (an email body, a PDF, a scanned picture) is read with the \`ai\` command: \`ai --action:extract --file:$pdfPath$ --fields:"InvoiceNo, Date:date, Total:number" --output:invoice\` (then \`$invoice.Total$\`), \`ai --action:classify --input:$mail.Body$ --categories:"Invoice, Complaint, Other" --output:kind\` (then \`$kind.Label$\`), \`ai --action:ask --prompt:"..." --input:$text$ --output:answer\`.
 - Use only the commands and params listed below. When a selector, path or value is not known, write a clear placeholder such as "TODO_SELECTOR" and add a comment line saying what to fill in.
 
 # Example

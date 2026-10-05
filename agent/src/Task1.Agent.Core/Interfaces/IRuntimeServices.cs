@@ -65,3 +65,36 @@ public sealed class InMemoryTaskResolver(IEnumerable<ResolvedTask> tasks) : ITas
     public Task<ResolvedTask?> ResolveAsync(string name, CancellationToken cancellationToken) =>
         Task.FromResult(_tasks.GetValueOrDefault(name));
 }
+
+/// <summary>A field of <c>ai --action:extract</c>: its name and type (text, number, date, boolean, list).</summary>
+public sealed record AiField(string Name, string Type);
+
+/// <summary>A picture the model reads (PNG, JPEG, GIF or WebP).</summary>
+public sealed record AiPicture(string ContentType, byte[] Data);
+
+/// <summary>
+/// One call of the <c>ai</c> command: the action (ask, extract, classify), what it needs (prompt,
+/// fields, categories), optional instructions, and the input as text and/or a picture; <see cref="Source"/>
+/// names the file it came from.
+/// </summary>
+public sealed record AiRequest(
+    string Action,
+    string? Prompt,
+    string? Instructions,
+    IReadOnlyList<AiField> Fields,
+    IReadOnlyList<string> Categories,
+    string? Text,
+    string? Source,
+    AiPicture? Picture);
+
+/// <summary>The model that answered and the answer as a DSL value (text, or a record).</summary>
+public sealed record AiAnswer(string Model, object? Value);
+
+/// <summary>
+/// Calls the AI model for the <c>ai</c> command. The host asks the server, which keeps the key and
+/// the model settings (Settings → AI); refusals come back as <see cref="InvalidOperationException"/>.
+/// </summary>
+public interface IAiClient
+{
+    Task<AiAnswer> AskAsync(AiRequest request, TimeSpan timeout, CancellationToken cancellationToken);
+}

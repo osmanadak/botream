@@ -85,6 +85,24 @@ describe('collectVariables', () => {
       { name: 'error', type: 'record', source: 'catch (built-in)' },
     ]);
   });
+
+  it('types ai outputs and knows the fields of extract and classify records', () => {
+    const commands = parse(
+      [
+        'ai --action:ask --prompt:"Summarize" --input:x --output:summary',
+        'ai --action:extract --input:x --fields:"InvoiceNo, Total:number, Due date:date" --output:invoice',
+        'ai --action:classify --input:x --categories:"A, B" --output:kind',
+      ].join('\n'),
+    );
+    const variables = collectVariables(commands);
+    expect(variables.map((variable) => [variable.name, variable.type, variable.fields])).toEqual([
+      ['summary', 'string', undefined],
+      // Only valid names become fields.
+      ['invoice', 'record', ['InvoiceNo', 'Total']],
+      ['kind', 'record', ['Label', 'Confidence', 'Reason']],
+      ['error', 'record', undefined],
+    ]);
+  });
 });
 
 describe('collectSessions', () => {

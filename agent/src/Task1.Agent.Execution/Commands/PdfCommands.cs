@@ -98,7 +98,7 @@ public sealed class PdfExecutor : ICommandExecutor
     private static PdfDocument Open(CommandNode command, TaskExecutionContext context) =>
         Open(FileSystem.FullPath(command, context, "file"), command.Param("password") is null ? null : command.Text(context, "password"));
 
-    private static PdfDocument Open(string path, string? password)
+    internal static PdfDocument Open(string path, string? password)
     {
         if (!File.Exists(path)) throw new DslRuntimeException($"PDF file not found: {path}");
         try

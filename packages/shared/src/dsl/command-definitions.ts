@@ -57,6 +57,8 @@ export const COMMAND_NAMES = [
   // Communication
   'mail',
   'restapi',
+  // AI
+  'ai',
   // System
   'file',
   'folder',
@@ -1586,6 +1588,43 @@ const definitions: readonly CommandDefinition[] = [
     },
   },
 
+  // ── AI ──
+  {
+    name: 'ai',
+    category: 'AI',
+    kind: 'simple',
+    description:
+      'Asks the AI model set up in Settings → AI (answered through the Robira server, so the key never reaches the robot): ' +
+      'answer a question, pull fields out of a document or an email, or sort a text into categories. ' +
+      'The input is --input (text, or any variable) and/or --file (PDF text, a text file, or a picture for models that read images).',
+    params: [
+      optional('input', 'value', { description: 'What the model reads: text, or a variable (records and lists are sent as JSON), e.g. $mail.Body$' }),
+      optional('file', 'string', { pathType: 'file', description: 'A file the model reads: PDF (its text), .txt/.csv/.json/.xml/.html/.eml, or a picture (.png, .jpg, .gif, .webp)' }),
+      optional('instructions', 'string', { description: 'Extra guidance, e.g. "Amounts are in EUR; dates are day/month/year"' }),
+      TIMEOUT(120),
+      ...RETRY,
+    ],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ask: {
+          description: 'Answers a question about the input (or without one) in plain text.',
+          params: [required('prompt', 'string', { description: 'The question or task, e.g. "Summarize this complaint in two sentences"' }), OUTPUT_REQUIRED],
+        },
+        extract: {
+          description:
+            'Pulls the fields out of the input into a record, e.g. --fields:"InvoiceNo, Date:date, Total:number, Lines:list". ' +
+            'Types: text (default), number, date, boolean, list. A field that is not in the input is empty.',
+          params: [required('fields', 'string', { description: 'Comma-separated field names, each optionally :text, :number, :date, :boolean or :list' }), OUTPUT_REQUIRED],
+        },
+        classify: {
+          description: 'Picks the category the input belongs to; the record has Label (one of the categories), Confidence (0 to 1) and Reason.',
+          params: [required('categories', 'string', { description: 'Comma-separated categories, e.g. Invoice, Complaint, Order, Other' }), OUTPUT_REQUIRED],
+        },
+      },
+    },
+  },
   // ── System ──
   {
     name: 'file',

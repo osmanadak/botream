@@ -22,6 +22,7 @@ public static class CommandDescriber
         ["runtask"] = "Run task",
         ["sendkeys"] = "Send keys",
         ["restapi"] = "REST API",
+        ["ai"] = "AI",
         ["xml"] = "XML",
         ["elseif"] = "Else if",
     };

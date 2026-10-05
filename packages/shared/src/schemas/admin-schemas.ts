@@ -237,6 +237,14 @@ export const SETTING_DEFINITIONS = {
       'Failure analysis also sends the screenshot taken when the run failed (needs a model that reads images). Screens may show personal data: leave off unless the model runs on your own servers.',
     defaultValue: false,
   },
+  'ai.taskCommands': {
+    type: 'boolean',
+    category: 'AI',
+    label: 'Allow the ai command in tasks',
+    description:
+      'Tasks may send text, documents and pictures to the model with the ai command (ask, extract, classify). Every call is in the audit log. Turn off when task data must not reach the model.',
+    defaultValue: true,
+  },
   'ai.timeoutSeconds': {
     type: 'number',
     category: 'AI',

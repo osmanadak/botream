@@ -46,6 +46,7 @@ import {
   CheckCircleOutlined,
   BugOutlined,
   ForkOutlined,
+  RobotOutlined,
 } from '@ant-design/icons';
 import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@task1/shared';
 
@@ -66,6 +67,7 @@ export const CATEGORY_COLORS: Record<CommandCategory, { color: string; backgroun
   'Files & Folders': CATEGORY_COLOR,
   'Email & API': CATEGORY_COLOR,
   'Scripts & Programs': CATEGORY_COLOR,
+  AI: CATEGORY_COLOR,
 };
 
 /** antd has no keyboard icon; a simple outline keyboard in the same style. */
@@ -119,6 +121,7 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   database: <DatabaseOutlined />,
   mail: <MailOutlined />,
   restapi: <ApiOutlined />,
+  ai: <RobotOutlined />,
   file: <FileOutlined />,
   folder: <FolderOutlined />,
   run: <CodeOutlined />,
@@ -128,6 +131,7 @@ const LABELS: Partial<Record<CommandName | ClauseName, string>> = {
   messagebox: 'Message box',
   runtask: 'Run task',
   restapi: 'REST API',
+  ai: 'AI',
   json: 'JSON',
   pdf: 'PDF',
   csv: 'CSV',

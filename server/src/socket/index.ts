@@ -20,6 +20,8 @@ import {
   PERFORMANCE_EVENTS,
   agentPerformancePayloadSchema,
   HEALING_EVENTS,
+  AI_COMMAND_EVENTS,
+  aiCommandRequestSchema,
   ELEMENT_EVENTS,
   agentElementHealthPayloadSchema,
   agentHealingPayloadSchema,
@@ -35,6 +37,7 @@ import type { ExecutionService } from '../services/execution-service.js';
 import type { PerformanceService } from '../services/performance-service.js';
 import type { HealingService } from '../services/healing-service.js';
 import type { SelectorHealthService } from '../services/selector-health-service.js';
+import type { AiCommandService } from '../services/ai-command-service.js';
 import type { QueueService } from '../services/queue-service.js';
 import type { VaultService } from '../services/vault-service.js';
 import { secretsMatch } from '../utils/crypto.js';
@@ -55,6 +58,7 @@ export interface SocketOptions {
   performanceService: PerformanceService;
   healingService: HealingService;
   selectorHealthService: SelectorHealthService;
+  aiCommandService: AiCommandService;
   auditService: AuditService;
 }
 
@@ -84,7 +88,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
 }
 
 function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
-  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService, healingService, selectorHealthService } = options;
+  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService, healingService, selectorHealthService, aiCommandService } = options;
 
   agents.use((socket, next) => {
     void (async () => {
@@ -163,6 +167,16 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
     on(CAPTURE_EVENTS.regionResult, regionCaptureResultPayloadSchema, async (payload) => captureService.handleResult('region', agentId, payload));
 
     // Queue operations of the running execution; the answer goes back in the acknowledgement.
+    // The ai command: the model is called here, so its key never reaches the agent. Long requests (the model's timeout).
+    socket.on(AI_COMMAND_EVENTS.request, (raw: unknown, ack?: (reply: unknown) => void) => {
+      if (!ack) return;
+      const parsed = aiCommandRequestSchema.safeParse(raw);
+      if (!parsed.success) return ack({ ok: false, reason: `Invalid ai request: ${parsed.error.issues[0]?.message ?? 'unknown problem'}` });
+      aiCommandService.handle(agentId, parsed.data).then(
+        (result) => ack({ ok: true, ...result }),
+        (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The AI call failed' }),
+      );
+    });
     socket.on(QUEUE_EVENTS.request, (raw: unknown, ack?: (reply: unknown) => void) => {
       if (!ack) return;
       const parsed = queueRequestPayloadSchema.safeParse(raw);

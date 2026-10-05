@@ -10,7 +10,7 @@ function truncate(text: string): string {
 }
 
 /** Params worth showing first for a command, in priority order. */
-const PRIMARY_PARAMS = ['text', 'message', 'condition', 'name', 'url', 'dompath', 'target', 'window', 'path', 'source', 'file', 'files', 'program', 'query', 'to', 'folder', 'xpath', 'range', 'queue', 'item'];
+const PRIMARY_PARAMS = ['text', 'message', 'prompt', 'fields', 'categories', 'condition', 'name', 'url', 'dompath', 'target', 'window', 'path', 'source', 'file', 'files', 'program', 'query', 'to', 'folder', 'xpath', 'range', 'queue', 'item'];
 
 const STRING_OPERATORS: Readonly<Record<string, string>> = {
   equals: '=',

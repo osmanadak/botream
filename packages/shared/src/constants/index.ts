@@ -37,4 +37,5 @@ export const COMMAND_CATEGORIES = [
   'Files & Folders',
   'Email & API',
   'Scripts & Programs',
+  'AI',
 ] as const;
