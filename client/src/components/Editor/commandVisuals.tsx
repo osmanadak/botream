@@ -49,20 +49,23 @@ import {
 } from '@ant-design/icons';
 import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@task1/shared';
 
+/** Every category in the slate gray of the logo; the icon tells commands apart. */
+const CATEGORY_COLOR = { color: '#42525f', background: '#edf0f3' };
+
 export const CATEGORY_COLORS: Record<CommandCategory, { color: string; background: string }> = {
-  Variables: { color: '#b45309', background: '#fffbeb' },
-  Condition: { color: '#6d28d9', background: '#f3effe' },
-  Loop: { color: '#be185d', background: '#fdf2f8' },
-  'Flow Control': { color: '#42525f', background: '#edf0f3' },
-  'Error Handling': { color: '#b42318', background: '#fef3f2' },
-  'Wait & Delay': { color: '#475467', background: '#f2f4f7' },
-  'Messages & Logs': { color: '#0369a1', background: '#f0f9ff' },
-  Web: { color: '#0e7490', background: '#ecfeff' },
-  Desktop: { color: '#1d4ed8', background: '#eff6ff' },
-  Data: { color: '#047857', background: '#ecfdf5' },
-  'Files & Folders': { color: '#a16207', background: '#fefce8' },
-  'Email & API': { color: '#c2410c', background: '#fff7ed' },
-  'Scripts & Programs': { color: '#334155', background: '#f1f5f9' },
+  Variables: CATEGORY_COLOR,
+  Condition: CATEGORY_COLOR,
+  Loop: CATEGORY_COLOR,
+  'Flow Control': CATEGORY_COLOR,
+  'Error Handling': CATEGORY_COLOR,
+  'Wait & Delay': CATEGORY_COLOR,
+  'Messages & Logs': CATEGORY_COLOR,
+  Web: CATEGORY_COLOR,
+  Desktop: CATEGORY_COLOR,
+  Data: CATEGORY_COLOR,
+  'Files & Folders': CATEGORY_COLOR,
+  'Email & API': CATEGORY_COLOR,
+  'Scripts & Programs': CATEGORY_COLOR,
 };
 
 /** antd has no keyboard icon; a simple outline keyboard in the same style. */
