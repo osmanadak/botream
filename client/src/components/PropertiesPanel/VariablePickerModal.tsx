@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AutoComplete, Button, Empty, Input, InputNumber, Modal, Radio, type InputRef } from 'antd';
-import { RightOutlined, SearchOutlined } from '@ant-design/icons';
+import { PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
 import { humanizeIdentifier, referenceTo, variableParts, type DeclaredVariable, type VariableShape } from '@task1/shared';
+import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { palette } from '@/theme/themeConfig';
 
 const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace" };
@@ -66,7 +67,8 @@ interface VariablePickerModalProps {
 /**
  * Keyboard-friendly variable chooser (F2). ↑/↓ to move, Enter to insert. For lists, dictionaries,
  * records and data tables → (or a click) opens the details: an item by index, a key or field,
- * a table cell, a count.
+ * a table cell, a count. **New variable** declares one (named after the search when nothing
+ * matched) and inserts it; the selected command stays selected.
  */
 export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnly = false }: VariablePickerModalProps) {
   const [query, setQuery] = useState('');
@@ -76,6 +78,7 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
   const [index, setIndex] = useState<number | null>(0);
   const [key, setKey] = useState('');
   const searchRef = useRef<InputRef>(null);
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -109,7 +112,15 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
     setKey(keys[0] ?? '');
   };
 
+  /** What was searched for, when it can name a new variable and no variable has that name. */
+  const newName = FIELD_NAME.test(query.trim()) && !variables.some((variable) => variable.name.toLowerCase() === query.trim().toLowerCase()) ? query.trim() : '';
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && filtered.length === 0 && newName) {
+      event.preventDefault();
+      setCreating(true);
+      return;
+    }
     const variable = filtered[active];
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -145,7 +156,17 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
             onKeyDown={handleKeyDown}
           />
           <div className="mt-3 max-h-80 overflow-auto" role="listbox">
-            {filtered.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No matching variables" />}
+            {filtered.length === 0 && !newName && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No matching variables" />}
+            {filtered.length === 0 && newName && (
+              <button
+                type="button"
+                onClick={() => setCreating(true)}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-md border-0 px-3 py-2 text-left"
+                style={{ background: palette.primarySoft, color: palette.primary }}
+              >
+                <PlusOutlined /> Create <span style={{ ...MONOSPACE, fontWeight: 500 }}>{referenceTo(newName)}</span>
+              </button>
+            )}
             {filtered.map((variable, position) => {
               const details = hasDetails(variable);
               const isChosen = chosen?.name === variable.name;
@@ -170,8 +191,11 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
               );
             })}
           </div>
-          <div className="mt-3" style={{ color: palette.textSubtle, fontSize: 12 }}>
-            ↑ ↓ to navigate · Enter to insert · → for items and keys
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span style={{ color: palette.textSubtle, fontSize: 12 }}>↑ ↓ to navigate · Enter to insert · → for items and keys</span>
+            <Button size="small" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
+              New variable
+            </Button>
           </div>
         </div>
 
@@ -225,6 +249,14 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
           </div>
         )}
       </div>
+      <AddVariableModal
+        open={creating}
+        existing={variables}
+        keepSelection
+        initialName={newName || undefined}
+        onAdded={(name) => pick({ name, source: 'set' }, referenceTo(name))}
+        onClose={() => setCreating(false)}
+      />
     </Modal>
   );
 }

@@ -108,6 +108,10 @@ interface AddVariableModalProps {
    */
   editing?: { variable: DeclaredVariable; declaration?: Command };
   onAdded?: (name: string) => void;
+  /** The block selection stays (the variable is made for a field of the selected command). */
+  keepSelection?: boolean;
+  /** Name to start with (e.g. what was searched for). */
+  initialName?: string;
   onClose: () => void;
 }
 
@@ -132,7 +136,7 @@ const KIND_HELP: Record<DeclarationKind, string> = {
 };
 
 /** Creates a variable by inserting the matching `set` / `input` / `output` command at the top of the task. */
-export function AddVariableModal({ open, existing, lockedType, editing, onAdded, onClose }: AddVariableModalProps) {
+export function AddVariableModal({ open, existing, lockedType, editing, onAdded, keepSelection = false, initialName, onClose }: AddVariableModalProps) {
   const [form] = Form.useForm<FormValues>();
   const kind = Form.useWatch('kind', form) ?? 'set';
   const watchedType = Form.useWatch('type', form);
@@ -163,10 +167,12 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
       });
     } else if (lockedType === 'window') {
       form.setFieldValue('name', nextNumberedName('window', existing));
+    } else if (initialName) {
+      form.setFieldValue('name', initialName);
     }
     // Only when the dialog opens; `existing` changes after every edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, form, lockedType, editing]);
+  }, [open, form, lockedType, editing, initialName]);
 
   /** Fills path and title from an open window; both stay editable (e.g. to add wildcards). */
   const pickWindow = (window: OpenWindow) => {
@@ -205,7 +211,7 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
       onClose();
       return;
     }
-    editorActions.addDeclaration({ id: newId(), type: values.kind, params }, { select: !lockedType });
+    editorActions.addDeclaration({ id: newId(), type: values.kind, params }, { select: !lockedType && !keepSelection });
     onAdded?.(name);
     onClose();
   };
