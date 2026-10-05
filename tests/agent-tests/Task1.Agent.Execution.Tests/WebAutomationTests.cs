@@ -43,6 +43,54 @@ public sealed class WebAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Reads_an_html_table_into_a_datatable_and_loops_its_rows()
+    {
+        var page = Path.Combine(_folder, "table.html");
+        File.WriteAllText(page, """
+            <html><body>
+              <table id="orders">
+                <thead><tr><th colspan="3">Orders</th></tr><tr><th>Id</th><th>Customer</th><th></th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td><b>Ali</b>  Veli</td><td>10</td></tr>
+                  <tr><td>2</td><td>Ayşe<table><tr><td>nested</td></tr></table></td><td>25</td></tr>
+                  <tr><td colspan="2">Total</td><td id="total">35</td></tr>
+                </tbody>
+              </table>
+              <table id="plain"><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>
+              <p id="note">No table here</p>
+            </body></html>
+            """);
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            // A cell of the table is enough: the table around it is read.
+            Cmd("capture", P("action", "gettable"), P("dompath", "#total"), P("output", "orders")),
+            Cmd("capture", P("action", "gettable"), P("dompath", "#plain"), P("header", "false"), P("output", "plain")),
+            Cmd("set", P("name", "customers"), P("type", "string"), P("value", "")),
+            Block("loop", [P("type", "datatable"), P("table", "$orders$"), P("variable", "row")],
+                [Cmd("set", P("name", "customers"), P("value", "$customers$$row.Customer$;"))]),
+            Cmd("capture", P("action", "gettable"), P("dompath", "#note"), P("timeout", "2"), P("output", "none")),
+        ], engine: WebEngine());
+
+        // The last command fails (no table there); everything before it ran.
+        Assert.Equal(ExecutionStatus.Failed, result.Status);
+        Assert.Contains("No HTML table at #note", result.Error!.Message);
+        var orders = Assert.IsType<Variables.DataTableValue>(context.GetVariable("orders"));
+        Assert.Equal(["Id", "Customer", "Column3"], orders.Columns);
+        Assert.Equal(3, orders.Count);
+        var first = (IDictionary<string, object?>)orders[0]!;
+        Assert.Equal("Ali Veli", first["Customer"]);
+        Assert.Equal("10", first["Column3"]);
+        Assert.Equal("Ayşe nested", ((IDictionary<string, object?>)orders[1]!)["Customer"]);
+        var total = (IDictionary<string, object?>)orders[2]!;
+        Assert.Equal(("Total", "Total", "35"), ((string)total["Id"]!, (string)total["Customer"]!, (string)total["Column3"]!));
+        var plain = Assert.IsType<Variables.DataTableValue>(context.GetVariable("plain"));
+        Assert.Equal(["Column1", "Column2"], plain.Columns);
+        Assert.Equal(2, plain.Count);
+        Assert.Equal("Ali Veli;Ayşe nested;Total;", context.GetVariable("customers"));
+    }
+
+    [Fact]
     public async Task Fills_a_form_reads_results_and_navigates()
     {
         var screenshot = Path.Combine(_folder, "shot.png");

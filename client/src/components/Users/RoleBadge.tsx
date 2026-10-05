@@ -2,7 +2,7 @@ import type { RoleName } from '@task1/shared';
 
 export const ROLE_STYLES: Record<RoleName, { color: string; background: string }> = {
   Admin: { color: '#b42318', background: '#fef3f2' },
-  Developer: { color: '#4338ca', background: '#eef2ff' },
+  Developer: { color: '#42525f', background: '#edf0f3' },
   Runner: { color: '#067647', background: '#ecfdf3' },
   User: { color: '#475467', background: '#f2f4f7' },
 };

@@ -18,7 +18,7 @@ const SHOWN: Record<LevelFilter, ReadonlySet<ExecutionLogDto['level']>> = {
 
 const LEVEL_STYLE: Record<ExecutionLogDto['level'], { color: string; badge: string; background: string }> = {
   Debug: { color: palette.textSubtle, badge: 'DBG', background: '#f2f4f7' },
-  Info: { color: palette.text, badge: 'INF', background: '#eef2ff' },
+  Info: { color: palette.text, badge: 'INF', background: '#edf0f3' },
   Warning: { color: '#b45309', badge: 'WRN', background: '#fffbeb' },
   Error: { color: palette.danger, badge: 'ERR', background: '#fef2f2' },
 };

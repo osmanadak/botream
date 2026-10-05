@@ -21,6 +21,9 @@ public sealed record WebTab(string Title, string Url, bool IsCurrent);
 
 public sealed record WebCookie(string Name, string Value, string Domain, string Path, DateTime? Expires);
 
+/// <summary>Cell texts of an HTML table; the first <see cref="HeadRows"/> rows come from its thead.</summary>
+public sealed record WebTable(IReadOnlyList<IReadOnlyList<string>> Rows, int HeadRows);
+
 /// <summary>
 /// Browser automation for one task run. Commands act on the current session (the last one
 /// opened). Selectors are XPath (starting with <c>/</c> or <c>(</c>) or CSS. Timeouts apply to
@@ -108,6 +111,13 @@ public interface IWebAutomation : IAsyncDisposable
     Task<string> ResolveNearAsync(string selector, string anchorSelector, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken);
 
     Task<string> GetTextAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The cell texts of the HTML table the element is (or lies in, or contains), row by row; cells
+    /// spanning several columns are repeated so the columns line up. Throws
+    /// <see cref="InvalidOperationException"/> when there is no table there.
+    /// </summary>
+    Task<WebTable> GetTableAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary><c>value</c>, <c>text</c>, <c>innerhtml</c>, <c>outerhtml</c>, or any HTML attribute.</summary>
     Task<string?> GetPropertyAsync(string selector, string property, TimeSpan timeout, CancellationToken cancellationToken);

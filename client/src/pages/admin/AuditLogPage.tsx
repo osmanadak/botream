@@ -21,7 +21,7 @@ function actionTone(action: string): { color: string; background: string } {
   if (/FAILED|DENIED|REJECT|REUSE/.test(action)) return { color: '#b42318', background: '#fef3f2' };
   if (/DELETE|DEACTIVATE|CANCEL/.test(action)) return { color: '#b54708', background: '#fffaeb' };
   if (/CREATE|APPROVE|ACTIVATE|SUCCESS|START/.test(action)) return { color: '#067647', background: '#ecfdf3' };
-  return { color: '#4338ca', background: '#eef2ff' };
+  return { color: '#42525f', background: '#edf0f3' };
 }
 
 function DetailsView({ details }: { details: Record<string, unknown> }) {

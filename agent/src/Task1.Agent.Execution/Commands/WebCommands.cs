@@ -301,6 +301,19 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             case "gettext":
                 Web.SetOutput(command, context, await web.GetTextAsync(selector, timeout, ct), required: true);
                 break;
+            case "gettable":
+            {
+                var read = await Checked(web.GetTableAsync(selector, timeout, ct));
+                var header = command.Bool(context, "header", true);
+                // The thead's last row names the columns; without a thead, the first row does.
+                var rows = header && read.HeadRows > 0
+                    ? read.Rows.Skip(read.HeadRows - 1).Select(row => row.ToList()).ToList()
+                    : read.Rows.Select(row => row.ToList()).ToList();
+                var table = CsvText.ToTable(rows, header);
+                context.Log(ExecutionLogLevel.Debug, $"Read a table of {table.Count} row(s) and {table.Columns.Count} column(s)");
+                Web.SetOutput(command, context, table, required: true);
+                break;
+            }
             case "getproperty":
             case "getattribute":
                 Web.SetOutput(command, context, await web.GetPropertyAsync(selector, command.Text(context, "property"), timeout, ct), required: true);
@@ -314,7 +327,7 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
     }
 
     /// <summary>Anchor problems the task author can fix (nothing on that side, no position) as plain task errors.</summary>
-    private static async Task<string> Checked(Task<string> resolve)
+    private static async Task<T> Checked<T>(Task<T> resolve)
     {
         try
         {

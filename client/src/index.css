@@ -21,7 +21,7 @@ body,
 .task1-code-editor {
   --vscode-menu-background: #ffffff;
   --vscode-menu-foreground: #374151;
-  --vscode-menu-selectionBackground: #eef2ff;
+  --vscode-menu-selectionBackground: #edf0f3;
   --vscode-menu-selectionForeground: #111827;
   --vscode-menu-separatorBackground: #eceef2;
   --vscode-menu-border: #e2e5ea;

@@ -269,6 +269,50 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     public Task<string> GetTextAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken) =>
         Find(selector).InnerTextAsync(new() { Timeout = Ms(timeout) });
 
+    /// <summary>
+    /// Reads the table around the element in one round trip. Only the table's own rows count (not
+    /// those of tables nested in its cells); colspan cells are repeated, rowspan cells carried down.
+    /// </summary>
+    private const string ReadTableScript = """
+        element => {
+          const table = element.closest('table') ?? element.querySelector('table');
+          if (!table) return null;
+          const text = cell => (cell.innerText ?? cell.textContent ?? '').replace(/\s+/g, ' ').trim();
+          const grid = [];
+          [...table.rows].forEach((row, r) => {
+            grid[r] ??= [];
+            let c = 0;
+            for (const cell of row.cells) {
+              while (grid[r][c] !== undefined) c++;
+              const value = text(cell);
+              for (let dr = 0; dr < Math.max(1, cell.rowSpan); dr++) {
+                if (r + dr >= table.rows.length) break;
+                grid[r + dr] ??= [];
+                for (let dc = 0; dc < Math.max(1, cell.colSpan); dc++) grid[r + dr][c + dc] = value;
+              }
+              c += Math.max(1, cell.colSpan);
+            }
+          });
+          return {
+            rows: grid.map(row => Array.from(row, cell => cell ?? '')),
+            headRows: table.tHead ? table.tHead.rows.length : 0,
+          };
+        }
+        """;
+
+    public async Task<WebTable> GetTableAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var read = await Find(selector).EvaluateAsync<System.Text.Json.JsonElement?>(ReadTableScript, null, new LocatorEvaluateOptions { Timeout = Ms(timeout) });
+        if (read is not { ValueKind: System.Text.Json.JsonValueKind.Object } table)
+        {
+            throw new InvalidOperationException($"No HTML table at {selector}: capture the table, one of its cells, or an element that contains it");
+        }
+        var rows = table.GetProperty("rows").EnumerateArray()
+            .Select(row => (IReadOnlyList<string>)row.EnumerateArray().Select(cell => cell.GetString() ?? string.Empty).ToList())
+            .ToList();
+        return new WebTable(rows, table.GetProperty("headRows").GetInt32());
+    }
+
     public async Task<string?> GetPropertyAsync(string selector, string property, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = Find(selector);

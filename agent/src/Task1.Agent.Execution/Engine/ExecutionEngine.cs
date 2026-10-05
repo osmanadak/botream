@@ -266,6 +266,15 @@ public sealed class ExecutionEngine
                     if (!await IterationAsync(item)) break;
                 }
                 break;
+            case "datatable":
+                // Each row as a record ($row.Column$); the rows are fixed when the loop starts.
+                if (command.Param("table") is null) throw new DslRuntimeException("Missing required parameter --table");
+                var table = DataTableValue.From(command.Value(context, "table"));
+                foreach (var row in table.ToList())
+                {
+                    if (!await IterationAsync(row)) break;
+                }
+                break;
             case "condition":
                 while (await _conditions.EvaluateAsync(command.Params, context, cancellationToken))
                 {

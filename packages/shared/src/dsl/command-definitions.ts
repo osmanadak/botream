@@ -594,6 +594,13 @@ const definitions: readonly CommandDefinition[] = [
           ],
         },
         list: { params: [required('list', 'variable'), required('variable', 'identifier')] },
+        datatable: {
+          description: 'Runs once per row of a datatable variable (e.g. from capture --action:gettable, database --action:query or csv --action:read).',
+          params: [
+            required('table', 'variable', { description: 'The datatable variable' }),
+            required('variable', 'identifier', { description: 'The current row: $row.Column$' }),
+          ],
+        },
         condition: { params: [required('condition', 'expression')] },
         excelrows: {
           params: [
@@ -809,6 +816,17 @@ const definitions: readonly CommandDefinition[] = [
         },
         getattribute: { params: [required('property', 'string', { description: 'Attribute name', suggestions: WEB_ATTRIBUTES }), OUTPUT_REQUIRED] },
         ...variantsWith(['gettext', 'exists'], [OUTPUT_REQUIRED]),
+        gettable: {
+          description:
+            'Reads an HTML table into a datatable variable: capture the table, one of its cells, or an element that contains it. Loop over the rows with loop --type:datatable.',
+          params: [
+            optional('header', 'boolean', {
+              default: 'true',
+              description: 'The header row (thead, else the first row) names the columns; false: Column1, Column2… and every row is data',
+            }),
+            OUTPUT_REQUIRED,
+          ],
+        },
         screenshot: { params: [required('path', 'string', { description: 'Screenshot file path', pathType: 'file', newFile: true })] },
         upload: {
           description: 'Chooses files for an upload: on a file input, or on the button that opens the file dialog.',

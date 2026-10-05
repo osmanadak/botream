@@ -86,6 +86,8 @@ export function summarizeCommand(node: Command | CommandClause): string {
           return `${p.variable ?? 'i'} from ${p.from ?? '?'} to ${p.to ?? '?'}${p.step && p.step !== '1' ? ` step ${p.step}` : ''}`;
         case 'list':
           return truncate(`${p.variable ?? 'item'} in ${p.list ?? '?'}`);
+        case 'datatable':
+          return truncate(`${p.variable ?? 'row'} in rows of ${p.table ?? '?'}`);
         case 'condition':
           return truncate(`while ${p.condition ?? '?'}`);
         case 'excelrows':

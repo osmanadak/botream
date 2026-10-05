@@ -92,7 +92,7 @@ export function setupMonaco(): void {
       'editorLineNumber.foreground': '#c0c5ce',
       'editorLineNumber.activeForeground': '#667085',
       'editorIndentGuide.background1': '#eef0f3',
-      'editor.selectionBackground': '#e0e7ff',
+      'editor.selectionBackground': '#dde3e8',
     },
   });
 

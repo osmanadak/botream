@@ -13,7 +13,7 @@ const WORDS = [
   'restore', 'maximize', 'minimize', 'multiply', 'subtract', 'substring', 'uncheck', 'warning', 'yesnocancel',
   'okcancel', 'pageload', 'condition', 'excelrows', 'column', 'columns', 'current', 'delete', 'divide', 'double',
   'execute', 'expand', 'extract', 'formula', 'cookies', 'cookie', 'dialog', 'switch', 'encode', 'decode', 'tabs', 'tab', 'new', 'merge', 'pages', 'page', 'attachments', 'position', 'middle', 'mark', 'exit', 'folder', 'folders', 'forward', 'insert', 'modulo', 'number', 'oracle', 'record', 'remove',
-  'rename', 'resize', 'second', 'seconds', 'select', 'sheets', 'sqlite', 'string', 'submit', 'toggle', 'bearer', 'anchor', 'fallback', 'below', 'above', 'near', 'queue', 'complete', 'fail', 'reference', 'priority', 'reason', 'result',
+  'rename', 'resize', 'second', 'seconds', 'select', 'sheets', 'sqlite', 'string', 'submit', 'toggle', 'bearer', 'anchor', 'fallback', 'below', 'above', 'near', 'queue', 'complete', 'fail', 'reference', 'priority', 'reason', 'result', 'table',
   'apikey', 'append', 'browser', 'window', 'create', 'concat', 'contains', 'format', 'length', 'lower', 'upper',
   'minute', 'minutes', 'months', 'month', 'years', 'year', 'hours', 'hour', 'days', 'day', 'split', 'value', 'values',
   'range', 'regex', 'right', 'round', 'scroll', 'sheet', 'store', 'close', 'count', 'debug', 'empty', 'error', 'exists',

@@ -1,9 +1,9 @@
 import { theme, type ThemeConfig } from 'antd';
 
-/** Design tokens shared by antd and custom components. Light, minimal, one accent color. */
+/** Design tokens shared by antd and custom components. Light, minimal, one accent color: the slate gray of the logo. */
 export const palette = {
-  primary: '#4f46e5',
-  primarySoft: '#eef2ff',
+  primary: '#42525f',
+  primarySoft: '#edf0f3',
   pageBg: '#f7f8fa',
   surface: '#ffffff',
   border: '#eceef2',

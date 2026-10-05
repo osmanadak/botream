@@ -30,7 +30,7 @@ const CodeEditor = lazy(() => import('./CodeEditor').then((module) => ({ default
 function ResizeHandle() {
   return (
     <Separator className="group relative w-px" style={{ background: palette.border }}>
-      <span className="absolute inset-y-0 -left-1 -right-1 group-hover:bg-indigo-100" />
+      <span className="absolute inset-y-0 -left-1 -right-1 group-hover:bg-slate-200" />
     </Separator>
   );
 }

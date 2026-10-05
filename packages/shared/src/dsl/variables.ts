@@ -21,6 +21,7 @@ export interface DeclaredVariable {
 const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
   range: 'number',
   excelrows: 'record',
+  datatable: 'record',
   eachfile: 'record',
   eachfolder: 'record',
   queue: 'record',
@@ -76,7 +77,7 @@ const VARIABLE_ACTION_TYPES: Partial<Record<string, VariableType>> = {
 const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, VariableType>>>> = {
   variable: VARIABLE_ACTION_TYPES,
   browser: { open: 'browser', gettabs: 'list', getcookies: 'list', getlastdialog: 'string' },
-  capture: { download: 'string' },
+  capture: { download: 'string', gettable: 'datatable' },
   excel: { find: 'list' },
   window: { open: 'window', attach: 'window' },
   database: { query: 'datatable' },
@@ -199,6 +200,13 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
           break;
         case 'loop':
           add(p.variable, 'loop', p.type ? LOOP_VARIABLE_TYPES[p.type] : undefined, command.id);
+          if (p.variable && p.type === 'datatable') {
+            // The row has the columns of the table, when its declaration shows them.
+            const table = found.get(/^\$([A-Za-z_][A-Za-z0-9_]*)\$$/.exec(p.table?.trim() ?? '')?.[1] ?? '');
+            const columns = table?.type === 'datatable' ? literalKeys('datatable', table.initialValue) : [];
+            const row = found.get(p.variable);
+            if (row && !row.fields && columns.length > 0) row.fields = columns;
+          }
           if (p.variable && (p.type === 'eachfile' || p.type === 'eachfolder' || p.type === 'queue')) {
             const loopVariable = found.get(p.variable);
             if (loopVariable && !loopVariable.fields) loopVariable.fields = p.type === 'eachfile' ? FILE_FIELDS : p.type === 'eachfolder' ? FOLDER_FIELDS : WORK_ITEM_FIELDS;

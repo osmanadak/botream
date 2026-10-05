@@ -231,7 +231,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
                       event.stopPropagation();
                       editorActions.addClause(row.block.id, clause);
                     }}
-                    className="cursor-pointer rounded-md border-0 px-1.5 py-0.5 hover:bg-violet-100"
+                    className="cursor-pointer rounded-md border-0 px-1.5 py-0.5 hover:bg-slate-200"
                     style={{ background: 'transparent', color: '#6d28d9', fontSize: 12, fontWeight: 500 }}
                   >
                     + {commandLabel(clause)}

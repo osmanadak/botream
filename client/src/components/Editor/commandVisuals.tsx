@@ -53,7 +53,7 @@ export const CATEGORY_COLORS: Record<CommandCategory, { color: string; backgroun
   Variables: { color: '#b45309', background: '#fffbeb' },
   Condition: { color: '#6d28d9', background: '#f3effe' },
   Loop: { color: '#be185d', background: '#fdf2f8' },
-  'Flow Control': { color: '#4338ca', background: '#eef2ff' },
+  'Flow Control': { color: '#42525f', background: '#edf0f3' },
   'Error Handling': { color: '#b42318', background: '#fef3f2' },
   'Wait & Delay': { color: '#475467', background: '#f2f4f7' },
   'Messages & Logs': { color: '#0369a1', background: '#f0f9ff' },
