@@ -29,7 +29,8 @@ public sealed partial class TaskExecutionContext
     /// Context for a task called by <c>runtask</c>: same log, own variables, sessions and resources.
     /// </summary>
     /// <param name="healingMode">The called task's self-healing policy; null keeps the caller's.</param>
-    public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs, HealingMode? healingMode = null) =>
+    /// <param name="taskName">The called task's name (<c>$System.TaskName$</c>).</param>
+    public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs, HealingMode? healingMode = null, string? taskName = null) =>
         new(_logSink, inputs)
         {
             CallDepth = CallDepth + 1,
@@ -39,6 +40,10 @@ public sealed partial class TaskExecutionContext
             Healing = healingMode is { } mode ? Healing with { Mode = mode } : Healing,
             HealingSink = HealingSink,
             ElementHealth = ElementHealth,
+            TaskName = taskName ?? TaskName,
+            ExecutionId = ExecutionId,
+            AgentName = AgentName,
+            ImplicitErrorVariable = ImplicitErrorVariable,
         };
 
     /// <summary>Where measured loop rounds go (null: not measured, e.g. tests and local runs without a server).</summary>
@@ -49,6 +54,26 @@ public sealed partial class TaskExecutionContext
 
     /// <summary>Where healed elements are reported (null: nowhere, e.g. tests).</summary>
     public IHealingSink? HealingSink { get; init; }
+
+    /// <summary>The running task's name, for <c>$System.TaskName$</c> (a called task has its own).</summary>
+    public string? TaskName { get; init; }
+
+    /// <summary>The run's id on the server, for <c>$System.ExecutionId$</c> (null for local runs).</summary>
+    public string? ExecutionId { get; init; }
+
+    /// <summary>The agent's name, for <c>$System.AgentName$</c>.</summary>
+    public string? AgentName { get; init; }
+
+    /// <summary>
+    /// Fill the built-in <c>$error$</c> in every catch, as tasks from servers before catch
+    /// declared its error variable (<c>--error</c>) expect.
+    /// </summary>
+    public bool ImplicitErrorVariable { get; init; }
+
+    /// <summary>The error the catch section being run handled (what a bare <c>throw</c> passes on); null outside catch.</summary>
+    public IReadOnlyDictionary<string, object?>? CaughtError { get; internal set; }
+
+    private SystemVariables? _system;
 
     /// <summary>Where element commands report how they found their element (null: not measured, e.g. tests).</summary>
     public IElementHealthSink? ElementHealth { get; init; }
@@ -157,10 +182,15 @@ public sealed partial class TaskExecutionContext
 
     public bool HasVariable(string name) => _variables.ContainsKey(name);
 
-    public void SetVariable(string name, object? value) => _variables[name] = value;
+    public void SetVariable(string name, object? value) =>
+        _variables[name] = name.Equals(SystemVariables.Name, StringComparison.OrdinalIgnoreCase)
+            ? throw new DslRuntimeException($"${SystemVariables.Name}$ is the built-in system variable and cannot be assigned")
+            : value;
 
     public object? GetVariable(string name) =>
-        _variables.TryGetValue(name, out var value) ? value : throw new DslRuntimeException($"Variable '${name}$' is not defined");
+        _variables.TryGetValue(name, out var value) ? value
+        : name.Equals(SystemVariables.Name, StringComparison.OrdinalIgnoreCase) ? _system ??= new SystemVariables(this)
+        : throw new DslRuntimeException($"Variable '${name}$' is not defined");
 
     /// <summary>Resolves <c>$name$</c>, <c>$record.Property$</c> and <c>$list[0]$</c> (any combination).</summary>
     public object? ResolveReference(string reference)

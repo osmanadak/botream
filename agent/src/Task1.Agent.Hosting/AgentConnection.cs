@@ -435,6 +435,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         };
         client.On(AgentEvents.Execute, async context =>
         {
+            // $System.AgentName$ of the run.
+            _host.AgentName = Settings.AgentName;
             var accepted = _host.TryStart(context.GetValue<JsonElement>(0), this);
             await context.SendAckDataAsync([new { accepted }]);
         });

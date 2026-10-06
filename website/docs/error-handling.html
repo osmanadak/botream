@@ -34,8 +34,8 @@
 <pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
 <span class="tok-cmd">try</span>
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#export&quot;</span> <span class="tok-param">--timeout:</span>20
-<span class="tok-cmd">catch</span>
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Export failed at line <span class="tok-var">$error.CommandLine$</span>: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Export failed at line <span class="tok-var">$err.CommandLine$</span>: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
 <span class="tok-cmd">finally</span>
     <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span>
 <span class="tok-cmd">endtry</span></code></pre>
@@ -47,8 +47,8 @@
 <li>An error (or a <code>break</code>/<code>continue</code>) inside finally replaces whatever came before it. A cancelled run skips finally.</li>
 </ul>
 <p>In the editor, add the sections from the palette (under <strong>Try</strong>), from the <strong>+ Catch</strong> and <strong>+ Finally</strong> buttons on the block&#39;s end line, or from <strong>Sections</strong> in the properties panel.</p>
-<h3 id="the-error-variable"><a class="anchor" href="#the-error-variable" aria-hidden="true">#</a>The $error$ variable</h3>
-<p>Inside catch, <code>$error$</code> describes the error:</p>
+<h3 id="the-error-variable"><a class="anchor" href="#the-error-variable" aria-hidden="true">#</a>The error variable</h3>
+<p><code>catch --error:err</code> puts the error into a record variable named <code>err</code> (choose any name; in the properties panel it is the <strong>Error</strong> field). There is no built-in error variable: a catch without <code>--error</code> handles the error without keeping its details.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -57,27 +57,28 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><code>$error.Message$</code></td>
+<td><code>$err.Message$</code></td>
 <td>The error message</td>
 </tr>
 <tr>
-<td><code>$error.Type$</code></td>
+<td><code>$err.Type$</code></td>
 <td><code>Business</code> or <code>System</code> (see below)</td>
 </tr>
 <tr>
-<td><code>$error.CommandLine$</code></td>
+<td><code>$err.CommandLine$</code></td>
 <td>Line number of the failing command, as shown in the editor</td>
 </tr>
 <tr>
-<td><code>$error.CommandType$</code></td>
+<td><code>$err.CommandType$</code></td>
 <td>The failing command, such as <code>capture</code> or <code>throw</code></td>
 </tr>
 <tr>
-<td><code>$error.Timestamp$</code></td>
+<td><code>$err.Timestamp$</code></td>
 <td>When the error happened</td>
 </tr>
 </tbody></table>
-</div><p><code>catch</code> can also copy the message and the line into variables of your own:</p>
+</div><p>Tasks written when every catch filled a built-in <code>$error$</code> keep working: when they are opened, each of their catch sections gets <code>--error:error</code>.</p>
+<p><code>catch</code> can also copy the message and the line into variables of your own:</p>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
     <span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span>C:\In\orders.xlsx <span class="tok-param">--session:</span>orders
 <span class="tok-cmd">catch</span> <span class="tok-param">--errormessage:</span>problem <span class="tok-param">--errorline:</span>failedAt
@@ -118,8 +119,8 @@
 <p><code>catch --errortype:business</code> (or <code>system</code>) handles only errors of that type. The other type passes on to an outer catch, after the finally sections in between have run.</p>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
     <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span>BookInvoice <span class="tok-param">--invoiceNo:</span><span class="tok-var">$row.No$</span>
-<span class="tok-cmd">catch</span> <span class="tok-param">--errortype:</span>business
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Skipped invoice <span class="tok-var">$row.No$</span>: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>warning
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err <span class="tok-param">--errortype:</span>business
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Skipped invoice <span class="tok-var">$row.No$</span>: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>warning
 <span class="tok-cmd">endtry</span></code></pre>
 <h2 id="raising-errors-with-throw"><a class="anchor" href="#raising-errors-with-throw" aria-hidden="true">#</a>Raising errors with throw</h2>
 <p><code>throw</code> stops the normal flow with an error of your own. The nearest catch handles it; without one, the run fails with your message.</p>
@@ -135,8 +136,8 @@
 </ul>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
     <span class="tok-cmd">database</span> <span class="tok-param">--action:</span>execute <span class="tok-param">--session:</span>erp <span class="tok-param">--query:</span><span class="tok-str">&quot;UPDATE Orders SET Status='Booked' WHERE Id=@id&quot;</span> <span class="tok-param">--params:</span>id=<span class="tok-var">$id$</span>
-<span class="tok-cmd">catch</span>
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booking failed: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booking failed: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
     <span class="tok-cmd">throw</span>
 <span class="tok-cmd">endtry</span></code></pre>
 <h2 id="retrying-a-command"><a class="anchor" href="#retrying-a-command" aria-hidden="true">#</a>Retrying a command</h2>
@@ -207,7 +208,7 @@
 <ul>
 <li>Open browsers, Excel sessions and database connections just before the <code>try</code> and close them in <code>finally</code>, so they are closed even after an error (a close in finally that refers to something never opened fails itself).</li>
 <li>Throw business errors for bad data and keep them out of retries; let technical failures be system errors.</li>
-<li>Log <code>$error.Message$</code> and <code>$error.CommandLine$</code> in catch sections; the line number matches the editor.</li>
+<li>Name the error in catch sections (<code>catch --error:err</code>) and log <code>$err.Message$</code> and <code>$err.CommandLine$</code>; the line number matches the editor.</li>
 <li>In loops over many items, put the try inside the loop so one bad item does not stop the batch, or use <code>loop --type:queue</code>, which handles each item&#39;s failure for you.</li>
 </ul>
 
@@ -218,7 +219,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch and finally</a></li><li class="d3"><a href="#the-error-variable">The $error$ variable</a></li><li class="d2"><a href="#business-and-system-errors">Business and system errors</a></li><li class="d3"><a href="#handling-one-type-only">Handling one type only</a></li><li class="d2"><a href="#raising-errors-with-throw">Raising errors with throw</a></li><li class="d2"><a href="#retrying-a-command">Retrying a command</a></li><li class="d2"><a href="#waits-that-time-out">Waits that time out</a></li><li class="d2"><a href="#messages-and-prompts">Messages and prompts</a></li><li class="d2"><a href="#when-a-run-fails">When a run fails</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Stopping at errors while debugging</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch and finally</a></li><li class="d3"><a href="#the-error-variable">The error variable</a></li><li class="d2"><a href="#business-and-system-errors">Business and system errors</a></li><li class="d3"><a href="#handling-one-type-only">Handling one type only</a></li><li class="d2"><a href="#raising-errors-with-throw">Raising errors with throw</a></li><li class="d2"><a href="#retrying-a-command">Retrying a command</a></li><li class="d2"><a href="#waits-that-time-out">Waits that time out</a></li><li class="d2"><a href="#messages-and-prompts">Messages and prompts</a></li><li class="d2"><a href="#when-a-run-fails">When a run fails</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Stopping at errors while debugging</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

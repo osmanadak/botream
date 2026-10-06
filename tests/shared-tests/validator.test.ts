@@ -129,6 +129,24 @@ describe('params', () => {
     expect(upgradeStoredCommands([{ id: 'a', type: 'capture', params: { action: 'type', dompath: '#x' } }], 3)[0]!.params.action).toBe('type');
   });
 
+  it('gives catch sections of older tasks that use $error$ a declared --error:error', () => {
+    const older = parseDsl(['try', '    log --message:x', 'catch', '    log --message:$error.Message$', 'endtry', 'try', '    log --message:y', 'catch --error:e2', 'endtry'].join('\n')).commands;
+    const upgraded = upgradeStoredCommands(older, 3);
+    expect(upgraded[0]!.branches![0]!.params).toEqual({ error: 'error' });
+    expect(upgraded[1]!.branches![0]!.params).toEqual({ error: 'e2' });
+    // Without $error$ (or with a variable of the user named error) nothing changes.
+    const unused = parseDsl(['try', '    log --message:x', 'catch', 'endtry'].join('\n')).commands;
+    expect(upgradeStoredCommands(unused, 3)[0]!.branches![0]!.params).toEqual({});
+    const own = parseDsl(['set --name:error --type:string --value:x', 'try', '    log --message:$error$', 'catch', 'endtry'].join('\n')).commands;
+    expect(upgradeStoredCommands(own, 3)[1]!.branches![0]!.params).toEqual({});
+    expect(upgradeStoredCommands(older, 4)[0]!.branches![0]!.params).toEqual({});
+  });
+
+  it('keeps the name System for the built-in system variable', () => {
+    expect(analyze('set --name:System --type:string --value:x')[0]?.message).toContain('built-in system variable');
+    expect(analyze('log --message:"$System.Machine$ $System.Date$"')).toEqual([]);
+  });
+
   it('warns when --browser names a variable no browser open fills', () => {
     const warning = analyze('set --name:page --type:browser\nbrowser --action:open --url:https://example.com\ncapture --browser:$page$ --action:click --dompath:"#go"');
     expect(warning).toEqual([expect.objectContaining({ severity: 'warning', code: 'browser-not-opened', commandId: expect.any(String) })]);

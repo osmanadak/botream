@@ -157,7 +157,7 @@ public sealed class ExecutionEngine
             var message = command.Text(context, "message").Trim();
             return message.Length > 0 ? message : "Error thrown by the task";
         }
-        return context.HasVariable("error") && context.GetVariable("error") is IDictionary<string, object?> error && error.TryGetValue("Message", out var caught)
+        return context.CaughtError is { } error && error.TryGetValue("Message", out var caught)
             ? ValueConverter.ToText(caught)
             : "Error thrown by the task";
     }
@@ -173,7 +173,7 @@ public sealed class ExecutionEngine
             var name = command.Text(context, "type").Trim();
             return Enum.TryParse<ErrorType>(name, ignoreCase: true, out var type) ? type : throw new DslRuntimeException($"Unknown --type '{name}'. Use business or system");
         }
-        if (command.Param("message") is null && context.HasVariable("error") && context.GetVariable("error") is IDictionary<string, object?> error
+        if (command.Param("message") is null && context.CaughtError is { } error
             && error.TryGetValue("Type", out var caught) && Enum.TryParse<ErrorType>(ValueConverter.ToText(caught), ignoreCase: true, out var caughtType))
         {
             return caughtType;
@@ -523,12 +523,24 @@ public sealed class ExecutionEngine
         error["CommandLine"] = exception.Line is { } line ? (decimal)line : null;
         error["CommandType"] = exception.CommandType;
         error["Timestamp"] = DateTime.Now;
-        context.SetVariable("error", error);
+        if (handler.Param("error") is { } errorVariable) context.SetVariable(errorVariable, error);
+        // Tasks from servers before catch declared its error variable read a built-in $error$.
+        else if (context.ImplicitErrorVariable) context.SetVariable("error", error);
         if (handler.Param("errormessage") is { } messageVariable) context.SetVariable(messageVariable, message);
         if (handler.Param("errorline") is { } lineVariable) context.SetVariable(lineVariable, error["CommandLine"]);
 
         context.CurrentCommand = handler;
         context.Log(ExecutionLogLevel.Warning, $"Error at line {exception.Line?.ToString() ?? "?"} handled by catch: {exception.Message}");
-        return await ExecuteBlockAsync(handler.Body ?? [], context, cancellationToken);
+        // A bare throw in this section passes this error on (nested catches restore the outer one).
+        var outer = context.CaughtError;
+        context.CaughtError = error;
+        try
+        {
+            return await ExecuteBlockAsync(handler.Body ?? [], context, cancellationToken);
+        }
+        finally
+        {
+            context.CaughtError = outer;
+        }
     }
 }

@@ -31,12 +31,13 @@
       <h1>Hata Yönetimi komutları</h1>
       <p class="lead"><a href="#try"><code>try</code></a> · <a href="#throw"><code>throw</code></a></p><section class="command" id="try">
 <h2 id="try-heading"><code>try</code> <span class="command-label">Try</span></h2>
-<p>Hata yönetimi bloğu. catch bölümü bir komut başarısız olduğunda çalışır (`$error$` ayrıntıları içerir); finally bölümü hata olsun olmasın her zaman ardından çalışır (ör. bir tarayıcıyı veya çalışma kitabını kapatmak için).</p>
+<p>Hata yönetimi bloğu. catch bölümü bir komut başarısız olduğunda çalışır (catch --error:err ayrıntıları $err$ içine koyar); finally bölümü hata olsun olmasın her zaman ardından çalışır (ör. bir tarayıcıyı veya çalışma kitabını kapatmak için).</p>
 <p class="block-note">Blok komutu: <code>try</code> … <code>endtry</code>; bölümleri: <code>catch</code>, <code>finally</code>.</p>
 <h4>Bölüm <code>catch</code></h4>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--errormessage</code></td><td>değişken adı</td><td></td><td>Hata mesajını alan değişken ($error.Message$)</td></tr>
-<tr><td><code>--errorline</code></td><td>değişken adı</td><td></td><td>Başarısız olan satır numarasını alan değişken ($error.CommandLine$)</td></tr>
-<tr><td><code>--errortype</code></td><td>şunlardan biri: <code>business</code>, <code>system</code></td><td></td><td>Yalnızca bu türdeki hataları ele al ($error.Type$); diğer tür dıştaki bir catch'e iletilir. Boşsa tüm hatalar</td></tr></tbody></table></div>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--error</code></td><td>değişken adı</td><td></td><td>Hatayı record olarak alan değişken: Message, Type, CommandLine, CommandType, Timestamp (ör. --error:err, ardından $err.Message$)</td></tr>
+<tr><td><code>--errormessage</code></td><td>değişken adı</td><td></td><td>Yalnızca hata mesajını alan değişken</td></tr>
+<tr><td><code>--errorline</code></td><td>değişken adı</td><td></td><td>Yalnızca başarısız olan satır numarasını alan değişken</td></tr>
+<tr><td><code>--errortype</code></td><td>şunlardan biri: <code>business</code>, <code>system</code></td><td></td><td>Yalnızca bu türdeki hataları ele al; diğer tür dıştaki bir catch'e iletilir. Boşsa tüm hatalar</td></tr></tbody></table></div>
 <h4>Bölüm <code>finally</code></h4>
 <p class="muted">Parametre yok.</p>
 <h4>Örnekler</h4>
@@ -60,7 +61,7 @@
 </section>
 <section class="command" id="throw">
 <h2 id="throw-heading"><code>throw</code> <span class="command-label">Throw</span></h2>
-<p>Bir hata oluşturur: en yakın catch ele alır ($error.Message$ mesajı içerir), aksi halde görev başarısız olur. Bir catch bölümü içinde --message olmadan yakalanan hatayı iletir.</p>
+<p>Bir hata oluşturur: en yakın catch ele alır (--error değişkeni mesajı içerir), aksi halde görev başarısız olur. Bir catch bölümü içinde --message olmadan yakalanan hatayı iletir.</p>
 <h4>Parametreler</h4>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--message</code></td><td>metin</td><td></td><td>Hata mesajı, ör. &quot;Invoice $no$ has no total&quot;; catch içinde boş bırakılırsa yakalanan hata yeniden fırlatılır</td></tr>
 <tr><td><code>--type</code></td><td>şunlardan biri: <code>business</code>, <code>system</code></td><td><code>business</code></td><td>business: sürecin bir kuralı ihlal edildi (hatalı veri, eksik onay) - asla yeniden denenmez, öğe atlanır. system: uygulama veya ağ başarısız oldu - diğer teknik hatalar gibi yeniden denenir</td></tr></tbody></table></div>

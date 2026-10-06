@@ -63,7 +63,7 @@ Değişkenler, çalıştırma her durduğunda yenilenir.
 
 **Stop at errors no catch handles** açıkken (varsayılan), herhangi bir catch bölümü dışında başarısız olan bir komut çalıştırmayı hemen sonlandırmaz. Çalıştırma, başarısız komutta **Error** etiketi ve mesajı içeren bir başlık ile durur: değişkenlere bakın, ardından çalıştırmanın başarısız olmasına izin vermek için **Continue** veya **Stop** düğmesine basın.
 
-catch içeren bir try bölümündeki hatalar ve `loop --type:queue` turundaki hatalar çalıştırmayı durdurmaz; her zamanki gibi ele alınırlar. `$error$` değerine orada bakmak için catch bölümüne bir kesme noktası koyun.
+catch içeren bir try bölümündeki hatalar ve `loop --type:queue` turundaki hatalar çalıştırmayı durdurmaz; her zamanki gibi ele alınırlar. Hata değişkenine (`catch --error:err`) orada bakmak için catch bölümüne bir kesme noktası koyun.
 
 ## Run from here ve Debug from here {#run-from-here-and-debug-from-here}
 

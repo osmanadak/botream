@@ -266,8 +266,8 @@
 <pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
 <span class="tok-cmd">try</span>
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#export&quot;</span>
-<span class="tok-cmd">catch</span>
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Export failed at line <span class="tok-var">$error.CommandLine$</span>: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Export failed at line <span class="tok-var">$err.CommandLine$</span>: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
 <span class="tok-cmd">finally</span>
     <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span>
 <span class="tok-cmd">endtry</span></code></pre>

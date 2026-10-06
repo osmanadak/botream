@@ -146,7 +146,7 @@ capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Use
 capture --browser:$portal$ --action:settext --dompath:"#password" --value:$login.Password$
 ```
 
-Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, `$error$`, görev çıktıları) `***` ile değiştirilir. `--credential` parametresi olan komutlar (örneğin `mail` ve `restapi`) değişkenin tamamını alır: `--credential:$login$`. Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. [Kasalar](vaults.html).
+Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, bir catch'in hata değişkeni, görev çıktıları) `***` ile değiştirilir. `--credential` parametresi olan komutlar (örneğin `mail` ve `restapi`) değişkenin tamamını alır: `--credential:$login$`. Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. [Kasalar](vaults.html).
 
 ## Komut çıktıları {#command-outputs}
 
@@ -229,19 +229,40 @@ log --message:"Booked as $booking$"
 
 Çağrılan görev kendi değişkenleriyle çalışır; yalnızca eşlenen çıktılar geri gelir. Özellikler panelinde **Choose task** görevi seçer, **Mappings** ise girdilerini ve çıktılarını listeler; **Auto map** boş eşlemeleri aynı adlı değişkenlerden doldurur. Çağrılan görevdeki bir hata, türü korunarak `runtask` komutunu başarısız kılar (bkz. [Hata yönetimi](error-handling.html)).
 
-## Yerleşik $error$ {#the-built-in-error}
+## Sistem değişkenleri {#system-variables}
 
-Bir `catch` bölümünün içinde `$error$`, yakalanan hatayı tanımlar:
+Her görevde, tanımlamaya gerek kalmadan yerleşik `$System$` bulunur; diğer RPA araçlarındaki sistem değişkenleri gibi. Alanları kullanıldıkları anda okunur, bu yüzden `$System.Date$` her zaman o anki zamandır.
 
-| Alan | Değer |
-|---|---|
-| `$error.Message$` | Hata mesajı |
-| `$error.Type$` | `Business` veya `System` |
-| `$error.CommandLine$` | Başarısız olan komutun satır numarası |
-| `$error.CommandType$` | Başarısız olan komut; örneğin `capture` |
-| `$error.Timestamp$` | Hatanın oluştuğu zaman |
+```robira
+log --message:"Started on $System.Machine$ as $System.UserName$ at $System.Hour$:$System.Minute$"
+file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFolder$\report-$System.Year$-$System.Month$.xlsx"
+```
 
-Bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html).
+| Alan | Tür | Değer |
+|---|---|---|
+| `$System.Date$` | datetime | Şu an: geçerli tarih ve saat |
+| `$System.Year$`, `Month`, `Day` | number | Geçerli tarih (ay 1-12) |
+| `$System.Hour$`, `Minute`, `Second`, `Millisecond` | number | Geçerli saat (saat 0-23) |
+| `$System.DayOfWeek$` | string | Haftanın günü (İngilizce), ör. `Monday` |
+| `$System.Machine$` | string | Görevin çalıştığı bilgisayarın adı |
+| `$System.UserName$` | string | Ajanın çalıştığı Windows kullanıcısı |
+| `$System.Domain$` | string | Windows etki alanı (yoksa bilgisayar adı) |
+| `$System.OSName$` | string | Windows sürümü, ör. `Windows 11 Pro 24H2` |
+| `$System.CPUUsage$` | number | Tüm bilgisayarın işlemci kullanımı, yüzde olarak (çeyrek saniyede ölçülür) |
+| `$System.RAMUsage$` | number | Kullanılan bellek, yüzde olarak |
+| `$System.TotalRAM$`, `AvailableRAM` | number | Bilgisayarın belleği ve boş bellek, MB olarak |
+| `$System.Clipboard$` | string | Panodaki metin |
+| `$System.TempFolder$`, `DesktopFolder`, `DocumentsFolder`, `DownloadsFolder` | string | Ajan kullanıcısının klasörleri |
+| `$System.TaskName$` | string | Çalışan görevin adı (çağrılan bir görev kendi adını görür) |
+| `$System.ExecutionId$` | string | Çalıştırmanın kimliği (çalıştırma geçmişindeki gibi) |
+| `$System.AgentName$` | string | Görevi çalıştıran ajanın adı |
+| `$System.NewLine$`, `Tab` | string | Satır sonu ve sekme karakteri |
+
+`$System$` salt okunurdur ve hiçbir değişkene `System` adı verilemez. Düzenleyici, `$System.` yazıldıktan sonra alanlarını önerir.
+
+## catch'in hatası {#the-error-of-a-catch}
+
+Yerleşik bir hata değişkeni yoktur: bir `catch`, hatayı alacak değişkene ad verir (ör. `catch --error:err`); ardından `$err.Message$`, `$err.Type$`, `$err.CommandLine$`, `$err.CommandType$` ve `$err.Timestamp$` hatayı tanımlar. Bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html#the-error-variable).
 
 ## Değişkenleri inceleme {#inspecting-variables}
 

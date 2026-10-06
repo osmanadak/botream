@@ -69,7 +69,7 @@
 <div class="variant"><h5 id="queue-fail"><code>--action:fail</code></h5>
 <p>Marks the item as failed. By hand this is final (a business decision); with --retry:true it goes back to the queue while the queue has retries left.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--item</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>The work item taken with queue --action:next or the loop variable of loop --type:queue</td></tr>
-<tr><td><code>--reason</code> <span class="req">required</span></td><td>text</td><td></td><td>Why it failed, e.g. $error.Message$</td></tr>
+<tr><td><code>--reason</code> <span class="req">required</span></td><td>text</td><td></td><td>Why it failed, e.g. $err.Message$ of a catch --error:err</td></tr>
 <tr><td><code>--retry</code></td><td>true / false</td><td><code>false</code></td><td>true: a technical failure, try the item again later (within the queue’s retries)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="queue-count"><code>--action:count</code></h5>

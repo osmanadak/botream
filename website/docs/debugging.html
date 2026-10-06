@@ -127,7 +127,7 @@
 <p>Variables are refreshed each time the run stops.</p>
 <h2 id="stopping-at-errors"><a class="anchor" href="#stopping-at-errors" aria-hidden="true">#</a>Stopping at errors</h2>
 <p>With <strong>Stop at errors no catch handles</strong> turned on (the default), a command that fails outside any catch section does not end the run straight away. The run stops at the failing command with the <strong>Error</strong> tag and a banner with the message: look at the variables, then <strong>Continue</strong> to let the run fail, or <strong>Stop</strong>.</p>
-<p>Errors inside a try section with a catch, and errors in a round of <code>loop --type:queue</code>, do not stop the run; they are handled as usual. Set a breakpoint in the catch section to look at <code>$error$</code> there.</p>
+<p>Errors inside a try section with a catch, and errors in a round of <code>loop --type:queue</code>, do not stop the run; they are handled as usual. Set a breakpoint in the catch section to look at its error variable (<code>catch --error:err</code>) there.</p>
 <h2 id="run-from-here-and-debug-from-here"><a class="anchor" href="#run-from-here-and-debug-from-here" aria-hidden="true">#</a>Run from here and Debug from here</h2>
 <p>The <strong>⋯</strong> menu of a block has <strong>Run from here</strong> and <strong>Debug from here</strong>. The run starts at that command and skips the commands above it, except declarations: <code>input</code>, <code>output</code> and <code>set</code> with a <code>--type</code> still run, so the variables exist.</p>
 <ul>

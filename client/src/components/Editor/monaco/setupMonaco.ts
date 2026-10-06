@@ -14,6 +14,8 @@ import {
   parseDsl,
   referenceTo,
   SPECIAL_KEYS,
+  SYSTEM_VARIABLE,
+  SYSTEM_VARIABLE_FIELDS,
   tokenizeLine,
   variableParts,
   type ClauseName,
@@ -254,7 +256,7 @@ function openReferencePrefix(linePrefix: string): string | null {
   return /\$([\w.]*)$/.exec(withoutClosed)?.[1] ?? null;
 }
 
-/** Variables declared in the document (parsed even when other lines have errors) plus `$error$`; inserts `name$`. */
+/** Variables declared in the document (parsed even when other lines have errors) plus `$System$`; inserts `name$`. */
 function variableSuggestions(
   model: monaco.editor.ITextModel,
   position: monaco.Position,
@@ -275,6 +277,7 @@ function variableSuggestions(
     const memberRange = new monaco.Range(position.lineNumber, position.column - (typed.length - dot - 1), position.lineNumber, position.column);
     return members.map((member, index) => ({
       label: { label: member, description: variable.name },
+      ...(variable.name === SYSTEM_VARIABLE && !variable.commandId ? { detail: SYSTEM_VARIABLE_FIELDS.find((field) => field.name === member)?.description } : {}),
       kind: monaco.languages.CompletionItemKind.Field,
       insertText: closed ? member : `${member}$`,
       filterText: member,

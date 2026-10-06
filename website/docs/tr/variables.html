@@ -171,7 +171,7 @@
 <pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>login <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span>Production <span class="tok-param">--credential:</span>PortalUser
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#user&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Username$</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#password&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Password$</span></code></pre>
-<p>Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, <code>$error$</code>, görev çıktıları) <code>***</code> ile değiştirilir. <code>--credential</code> parametresi olan komutlar (örneğin <code>mail</code> ve <code>restapi</code>) değişkenin tamamını alır: <code>--credential:$login$</code>. Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. <a href="vaults.html">Kasalar</a>.</p>
+<p>Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, bir catch&#39;in hata değişkeni, görev çıktıları) <code>***</code> ile değiştirilir. <code>--credential</code> parametresi olan komutlar (örneğin <code>mail</code> ve <code>restapi</code>) değişkenin tamamını alır: <code>--credential:$login$</code>. Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. <a href="vaults.html">Kasalar</a>.</p>
 <h2 id="command-outputs"><a class="anchor" href="#command-outputs" aria-hidden="true">#</a>Komut çıktıları</h2>
 <p>Bir değer üreten komutlar onu <code>--output</code> ile adlandırılan değişkene yazar. Tip, komuta bağlıdır:</p>
 <div class="table-wrap"><table>
@@ -297,37 +297,107 @@
 <pre class="code"><code class="language-robira"><span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span>BookInvoice <span class="tok-param">--invoiceNo:</span><span class="tok-var">$row.InvoiceNo$</span> <span class="tok-param">--maxRetries:</span>5 <span class="tok-param">--bookingNoTo:</span>booking
 <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booked as <span class="tok-var">$booking$</span>&quot;</span></code></pre>
 <p>Çağrılan görev kendi değişkenleriyle çalışır; yalnızca eşlenen çıktılar geri gelir. Özellikler panelinde <strong>Choose task</strong> görevi seçer, <strong>Mappings</strong> ise girdilerini ve çıktılarını listeler; <strong>Auto map</strong> boş eşlemeleri aynı adlı değişkenlerden doldurur. Çağrılan görevdeki bir hata, türü korunarak <code>runtask</code> komutunu başarısız kılar (bkz. <a href="error-handling.html">Hata yönetimi</a>).</p>
-<h2 id="the-built-in-error"><a class="anchor" href="#the-built-in-error" aria-hidden="true">#</a>Yerleşik $error$</h2>
-<p>Bir <code>catch</code> bölümünün içinde <code>$error$</code>, yakalanan hatayı tanımlar:</p>
+<h2 id="system-variables"><a class="anchor" href="#system-variables" aria-hidden="true">#</a>Sistem değişkenleri</h2>
+<p>Her görevde, tanımlamaya gerek kalmadan yerleşik <code>$System$</code> bulunur; diğer RPA araçlarındaki sistem değişkenleri gibi. Alanları kullanıldıkları anda okunur, bu yüzden <code>$System.Date$</code> her zaman o anki zamandır.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Started on <span class="tok-var">$System.Machine$</span> as <span class="tok-var">$System.UserName$</span> at <span class="tok-var">$System.Hour$</span>:<span class="tok-var">$System.Minute$</span>&quot;</span>
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>copy <span class="tok-param">--source:</span>C:\In\report.xlsx <span class="tok-param">--destination:</span><span class="tok-str">&quot;<span class="tok-var">$System.DesktopFolder$</span>\report-<span class="tok-var">$System.Year$</span>-<span class="tok-var">$System.Month$</span>.xlsx&quot;</span></code></pre>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Alan</th>
+<th>Tür</th>
 <th>Değer</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>$error.Message$</code></td>
-<td>Hata mesajı</td>
+<td><code>$System.Date$</code></td>
+<td>datetime</td>
+<td>Şu an: geçerli tarih ve saat</td>
 </tr>
 <tr>
-<td><code>$error.Type$</code></td>
-<td><code>Business</code> veya <code>System</code></td>
+<td><code>$System.Year$</code>, <code>Month</code>, <code>Day</code></td>
+<td>number</td>
+<td>Geçerli tarih (ay 1-12)</td>
 </tr>
 <tr>
-<td><code>$error.CommandLine$</code></td>
-<td>Başarısız olan komutun satır numarası</td>
+<td><code>$System.Hour$</code>, <code>Minute</code>, <code>Second</code>, <code>Millisecond</code></td>
+<td>number</td>
+<td>Geçerli saat (saat 0-23)</td>
 </tr>
 <tr>
-<td><code>$error.CommandType$</code></td>
-<td>Başarısız olan komut; örneğin <code>capture</code></td>
+<td><code>$System.DayOfWeek$</code></td>
+<td>string</td>
+<td>Haftanın günü (İngilizce), ör. <code>Monday</code></td>
 </tr>
 <tr>
-<td><code>$error.Timestamp$</code></td>
-<td>Hatanın oluştuğu zaman</td>
+<td><code>$System.Machine$</code></td>
+<td>string</td>
+<td>Görevin çalıştığı bilgisayarın adı</td>
+</tr>
+<tr>
+<td><code>$System.UserName$</code></td>
+<td>string</td>
+<td>Ajanın çalıştığı Windows kullanıcısı</td>
+</tr>
+<tr>
+<td><code>$System.Domain$</code></td>
+<td>string</td>
+<td>Windows etki alanı (yoksa bilgisayar adı)</td>
+</tr>
+<tr>
+<td><code>$System.OSName$</code></td>
+<td>string</td>
+<td>Windows sürümü, ör. <code>Windows 11 Pro 24H2</code></td>
+</tr>
+<tr>
+<td><code>$System.CPUUsage$</code></td>
+<td>number</td>
+<td>Tüm bilgisayarın işlemci kullanımı, yüzde olarak (çeyrek saniyede ölçülür)</td>
+</tr>
+<tr>
+<td><code>$System.RAMUsage$</code></td>
+<td>number</td>
+<td>Kullanılan bellek, yüzde olarak</td>
+</tr>
+<tr>
+<td><code>$System.TotalRAM$</code>, <code>AvailableRAM</code></td>
+<td>number</td>
+<td>Bilgisayarın belleği ve boş bellek, MB olarak</td>
+</tr>
+<tr>
+<td><code>$System.Clipboard$</code></td>
+<td>string</td>
+<td>Panodaki metin</td>
+</tr>
+<tr>
+<td><code>$System.TempFolder$</code>, <code>DesktopFolder</code>, <code>DocumentsFolder</code>, <code>DownloadsFolder</code></td>
+<td>string</td>
+<td>Ajan kullanıcısının klasörleri</td>
+</tr>
+<tr>
+<td><code>$System.TaskName$</code></td>
+<td>string</td>
+<td>Çalışan görevin adı (çağrılan bir görev kendi adını görür)</td>
+</tr>
+<tr>
+<td><code>$System.ExecutionId$</code></td>
+<td>string</td>
+<td>Çalıştırmanın kimliği (çalıştırma geçmişindeki gibi)</td>
+</tr>
+<tr>
+<td><code>$System.AgentName$</code></td>
+<td>string</td>
+<td>Görevi çalıştıran ajanın adı</td>
+</tr>
+<tr>
+<td><code>$System.NewLine$</code>, <code>Tab</code></td>
+<td>string</td>
+<td>Satır sonu ve sekme karakteri</td>
 </tr>
 </tbody></table>
-</div><p>Bkz. <a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a>.</p>
+</div><p><code>$System$</code> salt okunurdur ve hiçbir değişkene <code>System</code> adı verilemez. Düzenleyici, <code>$System.</code> yazıldıktan sonra alanlarını önerir.</p>
+<h2 id="the-error-of-a-catch"><a class="anchor" href="#the-error-of-a-catch" aria-hidden="true">#</a>catch&#39;in hatası</h2>
+<p>Yerleşik bir hata değişkeni yoktur: bir <code>catch</code>, hatayı alacak değişkene ad verir (ör. <code>catch --error:err</code>); ardından <code>$err.Message$</code>, <code>$err.Type$</code>, <code>$err.CommandLine$</code>, <code>$err.CommandType$</code> ve <code>$err.Timestamp$</code> hatayı tanımlar. Bkz. <a href="error-handling.html#the-error-variable">Hata yönetimi ve yeniden denemeler</a>.</p>
 <h2 id="inspecting-variables"><a class="anchor" href="#inspecting-variables" aria-hidden="true">#</a>Değişkenleri inceleme</h2>
 <ul>
 <li><a href="debugging.html">Hata ayıklama</a> sırasında, çalıştırma durduğunda <strong>VARIABLES</strong> bölmesi tüm değişkenleri gösterir.</li>
@@ -341,7 +411,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#declaring-a-variable">Değişken tanımlama</a></li><li class="d2"><a href="#types">Veri tipleri</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Metin, sayılar, mantıksal değerler ve tarihler</a></li><li class="d3"><a href="#lists">Listeler</a></li><li class="d3"><a href="#dictionaries-and-records">Sözlükler ve kayıtlar</a></li><li class="d3"><a href="#data-tables">Veri tabloları</a></li><li class="d3"><a href="#files">Dosyalar</a></li><li class="d3"><a href="#windows">Pencereler</a></li><li class="d3"><a href="#browser-pages">Tarayıcı sayfaları</a></li><li class="d3"><a href="#credentials">Kimlik bilgileri</a></li><li class="d2"><a href="#command-outputs">Komut çıktıları</a></li><li class="d2"><a href="#the-variable-command">variable komutu</a></li><li class="d2"><a href="#task-inputs-and-outputs">Görev girdileri ve çıktıları</a></li><li class="d3"><a href="#calling-another-task">Başka bir görevi çağırma</a></li><li class="d2"><a href="#the-built-in-error">Yerleşik $error$</a></li><li class="d2"><a href="#inspecting-variables">Değişkenleri inceleme</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#declaring-a-variable">Değişken tanımlama</a></li><li class="d2"><a href="#types">Veri tipleri</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Metin, sayılar, mantıksal değerler ve tarihler</a></li><li class="d3"><a href="#lists">Listeler</a></li><li class="d3"><a href="#dictionaries-and-records">Sözlükler ve kayıtlar</a></li><li class="d3"><a href="#data-tables">Veri tabloları</a></li><li class="d3"><a href="#files">Dosyalar</a></li><li class="d3"><a href="#windows">Pencereler</a></li><li class="d3"><a href="#browser-pages">Tarayıcı sayfaları</a></li><li class="d3"><a href="#credentials">Kimlik bilgileri</a></li><li class="d2"><a href="#command-outputs">Komut çıktıları</a></li><li class="d2"><a href="#the-variable-command">variable komutu</a></li><li class="d2"><a href="#task-inputs-and-outputs">Görev girdileri ve çıktıları</a></li><li class="d3"><a href="#calling-another-task">Başka bir görevi çağırma</a></li><li class="d2"><a href="#system-variables">Sistem değişkenleri</a></li><li class="d2"><a href="#the-error-of-a-catch">catch'in hatası</a></li><li class="d2"><a href="#inspecting-variables">Değişkenleri inceleme</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

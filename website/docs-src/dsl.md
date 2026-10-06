@@ -193,8 +193,8 @@ endloop
 browser --action:open --url:"https://portal.example.com" --output:portal
 try
     capture --browser:$portal$ --action:click --dompath:"#export"
-catch
-    log --message:"Export failed at line $error.CommandLine$: $error.Message$" --level:error
+catch --error:err
+    log --message:"Export failed at line $err.CommandLine$: $err.Message$" --level:error
 finally
     browser --action:close --browser:$portal$
 endtry

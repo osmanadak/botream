@@ -14,8 +14,12 @@ import { getSpecParams, specFor } from './command-definitions.js';
 /** Name plus property/index path, without the dollar signs. */
 const REFERENCE_BODY = '[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*|\\[\\d+\\])*';
 
-/** Syntax version stored with every task version; 1 = open `$name`, 2 = enclosed `$name$`. */
-export const VARIABLE_SYNTAX_VERSION = 2;
+/**
+ * The task syntax agents are told about (`task:execute` variableSyntax): 1 = open `$name`,
+ * 2 = enclosed `$name$`, 3 = enclosed and catch declares its error variable (`--error`), so the
+ * agent no longer fills a built-in `$error$`.
+ */
+export const VARIABLE_SYNTAX_VERSION = 3;
 
 /** Agent capability (sent in its handshake) for enclosed references. */
 export const ENCLOSED_VARIABLES_CAPABILITY = 'enclosed-variables';

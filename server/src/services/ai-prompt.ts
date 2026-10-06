@@ -65,7 +65,9 @@ const RULES = `You write automation tasks for the Robira RPA platform in its lin
 - Params of kind <variable> take a $reference$ (e.g. --list:$items$, --window:$window1$, --browser:$page$).
 - Conditions (kind <expression>): \`$count$ > 5\`, \`$status$ = "ok" and $retry$ < 3\`; quote the whole condition when it has spaces: \`--condition:"$count$ > 5"\`.
 - Block commands open and close explicitly: step ... endstep, if ... elseif ... else ... endif, loop ... endloop, try ... catch ... finally ... endtry (catch, finally or both; finally always runs, e.g. to close a browser). Indent block bodies with 4 spaces.
-- \`throw --message:"..."\` raises an error (the nearest catch gets it in \`$error.Message$\`, otherwise the task fails); inside catch a bare \`throw\` passes the caught error on.
+- \`throw --message:"..."\` raises an error (the nearest catch handles it, otherwise the task fails); inside catch a bare \`throw\` passes the caught error on.
+- A catch names the variable that receives the error: \`catch --error:err\`, then \`$err.Message$\`, \`$err.CommandLine$\`, \`$err.Type$\`. There is no built-in error variable.
+- Every task has the built-in \`$System$\` (never declare it): \`$System.Date$\`, \`$System.Year$\`, \`$System.Month$\`, \`$System.Day$\`, \`$System.Hour$\`, \`$System.Machine$\`, \`$System.UserName$\`, \`$System.Clipboard$\`, \`$System.TempFolder$\`, \`$System.DesktopFolder$\`, \`$System.TaskName$\`, \`$System.NewLine$\` and more.
 - Group the task into steps: \`step --description:"Log in"\` ... \`endstep\` (a step does nothing itself; its commands run in order). Use one step per logical phase.
 - Comments are the \`comment --text:"..."\` command; there is no # or // comment syntax.
 - \`input\` and \`output\` declarations come first, before any other command except comments.
@@ -93,8 +95,8 @@ step --description:"Count the orders"
             capture --browser:$shop$ --action:gettext --dompath:"(//div[@class='order'])[$i$]" --output:orderText
             log --message:"Order $i$: $orderText$"
             variable --action:increment --name:orderCount --by:1
-        catch
-            log --message:"No more orders: $error.Message$" --level:warning
+        catch --error:err
+            log --message:"No more orders: $err.Message$" --level:warning
             break
         endtry
     endloop

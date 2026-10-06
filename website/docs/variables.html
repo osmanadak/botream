@@ -171,7 +171,7 @@
 <pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>login <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span>Production <span class="tok-param">--credential:</span>PortalUser
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#user&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Username$</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#password&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Password$</span></code></pre>
-<p>The password is never written to logs: wherever it would appear (log lines, error messages, <code>$error$</code>, task outputs) it is replaced with <code>***</code>. Commands with a <code>--credential</code> parameter (such as <code>mail</code> and <code>restapi</code>) take the whole variable: <code>--credential:$login$</code>. Whether a run may read a vault depends on the user who started it; see <a href="vaults.html">Vaults</a>.</p>
+<p>The password is never written to logs: wherever it would appear (log lines, error messages, the error variable of a catch, task outputs) it is replaced with <code>***</code>. Commands with a <code>--credential</code> parameter (such as <code>mail</code> and <code>restapi</code>) take the whole variable: <code>--credential:$login$</code>. Whether a run may read a vault depends on the user who started it; see <a href="vaults.html">Vaults</a>.</p>
 <h2 id="command-outputs"><a class="anchor" href="#command-outputs" aria-hidden="true">#</a>Command outputs</h2>
 <p>Commands that produce a value write it into the variable named by <code>--output</code>. The type depends on the command:</p>
 <div class="table-wrap"><table>
@@ -297,37 +297,107 @@
 <pre class="code"><code class="language-robira"><span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span>BookInvoice <span class="tok-param">--invoiceNo:</span><span class="tok-var">$row.InvoiceNo$</span> <span class="tok-param">--maxRetries:</span>5 <span class="tok-param">--bookingNoTo:</span>booking
 <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booked as <span class="tok-var">$booking$</span>&quot;</span></code></pre>
 <p>The called task runs with its own variables; only the mapped outputs come back. In the properties panel, <strong>Choose task</strong> picks the task and <strong>Mappings</strong> lists its inputs and outputs; <strong>Auto map</strong> fills empty mappings from same-named variables. An error in the called task fails the <code>runtask</code> command, with its type kept (see <a href="error-handling.html">Error handling</a>).</p>
-<h2 id="the-built-in-error"><a class="anchor" href="#the-built-in-error" aria-hidden="true">#</a>The built-in $error$</h2>
-<p>Inside a <code>catch</code> section, <code>$error$</code> describes the error that was caught:</p>
+<h2 id="system-variables"><a class="anchor" href="#system-variables" aria-hidden="true">#</a>System variables</h2>
+<p>Every task has the built-in <code>$System$</code> without declaring it, like the system variables of other RPA tools. Its fields are read when they are used, so <code>$System.Date$</code> is always the current time.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Started on <span class="tok-var">$System.Machine$</span> as <span class="tok-var">$System.UserName$</span> at <span class="tok-var">$System.Hour$</span>:<span class="tok-var">$System.Minute$</span>&quot;</span>
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>copy <span class="tok-param">--source:</span>C:\In\report.xlsx <span class="tok-param">--destination:</span><span class="tok-str">&quot;<span class="tok-var">$System.DesktopFolder$</span>\report-<span class="tok-var">$System.Year$</span>-<span class="tok-var">$System.Month$</span>.xlsx&quot;</span></code></pre>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Field</th>
+<th>Type</th>
 <th>Value</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><code>$error.Message$</code></td>
-<td>The error message</td>
+<td><code>$System.Date$</code></td>
+<td>datetime</td>
+<td>Now: the current date and time</td>
 </tr>
 <tr>
-<td><code>$error.Type$</code></td>
-<td><code>Business</code> or <code>System</code></td>
+<td><code>$System.Year$</code>, <code>Month</code>, <code>Day</code></td>
+<td>number</td>
+<td>The current date (month 1 to 12)</td>
 </tr>
 <tr>
-<td><code>$error.CommandLine$</code></td>
-<td>The line number of the failing command</td>
+<td><code>$System.Hour$</code>, <code>Minute</code>, <code>Second</code>, <code>Millisecond</code></td>
+<td>number</td>
+<td>The current time (hour 0 to 23)</td>
 </tr>
 <tr>
-<td><code>$error.CommandType$</code></td>
-<td>The failing command, such as <code>capture</code></td>
+<td><code>$System.DayOfWeek$</code></td>
+<td>string</td>
+<td>The day of the week in English, such as <code>Monday</code></td>
 </tr>
 <tr>
-<td><code>$error.Timestamp$</code></td>
-<td>When the error happened</td>
+<td><code>$System.Machine$</code></td>
+<td>string</td>
+<td>The name of the computer the task runs on</td>
+</tr>
+<tr>
+<td><code>$System.UserName$</code></td>
+<td>string</td>
+<td>The Windows user the agent runs as</td>
+</tr>
+<tr>
+<td><code>$System.Domain$</code></td>
+<td>string</td>
+<td>The Windows domain (or the computer name when there is none)</td>
+</tr>
+<tr>
+<td><code>$System.OSName$</code></td>
+<td>string</td>
+<td>The Windows edition and version, such as <code>Windows 11 Pro 24H2</code></td>
+</tr>
+<tr>
+<td><code>$System.CPUUsage$</code></td>
+<td>number</td>
+<td>Processor use of the whole computer, in percent (measured over a quarter of a second)</td>
+</tr>
+<tr>
+<td><code>$System.RAMUsage$</code></td>
+<td>number</td>
+<td>Memory in use, in percent</td>
+</tr>
+<tr>
+<td><code>$System.TotalRAM$</code>, <code>AvailableRAM</code></td>
+<td>number</td>
+<td>Memory of the computer and free memory, in MB</td>
+</tr>
+<tr>
+<td><code>$System.Clipboard$</code></td>
+<td>string</td>
+<td>The text on the clipboard</td>
+</tr>
+<tr>
+<td><code>$System.TempFolder$</code>, <code>DesktopFolder</code>, <code>DocumentsFolder</code>, <code>DownloadsFolder</code></td>
+<td>string</td>
+<td>Folders of the agent user</td>
+</tr>
+<tr>
+<td><code>$System.TaskName$</code></td>
+<td>string</td>
+<td>The name of the running task (a called task sees its own name)</td>
+</tr>
+<tr>
+<td><code>$System.ExecutionId$</code></td>
+<td>string</td>
+<td>The id of the run, as in the execution history</td>
+</tr>
+<tr>
+<td><code>$System.AgentName$</code></td>
+<td>string</td>
+<td>The name of the agent running the task</td>
+</tr>
+<tr>
+<td><code>$System.NewLine$</code>, <code>Tab</code></td>
+<td>string</td>
+<td>A line break and a tab character</td>
 </tr>
 </tbody></table>
-</div><p>See <a href="error-handling.html">Error handling and retries</a>.</p>
+</div><p><code>$System$</code> is read-only, and no variable may be named <code>System</code>. The editor offers its fields after <code>$System.</code>.</p>
+<h2 id="the-error-of-a-catch"><a class="anchor" href="#the-error-of-a-catch" aria-hidden="true">#</a>The error of a catch</h2>
+<p>There is no built-in error variable: a <code>catch</code> names the variable that receives the error, such as <code>catch --error:err</code>, and then <code>$err.Message$</code>, <code>$err.Type$</code>, <code>$err.CommandLine$</code>, <code>$err.CommandType$</code> and <code>$err.Timestamp$</code> describe it. See <a href="error-handling.html#the-error-variable">Error handling and retries</a>.</p>
 <h2 id="inspecting-variables"><a class="anchor" href="#inspecting-variables" aria-hidden="true">#</a>Inspecting variables</h2>
 <ul>
 <li>While <a href="debugging.html">debugging</a>, the <strong>VARIABLES</strong> pane shows every variable when the run stops.</li>
@@ -341,7 +411,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#declaring-a-variable">Declaring a variable</a></li><li class="d2"><a href="#types">Types</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Text, numbers, booleans and dates</a></li><li class="d3"><a href="#lists">Lists</a></li><li class="d3"><a href="#dictionaries-and-records">Dictionaries and records</a></li><li class="d3"><a href="#data-tables">Data tables</a></li><li class="d3"><a href="#files">Files</a></li><li class="d3"><a href="#windows">Windows</a></li><li class="d3"><a href="#browser-pages">Browser pages</a></li><li class="d3"><a href="#credentials">Credentials</a></li><li class="d2"><a href="#command-outputs">Command outputs</a></li><li class="d2"><a href="#the-variable-command">The variable command</a></li><li class="d2"><a href="#task-inputs-and-outputs">Task inputs and outputs</a></li><li class="d3"><a href="#calling-another-task">Calling another task</a></li><li class="d2"><a href="#the-built-in-error">The built-in $error$</a></li><li class="d2"><a href="#inspecting-variables">Inspecting variables</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#declaring-a-variable">Declaring a variable</a></li><li class="d2"><a href="#types">Types</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Text, numbers, booleans and dates</a></li><li class="d3"><a href="#lists">Lists</a></li><li class="d3"><a href="#dictionaries-and-records">Dictionaries and records</a></li><li class="d3"><a href="#data-tables">Data tables</a></li><li class="d3"><a href="#files">Files</a></li><li class="d3"><a href="#windows">Windows</a></li><li class="d3"><a href="#browser-pages">Browser pages</a></li><li class="d3"><a href="#credentials">Credentials</a></li><li class="d2"><a href="#command-outputs">Command outputs</a></li><li class="d2"><a href="#the-variable-command">The variable command</a></li><li class="d2"><a href="#task-inputs-and-outputs">Task inputs and outputs</a></li><li class="d3"><a href="#calling-another-task">Calling another task</a></li><li class="d2"><a href="#system-variables">System variables</a></li><li class="d2"><a href="#the-error-of-a-catch">The error of a catch</a></li><li class="d2"><a href="#inspecting-variables">Inspecting variables</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

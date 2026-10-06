@@ -12,7 +12,7 @@ import { parseKeySequence } from './keys.js';
 import { parseDsl, type ParseOptions, type ParseResult, type SourceMap } from './parser.js';
 import { codeParamNames, findOpenReferences, isVariableReference, VARIABLE_REFERENCE_PATTERN } from './references.js';
 import { checkTypedValue, NUMBER_LITERAL } from './values.js';
-import { collectVariables } from './variables.js';
+import { collectVariables, SYSTEM_VARIABLE } from './variables.js';
 
 export { VARIABLE_REFERENCE_PATTERN };
 export const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -317,6 +317,7 @@ export function checkValue(definition: ParamDefinition, value: string): string |
     case 'identifier': {
       const bare = /^\$([A-Za-z_][A-Za-z0-9_]*)\$?$/.exec(value)?.[1];
       if (bare) return `use the variable name without '$' (--${definition.name}:${bare})`;
+      if (value.toLowerCase() === SYSTEM_VARIABLE.toLowerCase()) return `$${SYSTEM_VARIABLE}$ is the built-in system variable; choose another name`;
       return IDENTIFIER_PATTERN.test(value) ? null : `'${value}' is not a valid variable name`;
     }
     case 'variable':

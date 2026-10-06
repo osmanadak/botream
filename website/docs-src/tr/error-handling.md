@@ -8,8 +8,8 @@ Bir komut başarısız olduğunda, göreviniz hatayı ele almadıkça çalışt�
 browser --action:open --url:"https://portal.example.com" --output:portal
 try
     capture --browser:$portal$ --action:click --dompath:"#export" --timeout:20
-catch
-    log --message:"Export failed at line $error.CommandLine$: $error.Message$" --level:error
+catch --error:err
+    log --message:"Export failed at line $err.CommandLine$: $err.Message$" --level:error
 finally
     browser --action:close --browser:$portal$
 endtry
@@ -23,17 +23,19 @@ endtry
 
 Düzenleyicide bölümleri paletten (**Try** altında), bloğun bitiş satırındaki **+ Catch** ve **+ Finally** düğmelerinden ya da özellikler panelindeki **Sections** alanından ekleyin.
 
-### $error$ değişkeni {#the-error-variable}
+### Hata değişkeni {#the-error-variable}
 
-catch içinde `$error$` hatayı tanımlar:
+`catch --error:err`, hatayı `err` adlı bir record değişkenine koyar (istediğiniz adı seçin; özellikler panelinde **Error** alanıdır). Yerleşik bir hata değişkeni yoktur: `--error` içermeyen bir catch hatayı ele alır ama ayrıntılarını saklamaz.
 
 | Alan | Değer |
 |---|---|
-| `$error.Message$` | Hata mesajı |
-| `$error.Type$` | `Business` veya `System` (aşağıya bakın) |
-| `$error.CommandLine$` | Başarısız olan komutun düzenleyicide gösterilen satır numarası |
-| `$error.CommandType$` | Başarısız olan komut; örneğin `capture` veya `throw` |
-| `$error.Timestamp$` | Hatanın oluştuğu zaman |
+| `$err.Message$` | Hata mesajı |
+| `$err.Type$` | `Business` veya `System` (aşağıya bakın) |
+| `$err.CommandLine$` | Başarısız olan komutun düzenleyicide gösterilen satır numarası |
+| `$err.CommandType$` | Başarısız olan komut; örneğin `capture` veya `throw` |
+| `$err.Timestamp$` | Hatanın oluştuğu zaman |
+
+Her catch'in yerleşik bir `$error$` doldurduğu dönemde yazılmış görevler çalışmaya devam eder: açıldıklarında her catch bölümüne `--error:error` eklenir.
 
 `catch`, mesajı ve satırı kendi değişkenlerinize de kopyalayabilir:
 
@@ -69,8 +71,8 @@ Tür, bundan sonra ne olacağını belirler:
 ```robira
 try
     runtask --name:BookInvoice --invoiceNo:$row.No$
-catch --errortype:business
-    log --message:"Skipped invoice $row.No$: $error.Message$" --level:warning
+catch --error:err --errortype:business
+    log --message:"Skipped invoice $row.No$: $err.Message$" --level:warning
 endtry
 ```
 
@@ -93,8 +95,8 @@ endif
 ```robira
 try
     database --action:execute --session:erp --query:"UPDATE Orders SET Status='Booked' WHERE Id=@id" --params:id=$id$
-catch
-    log --message:"Booking failed: $error.Message$" --level:error
+catch --error:err
+    log --message:"Booking failed: $err.Message$" --level:error
     throw
 endtry
 ```
@@ -157,5 +159,5 @@ Bir hata ayıklama çalıştırmasında **Stop at errors no catch handles** (var
 
 - Tarayıcıları, Excel oturumlarını ve veritabanı bağlantılarını `try` bloğundan hemen önce açın ve `finally` içinde kapatın; böylece bir hatadan sonra bile kapatılırlar (finally içinde hiç açılmamış bir şeye başvuran bir kapatma işleminin kendisi başarısız olur).
 - Hatalı veriler için iş kuralı hataları oluşturun ve bunları yeniden denemelerin dışında tutun; teknik hatalar sistem hatası olarak kalsın.
-- catch bölümlerinde `$error.Message$` ve `$error.CommandLine$` değerlerini günlüğe yazın; satır numarası düzenleyiciyle eşleşir.
+- catch bölümlerinde hataya bir ad verin (`catch --error:err`) ve `$err.Message$` ile `$err.CommandLine$` değerlerini günlüğe yazın; satır numarası düzenleyiciyle eşleşir.
 - Çok sayıda öğe üzerindeki döngülerde, hatalı tek bir öğenin tüm işi durdurmaması için try bloğunu döngünün içine koyun ya da her öğenin hatasını sizin için ele alan `loop --type:queue` kullanın.

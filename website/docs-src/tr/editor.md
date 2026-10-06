@@ -145,7 +145,7 @@ Bir alana `$` yazmak da değişkenleri listeler; birini eklemek için Enter veya
 
 ## Değişkenler paneli {#variables-panel}
 
-**VARIABLES** sekmesi görevin tüm değişkenlerini türü ve başlangıç değeriyle birlikte **INPUTS**, **OUTPUTS**, **VARIABLES**, **FROM COMMANDS** (döngü değişkenleri ve komut çıktıları) ve **BUILT-IN** (`$error$`) olarak gruplanmış şekilde listeler.
+**VARIABLES** sekmesi görevin tüm değişkenlerini türü ve başlangıç değeriyle birlikte **INPUTS**, **OUTPUTS**, **VARIABLES**, **FROM COMMANDS** (döngü değişkenleri ve komut çıktıları) ve **BUILT-IN** (`$System$`, bkz. [Sistem değişkenleri](variables.html#system-variables)) olarak gruplanmış şekilde listeler.
 
 - Bir değişkene tıklayarak onu tanımlayan komutu seçin; düzenlemek için çift tıklayın.
 - Bir değişkeni yeniden adlandırmak onu görevin her yerinde değiştirir.

@@ -146,7 +146,7 @@ capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Use
 capture --browser:$portal$ --action:settext --dompath:"#password" --value:$login.Password$
 ```
 
-The password is never written to logs: wherever it would appear (log lines, error messages, `$error$`, task outputs) it is replaced with `***`. Commands with a `--credential` parameter (such as `mail` and `restapi`) take the whole variable: `--credential:$login$`. Whether a run may read a vault depends on the user who started it; see [Vaults](vaults.html).
+The password is never written to logs: wherever it would appear (log lines, error messages, the error variable of a catch, task outputs) it is replaced with `***`. Commands with a `--credential` parameter (such as `mail` and `restapi`) take the whole variable: `--credential:$login$`. Whether a run may read a vault depends on the user who started it; see [Vaults](vaults.html).
 
 ## Command outputs
 
@@ -229,19 +229,40 @@ log --message:"Booked as $booking$"
 
 The called task runs with its own variables; only the mapped outputs come back. In the properties panel, **Choose task** picks the task and **Mappings** lists its inputs and outputs; **Auto map** fills empty mappings from same-named variables. An error in the called task fails the `runtask` command, with its type kept (see [Error handling](error-handling.html)).
 
-## The built-in $error$
+## System variables {#system-variables}
 
-Inside a `catch` section, `$error$` describes the error that was caught:
+Every task has the built-in `$System$` without declaring it, like the system variables of other RPA tools. Its fields are read when they are used, so `$System.Date$` is always the current time.
 
-| Field | Value |
-|---|---|
-| `$error.Message$` | The error message |
-| `$error.Type$` | `Business` or `System` |
-| `$error.CommandLine$` | The line number of the failing command |
-| `$error.CommandType$` | The failing command, such as `capture` |
-| `$error.Timestamp$` | When the error happened |
+```robira
+log --message:"Started on $System.Machine$ as $System.UserName$ at $System.Hour$:$System.Minute$"
+file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFolder$\report-$System.Year$-$System.Month$.xlsx"
+```
 
-See [Error handling and retries](error-handling.html).
+| Field | Type | Value |
+|---|---|---|
+| `$System.Date$` | datetime | Now: the current date and time |
+| `$System.Year$`, `Month`, `Day` | number | The current date (month 1 to 12) |
+| `$System.Hour$`, `Minute`, `Second`, `Millisecond` | number | The current time (hour 0 to 23) |
+| `$System.DayOfWeek$` | string | The day of the week in English, such as `Monday` |
+| `$System.Machine$` | string | The name of the computer the task runs on |
+| `$System.UserName$` | string | The Windows user the agent runs as |
+| `$System.Domain$` | string | The Windows domain (or the computer name when there is none) |
+| `$System.OSName$` | string | The Windows edition and version, such as `Windows 11 Pro 24H2` |
+| `$System.CPUUsage$` | number | Processor use of the whole computer, in percent (measured over a quarter of a second) |
+| `$System.RAMUsage$` | number | Memory in use, in percent |
+| `$System.TotalRAM$`, `AvailableRAM` | number | Memory of the computer and free memory, in MB |
+| `$System.Clipboard$` | string | The text on the clipboard |
+| `$System.TempFolder$`, `DesktopFolder`, `DocumentsFolder`, `DownloadsFolder` | string | Folders of the agent user |
+| `$System.TaskName$` | string | The name of the running task (a called task sees its own name) |
+| `$System.ExecutionId$` | string | The id of the run, as in the execution history |
+| `$System.AgentName$` | string | The name of the agent running the task |
+| `$System.NewLine$`, `Tab` | string | A line break and a tab character |
+
+`$System$` is read-only, and no variable may be named `System`. The editor offers its fields after `$System.`.
+
+## The error of a catch
+
+There is no built-in error variable: a `catch` names the variable that receives the error, such as `catch --error:err`, and then `$err.Message$`, `$err.Type$`, `$err.CommandLine$`, `$err.CommandType$` and `$err.Timestamp$` describe it. See [Error handling and retries](error-handling.html#the-error-variable).
 
 ## Inspecting variables
 

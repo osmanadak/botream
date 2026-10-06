@@ -71,6 +71,9 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
     /// <summary>Why the running execution was stopped from outside (e.g. the connection was lost).</summary>
     private string? _stopReason;
 
+    /// <summary>The agent's name, for <c>$System.AgentName$</c> (set by the connection).</summary>
+    public string? AgentName { get; set; }
+
     /// <summary>Raised (on a background thread) when <see cref="Current"/> or <see cref="Recent"/> changes.</summary>
     public event Action? Changed;
 
@@ -212,6 +215,10 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 Healing = request.Healing,
                 HealingSink = healings,
                 ElementHealth = elementHealth,
+                TaskName = request.TaskName,
+                ExecutionId = request.ExecutionId,
+                AgentName = AgentName ?? Environment.MachineName,
+                ImplicitErrorVariable = request.ImplicitErrorVariable,
             };
             if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
             lock (_gate) _context = context;
@@ -301,14 +308,14 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         IReadOnlyDictionary<string, object?> Inputs,
         IReadOnlyList<ResolvedTask> Tasks,
         DebugOptions? Debug,
-        HealingOptions Healing)
+        HealingOptions Healing,
+        bool ImplicitErrorVariable)
     {
         public static ExecutionRequest Parse(JsonElement payload)
         {
             // Servers before enclosed references ($name$) send the open form: convert, so the engine knows one syntax.
-            var enclosed = payload.TryGetProperty("variableSyntax", out var syntax)
-                && syntax.ValueKind == JsonValueKind.Number
-                && syntax.GetInt32() >= VariableSyntax.Enclosed;
+            var syntaxVersion = payload.TryGetProperty("variableSyntax", out var syntax) && syntax.ValueKind == JsonValueKind.Number ? syntax.GetInt32() : 1;
+            var enclosed = syntaxVersion >= VariableSyntax.Enclosed;
             IReadOnlyList<CommandNode> Commands(JsonElement element)
             {
                 var commands = CommandTree.Parse(element.GetRawText());
@@ -333,7 +340,9 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                         !debug.TryGetProperty("pauseOnError", out var onError) || onError.ValueKind != JsonValueKind.False)
                     : null,
                 // Older servers send no healing settings: the defaults apply.
-                payload.TryGetProperty("healing", out var healing) && healing.ValueKind == JsonValueKind.Object ? ParseHealing(healing) : HealingOptions.Default);
+                payload.TryGetProperty("healing", out var healing) && healing.ValueKind == JsonValueKind.Object ? ParseHealing(healing) : HealingOptions.Default,
+                // Servers before catch declared its error variable: their tasks read a built-in $error$.
+                syntaxVersion < VariableSyntax.DeclaredErrors);
         }
 
         /// <summary>{ mode, threshold, protectRiskyClicks }; servers before task policies send only enabled.</summary>

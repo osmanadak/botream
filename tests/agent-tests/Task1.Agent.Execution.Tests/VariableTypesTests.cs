@@ -150,9 +150,9 @@ public class VariableTypesTests
             Cmd("set", P("name", "no"), P("type", "number"), P("value", "17")),
             Block("try", [], [
                 Block("try", [], [Cmd("throw", P("message", "Invoice $no$ has no total"))],
-                    Clause("catch", [], Cmd("set", P("name", "inner"), P("value", "$error.Message$")), Cmd("throw")),
+                    Clause("catch", [P("error", "first")], Cmd("set", P("name", "inner"), P("value", "$first.Message$")), Cmd("throw")),
                     Clause("finally", [], Cmd("set", P("name", "cleaned"), P("value", "yes")))),
-            ], Clause("catch", [], Cmd("set", P("name", "outer"), P("value", "$error.Message$")), Cmd("set", P("name", "type"), P("value", "$error.CommandType$")))),
+            ], Clause("catch", [P("error", "err")], Cmd("set", P("name", "outer"), P("value", "$err.Message$")), Cmd("set", P("name", "type"), P("value", "$err.CommandType$")))),
             Cmd("set", P("name", "d"), P("type", "dictionary"), P("value", """{"a": 1, "b": 2}""")),
             Cmd("set", P("name", "keys"), P("value", "$d.Count$")));
 

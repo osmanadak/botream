@@ -145,7 +145,7 @@ Typing `$` in a field also lists the variables; Enter or Tab inserts one.
 
 ## Variables panel
 
-The **VARIABLES** tab lists every variable of the task, grouped as **INPUTS**, **OUTPUTS**, **VARIABLES**, **FROM COMMANDS** (loop variables and command outputs) and **BUILT-IN** (`$error$`), with its type and initial value.
+The **VARIABLES** tab lists every variable of the task, grouped as **INPUTS**, **OUTPUTS**, **VARIABLES**, **FROM COMMANDS** (loop variables and command outputs) and **BUILT-IN** (`$System$`, see [System variables](variables.html#system-variables)), with its type and initial value.
 
 - Click a variable to select the command that declares it; double-click to edit it.
 - Renaming a variable changes it everywhere in the task.

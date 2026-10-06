@@ -10,7 +10,7 @@ export interface DeclaredVariable {
   type?: VariableType;
   /** Where the variable comes from, e.g. "set", "input", "loop", "browser output". */
   source: string;
-  /** Command that first declares the variable (absent for built-ins such as $error$). */
+  /** Command that first declares the variable (absent for built-ins such as $System$). */
   commandId?: string;
   /** Initial value as written (set --value, input --default), when declared with one. */
   initialValue?: string;
@@ -123,7 +123,43 @@ function aiFieldNames(fields: string | undefined): string[] {
   return fields.split(',').map((field) => field.split(':')[0]!.trim()).filter((name) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name));
 }
 const REST_FIELDS = ['StatusCode', 'IsSuccess', 'Body', 'Json', 'Headers', 'ContentType', 'ElapsedMs', 'File'];
-const ERROR_FIELDS = ['Message', 'Type', 'CommandLine', 'CommandType', 'Timestamp'];
+/** The record `catch --error:name` fills. */
+export const ERROR_FIELDS = ['Message', 'Type', 'CommandLine', 'CommandType', 'Timestamp'];
+
+/** The built-in variable every task has (like Automation Anywhere's system variables): `$System.Date$`. */
+export const SYSTEM_VARIABLE = 'System';
+
+/** The fields of `$System$`, read when they are used (so `$System.Date$` is always the current time). */
+export const SYSTEM_VARIABLE_FIELDS: readonly { name: string; type: VariableType; description: string }[] = [
+  { name: 'Date', type: 'datetime', description: 'Now: the current date and time' },
+  { name: 'Year', type: 'number', description: 'The current year, e.g. 2026' },
+  { name: 'Month', type: 'number', description: 'The current month, 1 to 12' },
+  { name: 'Day', type: 'number', description: 'The current day of the month, 1 to 31' },
+  { name: 'Hour', type: 'number', description: 'The current hour, 0 to 23' },
+  { name: 'Minute', type: 'number', description: 'The current minute, 0 to 59' },
+  { name: 'Second', type: 'number', description: 'The current second, 0 to 59' },
+  { name: 'Millisecond', type: 'number', description: 'The current millisecond, 0 to 999' },
+  { name: 'DayOfWeek', type: 'string', description: 'The day of the week in English, e.g. Monday' },
+  { name: 'Machine', type: 'string', description: 'The name of the computer the task runs on' },
+  { name: 'UserName', type: 'string', description: 'The Windows user the agent runs as' },
+  { name: 'Domain', type: 'string', description: 'The Windows domain (or the computer name when there is none)' },
+  { name: 'OSName', type: 'string', description: 'The Windows edition and version, e.g. Windows 11 Pro 24H2' },
+  { name: 'CPUUsage', type: 'number', description: 'Processor use of the whole computer, in percent' },
+  { name: 'RAMUsage', type: 'number', description: 'Memory in use on the computer, in percent' },
+  { name: 'TotalRAM', type: 'number', description: 'Memory of the computer, in MB' },
+  { name: 'AvailableRAM', type: 'number', description: 'Free memory of the computer, in MB' },
+  { name: 'Clipboard', type: 'string', description: 'The text on the clipboard' },
+  { name: 'TempFolder', type: 'string', description: 'The temporary folder of the agent user' },
+  { name: 'DesktopFolder', type: 'string', description: 'The desktop folder of the agent user' },
+  { name: 'DocumentsFolder', type: 'string', description: 'The Documents folder of the agent user' },
+  { name: 'DownloadsFolder', type: 'string', description: 'The Downloads folder of the agent user' },
+  { name: 'TaskName', type: 'string', description: 'The name of the running task (a called task sees its own name)' },
+  { name: 'ExecutionId', type: 'string', description: 'The id of the run, as in the execution history' },
+  { name: 'AgentName', type: 'string', description: 'The name of the agent running the task' },
+  { name: 'NewLine', type: 'string', description: 'A line break' },
+  { name: 'Tab', type: 'string', description: 'A tab character' },
+];
+const SYSTEM_FIELDS = SYSTEM_VARIABLE_FIELDS.map((field) => field.name);
 const WINDOW_FIELDS = ['Title', 'Path', 'ProcessId', 'X', 'Y', 'Width', 'Height', 'IsMinimized', 'IsMaximized', 'Handle'];
 const CREDENTIAL_FIELDS = ['Username', 'Password'];
 
@@ -157,7 +193,7 @@ function literalKeys(type: VariableType | undefined, value: string | undefined):
 /** What can be picked inside a variable, from its type and where it comes from. */
 export function variableParts(variable: DeclaredVariable): VariableParts {
   const identifiers = (keys: string[]) => keys.filter((key) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(key));
-  if (variable.name === 'error' && !variable.commandId) return { shape: 'keyed', keys: ERROR_FIELDS };
+  if (variable.name === SYSTEM_VARIABLE && !variable.commandId) return { shape: 'keyed', keys: SYSTEM_FIELDS };
   if (variable.source === 'restapi output') return { shape: 'keyed', keys: REST_FIELDS };
   if (variable.fields) return { shape: 'keyed', keys: variable.fields };
   switch (variable.type) {
@@ -181,7 +217,8 @@ export function variableParts(variable: DeclaredVariable): VariableParts {
 
 /**
  * Every variable a task declares, in first-seen order: `set`, `input`/`output`, loop variables,
- * `--output` targets, `runtask` output mappings (`--xTo:var`) and the built-in `$error`.
+ * `--output` targets, `catch --error` / `--errormessage` / `--errorline`, `runtask` output
+ * mappings (`--xTo:var`) and the built-in `$System$`.
  */
 export function collectVariables(commands: readonly Command[]): DeclaredVariable[] {
   const found = new Map<string, DeclaredVariable>();
@@ -241,6 +278,9 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
       if (command.body) visit(command.body);
       for (const clause of command.branches ?? []) {
         if (clause.type === 'catch') {
+          add(clause.params.error, 'catch', 'record', clause.id);
+          const error = clause.params.error ? found.get(clause.params.error) : undefined;
+          if (error && !error.fields) error.fields = [...ERROR_FIELDS];
           add(clause.params.errormessage, 'catch', 'string', clause.id);
           add(clause.params.errorline, 'catch', 'number', clause.id);
         }
@@ -250,7 +290,7 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
   };
 
   visit(commands);
-  add('error', 'catch (built-in)', 'record');
+  add(SYSTEM_VARIABLE, 'system (built-in)', 'record');
   return [...found.values()];
 }
 

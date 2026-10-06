@@ -69,7 +69,7 @@
 <div class="variant"><h5 id="queue-fail"><code>--action:fail</code></h5>
 <p>Öğeyi başarısız olarak işaretler. Elle yapıldığında bu kesindir (bir iş kararı); --retry:true ile kuyruğun yeniden deneme hakkı kaldığı sürece öğe kuyruğa geri döner.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--item</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>queue --action:next ile alınan iş öğesi veya loop --type:queue döngü değişkeni</td></tr>
-<tr><td><code>--reason</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Neden başarısız olduğu, ör. $error.Message$</td></tr>
+<tr><td><code>--reason</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Neden başarısız olduğu, ör. bir catch --error:err içindeki $err.Message$</td></tr>
 <tr><td><code>--retry</code></td><td>true / false</td><td><code>false</code></td><td>true: teknik bir hata, öğeyi daha sonra yeniden dene (kuyruğun yeniden deneme hakları dahilinde)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="queue-count"><code>--action:count</code></h5>

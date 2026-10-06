@@ -127,7 +127,7 @@
 <p>Değişkenler, çalıştırma her durduğunda yenilenir.</p>
 <h2 id="stopping-at-errors"><a class="anchor" href="#stopping-at-errors" aria-hidden="true">#</a>Hatalarda durma</h2>
 <p><strong>Stop at errors no catch handles</strong> açıkken (varsayılan), herhangi bir catch bölümü dışında başarısız olan bir komut çalıştırmayı hemen sonlandırmaz. Çalıştırma, başarısız komutta <strong>Error</strong> etiketi ve mesajı içeren bir başlık ile durur: değişkenlere bakın, ardından çalıştırmanın başarısız olmasına izin vermek için <strong>Continue</strong> veya <strong>Stop</strong> düğmesine basın.</p>
-<p>catch içeren bir try bölümündeki hatalar ve <code>loop --type:queue</code> turundaki hatalar çalıştırmayı durdurmaz; her zamanki gibi ele alınırlar. <code>$error$</code> değerine orada bakmak için catch bölümüne bir kesme noktası koyun.</p>
+<p>catch içeren bir try bölümündeki hatalar ve <code>loop --type:queue</code> turundaki hatalar çalıştırmayı durdurmaz; her zamanki gibi ele alınırlar. Hata değişkenine (<code>catch --error:err</code>) orada bakmak için catch bölümüne bir kesme noktası koyun.</p>
 <h2 id="run-from-here-and-debug-from-here"><a class="anchor" href="#run-from-here-and-debug-from-here" aria-hidden="true">#</a>Run from here ve Debug from here</h2>
 <p>Bir bloğun <strong>⋯</strong> menüsünde <strong>Run from here</strong> ve <strong>Debug from here</strong> bulunur. Çalıştırma o komuttan başlar ve tanımlar dışında üstündeki komutları atlar: <code>input</code>, <code>output</code> ve <code>--type</code> içeren <code>set</code> yine de çalışır, böylece değişkenler oluşur.</p>
 <ul>

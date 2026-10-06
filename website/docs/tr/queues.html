@@ -163,8 +163,8 @@
     <span class="tok-cmd">try</span>
         <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;BookInvoice&quot;</span> <span class="tok-param">--invoice:</span><span class="tok-var">$item.Data$</span> <span class="tok-param">--bookingNoTo:</span>bookingNo
         <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>complete <span class="tok-param">--item:</span><span class="tok-var">$item$</span> <span class="tok-param">--result:</span><span class="tok-var">$bookingNo$</span>
-    <span class="tok-cmd">catch</span>
-        <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>fail <span class="tok-param">--item:</span><span class="tok-var">$item$</span> <span class="tok-param">--reason:</span><span class="tok-var">$error.Message$</span> <span class="tok-param">--retry:</span>true
+    <span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+        <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>fail <span class="tok-param">--item:</span><span class="tok-var">$item$</span> <span class="tok-param">--reason:</span><span class="tok-var">$err.Message$</span> <span class="tok-param">--retry:</span>true
     <span class="tok-cmd">endtry</span>
 <span class="tok-cmd">endif</span></code></pre>
 <ul>

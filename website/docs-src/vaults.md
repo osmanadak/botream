@@ -65,7 +65,7 @@ Otherwise the command fails with a message such as *The user who started the exe
 
 - **Encrypted at rest** with AES-256-GCM. The key is set on the server at installation; back it up with the server, because stored passwords cannot be read without it. See [Upgrade and backup](upgrade-backup.html).
 - **Never shown**: no page and no API returns a password, not even to administrators. A password can only be replaced.
-- **Masked in logs**: the agent replaces every password it has read with `***` in log lines, error messages, `$error$` and task outputs. The variables shown in [failure details](running-tasks.html#failure-details) and in the debugger are masked too.
+- **Masked in logs**: the agent replaces every password it has read with `***` in log lines, error messages, the error variable of a catch and task outputs. The variables shown in [failure details](running-tasks.html#failure-details) and in the debugger are masked too.
 - **Sent only while running**: agents receive a password only during the run that asks for it.
 
 > **Note:** Use HTTPS between the server, browsers and agents in production, so credentials never cross the network in plain text. See [Install the server](install-server.html).

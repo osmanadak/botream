@@ -639,7 +639,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Error Handling',
     kind: 'block',
     description:
-      'Error handling block. The catch section runs when a command fails (`$error$` holds the details); ' +
+      'Error handling block. The catch section runs when a command fails (catch --error:err puts the details in $err$); ' +
       'the finally section always runs afterwards, error or not (e.g. to close a browser or a workbook).',
     params: [],
     clauses: ['catch', 'finally'],
@@ -658,7 +658,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Error Handling',
     kind: 'simple',
     description:
-      'Raises an error: the nearest catch handles it ($error.Message$ holds the message), otherwise the task fails. ' +
+      'Raises an error: the nearest catch handles it (its --error variable holds the message), otherwise the task fails. ' +
       'Inside a catch section, without --message it passes the caught error on.',
     params: [
       optional('message', 'string', {
@@ -714,7 +714,7 @@ const definitions: readonly CommandDefinition[] = [
           description: 'Marks the item as failed. By hand this is final (a business decision); with --retry:true it goes back to the queue while the queue has retries left.',
           params: [
             WORK_ITEM,
-            required('reason', 'string', { description: 'Why it failed, e.g. $error.Message$' }),
+            required('reason', 'string', { description: 'Why it failed, e.g. $err.Message$ of a catch --error:err' }),
             optional('retry', 'boolean', { default: 'false', description: 'true: a technical failure, try the item again later (within the queue’s retries)' }),
           ],
         },
@@ -1771,10 +1771,14 @@ export const CLAUSE_DEFINITIONS: Readonly<Record<ClauseName, ClauseDefinition>> 
     name: 'catch',
     parent: 'try',
     params: [
-      optional('errormessage', 'identifier', { description: 'Variable that receives the error message ($error.Message$)' }),
-      optional('errorline', 'identifier', { description: 'Variable that receives the failing line number ($error.CommandLine$)' }),
+      optional('error', 'identifier', {
+        description: 'Variable that receives the error as a record: Message, Type, CommandLine, CommandType, Timestamp (e.g. --error:err, then $err.Message$)',
+        primary: true,
+      }),
+      optional('errormessage', 'identifier', { description: 'Variable that receives only the error message' }),
+      optional('errorline', 'identifier', { description: 'Variable that receives only the failing line number' }),
       oneOf('errortype', ['business', 'system'], {
-        description: 'Handle only errors of this type ($error.Type$); the other type passes on to an outer catch. Every error when empty',
+        description: 'Handle only errors of this type; the other type passes on to an outer catch. Every error when empty',
       }),
     ],
     repeatable: false,

@@ -8,8 +8,8 @@ When a command fails, the run stops with an error unless your task handles it. U
 browser --action:open --url:"https://portal.example.com" --output:portal
 try
     capture --browser:$portal$ --action:click --dompath:"#export" --timeout:20
-catch
-    log --message:"Export failed at line $error.CommandLine$: $error.Message$" --level:error
+catch --error:err
+    log --message:"Export failed at line $err.CommandLine$: $err.Message$" --level:error
 finally
     browser --action:close --browser:$portal$
 endtry
@@ -23,17 +23,19 @@ endtry
 
 In the editor, add the sections from the palette (under **Try**), from the **+ Catch** and **+ Finally** buttons on the block's end line, or from **Sections** in the properties panel.
 
-### The $error$ variable
+### The error variable
 
-Inside catch, `$error$` describes the error:
+`catch --error:err` puts the error into a record variable named `err` (choose any name; in the properties panel it is the **Error** field). There is no built-in error variable: a catch without `--error` handles the error without keeping its details.
 
 | Field | Value |
 |---|---|
-| `$error.Message$` | The error message |
-| `$error.Type$` | `Business` or `System` (see below) |
-| `$error.CommandLine$` | Line number of the failing command, as shown in the editor |
-| `$error.CommandType$` | The failing command, such as `capture` or `throw` |
-| `$error.Timestamp$` | When the error happened |
+| `$err.Message$` | The error message |
+| `$err.Type$` | `Business` or `System` (see below) |
+| `$err.CommandLine$` | Line number of the failing command, as shown in the editor |
+| `$err.CommandType$` | The failing command, such as `capture` or `throw` |
+| `$err.Timestamp$` | When the error happened |
+
+Tasks written when every catch filled a built-in `$error$` keep working: when they are opened, each of their catch sections gets `--error:error`.
 
 `catch` can also copy the message and the line into variables of your own:
 
@@ -69,8 +71,8 @@ The type decides what happens next:
 ```robira
 try
     runtask --name:BookInvoice --invoiceNo:$row.No$
-catch --errortype:business
-    log --message:"Skipped invoice $row.No$: $error.Message$" --level:warning
+catch --error:err --errortype:business
+    log --message:"Skipped invoice $row.No$: $err.Message$" --level:warning
 endtry
 ```
 
@@ -93,8 +95,8 @@ endif
 ```robira
 try
     database --action:execute --session:erp --query:"UPDATE Orders SET Status='Booked' WHERE Id=@id" --params:id=$id$
-catch
-    log --message:"Booking failed: $error.Message$" --level:error
+catch --error:err
+    log --message:"Booking failed: $err.Message$" --level:error
     throw
 endtry
 ```
@@ -157,5 +159,5 @@ In a debug run, **Stop at errors no catch handles** (on by default) pauses the r
 
 - Open browsers, Excel sessions and database connections just before the `try` and close them in `finally`, so they are closed even after an error (a close in finally that refers to something never opened fails itself).
 - Throw business errors for bad data and keep them out of retries; let technical failures be system errors.
-- Log `$error.Message$` and `$error.CommandLine$` in catch sections; the line number matches the editor.
+- Name the error in catch sections (`catch --error:err`) and log `$err.Message$` and `$err.CommandLine$`; the line number matches the editor.
 - In loops over many items, put the try inside the loop so one bad item does not stop the batch, or use `loop --type:queue`, which handles each item's failure for you.

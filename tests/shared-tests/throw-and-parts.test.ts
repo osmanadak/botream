@@ -30,6 +30,9 @@ describe('variableParts', () => {
           'set --name:title --type:string',
           'set --name:n --type:number',
           'restapi --action:get --url:x --output:response',
+          'try',
+          'catch --error:err',
+          'endtry',
           'loop --type:eachfile --folder:C:\\In --variable:file',
           'endloop',
         ].join('\n'),
@@ -44,6 +47,7 @@ describe('variableParts', () => {
     expect(parts.n?.shape).toBe('value');
     expect(parts.response?.keys).toContain('StatusCode');
     expect(parts.file?.keys).toContain('Extension');
-    expect(parts.error?.keys).toEqual(['Message', 'Type', 'CommandLine', 'CommandType', 'Timestamp']);
+    expect(parts.err?.keys).toEqual(['Message', 'Type', 'CommandLine', 'CommandType', 'Timestamp']);
+    expect(parts.System?.keys).toEqual(expect.arrayContaining(['Date', 'Machine', 'Clipboard', 'TaskName']));
   });
 });

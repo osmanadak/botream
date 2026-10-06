@@ -95,7 +95,7 @@
 <ul>
 <li><strong>Bekleme sırasında şifrelenir</strong>: AES-256-GCM ile. Anahtar kurulum sırasında sunucuda belirlenir; sunucuyla birlikte yedekleyin, çünkü kayıtlı parolalar o olmadan okunamaz. Bkz. <a href="upgrade-backup.html">Yükseltme ve yedekleme</a>.</li>
 <li><strong>Asla gösterilmez</strong>: hiçbir sayfa ve hiçbir API bir parolayı döndürmez, yöneticilere bile. Bir parola yalnızca değiştirilebilir.</li>
-<li><strong>Günlüklerde maskelenir</strong>: ajan, okuduğu her parolayı günlük satırlarında, hata mesajlarında, <code>$error$</code> içinde ve görev çıktılarında <code>***</code> ile değiştirir. <a href="running-tasks.html#failure-details">Hata ayrıntılarında</a> ve hata ayıklayıcıda gösterilen değişkenler de maskelenir.</li>
+<li><strong>Günlüklerde maskelenir</strong>: ajan, okuduğu her parolayı günlük satırlarında, hata mesajlarında, catch&#39;in hata değişkeninde ve görev çıktılarında <code>***</code> ile değiştirir. <a href="running-tasks.html#failure-details">Hata ayrıntılarında</a> ve hata ayıklayıcıda gösterilen değişkenler de maskelenir.</li>
 <li><strong>Yalnızca çalışırken gönderilir</strong>: ajanlar bir parolayı yalnızca onu isteyen çalıştırma sırasında alır.</li>
 </ul>
 <blockquote class="callout note"><p><strong>Not:</strong> Kimlik bilgilerinin ağda hiçbir zaman düz metin olarak dolaşmaması için üretim ortamında sunucu, tarayıcılar ve ajanlar arasında HTTPS kullanın. Bkz. <a href="install-server.html">Sunucuyu kurma</a>.</p>

@@ -101,8 +101,8 @@ else
     try
         runtask --name:"BookInvoice" --invoice:$item.Data$ --bookingNoTo:bookingNo
         queue --action:complete --item:$item$ --result:$bookingNo$
-    catch
-        queue --action:fail --item:$item$ --reason:$error.Message$ --retry:true
+    catch --error:err
+        queue --action:fail --item:$item$ --reason:$err.Message$ --retry:true
     endtry
 endif
 ```

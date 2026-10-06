@@ -34,8 +34,8 @@
 <pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
 <span class="tok-cmd">try</span>
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#export&quot;</span> <span class="tok-param">--timeout:</span>20
-<span class="tok-cmd">catch</span>
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Export failed at line <span class="tok-var">$error.CommandLine$</span>: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Export failed at line <span class="tok-var">$err.CommandLine$</span>: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
 <span class="tok-cmd">finally</span>
     <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span>
 <span class="tok-cmd">endtry</span></code></pre>
@@ -47,8 +47,8 @@
 <li>finally içindeki bir hata (veya bir <code>break</code>/<code>continue</code>), ondan önce olan her şeyin yerini alır. İptal edilen bir çalıştırma finally bölümünü atlar.</li>
 </ul>
 <p>Düzenleyicide bölümleri paletten (<strong>Try</strong> altında), bloğun bitiş satırındaki <strong>+ Catch</strong> ve <strong>+ Finally</strong> düğmelerinden ya da özellikler panelindeki <strong>Sections</strong> alanından ekleyin.</p>
-<h3 id="the-error-variable"><a class="anchor" href="#the-error-variable" aria-hidden="true">#</a>$error$ değişkeni</h3>
-<p>catch içinde <code>$error$</code> hatayı tanımlar:</p>
+<h3 id="the-error-variable"><a class="anchor" href="#the-error-variable" aria-hidden="true">#</a>Hata değişkeni</h3>
+<p><code>catch --error:err</code>, hatayı <code>err</code> adlı bir record değişkenine koyar (istediğiniz adı seçin; özellikler panelinde <strong>Error</strong> alanıdır). Yerleşik bir hata değişkeni yoktur: <code>--error</code> içermeyen bir catch hatayı ele alır ama ayrıntılarını saklamaz.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -57,27 +57,28 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><code>$error.Message$</code></td>
+<td><code>$err.Message$</code></td>
 <td>Hata mesajı</td>
 </tr>
 <tr>
-<td><code>$error.Type$</code></td>
+<td><code>$err.Type$</code></td>
 <td><code>Business</code> veya <code>System</code> (aşağıya bakın)</td>
 </tr>
 <tr>
-<td><code>$error.CommandLine$</code></td>
+<td><code>$err.CommandLine$</code></td>
 <td>Başarısız olan komutun düzenleyicide gösterilen satır numarası</td>
 </tr>
 <tr>
-<td><code>$error.CommandType$</code></td>
+<td><code>$err.CommandType$</code></td>
 <td>Başarısız olan komut; örneğin <code>capture</code> veya <code>throw</code></td>
 </tr>
 <tr>
-<td><code>$error.Timestamp$</code></td>
+<td><code>$err.Timestamp$</code></td>
 <td>Hatanın oluştuğu zaman</td>
 </tr>
 </tbody></table>
-</div><p><code>catch</code>, mesajı ve satırı kendi değişkenlerinize de kopyalayabilir:</p>
+</div><p>Her catch&#39;in yerleşik bir <code>$error$</code> doldurduğu dönemde yazılmış görevler çalışmaya devam eder: açıldıklarında her catch bölümüne <code>--error:error</code> eklenir.</p>
+<p><code>catch</code>, mesajı ve satırı kendi değişkenlerinize de kopyalayabilir:</p>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
     <span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span>C:\In\orders.xlsx <span class="tok-param">--session:</span>orders
 <span class="tok-cmd">catch</span> <span class="tok-param">--errormessage:</span>problem <span class="tok-param">--errorline:</span>failedAt
@@ -118,8 +119,8 @@
 <p><code>catch --errortype:business</code> (veya <code>system</code>) yalnızca o türdeki hataları ele alır. Diğer tür, aradaki finally bölümleri çalıştıktan sonra dıştaki bir catch&#39;e geçer.</p>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
     <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span>BookInvoice <span class="tok-param">--invoiceNo:</span><span class="tok-var">$row.No$</span>
-<span class="tok-cmd">catch</span> <span class="tok-param">--errortype:</span>business
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Skipped invoice <span class="tok-var">$row.No$</span>: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>warning
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err <span class="tok-param">--errortype:</span>business
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Skipped invoice <span class="tok-var">$row.No$</span>: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>warning
 <span class="tok-cmd">endtry</span></code></pre>
 <h2 id="raising-errors-with-throw"><a class="anchor" href="#raising-errors-with-throw" aria-hidden="true">#</a>throw ile hata oluşturma</h2>
 <p><code>throw</code>, normal akışı kendi oluşturduğunuz bir hatayla durdurur. Hatayı en yakın catch ele alır; catch yoksa çalıştırma sizin mesajınızla başarısız olur.</p>
@@ -135,8 +136,8 @@
 </ul>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
     <span class="tok-cmd">database</span> <span class="tok-param">--action:</span>execute <span class="tok-param">--session:</span>erp <span class="tok-param">--query:</span><span class="tok-str">&quot;UPDATE Orders SET Status='Booked' WHERE Id=@id&quot;</span> <span class="tok-param">--params:</span>id=<span class="tok-var">$id$</span>
-<span class="tok-cmd">catch</span>
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booking failed: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booking failed: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
     <span class="tok-cmd">throw</span>
 <span class="tok-cmd">endtry</span></code></pre>
 <h2 id="retrying-a-command"><a class="anchor" href="#retrying-a-command" aria-hidden="true">#</a>Bir komutu yeniden deneme</h2>
@@ -207,7 +208,7 @@
 <ul>
 <li>Tarayıcıları, Excel oturumlarını ve veritabanı bağlantılarını <code>try</code> bloğundan hemen önce açın ve <code>finally</code> içinde kapatın; böylece bir hatadan sonra bile kapatılırlar (finally içinde hiç açılmamış bir şeye başvuran bir kapatma işleminin kendisi başarısız olur).</li>
 <li>Hatalı veriler için iş kuralı hataları oluşturun ve bunları yeniden denemelerin dışında tutun; teknik hatalar sistem hatası olarak kalsın.</li>
-<li>catch bölümlerinde <code>$error.Message$</code> ve <code>$error.CommandLine$</code> değerlerini günlüğe yazın; satır numarası düzenleyiciyle eşleşir.</li>
+<li>catch bölümlerinde hataya bir ad verin (<code>catch --error:err</code>) ve <code>$err.Message$</code> ile <code>$err.CommandLine$</code> değerlerini günlüğe yazın; satır numarası düzenleyiciyle eşleşir.</li>
 <li>Çok sayıda öğe üzerindeki döngülerde, hatalı tek bir öğenin tüm işi durdurmaması için try bloğunu döngünün içine koyun ya da her öğenin hatasını sizin için ele alan <code>loop --type:queue</code> kullanın.</li>
 </ul>
 
@@ -218,7 +219,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch ve finally</a></li><li class="d3"><a href="#the-error-variable">$error$ değişkeni</a></li><li class="d2"><a href="#business-and-system-errors">İş kuralı hataları ve sistem hataları</a></li><li class="d3"><a href="#handling-one-type-only">Yalnızca bir türü ele alma</a></li><li class="d2"><a href="#raising-errors-with-throw">throw ile hata oluşturma</a></li><li class="d2"><a href="#retrying-a-command">Bir komutu yeniden deneme</a></li><li class="d2"><a href="#waits-that-time-out">Zaman aşımına uğrayan beklemeler</a></li><li class="d2"><a href="#messages-and-prompts">Mesajlar ve istemler</a></li><li class="d2"><a href="#when-a-run-fails">Bir çalıştırma başarısız olduğunda</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Hata ayıklarken hatalarda durma</a></li><li class="d2"><a href="#good-practice">İyi uygulamalar</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch ve finally</a></li><li class="d3"><a href="#the-error-variable">Hata değişkeni</a></li><li class="d2"><a href="#business-and-system-errors">İş kuralı hataları ve sistem hataları</a></li><li class="d3"><a href="#handling-one-type-only">Yalnızca bir türü ele alma</a></li><li class="d2"><a href="#raising-errors-with-throw">throw ile hata oluşturma</a></li><li class="d2"><a href="#retrying-a-command">Bir komutu yeniden deneme</a></li><li class="d2"><a href="#waits-that-time-out">Zaman aşımına uğrayan beklemeler</a></li><li class="d2"><a href="#messages-and-prompts">Mesajlar ve istemler</a></li><li class="d2"><a href="#when-a-run-fails">Bir çalıştırma başarısız olduğunda</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Hata ayıklarken hatalarda durma</a></li><li class="d2"><a href="#good-practice">İyi uygulamalar</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

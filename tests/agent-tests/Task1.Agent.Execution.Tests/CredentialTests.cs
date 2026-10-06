@@ -66,7 +66,7 @@ public sealed class CredentialTests
         var (handled, context, _) = await RunAsync(
         [
             Cmd("set", P("name", "erp"), P("type", "credential"), P("vault", "Production"), P("credential", "ERP Bot")),
-            Block("try", [], [Cmd("set", P("name", "n"), P("type", "number"), P("value", "$erp.Password$"))], Clause("catch", [P("errormessage", "why")])),
+            Block("try", [], [Cmd("set", P("name", "n"), P("type", "number"), P("value", "$erp.Password$"))], Clause("catch", [P("error", "error"), P("errormessage", "why")])),
         ], engine: EngineWith(new FakeVault()));
         Assert.Equal(ExecutionStatus.Completed, handled.Status);
         Assert.DoesNotContain(Password, (string)context.GetVariable("why")!);

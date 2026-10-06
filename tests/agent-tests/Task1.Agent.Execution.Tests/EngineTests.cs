@@ -211,13 +211,59 @@ public class EngineTests
         [
             Cmd("set", P("name", "n"), P("type", "number"), P("value", "1")),
             Block("try", [], [failing],
-                Clause("catch", [P("errormessage", "msg"), P("errorline", "line")], Cmd("log", P("message", "Caught $error.Message$ at $error.CommandLine$ ($error.CommandType$)")))),
+                Clause("catch", [P("error", "error"), P("errormessage", "msg"), P("errorline", "line")], Cmd("log", P("message", "Caught $error.Message$ at $error.CommandLine$ ($error.CommandType$)")))),
         ]);
 
         Assert.Equal(ExecutionStatus.Completed, result.Status);
         Assert.Equal("Division by zero", context.GetVariable("msg"));
         Assert.Equal((decimal)failing.Line!, context.GetVariable("line"));
         Assert.Equal("variable", ((Dictionary<string, object?>)context.GetVariable("error")!)["CommandType"]);
+    }
+
+    [Fact]
+    public async Task Catch_without_an_error_variable_declares_none_unless_the_task_is_older()
+    {
+        CommandNode[] commands =
+        [
+            Cmd("set", P("name", "n"), P("type", "number"), P("value", "1")),
+            Block("try", [], [Cmd("variable", P("action", "divide"), P("name", "n"), P("value", "0"))], Clause("catch", [], Cmd("log", P("message", "handled")))),
+        ];
+        var (result, context, _) = await RunAsync(commands);
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.False(context.HasVariable("error"));
+
+        // Tasks from servers that still had the built-in $error$ get it filled.
+        var legacy = new TaskExecutionContext(new CollectingSink()) { ImplicitErrorVariable = true };
+        Assert.Equal(ExecutionStatus.Completed, (await CreateEngine().RunAsync(commands, legacy, CancellationToken.None)).Status);
+        Assert.Equal("Division by zero", ((Dictionary<string, object?>)legacy.GetVariable("error")!)["Message"]);
+    }
+
+    [Fact]
+    public async Task System_variable_is_built_in_and_read_only()
+    {
+        var context = new TaskExecutionContext(new CollectingSink()) { TaskName = "Invoices", ExecutionId = "run-1", AgentName = "Robot 1" };
+        var result = await CreateEngine().RunAsync(
+        [
+            Cmd("set", P("name", "year"), P("type", "number"), P("value", "$System.Year$")),
+            Cmd("set", P("name", "who"), P("type", "string"), P("value", "$System.TaskName$ on $System.Machine$ ($System.AgentName$, $System.ExecutionId$)")),
+            Cmd("set", P("name", "lines"), P("type", "string"), P("value", "a$System.NewLine$b")),
+            Cmd("set", P("name", "today"), P("type", "datetime"), P("value", "$System.Date$")),
+        ], context, CancellationToken.None);
+
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.Equal((decimal)DateTime.Now.Year, context.GetVariable("year"));
+        Assert.Equal($"Invoices on {Environment.MachineName} (Robot 1, run-1)", context.GetVariable("who"));
+        Assert.Equal($"a{Environment.NewLine}b", context.GetVariable("lines"));
+        Assert.Equal(DateTime.Today, ((DateTime)context.GetVariable("today")!).Date);
+
+        var system = (IDictionary<string, object?>)context.GetVariable("System")!;
+        Assert.True(system.TryGetValue("TotalRAM", out var ram) && (decimal)ram! > 0);
+        Assert.True(Directory.Exists((string)system["TempFolder"]!));
+
+        var (unknown, _, _) = await RunAsync([Cmd("log", P("message", "$System.Nothing$"))]);
+        Assert.Equal(ExecutionStatus.Failed, unknown.Status);
+        var (assigned, _, _) = await RunAsync([Cmd("set", P("name", "System"), P("value", "x"))]);
+        Assert.Equal(ExecutionStatus.Failed, assigned.Status);
     }
 
     [Fact]
@@ -261,11 +307,11 @@ public class EngineTests
         [
             Cmd("set", P("name", "n"), P("type", "number"), P("value", "1")),
             Block("try", [], [Cmd("variable", P("action", "divide"), P("name", "n"), P("value", "0"))],
-                Clause("catch", [], Cmd("set", P("name", "first"), P("type", "string"), P("value", "$error.Type$")))),
+                Clause("catch", [P("error", "error")], Cmd("set", P("name", "first"), P("type", "string"), P("value", "$error.Type$")))),
             Block("try", [], [Cmd("throw", P("message", "No approval"))],
-                Clause("catch", [], Cmd("set", P("name", "second"), P("type", "string"), P("value", "$error.Type$")))),
+                Clause("catch", [P("error", "error")], Cmd("set", P("name", "second"), P("type", "string"), P("value", "$error.Type$")))),
             Block("try", [], [Cmd("throw", P("message", "Service down"), P("type", "system"))],
-                Clause("catch", [], Cmd("set", P("name", "third"), P("type", "string"), P("value", "$error.Type$")))),
+                Clause("catch", [P("error", "error")], Cmd("set", P("name", "third"), P("type", "string"), P("value", "$error.Type$")))),
             // A catch for business errors lets a system error pass to the outer catch (finally still runs).
             Block("try", [],
                 [
@@ -273,10 +319,10 @@ public class EngineTests
                         Clause("catch", [P("errortype", "business")], Cmd("set", P("name", "wrong"), P("type", "string"), P("value", "handled by the inner catch"))),
                         Clause("finally", [], Cmd("set", P("name", "cleaned"), P("type", "boolean"), P("value", "true")))),
                 ],
-                Clause("catch", [P("errortype", "system")], Cmd("set", P("name", "outer"), P("type", "string"), P("value", "$error.Message$ ($error.Type$)")))),
+                Clause("catch", [P("error", "error"), P("errortype", "system")], Cmd("set", P("name", "outer"), P("type", "string"), P("value", "$error.Message$ ($error.Type$)")))),
             // Re-throwing without a message keeps the caught type.
             Block("try", [], [Block("try", [], [Cmd("throw", P("message", "Rule"), P("type", "business"))], Clause("catch", [], Cmd("throw")))],
-                Clause("catch", [], Cmd("set", P("name", "kept"), P("type", "string"), P("value", "$error.Type$")))),
+                Clause("catch", [P("error", "error")], Cmd("set", P("name", "kept"), P("type", "string"), P("value", "$error.Type$")))),
             Cmd("throw", P("message", "Stop here")),
         ]);
 

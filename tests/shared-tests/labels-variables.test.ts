@@ -62,7 +62,7 @@ describe('humanizeIdentifier over every option in the registry', () => {
 });
 
 describe('collectVariables', () => {
-  it('finds declared variables with types and sources, plus $error$', () => {
+  it('finds declared variables with types and sources, plus $System$', () => {
     const commands = parse(
       [
         'input --name:orderId --type:string',
@@ -82,7 +82,7 @@ describe('collectVariables', () => {
       { name: 'i', type: 'number', source: 'loop', commandId: 'n4' },
       { name: 'response', type: 'record', source: 'restapi output', commandId: 'n5' },
       { name: 'result', source: 'runtask output', commandId: 'n6' },
-      { name: 'error', type: 'record', source: 'catch (built-in)' },
+      { name: 'System', type: 'record', source: 'system (built-in)' },
     ]);
   });
 
@@ -100,7 +100,7 @@ describe('collectVariables', () => {
       // Only valid names become fields.
       ['invoice', 'record', ['InvoiceNo', 'Total']],
       ['kind', 'record', ['Label', 'Confidence', 'Reason']],
-      ['error', 'record', undefined],
+      ['System', 'record', undefined],
     ]);
   });
 });

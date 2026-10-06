@@ -6,6 +6,7 @@ import {
   AGENT_NAMESPACE,
   MONITOR_EVENTS,
   MONITOR_NAMESPACE,
+  VARIABLE_SYNTAX_VERSION,
   type AgentDto,
   type Command,
   type DebugState,
@@ -212,7 +213,7 @@ describe('agents and executions', () => {
   });
 
   it.each([
-    ['an agent that knows $name$', ['enclosed-variables'], 'Total: $total$', 2],
+    ['an agent that knows $name$', ['enclosed-variables'], 'Total: $total$', VARIABLE_SYNTAX_VERSION],
     ['an older agent', undefined, 'Total: $total', undefined],
   ])('sends variable references in the syntax of %s', async (_, capabilities, message, syntax) => {
     const task = await createSavedTask(`Syntax ${String(syntax)}`, [

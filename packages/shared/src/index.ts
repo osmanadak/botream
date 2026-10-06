@@ -53,7 +53,10 @@ export {
 export {
   collectSessions,
   collectVariables,
+  ERROR_FIELDS,
   renameVariable,
+  SYSTEM_VARIABLE,
+  SYSTEM_VARIABLE_FIELDS,
   variableParts,
   type DeclaredVariable,
   type VariableParts,
@@ -74,7 +77,7 @@ export {
   VARIABLE_SYNTAX_VERSION,
   type ReferenceMatch,
 } from './dsl/references.js';
-export { TASK_SYNTAX_VERSION, upgradeLegacyActions, upgradeStoredCommands } from './dsl/legacy.js';
+export { declareCaughtErrors, TASK_SYNTAX_VERSION, upgradeLegacyActions, upgradeStoredCommands } from './dsl/legacy.js';
 export * from './dsl/element-properties.js';
 export * from './dsl/recording.js';
 export { canRunFrom, isDeclaration, runFrom } from './dsl/run-from.js';

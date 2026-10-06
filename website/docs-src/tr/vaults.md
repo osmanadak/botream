@@ -65,7 +65,7 @@ Aksi takdirde komut, *The user who started the execution has no access to vault 
 
 - **Bekleme sırasında şifrelenir**: AES-256-GCM ile. Anahtar kurulum sırasında sunucuda belirlenir; sunucuyla birlikte yedekleyin, çünkü kayıtlı parolalar o olmadan okunamaz. Bkz. [Yükseltme ve yedekleme](upgrade-backup.html).
 - **Asla gösterilmez**: hiçbir sayfa ve hiçbir API bir parolayı döndürmez, yöneticilere bile. Bir parola yalnızca değiştirilebilir.
-- **Günlüklerde maskelenir**: ajan, okuduğu her parolayı günlük satırlarında, hata mesajlarında, `$error$` içinde ve görev çıktılarında `***` ile değiştirir. [Hata ayrıntılarında](running-tasks.html#failure-details) ve hata ayıklayıcıda gösterilen değişkenler de maskelenir.
+- **Günlüklerde maskelenir**: ajan, okuduğu her parolayı günlük satırlarında, hata mesajlarında, catch'in hata değişkeninde ve görev çıktılarında `***` ile değiştirir. [Hata ayrıntılarında](running-tasks.html#failure-details) ve hata ayıklayıcıda gösterilen değişkenler de maskelenir.
 - **Yalnızca çalışırken gönderilir**: ajanlar bir parolayı yalnızca onu isteyen çalıştırma sırasında alır.
 
 > **Not:** Kimlik bilgilerinin ağda hiçbir zaman düz metin olarak dolaşmaması için üretim ortamında sunucu, tarayıcılar ve ajanlar arasında HTTPS kullanın. Bkz. [Sunucuyu kurma](install-server.html).

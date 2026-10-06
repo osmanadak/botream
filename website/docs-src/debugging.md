@@ -63,7 +63,7 @@ Variables are refreshed each time the run stops.
 
 With **Stop at errors no catch handles** turned on (the default), a command that fails outside any catch section does not end the run straight away. The run stops at the failing command with the **Error** tag and a banner with the message: look at the variables, then **Continue** to let the run fail, or **Stop**.
 
-Errors inside a try section with a catch, and errors in a round of `loop --type:queue`, do not stop the run; they are handled as usual. Set a breakpoint in the catch section to look at `$error$` there.
+Errors inside a try section with a catch, and errors in a round of `loop --type:queue`, do not stop the run; they are handled as usual. Set a breakpoint in the catch section to look at its error variable (`catch --error:err`) there.
 
 ## Run from here and Debug from here
 

@@ -13,6 +13,13 @@ public static partial class VariableSyntax
     /// <summary><c>variableSyntax</c> value of payloads with enclosed references.</summary>
     public const int Enclosed = 2;
 
+    /// <summary>
+    /// <c>variableSyntax</c> of payloads whose catch sections declare their error variable
+    /// (<c>--error</c>). Older servers send less: their tasks rely on a built-in <c>$error$</c>,
+    /// which the engine then still fills.
+    /// </summary>
+    public const int DeclaredErrors = 3;
+
     /// <summary>Announced in the handshake, so the server sends enclosed references.</summary>
     public const string Capability = "enclosed-variables";
 
