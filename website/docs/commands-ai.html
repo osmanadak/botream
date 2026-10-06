@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI commands · Robira Docs</title>
+<meta name="description" content="Reference of the AI commands: ai.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html" aria-current="page">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>AI commands</h1>
+      <p class="lead"><a href="#ai"><code>ai</code></a></p><section class="command" id="ai">
+<h2 id="ai-heading"><code>ai</code> <span class="command-label">AI</span></h2>
+<p>Asks the AI model set up in Settings → AI (answered through the Robira server, so the key never reaches the robot): answer a question, pull fields out of a document or an email, or sort a text into categories. The input is --input (text, or any variable) and/or --file (PDF text, a text file, or a picture for models that read images).</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--input</code></td><td>any value</td><td></td><td>What the model reads: text, or a variable (records and lists are sent as JSON), e.g. $mail.Body$</td></tr>
+<tr><td><code>--file</code></td><td>text</td><td></td><td>A file the model reads: PDF (its text), .txt/.csv/.json/.xml/.html/.eml, or a picture (.png, .jpg, .gif, .webp) A file on the agent machine.</td></tr>
+<tr><td><code>--instructions</code></td><td>text</td><td></td><td>Extra guidance, e.g. &quot;Amounts are in EUR; dates are day/month/year&quot;</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>120</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td><code>0</code></td><td>Number of retry attempts</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr></tbody></table></div>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="ai-ask"><code>--action:ask</code></h5>
+<p>Answers a question about the input (or without one) in plain text.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--prompt</code> <span class="req">required</span></td><td>text</td><td></td><td>The question or task, e.g. &quot;Summarize this complaint in two sentences&quot;</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="ai-extract"><code>--action:extract</code></h5>
+<p>Pulls the fields out of the input into a record, e.g. --fields:&quot;InvoiceNo, Date:date, Total:number, Lines:list&quot;. Types: text (default), number, date, boolean, list. A field that is not in the input is empty.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--fields</code> <span class="req">required</span></td><td>text</td><td></td><td>Comma-separated field names, each optionally :text, :number, :date, :boolean or :list</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="ai-classify"><code>--action:classify</code></h5>
+<p>Picks the category the input belongs to; the record has Label (one of the categories), Confidence (0 to 1) and Reason.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--categories</code> <span class="req">required</span></td><td>text</td><td></td><td>Comma-separated categories, e.g. Invoice, Complaint, Order, Other</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>ask <span class="tok-param">--prompt:</span><span class="tok-str">&quot;Summarize this complaint in two sentences&quot;</span> <span class="tok-param">--input:</span><span class="tok-var">$mail.Body$</span> <span class="tok-param">--output:</span>summary
+<span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\invoice.pdf&quot;</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Date:date, Total:number, Lines:list&quot;</span> <span class="tok-param">--instructions:</span><span class="tok-str">&quot;Amounts are in EUR&quot;</span> <span class="tok-param">--output:</span>invoice
+<span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>classify <span class="tok-param">--input:</span><span class="tok-var">$mail$</span> <span class="tok-param">--categories:</span><span class="tok-str">&quot;Invoice, Complaint, Order, Other&quot;</span> <span class="tok-param">--output:</span>kind</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-scripts-programs.html"><span>Previous</span>Scripts &amp; Programs commands</a>
+      <a class="next" href="api.html"><span>Next</span>REST API</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

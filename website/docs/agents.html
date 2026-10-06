@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents · Robira Docs</title>
+<meta name="description" content="An agent is a Windows machine that runs your tasks: the Robira Agent connects it to Robira Server, receives the commands of a run and reports the log and the result back.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html" aria-current="page">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Agents</h1>
+      <p>An agent is a Windows machine that runs your tasks: the Robira Agent connects it to Robira Server, receives the commands of a run and reports the log and the result back.</p>
+<h2 id="how-an-agent-works"><a class="anchor" href="#how-an-agent-works" aria-hidden="true">#</a>How an agent works</h2>
+<p>Each machine has one agent identity. The Robira Agent has two parts:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Windows service</strong> (<code>RobiraAgent</code>)</td>
+<td>Starts with Windows and supervises the tray app: it starts it in the signed-in user&#39;s session, restarts it after a crash and updates the agent when a newer version is offered.</td>
+</tr>
+<tr>
+<td><strong>Tray app</strong></td>
+<td>Runs the tasks. Desktop automation needs a real user session, so the tray app, not the service, is where commands execute. It also shows the dashboard, the progress window and the settings.</td>
+</tr>
+</tbody></table>
+</div><p>When you exit the tray app on a workstation, it stays closed until the next sign-in. On an unattended robot machine the service always starts it again, and Windows signs in automatically with the robot account chosen at installation.</p>
+<p>The agent sends a heartbeat every 30 seconds. If the connection drops, it reconnects by itself, waiting a little longer after each failed attempt (up to a minute).</p>
+<p>To install an agent, see <a href="install-agent.html">Install the agent</a>.</p>
+<h2 id="the-tray-app"><a class="anchor" href="#the-tray-app" aria-hidden="true">#</a>The tray app</h2>
+<p>The Robira icon in the notification area shows the connection state:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Icon color</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Green</td>
+<td>Connected to the server</td>
+</tr>
+<tr>
+<td>Amber</td>
+<td>Connecting, or waiting for administrator approval</td>
+</tr>
+<tr>
+<td>Red</td>
+<td>Disconnected; the agent keeps retrying</td>
+</tr>
+<tr>
+<td>Grey</td>
+<td>Not configured yet</td>
+</tr>
+</tbody></table>
+</div><p>Right-click the icon for its menu. The first line shows the current state (for example <strong>Connected</strong>, <strong>Running</strong> <em>task name</em>, <strong>Waiting for administrator approval</strong> or <strong>Refused:</strong> <em>reason</em>). Below it:</p>
+<ul>
+<li><strong>Open dashboard</strong>: opens the agent&#39;s dashboard window (a left click on the icon does the same).</li>
+<li><strong>View logs</strong>: opens the dashboard on its <strong>Logs</strong> tab.</li>
+<li><strong>Settings</strong>: server address, agent name and registration token.</li>
+<li><strong>Reconnect</strong>: connects to the server again now.</li>
+<li><strong>Exit</strong>: closes the tray app.</li>
+</ul>
+<p>When the agent waits for approval, or the server refuses it (for example because it was rejected or deactivated, or the token is wrong), Windows shows a notification once with the reason.</p>
+<h3 id="dashboard-window"><a class="anchor" href="#dashboard-window" aria-hidden="true">#</a>Dashboard window</h3>
+<p>The <strong>Overview</strong> tab shows:</p>
+<ul>
+<li>The connection state, with <strong>Reconnect</strong> and <strong>Settings</strong> buttons.</li>
+<li><strong>CURRENT TASK</strong>: the task running now and for how long, with a <strong>Stop</strong> button. When nothing runs, it says <em>Idle — waiting for tasks</em>.</li>
+<li><strong>THIS AGENT</strong>: name, server, machine, IP address, Windows version and agent version.</li>
+<li><strong>RECENT RUNS</strong>: the runs since the agent started, with their result, time and duration. Hover a failed run to see its error.</li>
+</ul>
+<h3 id="agent-activity-log"><a class="anchor" href="#agent-activity-log" aria-hidden="true">#</a>Agent activity log</h3>
+<p>The <strong>Logs</strong> tab of the dashboard lists what the agent did since it started: connections, runs and their log lines. Use <strong>Copy</strong> to put the log on the clipboard (for example to send it to support) and <strong>Clear</strong> to empty the list.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> The full log of every run is also stored on the server. Open it from <strong>Executions</strong> in the web app; see <a href="running-tasks.html">Running tasks</a>.</p>
+</blockquote>
+<h3 id="agent-settings"><a class="anchor" href="#agent-settings" aria-hidden="true">#</a>Agent settings</h3>
+<p>The <strong>Settings</strong> window has three fields:</p>
+<ul>
+<li><strong>Server address</strong>: the address of Robira Server, for example <code>http://rpa-server:3000</code>.</li>
+<li><strong>Agent name</strong>: shown in the web app when you choose where a task runs. Each machine needs its own name.</li>
+<li><strong>Registration token</strong>: the shared secret from <strong>Administration → Agents → Install an agent → Show token</strong>.</li>
+</ul>
+<p>Click <strong>Save and connect</strong>. On a machine where the agent is installed as a service, these are machine settings: click <strong>Change as administrator</strong> to edit them. The running tray app picks up the change without a restart.</p>
+<h2 id="watching-a-run-on-the-machine"><a class="anchor" href="#watching-a-run-on-the-machine" aria-hidden="true">#</a>Watching a run on the machine</h2>
+<p>Whoever looks at the agent&#39;s screen can follow a run:</p>
+<ul>
+<li><strong>Progress window</strong>: a small window at the bottom right that never takes the focus. It shows the status, the task name, the elapsed time, the current command, and the line it is on (for example <em>Line 12 of 40</em>) with a progress bar. You can drag it by its header; the close button hides it while the task keeps running.</li>
+<li><strong>Web actions</strong>: in a visible browser, before each element action (click, type, select…), a pointer moves to the element and an orange frame labelled with the action (for example <em>Click</em> or <em>Type</em>) marks it for about a second.</li>
+<li><strong>Desktop actions</strong>: before each element action, the mouse pointer moves to the element and an orange frame surrounds it briefly.</li>
+</ul>
+<p>When the run ends, the progress window shows <strong>Completed</strong>, <strong>Failed</strong> (with the error) or <strong>Stopped</strong>, and then closes.</p>
+<h3 id="pause-resume-and-stop"><a class="anchor" href="#pause-resume-and-stop" aria-hidden="true">#</a>Pause, resume and stop</h3>
+<p>The progress window has two buttons:</p>
+<ul>
+<li><strong>Pause</strong> holds the run before its next command. The command that is running (for example a wait) finishes first. The button then reads <strong>Run</strong>: click it to continue.</li>
+<li><strong>Stop task</strong> cancels the run. The execution ends as <strong>Stopped</strong>.</li>
+</ul>
+<p>Pausing is handy when you need the machine for a moment, or want to watch a step closely.</p>
+<h2 id="registration-and-approval"><a class="anchor" href="#registration-and-approval" aria-hidden="true">#</a>Registration and approval</h2>
+<p>An agent registers itself the first time it connects with a valid registration token. What happens next depends on the setting <strong>Require approval for new agents</strong> (see <a href="settings.html">Settings</a>):</p>
+<ul>
+<li><strong>Off</strong> (default): the new agent can run tasks at once.</li>
+<li><strong>On</strong>: the agent registers as <strong>Waiting for approval</strong> and runs nothing until an administrator approves it. The tray app shows <em>Waiting for administrator approval</em> with an amber icon.</li>
+</ul>
+<h3 id="approving-and-retiring-agents"><a class="anchor" href="#approving-and-retiring-agents" aria-hidden="true">#</a>Approving and retiring agents</h3>
+<p>Administrators manage agents under <strong>Administration → Agents</strong>. A banner tells you how many agents are waiting for approval, and the <strong>Agents</strong> tab shows a badge with that number.</p>
+<p>The table lists every agent with its machine name and IP address, <strong>Status</strong>, <strong>Groups</strong>, <strong>Version</strong>, <strong>Runs</strong> (number of executions) and <strong>Last seen</strong>. Use the row&#39;s <strong>Approve</strong> button or its actions menu:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Approve</strong></td>
+<td>The agent may run tasks.</td>
+</tr>
+<tr>
+<td><strong>Reject</strong></td>
+<td>The agent is disconnected at once and may not connect again. A task it is running fails.</td>
+</tr>
+<tr>
+<td><strong>Deactivate</strong></td>
+<td>The agent is disconnected at once and no longer runs tasks.</td>
+</tr>
+<tr>
+<td><strong>Activate</strong></td>
+<td>A deactivated agent may connect and run tasks again.</td>
+</tr>
+</tbody></table>
+</div><p>Every approval, rejection, activation and deactivation is recorded in the <a href="monitoring.html#audit-log">audit log</a>.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> When the server offers a newer agent installer, the <strong>Version</strong> column shows <strong>Update to</strong> <em>version</em>. Installed agents update themselves while no task runs, unless <strong>Update agents automatically</strong> is off in <a href="settings.html">Settings</a>. See <a href="upgrade-backup.html">Upgrade and backup</a>.</p>
+</blockquote>
+<h2 id="agent-statuses"><a class="anchor" href="#agent-statuses" aria-hidden="true">#</a>Agent statuses</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Idle</strong> (Online)</td>
+<td>Connected, approved and ready for a task.</td>
+</tr>
+<tr>
+<td><strong>Running</strong> <em>task</em> (Busy)</td>
+<td>Running a task now.</td>
+</tr>
+<tr>
+<td><strong>Offline</strong></td>
+<td>Not connected. <strong>Last seen</strong> shows the last heartbeat.</td>
+</tr>
+<tr>
+<td><strong>Waiting for approval</strong></td>
+<td>Registered, but an administrator has not approved it yet.</td>
+</tr>
+<tr>
+<td><strong>Rejected</strong></td>
+<td>Refused by an administrator; it cannot connect.</td>
+</tr>
+<tr>
+<td><strong>Deactivated</strong></td>
+<td>Retired by an administrator; it runs nothing until activated.</td>
+</tr>
+</tbody></table>
+</div><p>The <a href="monitoring.html#dashboard">dashboard</a> shows the same live state for every agent, with a link to the run it is busy with.</p>
+<h2 id="agent-groups"><a class="anchor" href="#agent-groups" aria-hidden="true">#</a>Agent groups</h2>
+<p>A group lets a schedule run on whichever of several agents is free. Open <strong>Administration → Agents → Groups</strong> and click <strong>New group</strong>:</p>
+<ul>
+<li><strong>Name</strong>, for example <em>Finance robots</em>.</li>
+<li><strong>Description</strong>: what these agents are for.</li>
+<li><strong>Agents</strong>: the members. An agent can belong to several groups.</li>
+</ul>
+<p>A schedule that targets a group runs on the first free, online and approved member. You cannot delete a group while schedules still use it; deleting a group never removes its agents. See <a href="schedules.html">Schedules</a>.</p>
+<h2 id="one-run-at-a-time"><a class="anchor" href="#one-run-at-a-time" aria-hidden="true">#</a>One run at a time</h2>
+<p>An agent runs one execution at a time. A run that is started on a busy agent is refused with a message such as <em>Agent &#39;FINANCE-PC-01&#39; is already running a task</em>.</p>
+<p>If an agent loses its connection during a run, the server marks that execution as <strong>Failed</strong>. Work items it had taken from a <a href="queues.html">work queue</a> go back to the queue.</p>
+<h2 id="how-a-run-picks-its-agent"><a class="anchor" href="#how-a-run-picks-its-agent" aria-hidden="true">#</a>How a run picks its agent</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Started from</th>
+<th>Where it runs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Run</strong> dialog, a specific agent</td>
+<td>That agent, if it is approved, online and idle; otherwise the run is refused.</td>
+</tr>
+<tr>
+<td><strong>Run</strong> dialog, <strong>Any available agent</strong></td>
+<td>The first idle, online and approved agent (in name order).</td>
+</tr>
+<tr>
+<td>Schedule, an agent</td>
+<td>That agent.</td>
+</tr>
+<tr>
+<td>Schedule, a group</td>
+<td>The first free, online and approved member of the group.</td>
+</tr>
+<tr>
+<td>Schedule, <strong>Any available agent</strong></td>
+<td>The first free, online and approved agent.</td>
+</tr>
+</tbody></table>
+</div><p>Runs are not queued: when no suitable agent is free, a manual run is refused (for example <em>All online agents are busy</em>) and a scheduled run is recorded as <strong>Skipped</strong> and tries again at its next time.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="ai.html"><span>Previous</span>AI features</a>
+      <a class="next" href="running-tasks.html"><span>Next</span>Running tasks</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-an-agent-works">How an agent works</a></li><li class="d2"><a href="#the-tray-app">The tray app</a></li><li class="d3"><a href="#dashboard-window">Dashboard window</a></li><li class="d3"><a href="#agent-activity-log">Agent activity log</a></li><li class="d3"><a href="#agent-settings">Agent settings</a></li><li class="d2"><a href="#watching-a-run-on-the-machine">Watching a run on the machine</a></li><li class="d3"><a href="#pause-resume-and-stop">Pause, resume and stop</a></li><li class="d2"><a href="#registration-and-approval">Registration and approval</a></li><li class="d3"><a href="#approving-and-retiring-agents">Approving and retiring agents</a></li><li class="d2"><a href="#agent-statuses">Agent statuses</a></li><li class="d2"><a href="#agent-groups">Agent groups</a></li><li class="d2"><a href="#one-run-at-a-time">One run at a time</a></li><li class="d2"><a href="#how-a-run-picks-its-agent">How a run picks its agent</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

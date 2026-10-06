@@ -1,0 +1,161 @@
+# Error handling and retries
+
+When a command fails, the run stops with an error unless your task handles it. Use `try`/`catch`/`finally` to react to errors, `--retry` to try flaky steps again, and `throw` to stop on purpose when the data breaks a rule of your process.
+
+## try, catch and finally
+
+```robira
+browser --action:open --url:"https://portal.example.com" --output:portal
+try
+    capture --browser:$portal$ --action:click --dompath:"#export" --timeout:20
+catch
+    log --message:"Export failed at line $error.CommandLine$: $error.Message$" --level:error
+finally
+    browser --action:close --browser:$portal$
+endtry
+```
+
+- The **try** section runs first. When a command in it fails, the rest of the section is skipped.
+- The **catch** section runs when a command in the try section failed. The error counts as handled: after the block, the task goes on with the next command.
+- The **finally** section always runs at the end: after a successful try section, after catch, after an error no catch handled (which then goes on), and when `break` or `continue` leaves the block. Close browsers, workbooks and connections here.
+- A try needs a catch, a finally or both, in that order.
+- An error (or a `break`/`continue`) inside finally replaces whatever came before it. A cancelled run skips finally.
+
+In the editor, add the sections from the palette (under **Try**), from the **+ Catch** and **+ Finally** buttons on the block's end line, or from **Sections** in the properties panel.
+
+### The $error$ variable
+
+Inside catch, `$error$` describes the error:
+
+| Field | Value |
+|---|---|
+| `$error.Message$` | The error message |
+| `$error.Type$` | `Business` or `System` (see below) |
+| `$error.CommandLine$` | Line number of the failing command, as shown in the editor |
+| `$error.CommandType$` | The failing command, such as `capture` or `throw` |
+| `$error.Timestamp$` | When the error happened |
+
+`catch` can also copy the message and the line into variables of your own:
+
+```robira
+try
+    excel --action:open --file:C:\In\orders.xlsx --session:orders
+catch --errormessage:problem --errorline:failedAt
+    log --message:"Line $failedAt$: $problem$" --level:error
+endtry
+```
+
+## Business and system errors
+
+Robira distinguishes two kinds of errors:
+
+| Type | What it means | Examples | Retried? |
+|---|---|---|---|
+| **System** | The application, the network or the machine failed. Trying again may work. | Element not found, timeout, file missing, connection refused | Yes |
+| **Business** | A rule of your process is broken. Trying again changes nothing. | Invoice has no total, customer unknown, approval missing | No |
+
+Every error a command raises is a system error. Errors you raise with `throw` are business errors unless you say otherwise. A called task's error keeps its type through `runtask`.
+
+The type decides what happens next:
+
+- `--retry` repeats only system errors.
+- In `loop --type:queue`, a round that fails with a system error puts the work item back for another attempt (while the queue allows retries); a business error fails the item for good. See [Work queues](queues.html).
+- The execution page shows a failed run as **Business rule** or **System error**.
+
+### Handling one type only
+
+`catch --errortype:business` (or `system`) handles only errors of that type. The other type passes on to an outer catch, after the finally sections in between have run.
+
+```robira
+try
+    runtask --name:BookInvoice --invoiceNo:$row.No$
+catch --errortype:business
+    log --message:"Skipped invoice $row.No$: $error.Message$" --level:warning
+endtry
+```
+
+## Raising errors with throw
+
+`throw` stops the normal flow with an error of your own. The nearest catch handles it; without one, the run fails with your message.
+
+```robira
+if --condition:$total$ <= 0
+    throw --message:"Invoice $no$ has no total"
+endif
+if --condition:$response.StatusCode$ = 503
+    throw --message:"The booking service is unavailable" --type:system
+endif
+```
+
+- `--type:business` is the default; use `--type:system` for technical failures you detect yourself, so that retries and queues treat them as such.
+- `--message` is required, except inside a catch section: there, `throw` without a message passes the caught error on to the next catch outside, keeping its message and type.
+
+```robira
+try
+    database --action:execute --session:erp --query:"UPDATE Orders SET Status='Booked' WHERE Id=@id" --params:id=$id$
+catch
+    log --message:"Booking failed: $error.Message$" --level:error
+    throw
+endtry
+```
+
+## Retrying a command
+
+These commands accept `--retry` (number of extra attempts, default 0) and `--retryinterval` (seconds between attempts, default 1):
+
+| Command | Typical use |
+|---|---|
+| `capture` | A web element that appears late or a page that is slow |
+| `desktop` | A desktop element that is not ready yet |
+| `database` | A connection or query that fails now and then |
+| `mail` | A mail server that refuses a connection |
+| `restapi` | A service that times out or answers with an error |
+| `ai` | An AI model that is busy |
+| `file --action:wait` | A file that is still being written |
+| `runtask` | A called task that fails for a technical reason |
+
+```robira
+restapi --action:post --url:"https://api.example.com/bookings" --body:$booking$ --output:response --retry:3 --retryinterval:5
+capture --browser:$shop$ --action:click --dompath:"#checkout" --retry:2 --retryinterval:2
+```
+
+Each failed attempt writes a warning to the log ("Attempt 1 of 4 failed: … Retrying in 5s"). When the last attempt fails too, the command fails with its error, which a catch can handle. Business errors are never retried.
+
+> **Tip:** Web and desktop commands already wait up to `--timeout` seconds (30 by default) for their element. Use `--retry` for failures that a later attempt can cure, not to make a short timeout longer.
+
+## Waits that time out
+
+`wait` does not fail when its time is up: it logs a warning, the task goes on, and `--output` receives `false`. Add `--failontimeout:true` to make it fail, so that a catch handles it.
+
+```robira
+wait --type:fileexists --path:C:\In\*.csv --timeout:300 --failontimeout:true
+```
+
+## Messages and prompts
+
+Cancelling a `prompt` dialog on the agent machine fails the command. Wrap it in try/catch when the person may cancel.
+
+## When a run fails
+
+When an error that no catch handles ends a run, the agent keeps a snapshot before it closes browsers and sessions. The execution page shows:
+
+- the error message with the failing line and command, and whether it was a **Business rule** or a **System error**;
+- **Screen when the task failed**: a picture of the agent machine's screen at that moment (click for full size);
+- **Variables at the failure**: every variable of the task, with passwords masked and long values shortened.
+
+When the failure happens inside a called task, the snapshot is the called task's, where it actually failed.
+
+### AI failure analysis
+
+When an AI model is set up, **Analyze with AI** on a failed run explains what happened, the likely cause and how to fix it, from the error, the failing command, the log and the variables (passwords are left out). The answer is kept with the run. See [AI features](ai.html).
+
+### Stopping at errors while debugging
+
+In a debug run, **Stop at errors no catch handles** (on by default) pauses the run at the failing command, so you can look at the variables before the run fails. See [Debugging](debugging.html).
+
+## Good practice
+
+- Open browsers, Excel sessions and database connections just before the `try` and close them in `finally`, so they are closed even after an error (a close in finally that refers to something never opened fails itself).
+- Throw business errors for bad data and keep them out of retries; let technical failures be system errors.
+- Log `$error.Message$` and `$error.CommandLine$` in catch sections; the line number matches the editor.
+- In loops over many items, put the try inside the loop so one bad item does not stop the batch, or use `loop --type:queue`, which handles each item's failure for you.

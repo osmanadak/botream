@@ -1,0 +1,148 @@
+# Install agents
+
+The Robira Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.
+
+## Requirements
+
+| Item | Requirement |
+|---|---|
+| Operating system | Windows 10 (version 1809 or later) or Windows 11, 64-bit |
+| Rights | Administrator rights for the installation |
+| Network | Access to the server at `http://<server>:<port>` |
+| Browser | Google Chrome or Microsoft Edge, to capture web elements and to record |
+| OCR | The `ocr` command uses Windows' built-in text recognition: the language to read must be installed under Windows **Settings → Time & language → Language** (the Windows display language always is) |
+
+You do not install .NET: it is included in the package.
+
+## How the agent runs
+
+The agent consists of two parts:
+
+| Part | What it does |
+|---|---|
+| **Robira Agent** tray app | Runs in the signed-in user's Windows session and executes the tasks: browsers, desktop programs, element capture, recording, message boxes. Its icon in the notification area shows the connection state. |
+| `RobiraAgent` Windows service | Runs as Local System and starts automatically. It starts the tray app in the active user session, restarts it after a crash, and installs agent updates. |
+
+Tasks run in the tray app because Windows services run in Session 0, which has no desktop: a service cannot see or operate windows, so desktop automation, element capture and recording need a signed-in session. The same applies to the [AI Task Generator](ai.html)'s exploration in a browser: only an agent with its tray app running can do it.
+
+In practice this means:
+
+- **A machine runs tasks only while a user is signed in to Windows.** For robots that must run around the clock, install the agent as an *Unattended robot*: Windows then signs in automatically on every start.
+- If a user exits the tray app on a workstation, it stays closed until the next sign-in. It can also be started with the **Robira Agent** shortcut in the Start menu. On robot machines it is always restarted.
+
+There is one agent identity per machine, shared by all its users.
+
+## Get the installer and the details
+
+As an administrator, open **Administration → Agents** in the web app and click **Install an agent**. The dialog offers:
+
+1. **Download the installer** — the `Robira-Agent-<version>.msi` this server offers.
+2. **Run it on the machine and enter** — the **Server address** and the **Registration token** (click **Show token**).
+3. **Or install silently (software deployment)** — a ready `msiexec` command for a **Workstation** or an **Unattended robot**.
+
+> **Warning:** If you opened the web app as `localhost`, the dialog's server address is `localhost` too. Other machines cannot reach it: use the server's name or IP address with the same port.
+
+## Run the agent installer
+
+Run the MSI on the agent machine:
+
+1. **Welcome** — click **Next**.
+2. **Destination Folder** — default `C:\Program Files\Robira Agent`.
+3. **Robira server**
+   - **Server address:** the address of the web app, for example `http://rpa-server:3000`.
+   - **Registration token:** the token from the **Install an agent** dialog.
+   - **Test connection** tries it; **Next** checks it as well.
+4. **This machine**
+   - **Agent name:** the name shown in the web app when you choose where a task runs.
+   - How the agent runs:
+
+     | Option | Behavior | For |
+     |---|---|---|
+     | **Workstation** | The agent runs while someone is signed in to Windows. | Developer and user computers |
+     | **Unattended robot** | Windows signs in automatically on every start and the agent runs all the time. | Machines that run scheduled tasks |
+
+   - **Install the Robira extension in Chrome and Edge:** needed to capture web elements; leave it checked. See [Install the browser extension](install-extension.html).
+5. **Automatic sign-in** (only for **Unattended robot**)
+   - **Windows account:** `robot` for a local account, `COMPANY\robot` for a domain account. Preferably an account used only by the robot.
+   - **Password:** the account is verified with Windows before the installation. Windows keeps the password encrypted (as an LSA secret); it is not written to a file or the registry.
+6. **Ready to install** — click **Install**, then **Finish**.
+
+After the installation the `RobiraAgent` service runs, and the agent starts on the signed-in user's desktop (in the notification area) and connects to the server. On robot machines, restart Windows to test the automatic sign-in.
+
+> **Warning:** Anyone who can reach a robot machine's screen gets to the robot account's desktop. Keep robot machines in a locked place or use them only through Remote Desktop. When a Remote Desktop session ends, the agent moves the desktop back to the console.
+
+## Silent installation
+
+From an elevated command prompt:
+
+```powershell
+msiexec /i Robira-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
+        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
+```
+
+| Property | Meaning |
+|---|---|
+| `SERVER` | Server address |
+| `TOKEN` | Registration token |
+| `AGENTNAME` | Agent name (default: the computer name) |
+| `MODE=robot` | Install as an unattended robot; needs `ROBOTUSER` and `ROBOTPASSWORD` |
+| `ROBOTUSER`, `ROBOTPASSWORD` | Windows account that signs in automatically |
+| `EXTENSION=0` | Do not add the browser extension policy |
+
+## Approve the agent
+
+If **Require approval for new agents** is on under **Administration → Settings** ([Agents settings](settings.html#agents)), a new machine waits until an administrator approves it, and no task runs on it until then.
+
+- The tray icon shows **Waiting for administrator approval** and Windows shows one notification about it.
+- Under **Administration → Agents**, the agent has the tag **Waiting for approval**. Click **Approve**.
+
+The actions menu of an agent also offers **Reject** (disconnects it and refuses it from then on), **Deactivate** and **Activate**. See [Agents](agents.html).
+
+## Check the connection
+
+The tray icon's colour and tooltip show the state:
+
+| Tooltip | Meaning |
+|---|---|
+| **Connected** | Ready to run tasks |
+| **Running** *task* | A task is running |
+| **Connecting…** / **Reconnecting…** | Trying to reach the server |
+| **Disconnected, retrying** | The connection was lost; the agent retries by itself |
+| **Waiting for administrator approval** | See *Approve the agent* |
+| **Refused:** *reason* | The server refused the agent, for example because of a wrong token, or because it was rejected or deactivated |
+| **Not configured** | No server address or token yet |
+
+Right-click the icon for **Open dashboard**, **View logs**, **Settings**, **Reconnect** and **Exit**. The dashboard shows the current task (with **Stop**), the agent's name, server, machine, IP address, Windows version and agent version, and the recent runs.
+
+In the web app, the **Dashboard** and **Administration → Agents** show which agents are online.
+
+## Change the server address or token
+
+Open **Settings** from the tray icon. The settings belong to the machine, so a standard user sees them read-only and clicks **Change as administrator** to edit them. Change **Server address**, **Agent name** or **Registration token** (leave the token box empty to keep the stored one) and click **Save and connect**. The running agent reconnects without a restart.
+
+## Agent groups
+
+Under **Administration → Agents → Groups** you can group agents, for example "Finance robots". A [schedule](schedules.html) that targets a group runs on the first free, online member. See [Agents](agents.html).
+
+## Updates
+
+Installed agents update themselves when the server offers a newer agent installer and no task is running. See [Upgrade, back up and uninstall](upgrade-backup.html#update-agents).
+
+## Files and service
+
+| What | Where |
+|---|---|
+| Program | `C:\Program Files\Robira Agent` |
+| Agent settings and identity | `C:\ProgramData\Robira\agent.json` |
+| Service logs | `C:\ProgramData\Robira\logs\agent-service-*.log` |
+| Windows service | `RobiraAgent`, runs as Local System, starts automatically |
+
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| **No agent is online** in the run dialog, or the agent does not connect | The server address or registration token is wrong, or the agent is waiting for approval. The tray icon's tooltip and the agent dashboard show the reason. |
+| The agent does not appear in the notification area | Check that the `RobiraAgent` service is running. If the user exited the agent, it starts again at the next sign-in; the **Robira Agent** shortcut in the Start menu also starts it. |
+| Scheduled tasks do not run on a machine | Nobody is signed in: install the machine as an *Unattended robot*. Also check **Administration → System health** for the scheduler's state. |
+| Desktop capture or the AI Task Generator's exploration fails | Only the tray app in a signed-in session can do them: check that it is running on that machine. |
+| Element capture does not work | See [Install the browser extension](install-extension.html#troubleshooting). |

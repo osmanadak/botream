@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install agents · Robira Docs</title>
+<meta name="description" content="The Robira Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html" aria-current="page">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Install agents</h1>
+      <p>The Robira Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.</p>
+<h2 id="requirements"><a class="anchor" href="#requirements" aria-hidden="true">#</a>Requirements</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Operating system</td>
+<td>Windows 10 (version 1809 or later) or Windows 11, 64-bit</td>
+</tr>
+<tr>
+<td>Rights</td>
+<td>Administrator rights for the installation</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>Access to the server at <code>http://&lt;server&gt;:&lt;port&gt;</code></td>
+</tr>
+<tr>
+<td>Browser</td>
+<td>Google Chrome or Microsoft Edge, to capture web elements and to record</td>
+</tr>
+<tr>
+<td>OCR</td>
+<td>The <code>ocr</code> command uses Windows&#39; built-in text recognition: the language to read must be installed under Windows <strong>Settings → Time &amp; language → Language</strong> (the Windows display language always is)</td>
+</tr>
+</tbody></table>
+</div><p>You do not install .NET: it is included in the package.</p>
+<h2 id="how-the-agent-runs"><a class="anchor" href="#how-the-agent-runs" aria-hidden="true">#</a>How the agent runs</h2>
+<p>The agent consists of two parts:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Robira Agent</strong> tray app</td>
+<td>Runs in the signed-in user&#39;s Windows session and executes the tasks: browsers, desktop programs, element capture, recording, message boxes. Its icon in the notification area shows the connection state.</td>
+</tr>
+<tr>
+<td><code>RobiraAgent</code> Windows service</td>
+<td>Runs as Local System and starts automatically. It starts the tray app in the active user session, restarts it after a crash, and installs agent updates.</td>
+</tr>
+</tbody></table>
+</div><p>Tasks run in the tray app because Windows services run in Session 0, which has no desktop: a service cannot see or operate windows, so desktop automation, element capture and recording need a signed-in session. The same applies to the <a href="ai.html">AI Task Generator</a>&#39;s exploration in a browser: only an agent with its tray app running can do it.</p>
+<p>In practice this means:</p>
+<ul>
+<li><strong>A machine runs tasks only while a user is signed in to Windows.</strong> For robots that must run around the clock, install the agent as an <em>Unattended robot</em>: Windows then signs in automatically on every start.</li>
+<li>If a user exits the tray app on a workstation, it stays closed until the next sign-in. It can also be started with the <strong>Robira Agent</strong> shortcut in the Start menu. On robot machines it is always restarted.</li>
+</ul>
+<p>There is one agent identity per machine, shared by all its users.</p>
+<h2 id="get-the-installer-and-the-details"><a class="anchor" href="#get-the-installer-and-the-details" aria-hidden="true">#</a>Get the installer and the details</h2>
+<p>As an administrator, open <strong>Administration → Agents</strong> in the web app and click <strong>Install an agent</strong>. The dialog offers:</p>
+<ol>
+<li><strong>Download the installer</strong> — the <code>Robira-Agent-&lt;version&gt;.msi</code> this server offers.</li>
+<li><strong>Run it on the machine and enter</strong> — the <strong>Server address</strong> and the <strong>Registration token</strong> (click <strong>Show token</strong>).</li>
+<li><strong>Or install silently (software deployment)</strong> — a ready <code>msiexec</code> command for a <strong>Workstation</strong> or an <strong>Unattended robot</strong>.</li>
+</ol>
+<blockquote class="callout warning"><p><strong>Warning:</strong> If you opened the web app as <code>localhost</code>, the dialog&#39;s server address is <code>localhost</code> too. Other machines cannot reach it: use the server&#39;s name or IP address with the same port.</p>
+</blockquote>
+<h2 id="run-the-agent-installer"><a class="anchor" href="#run-the-agent-installer" aria-hidden="true">#</a>Run the agent installer</h2>
+<p>Run the MSI on the agent machine:</p>
+<ol>
+<li><strong>Welcome</strong> — click <strong>Next</strong>.</li>
+<li><strong>Destination Folder</strong> — default <code>C:\Program Files\Robira Agent</code>.</li>
+<li><strong>Robira server</strong><ul>
+<li><strong>Server address:</strong> the address of the web app, for example <code>http://rpa-server:3000</code>.</li>
+<li><strong>Registration token:</strong> the token from the <strong>Install an agent</strong> dialog.</li>
+<li><strong>Test connection</strong> tries it; <strong>Next</strong> checks it as well.</li>
+</ul>
+</li>
+<li><strong>This machine</strong><ul>
+<li><p><strong>Agent name:</strong> the name shown in the web app when you choose where a task runs.</p>
+</li>
+<li><p>How the agent runs:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Behavior</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Workstation</strong></td>
+<td>The agent runs while someone is signed in to Windows.</td>
+<td>Developer and user computers</td>
+</tr>
+<tr>
+<td><strong>Unattended robot</strong></td>
+<td>Windows signs in automatically on every start and the agent runs all the time.</td>
+<td>Machines that run scheduled tasks</td>
+</tr>
+</tbody></table>
+</div></li>
+<li><p><strong>Install the Robira extension in Chrome and Edge:</strong> needed to capture web elements; leave it checked. See <a href="install-extension.html">Install the browser extension</a>.</p>
+</li>
+</ul>
+</li>
+<li><strong>Automatic sign-in</strong> (only for <strong>Unattended robot</strong>)<ul>
+<li><strong>Windows account:</strong> <code>robot</code> for a local account, <code>COMPANY\robot</code> for a domain account. Preferably an account used only by the robot.</li>
+<li><strong>Password:</strong> the account is verified with Windows before the installation. Windows keeps the password encrypted (as an LSA secret); it is not written to a file or the registry.</li>
+</ul>
+</li>
+<li><strong>Ready to install</strong> — click <strong>Install</strong>, then <strong>Finish</strong>.</li>
+</ol>
+<p>After the installation the <code>RobiraAgent</code> service runs, and the agent starts on the signed-in user&#39;s desktop (in the notification area) and connects to the server. On robot machines, restart Windows to test the automatic sign-in.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Anyone who can reach a robot machine&#39;s screen gets to the robot account&#39;s desktop. Keep robot machines in a locked place or use them only through Remote Desktop. When a Remote Desktop session ends, the agent moves the desktop back to the console.</p>
+</blockquote>
+<h2 id="silent-installation"><a class="anchor" href="#silent-installation" aria-hidden="true">#</a>Silent installation</h2>
+<p>From an elevated command prompt:</p>
+<pre class="code"><code class="language-powershell">msiexec /i Robira-Agent-&lt;version&gt;.msi /qn SERVER=http://rpa-server:3000 TOKEN=&lt;token&gt; [AGENTNAME=&lt;name&gt;]
+        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=&lt;password&gt;] [EXTENSION=0]</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>SERVER</code></td>
+<td>Server address</td>
+</tr>
+<tr>
+<td><code>TOKEN</code></td>
+<td>Registration token</td>
+</tr>
+<tr>
+<td><code>AGENTNAME</code></td>
+<td>Agent name (default: the computer name)</td>
+</tr>
+<tr>
+<td><code>MODE=robot</code></td>
+<td>Install as an unattended robot; needs <code>ROBOTUSER</code> and <code>ROBOTPASSWORD</code></td>
+</tr>
+<tr>
+<td><code>ROBOTUSER</code>, <code>ROBOTPASSWORD</code></td>
+<td>Windows account that signs in automatically</td>
+</tr>
+<tr>
+<td><code>EXTENSION=0</code></td>
+<td>Do not add the browser extension policy</td>
+</tr>
+</tbody></table>
+</div><h2 id="approve-the-agent"><a class="anchor" href="#approve-the-agent" aria-hidden="true">#</a>Approve the agent</h2>
+<p>If <strong>Require approval for new agents</strong> is on under <strong>Administration → Settings</strong> (<a href="settings.html#agents">Agents settings</a>), a new machine waits until an administrator approves it, and no task runs on it until then.</p>
+<ul>
+<li>The tray icon shows <strong>Waiting for administrator approval</strong> and Windows shows one notification about it.</li>
+<li>Under <strong>Administration → Agents</strong>, the agent has the tag <strong>Waiting for approval</strong>. Click <strong>Approve</strong>.</li>
+</ul>
+<p>The actions menu of an agent also offers <strong>Reject</strong> (disconnects it and refuses it from then on), <strong>Deactivate</strong> and <strong>Activate</strong>. See <a href="agents.html">Agents</a>.</p>
+<h2 id="check-the-connection"><a class="anchor" href="#check-the-connection" aria-hidden="true">#</a>Check the connection</h2>
+<p>The tray icon&#39;s colour and tooltip show the state:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tooltip</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Connected</strong></td>
+<td>Ready to run tasks</td>
+</tr>
+<tr>
+<td><strong>Running</strong> <em>task</em></td>
+<td>A task is running</td>
+</tr>
+<tr>
+<td><strong>Connecting…</strong> / <strong>Reconnecting…</strong></td>
+<td>Trying to reach the server</td>
+</tr>
+<tr>
+<td><strong>Disconnected, retrying</strong></td>
+<td>The connection was lost; the agent retries by itself</td>
+</tr>
+<tr>
+<td><strong>Waiting for administrator approval</strong></td>
+<td>See <em>Approve the agent</em></td>
+</tr>
+<tr>
+<td><strong>Refused:</strong> <em>reason</em></td>
+<td>The server refused the agent, for example because of a wrong token, or because it was rejected or deactivated</td>
+</tr>
+<tr>
+<td><strong>Not configured</strong></td>
+<td>No server address or token yet</td>
+</tr>
+</tbody></table>
+</div><p>Right-click the icon for <strong>Open dashboard</strong>, <strong>View logs</strong>, <strong>Settings</strong>, <strong>Reconnect</strong> and <strong>Exit</strong>. The dashboard shows the current task (with <strong>Stop</strong>), the agent&#39;s name, server, machine, IP address, Windows version and agent version, and the recent runs.</p>
+<p>In the web app, the <strong>Dashboard</strong> and <strong>Administration → Agents</strong> show which agents are online.</p>
+<h2 id="change-the-server-address-or-token"><a class="anchor" href="#change-the-server-address-or-token" aria-hidden="true">#</a>Change the server address or token</h2>
+<p>Open <strong>Settings</strong> from the tray icon. The settings belong to the machine, so a standard user sees them read-only and clicks <strong>Change as administrator</strong> to edit them. Change <strong>Server address</strong>, <strong>Agent name</strong> or <strong>Registration token</strong> (leave the token box empty to keep the stored one) and click <strong>Save and connect</strong>. The running agent reconnects without a restart.</p>
+<h2 id="agent-groups"><a class="anchor" href="#agent-groups" aria-hidden="true">#</a>Agent groups</h2>
+<p>Under <strong>Administration → Agents → Groups</strong> you can group agents, for example &quot;Finance robots&quot;. A <a href="schedules.html">schedule</a> that targets a group runs on the first free, online member. See <a href="agents.html">Agents</a>.</p>
+<h2 id="updates"><a class="anchor" href="#updates" aria-hidden="true">#</a>Updates</h2>
+<p>Installed agents update themselves when the server offers a newer agent installer and no task is running. See <a href="upgrade-backup.html#update-agents">Upgrade, back up and uninstall</a>.</p>
+<h2 id="files-and-service"><a class="anchor" href="#files-and-service" aria-hidden="true">#</a>Files and service</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Program</td>
+<td><code>C:\Program Files\Robira Agent</code></td>
+</tr>
+<tr>
+<td>Agent settings and identity</td>
+<td><code>C:\ProgramData\Robira\agent.json</code></td>
+</tr>
+<tr>
+<td>Service logs</td>
+<td><code>C:\ProgramData\Robira\logs\agent-service-*.log</code></td>
+</tr>
+<tr>
+<td>Windows service</td>
+<td><code>RobiraAgent</code>, runs as Local System, starts automatically</td>
+</tr>
+</tbody></table>
+</div><h2 id="troubleshooting"><a class="anchor" href="#troubleshooting" aria-hidden="true">#</a>Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause and fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>No agent is online</strong> in the run dialog, or the agent does not connect</td>
+<td>The server address or registration token is wrong, or the agent is waiting for approval. The tray icon&#39;s tooltip and the agent dashboard show the reason.</td>
+</tr>
+<tr>
+<td>The agent does not appear in the notification area</td>
+<td>Check that the <code>RobiraAgent</code> service is running. If the user exited the agent, it starts again at the next sign-in; the <strong>Robira Agent</strong> shortcut in the Start menu also starts it.</td>
+</tr>
+<tr>
+<td>Scheduled tasks do not run on a machine</td>
+<td>Nobody is signed in: install the machine as an <em>Unattended robot</em>. Also check <strong>Administration → System health</strong> for the scheduler&#39;s state.</td>
+</tr>
+<tr>
+<td>Desktop capture or the AI Task Generator&#39;s exploration fails</td>
+<td>Only the tray app in a signed-in session can do them: check that it is running on that machine.</td>
+</tr>
+<tr>
+<td>Element capture does not work</td>
+<td>See <a href="install-extension.html#troubleshooting">Install the browser extension</a>.</td>
+</tr>
+</tbody></table>
+</div>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="install-server.html"><span>Previous</span>Install the server</a>
+      <a class="next" href="install-extension.html"><span>Next</span>Install the browser extension</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#requirements">Requirements</a></li><li class="d2"><a href="#how-the-agent-runs">How the agent runs</a></li><li class="d2"><a href="#get-the-installer-and-the-details">Get the installer and the details</a></li><li class="d2"><a href="#run-the-agent-installer">Run the agent installer</a></li><li class="d2"><a href="#silent-installation">Silent installation</a></li><li class="d2"><a href="#approve-the-agent">Approve the agent</a></li><li class="d2"><a href="#check-the-connection">Check the connection</a></li><li class="d2"><a href="#change-the-server-address-or-token">Change the server address or token</a></li><li class="d2"><a href="#agent-groups">Agent groups</a></li><li class="d2"><a href="#updates">Updates</a></li><li class="d2"><a href="#files-and-service">Files and service</a></li><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

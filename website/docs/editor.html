@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The task editor · Robira Docs</title>
+<meta name="description" content="The task editor is where you build, check, run and debug a task: a command palette on the left, the task in the middle as blocks or as code, and the properties of the selected command on the right.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html" aria-current="page">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>The task editor</h1>
+      <p>The task editor is where you build, check, run and debug a task: a command palette on the left, the task in the middle as blocks or as code, and the properties of the selected command on the right.</p>
+<h2 id="tasks-and-folders"><a class="anchor" href="#tasks-and-folders" aria-hidden="true">#</a>Tasks and folders</h2>
+<p>Open <strong>Tasks</strong> to see your automations. The switch at the top chooses the workspace:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Workspace</th>
+<th>What it lists</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Local</strong></td>
+<td>Tasks you pulled or cloned, and new tasks you have not pushed yet. Status shows <strong>New · never pushed</strong>, <strong>Pulled from v3</strong>, <strong>Modified</strong> or <strong>Clone of v3</strong>.</td>
+</tr>
+<tr>
+<td><strong>Public</strong></td>
+<td>The pushed versions that schedules and runs use, with the <strong>Version</strong> and who has a task <strong>Pulled by</strong> them.</td>
+</tr>
+</tbody></table>
+</div><p>See <a href="versions.html">Versions and workspaces</a> for pull, push and clone.</p>
+<ul>
+<li><strong>FOLDERS</strong> on the left organize tasks. The <strong>New folder</strong> button next to the heading creates a folder inside the selected one; a folder&#39;s menu has <strong>New subfolder</strong>, <strong>Rename</strong> and <strong>Delete</strong> (only an empty folder can be deleted). <strong>All tasks</strong> shows every task.</li>
+<li><strong>New task</strong> asks for a <strong>Name</strong>, a <strong>Description</strong> and a <strong>Folder</strong>. New tasks start in your local workspace and open in the editor.</li>
+<li>A task&#39;s menu (<strong>⋯</strong>) has the workspace actions, <strong>Edit details</strong> and <strong>Delete</strong>. <strong>Edit details</strong> also holds the task&#39;s performance settings and its <strong>Self-healing</strong> choice (<strong>When an element is not found</strong>); see <a href="finding-elements.html">Finding elements</a>.</li>
+<li>Click a task to open it in the editor.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Note:</strong> Only Admins and Developers create and change tasks. A public version is read-only in the editor; pull the task to change it.</p>
+</blockquote>
+<h2 id="editor-layout"><a class="anchor" href="#editor-layout" aria-hidden="true">#</a>Editor layout</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Toolbar</td>
+<td>Back to tasks, the task name and workspace tags, problems, undo/redo, <strong>Record</strong>, <strong>AI Task Generator</strong>, <strong>History</strong>, compare, <strong>Run</strong>, <strong>Debug</strong>, <strong>Save</strong> and the workspace button (<strong>Push</strong>, <strong>Pull</strong> or <strong>Open local copy</strong>)</td>
+</tr>
+<tr>
+<td>Left panel</td>
+<td>Two tabs: <strong>COMMANDS</strong> (the command palette) and <strong>VARIABLES</strong></td>
+</tr>
+<tr>
+<td>Center</td>
+<td>The task, as <strong>Blocks</strong> or <strong>Code</strong> (switch at the top of the panel)</td>
+</tr>
+<tr>
+<td>Right panel</td>
+<td><strong>PROPERTIES</strong> of the selected command</td>
+</tr>
+</tbody></table>
+</div><p>The panels can be resized by dragging their borders. The line under the center switch shows the main shortcuts for the current view.</p>
+<h3 id="toolbar"><a class="anchor" href="#toolbar" aria-hidden="true">#</a>Toolbar</h3>
+<ul>
+<li><strong>Workspace tags</strong> next to the name tell you what you are looking at: <strong>Public · v4</strong> and <strong>Read-only</strong>, <strong>Local · pulled from v4</strong>, <strong>Local · never pushed</strong>, or <strong>Local clone of v4</strong>. <strong>Pulled by</strong> shows who holds the lock on a public task.</li>
+<li><strong>Unsaved changes</strong> appears after an edit; <strong>Not pushed</strong> means your saved local copy differs from the public version.</li>
+<li><strong>No problems</strong>, <strong>Problems</strong> or <strong>To complete</strong> summarizes validation. Click it for the list; click an entry to jump to the block (or to the code, for syntax errors).</li>
+<li><strong>Undo</strong> and <strong>Redo</strong> (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z).</li>
+<li><strong>Record</strong> records what you do in Chrome and in Windows programs; see <a href="recorder.html">Recording</a>. <strong>AI Task Generator</strong> writes commands from a description; see <a href="ai.html">AI features</a>.</li>
+<li><strong>History</strong> opens the version history, the compare button next to it compares versions; see <a href="versions.html">Versions and workspaces</a>.</li>
+<li><strong>Run</strong> starts the task on an agent, <strong>Debug</strong> starts it with the debugger (Admins and Developers); see <a href="running-tasks.html">Running tasks</a> and <a href="debugging.html">Debugging</a>.</li>
+<li><strong>Save</strong> (Ctrl+S) writes your local copy. <strong>Push</strong> publishes it as the next public version.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Note:</strong> <strong>Run</strong> and <strong>Debug</strong> are disabled while you have unsaved changes: agents run the saved local copy (or the public version), never what is only in your browser.</p>
+</blockquote>
+<h2 id="command-palette"><a class="anchor" href="#command-palette" aria-hidden="true">#</a>Command palette</h2>
+<p>The <strong>COMMANDS</strong> tab lists every command in groups (<strong>Variables</strong>, <strong>Condition</strong>, <strong>Loop</strong>, <strong>Flow Control</strong>, <strong>Error Handling</strong>, <strong>Wait &amp; Delay</strong>, <strong>Messages &amp; Logs</strong>, <strong>Web</strong>, <strong>Desktop</strong>, <strong>Data</strong>, <strong>Files &amp; Folders</strong>, <strong>Email &amp; API</strong>, <strong>Scripts &amp; Programs</strong>, <strong>AI</strong>). One group is open at a time; hover a command to read what it does.</p>
+<ul>
+<li><strong>Search commands</strong> filters by name and description and opens every group with a match.</li>
+<li><strong>Click</strong> a command to add it after the selected block (into a selected section, or at the end when nothing is selected).</li>
+<li><strong>Drag</strong> a command to drop it exactly where you want; a blue line shows where it lands.</li>
+<li>The sections <strong>Else if</strong>, <strong>Else</strong>, <strong>Catch</strong> and <strong>Finally</strong> are listed under <strong>If</strong> and <strong>Try</strong>. Click one with an If or Try block selected, or drag it onto the block.</li>
+</ul>
+<p>In a read-only task the palette is replaced by a note: pull the task to add or change commands.</p>
+<h2 id="blocks-view"><a class="anchor" href="#blocks-view" aria-hidden="true">#</a>Blocks view</h2>
+<p>Every command is a card with its icon, name and a one-line summary of its parameters. Block commands (<strong>If</strong>, <strong>Loop</strong>, <strong>Try</strong>, <strong>Step</strong>) have a colored edge, indent their contents and end with an <strong>End …</strong> line. The number left of each row is its line in the task text: logs, errors and the debugger refer to that number.</p>
+<ul>
+<li><strong>Select</strong> a block by clicking it. The arrow left of a block command folds it; a folded block shows how many commands it hides (and <strong>N inside</strong> when some of them have problems).</li>
+<li><strong>Move</strong> blocks by dragging them.</li>
+<li>The <strong>⋯</strong> menu of a block has <strong>Run from here</strong>, <strong>Debug from here</strong>, <strong>Add breakpoint</strong>, <strong>Copy</strong>, <strong>Cut</strong>, <strong>Duplicate</strong>, <strong>Disable</strong> and <strong>Delete</strong>; on an If block also <strong>Add else if</strong> and <strong>Add else</strong>, on a Try block <strong>Add catch</strong> and <strong>Add finally</strong>.</li>
+<li>The <strong>End if</strong> and <strong>End try</strong> lines offer <strong>+ Else if</strong>, <strong>+ Else</strong>, <strong>+ Catch</strong> and <strong>+ Finally</strong> for the sections the block does not have yet.</li>
+</ul>
+<h3 id="selecting-several-blocks"><a class="anchor" href="#selecting-several-blocks" aria-hidden="true">#</a>Selecting several blocks</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Add or remove a block</td>
+<td>Ctrl+click</td>
+</tr>
+<tr>
+<td>Select a range</td>
+<td>Shift+click</td>
+</tr>
+<tr>
+<td>Select all</td>
+<td>Ctrl+A</td>
+</tr>
+<tr>
+<td>Clear the selection</td>
+<td>Esc, or click an empty area</td>
+</tr>
+</tbody></table>
+</div><p>With several blocks selected, the properties panel shows <strong>N blocks selected</strong> with <strong>Copy</strong>, <strong>Cut</strong>, <strong>Duplicate</strong>, <strong>Delete</strong> and <strong>Disable</strong>/<strong>Enable</strong>, and dragging one of them moves them all. A nested block always moves and copies together with its parent.</p>
+<h3 id="copy-and-paste-as-text"><a class="anchor" href="#copy-and-paste-as-text" aria-hidden="true">#</a>Copy and paste as text</h3>
+<p>Copy and cut put the selected blocks on the clipboard as task text. You can paste them into another task, into the <strong>Code</strong> view, into a chat or a ticket, and paste task text back: Ctrl+V in the blocks view inserts the commands after the selection. If the clipboard holds no valid commands, the editor says so and changes nothing.</p>
+<h3 id="disabling-commands"><a class="anchor" href="#disabling-commands" aria-hidden="true">#</a>Disabling commands</h3>
+<p>Ctrl+/ (or <strong>Disable</strong> in the block menu or the properties panel) switches the selected commands off. A disabled command stays in the task, greyed out with a <strong>Disabled</strong> badge, but does not run and is not validated; a disabled block takes everything inside it along. Press Ctrl+/ again to enable it. In the task text a disabled command carries <code>--disabled:true</code>.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Only while testing&quot;</span> <span class="tok-param">--disabled:</span>true</code></pre>
+<h3 id="steps"><a class="anchor" href="#steps" aria-hidden="true">#</a>Steps</h3>
+<p>A <strong>Step</strong> groups commands under a name, such as &quot;Log in to the portal&quot;. It does nothing itself; the commands inside run in order. Use steps to structure long tasks: they fold like other blocks, and <strong>Run from here</strong> works on a step and on the commands inside it.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">step</span> <span class="tok-param">--description:</span><span class="tok-str">&quot;Log in to the portal&quot;</span>
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#user&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Username$</span>
+<span class="tok-cmd">endstep</span></code></pre>
+<h2 id="code-view"><a class="anchor" href="#code-view" aria-hidden="true">#</a>Code view</h2>
+<p><strong>Code</strong> shows the same task as text in the <a href="dsl.html">task language</a>, with syntax highlighting, suggestions and error markers. Changes in either view appear in the other.</p>
+<ul>
+<li>Suggestions appear as you type (also after <code>--</code>, <code>:</code> and <code>$</code>); Ctrl+Space opens them on demand. Hover a word for help.</li>
+<li>F2 opens the variable list at the cursor.</li>
+<li>F9, or a click in the margin left of the line numbers, sets or removes a breakpoint on the command of that line.</li>
+</ul>
+<p>When the text has a syntax error, the blocks view shows the last valid version with a warning and a <strong>Fix in code</strong> button, and you cannot save until the error is fixed.</p>
+<h2 id="properties-panel"><a class="anchor" href="#properties-panel" aria-hidden="true">#</a>Properties panel</h2>
+<p>Select a block to edit it in <strong>PROPERTIES</strong>. The header shows the command&#39;s name and description.</p>
+<ul>
+<li>Commands with several forms start with an <strong>Action</strong> or <strong>Type</strong> list; the fields below follow your choice.</li>
+<li>Required fields come first and are marked with *. Fields you rarely need are under <strong>Optional settings (N)</strong>. The info icon next to a field explains it.</li>
+<li>If and Try blocks have a <strong>Sections</strong> area to add else if, else, catch and finally. A section (such as Catch) has its own properties and a <strong>Remove …</strong> button.</li>
+<li><strong>Duplicate</strong>, <strong>Disable</strong> and <strong>Delete</strong> at the bottom act on the selected block.</li>
+<li>Fields that point at something offer a button: <strong>Capture</strong> (a web or desktop element, or an anchor), <strong>Choose</strong> (an open window), <strong>New</strong> (a window variable), <strong>Browse</strong> (a file or folder on the agent machine), <strong>Choose task</strong> (for <strong>Run task</strong>).</li>
+</ul>
+<h3 id="object-properties"><a class="anchor" href="#object-properties" aria-hidden="true">#</a>Object properties</h3>
+<p>Commands that act on a web or desktop element have an <strong>Object properties</strong> table: the screenshot taken when you captured the element, with the element marked, and every property read from it. The element is found by the checked properties, all of which must match.</p>
+<ul>
+<li>Check or uncheck properties; the selector above is rebuilt from them.</li>
+<li>Use <code>*</code> as a wildcard (<code>Invoice*</code>, <code>*total*</code>); <code>$variables$</code> work too.</li>
+<li>For web elements, type another attribute name (such as <code>data-id</code>) and click <strong>Add</strong>.</li>
+<li>If you edit the selector by hand, the table is no longer used; <strong>Use properties</strong> rebuilds the selector from the table.</li>
+</ul>
+<p>See <a href="finding-elements.html">Finding elements</a> for fallbacks, anchors and self-healing.</p>
+<h3 id="run-task-mappings"><a class="anchor" href="#run-task-mappings" aria-hidden="true">#</a>Run task mappings</h3>
+<p>For <strong>Run task</strong>, choose the task with <strong>Choose task</strong>. <strong>Mappings</strong> then lists its <strong>Inputs</strong> and <strong>Outputs</strong>. <strong>Auto map</strong> fills empty inputs from same-named variables and sends outputs to same-named variables. See <a href="variables.html#task-inputs-and-outputs">Variables</a>.</p>
+<h2 id="inserting-variables"><a class="anchor" href="#inserting-variables" aria-hidden="true">#</a>Inserting variables</h2>
+<p>Every field that accepts a variable has a <strong>$</strong> button (or press F2 in the field) that opens <strong>Insert variable</strong>:</p>
+<ul>
+<li>Type to search, use ↑ and ↓ to move and Enter to insert.</li>
+<li>For a list, dictionary, record or data table, press → (or click it) to pick a part: <strong>One item</strong>, <strong>One key / field</strong>, <strong>One cell</strong>, <strong>One row (record)</strong>, or <strong>Number of items</strong> / <strong>Number of rows</strong>. For text you can insert <strong>Its length</strong>. The reference is built for you, such as <code>$items[0]$</code>, <code>$order.Total$</code> or <code>$table[2].Name$</code>.</li>
+<li><strong>New variable</strong> declares a variable and inserts it. When nothing matches your search, <strong>Create</strong> offers the search text as the name.</li>
+</ul>
+<p>Typing <code>$</code> in a field also lists the variables; Enter or Tab inserts one.</p>
+<h2 id="variables-panel"><a class="anchor" href="#variables-panel" aria-hidden="true">#</a>Variables panel</h2>
+<p>The <strong>VARIABLES</strong> tab lists every variable of the task, grouped as <strong>INPUTS</strong>, <strong>OUTPUTS</strong>, <strong>VARIABLES</strong>, <strong>FROM COMMANDS</strong> (loop variables and command outputs) and <strong>BUILT-IN</strong> (<code>$error$</code>), with its type and initial value.</p>
+<ul>
+<li>Click a variable to select the command that declares it; double-click to edit it.</li>
+<li>Renaming a variable changes it everywhere in the task.</li>
+<li><strong>Add variable</strong> (the <strong>+</strong> button) opens a dialog with <strong>Variable</strong>, <strong>Input</strong> or <strong>Output</strong>, <strong>Name</strong>, <strong>Type</strong> and the initial (or default) value. The declaration is added at the top of the task.</li>
+</ul>
+<h2 id="validation"><a class="anchor" href="#validation" aria-hidden="true">#</a>Validation</h2>
+<p>The editor checks the task as you work. Each block shows its state:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Badge</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Needs setup</strong></td>
+<td>Required fields are still empty. The properties panel lists what to fill in.</td>
+</tr>
+<tr>
+<td><strong>Check</strong></td>
+<td>Only warnings, such as <code>$name</code> without its closing <code>$</code>. Warnings do not block saving.</td>
+</tr>
+<tr>
+<td><strong>N issues</strong></td>
+<td>Errors such as an unknown parameter or a value of the wrong kind. Hover the block to read them.</td>
+</tr>
+<tr>
+<td><strong>Disabled</strong></td>
+<td>The command is switched off and not checked.</td>
+</tr>
+<tr>
+<td><strong>Healed</strong></td>
+<td>During a run the element was not found and a similar one was used. Select the block to <strong>Apply</strong> or <strong>Dismiss</strong> the suggestion.</td>
+</tr>
+</tbody></table>
+</div><p>You cannot save while there are errors or empty required fields; the toolbar&#39;s <strong>Problems</strong> or <strong>To complete</strong> list takes you to each one.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> <strong>Apply</strong> on a healed block writes the properties of the element that was used into the object properties table. Save the task (and push it) to keep the change.</p>
+</blockquote>
+<h2 id="keyboard-shortcuts"><a class="anchor" href="#keyboard-shortcuts" aria-hidden="true">#</a>Keyboard shortcuts</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Shortcut</th>
+<th>Where</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ctrl+S</td>
+<td>Editor</td>
+<td>Save the local copy</td>
+</tr>
+<tr>
+<td>Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z)</td>
+<td>Editor, outside text fields</td>
+<td>Undo / redo</td>
+</tr>
+<tr>
+<td>Ctrl+C / Ctrl+X / Ctrl+V</td>
+<td>Blocks</td>
+<td>Copy, cut, paste blocks as task text</td>
+</tr>
+<tr>
+<td>Ctrl+D</td>
+<td>Blocks</td>
+<td>Duplicate the selection</td>
+</tr>
+<tr>
+<td>Ctrl+/</td>
+<td>Blocks</td>
+<td>Disable or enable the selection</td>
+</tr>
+<tr>
+<td>Del or Backspace</td>
+<td>Blocks</td>
+<td>Delete the selection</td>
+</tr>
+<tr>
+<td>Ctrl+A</td>
+<td>Blocks</td>
+<td>Select all</td>
+</tr>
+<tr>
+<td>Ctrl+click / Shift+click</td>
+<td>Blocks</td>
+<td>Add to the selection / select a range</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Blocks</td>
+<td>Clear the selection</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>Blocks, Code</td>
+<td>Add or remove a breakpoint</td>
+</tr>
+<tr>
+<td>Ctrl+Space</td>
+<td>Code</td>
+<td>Suggestions</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Code, property fields</td>
+<td>Insert a variable</td>
+</tr>
+<tr>
+<td>F5, F6, F10, F11, Shift+F11, Shift+F5</td>
+<td>During a debug run</td>
+<td>Continue, pause, step over, step into, step out, stop</td>
+</tr>
+</tbody></table>
+</div>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="upgrade-backup.html"><span>Previous</span>Upgrade, back up and uninstall</a>
+      <a class="next" href="dsl.html"><span>Next</span>The task language (DSL)</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#tasks-and-folders">Tasks and folders</a></li><li class="d2"><a href="#editor-layout">Editor layout</a></li><li class="d3"><a href="#toolbar">Toolbar</a></li><li class="d2"><a href="#command-palette">Command palette</a></li><li class="d2"><a href="#blocks-view">Blocks view</a></li><li class="d3"><a href="#selecting-several-blocks">Selecting several blocks</a></li><li class="d3"><a href="#copy-and-paste-as-text">Copy and paste as text</a></li><li class="d3"><a href="#disabling-commands">Disabling commands</a></li><li class="d3"><a href="#steps">Steps</a></li><li class="d2"><a href="#code-view">Code view</a></li><li class="d2"><a href="#properties-panel">Properties panel</a></li><li class="d3"><a href="#object-properties">Object properties</a></li><li class="d3"><a href="#run-task-mappings">Run task mappings</a></li><li class="d2"><a href="#inserting-variables">Inserting variables</a></li><li class="d2"><a href="#variables-panel">Variables panel</a></li><li class="d2"><a href="#validation">Validation</a></li><li class="d2"><a href="#keyboard-shortcuts">Keyboard shortcuts</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

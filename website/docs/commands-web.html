@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web commands · Robira Docs</title>
+<meta name="description" content="Reference of the Web commands: browser, capture.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html" aria-current="page">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Web commands</h1>
+      <p class="lead"><a href="#browser"><code>browser</code></a> · <a href="#capture"><code>capture</code></a></p><section class="command" id="browser">
+<h2 id="browser-heading"><code>browser</code> <span class="command-label">Browser</span></h2>
+<p>Manages browser sessions.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="browser-open"><code>--action:open</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--url</code></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--browser</code></td><td>one of <code>default</code>, <code>chrome</code>, <code>edge</code>, <code>firefox</code></td><td><code>default</code></td><td>Browser to open; 'default' uses the agent machine's default browser</td></tr>
+<tr><td><code>--headless</code></td><td>true / false</td><td><code>false</code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable for this browser; other web commands target it with --browser:$name$</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-navigate"><code>--action:navigate</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--url</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-scroll"><code>--action:scroll</code></h5>
+<p>Turns the mouse wheel over the middle of the page, as the user would (pages that load more as they scroll react too).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--amount</code> <span class="req">required</span></td><td>number</td><td></td><td>Wheel notches: positive scrolls up, negative down (one notch is about 100 pixels)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-close"><code>--action:close</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-refresh"><code>--action:refresh</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-back"><code>--action:back</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-forward"><code>--action:forward</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-screenshot"><code>--action:screenshot</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--screenshot</code> <span class="req">required</span></td><td>text</td><td></td><td>Screenshot file path A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-getcurrenturl"><code>--action:getcurrenturl</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-gettitle"><code>--action:gettitle</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-executejs"><code>--action:executejs</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--script</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-newtab"><code>--action:newtab</code></h5>
+<p>Opens a new tab in the browser; the following commands act on it.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--url</code></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-switchtab"><code>--action:switchtab</code></h5>
+<p>Makes another tab (or pop-up) of the browser the one commands act on; --browser:$variable$ then means that tab.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--title</code></td><td>text</td><td></td><td>Title of the tab (wildcards: *Invoice*)</td></tr>
+<tr><td><code>--url</code></td><td>text</td><td></td><td>Address of the tab (wildcards: *orders/new*); used with or instead of the title</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>30</code></td><td>Timeout in seconds</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-closetab"><code>--action:closetab</code></h5>
+<p>Closes the current tab; the previous one becomes current.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-gettabs"><code>--action:gettabs</code></h5>
+<p>The tabs of the browser as records (Title, Url, IsCurrent).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-ondialog"><code>--action:ondialog</code></h5>
+<p>How alert, confirm and prompt dialogs of pages are answered from now on. Without this command they are dismissed (Cancel).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--accept</code></td><td>true / false</td><td><code>true</code></td><td>true answers OK, false Cancel</td></tr>
+<tr><td><code>--text</code></td><td>text</td><td></td><td>Text typed into prompt dialogs</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-getlastdialog"><code>--action:getlastdialog</code></h5>
+<p>The message of the last dialog a page showed.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-getcookies"><code>--action:getcookies</code></h5>
+<p>The cookies of the browser as records (Name, Value, Domain, Path, Expires).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-setcookie"><code>--action:setcookie</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--name</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--domain</code></td><td>text</td><td></td><td>Site the cookie belongs to; the current page's site when empty</td></tr>
+<tr><td><code>--path</code></td><td>text</td><td><code>/</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-clearcookies"><code>--action:clearcookies</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://example.com&quot;</span> <span class="tok-param">--output:</span>session
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>navigate <span class="tok-param">--url:</span><span class="tok-str">&quot;https://other.com&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close</code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://shop.example.com&quot;</span> <span class="tok-param">--output:</span>shop
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://erp.local&quot;</span> <span class="tok-param">--output:</span>erp
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#price&quot;</span> <span class="tok-param">--output:</span>price
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$erp$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#amount&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$price$</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>close</code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>newtab <span class="tok-param">--url:</span><span class="tok-str">&quot;https://example.com/orders&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>switchtab <span class="tok-param">--title:</span><span class="tok-str">&quot;*Invoice*&quot;</span> <span class="tok-param">--timeout:</span>10
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>switchtab <span class="tok-param">--url:</span><span class="tok-str">&quot;*orders/new*&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>closetab
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>gettabs <span class="tok-param">--output:</span>tabs
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>ondialog <span class="tok-param">--accept:</span>true <span class="tok-param">--text:</span><span class="tok-str">&quot;duplicate order&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>getlastdialog <span class="tok-param">--output:</span>message
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>setcookie <span class="tok-param">--name:</span>session <span class="tok-param">--value:</span><span class="tok-var">$token$</span> <span class="tok-param">--domain:</span><span class="tok-str">&quot;example.com&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>getcookies <span class="tok-param">--output:</span>cookies
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>clearcookies</code></pre>
+</section>
+<section class="command" id="capture">
+<h2 id="capture-heading"><code>capture</code> <span class="command-label">Capture</span></h2>
+<p>Interacts with a web page element.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--window</code></td><td>$variable$</td><td></td><td>Browser window by title (a set --type:window variable); used when --browser is not given</td></tr>
+<tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--dompath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath or CSS selector</td></tr>
+<tr><td><code>--frame</code></td><td>text</td><td></td><td>Selector of the iframe the element is in, e.g. #payment; nested frames as outer &gt;&gt; inner. The page itself when empty</td></tr>
+<tr><td><code>--properties</code></td><td>text</td><td></td><td>Object properties of the captured element. Every checked property must match; the selector is built from them</td></tr>
+<tr><td><code>--anchor</code></td><td>text</td><td></td><td>Selector of a nearby element that does not change (a label, a heading); among several matches of --dompath the one closest to it is used</td></tr>
+<tr><td><code>--anchorposition</code></td><td>one of <code>near</code>, <code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td><td><code>near</code></td><td>Where the element is, seen from the anchor: the closest match on that side is used</td></tr>
+<tr><td><code>--fallback</code></td><td>text</td><td></td><td>Other selectors to try when the first finds nothing, separated by &quot; || &quot;. Alternatives from the properties table are tried after them by themselves</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>30</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td><code>0</code></td><td>Number of retry attempts</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr></tbody></table></div>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="capture-click"><code>--action:click</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-doubleclick"><code>--action:doubleclick</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-rightclick"><code>--action:rightclick</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-clear"><code>--action:clear</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-check"><code>--action:check</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-uncheck"><code>--action:uncheck</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-hover"><code>--action:hover</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-focus"><code>--action:focus</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-submit"><code>--action:submit</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-scrollto"><code>--action:scrollto</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-waitfor"><code>--action:waitfor</code></h5>
+<p class="muted">No further parameters.</p>
+</div>
+<div class="variant"><h5 id="capture-settext"><code>--action:settext</code></h5>
+<p>Replaces the text of a field (formerly: type).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-scroll"><code>--action:scroll</code></h5>
+<p>Turns the mouse wheel over the element: for lists, panels and tables that scroll inside the page.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--amount</code> <span class="req">required</span></td><td>number</td><td></td><td>Wheel notches: positive scrolls up, negative down (one notch is about 100 pixels)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-sendkeys"><code>--action:sendkeys</code></h5>
+<p>Focuses the element and presses keys there, as the keyboard would: text, special keys and shortcuts.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--keys</code> <span class="req">required</span></td><td>keys</td><td></td><td>Text and special keys in brackets, e.g. [TAB], [ESC], [CTRL+A], [DOWN][ENTER]. Use [[ for a literal [</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-select"><code>--action:select</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-getproperty"><code>--action:getproperty</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--property</code> <span class="req">required</span></td><td>text</td><td></td><td>value, text, innerhtml, outerhtml or any attribute</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-setproperty"><code>--action:setproperty</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--property</code> <span class="req">required</span></td><td>text</td><td></td><td>value, text, innerhtml or any attribute</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-getattribute"><code>--action:getattribute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--property</code> <span class="req">required</span></td><td>text</td><td></td><td>Attribute name</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-gettext"><code>--action:gettext</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-exists"><code>--action:exists</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-gettable"><code>--action:gettable</code></h5>
+<p>Reads an HTML table into a datatable variable: capture the table, one of its cells, or an element that contains it. Loop over the rows with loop --type:datatable.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>The header row (thead, else the first row) names the columns; false: Column1, Column2… and every row is data</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-screenshot"><code>--action:screenshot</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Screenshot file path A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-upload"><code>--action:upload</code></h5>
+<p>Chooses files for an upload: on a file input, or on the button that opens the file dialog.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>File to upload; several separated by commas A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-download"><code>--action:download</code></h5>
+<p>Clicks the element and saves the file the site then downloads; --output receives the saved file.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File to save as, or a folder (the site's file name is used) A file on the agent machine.</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@id='login']&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@name='email']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;user@test.com&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//h1&quot;</span> <span class="tok-param">--property:</span>text <span class="tok-param">--output:</span>pageTitle
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>select <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//select[@id='country']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;Turkey&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>hasError
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--frame:</span><span class="tok-str">&quot;#payment&quot;</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#pay&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>upload <span class="tok-param">--dompath:</span><span class="tok-str">&quot;input[type=file]&quot;</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\a.pdf, C:\b.pdf&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>download <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#export&quot;</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Downloads&quot;</span> <span class="tok-param">--output:</span>file
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>gettable <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#orders&quot;</span> <span class="tok-param">--output:</span>orders</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-messages-logs.html"><span>Previous</span>Messages &amp; Logs commands</a>
+      <a class="next" href="commands-desktop.html"><span>Next</span>Desktop commands</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#browser">browser</a></li><li class="d2"><a href="#capture">capture</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

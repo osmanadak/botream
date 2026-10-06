@@ -1,0 +1,106 @@
+# Schedules
+
+A schedule runs a task automatically at set times, on an agent, an agent group or any free agent, with the inputs you choose.
+
+## How scheduling works
+
+Schedules are kept in the Robira database and fired by the server itself; there is no extra component to install. Each schedule has a cron time, and the server starts a run when that time comes:
+
+- Times use the **server's time zone**.
+- A schedule runs the task's current **public version**. Push a task before you schedule it; tasks that were never pushed cannot be chosen. See [Versions and workspaces](versions.html).
+- A run is started on behalf of the user who created the schedule, so that user's [vault](vaults.html) access applies to the credentials the task reads.
+- A run is never started twice, even when two servers share one database.
+
+## Create a schedule
+
+Open **Schedules** and click **New schedule**. Fill in:
+
+| Field | Description |
+|-------|-------------|
+| **Name** | For example *Morning invoice import*. |
+| **Task** | The task to run. Tasks without a public version are disabled. |
+| **Runs on** | **Any available agent**, an agent group (under **Agent groups**), or one agent (under **Agents**). Agents that are offline or not approved are marked. |
+| **When** | The recurrence, built with the options below. |
+| **INPUTS** | Values for the task's inputs, shown when the task declares any. Required inputs without a default must be filled in. |
+| **If a run is missed** | **Skip it** or **Run once when back (within 24 h)**. |
+| **Active** | Whether the schedule fires. |
+
+Click **Create**.
+
+### Recurrence options
+
+The **When** field offers:
+
+| Option | Settings | Example cron |
+|--------|----------|--------------|
+| **Every few minutes** | every 1, 2, 5, 10, 15, 20 or 30 min | `*/15 * * * *` |
+| **Every hour** | at minute 0–59 | `5 * * * *` |
+| **Every day** | at a time | `0 8 * * *` |
+| **Weekdays (Mon–Fri)** | at a time | `0 8 * * 1-5` |
+| **Certain days of the week** | days (Mon … Sun) and a time | `30 7 * * 1,3,5` |
+| **Once a month** | day 1–31 and a time | `0 6 1 * *` |
+| **Custom (cron expression)** | any 5-field cron expression | `0 8-18/2 * * 1-5` |
+
+A custom expression has five fields: *minute hour day-of-month month day-of-week* (0 = Sunday). Below the field you see a plain-language description, the expression and the next three run times. An invalid expression is shown in red with the reason.
+
+> **Tip:** Pick the closest preset first: when you switch to **Custom (cron expression)**, the field starts with the preset's expression.
+
+### Choosing where it runs
+
+| Runs on | Behaviour |
+|---------|-----------|
+| An agent | Runs on that agent. If it is offline or busy, the run is skipped. |
+| An agent group | Runs on the first free, online and approved member of the group. |
+| **Any available agent** | Runs on the first free, online and approved agent. |
+
+Groups are managed by administrators under **Administration → Agents → Groups**; see [Agents](agents.html#agent-groups).
+
+## The schedule list
+
+The **Schedules** page shows each schedule with:
+
+- **Schedule**: its name and the task it runs.
+- **When**: the recurrence in words and its cron expression.
+- **Agent**: the agent, the group (*(group)*) or *Any available*.
+- **Next run**: for example *in 25 min* (hover for the exact time), or **Paused** when the schedule is inactive.
+- **Last run**: **Started**, **Skipped** or **Failed**, and when. Hover it for the reason.
+- **Active**: a switch to enable or disable the schedule.
+
+Use the row buttons to **Run now** (start the task immediately, even when the schedule is inactive), **Edit** or **Delete** a schedule. Deleting a schedule keeps the task and the history of past runs.
+
+### Last run results
+
+| Result | Meaning |
+|--------|---------|
+| **Started** | The run started; follow it under **Executions**. Runs started by a schedule show the schedule's name under **Started by**. |
+| **Skipped** | The run did not start: no free agent was available, the chosen agent was offline or busy, or the previous run of this schedule was still going. The schedule tries again at its next time. |
+| **Failed** | The run could not be started, for example because the task was deleted. |
+
+**Last run** tells you whether the run started, not how it ended. To see whether the task itself succeeded, open it in [Executions](running-tasks.html#execution-history).
+
+## Missed runs
+
+A run is missed when the server was not running at the scheduled time (it notices runs more than two minutes late):
+
+- **Skip it** (default): missed runs are ignored; the schedule continues at its next time.
+- **Run once when back (within 24 h)**: one run starts when the server is back, if the missed time is less than 24 hours ago.
+
+## When the scheduler is not working
+
+If the server cannot reach its database, the **Schedules** page shows *The scheduler is not working*. Schedules are kept but do not fire until the scheduler recovers, which it does by itself. **Administration → System health** shows the scheduler's state and last error; see [Monitoring and administration](monitoring.html#system-health).
+
+## Email on failure
+
+Robira can email people when a run started by a schedule fails. An administrator enters comma separated addresses in **Email when a scheduled run fails** under [Notifications](settings.html#notifications), and configures the mail server under **Mail (SMTP)** in [Settings](settings.html).
+
+The email (subject *Scheduled run failed:* followed by the task name) gives the schedule, the agent, the start time, the execution number and the error. Runs you start by hand and skipped triggers do not send an email.
+
+## Who can use schedules
+
+| Role | Access |
+|------|--------|
+| Admin, Developer | The **Schedules** page: create, change, delete and run schedules. |
+| Runner | Schedules through the [API](api.html) only. |
+| User | No access. |
+
+Creating, changing, deleting and running a schedule now are recorded in the [audit log](monitoring.html#audit-log).

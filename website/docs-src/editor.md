@@ -1,0 +1,186 @@
+# The task editor
+
+The task editor is where you build, check, run and debug a task: a command palette on the left, the task in the middle as blocks or as code, and the properties of the selected command on the right.
+
+## Tasks and folders
+
+Open **Tasks** to see your automations. The switch at the top chooses the workspace:
+
+| Workspace | What it lists |
+|---|---|
+| **Local** | Tasks you pulled or cloned, and new tasks you have not pushed yet. Status shows **New · never pushed**, **Pulled from v3**, **Modified** or **Clone of v3**. |
+| **Public** | The pushed versions that schedules and runs use, with the **Version** and who has a task **Pulled by** them. |
+
+See [Versions and workspaces](versions.html) for pull, push and clone.
+
+- **FOLDERS** on the left organize tasks. The **New folder** button next to the heading creates a folder inside the selected one; a folder's menu has **New subfolder**, **Rename** and **Delete** (only an empty folder can be deleted). **All tasks** shows every task.
+- **New task** asks for a **Name**, a **Description** and a **Folder**. New tasks start in your local workspace and open in the editor.
+- A task's menu (**⋯**) has the workspace actions, **Edit details** and **Delete**. **Edit details** also holds the task's performance settings and its **Self-healing** choice (**When an element is not found**); see [Finding elements](finding-elements.html).
+- Click a task to open it in the editor.
+
+> **Note:** Only Admins and Developers create and change tasks. A public version is read-only in the editor; pull the task to change it.
+
+## Editor layout
+
+| Area | What it holds |
+|---|---|
+| Toolbar | Back to tasks, the task name and workspace tags, problems, undo/redo, **Record**, **AI Task Generator**, **History**, compare, **Run**, **Debug**, **Save** and the workspace button (**Push**, **Pull** or **Open local copy**) |
+| Left panel | Two tabs: **COMMANDS** (the command palette) and **VARIABLES** |
+| Center | The task, as **Blocks** or **Code** (switch at the top of the panel) |
+| Right panel | **PROPERTIES** of the selected command |
+
+The panels can be resized by dragging their borders. The line under the center switch shows the main shortcuts for the current view.
+
+### Toolbar
+
+- **Workspace tags** next to the name tell you what you are looking at: **Public · v4** and **Read-only**, **Local · pulled from v4**, **Local · never pushed**, or **Local clone of v4**. **Pulled by** shows who holds the lock on a public task.
+- **Unsaved changes** appears after an edit; **Not pushed** means your saved local copy differs from the public version.
+- **No problems**, **Problems** or **To complete** summarizes validation. Click it for the list; click an entry to jump to the block (or to the code, for syntax errors).
+- **Undo** and **Redo** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z).
+- **Record** records what you do in Chrome and in Windows programs; see [Recording](recorder.html). **AI Task Generator** writes commands from a description; see [AI features](ai.html).
+- **History** opens the version history, the compare button next to it compares versions; see [Versions and workspaces](versions.html).
+- **Run** starts the task on an agent, **Debug** starts it with the debugger (Admins and Developers); see [Running tasks](running-tasks.html) and [Debugging](debugging.html).
+- **Save** (Ctrl+S) writes your local copy. **Push** publishes it as the next public version.
+
+> **Note:** **Run** and **Debug** are disabled while you have unsaved changes: agents run the saved local copy (or the public version), never what is only in your browser.
+
+## Command palette
+
+The **COMMANDS** tab lists every command in groups (**Variables**, **Condition**, **Loop**, **Flow Control**, **Error Handling**, **Wait & Delay**, **Messages & Logs**, **Web**, **Desktop**, **Data**, **Files & Folders**, **Email & API**, **Scripts & Programs**, **AI**). One group is open at a time; hover a command to read what it does.
+
+- **Search commands** filters by name and description and opens every group with a match.
+- **Click** a command to add it after the selected block (into a selected section, or at the end when nothing is selected).
+- **Drag** a command to drop it exactly where you want; a blue line shows where it lands.
+- The sections **Else if**, **Else**, **Catch** and **Finally** are listed under **If** and **Try**. Click one with an If or Try block selected, or drag it onto the block.
+
+In a read-only task the palette is replaced by a note: pull the task to add or change commands.
+
+## Blocks view
+
+Every command is a card with its icon, name and a one-line summary of its parameters. Block commands (**If**, **Loop**, **Try**, **Step**) have a colored edge, indent their contents and end with an **End …** line. The number left of each row is its line in the task text: logs, errors and the debugger refer to that number.
+
+- **Select** a block by clicking it. The arrow left of a block command folds it; a folded block shows how many commands it hides (and **N inside** when some of them have problems).
+- **Move** blocks by dragging them.
+- The **⋯** menu of a block has **Run from here**, **Debug from here**, **Add breakpoint**, **Copy**, **Cut**, **Duplicate**, **Disable** and **Delete**; on an If block also **Add else if** and **Add else**, on a Try block **Add catch** and **Add finally**.
+- The **End if** and **End try** lines offer **+ Else if**, **+ Else**, **+ Catch** and **+ Finally** for the sections the block does not have yet.
+
+### Selecting several blocks
+
+| Action | How |
+|---|---|
+| Add or remove a block | Ctrl+click |
+| Select a range | Shift+click |
+| Select all | Ctrl+A |
+| Clear the selection | Esc, or click an empty area |
+
+With several blocks selected, the properties panel shows **N blocks selected** with **Copy**, **Cut**, **Duplicate**, **Delete** and **Disable**/**Enable**, and dragging one of them moves them all. A nested block always moves and copies together with its parent.
+
+### Copy and paste as text
+
+Copy and cut put the selected blocks on the clipboard as task text. You can paste them into another task, into the **Code** view, into a chat or a ticket, and paste task text back: Ctrl+V in the blocks view inserts the commands after the selection. If the clipboard holds no valid commands, the editor says so and changes nothing.
+
+### Disabling commands
+
+Ctrl+/ (or **Disable** in the block menu or the properties panel) switches the selected commands off. A disabled command stays in the task, greyed out with a **Disabled** badge, but does not run and is not validated; a disabled block takes everything inside it along. Press Ctrl+/ again to enable it. In the task text a disabled command carries `--disabled:true`.
+
+```robira
+log --message:"Only while testing" --disabled:true
+```
+
+### Steps
+
+A **Step** groups commands under a name, such as "Log in to the portal". It does nothing itself; the commands inside run in order. Use steps to structure long tasks: they fold like other blocks, and **Run from here** works on a step and on the commands inside it.
+
+```robira
+step --description:"Log in to the portal"
+    browser --action:open --url:"https://portal.example.com" --output:portal
+    capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Username$
+endstep
+```
+
+## Code view
+
+**Code** shows the same task as text in the [task language](dsl.html), with syntax highlighting, suggestions and error markers. Changes in either view appear in the other.
+
+- Suggestions appear as you type (also after `--`, `:` and `$`); Ctrl+Space opens them on demand. Hover a word for help.
+- F2 opens the variable list at the cursor.
+- F9, or a click in the margin left of the line numbers, sets or removes a breakpoint on the command of that line.
+
+When the text has a syntax error, the blocks view shows the last valid version with a warning and a **Fix in code** button, and you cannot save until the error is fixed.
+
+## Properties panel
+
+Select a block to edit it in **PROPERTIES**. The header shows the command's name and description.
+
+- Commands with several forms start with an **Action** or **Type** list; the fields below follow your choice.
+- Required fields come first and are marked with *. Fields you rarely need are under **Optional settings (N)**. The info icon next to a field explains it.
+- If and Try blocks have a **Sections** area to add else if, else, catch and finally. A section (such as Catch) has its own properties and a **Remove …** button.
+- **Duplicate**, **Disable** and **Delete** at the bottom act on the selected block.
+- Fields that point at something offer a button: **Capture** (a web or desktop element, or an anchor), **Choose** (an open window), **New** (a window variable), **Browse** (a file or folder on the agent machine), **Choose task** (for **Run task**).
+
+### Object properties
+
+Commands that act on a web or desktop element have an **Object properties** table: the screenshot taken when you captured the element, with the element marked, and every property read from it. The element is found by the checked properties, all of which must match.
+
+- Check or uncheck properties; the selector above is rebuilt from them.
+- Use `*` as a wildcard (`Invoice*`, `*total*`); `$variables$` work too.
+- For web elements, type another attribute name (such as `data-id`) and click **Add**.
+- If you edit the selector by hand, the table is no longer used; **Use properties** rebuilds the selector from the table.
+
+See [Finding elements](finding-elements.html) for fallbacks, anchors and self-healing.
+
+### Run task mappings
+
+For **Run task**, choose the task with **Choose task**. **Mappings** then lists its **Inputs** and **Outputs**. **Auto map** fills empty inputs from same-named variables and sends outputs to same-named variables. See [Variables](variables.html#task-inputs-and-outputs).
+
+## Inserting variables
+
+Every field that accepts a variable has a **$** button (or press F2 in the field) that opens **Insert variable**:
+
+- Type to search, use ↑ and ↓ to move and Enter to insert.
+- For a list, dictionary, record or data table, press → (or click it) to pick a part: **One item**, **One key / field**, **One cell**, **One row (record)**, or **Number of items** / **Number of rows**. For text you can insert **Its length**. The reference is built for you, such as `$items[0]$`, `$order.Total$` or `$table[2].Name$`.
+- **New variable** declares a variable and inserts it. When nothing matches your search, **Create** offers the search text as the name.
+
+Typing `$` in a field also lists the variables; Enter or Tab inserts one.
+
+## Variables panel
+
+The **VARIABLES** tab lists every variable of the task, grouped as **INPUTS**, **OUTPUTS**, **VARIABLES**, **FROM COMMANDS** (loop variables and command outputs) and **BUILT-IN** (`$error$`), with its type and initial value.
+
+- Click a variable to select the command that declares it; double-click to edit it.
+- Renaming a variable changes it everywhere in the task.
+- **Add variable** (the **+** button) opens a dialog with **Variable**, **Input** or **Output**, **Name**, **Type** and the initial (or default) value. The declaration is added at the top of the task.
+
+## Validation
+
+The editor checks the task as you work. Each block shows its state:
+
+| Badge | Meaning |
+|---|---|
+| **Needs setup** | Required fields are still empty. The properties panel lists what to fill in. |
+| **Check** | Only warnings, such as `$name` without its closing `$`. Warnings do not block saving. |
+| **N issues** | Errors such as an unknown parameter or a value of the wrong kind. Hover the block to read them. |
+| **Disabled** | The command is switched off and not checked. |
+| **Healed** | During a run the element was not found and a similar one was used. Select the block to **Apply** or **Dismiss** the suggestion. |
+
+You cannot save while there are errors or empty required fields; the toolbar's **Problems** or **To complete** list takes you to each one.
+
+> **Tip:** **Apply** on a healed block writes the properties of the element that was used into the object properties table. Save the task (and push it) to keep the change.
+
+## Keyboard shortcuts
+
+| Shortcut | Where | Action |
+|---|---|---|
+| Ctrl+S | Editor | Save the local copy |
+| Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Editor, outside text fields | Undo / redo |
+| Ctrl+C / Ctrl+X / Ctrl+V | Blocks | Copy, cut, paste blocks as task text |
+| Ctrl+D | Blocks | Duplicate the selection |
+| Ctrl+/ | Blocks | Disable or enable the selection |
+| Del or Backspace | Blocks | Delete the selection |
+| Ctrl+A | Blocks | Select all |
+| Ctrl+click / Shift+click | Blocks | Add to the selection / select a range |
+| Esc | Blocks | Clear the selection |
+| F9 | Blocks, Code | Add or remove a breakpoint |
+| Ctrl+Space | Code | Suggestions |
+| F2 | Code, property fields | Insert a variable |
+| F5, F6, F10, F11, Shift+F11, Shift+F5 | During a debug run | Continue, pause, step over, step into, step out, stop |

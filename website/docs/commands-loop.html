@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop commands · Robira Docs</title>
+<meta name="description" content="Reference of the Loop commands: loop, break, continue.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html" aria-current="page">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Loop commands</h1>
+      <p class="lead"><a href="#loop"><code>loop</code></a> · <a href="#break"><code>break</code></a> · <a href="#continue"><code>continue</code></a></p><section class="command" id="loop">
+<h2 id="loop-heading"><code>loop</code> <span class="command-label">Loop</span></h2>
+<p>Repeats the enclosed commands.</p>
+<p class="block-note">Block command: <code>loop</code> … <code>endloop</code>.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--measure</code></td><td>true / false</td><td><code>false</code></td><td>Record every round for the performance report: start, end, robot, units, human time against robot time (Administration → Performance)</td></tr>
+<tr><td><code>--unitcount</code></td><td>number</td><td><code>1</code></td><td>Measured rounds: business transactions one round handles (e.g. invoices in the batch)</td></tr>
+<tr><td><code>--humanseconds</code></td><td>number</td><td></td><td>Measured rounds: seconds a person needs for one unit of this work</td></tr>
+<tr><td><code>--businessunit</code></td><td>text</td><td></td><td>Measured rounds: business unit to report under (the task's unit when empty)</td></tr></tbody></table></div>
+<h4>Types (<code>--type</code>)</h4>
+<div class="variant"><h5 id="loop-range"><code>--type:range</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--from</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--to</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--step</code></td><td>number</td><td><code>1</code></td><td></td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-list"><code>--type:list</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--list</code> <span class="req">required</span></td><td>$variable$</td><td></td><td></td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-datatable"><code>--type:datatable</code></h5>
+<p>Runs once per row of a datatable variable (e.g. from capture --action:gettable, database --action:query or csv --action:read).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--table</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>The datatable variable</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The current row: $row.Column$</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-condition"><code>--type:condition</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">required</span></td><td>condition</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-excelrows"><code>--type:excelrows</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--sheet</code></td><td>text</td><td></td><td>Defaults to the active sheet</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>First row holds column names</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-eachfile"><code>--type:eachfile</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr>
+<tr><td><code>--filter</code></td><td>text</td><td><code>*.*</code></td><td></td></tr>
+<tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Include subfolders</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-eachfolder"><code>--type:eachfolder</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr>
+<tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Include subfolders</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-queue"><code>--type:queue</code></h5>
+<p>Takes work items from a queue until it is empty, one per round: an item whose round ends normally is completed, one whose round fails is failed (and retried later while the queue allows) while the loop goes on with the next item.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--queue</code> <span class="req">required</span></td><td>text</td><td></td><td>Name of the work queue (Queues page)</td></tr>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The work item: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--step:</span>1 <span class="tok-param">--variable:</span>i
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Index: <span class="tok-var">$i$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$myList$</span> <span class="tok-param">--variable:</span>item
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Item: <span class="tok-var">$item$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$counter$</span>&lt;100
+    <span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>counter <span class="tok-param">--by:</span>1
+<span class="tok-cmd">endloop</span></code></pre>
+</section>
+<section class="command" id="break">
+<h2 id="break-heading"><code>break</code> <span class="command-label">Break</span></h2>
+<p>Exits the current loop.</p>
+</section>
+<section class="command" id="continue">
+<h2 id="continue-heading"><code>continue</code> <span class="command-label">Continue</span></h2>
+<p>Skips to the next loop iteration.</p>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-condition.html"><span>Previous</span>Condition commands</a>
+      <a class="next" href="commands-flow-control.html"><span>Next</span>Flow Control commands</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#loop">loop</a></li><li class="d2"><a href="#break">break</a></li><li class="d2"><a href="#continue">continue</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

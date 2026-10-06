@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robira documentation · Robira Docs</title>
+<meta name="description" content="Robira is an on-premise RPA platform: you build automations in the browser, and robots on your Windows machines run them against web applications, desktop programs, files, mail, databases and APIs.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html" aria-current="page">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Robira documentation</h1>
+      <p>Robira is an on-premise RPA platform: you build automations in the browser, and robots on your Windows machines run them against web applications, desktop programs, files, mail, databases and APIs.</p>
+<h2 id="how-robira-fits-together"><a class="anchor" href="#how-robira-fits-together" aria-hidden="true">#</a>How Robira fits together</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+<th>Where it runs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Robira Server</strong></td>
+<td>The web app and its API, the scheduler, work queues, vaults, the audit log. Keeps everything in a SQL Server database.</td>
+<td>A Windows server, as the <code>RobiraServer</code> service</td>
+</tr>
+<tr>
+<td><strong>Web app</strong></td>
+<td>The task editor, runs and their logs, schedules, queues, vaults, administration.</td>
+<td>Any modern browser (served by the server)</td>
+</tr>
+<tr>
+<td><strong>Robira Agent</strong></td>
+<td>The robot: receives tasks from the server and runs them; also captures elements and records what you do.</td>
+<td>Each robot machine, as a tray app (with a desktop) or the <code>RobiraAgent</code> Windows service</td>
+</tr>
+<tr>
+<td><strong>Robira Element Capture</strong></td>
+<td>The Chrome/Edge extension that captures web elements and records clicks and typing in your browser.</td>
+<td>The browsers you build tasks in</td>
+</tr>
+<tr>
+<td><strong>SQL Server</strong></td>
+<td>The only external component: no Redis, no message broker.</td>
+<td>Your database server or the server machine</td>
+</tr>
+</tbody></table>
+</div><p>A task is a list of commands. You put it together in the editor — as blocks, or as text in the task language — and the server sends it to an agent, which runs it and streams its log back live.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://shop.example.com&quot;</span> <span class="tok-param">--output:</span>shop
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#search&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$customer$</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@type='submit']&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;.order-total&quot;</span> <span class="tok-param">--output:</span>total
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Total for <span class="tok-var">$customer$</span>: <span class="tok-var">$total$</span>&quot;</span></code></pre>
+<h2 id="start-here"><a class="anchor" href="#start-here" aria-hidden="true">#</a>Start here</h2>
+<ul>
+<li><strong>New installation:</strong> <a href="install-server.html">Install the server</a>, then <a href="install-agent.html">Install agents</a> and <a href="install-extension.html">the browser extension</a>.</li>
+<li><strong>First automation:</strong> <a href="quick-start.html">Quick start</a> walks you from an empty task to a finished run.</li>
+<li><strong>Building tasks:</strong> <a href="editor.html">The task editor</a>, <a href="dsl.html">the task language</a> and <a href="variables.html">variables</a>, then <a href="web-automation.html">web</a> and <a href="desktop-automation.html">desktop</a> automation.</li>
+<li><strong>Faster ways to build:</strong> <a href="recorder.html">Recording</a> your own clicks, and the <a href="ai.html">AI features</a> — the AI Task Generator can even work in a browser itself and capture the elements as it goes.</li>
+<li><strong>Every command:</strong> the <a href="commands.html">command reference</a>, generated from the same definitions the editor and the robots use.</li>
+</ul>
+<h2 id="what-you-can-automate"><a class="anchor" href="#what-you-can-automate" aria-hidden="true">#</a>What you can automate</h2>
+<ul>
+<li><strong>Web applications</strong> in Chrome, Edge or Firefox through Playwright: clicks, forms, tables, downloads, tabs, frames — no ChromeDriver to keep up to date.</li>
+<li><strong>Windows programs</strong> through UI Automation: buttons, fields, menus, grids; keys, mouse, screenshots and OCR for anything else.</li>
+<li><strong>Data and files:</strong> Excel, CSV, JSON, XML, PDF, databases, files, folders and ZIP archives.</li>
+<li><strong>Communication:</strong> e-mail (SMTP and IMAP, OAuth2 included) and REST APIs.</li>
+<li><strong>Unstructured input</strong> with the <code>ai</code> command: answers, fields pulled out of documents and e-mails, classification.</li>
+</ul>
+<h2 id="built-for-reliable-operation"><a class="anchor" href="#built-for-reliable-operation" aria-hidden="true">#</a>Built for reliable operation</h2>
+<ul>
+<li><strong>Selectors that keep working:</strong> fallback locators, anchors, self-healing with a similarity threshold, and <a href="finding-elements.html#selector-health">selector health</a> that reports elements drifting before they break.</li>
+<li><strong>Clear failures:</strong> every failed run keeps the failing line, the variables and a screenshot of the robot&#39;s screen, and the AI can explain what happened.</li>
+<li><strong>Operations:</strong> <a href="schedules.html">schedules</a>, <a href="queues.html">work queues</a>, <a href="agents.html">agent groups</a>, <a href="performance.html">performance measurement</a> and a complete <a href="monitoring.html">audit log</a>.</li>
+<li><strong>Security:</strong> passwords only in encrypted <a href="vaults.html">vaults</a>, role-based access, every security-sensitive action audited, and everything on your own network — including the AI model if you run one in-house.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <span></span>
+      <a class="next" href="quick-start.html"><span>Next</span>Quick start</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-robira-fits-together">How Robira fits together</a></li><li class="d2"><a href="#start-here">Start here</a></li><li class="d2"><a href="#what-you-can-automate">What you can automate</a></li><li class="d2"><a href="#built-for-reliable-operation">Built for reliable operation</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

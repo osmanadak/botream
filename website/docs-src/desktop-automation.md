@@ -1,0 +1,228 @@
+# Desktop automation
+
+Robira automates Windows programs through Windows UI Automation: you name a window with a window variable and work with its buttons, fields, lists and menus through the [desktop](cmd:desktop) command.
+
+## Window variables
+
+Every desktop command works on a window, given as `--window:$name$`. There are three ways to get a window variable:
+
+| How | What it holds |
+|---|---|
+| `set --name:erp --type:window --path:"erp.exe" --title:"*Invoice*"` | A **pattern**: each command uses the first open window that matches. |
+| `window --action:open --path:"notepad.exe" --output:editor` | Starts the program and binds **its** window. |
+| `window --action:attach --title:"*Invoice*" --path:"erp.exe" --output:erp` | Binds a window that is **already open**. |
+
+### Wildcards
+
+Title and path both accept `*` wildcards:
+
+- Title: `*Notepad*`, `* - Google Chrome`, `Report*`
+- Path: `erp.exe`, `C:\Program Files\*\EXCEL.EXE`
+
+Use the program name rather than a full path where you can: the task then also works on machines where the program is installed in another folder. Store apps have no program path; identify them by title.
+
+### Patterns and handles
+
+A variable from `window --action:open` or `window --action:attach` pins one specific window (its handle). This tells two windows of the same program apart, for example two documents of the same editor. Using such a variable after its window closed fails with "has been closed". A `set --type:window` variable stays a pattern and finds whichever matching window is open.
+
+```robira
+window --action:open --path:"notepad.exe" --output:editor
+desktop --action:settext --window:$editor$ --by:classname --target:"Edit" --value:"Hello"
+window --action:close --window:$editor$
+```
+
+`window --action:open` waits up to `--timeout` for the window; for launchers that open another program, give the `--title` of the window to wait for.
+
+### Creating window variables in the editor
+
+- Next to a **Window** field, **New** creates a window variable from one of the windows open on the agent machine.
+- Next to a **Title** field, **Choose** lists the open windows and fills **Title** and **Path** (the path is reduced to the program name).
+- When you capture an element and the command has no window yet, the editor reuses a window variable for that program or declares a new one (`$window1$`, `$window2$`…) at the top of the task.
+
+### Window actions
+
+[window](cmd:window) also manages the window itself: `activate`, `close`, `maximize`, `minimize`, `restore`, `resize` (`--width --height`), `move` (`--x --y`), `exists`, `wait`, `getproperty` and `list`.
+
+```robira
+window --action:wait --window:$erp$ --timeout:30
+window --action:maximize --window:$erp$
+window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
+```
+
+`getproperty` reads `Title`, `Path`, `ProcessId`, `X`, `Y`, `Width`, `Height`, `IsMinimized`, `IsMaximized` or `Handle`.
+
+## The desktop command
+
+[desktop](cmd:desktop) finds an element in the window with `--by` and `--target` and acts on it:
+
+```robira
+desktop --action:click --window:$erp$ --by:automationid --target:"btnSave"
+desktop --action:settext --window:$erp$ --by:name --target:"Customer" --value:$customer$
+desktop --action:getproperty --window:$erp$ --by:automationid --target:"statusBar" --property:value --output:statusText
+desktop --action:exists --window:$erp$ --by:name --target:"Save" --output:saveExists
+```
+
+| Group | Actions |
+|---|---|
+| Mouse | `click`, `doubleclick`, `rightclick`, `hover` |
+| Input | `settext` (replaces the text), `clear`, `select`, `check`, `uncheck`, `focus`, `expandcollapse` |
+| Read | `getproperty`, `exists`, `getchildren` |
+| Write | `setproperty` (only `value`, the text of an edit box) |
+| Wait and scroll | `waitfor`, `scrollto` |
+
+`getproperty` reads `value`, `name`, `automationid`, `classname`, `controltype`, `isenabled`, `isoffscreen`, `ischecked` or `helptext`. Element actions wait up to `--timeout` (30 seconds by default) and can be repeated with `--retry` and `--retryinterval`.
+
+### Locator strategies
+
+| `--by` | Uses | Reliability |
+|---|---|---|
+| `automationid` | The element's AutomationId | Most reliable, when the program sets one |
+| `name` | The element's Name (usually its label) | Good, unless the text changes or is translated |
+| `classname` | The element's class name | Often shared by many elements |
+| `xpath` | A path through the window's element tree | Flexible; built for you by captures |
+| `index` | Position | Fragile, last resort |
+
+## Capturing desktop elements
+
+Select a `desktop` command and click **Capture** next to **Target**. The **Capture desktop element** dialog asks you to switch to the application and click the element.
+
+- If the command already has a **Window**, that window is brought to the front.
+- A click-through overlay highlights the element under the mouse.
+- The click that picks the element is **not** passed to the application, so nothing happens in the program.
+- **Esc** or a right-click cancels.
+
+The capture fills **By** and **Target** with the recommended locator (a unique AutomationId, then Name, then class name, else an XPath from the window), the **Object properties** table, and a screenshot of the window with the element framed in red.
+
+> **Note:** Desktop capture needs the Robira Agent tray app running on the computer you are working on.
+
+### Object properties for desktop elements
+
+| Property | What it compares |
+|---|---|
+| **Control type** | Button, Edit, CheckBox… |
+| **Automation ID** | The AutomationId the program gives the element. |
+| **Name** | The element's name, usually its label or text. |
+| **Class name** | The element's window class. |
+| **Help text** | The element's help text. |
+| **Index** | When several elements match the other checked properties, which one (1 = first in the window). |
+
+As for web elements, every **checked** property must match, `*` is a wildcard, `$variables$` work, and **Target** is rebuilt from the table on every change: a single exact AutomationId, Name or class name is used directly, anything else becomes an XPath such as `//Button[starts-with(@Name, "Save")]`. Editing **Target** by hand detaches it from the table; **Use properties** rebuilds it. See [Finding elements reliably](finding-elements.html) for anchors, fallbacks and self-healing.
+
+## Sending keys
+
+[sendkeys](cmd:sendkeys) types text and special keys into a window:
+
+```robira
+sendkeys --window:$erp$ --keys:"$orderNo$[TAB]$amount$[ENTER]"
+sendkeys --window:$erp$ --keys:"[CTRL+S]" --interval:50
+```
+
+- Special keys go in brackets: `[ENTER]`, `[TAB]`, `[ESC]`, `[F5]`, `[CTRL+C]`, `[ALT+F4]`. Use `[[` for a literal `[`. **Insert key** next to **Keys to send** lists the common ones.
+- `--activate` (default `true`) brings the window to the front first.
+- `--interval` waits between keystrokes, in milliseconds, for programs that miss fast typing.
+
+## Mouse
+
+[mouse](cmd:mouse) clicks, drags and scrolls at pixel positions, for programs whose elements cannot be captured (remote desktops, drawings, canvas views):
+
+```robira
+mouse --action:click --window:$erp$ --x:120 --y:80
+mouse --action:drag --window:$erp$ --x:100 --y:200 --tox:400 --toy:200
+mouse --action:scroll --window:$erp$ --amount:-3 --x:300 --y:250
+mouse --action:getposition --output:pos
+```
+
+- Actions: `click`, `doubleclick`, `rightclick`, `middleclick`, `move`, `drag`, `scroll`, `getposition`.
+- With `--window`, positions count from the window's top-left corner and the window is brought to the front. Without it, they count from the screen's corner.
+- Clicks and `scroll` without a position act where the pointer is.
+- `scroll --amount` is in wheel steps: positive up, negative down.
+- **Pick** next to **X** lets you click the point on the agent's screen to fill both coordinates.
+
+> **Warning:** Pixel positions break when the layout changes. Prefer `desktop` with a captured element wherever it works.
+
+## Screenshots
+
+[screenshot](cmd:screenshot) saves a picture of the whole screen (all monitors), of a window, or of an area of either:
+
+```robira
+screenshot --file:"C:\Shots\error-$orderNo$.png"
+screenshot --file:"C:\Shots\erp.jpg" --window:$erp$ --x:0 --y:40 --width:800 --height:500 --output:saved
+```
+
+The file extension picks the format: `.png`, `.jpg` or `.bmp`. The window is brought to the front first. For a web page, use `browser --action:screenshot` instead (the whole page, also when headless).
+
+## Reading text with OCR
+
+[ocr](cmd:ocr) reads text with Windows' built-in OCR, for applications whose elements cannot be captured (terminal emulators, Citrix or remote desktop sessions, scanned documents):
+
+```robira
+ocr --action:read --window:$terminal$ --x:0 --y:60 --width:900 --height:400 --language:en --output:screenText
+ocr --action:find --window:$erp$ --text:"Total" --output:pos
+if --condition:"$pos.Found$ = true"
+    mouse --action:click --window:$erp$ --x:$pos.CenterX$ --y:$pos.CenterY$
+endif
+ocr --action:read --file:"C:\Scans\invoice.png" --output:scanText
+```
+
+| Action | Result |
+|---|---|
+| `read` | All the text, lines separated by line breaks. |
+| `readlines` | A list of records: `Text`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY`. |
+| `find --text` | The first line containing the text (case does not matter), as such a record with `Found`. |
+| `languages` | The OCR languages installed on the agent machine. |
+
+- The source is `--window`, an area of it or of the screen (`--x --y --width --height`), or a picture `--file` (`.png`, `.jpg`, `.bmp`, `.tif`). The window is not brought to the front.
+- Positions count like `--x`/`--y`, so you can click them with `mouse`.
+- `--language` takes a tag such as `en`, `de` or `tr`; empty uses the Windows display languages. Install more languages in Windows under **Settings → Time & language → Language** (the "Optical character recognition" feature).
+
+## Waiting for the screen
+
+[wait](cmd:wait) has desktop types too:
+
+```robira
+wait --type:windowexists --window:$erp$
+wait --type:windownotexists --window:$progress$ --timeout:300
+wait --type:desktopelement --window:$erp$ --by:name --target:"Save"
+wait --type:desktopelementgone --window:$erp$ --by:name --target:"Loading"
+wait --type:screenchange --window:$erp$ --x:0 --y:40 --width:800 --height:500
+wait --type:screenchange --until:stable --stablefor:3 --tolerance:1
+```
+
+`screenchange` watches the screen, a window or an area of it:
+
+- `--until:change` (default) waits until it looks different; `--until:stable` waits until it stays the same for `--stablefor` seconds (default 2).
+- `--tolerance` is the percentage of pixels that may change without counting (default 0).
+
+### Mark area
+
+Instead of typing coordinates, click **Mark area** under **Window**. The screen is dimmed on the agent machine; drag a rectangle around the part that changes (a status text, a progress area). **Esc** or a right-click cancels. The area is made relative to the command's window; without one, the editor points **Window** at the window under the area, or keeps it relative to the screen over the bare desktop. **Clear** watches the whole window or screen again. `screenshot` and `ocr` offer **Mark area** in the same way.
+
+When a wait's time is up, the task goes on with a warning (`--output` receives `false`), unless `--failontimeout:true` makes the command fail.
+
+## Clipboard
+
+[clipboard](cmd:clipboard) reads and writes the text on the Windows clipboard of the signed-in user:
+
+```robira
+sendkeys --window:$erp$ --keys:"[CTRL+A][CTRL+C]"
+clipboard --action:gettext --output:copied
+clipboard --action:settext --text:$orderNo$
+clipboard --action:clear
+```
+
+`gettext` returns an empty value when the clipboard holds no text.
+
+## Desktop automation needs a signed-in session
+
+Windows services run in Session 0, which has no desktop: they cannot see or click windows. That is why the Robira Agent runs tasks in its **tray app**, on the desktop of the signed-in user:
+
+- On installed machines, the `RobiraAgent` Windows service supervises the tray app: it starts it in the active user session and restarts it after a crash.
+- The machine must therefore have a user signed in, with the session unlocked, for desktop and visible-browser steps to work.
+- **Unattended robot machines** sign in to Windows automatically (auto-logon), keep the display on without a screen saver, and move a Remote Desktop session that was disconnected back to the console so it stays unlocked. See [Install agents](install-agent.html).
+- Element capture, the **Mark area** and **Pick** tools and the desktop recorder also run in the tray app, so they need it on the computer you are working on.
+
+## Related pages
+
+- [Finding elements reliably](finding-elements.html)
+- [Recording](recorder.html): record clicks and typing in Windows programs.
+- [Agents](agents.html)

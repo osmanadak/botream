@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REST API · Robira Docs</title>
+<meta name="description" content="Everything the web app does goes through the Robira Server's REST API, so you can start runs, read results and manage queues from your own scripts and systems. This page shows how to sign in, call the API and find the full reference.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html" aria-current="page">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>REST API</h1>
+      <p>Everything the web app does goes through the Robira Server&#39;s REST API, so you can start runs, read results and manage queues from your own scripts and systems. This page shows how to sign in, call the API and find the full reference.</p>
+<h2 id="base-address"><a class="anchor" href="#base-address" aria-hidden="true">#</a>Base address</h2>
+<p>The API lives under <code>/api</code> on the same address and port as the web app, for example <code>http://rpa-server:3000/api</code>. Requests and responses use JSON.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Access tokens and passwords travel in every request. Publish Robira behind HTTPS when clients reach it over networks you do not trust.</p>
+</blockquote>
+<h2 id="authentication"><a class="anchor" href="#authentication" aria-hidden="true">#</a>Authentication</h2>
+<p>Every endpoint needs a signed-in user, except signing in, refreshing, signing out, the health probe (<code>GET /api/system/health</code>) and the API documentation. API calls run with the permissions of the user who signed in, so create a dedicated user with the smallest role that does the job (see <a href="users-roles.html">Users and roles</a>).</p>
+<h3 id="sign-in"><a class="anchor" href="#sign-in" aria-hidden="true">#</a>Sign in</h3>
+<p>Send the user name and password to <code>POST /api/auth/login</code>:</p>
+<pre class="code"><code class="language-bash">curl -X POST http://rpa-server:3000/api/auth/login \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;username&quot;:&quot;api-runner&quot;,&quot;password&quot;:&quot;&lt;password&gt;&quot;}'</code></pre>
+<p>The answer contains a short-lived <strong>access token</strong>, its lifetime in seconds and the user:</p>
+<pre class="code"><code class="language-json">{
+  &quot;accessToken&quot;: &quot;eyJhbGciOi...&quot;,
+  &quot;expiresIn&quot;: 900,
+  &quot;user&quot;: { &quot;id&quot;: 7, &quot;username&quot;: &quot;api-runner&quot;, &quot;...&quot;: &quot;...&quot; }
+}</code></pre>
+<p>The server also sets a <strong>refresh token</strong> as an HttpOnly cookie (path <code>/api/auth</code>). The refresh token never appears in the response body.</p>
+<h3 id="token-lifetimes"><a class="anchor" href="#token-lifetimes" aria-hidden="true">#</a>Token lifetimes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Default lifetime</th>
+<th>Server setting</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Access token</td>
+<td>15 minutes (900 s)</td>
+<td><code>ACCESS_TOKEN_TTL_SECONDS</code></td>
+</tr>
+<tr>
+<td>Refresh token</td>
+<td>7 days</td>
+<td><code>REFRESH_TOKEN_TTL_DAYS</code></td>
+</tr>
+</tbody></table>
+</div><p>When the access token expires, either sign in again or call <code>POST /api/auth/refresh</code> with the refresh cookie. Each refresh returns a new access token and <strong>rotates</strong> the refresh cookie: the old refresh token stops working. Reusing an old refresh token is treated as theft and ends the session. <code>POST /api/auth/logout</code> revokes the session behind the cookie.</p>
+<p>With curl, keep the cookie in a file:</p>
+<pre class="code"><code class="language-bash"># Sign in and store the refresh cookie
+curl -c robira.cookies -X POST http://rpa-server:3000/api/auth/login \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;username&quot;:&quot;api-runner&quot;,&quot;password&quot;:&quot;&lt;password&gt;&quot;}'
+
+# Later: a new access token (and a new cookie)
+curl -b robira.cookies -c robira.cookies -X POST http://rpa-server:3000/api/auth/refresh</code></pre>
+<blockquote class="callout note"><p><strong>Note:</strong> Sign-in attempts are rate limited (by default 10 per minute, <code>LOGIN_RATE_LIMIT_PER_MINUTE</code>). A script should sign in once and reuse the access token until it expires, not sign in for every call.</p>
+</blockquote>
+<h2 id="calling-the-api"><a class="anchor" href="#calling-the-api" aria-hidden="true">#</a>Calling the API</h2>
+<p>Send the access token in the <code>Authorization</code> header:</p>
+<pre class="code"><code class="language-bash">TOKEN=&quot;eyJhbGciOi...&quot;
+curl http://rpa-server:3000/api/auth/me -H &quot;Authorization: Bearer $TOKEN&quot;</code></pre>
+<p>In PowerShell:</p>
+<pre class="code"><code class="language-powershell">$login = Invoke-RestMethod -Method Post -Uri &quot;http://rpa-server:3000/api/auth/login&quot; `
+  -ContentType &quot;application/json&quot; -Body '{&quot;username&quot;:&quot;api-runner&quot;,&quot;password&quot;:&quot;&lt;password&gt;&quot;}'
+$headers = @{ Authorization = &quot;Bearer $($login.accessToken)&quot; }
+Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $headers</code></pre>
+<h3 id="errors"><a class="anchor" href="#errors" aria-hidden="true">#</a>Errors</h3>
+<p>Failed requests answer with an HTTP status and a JSON body:</p>
+<pre class="code"><code class="language-json">{ &quot;statusCode&quot;: 409, &quot;code&quot;: &quot;CONFLICT&quot;, &quot;message&quot;: &quot;No agent is online&quot; }</code></pre>
+<p>Validation errors add an <code>issues</code> list with the <code>path</code> and <code>message</code> of each invalid field. Typical statuses: <code>400</code> invalid request, <code>401</code> missing or expired token, <code>403</code> the user&#39;s role may not do this, <code>404</code> not found (also for executions the user may not see), <code>409</code> the request conflicts with the current state.</p>
+<h2 id="interactive-documentation-swagger"><a class="anchor" href="#interactive-documentation-swagger" aria-hidden="true">#</a>Interactive documentation (Swagger)</h2>
+<p>The server can publish an OpenAPI 3.1 description of the API with a Swagger UI:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Swagger UI</td>
+<td><code>http://&lt;server&gt;:&lt;port&gt;/api/docs</code></td>
+</tr>
+<tr>
+<td>OpenAPI document (JSON)</td>
+<td><code>http://&lt;server&gt;:&lt;port&gt;/api/docs/json</code></td>
+</tr>
+</tbody></table>
+</div><p>The documentation is on by default except in production. An installed Robira Server runs in production mode, so turn it on yourself: add <code>&quot;API_DOCS&quot;: &quot;true&quot;</code> to <code>C:\ProgramData\Robira\Server\server.json</code> (or set the <code>API_DOCS=true</code> environment variable for the service) and restart the <strong>RobiraServer</strong> service. Each route in the Swagger UI shows its request and response schemas and a <strong>Roles:</strong> line with the roles allowed to call it; routes without that line accept any signed-in user. Click <strong>Authorize</strong> and paste an access token to try calls from the page.</p>
+<h2 id="endpoint-groups"><a class="anchor" href="#endpoint-groups" aria-hidden="true">#</a>Endpoint groups</h2>
+<p>The table summarizes the main groups. The Swagger UI lists every route.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Main routes</th>
+<th>Roles</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Auth</td>
+<td><code>POST /api/auth/login</code>, <code>/refresh</code>, <code>/logout</code>, <code>GET /api/auth/me</code></td>
+<td>Public / any signed-in user</td>
+</tr>
+<tr>
+<td>Tasks</td>
+<td><code>GET/POST /api/tasks</code>, <code>GET/PUT/DELETE /api/tasks/{id}</code>, versions, pull, push, clone, <code>GET/POST /api/folders</code></td>
+<td>Admin, Developer</td>
+</tr>
+<tr>
+<td>Executions</td>
+<td><code>POST /api/executions</code> (run a task), <code>GET /api/executions</code>, <code>GET /api/executions/{id}</code>, <code>/logs</code>, <code>/failure</code>, <code>/cancel</code>, <code>GET /api/dashboard/stats</code></td>
+<td>Admin, Developer, Runner</td>
+</tr>
+<tr>
+<td>Schedules</td>
+<td><code>GET/POST /api/schedules</code>, <code>PUT/DELETE /api/schedules/{id}</code>, <code>POST /api/schedules/{id}/run</code>, <code>GET /api/schedules/status</code></td>
+<td>Admin, Developer, Runner</td>
+</tr>
+<tr>
+<td>Queues</td>
+<td><code>GET /api/queues</code>, <code>GET /api/queues/{id}/items</code> (Runner too); create and change queues, <code>POST /api/queues/{id}/items</code> to add items, retry and delete items</td>
+<td>Admin, Developer (read: also Runner)</td>
+</tr>
+<tr>
+<td>Vaults</td>
+<td><code>GET /api/vaults</code>, <code>GET /api/vaults/{id}/credentials</code>, credential routes (subject to the user&#39;s vault access); creating vaults and granting access is for Admins. No route ever returns a password.</td>
+<td>Admin, Developer, Runner / Admin</td>
+</tr>
+<tr>
+<td>Agents</td>
+<td><code>GET /api/agents</code> (live status), <code>GET /api/agent-groups</code>; approve and manage agents under <code>/api/admin/agents</code>, manage groups</td>
+<td>Admin, Developer, Runner / Admin</td>
+</tr>
+<tr>
+<td>Self-healing</td>
+<td><code>POST /api/healings/lookup</code>, <code>GET /api/selector-health</code>, <code>GET /api/selector-health/summary</code></td>
+<td>Admin, Developer (summary: also Runner)</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td><code>GET /api/performance</code>, <code>GET /api/performance/export</code> (Excel), business units</td>
+<td>Admin (business unit list: Admin, Developer)</td>
+</tr>
+<tr>
+<td>AI</td>
+<td><code>POST /api/ai/generate-task</code>, <code>/refine-recording</code>, <code>/explore</code>; <code>POST /api/executions/{id}/failure/analysis</code></td>
+<td>Admin, Developer; analysis also Runner</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><code>/api/users</code>, <code>/api/roles</code>, <code>/api/settings</code>, <code>/api/audit-logs</code></td>
+<td>Admin</td>
+</tr>
+<tr>
+<td>System</td>
+<td><code>GET /api/system/health</code> (public probe), <code>GET /api/system/health/details</code></td>
+<td>Public / Admin</td>
+</tr>
+</tbody></table>
+</div><p>Live updates (execution logs, agent status) are not part of the REST API: the web app receives them over Socket.io on <code>/monitor</code>.</p>
+<h2 id="starting-a-run"><a class="anchor" href="#starting-a-run" aria-hidden="true">#</a>Starting a run</h2>
+<p><code>POST /api/executions</code> starts the current public version of a task, the same version schedules run.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>taskId</code></td>
+<td>yes</td>
+<td>The task&#39;s id (shown in the address of the editor, <code>/tasks/&lt;id&gt;</code>, or returned by <code>GET /api/tasks</code>)</td>
+</tr>
+<tr>
+<td><code>agentId</code></td>
+<td>no</td>
+<td>The agent to run on; without it, the first online agent that is not busy</td>
+</tr>
+<tr>
+<td><code>inputs</code></td>
+<td>no</td>
+<td>Values for the task&#39;s inputs, by input name</td>
+</tr>
+</tbody></table>
+</div><pre class="code"><code class="language-bash">curl -X POST http://rpa-server:3000/api/executions \
+  -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;taskId&quot;: 42, &quot;agentId&quot;: 3, &quot;inputs&quot;: {&quot;customer&quot;: &quot;ACME Ltd&quot;, &quot;maxOrders&quot;: 5}}'</code></pre>
+<p>The answer (<code>201 Created</code>) is the new execution, including its <code>id</code>. Follow it with:</p>
+<pre class="code"><code class="language-bash"># Status and result
+curl http://rpa-server:3000/api/executions/1234 -H &quot;Authorization: Bearer $TOKEN&quot;
+
+# Log lines
+curl http://rpa-server:3000/api/executions/1234/logs -H &quot;Authorization: Bearer $TOKEN&quot;
+
+# Stop it
+curl -X POST http://rpa-server:3000/api/executions/1234/cancel -H &quot;Authorization: Bearer $TOKEN&quot;</code></pre>
+<p>Poll <code>GET /api/executions/{id}</code> until the status is final. When a run failed, <code>GET /api/executions/{id}/failure</code> returns the failing line, the variables (secrets masked) and whether a screen picture exists (<code>GET /api/executions/{id}/failure/screenshot</code>).</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> To feed a robot with work instead of starting it per item, add items to a <a href="queues.html">work queue</a> with <code>POST /api/queues/{id}/items</code> and let a schedule process the queue.</p>
+</blockquote>
+<h2 id="roles"><a class="anchor" href="#roles" aria-hidden="true">#</a>Roles</h2>
+<p>API calls follow the same rules as the web app. In short:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Through the API</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Admin</strong></td>
+<td>Everything, including users, settings, agents, vault administration, audit log and performance</td>
+</tr>
+<tr>
+<td><strong>Developer</strong></td>
+<td>Tasks and folders, runs (including the user&#39;s local copies with <code>&quot;workspace&quot;: &quot;local&quot;</code>), schedules, queues, vaults, self-healing, AI features</td>
+</tr>
+<tr>
+<td><strong>Runner</strong></td>
+<td>Run tasks, see the runs they started, schedules, read queues, use the vaults granted to them, agent status, failure analysis</td>
+</tr>
+</tbody></table>
+</div><p>Runners only see the executions they started; for executions they may not see, the API answers <code>404</code>. Every security-relevant call (sign-ins, changes, credential access) is written to the audit log. See <a href="users-roles.html">Users and roles</a> for details.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-ai.html"><span>Previous</span>AI commands</a>
+      <a class="next" href="troubleshooting.html"><span>Next</span>Troubleshooting and FAQ</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#base-address">Base address</a></li><li class="d2"><a href="#authentication">Authentication</a></li><li class="d3"><a href="#sign-in">Sign in</a></li><li class="d3"><a href="#token-lifetimes">Token lifetimes</a></li><li class="d2"><a href="#calling-the-api">Calling the API</a></li><li class="d3"><a href="#errors">Errors</a></li><li class="d2"><a href="#interactive-documentation-swagger">Interactive documentation (Swagger)</a></li><li class="d2"><a href="#endpoint-groups">Endpoint groups</a></li><li class="d2"><a href="#starting-a-run">Starting a run</a></li><li class="d2"><a href="#roles">Roles</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

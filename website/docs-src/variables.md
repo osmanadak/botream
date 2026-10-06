@@ -1,0 +1,249 @@
+# Variables and data types
+
+Variables hold the data a task works with: text read from a page, a number to add up, a list of files, a table from a database, a window or a browser page to act on. This page lists the types, how to declare and fill them, and how tasks pass values to each other.
+
+## Declaring a variable
+
+Declare a variable with `set`, giving its `--type` and, if you like, an initial value:
+
+```robira
+set --name:customer --type:string --value:"ACME Ltd"
+set --name:total --type:number --value:0
+set --name:today --type:datetime --value:now
+```
+
+In the editor, use **Add variable** in the **VARIABLES** tab, or **New variable** in the **Insert variable** dialog (F2): Robira adds the `set` command at the top of the task for you.
+
+- Names start with a letter or `_` and contain only letters, digits and `_` (`orderId`, `_temp2`). When the task runs, names are not case-sensitive.
+- `set` without `--type` changes a variable that already exists and keeps its type: `set --name:total --value:42`.
+- Many commands create variables themselves through `--output`, and loops through `--variable`. You do not need to declare those first.
+
+Read a variable by writing its name between dollar signs: `$customer$`. See [Variables in values](dsl.html#variables-in-values) for fields (`$order.Total$`), items (`$items[0]$`), `.Count` and `.Length`.
+
+## Types
+
+| Type | Holds | Initial value (`--value`) |
+|---|---|---|
+| `string` | Text | Any text; may contain `$variables$`. Empty when not set |
+| `number` | Whole or decimal number | `42`, `-3.14`. 0 when not set |
+| `boolean` | true or false | `true` or `false`. false when not set |
+| `datetime` | Date and time | `now`, `2026-09-30`, `2026-09-30 14:30` or `2026-09-30 14:30:00`. The time the command runs when not set |
+| `list` | Ordered items | A JSON array: `["a", "b", 3]`. Empty when not set |
+| `dictionary` | Key → value pairs | A JSON object: `{"env": "prod", "retries": 3}`. Empty when not set |
+| `record` | One row of named fields | A JSON object: `{"Name": "Ali", "Age": 30}`. Empty when not set |
+| `datatable` | Rows and columns | `{"columns": ["Name", "Age"], "rows": [["Ali", 30]]}`. Empty when not set |
+| `file` | A file path | A path, such as `C:\In\orders.xlsx` |
+| `window` | A desktop window | `--title` and/or `--path` instead of `--value` |
+| `browser` | A browser page | Filled by `browser --action:open --output` |
+| `credential` | A user name and password from a vault | `--vault` and `--credential` instead of `--value` |
+
+Instead of a literal, any initial value can be a single reference to another variable (`--value:$other$`); it is converted to the declared type when the task runs. The editor checks literals as you type: `set --type:number --value:abc` is an error.
+
+### Text, numbers, booleans and dates
+
+```robira
+set --name:greeting --type:string --value:"Hello $customer$"
+set --name:rate --type:number --value:0.18
+set --name:isTest --type:boolean --value:true
+set --name:deadline --type:datetime --value:"2026-12-31 17:00"
+```
+
+Numbers use a dot as the decimal separator. Use the `variable` command to convert text: `--action:tonumber`, `--action:todatetime --format:dd.MM.yyyy`, `--action:toboolean`, `--action:tostring`.
+
+### Lists
+
+```robira
+set --name:countries --type:list --value:["DE", "AT", "CH"]
+variable --action:add --name:countries --value:FR
+log --message:"First: $countries[0]$, total: $countries.Count$"
+loop --type:list --list:$countries$ --variable:country
+    log --message:$country$
+endloop
+```
+
+JSON literals are written without quotes around the whole value, even with spaces inside. References may appear in them: `["$first$", "b"]`.
+
+### Dictionaries and records
+
+Both are written as a JSON object and read with a dot: `$config.env$`, `$person.Name$`. A **dictionary** is a free set of keys; a **record** is one row of named fields, as loops over Excel rows, data tables, files and queue items give you. Field names are matched without regard to case.
+
+```robira
+set --name:config --type:dictionary --value:{"env": "prod", "retries": 3}
+set --name:person --type:record --value:{"Name": "Ali", "Age": 30}
+variable --action:addkey --name:config --key:region --value:eu-west
+log --message:"$person.Name$ ($person.Age$) on $config.env$"
+```
+
+A key with spaces or other characters cannot follow a dot; read it with `getvalue`:
+
+```robira
+variable --action:getvalue --name:config --key:"Order No" --output:orderNo
+```
+
+### Data tables
+
+A data table has named columns and rows. Write it as columns and rows, or as a list of objects with the same keys:
+
+```robira
+set --name:people --type:datatable --value:{"columns": ["Name", "Age"], "rows": [["Ali", 30], ["Veli", 25]]}
+set --name:prices --type:datatable --value:[{"Item": "Pen", "Price": 1.5}, {"Item": "Pad", "Price": 3}]
+```
+
+Column names must be unique. In the editor, **Create table** opens a grid with typed columns and **Paste from Excel**.
+
+- `$people[0].Name$` reads a cell, `$people[1]$` a row (a record), `$people.Count$` the number of rows.
+- `loop --type:datatable --table:$people$ --variable:row` runs once per row; read cells as `$row.Name$`.
+- `capture --action:gettable`, `database --action:query`, `csv --action:read` and `json --action:todatatable` return data tables.
+
+### Files
+
+A `file` variable holds a path. `loop --type:eachfile` gives each file as a record with `Name`, `NameWithoutExtension`, `Extension`, `Path`, `Directory`, `Size`, `CreatedDate` and `ModifiedDate`; `loop --type:eachfolder` gives `Name`, `Path`, `Parent`, `FileCount` and `CreatedDate`.
+
+```robira
+set --name:report --type:file --value:C:\Reports\daily.xlsx
+loop --type:eachfile --folder:C:\In --filter:*.pdf --variable:pdf
+    log --message:"$pdf.Name$ is $pdf.Size$ bytes"
+endloop
+```
+
+### Windows
+
+A window variable describes which desktop window commands act on. Declare it with a title and/or a program path; `*` is a wildcard in both:
+
+```robira
+set --name:notepad --type:window --path:"C:\Windows\notepad.exe" --title:"*Notepad*"
+sendkeys --window:$notepad$ --keys:"Hello[ENTER]"
+```
+
+Or start or attach to a program and receive the window:
+
+```robira
+window --action:open --path:C:\Apps\erp.exe --output:erp
+window --action:attach --title:"*Invoice*" --output:invoiceWindow
+window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
+```
+
+`window --action:getproperty` reads `Title`, `Path`, `ProcessId`, `X`, `Y`, `Width`, `Height`, `IsMinimized`, `IsMaximized` and `Handle`. In the editor, **New** next to a window field creates a window variable from one of the windows open on the agent machine. See [Desktop automation](desktop-automation.html).
+
+### Browser pages
+
+`browser --action:open --output:shop` opens a browser and puts its page into `$shop$`; every web command then targets it with `--browser:$shop$`. Without `--browser`, a web command uses the page used last.
+
+```robira
+browser --action:open --url:"https://shop.example.com" --output:shop
+capture --browser:$shop$ --action:click --dompath:"#login"
+```
+
+> **Warning:** `set --type:browser` alone holds no page. The editor warns when a `--browser:$page$` variable is never filled by `browser --action:open --output`. See [Web automation](web-automation.html).
+
+### Credentials
+
+A credential variable reads a user name and password from a [vault](vaults.html) when the `set` command runs:
+
+```robira
+set --name:login --type:credential --vault:Production --credential:PortalUser
+capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Username$
+capture --browser:$portal$ --action:settext --dompath:"#password" --value:$login.Password$
+```
+
+The password is never written to logs: wherever it would appear (log lines, error messages, `$error$`, task outputs) it is replaced with `***`. Commands with a `--credential` parameter (such as `mail` and `restapi`) take the whole variable: `--credential:$login$`. Whether a run may read a vault depends on the user who started it; see [Vaults](vaults.html).
+
+## Command outputs
+
+Commands that produce a value write it into the variable named by `--output`. The type depends on the command:
+
+| Command | Output |
+|---|---|
+| `restapi` | A record: `StatusCode`, `IsSuccess`, `Body`, `Json`, `Headers`, `ContentType`, `ElapsedMs`, `File` |
+| `capture --action:gettable`, `database --action:query`, `csv --action:read`, `json --action:todatatable` | A data table |
+| `capture --action:gettext`, `getproperty`, `ocr --action:read`, `clipboard --action:gettext`, `ai --action:ask` | Text |
+| `browser --action:open` / `window --action:open`, `attach` | A browser page / a window |
+| `mail --action:read` | A list of records: `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `IsRead`, `Attachments` |
+| `queue --action:next` (and `loop --type:queue`) | A record: `Found`, `Id`, `Reference`, `Data`, `Attempt`, `Priority`, `Status` |
+| `pdf --action:getinfo` | A record: `PageCount`, `Title`, `Author`, … |
+| `ocr --action:find` | A record: `Found`, `Text`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY` |
+| `mouse --action:getposition` | A record: `X`, `Y` |
+| `ai --action:extract` / `classify` | A record of the requested fields / `Label`, `Confidence`, `Reason` |
+| `messagebox` | The button chosen: `yes`, `no`, `ok`, `cancel` or `timeout` |
+
+```robira
+restapi --action:get --url:"https://api.example.com/orders/$id$" --output:response
+if --condition:$response.IsSuccess$
+    log --message:"Status $response.StatusCode$ in $response.ElapsedMs$ ms"
+endif
+```
+
+See the [command reference](commands.html) for every command's output.
+
+## The variable command
+
+`variable` changes or inspects a variable. With `--output` the result goes into another variable; without it, the variable named by `--name` is updated in place.
+
+```robira
+variable --action:increment --name:count
+variable --action:increment --name:count --by:5
+variable --action:uppercase --name:code
+variable --action:replace --name:text --old:";" --new:"," --output:cleaned
+variable --action:split --name:line --separator:";" --output:parts
+variable --action:adddays --name:today --value:-1 --output:yesterday
+variable --action:filter --name:orders --column:Total --operator:">" --value:1000 --output:bigOrders
+```
+
+| For | Actions |
+|---|---|
+| Any type | `assign`, `tostring`, `tonumber`, `toboolean`, `todatetime` |
+| Text | `substring`, `replace`, `trim`, `trimleft`, `trimright`, `uppercase`, `lowercase`, `titlecase`, `length`, `isempty`, `isnumber`, `split`, `concat`, `padleft`, `padright`, `insert`, `format`, `regex`, `regexmatch`, `regexreplace`, `between`, `startswith`, `endswith`, `indexof`, `lastindexof`, `repeat`, `hash`, `base64encode`, `base64decode`, `urlencode`, `urldecode` |
+| Numbers | `increment`, `decrement`, `add`, `subtract`, `multiply`, `divide`, `modulo`, `min`, `max`, `round`, `abs`, `floor`, `ceiling`, `truncate`, `sqrt`, `power`, `random` |
+| Lists | `add`, `remove`, `removeat`, `clear`, `count`, `contains`, `indexof`, `sort`, `reverse`, `getat`, `setat` |
+| Dictionaries | `addkey`, `removekey`, `getvalue`, `containskey`, `keys`, `values`, `count`, `clear` |
+| Dates | `now`, `parse`, `adddays`, `addhours`, `addminutes`, `addseconds`, `addmonths`, `addyears`, `datediff`, `getpart`, `format` |
+| Booleans | `toggle`, `and`, `or`, `not` |
+| Data tables | `addrow`, `removerow`, `getrow`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `getcell`, `setcell`, `filter`, `sort`, `reverse` |
+
+The [command reference](commands.html) lists the parameters of each action.
+
+## Task inputs and outputs
+
+A task can take values from its caller and give values back. Declare them at the top of the task with `input` and `output`:
+
+```robira
+input --name:invoiceNo --type:string
+input --name:maxRetries --type:number --default:3 --required:false
+output --name:bookingNo --type:string
+```
+
+- `--required` (default `true`): the run fails with "Required input … was not provided" when the caller gives no value and there is no `--default`.
+- `--default` is written like `set --value`.
+- Give an output its value like any other variable, for example `set --name:bookingNo --value:$result.Number$`.
+
+When you start the task from the editor, the run dialog asks for the inputs under **INPUTS**, filled in with their defaults.
+
+### Calling another task
+
+`runtask` calls a task by name (or by folder path, such as `Finance/Invoices/Import`, when several folders have a task of that name). Pass inputs as `--<input>:value` and receive outputs as `--<output>To:variable`:
+
+```robira
+runtask --name:BookInvoice --invoiceNo:$row.InvoiceNo$ --maxRetries:5 --bookingNoTo:booking
+log --message:"Booked as $booking$"
+```
+
+The called task runs with its own variables; only the mapped outputs come back. In the properties panel, **Choose task** picks the task and **Mappings** lists its inputs and outputs; **Auto map** fills empty mappings from same-named variables. An error in the called task fails the `runtask` command, with its type kept (see [Error handling](error-handling.html)).
+
+## The built-in $error$
+
+Inside a `catch` section, `$error$` describes the error that was caught:
+
+| Field | Value |
+|---|---|
+| `$error.Message$` | The error message |
+| `$error.Type$` | `Business` or `System` |
+| `$error.CommandLine$` | The line number of the failing command |
+| `$error.CommandType$` | The failing command, such as `capture` |
+| `$error.Timestamp$` | When the error happened |
+
+See [Error handling and retries](error-handling.html).
+
+## Inspecting variables
+
+- While [debugging](debugging.html), the **VARIABLES** pane shows every variable when the run stops.
+- When a run fails, the execution page shows the variables at the moment of the failure. Passwords are masked in both, and long values are shortened.

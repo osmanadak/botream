@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files &amp; Folders commands · Robira Docs</title>
+<meta name="description" content="Reference of the Files &amp; Folders commands: file, folder, zip.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html" aria-current="page">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Files &amp; Folders commands</h1>
+      <p class="lead"><a href="#file"><code>file</code></a> · <a href="#folder"><code>folder</code></a> · <a href="#zip"><code>zip</code></a></p><section class="command" id="file">
+<h2 id="file-heading"><code>file</code> <span class="command-label">File</span></h2>
+<p>File operations.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="file-copy"><code>--action:copy</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--overwrite</code></td><td>true / false</td><td><code>false</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-move"><code>--action:move</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--overwrite</code></td><td>true / false</td><td><code>false</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-rename"><code>--action:rename</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path A file on the agent machine.</td></tr>
+<tr><td><code>--newname</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-delete"><code>--action:delete</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-exists"><code>--action:exists</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path A file on the agent machine.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-getinfo"><code>--action:getinfo</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path A file on the agent machine.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-read"><code>--action:read</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path A file on the agent machine.</td></tr>
+<tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-write"><code>--action:write</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path (created when missing) A file on the agent machine.</td></tr>
+<tr><td><code>--content</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td></td></tr>
+<tr><td><code>--mode</code></td><td>one of <code>overwrite</code>, <code>append</code></td><td><code>overwrite</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-append"><code>--action:append</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path (created when missing) A file on the agent machine.</td></tr>
+<tr><td><code>--content</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-wait"><code>--action:wait</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path A file on the agent machine.</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td><code>0</code></td><td>Number of retry attempts</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">file</span> <span class="tok-param">--action:</span>copy <span class="tok-param">--source:</span><span class="tok-str">&quot;C:\a.txt&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\backup\a.txt&quot;</span> <span class="tok-param">--overwrite:</span>true
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>move <span class="tok-param">--source:</span><span class="tok-str">&quot;C:\a.txt&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;D:\archive\a.txt&quot;</span> <span class="tok-param">--overwrite:</span>true
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>rename <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\a.txt&quot;</span> <span class="tok-param">--newname:</span><span class="tok-str">&quot;b.txt&quot;</span>
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>delete <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\a.txt&quot;</span>
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\a.txt&quot;</span> <span class="tok-param">--output:</span>fileExists
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>read <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\data.txt&quot;</span> <span class="tok-param">--encoding:</span><span class="tok-str">&quot;utf-8&quot;</span> <span class="tok-param">--output:</span>content
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>write <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\output.txt&quot;</span> <span class="tok-param">--content:</span><span class="tok-var">$result$</span> <span class="tok-param">--encoding:</span><span class="tok-str">&quot;utf-8&quot;</span> <span class="tok-param">--mode:</span>overwrite
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>append <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\log.txt&quot;</span> <span class="tok-param">--content:</span><span class="tok-str">&quot;New line of text&quot;</span>
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>getinfo <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\a.txt&quot;</span> <span class="tok-param">--output:</span>fileInfo
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>wait <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\incoming\report.csv&quot;</span> <span class="tok-param">--timeout:</span>60</code></pre>
+</section>
+<section class="command" id="folder">
+<h2 id="folder-heading"><code>folder</code> <span class="command-label">Folder</span></h2>
+<p>Folder operations.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="folder-create"><code>--action:create</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path A folder on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-empty"><code>--action:empty</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path A folder on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-copy"><code>--action:copy</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-move"><code>--action:move</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-rename"><code>--action:rename</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path A folder on the agent machine.</td></tr>
+<tr><td><code>--newname</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-delete"><code>--action:delete</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path A folder on the agent machine.</td></tr>
+<tr><td><code>--force</code></td><td>true / false</td><td><code>false</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-exists"><code>--action:exists</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path A folder on the agent machine.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-getinfo"><code>--action:getinfo</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path A folder on the agent machine.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-listfiles"><code>--action:listfiles</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path A folder on the agent machine.</td></tr>
+<tr><td><code>--filter</code></td><td>text</td><td><code>*.*</code></td><td></td></tr>
+<tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Include subfolders</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="folder-listfolders"><code>--action:listfolders</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path A folder on the agent machine.</td></tr>
+<tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Include subfolders</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>create <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\NewFolder&quot;</span>
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>copy <span class="tok-param">--source:</span><span class="tok-str">&quot;C:\Source&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;D:\Backup\Source&quot;</span>
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>move <span class="tok-param">--source:</span><span class="tok-str">&quot;C:\Source&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;D:\Archive\Source&quot;</span>
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>rename <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\OldName&quot;</span> <span class="tok-param">--newname:</span><span class="tok-str">&quot;NewName&quot;</span>
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>delete <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\TempFolder&quot;</span> <span class="tok-param">--force:</span>true
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Reports&quot;</span> <span class="tok-param">--output:</span>folderExists
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>getinfo <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Reports&quot;</span> <span class="tok-param">--output:</span>folderInfo
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>listfiles <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Reports&quot;</span> <span class="tok-param">--filter:</span><span class="tok-str">&quot;*.pdf&quot;</span> <span class="tok-param">--subfolder:</span>false <span class="tok-param">--output:</span>fileList
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>listfolders <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Projects&quot;</span> <span class="tok-param">--output:</span>folderList
+<span class="tok-cmd">folder</span> <span class="tok-param">--action:</span>empty <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Temp&quot;</span></code></pre>
+</section>
+<section class="command" id="zip">
+<h2 id="zip-heading"><code>zip</code> <span class="command-label">Zip</span></h2>
+<p>Compresses files and folders into a .zip file, extracts one and lists what is in it.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="zip-compress"><code>--action:compress</code></h5>
+<p>Files go into the archive under their name, folders under their name with everything inside them.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>any value</td><td></td><td>A file, a folder, a list variable or comma-separated paths</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>Zip file to write (replaced when it exists) A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="zip-extract"><code>--action:extract</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>Zip file A file on the agent machine.</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder to extract into (created when missing) A folder on the agent machine.</td></tr>
+<tr><td><code>--overwrite</code></td><td>true / false</td><td><code>true</code></td><td>Replace files that already exist</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="zip-list"><code>--action:list</code></h5>
+<p>The paths of the files in the archive, as a list.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>Zip file A file on the agent machine.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">zip</span> <span class="tok-param">--action:</span>compress <span class="tok-param">--source:</span><span class="tok-str">&quot;C:\Reports&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\reports.zip&quot;</span>
+<span class="tok-cmd">zip</span> <span class="tok-param">--action:</span>compress <span class="tok-param">--source:</span><span class="tok-var">$files$</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\files.zip&quot;</span>
+<span class="tok-cmd">zip</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\data.zip&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\In\data&quot;</span> <span class="tok-param">--overwrite:</span>true
+<span class="tok-cmd">zip</span> <span class="tok-param">--action:</span>list <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\data.zip&quot;</span> <span class="tok-param">--output:</span>entries</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-data.html"><span>Previous</span>Data commands</a>
+      <a class="next" href="commands-email-api.html"><span>Next</span>Email &amp; API commands</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#file">file</a></li><li class="d2"><a href="#folder">folder</a></li><li class="d2"><a href="#zip">zip</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

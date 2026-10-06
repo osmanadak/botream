@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wait &amp; Delay commands · Robira Docs</title>
+<meta name="description" content="Reference of the Wait &amp; Delay commands: delay, wait.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html" aria-current="page">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Wait &amp; Delay commands</h1>
+      <p class="lead"><a href="#delay"><code>delay</code></a> · <a href="#wait"><code>wait</code></a></p><section class="command" id="delay">
+<h2 id="delay-heading"><code>delay</code> <span class="command-label">Delay</span></h2>
+<p>Pauses execution.</p>
+<p class="block-note">Give at least one of <code>--seconds</code>, <code>--milliseconds</code>.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--seconds</code></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--milliseconds</code></td><td>number</td><td></td><td></td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">delay</span> <span class="tok-param">--seconds:</span>5
+<span class="tok-cmd">delay</span> <span class="tok-param">--milliseconds:</span>500</code></pre>
+</section>
+<section class="command" id="wait">
+<h2 id="wait-heading"><code>wait</code> <span class="command-label">Wait</span></h2>
+<p>Waits until something happens: a file appears, a window closes, the screen changes, an element shows up… After --timeout the task goes on (with a warning) unless --failontimeout:true.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--timeout</code></td><td>number</td><td><code>30</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--failontimeout</code></td><td>true / false</td><td><code>false</code></td><td>true: the command fails when the time is up (the nearest catch handles it); false: the task goes on and --output tells what happened</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Receives true when the wait succeeded, false on timeout</td></tr></tbody></table></div>
+<h4>Types (<code>--type</code>)</h4>
+<div class="variant"><h5 id="wait-fileexists"><code>--type:fileexists</code></h5>
+<p>Until the file (or a file matching the wildcard) exists.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path; wildcards allowed, e.g. C:\Reports\*.xlsx (any matching file in the folder) A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-filenotexists"><code>--type:filenotexists</code></h5>
+<p>Until no matching file exists (deleted or moved away).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path; wildcards allowed, e.g. C:\Reports\*.xlsx (any matching file in the folder) A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-folderexists"><code>--type:folderexists</code></h5>
+<p>Until the folder (or a matching folder) exists.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path; wildcards allowed, e.g. C:\Projects\2026* (any matching subfolder) A folder on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-foldernotexists"><code>--type:foldernotexists</code></h5>
+<p>Until no matching folder exists.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder path; wildcards allowed, e.g. C:\Projects\2026* (any matching subfolder) A folder on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-windowexists"><code>--type:windowexists</code></h5>
+<p>Until the window is open.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--window</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>Window from window --action:open/attach, or a set --type:window pattern</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-windownotexists"><code>--type:windownotexists</code></h5>
+<p>Until the window is closed.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--window</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>Window from window --action:open/attach, or a set --type:window pattern</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-screenchange"><code>--type:screenchange</code></h5>
+<p>Until the screen (or a window, or an area of it) changes, or until it stops changing.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--window</code></td><td>$variable$</td><td></td><td>Window to watch; the whole screen when empty. Mark area: drag a rectangle on the screen</td></tr>
+<tr><td><code>--until</code></td><td>one of <code>change</code>, <code>stable</code></td><td><code>change</code></td><td>change: until it looks different; stable: until it stays the same for --stablefor seconds</td></tr>
+<tr><td><code>--stablefor</code></td><td>number</td><td><code>2</code></td><td>With --until:stable, seconds without any change</td></tr>
+<tr><td><code>--x</code></td><td>number</td><td><code>0</code></td><td>Area to watch: left edge, relative to the window (or the screen)</td></tr>
+<tr><td><code>--y</code></td><td>number</td><td><code>0</code></td><td>Area to watch: top edge, relative to the window (or the screen)</td></tr>
+<tr><td><code>--width</code></td><td>number</td><td></td><td>Area to watch: width in pixels (the whole window when empty)</td></tr>
+<tr><td><code>--height</code></td><td>number</td><td></td><td>Area to watch: height in pixels (the whole window when empty)</td></tr>
+<tr><td><code>--tolerance</code></td><td>number</td><td><code>0</code></td><td>Percent of pixels that may change without counting, e.g. 1 ignores a blinking cursor or clock</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-desktopelement"><code>--type:desktopelement</code></h5>
+<p>Until the desktop element appears.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--window</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>Window from window --action:open/attach, or a set --type:window pattern</td></tr>
+<tr><td><code>--by</code> <span class="req">required</span></td><td>one of <code>automationid</code>, <code>name</code>, <code>classname</code>, <code>xpath</code>, <code>index</code></td><td></td><td></td></tr>
+<tr><td><code>--target</code> <span class="req">required</span></td><td>text</td><td></td><td>Identifier value</td></tr>
+<tr><td><code>--properties</code></td><td>text</td><td></td><td>Object properties of the captured element. Every checked property must match; the selector is built from them</td></tr>
+<tr><td><code>--anchor</code></td><td>text</td><td></td><td>A nearby element that does not change, e.g. name=Amount, automationid=lblTotal, classname=Static or an XPath; among several matches of --target the one closest to it is used</td></tr>
+<tr><td><code>--anchorposition</code></td><td>one of <code>near</code>, <code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td><td><code>near</code></td><td>Where the element is, seen from the anchor: the closest match on that side is used</td></tr>
+<tr><td><code>--fallback</code></td><td>text</td><td></td><td>Other selectors to try when the first finds nothing, separated by &quot; || &quot;. Alternatives from the properties table are tried after them by themselves</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-desktopelementgone"><code>--type:desktopelementgone</code></h5>
+<p>Until the desktop element disappears.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--window</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>Window from window --action:open/attach, or a set --type:window pattern</td></tr>
+<tr><td><code>--by</code> <span class="req">required</span></td><td>one of <code>automationid</code>, <code>name</code>, <code>classname</code>, <code>xpath</code>, <code>index</code></td><td></td><td></td></tr>
+<tr><td><code>--target</code> <span class="req">required</span></td><td>text</td><td></td><td>Identifier value</td></tr>
+<tr><td><code>--properties</code></td><td>text</td><td></td><td>Object properties of the captured element. Every checked property must match; the selector is built from them</td></tr>
+<tr><td><code>--anchor</code></td><td>text</td><td></td><td>A nearby element that does not change, e.g. name=Amount, automationid=lblTotal, classname=Static or an XPath; among several matches of --target the one closest to it is used</td></tr>
+<tr><td><code>--anchorposition</code></td><td>one of <code>near</code>, <code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td><td><code>near</code></td><td>Where the element is, seen from the anchor: the closest match on that side is used</td></tr>
+<tr><td><code>--fallback</code></td><td>text</td><td></td><td>Other selectors to try when the first finds nothing, separated by &quot; || &quot;. Alternatives from the properties table are tried after them by themselves</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-element"><code>--type:element</code></h5>
+<p>Until the web element is visible.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--dompath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath or CSS selector</td></tr>
+<tr><td><code>--frame</code></td><td>text</td><td></td><td>Selector of the iframe the element is in, e.g. #payment; nested frames as outer &gt;&gt; inner. The page itself when empty</td></tr>
+<tr><td><code>--properties</code></td><td>text</td><td></td><td>Object properties of the captured element. Every checked property must match; the selector is built from them</td></tr>
+<tr><td><code>--anchor</code></td><td>text</td><td></td><td>Selector of a nearby element that does not change (a label, a heading); among several matches of --dompath the one closest to it is used</td></tr>
+<tr><td><code>--anchorposition</code></td><td>one of <code>near</code>, <code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td><td><code>near</code></td><td>Where the element is, seen from the anchor: the closest match on that side is used</td></tr>
+<tr><td><code>--fallback</code></td><td>text</td><td></td><td>Other selectors to try when the first finds nothing, separated by &quot; || &quot;. Alternatives from the properties table are tried after them by themselves</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-elementgone"><code>--type:elementgone</code></h5>
+<p>Until the web element is hidden or removed from the page.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--dompath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath or CSS selector</td></tr>
+<tr><td><code>--frame</code></td><td>text</td><td></td><td>Selector of the iframe the element is in, e.g. #payment; nested frames as outer &gt;&gt; inner. The page itself when empty</td></tr>
+<tr><td><code>--properties</code></td><td>text</td><td></td><td>Object properties of the captured element. Every checked property must match; the selector is built from them</td></tr>
+<tr><td><code>--anchor</code></td><td>text</td><td></td><td>Selector of a nearby element that does not change (a label, a heading); among several matches of --dompath the one closest to it is used</td></tr>
+<tr><td><code>--anchorposition</code></td><td>one of <code>near</code>, <code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td><td><code>near</code></td><td>Where the element is, seen from the anchor: the closest match on that side is used</td></tr>
+<tr><td><code>--fallback</code></td><td>text</td><td></td><td>Other selectors to try when the first finds nothing, separated by &quot; || &quot;. Alternatives from the properties table are tried after them by themselves</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-pageload"><code>--type:pageload</code></h5>
+<p>Until the web page has loaded.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-url"><code>--type:url</code></h5>
+<p>Until the page URL matches.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$variable$</td><td></td><td>Browser from browser --action:open --output (default: the page used last)</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td>URL pattern (wildcards allowed)</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\In\report-*.xlsx&quot;</span> <span class="tok-param">--timeout:</span>120
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>filenotexists <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\In\~$report.xlsx&quot;</span> <span class="tok-param">--output:</span>closed
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>windowexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span>
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>windownotexists <span class="tok-param">--window:</span><span class="tok-var">$progress$</span> <span class="tok-param">--timeout:</span>300
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>screenchange <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--x:</span>0 <span class="tok-param">--y:</span>40 <span class="tok-param">--width:</span>800 <span class="tok-param">--height:</span>500
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>screenchange <span class="tok-param">--until:</span>stable <span class="tok-param">--stablefor:</span>3 <span class="tok-param">--tolerance:</span>1
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>desktopelement <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span>Save
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>desktopelementgone <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span>Loading
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>element <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@id='loaded']&quot;</span> <span class="tok-param">--timeout:</span>30
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>elementgone <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;.spinner&quot;</span>
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>pageload <span class="tok-param">--timeout:</span>60
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>url <span class="tok-param">--value:</span><span class="tok-str">&quot;*dashboard*&quot;</span> <span class="tok-param">--timeout:</span>30</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-error-handling.html"><span>Previous</span>Error Handling commands</a>
+      <a class="next" href="commands-messages-logs.html"><span>Next</span>Messages &amp; Logs commands</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#delay">delay</a></li><li class="d2"><a href="#wait">wait</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

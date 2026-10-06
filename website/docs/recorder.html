@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recording · Robira Docs</title>
+<meta name="description" content="The recorder turns what you do in the browser and in Windows programs into commands: click Record, do the work once, click Stop, and the steps appear in your task, with every element captured as if you had used the Capture button.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html" aria-current="page">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Recording</h1>
+      <p>The recorder turns what you do in the browser and in Windows programs into commands: click <strong>Record</strong>, do the work once, click <strong>Stop</strong>, and the steps appear in your task, with every element captured as if you had used the Capture button.</p>
+<h2 id="before-you-start"><a class="anchor" href="#before-you-start" aria-hidden="true">#</a>Before you start</h2>
+<ul>
+<li>The <strong>Robira Agent tray app</strong> must run on the computer you are working on.</li>
+<li>To record in the browser, the <strong>Robira Element Capture</strong> extension must be installed there (see <a href="install-extension.html">Install the extension</a>).</li>
+<li>Desktop recording runs only in the tray app, and not while the agent is running a task.</li>
+<li>When several agents are online, the <strong>Record</strong> dialog asks you to choose the one on this computer, then <strong>Start recording</strong>.</li>
+</ul>
+<h2 id="recording-a-task"><a class="anchor" href="#recording-a-task" aria-hidden="true">#</a>Recording a task</h2>
+<ol>
+<li>In the editor, select the block after which the steps should go. If that block uses a browser page or a window variable, the recording uses it too (see <a href="#how-steps-become-commands">How steps become commands</a>).</li>
+<li>Click <strong>Record</strong> in the editor toolbar. The <strong>Record</strong> dialog shows &quot;Recording: do the steps in Chrome or in your Windows programs&quot;.</li>
+<li>Switch to the browser or program and do the work. The editor stays where it is.</li>
+<li>Click <strong>Stop</strong> in the red bar at the bottom of the page or of the screen, or <strong>Stop and add the steps</strong> in the editor. <strong>Discard</strong> throws the recording away.</li>
+</ol>
+<p>A recording ends by itself after 30 minutes.</p>
+<p>While you record:</p>
+<ul>
+<li>A <strong>dashed red frame</strong> shows the element under the mouse.</li>
+<li>Each recorded step <strong>flashes green</strong> with what was noted.</li>
+<li>The <strong>bar at the bottom</strong> shows the number of steps, the last step and <strong>Stop</strong>.</li>
+</ul>
+<h2 id="what-is-recorded-in-the-browser"><a class="anchor" href="#what-is-recorded-in-the-browser" aria-hidden="true">#</a>What is recorded in the browser</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>You do</th>
+<th>Recorded as</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Click anything that is not a field (the button or link around an icon counts)</td>
+<td><strong>click</strong></td>
+</tr>
+<tr>
+<td>Double-click</td>
+<td><strong>doubleclick</strong> (replaces the click it started with)</td>
+</tr>
+<tr>
+<td>Right-click</td>
+<td><strong>rightclick</strong></td>
+</tr>
+<tr>
+<td>Change a text field&#39;s value</td>
+<td><strong>settext</strong> with the final text, noted when you leave the field, when another step follows, or when the recording stops</td>
+</tr>
+<tr>
+<td>Press Enter in a text field</td>
+<td><strong>submit</strong>, after the field&#39;s text</td>
+</tr>
+<tr>
+<td>Choose an option in a list</td>
+<td><strong>select</strong> with the option&#39;s text</td>
+</tr>
+<tr>
+<td>Tick or untick a checkbox</td>
+<td><strong>check</strong> / <strong>uncheck</strong></td>
+</tr>
+<tr>
+<td>Press special keys and shortcuts (<code>[TAB]</code>, <code>[ESC]</code>, <code>[CTRL+S]</code>, arrows outside fields), or type outside form fields (rich text editors, page shortcuts)</td>
+<td><strong>keys</strong>, collected per element</td>
+</tr>
+<tr>
+<td>Turn the mouse wheel over the page or over a list or panel that scrolls by itself</td>
+<td><strong>scroll</strong>, in notches; turns on the same target are merged until a one-second pause or another step</td>
+</tr>
+<tr>
+<td>Open the first page</td>
+<td><strong>open</strong></td>
+</tr>
+<tr>
+<td>Load a page that does not follow a click or submit within 15 seconds (an address typed in)</td>
+<td><strong>navigate</strong></td>
+</tr>
+</tbody></table>
+</div><p>Keys that only edit a field (typing, Backspace, arrows, Ctrl+A/C/V/X/Z/Y) are left to the field&#39;s <strong>settext</strong>. Ctrl+wheel zoom is not recorded.</p>
+<h2 id="what-is-recorded-on-the-desktop"><a class="anchor" href="#what-is-recorded-on-the-desktop" aria-hidden="true">#</a>What is recorded on the desktop</h2>
+<p>The desktop recorder watches the mouse and keyboard without getting in their way; the program receives every click and key as usual.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>You do</th>
+<th>Recorded as</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Click an element</td>
+<td><strong>click</strong> (or <strong>rightclick</strong>), with the element read through UI Automation, as a desktop capture would</td>
+</tr>
+<tr>
+<td>Click twice at the same place within the double-click time</td>
+<td><strong>doubleclick</strong></td>
+</tr>
+<tr>
+<td>Press, move and release the mouse</td>
+<td><strong>drag</strong>, with from and to positions counted from the window&#39;s top-left corner</td>
+</tr>
+<tr>
+<td>Turn the mouse wheel</td>
+<td><strong>scroll</strong>, with the notches and the position over the window; turns at the same place within 1.5 seconds add up</td>
+</tr>
+<tr>
+<td>Type text and keys</td>
+<td><strong>keys</strong>, collected per window until a click or another window</td>
+</tr>
+</tbody></table>
+</div><p>Keys are recorded with the keyboard layout of the window they go to, including AltGr characters such as <code>@</code> and <code>[</code>.</p>
+<p>Not recorded on the desktop: the browsers the extension already records, the editor window you started from, and the Robira Agent itself.</p>
+<h2 id="passwords"><a class="anchor" href="#passwords" aria-hidden="true">#</a>Passwords</h2>
+<p>Passwords are never recorded:</p>
+<ul>
+<li>A browser password field is recorded with an empty value.</li>
+<li>On the desktop, keys typed into a password field are left out.</li>
+</ul>
+<p>In both cases the recording adds a comment in their place: &quot;Enter the password here: keep it in a vault and use a credential variable ($cred.Password$)&quot;. Replace it with a <a href="vaults.html">credential variable</a>.</p>
+<h2 id="how-steps-become-commands"><a class="anchor" href="#how-steps-become-commands" aria-hidden="true">#</a>How steps become commands</h2>
+<p>The steps are ordered by time and inserted after the selected block.</p>
+<h3 id="browser-steps"><a class="anchor" href="#browser-steps" aria-hidden="true">#</a>Browser steps</h3>
+<ul>
+<li>The first page becomes <code>browser --action:open --url:… --output:page</code>. The variable is named <code>page</code>, or <code>page2</code>, <code>page3</code>… when that name is taken.</li>
+<li>When the selected block already uses a browser (<code>--browser:$x$</code>, or a <code>browser --action:open --output:x</code>), the recording uses that page instead and adds no <code>open</code>.</li>
+<li>Each step becomes <code>capture --browser:$page$ --action:…</code> with <code>--dompath</code> and the <strong>Object properties</strong>, exactly as a capture would give them. Keys become <code>capture --action:sendkeys --keys:…</code>.</li>
+<li>Addresses typed in become <code>browser --action:navigate</code>.</li>
+<li>Wheel turns become <code>browser --action:scroll --amount</code> for the page, or <code>capture --action:scroll --dompath --amount</code> for a panel.</li>
+</ul>
+<h3 id="desktop-steps"><a class="anchor" href="#desktop-steps" aria-hidden="true">#</a>Desktop steps</h3>
+<ul>
+<li>The first time a window is used, the recording adds <code>window --action:attach --path:&lt;program&gt;</code> (store apps: <code>--title</code>) with a new window variable, unless it can reuse one: the selected block&#39;s window variable when its program or title matches, or a window variable the task already has for that program.</li>
+<li>Each click becomes a <code>desktop --window:… --action:… --by --target --properties</code> command.</li>
+<li>Typing becomes <code>sendkeys --window:… --keys:…</code>.</li>
+<li>Wheel turns and drags become <code>mouse --window:… --action:scroll</code> and <code>mouse --window:… --action:drag</code>, in pixels from the window&#39;s corner: they follow the window when it moves, but not changes to its layout.</li>
+</ul>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://shop.example.com/login&quot;</span> <span class="tok-param">--output:</span>page
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$page$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@id='email']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;anna@example.com&quot;</span>
+<span class="tok-cmd">comment</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;Enter the password here: keep it in a vault and use a credential variable (<span class="tok-var">$cred.Password$</span>)&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$page$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@id='password']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$page$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[normalize-space(.)='Sign in']&quot;</span>
+<span class="tok-cmd">window</span> <span class="tok-param">--action:</span>attach <span class="tok-param">--path:</span><span class="tok-str">&quot;erp.exe&quot;</span> <span class="tok-param">--output:</span>window1
+<span class="tok-cmd">desktop</span> <span class="tok-param">--window:</span><span class="tok-var">$window1$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--by:</span>automationid <span class="tok-param">--target:</span><span class="tok-str">&quot;btnNewOrder&quot;</span>
+<span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$window1$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;10045[TAB]&quot;</span></code></pre>
+<p>The result is ordinary commands: edit them as usual. <a href="finding-elements.html">Fallback locators, anchors and self-healing</a> work for recorded elements, because they carry their object properties.</p>
+<h2 id="recording-ai"><a class="anchor" href="#recording-ai" aria-hidden="true">#</a>Recording + AI</h2>
+<p>When you stop, the dialog shows what was recorded (for example &quot;Recorded: 12 steps in 2 pages&quot;) and two choices:</p>
+<ul>
+<li><strong>Insert as recorded</strong> adds the commands as they are.</li>
+<li><strong>Improve with AI</strong> lets the AI model turn them into a clean task first.</li>
+</ul>
+<h3 id="what-the-ai-changes"><a class="anchor" href="#what-the-ai-changes" aria-hidden="true">#</a>What the AI changes</h3>
+<ul>
+<li>Removes noise: double clicks, focus clicks before typing, needless scrolling.</li>
+<li>Groups the commands into named steps.</li>
+<li>Turns typed values into task inputs (the recorded value becomes the default), and repeated steps into a loop over a list input.</li>
+<li>Adds waits after page changes.</li>
+<li>Replaces password notes with a credential variable.</li>
+</ul>
+<h3 id="elements-never-change"><a class="anchor" href="#elements-never-change" aria-hidden="true">#</a>Elements never change</h3>
+<p>The AI may reuse, reorder or drop the recorded elements, but it may <strong>never</strong> invent or edit one: every selector, desktop locator and object properties table in the result must be one that was recorded. A result that breaks this rule, or is not valid, goes back to the model once. If it still has problems, they are listed under &quot;The refined version cannot be used as it is&quot;, and only the recording can be inserted.</p>
+<h3 id="comparing-and-choosing"><a class="anchor" href="#comparing-and-choosing" aria-hidden="true">#</a>Comparing and choosing</h3>
+<p>The dialog shows both versions side by side, <strong>As recorded</strong> and <strong>Refined by</strong> the model&#39;s name, with the model&#39;s list of changes below. Then:</p>
+<ul>
+<li><strong>Use the AI version</strong> inserts the refined task after the selection; its input and output declarations move to the top of the task.</li>
+<li><strong>Insert as recorded</strong> inserts the original commands.</li>
+<li><strong>Refine again</strong> asks the model for another version.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Note:</strong> <strong>Improve with AI</strong> needs an AI model configured by an administrator, and the Admin or Developer role. See <a href="ai.html">AI features</a>.</p>
+</blockquote>
+<blockquote class="callout tip"><p><strong>Tip:</strong> The AI Task Generator can also explore a site in a browser by itself and capture the elements as it goes; its result goes through the same refinement. See <a href="ai.html">AI features</a>.</p>
+</blockquote>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="desktop-automation.html"><span>Previous</span>Desktop automation</a>
+      <a class="next" href="finding-elements.html"><span>Next</span>Finding elements reliably</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#before-you-start">Before you start</a></li><li class="d2"><a href="#recording-a-task">Recording a task</a></li><li class="d2"><a href="#what-is-recorded-in-the-browser">What is recorded in the browser</a></li><li class="d2"><a href="#what-is-recorded-on-the-desktop">What is recorded on the desktop</a></li><li class="d2"><a href="#passwords">Passwords</a></li><li class="d2"><a href="#how-steps-become-commands">How steps become commands</a></li><li class="d3"><a href="#browser-steps">Browser steps</a></li><li class="d3"><a href="#desktop-steps">Desktop steps</a></li><li class="d2"><a href="#recording-ai">Recording + AI</a></li><li class="d3"><a href="#what-the-ai-changes">What the AI changes</a></li><li class="d3"><a href="#elements-never-change">Elements never change</a></li><li class="d3"><a href="#comparing-and-choosing">Comparing and choosing</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

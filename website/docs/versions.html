@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versions and workspaces · Robira Docs</title>
+<meta name="description" content="Every task has a public workspace, with the numbered versions that schedules and runs use, and a local workspace per user, where you change a task without affecting anyone. You pull a task to change it, save as often as you like, and push it to publish the next version.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html" aria-current="page">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Versions and workspaces</h1>
+      <p>Every task has a public workspace, with the numbered versions that schedules and runs use, and a local workspace per user, where you change a task without affecting anyone. You pull a task to change it, save as often as you like, and push it to publish the next version.</p>
+<h2 id="public-and-local"><a class="anchor" href="#public-and-local" aria-hidden="true">#</a>Public and local</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Public</th>
+<th>Local</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What it holds</td>
+<td>The pushed versions, numbered 1, 2, 3… Versions never change once pushed.</td>
+<td>Your copies: tasks you pulled or cloned, and new tasks you have not pushed yet</td>
+</tr>
+<tr>
+<td>Who sees it</td>
+<td>Every Admin and Developer</td>
+<td>Only you; a task that was never pushed is invisible to others</td>
+</tr>
+<tr>
+<td>Used by</td>
+<td>Schedules, runs from the task list, the API</td>
+<td>Runs you start from the editor while you work on your copy</td>
+</tr>
+<tr>
+<td>In the editor</td>
+<td>Read-only</td>
+<td>Editable when pulled, read-only when cloned</td>
+</tr>
+</tbody></table>
+</div><p>Switch between them with <strong>Local</strong> and <strong>Public</strong> at the top of the <strong>Tasks</strong> page. In the editor, the tags next to the task name tell you what you are looking at, for example <strong>Public · v4</strong>, <strong>Local · pulled from v4</strong> or <strong>Local clone of v4</strong>.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Only one person can change a task at a time. Pulling locks it, so nobody has to merge changes.</p>
+</blockquote>
+<h2 id="the-usual-cycle"><a class="anchor" href="#the-usual-cycle" aria-hidden="true">#</a>The usual cycle</h2>
+<ol>
+<li><strong>Pull</strong> the task (on the <strong>Public</strong> list or in the editor). The current public version is copied into your local workspace and the task is locked for others.</li>
+<li>Edit it and <strong>Save</strong> (Ctrl+S) as often as you like. Saving writes your local copy only; no version is created. The task list shows <strong>Modified</strong> when your copy differs from the version you pulled.</li>
+<li><strong>Run</strong> or <strong>Debug</strong> your local copy from the editor to test it.</li>
+<li><strong>Push</strong> it. Your copy becomes the next public version, and the lock is released.</li>
+</ol>
+<p>New tasks start in your local workspace (<strong>New · never pushed</strong>) and become public with their first push.</p>
+<h2 id="pull"><a class="anchor" href="#pull" aria-hidden="true">#</a>Pull</h2>
+<p><strong>Pull</strong> copies the current public version into your local workspace as an editable copy and locks the task: nobody else can pull, push or delete it until you push or cancel. While a task is pulled, the public list shows who has it in the <strong>Pulled by</strong> column, and others see <strong>Pull</strong> disabled with the name of the person who has it.</p>
+<h3 id="pull-with-dependencies"><a class="anchor" href="#pull-with-dependencies" aria-hidden="true">#</a>Pull with dependencies</h3>
+<p><strong>Pull with dependencies…</strong> (in a task&#39;s menu) lists the tasks this task calls with <code>runtask</code>, directly or through each other. For each one choose:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Pull</strong></td>
+<td>Copy it to change it too (it is locked for others)</td>
+</tr>
+<tr>
+<td><strong>Clone</strong></td>
+<td>Copy it read-only, to run your local copy against it as it is</td>
+</tr>
+<tr>
+<td><strong>Skip</strong></td>
+<td>Leave it; local runs use its public version</td>
+</tr>
+</tbody></table>
+</div><p>A task pulled by someone else can only be cloned or skipped. The pull is all or nothing: if one of the tasks cannot be pulled, nothing is.</p>
+<h2 id="save"><a class="anchor" href="#save" aria-hidden="true">#</a>Save</h2>
+<p><strong>Save</strong> (Ctrl+S) writes your local copy. It is disabled while the task has errors or empty required fields; see <a href="editor.html#validation">The task editor</a>. The editor warns you before you leave with unsaved changes.</p>
+<h2 id="push"><a class="anchor" href="#push" aria-hidden="true">#</a>Push</h2>
+<p><strong>Push</strong> opens a dialog:</p>
+<ul>
+<li><strong>What changed?</strong> — an optional note shown in the version history.</li>
+<li><strong>Keep it pulled to continue working on it</strong> — keeps your local copy and the lock after the push. Without it, the local copy is removed and the task is unlocked.</li>
+</ul>
+<p>The button says which version you create (<strong>Push as version 5</strong>). Push is disabled when there is nothing to push: your copy is the same as the public version. Save your changes before you push; the saved local copy is what gets published.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> The pushed version is what schedules and other users run from then on. Test your local copy before you push.</p>
+</blockquote>
+<h2 id="cancel-pull"><a class="anchor" href="#cancel-pull" aria-hidden="true">#</a>Cancel pull</h2>
+<p><strong>Cancel pull</strong> discards your local copy and unlocks the task. The public version stays as it was. For a task that was never pushed, the menu says <strong>Delete (never pushed)</strong>: the task exists only in your workspace and is deleted.</p>
+<h2 id="clone"><a class="anchor" href="#clone" aria-hidden="true">#</a>Clone</h2>
+<p><strong>Clone (read-only copy)</strong> puts a read-only copy of the current public version into your local workspace. You can clone a task while someone else has it pulled, for example to run it locally or to let your own pulled tasks call it as it is.</p>
+<ul>
+<li>When a newer version is pushed, the task list marks the clone <strong>Outdated</strong> and the menu offers <strong>Update clone to v5</strong>.</li>
+<li><strong>Remove clone</strong> deletes the copy.</li>
+<li>Pulling a task you cloned turns the clone into your editable copy.</li>
+</ul>
+<h2 id="release-lock"><a class="anchor" href="#release-lock" aria-hidden="true">#</a>Release lock</h2>
+<p>Admins can take a lock away from someone: <strong>Release lock of …</strong> in the task&#39;s menu on the <strong>Public</strong> list. The person loses the changes they have not pushed, and anyone can then pull the task. Pull, cancel pull, clone and released locks are recorded in the audit log.</p>
+<h2 id="version-history"><a class="anchor" href="#version-history" aria-hidden="true">#</a>Version history</h2>
+<p><strong>History</strong> in the editor toolbar lists the pushed versions, newest first, with the note, the author and the time. <strong>Latest</strong> marks the newest version; <strong>Base</strong> marks the version your local copy was pulled from (<strong>Shown</strong> when you are looking at a read-only version).</p>
+<p>In a pulled copy, <strong>Load</strong> puts an older version into the editor, for example to roll back a change. Save it, then push it to publish it as a new version; the older version itself stays unchanged.</p>
+<h2 id="compare-versions"><a class="anchor" href="#compare-versions" aria-hidden="true">#</a>Compare versions</h2>
+<p><strong>Compare</strong> in the history, or the compare button next to <strong>History</strong>, opens <strong>Compare versions</strong>: the task text of two versions side by side, with the differences highlighted.</p>
+<ul>
+<li>Choose the two sides at the top; the swap button exchanges them.</li>
+<li>In your local copy, <strong>Your local copy (editor)</strong> is offered as a side, so you can compare your current changes with the version you pulled (this includes changes you have not saved).</li>
+<li><strong>No differences</strong> means the two sides are identical.</li>
+</ul>
+<h2 id="running-a-local-copy"><a class="anchor" href="#running-a-local-copy" aria-hidden="true">#</a>Running a local copy</h2>
+<p>The editor runs what it shows. <strong>Run</strong> in a local copy (a pulled copy or a never-pushed task) runs your saved local copy; in the public view it runs the public version. Local runs are available to Admins and Developers.</p>
+<p>When a local run calls other tasks through <code>runtask</code>, it uses your local copies of them (pulled or cloned) where you have one, and their public versions otherwise. This lets you test a change across several tasks before you push any of them.</p>
+<p>Executions record whether they ran a local copy and which version it was based on.</p>
+<h2 id="who-can-do-what"><a class="anchor" href="#who-can-do-what" aria-hidden="true">#</a>Who can do what</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Roles</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Create, pull, save, push, clone, cancel pull</td>
+<td>Admin, Developer</td>
+</tr>
+<tr>
+<td>Run a local copy</td>
+<td>Admin, Developer</td>
+</tr>
+<tr>
+<td>Release someone else&#39;s lock</td>
+<td>Admin</td>
+</tr>
+</tbody></table>
+</div><p>See <a href="users-roles.html">Users and roles</a>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="error-handling.html"><span>Previous</span>Error handling and retries</a>
+      <a class="next" href="debugging.html"><span>Next</span>Debugging</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#public-and-local">Public and local</a></li><li class="d2"><a href="#the-usual-cycle">The usual cycle</a></li><li class="d2"><a href="#pull">Pull</a></li><li class="d3"><a href="#pull-with-dependencies">Pull with dependencies</a></li><li class="d2"><a href="#save">Save</a></li><li class="d2"><a href="#push">Push</a></li><li class="d2"><a href="#cancel-pull">Cancel pull</a></li><li class="d2"><a href="#clone">Clone</a></li><li class="d2"><a href="#release-lock">Release lock</a></li><li class="d2"><a href="#version-history">Version history</a></li><li class="d2"><a href="#compare-versions">Compare versions</a></li><li class="d2"><a href="#running-a-local-copy">Running a local copy</a></li><li class="d2"><a href="#who-can-do-what">Who can do what</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

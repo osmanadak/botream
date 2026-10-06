@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variables and data types · Robira Docs</title>
+<meta name="description" content="Variables hold the data a task works with: text read from a page, a number to add up, a list of files, a table from a database, a window or a browser page to act on. This page lists the types, how to declare and fill them, and how tasks pass values to each other.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html" aria-current="page">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Variables and data types</h1>
+      <p>Variables hold the data a task works with: text read from a page, a number to add up, a list of files, a table from a database, a window or a browser page to act on. This page lists the types, how to declare and fill them, and how tasks pass values to each other.</p>
+<h2 id="declaring-a-variable"><a class="anchor" href="#declaring-a-variable" aria-hidden="true">#</a>Declaring a variable</h2>
+<p>Declare a variable with <code>set</code>, giving its <code>--type</code> and, if you like, an initial value:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>customer <span class="tok-param">--type:</span>string <span class="tok-param">--value:</span><span class="tok-str">&quot;ACME Ltd&quot;</span>
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>total <span class="tok-param">--type:</span>number <span class="tok-param">--value:</span>0
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>today <span class="tok-param">--type:</span>datetime <span class="tok-param">--value:</span>now</code></pre>
+<p>In the editor, use <strong>Add variable</strong> in the <strong>VARIABLES</strong> tab, or <strong>New variable</strong> in the <strong>Insert variable</strong> dialog (F2): Robira adds the <code>set</code> command at the top of the task for you.</p>
+<ul>
+<li>Names start with a letter or <code>_</code> and contain only letters, digits and <code>_</code> (<code>orderId</code>, <code>_temp2</code>). When the task runs, names are not case-sensitive.</li>
+<li><code>set</code> without <code>--type</code> changes a variable that already exists and keeps its type: <code>set --name:total --value:42</code>.</li>
+<li>Many commands create variables themselves through <code>--output</code>, and loops through <code>--variable</code>. You do not need to declare those first.</li>
+</ul>
+<p>Read a variable by writing its name between dollar signs: <code>$customer$</code>. See <a href="dsl.html#variables-in-values">Variables in values</a> for fields (<code>$order.Total$</code>), items (<code>$items[0]$</code>), <code>.Count</code> and <code>.Length</code>.</p>
+<h2 id="types"><a class="anchor" href="#types" aria-hidden="true">#</a>Types</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Holds</th>
+<th>Initial value (<code>--value</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>string</code></td>
+<td>Text</td>
+<td>Any text; may contain <code>$variables$</code>. Empty when not set</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td>Whole or decimal number</td>
+<td><code>42</code>, <code>-3.14</code>. 0 when not set</td>
+</tr>
+<tr>
+<td><code>boolean</code></td>
+<td>true or false</td>
+<td><code>true</code> or <code>false</code>. false when not set</td>
+</tr>
+<tr>
+<td><code>datetime</code></td>
+<td>Date and time</td>
+<td><code>now</code>, <code>2026-09-30</code>, <code>2026-09-30 14:30</code> or <code>2026-09-30 14:30:00</code>. The time the command runs when not set</td>
+</tr>
+<tr>
+<td><code>list</code></td>
+<td>Ordered items</td>
+<td>A JSON array: <code>[&quot;a&quot;, &quot;b&quot;, 3]</code>. Empty when not set</td>
+</tr>
+<tr>
+<td><code>dictionary</code></td>
+<td>Key → value pairs</td>
+<td>A JSON object: <code>{&quot;env&quot;: &quot;prod&quot;, &quot;retries&quot;: 3}</code>. Empty when not set</td>
+</tr>
+<tr>
+<td><code>record</code></td>
+<td>One row of named fields</td>
+<td>A JSON object: <code>{&quot;Name&quot;: &quot;Ali&quot;, &quot;Age&quot;: 30}</code>. Empty when not set</td>
+</tr>
+<tr>
+<td><code>datatable</code></td>
+<td>Rows and columns</td>
+<td><code>{&quot;columns&quot;: [&quot;Name&quot;, &quot;Age&quot;], &quot;rows&quot;: [[&quot;Ali&quot;, 30]]}</code>. Empty when not set</td>
+</tr>
+<tr>
+<td><code>file</code></td>
+<td>A file path</td>
+<td>A path, such as <code>C:\In\orders.xlsx</code></td>
+</tr>
+<tr>
+<td><code>window</code></td>
+<td>A desktop window</td>
+<td><code>--title</code> and/or <code>--path</code> instead of <code>--value</code></td>
+</tr>
+<tr>
+<td><code>browser</code></td>
+<td>A browser page</td>
+<td>Filled by <code>browser --action:open --output</code></td>
+</tr>
+<tr>
+<td><code>credential</code></td>
+<td>A user name and password from a vault</td>
+<td><code>--vault</code> and <code>--credential</code> instead of <code>--value</code></td>
+</tr>
+</tbody></table>
+</div><p>Instead of a literal, any initial value can be a single reference to another variable (<code>--value:$other$</code>); it is converted to the declared type when the task runs. The editor checks literals as you type: <code>set --type:number --value:abc</code> is an error.</p>
+<h3 id="text-numbers-booleans-and-dates"><a class="anchor" href="#text-numbers-booleans-and-dates" aria-hidden="true">#</a>Text, numbers, booleans and dates</h3>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>greeting <span class="tok-param">--type:</span>string <span class="tok-param">--value:</span><span class="tok-str">&quot;Hello <span class="tok-var">$customer$</span>&quot;</span>
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>rate <span class="tok-param">--type:</span>number <span class="tok-param">--value:</span>0.18
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>isTest <span class="tok-param">--type:</span>boolean <span class="tok-param">--value:</span>true
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>deadline <span class="tok-param">--type:</span>datetime <span class="tok-param">--value:</span><span class="tok-str">&quot;2026-12-31 17:00&quot;</span></code></pre>
+<p>Numbers use a dot as the decimal separator. Use the <code>variable</code> command to convert text: <code>--action:tonumber</code>, <code>--action:todatetime --format:dd.MM.yyyy</code>, <code>--action:toboolean</code>, <code>--action:tostring</code>.</p>
+<h3 id="lists"><a class="anchor" href="#lists" aria-hidden="true">#</a>Lists</h3>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>countries <span class="tok-param">--type:</span>list <span class="tok-param">--value:</span>[<span class="tok-str">&quot;DE&quot;</span>, <span class="tok-str">&quot;AT&quot;</span>, <span class="tok-str">&quot;CH&quot;</span>]
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>add <span class="tok-param">--name:</span>countries <span class="tok-param">--value:</span>FR
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;First: <span class="tok-var">$countries[0]$</span>, total: <span class="tok-var">$countries.Count$</span>&quot;</span>
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$countries$</span> <span class="tok-param">--variable:</span>country
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-var">$country$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<p>JSON literals are written without quotes around the whole value, even with spaces inside. References may appear in them: <code>[&quot;$first$&quot;, &quot;b&quot;]</code>.</p>
+<h3 id="dictionaries-and-records"><a class="anchor" href="#dictionaries-and-records" aria-hidden="true">#</a>Dictionaries and records</h3>
+<p>Both are written as a JSON object and read with a dot: <code>$config.env$</code>, <code>$person.Name$</code>. A <strong>dictionary</strong> is a free set of keys; a <strong>record</strong> is one row of named fields, as loops over Excel rows, data tables, files and queue items give you. Field names are matched without regard to case.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>config <span class="tok-param">--type:</span>dictionary <span class="tok-param">--value:</span>{<span class="tok-str">&quot;env&quot;</span>: <span class="tok-str">&quot;prod&quot;</span>, <span class="tok-str">&quot;retries&quot;</span>: 3}
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>person <span class="tok-param">--type:</span>record <span class="tok-param">--value:</span>{<span class="tok-str">&quot;Name&quot;</span>: <span class="tok-str">&quot;Ali&quot;</span>, <span class="tok-str">&quot;Age&quot;</span>: 30}
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>addkey <span class="tok-param">--name:</span>config <span class="tok-param">--key:</span>region <span class="tok-param">--value:</span>eu-west
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$person.Name$</span> (<span class="tok-var">$person.Age$</span>) on <span class="tok-var">$config.env$</span>&quot;</span></code></pre>
+<p>A key with spaces or other characters cannot follow a dot; read it with <code>getvalue</code>:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--name:</span>config <span class="tok-param">--key:</span><span class="tok-str">&quot;Order No&quot;</span> <span class="tok-param">--output:</span>orderNo</code></pre>
+<h3 id="data-tables"><a class="anchor" href="#data-tables" aria-hidden="true">#</a>Data tables</h3>
+<p>A data table has named columns and rows. Write it as columns and rows, or as a list of objects with the same keys:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>people <span class="tok-param">--type:</span>datatable <span class="tok-param">--value:</span>{<span class="tok-str">&quot;columns&quot;</span>: [<span class="tok-str">&quot;Name&quot;</span>, <span class="tok-str">&quot;Age&quot;</span>], <span class="tok-str">&quot;rows&quot;</span>: [[<span class="tok-str">&quot;Ali&quot;</span>, 30], [<span class="tok-str">&quot;Veli&quot;</span>, 25]]}
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>prices <span class="tok-param">--type:</span>datatable <span class="tok-param">--value:</span>[{<span class="tok-str">&quot;Item&quot;</span>: <span class="tok-str">&quot;Pen&quot;</span>, <span class="tok-str">&quot;Price&quot;</span>: 1.5}, {<span class="tok-str">&quot;Item&quot;</span>: <span class="tok-str">&quot;Pad&quot;</span>, <span class="tok-str">&quot;Price&quot;</span>: 3}]</code></pre>
+<p>Column names must be unique. In the editor, <strong>Create table</strong> opens a grid with typed columns and <strong>Paste from Excel</strong>.</p>
+<ul>
+<li><code>$people[0].Name$</code> reads a cell, <code>$people[1]$</code> a row (a record), <code>$people.Count$</code> the number of rows.</li>
+<li><code>loop --type:datatable --table:$people$ --variable:row</code> runs once per row; read cells as <code>$row.Name$</code>.</li>
+<li><code>capture --action:gettable</code>, <code>database --action:query</code>, <code>csv --action:read</code> and <code>json --action:todatatable</code> return data tables.</li>
+</ul>
+<h3 id="files"><a class="anchor" href="#files" aria-hidden="true">#</a>Files</h3>
+<p>A <code>file</code> variable holds a path. <code>loop --type:eachfile</code> gives each file as a record with <code>Name</code>, <code>NameWithoutExtension</code>, <code>Extension</code>, <code>Path</code>, <code>Directory</code>, <code>Size</code>, <code>CreatedDate</code> and <code>ModifiedDate</code>; <code>loop --type:eachfolder</code> gives <code>Name</code>, <code>Path</code>, <code>Parent</code>, <code>FileCount</code> and <code>CreatedDate</code>.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>report <span class="tok-param">--type:</span>file <span class="tok-param">--value:</span>C:\Reports\daily.xlsx
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>eachfile <span class="tok-param">--folder:</span>C:\In <span class="tok-param">--filter:</span>*.pdf <span class="tok-param">--variable:</span>pdf
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$pdf.Name$</span> is <span class="tok-var">$pdf.Size$</span> bytes&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<h3 id="windows"><a class="anchor" href="#windows" aria-hidden="true">#</a>Windows</h3>
+<p>A window variable describes which desktop window commands act on. Declare it with a title and/or a program path; <code>*</code> is a wildcard in both:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>notepad <span class="tok-param">--type:</span>window <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Windows\notepad.exe&quot;</span> <span class="tok-param">--title:</span><span class="tok-str">&quot;*Notepad*&quot;</span>
+<span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$notepad$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;Hello[ENTER]&quot;</span></code></pre>
+<p>Or start or attach to a program and receive the window:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">window</span> <span class="tok-param">--action:</span>open <span class="tok-param">--path:</span>C:\Apps\erp.exe <span class="tok-param">--output:</span>erp
+<span class="tok-cmd">window</span> <span class="tok-param">--action:</span>attach <span class="tok-param">--title:</span><span class="tok-str">&quot;*Invoice*&quot;</span> <span class="tok-param">--output:</span>invoiceWindow
+<span class="tok-cmd">window</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--property:</span>Title <span class="tok-param">--output:</span>erpTitle</code></pre>
+<p><code>window --action:getproperty</code> reads <code>Title</code>, <code>Path</code>, <code>ProcessId</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>IsMinimized</code>, <code>IsMaximized</code> and <code>Handle</code>. In the editor, <strong>New</strong> next to a window field creates a window variable from one of the windows open on the agent machine. See <a href="desktop-automation.html">Desktop automation</a>.</p>
+<h3 id="browser-pages"><a class="anchor" href="#browser-pages" aria-hidden="true">#</a>Browser pages</h3>
+<p><code>browser --action:open --output:shop</code> opens a browser and puts its page into <code>$shop$</code>; every web command then targets it with <code>--browser:$shop$</code>. Without <code>--browser</code>, a web command uses the page used last.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://shop.example.com&quot;</span> <span class="tok-param">--output:</span>shop
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span></code></pre>
+<blockquote class="callout warning"><p><strong>Warning:</strong> <code>set --type:browser</code> alone holds no page. The editor warns when a <code>--browser:$page$</code> variable is never filled by <code>browser --action:open --output</code>. See <a href="web-automation.html">Web automation</a>.</p>
+</blockquote>
+<h3 id="credentials"><a class="anchor" href="#credentials" aria-hidden="true">#</a>Credentials</h3>
+<p>A credential variable reads a user name and password from a <a href="vaults.html">vault</a> when the <code>set</code> command runs:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>login <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span>Production <span class="tok-param">--credential:</span>PortalUser
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#user&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Username$</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#password&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Password$</span></code></pre>
+<p>The password is never written to logs: wherever it would appear (log lines, error messages, <code>$error$</code>, task outputs) it is replaced with <code>***</code>. Commands with a <code>--credential</code> parameter (such as <code>mail</code> and <code>restapi</code>) take the whole variable: <code>--credential:$login$</code>. Whether a run may read a vault depends on the user who started it; see <a href="vaults.html">Vaults</a>.</p>
+<h2 id="command-outputs"><a class="anchor" href="#command-outputs" aria-hidden="true">#</a>Command outputs</h2>
+<p>Commands that produce a value write it into the variable named by <code>--output</code>. The type depends on the command:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>restapi</code></td>
+<td>A record: <code>StatusCode</code>, <code>IsSuccess</code>, <code>Body</code>, <code>Json</code>, <code>Headers</code>, <code>ContentType</code>, <code>ElapsedMs</code>, <code>File</code></td>
+</tr>
+<tr>
+<td><code>capture --action:gettable</code>, <code>database --action:query</code>, <code>csv --action:read</code>, <code>json --action:todatatable</code></td>
+<td>A data table</td>
+</tr>
+<tr>
+<td><code>capture --action:gettext</code>, <code>getproperty</code>, <code>ocr --action:read</code>, <code>clipboard --action:gettext</code>, <code>ai --action:ask</code></td>
+<td>Text</td>
+</tr>
+<tr>
+<td><code>browser --action:open</code> / <code>window --action:open</code>, <code>attach</code></td>
+<td>A browser page / a window</td>
+</tr>
+<tr>
+<td><code>mail --action:read</code></td>
+<td>A list of records: <code>Id</code>, <code>From</code>, <code>FromName</code>, <code>To</code>, <code>Cc</code>, <code>Subject</code>, <code>Date</code>, <code>Body</code>, <code>HtmlBody</code>, <code>IsRead</code>, <code>Attachments</code></td>
+</tr>
+<tr>
+<td><code>queue --action:next</code> (and <code>loop --type:queue</code>)</td>
+<td>A record: <code>Found</code>, <code>Id</code>, <code>Reference</code>, <code>Data</code>, <code>Attempt</code>, <code>Priority</code>, <code>Status</code></td>
+</tr>
+<tr>
+<td><code>pdf --action:getinfo</code></td>
+<td>A record: <code>PageCount</code>, <code>Title</code>, <code>Author</code>, …</td>
+</tr>
+<tr>
+<td><code>ocr --action:find</code></td>
+<td>A record: <code>Found</code>, <code>Text</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>CenterX</code>, <code>CenterY</code></td>
+</tr>
+<tr>
+<td><code>mouse --action:getposition</code></td>
+<td>A record: <code>X</code>, <code>Y</code></td>
+</tr>
+<tr>
+<td><code>ai --action:extract</code> / <code>classify</code></td>
+<td>A record of the requested fields / <code>Label</code>, <code>Confidence</code>, <code>Reason</code></td>
+</tr>
+<tr>
+<td><code>messagebox</code></td>
+<td>The button chosen: <code>yes</code>, <code>no</code>, <code>ok</code>, <code>cancel</code> or <code>timeout</code></td>
+</tr>
+</tbody></table>
+</div><pre class="code"><code class="language-robira"><span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>get <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/orders/<span class="tok-var">$id$</span>&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$response.IsSuccess$</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Status <span class="tok-var">$response.StatusCode$</span> in <span class="tok-var">$response.ElapsedMs$</span> ms&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<p>See the <a href="commands.html">command reference</a> for every command&#39;s output.</p>
+<h2 id="the-variable-command"><a class="anchor" href="#the-variable-command" aria-hidden="true">#</a>The variable command</h2>
+<p><code>variable</code> changes or inspects a variable. With <code>--output</code> the result goes into another variable; without it, the variable named by <code>--name</code> is updated in place.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count <span class="tok-param">--by:</span>5
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>uppercase <span class="tok-param">--name:</span>code
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>replace <span class="tok-param">--name:</span>text <span class="tok-param">--old:</span><span class="tok-str">&quot;;&quot;</span> <span class="tok-param">--new:</span><span class="tok-str">&quot;,&quot;</span> <span class="tok-param">--output:</span>cleaned
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>split <span class="tok-param">--name:</span>line <span class="tok-param">--separator:</span><span class="tok-str">&quot;;&quot;</span> <span class="tok-param">--output:</span>parts
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>adddays <span class="tok-param">--name:</span>today <span class="tok-param">--value:</span>-1 <span class="tok-param">--output:</span>yesterday
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>filter <span class="tok-param">--name:</span>orders <span class="tok-param">--column:</span>Total <span class="tok-param">--operator:</span><span class="tok-str">&quot;&gt;&quot;</span> <span class="tok-param">--value:</span>1000 <span class="tok-param">--output:</span>bigOrders</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>For</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Any type</td>
+<td><code>assign</code>, <code>tostring</code>, <code>tonumber</code>, <code>toboolean</code>, <code>todatetime</code></td>
+</tr>
+<tr>
+<td>Text</td>
+<td><code>substring</code>, <code>replace</code>, <code>trim</code>, <code>trimleft</code>, <code>trimright</code>, <code>uppercase</code>, <code>lowercase</code>, <code>titlecase</code>, <code>length</code>, <code>isempty</code>, <code>isnumber</code>, <code>split</code>, <code>concat</code>, <code>padleft</code>, <code>padright</code>, <code>insert</code>, <code>format</code>, <code>regex</code>, <code>regexmatch</code>, <code>regexreplace</code>, <code>between</code>, <code>startswith</code>, <code>endswith</code>, <code>indexof</code>, <code>lastindexof</code>, <code>repeat</code>, <code>hash</code>, <code>base64encode</code>, <code>base64decode</code>, <code>urlencode</code>, <code>urldecode</code></td>
+</tr>
+<tr>
+<td>Numbers</td>
+<td><code>increment</code>, <code>decrement</code>, <code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>, <code>modulo</code>, <code>min</code>, <code>max</code>, <code>round</code>, <code>abs</code>, <code>floor</code>, <code>ceiling</code>, <code>truncate</code>, <code>sqrt</code>, <code>power</code>, <code>random</code></td>
+</tr>
+<tr>
+<td>Lists</td>
+<td><code>add</code>, <code>remove</code>, <code>removeat</code>, <code>clear</code>, <code>count</code>, <code>contains</code>, <code>indexof</code>, <code>sort</code>, <code>reverse</code>, <code>getat</code>, <code>setat</code></td>
+</tr>
+<tr>
+<td>Dictionaries</td>
+<td><code>addkey</code>, <code>removekey</code>, <code>getvalue</code>, <code>containskey</code>, <code>keys</code>, <code>values</code>, <code>count</code>, <code>clear</code></td>
+</tr>
+<tr>
+<td>Dates</td>
+<td><code>now</code>, <code>parse</code>, <code>adddays</code>, <code>addhours</code>, <code>addminutes</code>, <code>addseconds</code>, <code>addmonths</code>, <code>addyears</code>, <code>datediff</code>, <code>getpart</code>, <code>format</code></td>
+</tr>
+<tr>
+<td>Booleans</td>
+<td><code>toggle</code>, <code>and</code>, <code>or</code>, <code>not</code></td>
+</tr>
+<tr>
+<td>Data tables</td>
+<td><code>addrow</code>, <code>removerow</code>, <code>getrow</code>, <code>rowcount</code>, <code>columncount</code>, <code>columns</code>, <code>addcolumn</code>, <code>removecolumn</code>, <code>getcolumn</code>, <code>getcell</code>, <code>setcell</code>, <code>filter</code>, <code>sort</code>, <code>reverse</code></td>
+</tr>
+</tbody></table>
+</div><p>The <a href="commands.html">command reference</a> lists the parameters of each action.</p>
+<h2 id="task-inputs-and-outputs"><a class="anchor" href="#task-inputs-and-outputs" aria-hidden="true">#</a>Task inputs and outputs</h2>
+<p>A task can take values from its caller and give values back. Declare them at the top of the task with <code>input</code> and <code>output</code>:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>invoiceNo <span class="tok-param">--type:</span>string
+<span class="tok-cmd">input</span> <span class="tok-param">--name:</span>maxRetries <span class="tok-param">--type:</span>number <span class="tok-param">--default:</span>3 <span class="tok-param">--required:</span>false
+<span class="tok-cmd">output</span> <span class="tok-param">--name:</span>bookingNo <span class="tok-param">--type:</span>string</code></pre>
+<ul>
+<li><code>--required</code> (default <code>true</code>): the run fails with &quot;Required input … was not provided&quot; when the caller gives no value and there is no <code>--default</code>.</li>
+<li><code>--default</code> is written like <code>set --value</code>.</li>
+<li>Give an output its value like any other variable, for example <code>set --name:bookingNo --value:$result.Number$</code>.</li>
+</ul>
+<p>When you start the task from the editor, the run dialog asks for the inputs under <strong>INPUTS</strong>, filled in with their defaults.</p>
+<h3 id="calling-another-task"><a class="anchor" href="#calling-another-task" aria-hidden="true">#</a>Calling another task</h3>
+<p><code>runtask</code> calls a task by name (or by folder path, such as <code>Finance/Invoices/Import</code>, when several folders have a task of that name). Pass inputs as <code>--&lt;input&gt;:value</code> and receive outputs as <code>--&lt;output&gt;To:variable</code>:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span>BookInvoice <span class="tok-param">--invoiceNo:</span><span class="tok-var">$row.InvoiceNo$</span> <span class="tok-param">--maxRetries:</span>5 <span class="tok-param">--bookingNoTo:</span>booking
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booked as <span class="tok-var">$booking$</span>&quot;</span></code></pre>
+<p>The called task runs with its own variables; only the mapped outputs come back. In the properties panel, <strong>Choose task</strong> picks the task and <strong>Mappings</strong> lists its inputs and outputs; <strong>Auto map</strong> fills empty mappings from same-named variables. An error in the called task fails the <code>runtask</code> command, with its type kept (see <a href="error-handling.html">Error handling</a>).</p>
+<h2 id="the-built-in-error"><a class="anchor" href="#the-built-in-error" aria-hidden="true">#</a>The built-in $error$</h2>
+<p>Inside a <code>catch</code> section, <code>$error$</code> describes the error that was caught:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>$error.Message$</code></td>
+<td>The error message</td>
+</tr>
+<tr>
+<td><code>$error.Type$</code></td>
+<td><code>Business</code> or <code>System</code></td>
+</tr>
+<tr>
+<td><code>$error.CommandLine$</code></td>
+<td>The line number of the failing command</td>
+</tr>
+<tr>
+<td><code>$error.CommandType$</code></td>
+<td>The failing command, such as <code>capture</code></td>
+</tr>
+<tr>
+<td><code>$error.Timestamp$</code></td>
+<td>When the error happened</td>
+</tr>
+</tbody></table>
+</div><p>See <a href="error-handling.html">Error handling and retries</a>.</p>
+<h2 id="inspecting-variables"><a class="anchor" href="#inspecting-variables" aria-hidden="true">#</a>Inspecting variables</h2>
+<ul>
+<li>While <a href="debugging.html">debugging</a>, the <strong>VARIABLES</strong> pane shows every variable when the run stops.</li>
+<li>When a run fails, the execution page shows the variables at the moment of the failure. Passwords are masked in both, and long values are shortened.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="dsl.html"><span>Previous</span>The task language (DSL)</a>
+      <a class="next" href="web-automation.html"><span>Next</span>Web automation</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#declaring-a-variable">Declaring a variable</a></li><li class="d2"><a href="#types">Types</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Text, numbers, booleans and dates</a></li><li class="d3"><a href="#lists">Lists</a></li><li class="d3"><a href="#dictionaries-and-records">Dictionaries and records</a></li><li class="d3"><a href="#data-tables">Data tables</a></li><li class="d3"><a href="#files">Files</a></li><li class="d3"><a href="#windows">Windows</a></li><li class="d3"><a href="#browser-pages">Browser pages</a></li><li class="d3"><a href="#credentials">Credentials</a></li><li class="d2"><a href="#command-outputs">Command outputs</a></li><li class="d2"><a href="#the-variable-command">The variable command</a></li><li class="d2"><a href="#task-inputs-and-outputs">Task inputs and outputs</a></li><li class="d3"><a href="#calling-another-task">Calling another task</a></li><li class="d2"><a href="#the-built-in-error">The built-in $error$</a></li><li class="d2"><a href="#inspecting-variables">Inspecting variables</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

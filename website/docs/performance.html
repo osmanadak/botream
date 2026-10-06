@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance measurement · Robira Docs</title>
+<meta name="description" content="Performance measurement shows how much work your robots do and how much time they save: each measured run or loop round is compared with the time a person would need, per business unit, task and robot.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html" aria-current="page">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Performance measurement</h1>
+      <p>Performance measurement shows how much work your robots do and how much time they save: each measured run or loop round is compared with the time a person would need, per business unit, task and robot.</p>
+<h2 id="how-it-works"><a class="anchor" href="#how-it-works" aria-hidden="true">#</a>How it works</h2>
+<p>You measure work in two ways, and each produces <strong>records</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>One record per</th>
+<th>Set up in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Whole runs</td>
+<td>finished run of a task</td>
+<td><strong>Task details → Performance</strong></td>
+</tr>
+<tr>
+<td>Loop rounds</td>
+<td>round of a loop with <code>--measure:true</code></td>
+<td>The <code>loop</code> command</td>
+</tr>
+</tbody></table>
+</div><p>Each record holds the start and end time, the robot (agent) and its machine, the <strong>units</strong> of work, the <strong>human time</strong> (seconds per unit × units), the <strong>robot time</strong> (how long the run or round took) and whether it succeeded. The <strong>time saved</strong> is human time minus robot time.</p>
+<h2 id="business-units"><a class="anchor" href="#business-units" aria-hidden="true">#</a>Business units</h2>
+<p>Business units are the departments your automations work for, such as Finance, HR or Sales. Administrators keep the list on <strong>Administration → Performance → Business units</strong>:</p>
+<ul>
+<li><strong>New business unit</strong>: enter a <strong>Name</strong> and an optional <strong>Description</strong>.</li>
+<li><strong>Active</strong>: inactive units are not offered for new tasks but stay in the report.</li>
+<li><strong>Delete</strong>: a unit that tasks or records use is deactivated instead of deleted, so the history keeps its labels.</li>
+</ul>
+<h2 id="measure-every-run-of-a-task"><a class="anchor" href="#measure-every-run-of-a-task" aria-hidden="true">#</a>Measure every run of a task</h2>
+<p>Developers set measurement per task. In <strong>Tasks</strong>, open the task&#39;s menu and choose <strong>Edit details</strong>. Under <strong>Performance</strong> in the <strong>Task details</strong> dialog:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Business unit</strong></td>
+<td>The department the task works for. Its runs and measured loops are reported under it.</td>
+</tr>
+<tr>
+<td><strong>Measure every run</strong></td>
+<td>Turns measurement on for this task.</td>
+</tr>
+<tr>
+<td><strong>Units per run</strong></td>
+<td>Business transactions one run handles (default 1).</td>
+</tr>
+<tr>
+<td><strong>Human seconds per unit</strong></td>
+<td>How long a person needs for one unit.</td>
+</tr>
+</tbody></table>
+</div><p>With <strong>Measure every run</strong> on, every finished run becomes one record, written by the server when the run ends. A completed run counts as succeeded; a failed or stopped run is recorded as not succeeded.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Without <strong>Human seconds per unit</strong>, the report counts units and robot time but cannot show savings.</p>
+</blockquote>
+<h2 id="measure-loop-rounds"><a class="anchor" href="#measure-loop-rounds" aria-hidden="true">#</a>Measure loop rounds</h2>
+<p>When one run handles many transactions (a batch of invoices, the rows of a sheet, the items of a queue), measure each round of the loop instead. Add <code>--measure:true</code> to the <code>loop</code>:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>excelrows <span class="tok-param">--session:</span>Invoices <span class="tok-param">--variable:</span>row <span class="tok-param">--measure:</span>true <span class="tok-param">--unitcount:</span>1 <span class="tok-param">--humanseconds:</span>180 <span class="tok-param">--businessunit:</span>Finance
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;BookInvoice&quot;</span> <span class="tok-param">--invoice:</span><span class="tok-var">$row$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--measure</code></td>
+<td><code>true</code> records every round (default <code>false</code>).</td>
+</tr>
+<tr>
+<td><code>--unitcount</code></td>
+<td>Units one round handles (default 1).</td>
+</tr>
+<tr>
+<td><code>--humanseconds</code></td>
+<td>Seconds a person needs for one unit.</td>
+</tr>
+<tr>
+<td><code>--businessunit</code></td>
+<td>Business unit to report under; the task&#39;s unit when empty. An unknown name also falls back to the task&#39;s unit.</td>
+</tr>
+</tbody></table>
+</div><p>These values are read <strong>after</strong> each round, so they can use what the round computed:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>queue <span class="tok-param">--queue:</span>Orders <span class="tok-param">--variable:</span>order <span class="tok-param">--measure:</span>true <span class="tok-param">--unitcount:</span><span class="tok-var">$order.Data.Lines.Count$</span> <span class="tok-param">--humanseconds:</span>45
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;EnterOrder&quot;</span> <span class="tok-param">--order:</span><span class="tok-var">$order.Data$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li>A round that fails is recorded as not succeeded, and the loop goes on as usual.</li>
+<li>A round interrupted because the run was stopped is not recorded.</li>
+<li>Measuring works with every loop type, including <code>--type:queue</code> (see <a href="queues.html">Work queues</a>).</li>
+<li>Rounds are sent to the server in batches, so thousands of rounds do not slow the task down.</li>
+</ul>
+<p>The report labels loop records with <em>loop · line</em> <em>n</em>, the line of the loop in the task.</p>
+<h2 id="the-performance-report"><a class="anchor" href="#the-performance-report" aria-hidden="true">#</a>The Performance report</h2>
+<p>Open <strong>Administration → Performance</strong>. The <strong>Report</strong> tab has:</p>
+<h3 id="filters"><a class="anchor" href="#filters" aria-hidden="true">#</a>Filters</h3>
+<ul>
+<li>A date range (default: the last 30 days).</li>
+<li><strong>Business unit</strong>, <strong>Robot</strong> and <strong>Task</strong>.</li>
+<li><strong>Scope</strong>: <strong>Whole runs</strong> or <strong>Loop rounds</strong> (both when empty).</li>
+</ul>
+<h3 id="totals"><a class="anchor" href="#totals" aria-hidden="true">#</a>Totals</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Card</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Units of work</strong></td>
+<td>Units handled, with the number of records and the share that succeeded</td>
+</tr>
+<tr>
+<td><strong>Human time</strong></td>
+<td>What people would have needed</td>
+</tr>
+<tr>
+<td><strong>Robot time</strong></td>
+<td>What the robots needed</td>
+</tr>
+<tr>
+<td><strong>Time saved</strong></td>
+<td>Human time minus robot time, and its share of the human time</td>
+</tr>
+</tbody></table>
+</div><h3 id="grouping"><a class="anchor" href="#grouping" aria-hidden="true">#</a>Grouping</h3>
+<p>The <strong>By</strong> table groups the records; switch between <strong>Task</strong>, <strong>Business unit</strong>, <strong>Robot</strong>, <strong>Day</strong> and <strong>Month</strong>. Each group shows <strong>Records</strong>, <strong>Succeeded</strong>, <strong>Units</strong>, <strong>Human time</strong>, <strong>Robot time</strong> and <strong>Saved</strong>. A negative saving is shown in red.</p>
+<h3 id="records"><a class="anchor" href="#records" aria-hidden="true">#</a>Records</h3>
+<p>The <strong>Records</strong> table lists every record of the period: start time, business unit, task (linked), robot and machine, units, human and robot time, the result (<strong>OK</strong> or <strong>Failed</strong>) and a link to the run.</p>
+<h2 id="export-to-excel"><a class="anchor" href="#export-to-excel" aria-hidden="true">#</a>Export to Excel</h2>
+<p>Click <strong>Export to Excel</strong> to download a workbook for the current filters:</p>
+<ul>
+<li><strong>Summary</strong> sheet: the totals and the groups.</li>
+<li><strong>Records</strong> sheet: every record of the period, with an auto-filter and a frozen header.</li>
+</ul>
+<h2 id="who-can-see-it"><a class="anchor" href="#who-can-see-it" aria-hidden="true">#</a>Who can see it</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Admin</td>
+<td>The Performance report, the Excel export and the business units list.</td>
+</tr>
+<tr>
+<td>Developer</td>
+<td>Measurement settings in <strong>Task details</strong> and <code>loop --measure</code> in tasks.</td>
+</tr>
+<tr>
+<td>Runner, User</td>
+<td>No access.</td>
+</tr>
+</tbody></table>
+</div><p>The report shows what every robot and department does, so it is limited to administrators. Creating, changing and deleting business units is recorded in the <a href="monitoring.html#audit-log">audit log</a>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="vaults.html"><span>Previous</span>Vaults and credentials</a>
+      <a class="next" href="users-roles.html"><span>Next</span>Users and roles</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-it-works">How it works</a></li><li class="d2"><a href="#business-units">Business units</a></li><li class="d2"><a href="#measure-every-run-of-a-task">Measure every run of a task</a></li><li class="d2"><a href="#measure-loop-rounds">Measure loop rounds</a></li><li class="d2"><a href="#the-performance-report">The Performance report</a></li><li class="d3"><a href="#filters">Filters</a></li><li class="d3"><a href="#totals">Totals</a></li><li class="d3"><a href="#grouping">Grouping</a></li><li class="d3"><a href="#records">Records</a></li><li class="d2"><a href="#export-to-excel">Export to Excel</a></li><li class="d2"><a href="#who-can-see-it">Who can see it</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

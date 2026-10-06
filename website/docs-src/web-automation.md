@@ -1,0 +1,225 @@
+# Web automation
+
+Robira drives web applications through Playwright in Chrome, Edge or Firefox: you open a browser with the [browser](cmd:browser) command and work with page elements through the [capture](cmd:capture) command.
+
+## Browsers
+
+`browser --action:open` starts a browser on the agent machine. Choose it with `--browser`:
+
+| Value | Browser |
+|---|---|
+| `default` | The agent machine's default browser. When it cannot be automated, Edge is used. |
+| `chrome` | The installed Google Chrome. |
+| `edge` | The installed Microsoft Edge. |
+| `firefox` | Playwright's own Firefox build, downloaded once on first use. |
+
+Chrome and Edge use the browsers already installed on the machine, so there is no browser driver to keep up to date. Each browser a task opens gets a fresh profile: no cookies, saved logins or extensions from your own browsing.
+
+```robira
+browser --action:open --url:"https://shop.example.com" --browser:edge --output:shop
+```
+
+### Headless browsers
+
+`--headless:true` runs the browser without a window. It is useful for reading data in the background, but nothing is visible on the agent's screen.
+
+### Visible browsers stay open
+
+A visible Chrome or Edge window is **left open** when the run ends, so you can see where the task stopped and capture more elements in it. Close it with `browser --action:close` (for example in a `finally` section) when the task should clean up after itself. Headless browsers and Firefox are always closed when the run ends.
+
+> **Tip:** While you build a task, run the first few lines once, then capture the next elements directly in the browser the task left open.
+
+In visible browsers, the agent shows what it does: before each element action, a pointer glides to the element, which gets an orange frame with the action's name ("Click", "Type") for about a second. The real mouse is not moved.
+
+## Browser variables
+
+`--output` on `browser --action:open` stores the page in a variable. Every other web command points at it with `--browser:$name$`, so you can work with several pages at once:
+
+```robira
+browser --action:open --url:"https://shop.example.com" --output:shop
+browser --action:open --url:"https://erp.local" --output:erp
+capture --browser:$shop$ --action:gettext --dompath:"#price" --output:price
+capture --browser:$erp$ --action:settext --dompath:"#amount" --value:$price$
+browser --browser:$shop$ --action:close
+```
+
+Without `--browser`, a command acts on the page used last.
+
+The other `browser` actions are `navigate`, `refresh`, `back`, `forward`, `scroll`, `screenshot` (the whole page, also when headless), `getcurrenturl`, `gettitle`, `executejs` and `close`, plus the tab, dialog and cookie actions below.
+
+## The capture command
+
+[capture](cmd:capture) works with one element of a page. Pick the action with `--action`:
+
+| Group | Actions |
+|---|---|
+| Mouse | `click`, `doubleclick`, `rightclick`, `hover` |
+| Input | `settext` (replaces the field's text), `clear`, `select`, `check`, `uncheck`, `sendkeys`, `focus`, `submit` |
+| Read | `gettext`, `getproperty`, `getattribute`, `exists`, `gettable` |
+| Write | `setproperty` |
+| Wait and scroll | `waitfor`, `scrollto`, `scroll` |
+| Files | `upload`, `download`, `screenshot` |
+
+```robira
+capture --browser:$shop$ --action:settext --dompath:"//input[@name='email']" --value:"user@test.com"
+capture --browser:$shop$ --action:select --dompath:"//select[@id='country']" --value:"Turkey"
+capture --browser:$shop$ --action:getproperty --dompath:"//h1" --property:text --output:pageTitle
+capture --browser:$shop$ --action:exists --dompath:"//div[@class='error']" --output:hasError
+```
+
+`--property` for `getproperty` takes `text`, `value`, `innerhtml`, `outerhtml` or any HTML attribute. Every element action waits for the element up to `--timeout` (30 seconds by default) and can be repeated with `--retry` and `--retryinterval`.
+
+## Capturing elements
+
+You rarely write selectors yourself. Select a `capture` command in the editor and click **Capture** next to **Selector**; the **Capture web element** dialog opens and asks you to switch to the browser and click the element.
+
+- **Elements are highlighted** as you move the mouse. Press **Esc** in the page to cancel.
+- **Where you can capture:** in Chrome or Edge with the Robira Element Capture extension installed (see [Install the extension](install-extension.html)), and in the Chrome and Edge windows your tasks opened. Those run with a fresh profile without the extension, so the agent shows the picker in them itself.
+- **Which page comes forward:** when the command has a `--browser:$page$` whose `browser --action:open` has a fixed address, that tab is brought to the front.
+- **Requirements:** the Robira Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer.
+
+The capture fills **Selector** (`--dompath`), the **Object properties** table and a screenshot of the page with the element framed in red; click the screenshot to see it in full.
+
+> **Note:** Captures from older agents or extensions come without object properties. The dialog then lists the selectors it found, marked **Recommended** or **Not unique**; choose one and click **Use selected**.
+
+## Object properties
+
+The **Object properties** table lists everything read from the element at capture time, each with a checkbox. The element is found by the **checked** properties: every one must match.
+
+| Property | What it compares |
+|---|---|
+| **HTML tag** | The element type, such as `input` or `button`. |
+| **HTML id**, **HTML name**, **HTML type** | The `id`, `name` and `type` attributes. |
+| **Inner text** | The visible text, spaces collapsed. |
+| **HTML class** | Every listed class must be present, in any order. |
+| placeholder, aria-label, title, alt, role, for, data-testid | The attributes of the same name. |
+| **Value attribute**, **Link (href)**, **Source (src)** | The `value`, `href` and `src` attributes. |
+| **DOM XPath** | The full position in the page. It breaks when the layout changes, so leave it unchecked unless nothing else works. |
+| **Index** | When several elements match the other checked properties, which one (1 = first on the page). |
+
+- **Wildcards:** `*` in a value matches anything: `Invoice*`, `*total*`, `*.pdf`.
+- **Variables:** `$variables$` work in values, for example an inner text of `$customerName$`.
+- **More attributes:** type a name in **Another attribute, e.g. data-id** and click **Add**.
+- **Default choice:** the capture checks the tag and the identifying properties (a stable id, name or test id first), adds more while the element is not unique, and uses the index only as a last step.
+
+The **Selector** is rebuilt from the checked properties on every change. If you edit the selector by hand, the table is no longer used; click **Use properties** to rebuild the selector from it.
+
+> **Tip:** Check properties that describe *what* the element is (its label, name or test id), not *where* it is. See [Finding elements reliably](finding-elements.html).
+
+## Frames
+
+An element inside an iframe needs `--frame` with the iframe's selector. Separate nested frames with `>>`:
+
+```robira
+capture --browser:$shop$ --action:click --frame:"#payment" --dompath:"#pay"
+capture --browser:$shop$ --action:settext --frame:"#checkout >> #card" --dompath:"#number" --value:$cardNo$
+```
+
+Without `--frame`, the element is looked for in the page itself. `wait --type:element` and `wait --type:elementgone` take `--frame` too.
+
+## Tabs and pop-ups
+
+```robira
+browser --browser:$shop$ --action:newtab --url:"https://shop.example.com/orders"
+browser --browser:$shop$ --action:switchtab --title:"*Invoice*" --timeout:10
+browser --browser:$shop$ --action:switchtab --url:"*orders/new*"
+browser --browser:$shop$ --action:gettabs --output:tabs
+browser --browser:$shop$ --action:closetab
+```
+
+- `newtab` and `switchtab` make that tab the current one: `--browser:$shop$` means that tab from then on.
+- `switchtab` matches `--title` and/or `--url` (wildcards) among the browser's tabs and pop-ups, and waits up to `--timeout` for it to appear.
+- `closetab` closes the current tab; the previous one becomes current. It fails on the last tab (use `close`).
+- `gettabs` returns records with `Title`, `Url` and `IsCurrent`.
+
+## Waits
+
+[wait](cmd:wait) checks every 250 ms until something happens on the page:
+
+```robira
+wait --type:element --browser:$shop$ --dompath:"//div[@id='loaded']" --timeout:30
+wait --type:elementgone --browser:$shop$ --dompath:".spinner"
+wait --type:pageload --timeout:60
+wait --type:url --value:"*dashboard*" --timeout:30 --failontimeout:true
+```
+
+When the time is up, the task goes on with a warning in the log and `--output` receives `false`. With `--failontimeout:true` the command fails instead, and the nearest `catch` handles it. `capture --action:waitfor` waits for one element in the same way an element action does.
+
+## Downloads and uploads
+
+```robira
+capture --browser:$shop$ --action:download --dompath:"#export" --path:"C:\Downloads" --output:file
+capture --browser:$shop$ --action:upload --dompath:"input[type=file]" --file:"C:\a.pdf, C:\b.pdf"
+```
+
+- `download` clicks the element and saves the file the site downloads. `--path` is a file name, or a folder (the site's file name is used). `--output` receives the saved path.
+- `upload` sets one or more files (comma-separated) on a file input, or hands them to the file dialog the element opens when clicked.
+
+## Dialogs
+
+Pages' `alert`, `confirm` and `prompt` dialogs are dismissed (Cancel) unless you say otherwise:
+
+```robira
+browser --action:ondialog --accept:true --text:"duplicate order"
+capture --browser:$shop$ --action:click --dompath:"#save"
+browser --action:getlastdialog --output:message
+```
+
+`ondialog` applies from then on: `--accept` answers OK (`true`, the default) or Cancel (`false`); `--text` is typed into prompt dialogs. `getlastdialog` returns the message of the last dialog.
+
+## Cookies
+
+```robira
+browser --browser:$shop$ --action:setcookie --name:session --value:$token$ --domain:"example.com"
+browser --browser:$shop$ --action:getcookies --output:cookies
+browser --browser:$shop$ --action:clearcookies
+```
+
+`getcookies` returns records with `Name`, `Value`, `Domain`, `Path` and `Expires`. Without `--domain`, `setcookie` sets the cookie for the current page's site.
+
+## Reading a table into a datatable
+
+`gettable` reads an HTML table into a `datatable` variable. Capture the table, any of its cells, or an element that contains it:
+
+```robira
+capture --browser:$shop$ --action:gettable --dompath:"#orders" --output:orders
+loop --type:datatable --table:$orders$ --variable:row
+    log --message:"Order $row.Number$: $row.Total$"
+endloop
+```
+
+- With `--header:true` (the default), the last row of the table head, or else the first row, names the columns. Empty names become `ColumnN`; repeated names get `_2`.
+- With `--header:false`, the columns are `Column1`, `Column2`… and every row is data.
+- Cell texts are trimmed. A cell spanning several columns or rows is repeated in each.
+- The command fails when there is no table at that element.
+
+## Scrolling
+
+| Command | What it does |
+|---|---|
+| `browser --action:scroll --amount:-5` | Turns the mouse wheel over the middle of the page. Pages that load more as you scroll react too. |
+| `capture --action:scroll --dompath:… --amount:-3` | Turns the wheel over an element: lists, panels and tables that scroll inside the page. |
+| `capture --action:scrollto --dompath:…` | Scrolls until the element is in view. |
+
+`--amount` is in wheel notches of about 100 pixels: positive scrolls up, negative down. Both wheel commands wait until the scrolling has settled.
+
+## Sending keys
+
+`capture --action:sendkeys` focuses the element and presses keys there as the keyboard would:
+
+```robira
+capture --browser:$shop$ --action:sendkeys --dompath:"#search" --keys:"laptop[ENTER]"
+capture --browser:$shop$ --action:sendkeys --dompath:"#grid" --keys:"[CTRL+A][CTRL+C]"
+```
+
+- Special keys and shortcuts go in brackets: `[TAB]`, `[ESC]`, `[DOWN]`, `[CTRL+A]`. Use `[[` for a literal `[`. The **Insert key** menu next to **Keys to send** lists the common ones.
+- Unlike `settext`, the field is not cleared first.
+- Keys after one that moves the focus (such as `[TAB]`) go where the focus went.
+
+> **Tip:** Use `settext` to fill a field; use `sendkeys` for shortcuts, rich text editors and fields that react to each key press.
+
+## Related pages
+
+- [Finding elements reliably](finding-elements.html): fallback locators, anchors and self-healing.
+- [Recording](recorder.html): turn your own clicks and typing into commands.
+- [Error handling](error-handling.html): `try`/`catch`, retries and failure details.

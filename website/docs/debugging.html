@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debugging · Robira Docs</title>
+<meta name="description" content="The debugger runs a task on an agent and lets you stop it before any command, step through it and look at its variables, all from the editor. Use it to find out why a task does not do what you expect, before you push it.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html" aria-current="page">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Debugging</h1>
+      <p>The debugger runs a task on an agent and lets you stop it before any command, step through it and look at its variables, all from the editor. Use it to find out why a task does not do what you expect, before you push it.</p>
+<h2 id="starting-a-debug-run"><a class="anchor" href="#starting-a-debug-run" aria-hidden="true">#</a>Starting a debug run</h2>
+<ol>
+<li>Save your changes: a debug run, like any run, uses the saved task.</li>
+<li>Set breakpoints where the run should stop (optional, see below).</li>
+<li>Click <strong>Debug</strong> in the editor toolbar.</li>
+<li>In the dialog, choose the <strong>Agent</strong> (or <strong>Any available agent</strong>), fill in the task&#39;s <strong>INPUTS</strong>, and decide whether to <strong>Stop at errors no catch handles (to look at the variables)</strong>.</li>
+<li>Click <strong>Start debugging</strong>.</li>
+</ol>
+<p>The debug panel opens under the editor. <strong>Debug</strong> is available to Admins and Developers; in a local copy it runs your saved local copy, in the public view the public version.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Without breakpoints the run stops only at an unhandled error (when that option is on) or when you press <strong>Pause</strong>.</p>
+</blockquote>
+<h2 id="breakpoints"><a class="anchor" href="#breakpoints" aria-hidden="true">#</a>Breakpoints</h2>
+<p>A breakpoint stops the run <strong>before</strong> a command runs.</p>
+<ul>
+<li><strong>Blocks view:</strong> click the dot at the left edge of a block (it shows when you hover), select blocks and press F9, or use <strong>Add breakpoint</strong> in the block&#39;s <strong>⋯</strong> menu. With several blocks selected, F9 sets or removes all of them.</li>
+<li><strong>Code view:</strong> press F9 on a command&#39;s line, or click in the margin left of the line numbers.</li>
+</ul>
+<p>A red dot marks a breakpoint. Sections such as Else or Catch cannot have one; put it on the first command inside instead. Breakpoints are kept in your browser for each task, and you can add or remove them while a debug run is going: the run uses the new set at once.</p>
+<h2 id="the-debug-panel"><a class="anchor" href="#the-debug-panel" aria-hidden="true">#</a>The debug panel</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>DEBUG</strong> toolbar</td>
+<td>The controls, the state, and the elapsed time</td>
+</tr>
+<tr>
+<td>State</td>
+<td><strong>Starting on the agent…</strong>, <strong>Running on …</strong>, or a tag (<strong>Breakpoint</strong>, <strong>Step</strong>, <strong>Paused</strong>, <strong>Error</strong>) with <strong>Stopped before line 12 · Capture</strong></td>
+</tr>
+<tr>
+<td><strong>VARIABLES</strong></td>
+<td>Every variable of the task at the moment the run stopped</td>
+</tr>
+<tr>
+<td><strong>LOG</strong></td>
+<td>The live log of the run, with the line number of each entry</td>
+</tr>
+</tbody></table>
+</div><p>When the run stops, the editor selects the command it stopped at and scrolls it into view. In the blocks view the block is highlighted with <strong>Stopped here</strong> (or <strong>Failed here</strong> for an error); in the code view the line is highlighted.</p>
+<h3 id="controls"><a class="anchor" href="#controls" aria-hidden="true">#</a>Controls</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Continue</strong></td>
+<td>F5</td>
+<td>Runs until the next breakpoint, error or pause</td>
+</tr>
+<tr>
+<td><strong>Pause</strong></td>
+<td>F6</td>
+<td>Stops before the next command (while running)</td>
+</tr>
+<tr>
+<td><strong>Step over</strong></td>
+<td>F10</td>
+<td>Runs the current command and stops at the next one on the same level; a block (If, Loop, Try, Step) runs as one step</td>
+</tr>
+<tr>
+<td><strong>Step into</strong></td>
+<td>F11</td>
+<td>Stops at the very next command, entering blocks</td>
+</tr>
+<tr>
+<td><strong>Step out</strong></td>
+<td>Shift+F11</td>
+<td>Runs to the end of the current block and stops at the command after it</td>
+</tr>
+<tr>
+<td><strong>Stop</strong></td>
+<td>Shift+F5</td>
+<td>Cancels the run</td>
+</tr>
+</tbody></table>
+</div><p>The keys work anywhere on the editor page, including the code view.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> A task called with <code>runtask</code> runs as one step: you cannot step into it. Debug the called task on its own, giving it the same inputs.</p>
+</blockquote>
+<h3 id="variables"><a class="anchor" href="#variables" aria-hidden="true">#</a>Variables</h3>
+<p>The <strong>VARIABLES</strong> pane shows each variable as a tree: open lists, records and data tables to see their items and fields. Values are shown as the agent holds them:</p>
+<ul>
+<li>passwords from credential variables are masked as <code>***</code>;</li>
+<li>long text is cut after 2,000 characters, and lists and records after 200 entries;</li>
+<li>browser pages, sessions and other runtime objects are shown as text.</li>
+</ul>
+<p>Variables are refreshed each time the run stops.</p>
+<h2 id="stopping-at-errors"><a class="anchor" href="#stopping-at-errors" aria-hidden="true">#</a>Stopping at errors</h2>
+<p>With <strong>Stop at errors no catch handles</strong> turned on (the default), a command that fails outside any catch section does not end the run straight away. The run stops at the failing command with the <strong>Error</strong> tag and a banner with the message: look at the variables, then <strong>Continue</strong> to let the run fail, or <strong>Stop</strong>.</p>
+<p>Errors inside a try section with a catch, and errors in a round of <code>loop --type:queue</code>, do not stop the run; they are handled as usual. Set a breakpoint in the catch section to look at <code>$error$</code> there.</p>
+<h2 id="run-from-here-and-debug-from-here"><a class="anchor" href="#run-from-here-and-debug-from-here" aria-hidden="true">#</a>Run from here and Debug from here</h2>
+<p>The <strong>⋯</strong> menu of a block has <strong>Run from here</strong> and <strong>Debug from here</strong>. The run starts at that command and skips the commands above it, except declarations: <code>input</code>, <code>output</code> and <code>set</code> with a <code>--type</code> still run, so the variables exist.</p>
+<ul>
+<li>Only commands on the main level of the task can be a starting point, including commands inside a <strong>Step</strong> (a step starts at its first command). Commands inside If, Loop or Try cannot, because their condition, loop or error handling would be skipped.</li>
+<li>Skipped commands do not run, so variables they would have filled keep their declared initial value. Set a meaningful initial value, or start a little earlier.</li>
+<li>Line numbers in the log and the debugger stay those of the editor.</li>
+</ul>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Debug from here is useful for long tasks: test the end of a task without running the whole login and navigation each time.</p>
+</blockquote>
+<h2 id="watching-the-robot"><a class="anchor" href="#watching-the-robot" aria-hidden="true">#</a>Watching the robot</h2>
+<p>During any run, whoever looks at the agent machine sees which step runs (the Windows service, which has no desktop, shows nothing):</p>
+<ul>
+<li><strong>Progress panel:</strong> the Robira Agent tray app shows a small panel at the bottom right with the task, the current command and line, the elapsed time, and buttons to pause and stop. It never takes the keyboard focus.</li>
+<li><strong>Web pages:</strong> in a visible browser, before each click, typing or other element action a pointer glides to the element and an orange frame with the action&#39;s name (&quot;Click&quot;, &quot;Type&quot;…) surrounds it for about a second.</li>
+<li><strong>Desktop programs:</strong> before each element action the real mouse pointer jumps to the element and an orange frame surrounds it for a moment; <code>sendkeys</code> frames the element that has the keyboard focus, and <code>mouse</code> marks each position it uses.</li>
+</ul>
+<p>Combine this with breakpoints and <strong>Step over</strong> to follow a task command by command on the agent machine.</p>
+<h2 id="other-ways-to-investigate"><a class="anchor" href="#other-ways-to-investigate" aria-hidden="true">#</a>Other ways to investigate</h2>
+<ul>
+<li><strong>Watch the live log</strong> of a normal run on the execution page; see <a href="monitoring.html">Monitoring</a>.</li>
+<li>A failed run keeps its failing line, a screenshot and the variables, and <strong>Analyze with AI</strong> can explain it; see <a href="error-handling.html#when-a-run-fails">Error handling and retries</a>.</li>
+<li><code>log --level:debug</code> writes extra detail to the log while you test. Debug lines are kept unless an administrator turned off <strong>Keep debug log lines</strong> in <a href="settings.html">Settings</a>.</li>
+</ul>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Response body: <span class="tok-var">$response.Body$</span>&quot;</span> <span class="tok-param">--level:</span>debug</code></pre>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="versions.html"><span>Previous</span>Versions and workspaces</a>
+      <a class="next" href="ai.html"><span>Next</span>AI features</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#starting-a-debug-run">Starting a debug run</a></li><li class="d2"><a href="#breakpoints">Breakpoints</a></li><li class="d2"><a href="#the-debug-panel">The debug panel</a></li><li class="d3"><a href="#controls">Controls</a></li><li class="d3"><a href="#variables">Variables</a></li><li class="d2"><a href="#stopping-at-errors">Stopping at errors</a></li><li class="d2"><a href="#run-from-here-and-debug-from-here">Run from here and Debug from here</a></li><li class="d2"><a href="#watching-the-robot">Watching the robot</a></li><li class="d2"><a href="#other-ways-to-investigate">Other ways to investigate</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

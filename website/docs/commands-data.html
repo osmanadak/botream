@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data commands · Robira Docs</title>
+<meta name="description" content="Reference of the Data commands: excel, xml, json, csv, pdf, database.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html" aria-current="page">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Data commands</h1>
+      <p class="lead"><a href="#excel"><code>excel</code></a> · <a href="#xml"><code>xml</code></a> · <a href="#json"><code>json</code></a> · <a href="#csv"><code>csv</code></a> · <a href="#pdf"><code>pdf</code></a> · <a href="#database"><code>database</code></a></p><section class="command" id="excel">
+<h2 id="excel-heading"><code>excel</code> <span class="command-label">Excel</span></h2>
+<p>Reads and writes .xlsx files (Excel does not need to be installed).</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="excel-open"><code>--action:open</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Name for this workbook, used by the following excel commands</td></tr>
+<tr><td><code>--sheet</code></td><td>text</td><td></td><td>Sheet to activate</td></tr>
+<tr><td><code>--create</code></td><td>true / false</td><td><code>false</code></td><td>Create the file when it does not exist</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-readcell"><code>--action:readcell</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--row</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--col</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-writeformula"><code>--action:writeformula</code></h5>
+<p>Puts a formula into a cell; readcell then gives its calculated value.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--row</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--col</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--formula</code> <span class="req">required</span></td><td>text</td><td></td><td>e.g. =SUM(C2:C10)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-find"><code>--action:find</code></h5>
+<p>The cells holding a value, top to bottom, as records (Row, Column, ColumnLetter, Address, Value); an empty list when there is none.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td>Value to look for (compared as text, ignoring case)</td></tr>
+<tr><td><code>--col</code></td><td>any value</td><td></td><td>Search only this column (letter or number)</td></tr>
+<tr><td><code>--match</code></td><td>one of <code>exact</code>, <code>contains</code></td><td><code>exact</code></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-writecell"><code>--action:writecell</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--row</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--col</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-readrow"><code>--action:readrow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--row</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-writerow"><code>--action:writerow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--row</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--data</code> <span class="req">required</span></td><td>$variable$</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-readcolumn"><code>--action:readcolumn</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--col</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-readrange"><code>--action:readrange</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--range</code></td><td>text</td><td></td><td>e.g. A1:D10; defaults to the used range</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>First row holds column names (rows become records)</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-writerange"><code>--action:writerange</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--range</code> <span class="req">required</span></td><td>text</td><td></td><td>Top-left cell, e.g. A1</td></tr>
+<tr><td><code>--data</code> <span class="req">required</span></td><td>$variable$</td><td></td><td></td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>Write column names first (for record rows)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-formatcell"><code>--action:formatcell</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--range</code> <span class="req">required</span></td><td>text</td><td></td><td>Cell or range, e.g. B2 or A1:D1</td></tr>
+<tr><td><code>--bold</code></td><td>true / false</td><td></td><td></td></tr>
+<tr><td><code>--italic</code></td><td>true / false</td><td></td><td></td></tr>
+<tr><td><code>--fontsize</code></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--fontcolor</code></td><td>text</td><td></td><td>Hex color, e.g. #FF0000</td></tr>
+<tr><td><code>--backcolor</code></td><td>text</td><td></td><td>Hex color, e.g. #FFFF00</td></tr>
+<tr><td><code>--numberformat</code></td><td>text</td><td></td><td>e.g. 0.00 or dd.MM.yyyy</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-deleterow"><code>--action:deleterow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--row</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-insertrow"><code>--action:insertrow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--row</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--data</code></td><td>$variable$</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-getrowcount"><code>--action:getrowcount</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-getcolumncount"><code>--action:getcolumncount</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-getsheets"><code>--action:getsheets</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-createsheet"><code>--action:createsheet</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--sheet</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-deletesheet"><code>--action:deletesheet</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--sheet</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-activatesheet"><code>--action:activatesheet</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--sheet</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-save"><code>--action:save</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-saveas"><code>--action:saveas</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-close"><code>--action:close</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
+<tr><td><code>--save</code></td><td>true / false</td><td><code>false</code></td><td>Save changes before closing</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\data.xlsx&quot;</span> <span class="tok-param">--session:</span>Invoices <span class="tok-param">--sheet:</span><span class="tok-str">&quot;Sheet1&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readcell <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>1 <span class="tok-param">--col:</span>2 <span class="tok-param">--output:</span>cellValue
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writecell <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>1 <span class="tok-param">--col:</span>2 <span class="tok-param">--value:</span><span class="tok-str">&quot;Updated&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writeformula <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>10 <span class="tok-param">--col:</span>C <span class="tok-param">--formula:</span><span class="tok-str">&quot;=SUM(C2:C9)&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>find <span class="tok-param">--session:</span>Invoices <span class="tok-param">--value:</span><span class="tok-var">$orderNo$</span> <span class="tok-param">--col:</span>A <span class="tok-param">--match:</span>exact <span class="tok-param">--output:</span>cells
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readrow <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>1 <span class="tok-param">--output:</span>rowData
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writerow <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>1 <span class="tok-param">--data:</span><span class="tok-var">$rowRecord$</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readcolumn <span class="tok-param">--session:</span>Invoices <span class="tok-param">--col:</span><span class="tok-str">&quot;A&quot;</span> <span class="tok-param">--output:</span>colData
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readrange <span class="tok-param">--session:</span>Invoices <span class="tok-param">--range:</span><span class="tok-str">&quot;A1:D10&quot;</span> <span class="tok-param">--output:</span>tableData
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writerange <span class="tok-param">--session:</span>Invoices <span class="tok-param">--range:</span><span class="tok-str">&quot;A1&quot;</span> <span class="tok-param">--data:</span><span class="tok-var">$dataTable$</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>deleterow <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>5
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>insertrow <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>3 <span class="tok-param">--data:</span><span class="tok-var">$rowRecord$</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>getrowcount <span class="tok-param">--session:</span>Invoices <span class="tok-param">--output:</span>rowCount
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>getcolumncount <span class="tok-param">--session:</span>Invoices <span class="tok-param">--output:</span>colCount
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>createsheet <span class="tok-param">--session:</span>Invoices <span class="tok-param">--sheet:</span><span class="tok-str">&quot;NewSheet&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>deletesheet <span class="tok-param">--session:</span>Invoices <span class="tok-param">--sheet:</span><span class="tok-str">&quot;OldSheet&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>activatesheet <span class="tok-param">--session:</span>Invoices <span class="tok-param">--sheet:</span><span class="tok-str">&quot;Sheet2&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>getsheets <span class="tok-param">--session:</span>Invoices <span class="tok-param">--output:</span>sheetList
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>save <span class="tok-param">--session:</span>Invoices
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>saveas <span class="tok-param">--session:</span>Invoices <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\output.xlsx&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>close <span class="tok-param">--session:</span>Invoices</code></pre>
+</section>
+<section class="command" id="xml">
+<h2 id="xml-heading"><code>xml</code> <span class="command-label">XML</span></h2>
+<p>Reads and edits XML documents with XPath.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="xml-open"><code>--action:open</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Name for this document, used by the following xml commands</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-create"><code>--action:create</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Name for this document, used by the following xml commands</td></tr>
+<tr><td><code>--root</code></td><td>text</td><td></td><td>Root element name</td></tr>
+<tr><td><code>--text</code></td><td>text</td><td></td><td>XML text to load instead of an empty document</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-getvalue"><code>--action:getvalue</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath, e.g. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-setvalue"><code>--action:setvalue</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath, e.g. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-getattribute"><code>--action:getattribute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath, e.g. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--attribute</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-setattribute"><code>--action:setattribute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath, e.g. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--attribute</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-removeattribute"><code>--action:removeattribute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath, e.g. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--attribute</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-getnodes"><code>--action:getnodes</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath, e.g. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-count"><code>--action:count</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath, e.g. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-addnode"><code>--action:addnode</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>Parent element XPath</td></tr>
+<tr><td><code>--name</code> <span class="req">required</span></td><td>text</td><td></td><td>New element name</td></tr>
+<tr><td><code>--value</code></td><td>any value</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-deletenode"><code>--action:deletenode</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">required</span></td><td>text</td><td></td><td>XPath, e.g. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-getxml"><code>--action:getxml</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--xpath</code></td><td>text</td><td></td><td>Element to return; whole document when empty</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-save"><code>--action:save</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-saveas"><code>--action:saveas</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-close"><code>--action:close</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the document was opened Names a xml session opened earlier.</td></tr>
+<tr><td><code>--save</code></td><td>true / false</td><td><code>false</code></td><td>Save changes before closing</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\orders.xml&quot;</span> <span class="tok-param">--session:</span>Orders
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>create <span class="tok-param">--session:</span>Report <span class="tok-param">--root:</span><span class="tok-str">&quot;Report&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]/Total&quot;</span> <span class="tok-param">--output:</span>total
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>setvalue <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]/Status&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;Shipped&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>getattribute <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]&quot;</span> <span class="tok-param">--attribute:</span><span class="tok-str">&quot;id&quot;</span> <span class="tok-param">--output:</span>orderId
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>setattribute <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]&quot;</span> <span class="tok-param">--attribute:</span><span class="tok-str">&quot;checked&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;true&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>removeattribute <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]&quot;</span> <span class="tok-param">--attribute:</span><span class="tok-str">&quot;checked&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>getnodes <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order&quot;</span> <span class="tok-param">--output:</span>orders
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>count <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order&quot;</span> <span class="tok-param">--output:</span>orderCount
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>addnode <span class="tok-param">--session:</span>Report <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Report&quot;</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Line&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$total$</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>deletenode <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[@cancelled='true']&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>getxml <span class="tok-param">--session:</span>Report <span class="tok-param">--output:</span>reportXml
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>save <span class="tok-param">--session:</span>Orders
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>saveas <span class="tok-param">--session:</span>Report <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.xml&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>close <span class="tok-param">--session:</span>Orders</code></pre>
+</section>
+<section class="command" id="json">
+<h2 id="json-heading"><code>json</code> <span class="command-label">JSON</span></h2>
+<p>Reads and builds JSON, e.g. the data a web service returned (restapi --output:$response$ → $response.Json$). Paths look like data.items[0].name.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="json-parse"><code>--action:parse</code></h5>
+<p>Turns JSON text into an object or list.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--text</code> <span class="req">required</span></td><td>any value</td><td></td><td>JSON text or a $variable$ holding it</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-readfile"><code>--action:readfile</code></h5>
+<p>Reads a .json file.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-getvalue"><code>--action:getvalue</code></h5>
+<p>Reads the value at a path (an object or list stays one).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>any value</td><td></td><td>JSON: a variable (e.g. $response.Json$) or JSON text</td></tr>
+<tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>e.g. data.items[0].name, items[$i$].price or [&quot;key with spaces&quot;]</td></tr>
+<tr><td><code>--default</code></td><td>any value</td><td></td><td>Used when the path does not exist or is null; without it a missing path is an error</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-setvalue"><code>--action:setvalue</code></h5>
+<p>Sets the value at a path in a variable; missing objects on the way are created.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable holding the JSON (created when it does not exist)</td></tr>
+<tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>e.g. data.items[0].name, items[$i$].price or [&quot;key with spaces&quot;]</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--valuetype</code></td><td>one of <code>auto</code>, <code>string</code>, <code>number</code>, <code>boolean</code>, <code>json</code></td><td><code>auto</code></td><td>auto: true/false, numbers and {…}/[…] get their JSON type; a $variable$ keeps its type</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-remove"><code>--action:remove</code></h5>
+<p>Removes the key or list item at a path.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable holding the JSON</td></tr>
+<tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>e.g. data.items[0].name, items[$i$].price or [&quot;key with spaces&quot;]</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-count"><code>--action:count</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>any value</td><td></td><td>JSON: a variable (e.g. $response.Json$) or JSON text</td></tr>
+<tr><td><code>--path</code></td><td>text</td><td></td><td>e.g. data.items[0].name, items[$i$].price or [&quot;key with spaces&quot;]; the whole JSON when empty</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-keys"><code>--action:keys</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>any value</td><td></td><td>JSON: a variable (e.g. $response.Json$) or JSON text</td></tr>
+<tr><td><code>--path</code></td><td>text</td><td></td><td>e.g. data.items[0].name, items[$i$].price or [&quot;key with spaces&quot;]; the whole JSON when empty</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-todatatable"><code>--action:todatatable</code></h5>
+<p>Turns a list of objects into a data table (e.g. for excel writerange or loop).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>any value</td><td></td><td>JSON: a variable (e.g. $response.Json$) or JSON text</td></tr>
+<tr><td><code>--path</code></td><td>text</td><td></td><td>e.g. data.items[0].name, items[$i$].price or [&quot;key with spaces&quot;]; the whole JSON when empty</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-stringify"><code>--action:stringify</code></h5>
+<p>Turns an object or list into JSON text (e.g. a request body).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>any value</td><td></td><td>JSON: a variable (e.g. $response.Json$) or JSON text</td></tr>
+<tr><td><code>--indent</code></td><td>true / false</td><td><code>false</code></td><td>Multi-line, indented text</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-writefile"><code>--action:writefile</code></h5>
+<p>Saves JSON to a file.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">required</span></td><td>any value</td><td></td><td>JSON: a variable (e.g. $response.Json$) or JSON text</td></tr>
+<tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--indent</code></td><td>true / false</td><td><code>true</code></td><td>Multi-line, indented text</td></tr>
+<tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td></td></tr></tbody></table></div>
+</div>
+</section>
+<section class="command" id="csv">
+<h2 id="csv-heading"><code>csv</code> <span class="command-label">CSV</span></h2>
+<p>Reads CSV files into data tables and writes data tables as CSV. Every cell is read as text.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="csv-read"><code>--action:read</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--delimiter</code></td><td>text</td><td><code>auto</code></td><td>auto finds comma, semicolon, tab or |; or give the character (or its name: comma, semicolon, tab, pipe)</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>The first row holds the column names; otherwise they are Column1, Column2…</td></tr>
+<tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td>e.g. utf-8 or windows-1254</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="csv-write"><code>--action:write</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--data</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>A data table (or a list of records)</td></tr>
+<tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>A file on the agent machine.</td></tr>
+<tr><td><code>--delimiter</code></td><td>text</td><td><code>,</code></td><td>One character (or its name: comma, semicolon, tab, pipe)</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>Write the column names as the first row</td></tr>
+<tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td></td></tr>
+<tr><td><code>--append</code></td><td>true / false</td><td><code>false</code></td><td>Add the rows to an existing file (its header is not repeated)</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Data\orders.csv&quot;</span> <span class="tok-param">--output:</span>orders
+<span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Data\export.txt&quot;</span> <span class="tok-param">--delimiter:</span>tab <span class="tok-param">--header:</span>false <span class="tok-param">--encoding:</span><span class="tok-str">&quot;windows-1254&quot;</span> <span class="tok-param">--output:</span>rows
+<span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>write <span class="tok-param">--data:</span><span class="tok-var">$orders$</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Out\orders.csv&quot;</span> <span class="tok-param">--delimiter:</span><span class="tok-str">&quot;;&quot;</span>
+<span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>write <span class="tok-param">--data:</span><span class="tok-var">$newRows$</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Out\orders.csv&quot;</span> <span class="tok-param">--append:</span>true</code></pre>
+</section>
+<section class="command" id="pdf">
+<h2 id="pdf-heading"><code>pdf</code> <span class="command-label">PDF</span></h2>
+<p>Reads the text of PDF files and merges, splits or extracts their pages (no PDF program needed). Scanned pages are images and have no text.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="pdf-gettext"><code>--action:gettext</code></h5>
+<p>The text of the document, or of some of its pages.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>PDF file A file on the agent machine.</td></tr>
+<tr><td><code>--pages</code></td><td>text</td><td></td><td>Page numbers and ranges, e.g. 1-3,5 or 4- (page 4 to the last); all pages when empty</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>Password that opens the document, when it is protected</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-getpagecount"><code>--action:getpagecount</code></h5>
+<p>The number of pages.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>PDF file A file on the agent machine.</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>Password that opens the document, when it is protected</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-getinfo"><code>--action:getinfo</code></h5>
+<p>A record with PageCount, Title, Author, Subject, Keywords, Creator, Producer, CreatedDate, ModifiedDate and IsEncrypted.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>PDF file A file on the agent machine.</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>Password that opens the document, when it is protected</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-merge"><code>--action:merge</code></h5>
+<p>Joins PDF files into one, in the given order.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--files</code> <span class="req">required</span></td><td>any value</td><td></td><td>A list variable (e.g. from folder listfiles) or comma-separated paths</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>PDF file to write (replaced when it exists) A file on the agent machine.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-extractpages"><code>--action:extractpages</code></h5>
+<p>Writes some pages of a document to a new PDF, in the order given.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>PDF file A file on the agent machine.</td></tr>
+<tr><td><code>--pages</code> <span class="req">required</span></td><td>text</td><td></td><td>Page numbers and ranges, e.g. 1-3,5 or 4- (page 4 to the last)</td></tr>
+<tr><td><code>--destination</code> <span class="req">required</span></td><td>text</td><td></td><td>PDF file to write (replaced when it exists) A file on the agent machine.</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>Password that opens the document, when it is protected</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-split"><code>--action:split</code></h5>
+<p>Writes every page to its own PDF (&lt;name&gt;_1.pdf, &lt;name&gt;_2.pdf, …); --output receives the list of files.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>PDF file A file on the agent machine.</td></tr>
+<tr><td><code>--folder</code> <span class="req">required</span></td><td>text</td><td></td><td>Folder for the page files (created when missing) A folder on the agent machine.</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>Password that opens the document, when it is protected</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Invoices\2026-001.pdf&quot;</span> <span class="tok-param">--output:</span>text
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--file:</span><span class="tok-var">$file.Path$</span> <span class="tok-param">--pages:</span><span class="tok-str">&quot;1-3,5&quot;</span> <span class="tok-param">--password:</span><span class="tok-var">$pdfPassword$</span> <span class="tok-param">--output:</span>text
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>getpagecount <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Invoices\2026-001.pdf&quot;</span> <span class="tok-param">--output:</span>pageCount
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>getinfo <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Invoices\2026-001.pdf&quot;</span> <span class="tok-param">--output:</span>info
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>merge <span class="tok-param">--files:</span><span class="tok-var">$files$</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\all.pdf&quot;</span>
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>merge <span class="tok-param">--files:</span><span class="tok-str">&quot;C:\a.pdf, C:\b.pdf&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\ab.pdf&quot;</span>
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>extractpages <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--pages:</span><span class="tok-str">&quot;2-&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\without-cover.pdf&quot;</span>
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>split <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--folder:</span><span class="tok-str">&quot;C:\Out\pages&quot;</span> <span class="tok-param">--output:</span>pageFiles</code></pre>
+</section>
+<section class="command" id="database">
+<h2 id="database-heading"><code>database</code> <span class="command-label">Database</span></h2>
+<p>Runs database queries; results are stored as datatable variables.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--timeout</code></td><td>number</td><td><code>30</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td><code>0</code></td><td>Number of retry attempts</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr></tbody></table></div>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="database-connect"><code>--action:connect</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--provider</code> <span class="req">required</span></td><td>one of <code>sqlserver</code>, <code>mysql</code>, <code>postgresql</code>, <code>oracle</code>, <code>sqlite</code></td><td></td><td></td></tr>
+<tr><td><code>--connectionstring</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Name for this connection, used by the following database commands</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="database-disconnect"><code>--action:disconnect</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when connecting Names a database session opened earlier.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="database-query"><code>--action:query</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when connecting Names a database session opened earlier.</td></tr>
+<tr><td><code>--query</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--params</code></td><td>text</td><td></td><td>Comma-separated name=value pairs, e.g. id=$id$,status=active</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="database-execute"><code>--action:execute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when connecting Names a database session opened earlier.</td></tr>
+<tr><td><code>--query</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--params</code></td><td>text</td><td></td><td>Comma-separated name=value pairs, e.g. id=$id$,status=active</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="database-callprocedure"><code>--action:callprocedure</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when connecting Names a database session opened earlier.</td></tr>
+<tr><td><code>--procedure</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--params</code></td><td>text</td><td></td><td>Comma-separated name=value pairs, e.g. id=$id$,status=active</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">database</span> <span class="tok-param">--action:</span>connect <span class="tok-param">--provider:</span>sqlserver <span class="tok-param">--connectionstring:</span><span class="tok-str">&quot;Server=...;Database=...;&quot;</span> <span class="tok-param">--session:</span>Crm
+<span class="tok-cmd">database</span> <span class="tok-param">--action:</span>query <span class="tok-param">--session:</span>Crm <span class="tok-param">--query:</span><span class="tok-str">&quot;SELECT * FROM Users WHERE Status=@status&quot;</span> <span class="tok-param">--params:</span><span class="tok-str">&quot;status=active&quot;</span> <span class="tok-param">--output:</span>resultTable
+<span class="tok-cmd">database</span> <span class="tok-param">--action:</span>execute <span class="tok-param">--session:</span>Crm <span class="tok-param">--query:</span><span class="tok-str">&quot;UPDATE Users SET Status=@status WHERE Id=@id&quot;</span> <span class="tok-param">--params:</span><span class="tok-str">&quot;status=inactive,id=5&quot;</span> <span class="tok-param">--output:</span>affectedRows
+<span class="tok-cmd">database</span> <span class="tok-param">--action:</span>callprocedure <span class="tok-param">--session:</span>Crm <span class="tok-param">--procedure:</span><span class="tok-str">&quot;sp_ProcessOrder&quot;</span> <span class="tok-param">--params:</span><span class="tok-str">&quot;orderId=123&quot;</span> <span class="tok-param">--output:</span>procResult
+<span class="tok-cmd">database</span> <span class="tok-param">--action:</span>disconnect <span class="tok-param">--session:</span>Crm</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-desktop.html"><span>Previous</span>Desktop commands</a>
+      <a class="next" href="commands-files-folders.html"><span>Next</span>Files &amp; Folders commands</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#excel">excel</a></li><li class="d2"><a href="#xml">xml</a></li><li class="d2"><a href="#json">json</a></li><li class="d2"><a href="#csv">csv</a></li><li class="d2"><a href="#pdf">pdf</a></li><li class="d2"><a href="#database">database</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The task language (DSL) · Robira Docs</title>
+<meta name="description" content="Every Robira task can be read and written as text: one command per line, with --name:value parameters. The Code view of the editor shows this text, and the blocks view is the same task drawn as cards.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html" aria-current="page">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>The task language (DSL)</h1>
+      <p>Every Robira task can be read and written as text: one command per line, with <code>--name:value</code> parameters. The <strong>Code</strong> view of the editor shows this text, and the blocks view is the same task drawn as cards.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>folder <span class="tok-param">--type:</span>string <span class="tok-param">--default:</span><span class="tok-str">&quot;C:\Invoices&quot;</span>
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>count <span class="tok-param">--type:</span>number <span class="tok-param">--value:</span>0
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>eachfile <span class="tok-param">--folder:</span><span class="tok-var">$folder$</span> <span class="tok-param">--filter:</span>*.pdf <span class="tok-param">--variable:</span>file
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Processing <span class="tok-var">$file.Name$</span>&quot;</span>
+    <span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count
+<span class="tok-cmd">endloop</span>
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$count$</span> invoices processed&quot;</span></code></pre>
+<blockquote class="callout note"><p><strong>Note:</strong> The text is a view of the task. Robira stores the task as structured commands and the agents run those; you never have to keep the text and the blocks in sync yourself.</p>
+</blockquote>
+<h2 id="lines-and-commands"><a class="anchor" href="#lines-and-commands" aria-hidden="true">#</a>Lines and commands</h2>
+<ul>
+<li>Each line holds one command: the command name, then its parameters.</li>
+<li>Blank lines and indentation are ignored. The editor indents block contents by four spaces.</li>
+<li>Command names are not case-sensitive (<code>Log</code> works like <code>log</code>). Parameter names are written in lowercase, as in the reference; only <code>runtask</code> mappings use the input and output names of the called task (<code>--invoiceNo:$no$</code>, <code>--totalTo:total</code>).</li>
+<li>A parameter may appear only once per line.</li>
+<li>There is no comment syntax: <code>#</code> or <code>//</code> at the start of a line is an error. Use the <code>comment</code> command, which does nothing when the task runs:</li>
+</ul>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">comment</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;Log in with the service account&quot;</span></code></pre>
+<p>See the <a href="commands.html">command reference</a> for every command and parameter.</p>
+<h2 id="parameters"><a class="anchor" href="#parameters" aria-hidden="true">#</a>Parameters</h2>
+<p>A parameter is written <code>--name:value</code>, with no space around the colon.</p>
+<h3 id="unquoted-values"><a class="anchor" href="#unquoted-values" aria-hidden="true">#</a>Unquoted values</h3>
+<p>An unquoted value runs to the end of the line or up to the next <code> --name:</code>; spaces at its end are dropped. Spaces inside are allowed, so conditions and JSON need no quotes:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$count$</span> &gt; 5 and <span class="tok-var">$status$</span> = <span class="tok-str">&quot;ok&quot;</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span>Status ok
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>items <span class="tok-param">--type:</span>list <span class="tok-param">--value:</span>[<span class="tok-str">&quot;a&quot;</span>, <span class="tok-str">&quot;b&quot;</span>, 3]</code></pre>
+<p><code>--name:</code> followed by a space is an empty value.</p>
+<h3 id="quoted-values"><a class="anchor" href="#quoted-values" aria-hidden="true">#</a>Quoted values</h3>
+<p>Put a value in double quotes when it:</p>
+<ul>
+<li>is empty (<code>--text:&quot;&quot;</code>),</li>
+<li>starts with a space or a double quote,</li>
+<li>contains text that looks like another parameter (<code> --x:</code>),</li>
+<li>spans several lines or contains tabs.</li>
+</ul>
+<p>The editor quotes values with spaces as well, which is always safe. After the closing quote there must be a space or the end of the line.</p>
+<p>Inside quotes, the backtick (<code>`</code>) starts an escape:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Write</th>
+<th>To get</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>`&quot;</code></td>
+<td>a double quote</td>
+</tr>
+<tr>
+<td><code>`n</code></td>
+<td>a line break</td>
+</tr>
+<tr>
+<td><code>`t</code></td>
+<td>a tab</td>
+</tr>
+<tr>
+<td><code>`r</code></td>
+<td>a carriage return</td>
+</tr>
+<tr>
+<td><code>``</code></td>
+<td>a backtick</td>
+</tr>
+</tbody></table>
+</div><p>A backtick followed by any other character stays a backtick. Backslashes are always literal, so Windows paths and regular expressions are written as they are. Outside quotes nothing is escaped.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Line one`nLine two&quot;</span>
+<span class="tok-cmd">messagebox</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Click `&quot;Continue`&quot; when you are ready&quot;</span>
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>write <span class="tok-param">--path:</span>C:\Out\report.txt <span class="tok-param">--content:</span><span class="tok-var">$text$</span></code></pre>
+<h3 id="switching-a-command-off"><a class="anchor" href="#switching-a-command-off" aria-hidden="true">#</a>Switching a command off</h3>
+<p>Any command can carry <code>--disabled:true</code>. It stays in the task but does not run (a disabled block takes its contents along). This is what Ctrl+/ in the editor writes.</p>
+<h2 id="variables-in-values"><a class="anchor" href="#variables-in-values" aria-hidden="true">#</a>Variables in values</h2>
+<p>Variables are written between dollar signs. Anything else with a <code>$</code> is plain text, so <code>US$ 5</code> or a lone <code>$</code> stay as they are.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>$name$</code></td>
+<td>The variable</td>
+</tr>
+<tr>
+<td><code>$order.Total$</code></td>
+<td>A field of a record or dictionary (or a property of a window, file, response…)</td>
+</tr>
+<tr>
+<td><code>$items[0]$</code></td>
+<td>An item of a list (0 is the first)</td>
+</tr>
+<tr>
+<td><code>$table[2].Name$</code></td>
+<td>A cell: row 2, column Name of a data table</td>
+</tr>
+<tr>
+<td><code>$row.Items[1].Sku$</code></td>
+<td>Any combination of fields and indexes</td>
+</tr>
+<tr>
+<td><code>$items.Count$</code>, <code>$text.Length$</code></td>
+<td>Number of items (rows, keys) / number of characters</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>Variable names start with a letter or <code>_</code> and contain letters, digits and <code>_</code>. They are not case-sensitive when the task runs.</li>
+<li>A field after a dot must be a name of the same kind (no spaces); field names are matched without regard to case.</li>
+<li>When a value is <strong>exactly one reference</strong> (<code>--list:$items$</code>), the command receives the variable itself, with its type: a list stays a list, a number a number. When a reference is part of a longer text (<code>&quot;Total: $sum$ EUR&quot;</code>), its value is put into the text.</li>
+<li>Parameters that name a variable to write to (<code>--output</code>, <code>set --name</code>, loop <code>--variable</code>) take the bare name: <code>--output:total</code>, not <code>--output:$total$</code>.</li>
+</ul>
+<p>See <a href="variables.html">Variables and data types</a> for the types and their literals.</p>
+<h3 id="older-name-syntax"><a class="anchor" href="#older-name-syntax" aria-hidden="true">#</a>Older <code>$name</code> syntax</h3>
+<p>Tasks written before this syntax used an open form (<code>$name</code> without the closing <code>$</code>). They are upgraded to <code>$name$</code> automatically when they are opened; you do not need to change them. If you type <code>$name</code> for a variable the task has, the editor shows a warning, because without the closing <code>$</code> it is plain text.</p>
+<h2 id="declarations-come-first"><a class="anchor" href="#declarations-come-first" aria-hidden="true">#</a>Declarations come first</h2>
+<p><code>input</code> and <code>output</code> declare the task&#39;s parameters (see <a href="variables.html#task-inputs-and-outputs">task inputs and outputs</a>). They must be at the top of the task; only <code>comment</code> lines may come before them. A name can be declared only once.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">comment</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;Books one invoice&quot;</span>
+<span class="tok-cmd">input</span> <span class="tok-param">--name:</span>invoiceNo <span class="tok-param">--type:</span>string
+<span class="tok-cmd">input</span> <span class="tok-param">--name:</span>retries <span class="tok-param">--type:</span>number <span class="tok-param">--default:</span>3 <span class="tok-param">--required:</span>false
+<span class="tok-cmd">output</span> <span class="tok-param">--name:</span>bookingNo <span class="tok-param">--type:</span>string</code></pre>
+<h2 id="blocks"><a class="anchor" href="#blocks" aria-hidden="true">#</a>Blocks</h2>
+<p>Block commands enclose other commands and end with their own end line. End lines take no parameters.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Sections</th>
+<th>End</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>if</code></td>
+<td><code>elseif</code> (any number), then <code>else</code> (at most one)</td>
+<td><code>endif</code></td>
+</tr>
+<tr>
+<td><code>loop</code></td>
+<td>–</td>
+<td><code>endloop</code></td>
+</tr>
+<tr>
+<td><code>try</code></td>
+<td><code>catch</code> and/or <code>finally</code> (at least one, in that order)</td>
+<td><code>endtry</code></td>
+</tr>
+<tr>
+<td><code>step</code></td>
+<td>–</td>
+<td><code>endstep</code></td>
+</tr>
+</tbody></table>
+</div><h3 id="if-elseif-else"><a class="anchor" href="#if-elseif-else" aria-hidden="true">#</a>if / elseif / else</h3>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$total$</span> &gt; 1000
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Needs approval&quot;</span>
+<span class="tok-cmd">elseif</span> <span class="tok-param">--condition:</span><span class="tok-var">$total$</span> = 0
+    <span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$no$</span> has no total&quot;</span>
+<span class="tok-cmd">else</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booking directly&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<p>Instead of an expression, <code>if</code> and <code>elseif</code> can take a typed condition with <code>--type</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>--type</code></th>
+<th>Parameters</th>
+<th>True when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>expression</code> (or no <code>--type</code>)</td>
+<td><code>--condition</code></td>
+<td>The expression is true (see below)</td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td><code>--left</code>, <code>--operator</code>, <code>--right</code>, <code>--ignorecase</code></td>
+<td>Text comparison: <code>equals</code>, <code>notequals</code>, <code>contains</code>, <code>notcontains</code>, <code>startswith</code>, <code>endswith</code>, <code>matches</code> (regex), <code>isempty</code>, <code>isnotempty</code></td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td><code>--left</code>, <code>--operator</code>, <code>--right</code></td>
+<td>Number comparison: <code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td>
+</tr>
+<tr>
+<td><code>boolean</code></td>
+<td><code>--value</code>, <code>--is</code></td>
+<td>The value is true (or false with <code>--is:false</code>)</td>
+</tr>
+<tr>
+<td><code>fileexists</code>, <code>filenotexists</code></td>
+<td><code>--path</code></td>
+<td>A matching file exists / does not exist (<code>*</code> and <code>?</code> allowed in the last part)</td>
+</tr>
+<tr>
+<td><code>folderexists</code>, <code>foldernotexists</code></td>
+<td><code>--path</code></td>
+<td>Same for folders</td>
+</tr>
+<tr>
+<td><code>windowexists</code>, <code>windownotexists</code></td>
+<td><code>--window</code>, <code>--timeout</code></td>
+<td>The window is open / closed, waiting up to <code>--timeout</code> seconds</td>
+</tr>
+</tbody></table>
+</div><pre class="code"><code class="language-robira"><span class="tok-cmd">if</span> <span class="tok-param">--type:</span>string <span class="tok-param">--left:</span><span class="tok-var">$subject$</span> <span class="tok-param">--operator:</span>contains <span class="tok-param">--right:</span>invoice <span class="tok-param">--ignorecase:</span>true
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice mail&quot;</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">if</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.xlsx
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;New workbooks are waiting&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<h3 id="loop"><a class="anchor" href="#loop" aria-hidden="true">#</a>loop</h3>
+<p><code>--type</code> chooses what the loop goes over: <code>range</code>, <code>list</code>, <code>datatable</code>, <code>condition</code> (while), <code>excelrows</code>, <code>eachfile</code>, <code>eachfolder</code> or <code>queue</code>. Every type except <code>condition</code> names a loop variable with <code>--variable</code>.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--variable:</span>i
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Round <span class="tok-var">$i$</span>&quot;</span>
+<span class="tok-cmd">endloop</span>
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$customers$</span> <span class="tok-param">--variable:</span>customer
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$customer$</span>&quot;</span>
+<span class="tok-cmd">endloop</span>
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$pending$</span> &gt; 0
+    <span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>decrement <span class="tok-param">--name:</span>pending
+<span class="tok-cmd">endloop</span></code></pre>
+<p><code>break</code> leaves the innermost loop, <code>continue</code> goes on with its next round. Both are allowed only inside a loop.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>datatable <span class="tok-param">--table:</span><span class="tok-var">$orders$</span> <span class="tok-param">--variable:</span>row
+    <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$row.Status$</span> = <span class="tok-str">&quot;cancelled&quot;</span>
+        <span class="tok-cmd">continue</span>
+    <span class="tok-cmd">endif</span>
+    <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$row.Id$</span> = <span class="tok-var">$lastId$</span>
+        <span class="tok-cmd">break</span>
+    <span class="tok-cmd">endif</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Order <span class="tok-var">$row.Id$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<h3 id="try-catch-finally"><a class="anchor" href="#try-catch-finally" aria-hidden="true">#</a>try / catch / finally</h3>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+<span class="tok-cmd">try</span>
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#export&quot;</span>
+<span class="tok-cmd">catch</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Export failed at line <span class="tok-var">$error.CommandLine$</span>: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">finally</span>
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span>
+<span class="tok-cmd">endtry</span></code></pre>
+<p>See <a href="error-handling.html">Error handling and retries</a>.</p>
+<h3 id="step"><a class="anchor" href="#step" aria-hidden="true">#</a>step</h3>
+<p><code>step</code> groups commands under a description. It changes nothing about how they run.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">step</span> <span class="tok-param">--description:</span><span class="tok-str">&quot;Read the input file&quot;</span>
+    <span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span>C:\In\orders.csv <span class="tok-param">--output:</span>orders
+<span class="tok-cmd">endstep</span></code></pre>
+<h2 id="condition-expressions"><a class="anchor" href="#condition-expressions" aria-hidden="true">#</a>Condition expressions</h2>
+<p><code>--condition</code> of <code>if</code>, <code>elseif</code> and <code>loop --type:condition</code> is an expression:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Written as</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Comparison</td>
+<td><code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td>
+</tr>
+<tr>
+<td>Text tests</td>
+<td><code>contains</code>, <code>startswith</code>, <code>endswith</code>, <code>matches</code> (regular expression)</td>
+</tr>
+<tr>
+<td>Combination</td>
+<td><code>and</code>, <code>or</code> (<code>and</code> binds first), parentheses</td>
+</tr>
+<tr>
+<td>Negation</td>
+<td><code>!</code> before a value or a parenthesis</td>
+</tr>
+<tr>
+<td>Values</td>
+<td><code>$variable$</code> references, numbers, <code>&quot;quoted text&quot;</code>, <code>true</code>, <code>false</code>, <code>null</code>, and bare words (read as text)</td>
+</tr>
+</tbody></table>
+</div><pre class="code"><code class="language-robira"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$amount$</span> &gt;= 100 and (<span class="tok-var">$country$</span> = <span class="tok-str">&quot;DE&quot;</span> or <span class="tok-var">$country$</span> = <span class="tok-str">&quot;AT&quot;</span>)
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;EU invoice above limit&quot;</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$customer$</span> != null and <span class="tok-var">$customer.Name$</span> startswith <span class="tok-str">&quot;ACME&quot;</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;ACME order&quot;</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span>!<span class="tok-var">$isApproved$</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Not approved yet&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<p>How values are compared:</p>
+<ul>
+<li>Two numbers compare as numbers, two dates by time; anything else compares as text, case-sensitive.</li>
+<li><code>contains</code>, <code>startswith</code>, <code>endswith</code> and <code>matches</code> are case-sensitive. Use a typed condition (<code>--type:string --ignorecase:true</code>) to ignore case.</li>
+<li><code>null</code> equals a missing value and empty text; it can only be used with <code>=</code> and <code>!=</code>.</li>
+<li>A value on its own is true unless it is <code>false</code>, <code>0</code>, empty text, an empty list or null.</li>
+<li><code>and</code> and <code>or</code> stop as soon as the result is known, so <code>$x$ != null and $x.Name$ = &quot;a&quot;</code> never reads the field of a missing value.</li>
+<li>Keywords (<code>and</code>, <code>or</code>, <code>contains</code>…) are not case-sensitive.</li>
+<li>Quoted text in an expression has no escapes; references inside it are filled in (<code>&quot;INV-$no$&quot;</code>).</li>
+</ul>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Write the condition unquoted. If you do put the whole <code>--condition</code> value in quotes, every double quote inside it must be written as <code>`&quot;</code>.</p>
+</blockquote>
+<h2 id="how-the-editor-checks-the-text"><a class="anchor" href="#how-the-editor-checks-the-text" aria-hidden="true">#</a>How the editor checks the text</h2>
+<p>The <strong>Code</strong> view marks problems as you type, and the same checks run in the blocks view:</p>
+<ul>
+<li>unknown commands and parameters (with a &quot;did you mean&quot; hint), missing required parameters, values of the wrong kind (a number, <code>true</code>/<code>false</code>, one of a list of choices, a variable name, a <code>$variable$</code> reference);</li>
+<li>blocks that are not closed, end lines that do not match, sections in the wrong place;</li>
+<li><code>input</code>/<code>output</code> below other commands, <code>break</code>/<code>continue</code> outside a loop, <code>throw</code> without <code>--message</code> outside a catch section;</li>
+<li>typed values that do not fit their type (for example <code>set --type:number --value:abc</code>);</li>
+<li>warnings for a <code>$name</code> without its closing <code>$</code>, and for a <code>--browser:$page$</code> whose variable is never opened by <code>browser --action:open</code>.</li>
+</ul>
+<p>A task with errors cannot be saved. Warnings do not block saving.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="editor.html"><span>Previous</span>The task editor</a>
+      <a class="next" href="variables.html"><span>Next</span>Variables and data types</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#lines-and-commands">Lines and commands</a></li><li class="d2"><a href="#parameters">Parameters</a></li><li class="d3"><a href="#unquoted-values">Unquoted values</a></li><li class="d3"><a href="#quoted-values">Quoted values</a></li><li class="d3"><a href="#switching-a-command-off">Switching a command off</a></li><li class="d2"><a href="#variables-in-values">Variables in values</a></li><li class="d3"><a href="#older-name-syntax">Older $name syntax</a></li><li class="d2"><a href="#declarations-come-first">Declarations come first</a></li><li class="d2"><a href="#blocks">Blocks</a></li><li class="d3"><a href="#if-elseif-else">if / elseif / else</a></li><li class="d3"><a href="#loop">loop</a></li><li class="d3"><a href="#try-catch-finally">try / catch / finally</a></li><li class="d3"><a href="#step">step</a></li><li class="d2"><a href="#condition-expressions">Condition expressions</a></li><li class="d2"><a href="#how-the-editor-checks-the-text">How the editor checks the text</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

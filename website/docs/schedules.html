@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedules · Robira Docs</title>
+<meta name="description" content="A schedule runs a task automatically at set times, on an agent, an agent group or any free agent, with the inputs you choose.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html" aria-current="page">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Schedules</h1>
+      <p>A schedule runs a task automatically at set times, on an agent, an agent group or any free agent, with the inputs you choose.</p>
+<h2 id="how-scheduling-works"><a class="anchor" href="#how-scheduling-works" aria-hidden="true">#</a>How scheduling works</h2>
+<p>Schedules are kept in the Robira database and fired by the server itself; there is no extra component to install. Each schedule has a cron time, and the server starts a run when that time comes:</p>
+<ul>
+<li>Times use the <strong>server&#39;s time zone</strong>.</li>
+<li>A schedule runs the task&#39;s current <strong>public version</strong>. Push a task before you schedule it; tasks that were never pushed cannot be chosen. See <a href="versions.html">Versions and workspaces</a>.</li>
+<li>A run is started on behalf of the user who created the schedule, so that user&#39;s <a href="vaults.html">vault</a> access applies to the credentials the task reads.</li>
+<li>A run is never started twice, even when two servers share one database.</li>
+</ul>
+<h2 id="create-a-schedule"><a class="anchor" href="#create-a-schedule" aria-hidden="true">#</a>Create a schedule</h2>
+<p>Open <strong>Schedules</strong> and click <strong>New schedule</strong>. Fill in:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Name</strong></td>
+<td>For example <em>Morning invoice import</em>.</td>
+</tr>
+<tr>
+<td><strong>Task</strong></td>
+<td>The task to run. Tasks without a public version are disabled.</td>
+</tr>
+<tr>
+<td><strong>Runs on</strong></td>
+<td><strong>Any available agent</strong>, an agent group (under <strong>Agent groups</strong>), or one agent (under <strong>Agents</strong>). Agents that are offline or not approved are marked.</td>
+</tr>
+<tr>
+<td><strong>When</strong></td>
+<td>The recurrence, built with the options below.</td>
+</tr>
+<tr>
+<td><strong>INPUTS</strong></td>
+<td>Values for the task&#39;s inputs, shown when the task declares any. Required inputs without a default must be filled in.</td>
+</tr>
+<tr>
+<td><strong>If a run is missed</strong></td>
+<td><strong>Skip it</strong> or <strong>Run once when back (within 24 h)</strong>.</td>
+</tr>
+<tr>
+<td><strong>Active</strong></td>
+<td>Whether the schedule fires.</td>
+</tr>
+</tbody></table>
+</div><p>Click <strong>Create</strong>.</p>
+<h3 id="recurrence-options"><a class="anchor" href="#recurrence-options" aria-hidden="true">#</a>Recurrence options</h3>
+<p>The <strong>When</strong> field offers:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Settings</th>
+<th>Example cron</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Every few minutes</strong></td>
+<td>every 1, 2, 5, 10, 15, 20 or 30 min</td>
+<td><code>*/15 * * * *</code></td>
+</tr>
+<tr>
+<td><strong>Every hour</strong></td>
+<td>at minute 0–59</td>
+<td><code>5 * * * *</code></td>
+</tr>
+<tr>
+<td><strong>Every day</strong></td>
+<td>at a time</td>
+<td><code>0 8 * * *</code></td>
+</tr>
+<tr>
+<td><strong>Weekdays (Mon–Fri)</strong></td>
+<td>at a time</td>
+<td><code>0 8 * * 1-5</code></td>
+</tr>
+<tr>
+<td><strong>Certain days of the week</strong></td>
+<td>days (Mon … Sun) and a time</td>
+<td><code>30 7 * * 1,3,5</code></td>
+</tr>
+<tr>
+<td><strong>Once a month</strong></td>
+<td>day 1–31 and a time</td>
+<td><code>0 6 1 * *</code></td>
+</tr>
+<tr>
+<td><strong>Custom (cron expression)</strong></td>
+<td>any 5-field cron expression</td>
+<td><code>0 8-18/2 * * 1-5</code></td>
+</tr>
+</tbody></table>
+</div><p>A custom expression has five fields: <em>minute hour day-of-month month day-of-week</em> (0 = Sunday). Below the field you see a plain-language description, the expression and the next three run times. An invalid expression is shown in red with the reason.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Pick the closest preset first: when you switch to <strong>Custom (cron expression)</strong>, the field starts with the preset&#39;s expression.</p>
+</blockquote>
+<h3 id="choosing-where-it-runs"><a class="anchor" href="#choosing-where-it-runs" aria-hidden="true">#</a>Choosing where it runs</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Runs on</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>An agent</td>
+<td>Runs on that agent. If it is offline or busy, the run is skipped.</td>
+</tr>
+<tr>
+<td>An agent group</td>
+<td>Runs on the first free, online and approved member of the group.</td>
+</tr>
+<tr>
+<td><strong>Any available agent</strong></td>
+<td>Runs on the first free, online and approved agent.</td>
+</tr>
+</tbody></table>
+</div><p>Groups are managed by administrators under <strong>Administration → Agents → Groups</strong>; see <a href="agents.html#agent-groups">Agents</a>.</p>
+<h2 id="the-schedule-list"><a class="anchor" href="#the-schedule-list" aria-hidden="true">#</a>The schedule list</h2>
+<p>The <strong>Schedules</strong> page shows each schedule with:</p>
+<ul>
+<li><strong>Schedule</strong>: its name and the task it runs.</li>
+<li><strong>When</strong>: the recurrence in words and its cron expression.</li>
+<li><strong>Agent</strong>: the agent, the group (<em>(group)</em>) or <em>Any available</em>.</li>
+<li><strong>Next run</strong>: for example <em>in 25 min</em> (hover for the exact time), or <strong>Paused</strong> when the schedule is inactive.</li>
+<li><strong>Last run</strong>: <strong>Started</strong>, <strong>Skipped</strong> or <strong>Failed</strong>, and when. Hover it for the reason.</li>
+<li><strong>Active</strong>: a switch to enable or disable the schedule.</li>
+</ul>
+<p>Use the row buttons to <strong>Run now</strong> (start the task immediately, even when the schedule is inactive), <strong>Edit</strong> or <strong>Delete</strong> a schedule. Deleting a schedule keeps the task and the history of past runs.</p>
+<h3 id="last-run-results"><a class="anchor" href="#last-run-results" aria-hidden="true">#</a>Last run results</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Started</strong></td>
+<td>The run started; follow it under <strong>Executions</strong>. Runs started by a schedule show the schedule&#39;s name under <strong>Started by</strong>.</td>
+</tr>
+<tr>
+<td><strong>Skipped</strong></td>
+<td>The run did not start: no free agent was available, the chosen agent was offline or busy, or the previous run of this schedule was still going. The schedule tries again at its next time.</td>
+</tr>
+<tr>
+<td><strong>Failed</strong></td>
+<td>The run could not be started, for example because the task was deleted.</td>
+</tr>
+</tbody></table>
+</div><p><strong>Last run</strong> tells you whether the run started, not how it ended. To see whether the task itself succeeded, open it in <a href="running-tasks.html#execution-history">Executions</a>.</p>
+<h2 id="missed-runs"><a class="anchor" href="#missed-runs" aria-hidden="true">#</a>Missed runs</h2>
+<p>A run is missed when the server was not running at the scheduled time (it notices runs more than two minutes late):</p>
+<ul>
+<li><strong>Skip it</strong> (default): missed runs are ignored; the schedule continues at its next time.</li>
+<li><strong>Run once when back (within 24 h)</strong>: one run starts when the server is back, if the missed time is less than 24 hours ago.</li>
+</ul>
+<h2 id="when-the-scheduler-is-not-working"><a class="anchor" href="#when-the-scheduler-is-not-working" aria-hidden="true">#</a>When the scheduler is not working</h2>
+<p>If the server cannot reach its database, the <strong>Schedules</strong> page shows <em>The scheduler is not working</em>. Schedules are kept but do not fire until the scheduler recovers, which it does by itself. <strong>Administration → System health</strong> shows the scheduler&#39;s state and last error; see <a href="monitoring.html#system-health">Monitoring and administration</a>.</p>
+<h2 id="email-on-failure"><a class="anchor" href="#email-on-failure" aria-hidden="true">#</a>Email on failure</h2>
+<p>Robira can email people when a run started by a schedule fails. An administrator enters comma separated addresses in <strong>Email when a scheduled run fails</strong> under <a href="settings.html#notifications">Notifications</a>, and configures the mail server under <strong>Mail (SMTP)</strong> in <a href="settings.html">Settings</a>.</p>
+<p>The email (subject <em>Scheduled run failed:</em> followed by the task name) gives the schedule, the agent, the start time, the execution number and the error. Runs you start by hand and skipped triggers do not send an email.</p>
+<h2 id="who-can-use-schedules"><a class="anchor" href="#who-can-use-schedules" aria-hidden="true">#</a>Who can use schedules</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Admin, Developer</td>
+<td>The <strong>Schedules</strong> page: create, change, delete and run schedules.</td>
+</tr>
+<tr>
+<td>Runner</td>
+<td>Schedules through the <a href="api.html">API</a> only.</td>
+</tr>
+<tr>
+<td>User</td>
+<td>No access.</td>
+</tr>
+</tbody></table>
+</div><p>Creating, changing, deleting and running a schedule now are recorded in the <a href="monitoring.html#audit-log">audit log</a>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="running-tasks.html"><span>Previous</span>Running tasks</a>
+      <a class="next" href="queues.html"><span>Next</span>Work queues</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-scheduling-works">How scheduling works</a></li><li class="d2"><a href="#create-a-schedule">Create a schedule</a></li><li class="d3"><a href="#recurrence-options">Recurrence options</a></li><li class="d3"><a href="#choosing-where-it-runs">Choosing where it runs</a></li><li class="d2"><a href="#the-schedule-list">The schedule list</a></li><li class="d3"><a href="#last-run-results">Last run results</a></li><li class="d2"><a href="#missed-runs">Missed runs</a></li><li class="d2"><a href="#when-the-scheduler-is-not-working">When the scheduler is not working</a></li><li class="d2"><a href="#email-on-failure">Email on failure</a></li><li class="d2"><a href="#who-can-use-schedules">Who can use schedules</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

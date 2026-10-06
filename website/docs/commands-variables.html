@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variables commands · Robira Docs</title>
+<meta name="description" content="Reference of the Variables commands: set, input, output, variable.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html" aria-current="page">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Variables commands</h1>
+      <p class="lead"><a href="#set"><code>set</code></a> · <a href="#input"><code>input</code></a> · <a href="#output"><code>output</code></a> · <a href="#variable"><code>variable</code></a></p><section class="command" id="set">
+<h2 id="set-heading"><code>set</code> <span class="command-label">Set</span></h2>
+<p>Declares or updates a variable.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable name</td></tr></tbody></table></div>
+<h4>Types (<code>--type</code>, optional)</h4>
+<div class="variant"><h5 id="set-string"><code>--type:string</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>Initial text; may contain $variables$</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-number"><code>--type:number</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>Initial number, e.g. 42 or 3.14 (default 0)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-boolean"><code>--type:boolean</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>true or false (default false)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-datetime"><code>--type:datetime</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>now or a date/time like 2026-09-30 14:30:00 (default now)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-list"><code>--type:list</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>JSON array, e.g. [&quot;a&quot;, &quot;b&quot;, 3] (default empty)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-dictionary"><code>--type:dictionary</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>JSON object, e.g. {&quot;name&quot;: &quot;Ali&quot;, &quot;age&quot;: 30} (default empty)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-record"><code>--type:record</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>JSON object, e.g. {&quot;Name&quot;: &quot;Ali&quot;, &quot;Age&quot;: 30} (default empty)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-datatable"><code>--type:datatable</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>Columns and rows, e.g. {&quot;columns&quot;: [&quot;Name&quot;, &quot;Age&quot;], &quot;rows&quot;: [[&quot;Ali&quot;, 30]]} (default empty)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-file"><code>--type:file</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>File path</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-browser"><code>--type:browser</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code></td><td>any value</td><td></td><td>A browser page variable ($page$)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-window"><code>--type:window</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code></td><td>text</td><td></td><td>Application executable path (wildcards allowed) A file on the agent machine.</td></tr>
+<tr><td><code>--title</code></td><td>text</td><td></td><td>Window title (wildcards allowed)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="set-credential"><code>--type:credential</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--vault</code> <span class="req">required</span></td><td>text</td><td></td><td>Vault name</td></tr>
+<tr><td><code>--credential</code> <span class="req">required</span></td><td>text</td><td></td><td>Credential name within the vault</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5>Without <code>--type</code> (Keep existing type)</h5><div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td>New value</td></tr></tbody></table></div></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>url <span class="tok-param">--type:</span>string <span class="tok-param">--value:</span><span class="tok-str">&quot;https://example.com&quot;</span>
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>counter <span class="tok-param">--type:</span>number <span class="tok-param">--value:</span>0
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>isActive <span class="tok-param">--type:</span>boolean <span class="tok-param">--value:</span>true
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>notepadWin <span class="tok-param">--type:</span>window <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Windows\notepad.exe&quot;</span> <span class="tok-param">--title:</span><span class="tok-str">&quot;*Notepad*&quot;</span>
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>items <span class="tok-param">--type:</span>list <span class="tok-param">--value:</span>[<span class="tok-str">&quot;a&quot;</span>, <span class="tok-str">&quot;b&quot;</span>, 3]
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>config <span class="tok-param">--type:</span>dictionary <span class="tok-param">--value:</span>{<span class="tok-str">&quot;env&quot;</span>: <span class="tok-str">&quot;prod&quot;</span>, <span class="tok-str">&quot;retries&quot;</span>: 3}
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>people <span class="tok-param">--type:</span>datatable <span class="tok-param">--value:</span>{<span class="tok-str">&quot;columns&quot;</span>: [<span class="tok-str">&quot;Name&quot;</span>, <span class="tok-str">&quot;Age&quot;</span>], <span class="tok-str">&quot;rows&quot;</span>: [[<span class="tok-str">&quot;Ali&quot;</span>, 30], [<span class="tok-str">&quot;Veli&quot;</span>, 25]]}
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>today <span class="tok-param">--type:</span>datetime <span class="tok-param">--value:</span><span class="tok-str">&quot;now&quot;</span>
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>loginCred <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span><span class="tok-str">&quot;Production&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;AdminLogin&quot;</span></code></pre>
+</section>
+<section class="command" id="input">
+<h2 id="input-heading"><code>input</code> <span class="command-label">Input</span></h2>
+<p>Declares a task input parameter. Must be at the top of the task.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--type</code> <span class="req">required</span></td><td>one of <code>string</code>, <code>number</code>, <code>boolean</code>, <code>window</code>, <code>browser</code>, <code>list</code>, <code>dictionary</code>, <code>datatable</code>, <code>datetime</code>, <code>file</code>, <code>record</code>, <code>credential</code></td><td></td><td></td></tr>
+<tr><td><code>--default</code></td><td>any value</td><td></td><td>Used when the caller passes no value; written like set --value</td></tr>
+<tr><td><code>--required</code></td><td>true / false</td><td><code>true</code></td><td></td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>orderId <span class="tok-param">--type:</span>string <span class="tok-param">--required:</span>true
+<span class="tok-cmd">input</span> <span class="tok-param">--name:</span>maxRetries <span class="tok-param">--type:</span>number <span class="tok-param">--default:</span>3 <span class="tok-param">--required:</span>false</code></pre>
+</section>
+<section class="command" id="output">
+<h2 id="output-heading"><code>output</code> <span class="command-label">Output</span></h2>
+<p>Declares a task output parameter. Must be at the top of the task.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--type</code> <span class="req">required</span></td><td>one of <code>string</code>, <code>number</code>, <code>boolean</code>, <code>window</code>, <code>browser</code>, <code>list</code>, <code>dictionary</code>, <code>datatable</code>, <code>datetime</code>, <code>file</code>, <code>record</code>, <code>credential</code></td><td></td><td></td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">output</span> <span class="tok-param">--name:</span>result <span class="tok-param">--type:</span>string
+<span class="tok-cmd">output</span> <span class="tok-param">--name:</span>totalAmount <span class="tok-param">--type:</span>number</code></pre>
+</section>
+<section class="command" id="variable">
+<h2 id="variable-heading"><code>variable</code> <span class="command-label">Variable</span></h2>
+<p>Variable operations. Without --output, the result updates the variable in place.</p>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="variable-assign"><code>--action:assign</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-substring"><code>--action:substring</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--start</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--length</code></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-replace"><code>--action:replace</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--old</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--new</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-trim"><code>--action:trim</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-trimleft"><code>--action:trimleft</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-trimright"><code>--action:trimright</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-uppercase"><code>--action:uppercase</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-lowercase"><code>--action:lowercase</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-titlecase"><code>--action:titlecase</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-length"><code>--action:length</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-isempty"><code>--action:isempty</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-isnumber"><code>--action:isnumber</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-tostring"><code>--action:tostring</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-tonumber"><code>--action:tonumber</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-toboolean"><code>--action:toboolean</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-abs"><code>--action:abs</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-floor"><code>--action:floor</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-ceiling"><code>--action:ceiling</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-truncate"><code>--action:truncate</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-sqrt"><code>--action:sqrt</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-not"><code>--action:not</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-keys"><code>--action:keys</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-values"><code>--action:values</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-rowcount"><code>--action:rowcount</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-columncount"><code>--action:columncount</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-todatetime"><code>--action:todatetime</code></h5>
+<p>Text → date/time (e.g. 2026-09-30 14:30 or with --format like dd.MM.yyyy).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--format</code></td><td>text</td><td></td><td>e.g. dd.MM.yyyy HH:mm; any common format when empty</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-between"><code>--action:between</code></h5>
+<p>The text after the first --start and before the next --end (empty when either is not found).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--start</code></td><td>text</td><td></td><td>Text before the part you want; from the beginning when empty</td></tr>
+<tr><td><code>--end</code></td><td>text</td><td></td><td>Text after the part you want; to the end when empty</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-base64encode"><code>--action:base64encode</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-base64decode"><code>--action:base64decode</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-urlencode"><code>--action:urlencode</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-urldecode"><code>--action:urldecode</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-hash"><code>--action:hash</code></h5>
+<p>The hash of the text as lowercase hex.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--algorithm</code></td><td>one of <code>md5</code>, <code>sha1</code>, <code>sha256</code>, <code>sha512</code></td><td><code>sha256</code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-lastindexof"><code>--action:lastindexof</code></h5>
+<p>Position of the last occurrence of --value in the text (-1 when missing).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-repeat"><code>--action:repeat</code></h5>
+<p>The text repeated --count times.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--count</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-power"><code>--action:power</code></h5>
+<p>The number raised to the power --value.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-startswith"><code>--action:startswith</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-endswith"><code>--action:endswith</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-split"><code>--action:split</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--separator</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-concat"><code>--action:concat</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-padleft"><code>--action:padleft</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--totalwidth</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--paddingchar</code></td><td>text</td><td><code> </code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-padright"><code>--action:padright</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--totalwidth</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--paddingchar</code></td><td>text</td><td><code> </code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-insert"><code>--action:insert</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--index</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-format"><code>--action:format</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--format</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--args</code></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-regex"><code>--action:regex</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--pattern</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-regexmatch"><code>--action:regexmatch</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--pattern</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-regexreplace"><code>--action:regexreplace</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--pattern</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--replacement</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-contains"><code>--action:contains</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-remove"><code>--action:remove</code></h5>
+<p>String: --start/--length. List: --value.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--start</code></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--length</code></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--value</code></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-add"><code>--action:add</code></h5>
+<p>Number: adds --value. List: appends --value.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-increment"><code>--action:increment</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--by</code></td><td>number</td><td><code>1</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-decrement"><code>--action:decrement</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--by</code></td><td>number</td><td><code>1</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-subtract"><code>--action:subtract</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-multiply"><code>--action:multiply</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-divide"><code>--action:divide</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-modulo"><code>--action:modulo</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-min"><code>--action:min</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-max"><code>--action:max</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-round"><code>--action:round</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--decimals</code></td><td>number</td><td><code>0</code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-random"><code>--action:random</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--min</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--max</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-removeat"><code>--action:removeat</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--index</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-removerow"><code>--action:removerow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--index</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-clear"><code>--action:clear</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-toggle"><code>--action:toggle</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-reverse"><code>--action:reverse</code></h5>
+<p>List or data table: rows in reverse order. Text: characters reversed.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-count"><code>--action:count</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-indexof"><code>--action:indexof</code></h5>
+<p>Text: position of --value (-1 when missing). List: index of the item.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-sort"><code>--action:sort</code></h5>
+<p>List: sorts the values. Data table (or list of records): sorts the rows by --column.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--column</code></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--ascending</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-getat"><code>--action:getat</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--index</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-getrow"><code>--action:getrow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--index</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-setat"><code>--action:setat</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--index</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-addkey"><code>--action:addkey</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--key</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-removekey"><code>--action:removekey</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--key</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-getvalue"><code>--action:getvalue</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--key</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-containskey"><code>--action:containskey</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--key</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-now"><code>--action:now</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-adddays"><code>--action:adddays</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-addhours"><code>--action:addhours</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-addminutes"><code>--action:addminutes</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-addseconds"><code>--action:addseconds</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-addmonths"><code>--action:addmonths</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-addyears"><code>--action:addyears</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-datediff"><code>--action:datediff</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-parse"><code>--action:parse</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--format</code></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-getpart"><code>--action:getpart</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--part</code> <span class="req">required</span></td><td>one of <code>year</code>, <code>month</code>, <code>day</code>, <code>hour</code>, <code>minute</code>, <code>second</code>, <code>millisecond</code>, <code>dayofweek</code>, <code>dayofyear</code></td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-and"><code>--action:and</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>true / false</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-or"><code>--action:or</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>true / false</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-addrow"><code>--action:addrow</code></h5>
+<p>Appends a row: a record variable or a JSON object, e.g. {&quot;Name&quot;: &quot;Ali&quot;, &quot;Age&quot;: 30}. New keys become columns.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td>$record$ or {&quot;Column&quot;: value, ...}</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-columns"><code>--action:columns</code></h5>
+<p>Column names as a list.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-addcolumn"><code>--action:addcolumn</code></h5>
+<p>Adds an empty column.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--column</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-removecolumn"><code>--action:removecolumn</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--column</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-getcolumn"><code>--action:getcolumn</code></h5>
+<p>The values of one column as a list.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--column</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-getcell"><code>--action:getcell</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--index</code> <span class="req">required</span></td><td>number</td><td></td><td>Row index, 0 for the first row</td></tr>
+<tr><td><code>--column</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-setcell"><code>--action:setcell</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--index</code> <span class="req">required</span></td><td>number</td><td></td><td>Row index, 0 for the first row</td></tr>
+<tr><td><code>--column</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="variable-filter"><code>--action:filter</code></h5>
+<p>Rows whose column matches, as a new data table.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable to operate on</td></tr>
+<tr><td><code>--column</code> <span class="req">required</span></td><td>text</td><td></td><td></td></tr>
+<tr><td><code>--operator</code> <span class="req">required</span></td><td>one of <code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>contains</code>, <code>startswith</code>, <code>endswith</code></td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>assign <span class="tok-param">--name:</span>strVar <span class="tok-param">--value:</span><span class="tok-str">&quot;test&quot;</span>
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>substring <span class="tok-param">--name:</span>strVar <span class="tok-param">--start:</span>0 <span class="tok-param">--length:</span>2 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>replace <span class="tok-param">--name:</span>strVar <span class="tok-param">--old:</span><span class="tok-str">&quot;t&quot;</span> <span class="tok-param">--new:</span><span class="tok-str">&quot;x&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>trim <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>trimleft <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>trimright <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>uppercase <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>lowercase <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>length <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>contains <span class="tok-param">--name:</span>strVar <span class="tok-param">--value:</span><span class="tok-str">&quot;es&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>startswith <span class="tok-param">--name:</span>strVar <span class="tok-param">--value:</span><span class="tok-str">&quot;te&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>endswith <span class="tok-param">--name:</span>strVar <span class="tok-param">--value:</span><span class="tok-str">&quot;st&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>split <span class="tok-param">--name:</span>strVar <span class="tok-param">--separator:</span><span class="tok-str">&quot;,&quot;</span> <span class="tok-param">--output:</span>resList
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>concat <span class="tok-param">--name:</span>strVar <span class="tok-param">--value:</span><span class="tok-str">&quot;ing&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>padleft <span class="tok-param">--name:</span>strVar <span class="tok-param">--totalwidth:</span>10 <span class="tok-param">--paddingchar:</span><span class="tok-str">&quot; &quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>padright <span class="tok-param">--name:</span>strVar <span class="tok-param">--totalwidth:</span>10 <span class="tok-param">--paddingchar:</span><span class="tok-str">&quot; &quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>remove <span class="tok-param">--name:</span>strVar <span class="tok-param">--start:</span>0 <span class="tok-param">--length:</span>1 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>insert <span class="tok-param">--name:</span>strVar <span class="tok-param">--index:</span>1 <span class="tok-param">--value:</span><span class="tok-str">&quot;a&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>format <span class="tok-param">--name:</span>strVar <span class="tok-param">--format:</span><span class="tok-str">&quot;Value: {0}&quot;</span> <span class="tok-param">--args:</span><span class="tok-str">&quot;123&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>regex <span class="tok-param">--name:</span>strVar <span class="tok-param">--pattern:</span><span class="tok-str">&quot;[a-z]+&quot;</span> <span class="tok-param">--output:</span>resList
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>regexreplace <span class="tok-param">--name:</span>strVar <span class="tok-param">--pattern:</span><span class="tok-str">&quot;[0-9]&quot;</span> <span class="tok-param">--replacement:</span><span class="tok-str">&quot;&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>regexmatch <span class="tok-param">--name:</span>strVar <span class="tok-param">--pattern:</span><span class="tok-str">&quot;[a-z]+&quot;</span> <span class="tok-param">--output:</span>resBool
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>titlecase <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>indexof <span class="tok-param">--name:</span>strVar <span class="tok-param">--value:</span><span class="tok-str">&quot;es&quot;</span> <span class="tok-param">--output:</span>resNum
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>lastindexof <span class="tok-param">--name:</span>strVar <span class="tok-param">--value:</span><span class="tok-str">&quot;t&quot;</span> <span class="tok-param">--output:</span>resNum
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>between <span class="tok-param">--name:</span>strVar <span class="tok-param">--start:</span><span class="tok-str">&quot;[&quot;</span> <span class="tok-param">--end:</span><span class="tok-str">&quot;]&quot;</span> <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>base64encode <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>base64decode <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>urlencode <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>urldecode <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>hash <span class="tok-param">--name:</span>strVar <span class="tok-param">--algorithm:</span>sha256 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>reverse <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>repeat <span class="tok-param">--name:</span>strVar <span class="tok-param">--count:</span>3 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>isempty <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>resBool
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>isnumber <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>resBool</code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>tostring <span class="tok-param">--name:</span>anyVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>tonumber <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>resNum
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>toboolean <span class="tok-param">--name:</span>strVar <span class="tok-param">--output:</span>resBool
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>todatetime <span class="tok-param">--name:</span>strVar <span class="tok-param">--format:</span><span class="tok-str">&quot;dd.MM.yyyy&quot;</span> <span class="tok-param">--output:</span>resDt</code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>assign <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>10
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>numVar <span class="tok-param">--by:</span>1
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>decrement <span class="tok-param">--name:</span>numVar <span class="tok-param">--by:</span>1
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>add <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>5 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>subtract <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>5 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>multiply <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>5 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>divide <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>5 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>modulo <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>3 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>round <span class="tok-param">--name:</span>numVar <span class="tok-param">--decimals:</span>2 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>abs <span class="tok-param">--name:</span>numVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>min <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>5 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>max <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>15 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>random <span class="tok-param">--min:</span>1 <span class="tok-param">--max:</span>100 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>floor <span class="tok-param">--name:</span>numVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>ceiling <span class="tok-param">--name:</span>numVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>truncate <span class="tok-param">--name:</span>numVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>sqrt <span class="tok-param">--name:</span>numVar <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>power <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>2 <span class="tok-param">--output:</span>res
+<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>tostring <span class="tok-param">--name:</span>numVar <span class="tok-param">--output:</span>res</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands.html"><span>Previous</span>Command reference</a>
+      <a class="next" href="commands-condition.html"><span>Next</span>Condition commands</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#set">set</a></li><li class="d2"><a href="#input">input</a></li><li class="d2"><a href="#output">output</a></li><li class="d2"><a href="#variable">variable</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

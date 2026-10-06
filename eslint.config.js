@@ -7,6 +7,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      // The static website and documentation (browser scripts, generated pages).
+      'website/**',
       '**/node_modules/**',
       '**/coverage/**',
       '**/generated/**',

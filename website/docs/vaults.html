@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaults and credentials · Robira Docs</title>
+<meta name="description" content="Vaults keep the user names and passwords your tasks sign in with: passwords are encrypted, never shown to anyone, and handed to an agent only while it runs a task that needs them.">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Documentation"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html" aria-current="page">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Vaults and credentials</h1>
+      <p>Vaults keep the user names and passwords your tasks sign in with: passwords are encrypted, never shown to anyone, and handed to an agent only while it runs a task that needs them.</p>
+<h2 id="vaults-and-credentials"><a class="anchor" href="#vaults-and-credentials" aria-hidden="true">#</a>Vaults and credentials</h2>
+<ul>
+<li>A <strong>vault</strong> groups credentials, for example <em>Production</em> or <em>Test systems</em>.</li>
+<li>A <strong>credential</strong> lives in a vault and has a <strong>Name</strong>, a <strong>Username</strong>, a <strong>Password</strong> and a <strong>Description</strong>. Tasks refer to it by vault name and credential name.</li>
+</ul>
+<p>Open <strong>Vaults</strong> to see the vaults you can use. Select a vault on the left to list its credentials with their username and the time they were last updated. The password column always shows dots.</p>
+<h2 id="create-vaults-and-credentials"><a class="anchor" href="#create-vaults-and-credentials" aria-hidden="true">#</a>Create vaults and credentials</h2>
+<p>Only administrators create and change vaults and credentials.</p>
+<ol>
+<li>Click <strong>New vault</strong>, enter a name and a description, and save.</li>
+<li>Select the vault and click <strong>New credential</strong>.</li>
+<li>Enter the <strong>Name</strong> (tasks use it; quotes and backticks are not allowed), the <strong>Username</strong>, the <strong>Password</strong> and an optional <strong>Description</strong>, then click <strong>Create</strong>.</li>
+</ol>
+<p>To change a credential, open its menu and choose <strong>Edit or replace password</strong>. Leave <strong>Password</strong> empty to keep the stored one. The vault&#39;s own menu offers <strong>Rename or describe</strong> and <strong>Delete vault</strong>.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Deleting a vault deletes all its credentials. Deleting a credential, or renaming it or its vault, makes the tasks that use it fail until you update them.</p>
+</blockquote>
+<h2 id="who-can-use-a-vault"><a class="anchor" href="#who-can-use-a-vault" aria-hidden="true">#</a>Who can use a vault</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Access</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Admin</td>
+<td>Every vault: create, change and delete vaults and credentials, and grant access.</td>
+</tr>
+<tr>
+<td>Developer</td>
+<td>Use every vault: see credential names and usernames, and run tasks that read them.</td>
+</tr>
+<tr>
+<td>Runner</td>
+<td>Use only the vaults granted to them or to their role.</td>
+</tr>
+<tr>
+<td>User</td>
+<td>No access.</td>
+</tr>
+</tbody></table>
+</div><p>To grant access, select the vault and click <strong>Access</strong> (administrators only). In the <strong>Access to</strong> <em>vault</em> drawer, click <strong>Add role or user</strong>, choose a role or a user and keep <strong>Use</strong> ticked, then click <strong>Save</strong>. An empty list means only Admins and Developers can use the vault.</p>
+<p>A grant always means <em>use</em>: tasks started by that role or user may read the vault&#39;s credentials. Nobody but an administrator can add, change or delete credentials, and nobody can view a stored password.</p>
+<h2 id="use-a-credential-in-a-task"><a class="anchor" href="#use-a-credential-in-a-task" aria-hidden="true">#</a>Use a credential in a task</h2>
+<p>Read a credential into a variable with <code>set --type:credential</code>, then use its <code>Username</code> and <code>Password</code> properties:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>erp <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span><span class="tok-str">&quot;Production&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;ERP Bot&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://erp.example.com/login&quot;</span> <span class="tok-param">--output:</span>web
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@id='user']&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$erp.Username$</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@id='password']&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$erp.Password$</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@type='submit']&quot;</span></code></pre>
+<p>In the properties panel, the <strong>vault</strong> and <strong>credential</strong> fields offer pickers with the vaults and credentials you can use.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> On the <strong>Vaults</strong> page, the copy button next to a credential copies the matching <code>set --type:credential</code> line to the clipboard.</p>
+</blockquote>
+<p>Commands that take a credential variable, such as <a href="commands-email-api.html#mail">mail</a>, accept it directly, for example <code>--credential:$mailbox$</code>.</p>
+<h3 id="when-the-password-is-read"><a class="anchor" href="#when-the-password-is-read" aria-hidden="true">#</a>When the password is read</h3>
+<p>The agent asks the server for the credential when the <code>set --type:credential</code> command runs. The server hands it over only if:</p>
+<ul>
+<li>the agent is running that execution and the execution is running, and</li>
+<li>the user who started the run may use the vault. For a scheduled run, that is the user who created the schedule.</li>
+</ul>
+<p>Otherwise the command fails with a message such as <em>The user who started the execution has no access to vault &#39;Production&#39;</em>.</p>
+<h2 id="how-passwords-are-protected"><a class="anchor" href="#how-passwords-are-protected" aria-hidden="true">#</a>How passwords are protected</h2>
+<ul>
+<li><strong>Encrypted at rest</strong> with AES-256-GCM. The key is set on the server at installation; back it up with the server, because stored passwords cannot be read without it. See <a href="upgrade-backup.html">Upgrade and backup</a>.</li>
+<li><strong>Never shown</strong>: no page and no API returns a password, not even to administrators. A password can only be replaced.</li>
+<li><strong>Masked in logs</strong>: the agent replaces every password it has read with <code>***</code> in log lines, error messages, <code>$error$</code> and task outputs. The variables shown in <a href="running-tasks.html#failure-details">failure details</a> and in the debugger are masked too.</li>
+<li><strong>Sent only while running</strong>: agents receive a password only during the run that asks for it.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Note:</strong> Use HTTPS between the server, browsers and agents in production, so credentials never cross the network in plain text. See <a href="install-server.html">Install the server</a>.</p>
+</blockquote>
+<h2 id="audit"><a class="anchor" href="#audit" aria-hidden="true">#</a>Audit</h2>
+<p>Every vault and credential change, every grant change and every attempt to read a credential is recorded in the <a href="monitoring.html#audit-log">audit log</a>, without the password:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Vault create / update / delete</td>
+<td>A vault is created, renamed or described, or deleted.</td>
+</tr>
+<tr>
+<td>Vault permissions change</td>
+<td>The access list of a vault is saved.</td>
+</tr>
+<tr>
+<td>Credential create / update / delete</td>
+<td>A credential is created, changed or deleted.</td>
+</tr>
+<tr>
+<td>Credential access</td>
+<td>An agent read a credential for a run.</td>
+</tr>
+<tr>
+<td>Credential access denied</td>
+<td>A run asked for a credential it may not use.</td>
+</tr>
+</tbody></table>
+</div>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="queues.html"><span>Previous</span>Work queues</a>
+      <a class="next" href="performance.html"><span>Next</span>Performance measurement</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#vaults-and-credentials">Vaults and credentials</a></li><li class="d2"><a href="#create-vaults-and-credentials">Create vaults and credentials</a></li><li class="d2"><a href="#who-can-use-a-vault">Who can use a vault</a></li><li class="d2"><a href="#use-a-credential-in-a-task">Use a credential in a task</a></li><li class="d3"><a href="#when-the-password-is-read">When the password is read</a></li><li class="d2"><a href="#how-passwords-are-protected">How passwords are protected</a></li><li class="d2"><a href="#audit">Audit</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>
