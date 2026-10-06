@@ -132,6 +132,8 @@ export const startWebCaptureRequestSchema = z.object({
   point: z.boolean().optional(),
   /** Region capture: also take a picture of the area (`image --image`); the result carries its `imageId`. */
   picture: z.boolean().optional(),
+  /** Point capture in SAP GUI (`sap --id`): the result carries the SAP component under the point. */
+  sap: z.boolean().optional(),
 });
 export type StartWebCaptureRequest = z.input<typeof startWebCaptureRequestSchema>;
 
@@ -272,6 +274,8 @@ export const capturedRegionSchema = pixelRectSchema.extend({
   picture: z.string().max(12 * 1024 * 1024).regex(/^data:image\/(png|jpeg);base64,/).nullish(),
   /** Server → IDE: the stored picture (`GET /captures/images/:id`), for `image --image:<id>`. */
   imageId: z.string().max(100).nullish(),
+  /** A SAP GUI component under the picked point (`sap` capture): its scripting id, type and text. */
+  sapElement: z.object({ id: z.string().max(1000), type: z.string().max(100), text: z.string().max(1000) }).nullish(),
 });
 export type CapturedRegion = z.infer<typeof capturedRegionSchema>;
 

@@ -365,7 +365,8 @@ export function collectSessions(commands: readonly Command[], kind: SessionKind)
   const visit = (list: readonly Command[]): void => {
     for (const command of list) {
       const { action, session } = command.params;
-      if (command.type === kind && (action === 'open' || action === 'create' || action === 'connect') && session) names.add(session);
+      if (command.type === kind && (action === 'open' || action === 'create' || action === 'connect' || action === 'logon' || action === 'attach')) names.add(session ?? (kind === 'sap' ? 'SAP' : ''));
+      names.delete('');
       if (command.body) visit(command.body);
       for (const clause of command.branches ?? []) visit(clause.body);
     }

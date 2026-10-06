@@ -67,7 +67,7 @@ export type ParamKind =
   | 'keys';
 
 /** Commands whose open/connect action names a session that later commands refer to. */
-export type SessionKind = 'excel' | 'xml' | 'database';
+export type SessionKind = 'excel' | 'xml' | 'database' | 'sap';
 
 export interface ParamDefinition {
   name: string;
@@ -104,6 +104,7 @@ export interface ParamDefinition {
     | 'screenRegion'
     | 'screenPoint'
     | 'screenImage'
+    | 'sapElement'
     | 'vault'
     | 'vaultCredential'
     | 'queue'

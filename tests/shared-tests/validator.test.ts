@@ -133,6 +133,12 @@ describe('params', () => {
     ['image --action:find --image:x.png', 'Missing required parameter --output'],
     ['image --action:waitvanish --image:spinner.png --timeout:60', null],
     ['image --action:clik --image:x.png', "Did you mean 'click'?"],
+    ['sap --action:logon --connection:"PRD - Production" --client:100 --credential:$sapUser$ --multiplelogon:endothers', null],
+    ['sap --action:settext --id:wnd[0]/usr/ctxtVBAK-AUART --value:OR --session:Second', null],
+    ['sap --action:sendkey --key:F8', null],
+    ['sap --action:gettable --id:wnd[0]/usr/cntlGRID1/shellcont/shell --maxrows:500 --output:rows', null],
+    ['sap --action:settext --value:x', 'Missing required parameter --id'],
+    ['sap --action:logon --connection:PRD --client:100 --credential:$u$ --multiplelogon:maybe', 'expected one of: continue, endothers, fail'],
   ])('%s', (source, expected) => {
     const diagnostics = analyze(source);
     if (expected === null) expect(diagnostics).toEqual([]);

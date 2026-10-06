@@ -502,6 +502,15 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
               </Button>
             </Tooltip>
           </Space.Compact>
+        ) : definition.picker === 'sapElement' ? (
+          <Space.Compact className="w-full">
+            {input}
+            <Tooltip title="Click the field, button or table in an open SAP window to fill in its id">
+              <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
+                Capture
+              </Button>
+            </Tooltip>
+          </Space.Compact>
         ) : definition.picker === 'screenImage' ? (
           <div className="flex flex-col gap-1.5">
             <Space.Compact className="w-full">
@@ -637,6 +646,20 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onPick={(region) => {
             const added = applyRegionCapture(region);
             if (added) message.info(`Added ${added} for ${region.window?.title || region.window?.processName}`);
+          }}
+          onClose={() => setCaptureOpen(false)}
+        />
+      )}
+      {definition.picker === 'sapElement' && (
+        <ElementCaptureModal
+          kind="region"
+          sap
+          open={captureOpen}
+          onPick={(region) => {
+            if (region.sapElement) {
+              set(region.sapElement.id);
+              message.info(`${region.sapElement.type}${region.sapElement.text ? ` "${region.sapElement.text}"` : ''}`);
+            } else message.error('The agent did not find a SAP component there');
           }}
           onClose={() => setCaptureOpen(false)}
         />

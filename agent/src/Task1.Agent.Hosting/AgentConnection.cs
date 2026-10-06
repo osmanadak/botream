@@ -38,6 +38,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     private readonly ExecutionHost _host;
     /// <summary>The folders, mailboxes and key combinations this agent watches for the server's triggers.</summary>
     private readonly Triggers.TriggerHost? _triggers;
+    /// <summary>SAP GUI Scripting, for capturing the id of a SAP component in the editor.</summary>
+    private readonly Task1.Agent.Core.Interfaces.ISapGui? _sap;
     private readonly WebCaptureBridge _webCapture;
     private readonly IDesktopElementPicker? _desktopPicker;
     private readonly IDesktopRecorder? _desktopRecorder;
@@ -109,8 +111,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         IPathPicker? pathPicker = null,
         IDesktopRecorder? desktopRecorder = null,
         Task1.Agent.Core.Interfaces.IWebExplorerFactory? explorers = null,
-        Triggers.TriggerHost? triggers = null)
+        Triggers.TriggerHost? triggers = null,
+        Task1.Agent.Core.Interfaces.ISapGui? sap = null)
     {
+        _sap = sap;
         _triggers = triggers;
         _explorers = explorers;
         _desktopRecorder = desktopRecorder;
@@ -972,9 +976,27 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 await Task.Delay(200, cancellationToken);
                 picture = "data:image/png;base64," + Convert.ToBase64String(Task1.Agent.Automation.Desktop.PictureFile.CaptureScreenPng(region.X, region.Y, region.Width, region.Height));
             }
+            // sap --id: the SAP GUI component under the picked point.
+            object? sapElement = null;
+            if (request.TryGetProperty("sap", out var wantsSap) && wantsSap.ValueKind == JsonValueKind.True)
+            {
+                if (_sap is null) return new PickOutcome("failed", string.Empty, null, "This agent cannot reach SAP GUI");
+                Task1.Agent.Core.Interfaces.SapElement? element;
+                try
+                {
+                    element = await Task.Run(() => _sap.ElementAt(area.X, area.Y), cancellationToken);
+                }
+                catch (InvalidOperationException exception)
+                {
+                    return new PickOutcome("failed", string.Empty, null, exception.Message);
+                }
+                if (element is null) return new PickOutcome("failed", string.Empty, null, "No SAP GUI component there: click a field, button or table in an open SAP window (SAP GUI scripting must be on)");
+                sapElement = new { id = element.Id, type = element.Type, text = element.Text };
+            }
             return new PickOutcome("captured", "region", new
             {
                 picture,
+                sapElement,
                 x = relativeTo is null ? region.X : region.X - relativeTo.Bounds.X,
                 y = relativeTo is null ? region.Y : region.Y - relativeTo.Bounds.Y,
                 width = region.Width,

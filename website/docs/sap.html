@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP automation · Robira Docs</title>
+<meta name="description" content="The sap command drives the SAP GUI for Windows through SAP GUI Scripting: it signs in, starts transactions, fills fields, presses buttons and reads tables and messages, by the components' ids. It is much more reliable than clicking SAP screens by picture or position.">
+<link rel="alternate" hreflang="tr" href="tr/sap.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <a class="lang-link" href="tr/sap.html" hreflang="tr" lang="tr">Türkçe</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="sap.html" aria-current="page">SAP automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="triggers.html">Triggers</a></li><li><a href="queues.html">Work queues</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>SAP automation</h1>
+      <p>The <a href="commands-sap.html#sap">sap</a> command drives the <strong>SAP GUI for Windows</strong> through SAP GUI Scripting: it signs in, starts transactions, fills fields, presses buttons and reads tables and messages, by the components&#39; ids. It is much more reliable than clicking SAP screens by picture or position.</p>
+<h2 id="before-you-start"><a class="anchor" href="#before-you-start" aria-hidden="true">#</a>Before you start</h2>
+<p>SAP GUI Scripting must be allowed in two places:</p>
+<ol>
+<li><strong>On the SAP system</strong> (your SAP Basis team): profile parameter <code>sapgui/user_scripting = TRUE</code> (transaction RZ11). For users of a dedicated robot account this is often enabled for that account only.</li>
+<li><strong>On the agent machine</strong>: SAP GUI options → <strong>Accessibility &amp; Scripting</strong> → <strong>Scripting</strong> → <strong>Enable scripting</strong>; turn off <strong>Notify when a script attaches to SAP GUI</strong> and <strong>Notify when a script opens a connection</strong>, or a pop-up waits for someone to click it.</li>
+</ol>
+<p>The agent machine needs the SAP GUI for Windows (SAP Logon) installed. Robira ships no SAP component.</p>
+<h2 id="a-first-task"><a class="anchor" href="#a-first-task" aria-hidden="true">#</a>A first task</h2>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>sapUser <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span><span class="tok-str">&quot;SAP&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;RPA_USER&quot;</span>
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>logon <span class="tok-param">--connection:</span><span class="tok-str">&quot;PRD - Production&quot;</span> <span class="tok-param">--client:</span>100 <span class="tok-param">--credential:</span><span class="tok-var">$sapUser$</span> <span class="tok-param">--language:</span>EN
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>starttransaction <span class="tok-param">--transaction:</span>VA03
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--id:</span>wnd[0]/usr/ctxtVBAK-VBELN <span class="tok-param">--value:</span><span class="tok-var">$orderNo$</span>
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>sendkey <span class="tok-param">--key:</span>Enter
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>getstatusbar <span class="tok-param">--failonerror:</span>true <span class="tok-param">--output:</span>status
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--id:</span>wnd[0]/usr/subSUBSCREEN_HEADER:SAPMV45A:4021/txtVBKD-BSTKD <span class="tok-param">--output:</span>poNumber
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>logoff</code></pre>
+<ul>
+<li><code>logon</code> starts SAP Logon when it is not running, opens the connection by its <strong>description</strong> as SAP Logon lists it, and signs in with the client, the user and password of a <a href="vaults.html">credential</a> and the language. When the user is already signed in elsewhere, <code>--multiplelogon</code> decides: <code>continue</code> (default), <code>endothers</code> or <code>fail</code>.</li>
+<li><code>attach</code> uses a session that is already open (signed in by hand or by single sign-on): the first connection, or the one whose description matches <code>--connection</code> (wildcards: <code>PRD*</code>), and its first window or <code>--sessionindex</code>.</li>
+<li>Every other action works in the session named by <code>--session</code> (<code>SAP</code> by default), so a task can work in two systems at once.</li>
+<li>A session opened by <code>logon</code> is signed off when the run ends, also after an error. An attached session stays open.</li>
+</ul>
+<h2 id="component-ids"><a class="anchor" href="#component-ids" aria-hidden="true">#</a>Component ids</h2>
+<p>Components are addressed by their scripting id, such as <code>wnd[0]/usr/ctxtVBAK-AUART</code> (main window, user area, a text field with a value help) or <code>wnd[0]/tbar[1]/btn[8]</code> (the Execute button). Get them:</p>
+<ul>
+<li>in the editor: <strong>Capture</strong> next to <strong>Id</strong> dims the screen; click the field, button or table in the SAP window and its id is filled in;</li>
+<li>or with SAP&#39;s own script recorder (SAP GUI → <strong>Customize Local Layout</strong> → <strong>Script Recording and Playback</strong>): record what you do and copy the ids from the script. Ids that start with <code>/app/con[0]/ses[0]/</code> are fine; the session part is dropped.</li>
+</ul>
+<p>Pop-ups are <code>wnd[1]</code>, <code>wnd[2]</code>… Use <code>exists</code> before acting on one that may not appear.</p>
+<h2 id="actions"><a class="anchor" href="#actions" aria-hidden="true">#</a>Actions</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>starttransaction --transaction</code></td>
+<td>Starts a transaction, e.g. <code>VA01</code> (<code>/n</code> is not needed).</td>
+</tr>
+<tr>
+<td><code>settext --id --value</code>, <code>gettext --id</code></td>
+<td>Writes or reads a field.</td>
+</tr>
+<tr>
+<td><code>press --id</code></td>
+<td>Presses a button, a toolbar button or a menu entry.</td>
+</tr>
+<tr>
+<td><code>select --id</code></td>
+<td>Selects a radio button, a tab or a menu entry.</td>
+</tr>
+<tr>
+<td><code>setcheckbox --id --value:true|false</code></td>
+<td>Ticks or clears a checkbox.</td>
+</tr>
+<tr>
+<td><code>setcombo --id --value</code></td>
+<td>Chooses a dropdown entry by its key or text.</td>
+</tr>
+<tr>
+<td><code>sendkey --key [--window]</code></td>
+<td><code>Enter</code>, <code>F1</code>–<code>F12</code>, <code>Shift+F1</code>…, <code>Ctrl+F1</code>…, <code>Back</code>, <code>Exit</code>, <code>Cancel</code>, <code>Save</code>, <code>Execute</code>, or SAP&#39;s key number; in <code>wnd[0]</code> or a pop-up.</td>
+</tr>
+<tr>
+<td><code>setfocus --id</code></td>
+<td>Puts the cursor in a field (e.g. before F4).</td>
+</tr>
+<tr>
+<td><code>doubleclick --id [--row --column]</code></td>
+<td>Double-clicks a component, or a cell of an ALV grid.</td>
+</tr>
+<tr>
+<td><code>selectrows --id --rows</code></td>
+<td>Selects rows of an ALV grid or a table control (<code>&quot;0,2,5&quot;</code> or a list; 0 is the first row).</td>
+</tr>
+<tr>
+<td><code>exists --id</code></td>
+<td><code>true</code> when the component is on the screen.</td>
+</tr>
+<tr>
+<td><code>getproperty --id --property</code></td>
+<td>A scripting property: <code>Text</code>, <code>Tooltip</code>, <code>Changeable</code>, <code>Type</code>, <code>Name</code>…</td>
+</tr>
+<tr>
+<td><code>gettable --id [--maxrows]</code></td>
+<td>An ALV grid or a table control as a <a href="variables.html">data table</a>, all rows (it scrolls through), with the column titles as names.</td>
+</tr>
+<tr>
+<td><code>getstatusbar [--failonerror]</code></td>
+<td>The message at the bottom: a record with <code>Type</code> (<code>S</code>, <code>W</code>, <code>E</code>, <code>A</code>, <code>I</code>) and <code>Text</code>; with <code>--failonerror:true</code> an error message fails the command, so a <code>catch</code> can handle it.</td>
+</tr>
+<tr>
+<td><code>windowtitle [--window]</code></td>
+<td>The title of the window or a pop-up.</td>
+</tr>
+<tr>
+<td><code>logoff</code></td>
+<td>Signs off (an attached session is only released).</td>
+</tr>
+</tbody></table>
+</div><h2 id="reading-a-report"><a class="anchor" href="#reading-a-report" aria-hidden="true">#</a>Reading a report</h2>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>starttransaction <span class="tok-param">--transaction:</span>VA05
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--id:</span>wnd[0]/usr/ctxtVBCOM-KUNDE <span class="tok-param">--value:</span><span class="tok-var">$customer$</span>
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>press <span class="tok-param">--id:</span>wnd[0]/tbar[1]/btn[8]
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>gettable <span class="tok-param">--id:</span>wnd[0]/usr/cntlGRID1/shellcont/shell <span class="tok-param">--output:</span>orders
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>datatable <span class="tok-param">--table:</span><span class="tok-var">$orders$</span> <span class="tok-param">--variable:</span>row
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;$row.Sales Document$: $row.Net Value$&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<p>Column titles become the data table&#39;s column names; a title that appears twice gets a number (<code>Date 2</code>).</p>
+<h2 id="good-practice"><a class="anchor" href="#good-practice" aria-hidden="true">#</a>Good practice</h2>
+<ul>
+<li>Use a dedicated SAP user for the robot, with the roles it needs and a password kept in a <a href="vaults.html">vault</a>.</li>
+<li>Check the status bar after saving (<code>getstatusbar --failonerror:true</code>) and handle errors in a <code>catch</code>.</li>
+<li>Keep the SAP GUI window size and theme fixed on the agent machine; ids do not change with them, but table controls show as many rows as fit.</li>
+<li>When a screen differs between users (variants, personal settings), set them for the robot user once by hand.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="desktop-automation.html"><span>Previous</span>Desktop automation</a>
+      <a class="next" href="recorder.html"><span>Next</span>Recording</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#before-you-start">Before you start</a></li><li class="d2"><a href="#a-first-task">A first task</a></li><li class="d2"><a href="#component-ids">Component ids</a></li><li class="d2"><a href="#actions">Actions</a></li><li class="d2"><a href="#reading-a-report">Reading a report</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

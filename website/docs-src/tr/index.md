@@ -33,7 +33,8 @@ log --message:"Total for $customer$: $total$"
 ## Neleri otomatikleştirebilirsiniz {#what-you-can-automate}
 
 - **Web uygulamaları:** Playwright aracılığıyla Chrome, Edge veya Firefox'ta tıklamalar, formlar, tablolar, indirmeler, sekmeler, çerçeveler — güncel tutmanız gereken bir ChromeDriver yok.
-- **Windows programları:** UI Automation aracılığıyla düğmeler, alanlar, menüler, tablolar; geri kalan her şey için tuşlar, fare, ekran görüntüleri ve OCR.
+- **Windows programları:** UI Automation aracılığıyla düğmeler, alanlar, menüler, tablolar; geri kalan her şey için tuşlar, fare, ekran görüntüleri, OCR ve [resim eşleştirme](desktop-automation.html#finding-pictures).
+- **SAP:** SAP GUI Scripting aracılığıyla [oturum açma, işlemler, alanlar, ALV ızgaraları ve durum çubuğu](sap.html).
 - **Veri ve dosyalar:** Excel, CSV, JSON, XML, PDF, veritabanları, dosyalar, klasörler ve ZIP arşivleri.
 - **İletişim:** E-posta (OAuth2 dahil SMTP ve IMAP) ve REST API'leri.
 - **Yapılandırılmamış girdi:** `ai` komutuyla yanıtlar, belgelerden ve e-postalardan alan çıkarma, sınıflandırma.

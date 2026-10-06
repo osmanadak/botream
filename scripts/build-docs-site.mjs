@@ -136,7 +136,7 @@ const categorySlug = (category) => `commands-${slugify(category)}`;
 
 const NAV = [
   ['index', 'quick-start', 'install-server', 'install-agent', 'install-extension', 'upgrade-backup'],
-  ['editor', 'dsl', 'variables', 'web-automation', 'desktop-automation', 'recorder', 'finding-elements', 'error-handling', 'versions', 'debugging', 'ai'],
+  ['editor', 'dsl', 'variables', 'web-automation', 'desktop-automation', 'sap', 'recorder', 'finding-elements', 'error-handling', 'versions', 'debugging', 'ai'],
   ['agents', 'running-tasks', 'schedules', 'triggers', 'queues', 'vaults', 'performance'],
   ['users-roles', 'settings', 'monitoring'],
   ['commands', ...COMMAND_CATEGORIES.map(categorySlug), 'api', 'troubleshooting'],
@@ -146,7 +146,7 @@ const ORDER = NAV.flat();
 const commandPage = new Map(COMMAND_NAMES.map((name) => [name, categorySlug(COMMAND_DEFINITIONS[name].category)]));
 const commandHref = (name) => `${commandPage.get(name)}.html#${name}`;
 
-const LABELS = { restapi: 'REST API', ocr: 'OCR', xml: 'XML', json: 'JSON', csv: 'CSV', pdf: 'PDF', ai: 'AI', logtofile: 'Log to file', messagebox: 'Message box', runtask: 'Run task', sendkeys: 'Send keys' };
+const LABELS = { restapi: 'REST API', ocr: 'OCR', sap: 'SAP', xml: 'XML', json: 'JSON', csv: 'CSV', pdf: 'PDF', ai: 'AI', logtofile: 'Log to file', messagebox: 'Message box', runtask: 'Run task', sendkeys: 'Send keys' };
 const commandLabel = (name) => LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

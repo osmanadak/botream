@@ -49,6 +49,8 @@ export const COMMAND_NAMES = [
   'ocr',
   'image',
   'clipboard',
+  // SAP
+  'sap',
   // Data
   'variable',
   'excel',
@@ -256,6 +258,8 @@ const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser f
 /** Name given at excel --action:open; later commands refer to the workbook by it. */
 const EXCEL_SESSION = required('session', 'string', { session: 'excel', description: 'Session name given when the workbook was opened' });
 const XML_SESSION = required('session', 'string', { session: 'xml', description: 'Session name given when the document was opened' });
+const SAP_SESSION = optional('session', 'string', { session: 'sap', default: 'SAP', description: 'Session name: given at logon/attach, used by the commands after it' });
+const SAP_ID = required('id', 'string', { description: 'The component id, e.g. wnd[0]/usr/ctxtVBAK-AUART (Capture: click it in SAP)', picker: 'sapElement', primary: true });
 const XPATH = required('xpath', 'string', { description: 'XPath, e.g. /Orders/Order[@id="7"]/Total' });
 const JSON_SOURCE = required('source', 'value', { description: 'JSON: a variable (e.g. $response.Json$) or JSON text' });
 const JSON_PATH_DESCRIPTION = 'e.g. data.items[0].name, items[$i$].price or ["key with spaces"]';
@@ -1132,6 +1136,93 @@ const definitions: readonly CommandDefinition[] = [
         settext: { params: [required('text', 'value')] },
         gettext: { description: 'The text on the clipboard (empty when it holds none).', params: [OUTPUT_REQUIRED] },
         clear: { params: [] },
+      },
+    },
+  },
+
+  // ── SAP ──
+  {
+    name: 'sap',
+    category: 'SAP',
+    kind: 'simple',
+    description:
+      'SAP GUI for Windows through SAP GUI Scripting: sign in, run transactions, fill fields, press buttons, read tables and the status bar. Components are addressed by their id (wnd[0]/usr/ctxtVBAK-AUART), as Capture or SAP’s script recorder gives them.',
+    params: [SAP_SESSION],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        logon: {
+          description: 'Opens a connection of SAP Logon (started when it is not running) and signs in; the session gets the --session name.',
+          params: [
+            required('connection', 'string', { description: 'The connection as SAP Logon lists it, e.g. "PRD - Production"', primary: true }),
+            required('client', 'string', { description: 'The SAP client (Mandant), e.g. 100' }),
+            required('credential', 'variable', { description: 'A credential variable (set --type:credential) with the SAP user and password' }),
+            optional('language', 'string', { description: 'Logon language, e.g. EN or TR; the user’s default when empty' }),
+            oneOf('multiplelogon', ['continue', 'endothers', 'fail'], {
+              default: 'continue',
+              description: 'When the user is already signed in elsewhere: continue (keep the other sessions), endothers or fail',
+            }),
+            optional('timeout', 'number', { default: '60', description: 'Seconds to wait for SAP Logon to start' }),
+          ],
+        },
+        attach: {
+          description: 'Uses a session that is already open (signed in by hand or by single sign-on).',
+          params: [
+            optional('connection', 'string', { description: 'The connection’s description (wildcards: PRD*); the first open connection when empty', primary: true }),
+            optional('sessionindex', 'number', { default: '1', description: 'Which window of the connection, 1 for the first' }),
+          ],
+        },
+        starttransaction: { description: 'Starts a transaction, e.g. VA01 (/n is added by SAP).', params: [required('transaction', 'string', { description: 'Transaction code, e.g. VA01', primary: true })] },
+        settext: { params: [SAP_ID, required('value', 'string', { description: 'The text to enter' })] },
+        gettext: { params: [SAP_ID, OUTPUT_REQUIRED] },
+        press: { description: 'Presses a button, a toolbar button or a menu entry.', params: [SAP_ID] },
+        select: { description: 'Selects a radio button, a tab or a menu entry.', params: [SAP_ID] },
+        setcheckbox: { params: [SAP_ID, required('value', 'boolean', { description: 'true to tick, false to clear' })] },
+        setcombo: { description: 'Chooses an entry of a dropdown by its key or its text.', params: [SAP_ID, required('value', 'string', { description: 'Key or text of the entry' })] },
+        sendkey: {
+          description: 'Presses a function key in a window: Enter, F1–F12, Shift+F1–F12, Ctrl+F1–F12, or Back, Exit, Cancel, Save, Execute.',
+          params: [
+            required('key', 'string', { description: 'Enter, F8, Shift+F3, Back, Save, Execute… or a virtual key number', primary: true }),
+            optional('window', 'string', { default: 'wnd[0]', description: 'The window: wnd[0] is the main window, wnd[1] a pop-up' }),
+          ],
+        },
+        setfocus: { params: [SAP_ID] },
+        doubleclick: {
+          description: 'Double-clicks a component, or a cell of an ALV grid with --row and --column.',
+          params: [SAP_ID, optional('row', 'number', { description: 'Grid row, 0 for the first' }), optional('column', 'string', { description: 'Grid column name, e.g. VBELN' })],
+        },
+        selectrows: {
+          description: 'Selects rows of an ALV grid or a table control.',
+          params: [SAP_ID, required('rows', 'string', { description: 'Row numbers, 0 for the first: "0,2,5" or a list variable' })],
+        },
+        exists: { description: 'true when the component is on the screen.', params: [SAP_ID, OUTPUT_REQUIRED] },
+        getproperty: {
+          params: [
+            SAP_ID,
+            required('property', 'string', {
+              description: 'A scripting property, e.g. Text, Tooltip, Changeable, Type, Name',
+              suggestions: [
+                { value: 'Text', description: 'Visible text' },
+                { value: 'Tooltip', description: 'Tooltip' },
+                { value: 'Changeable', description: 'Whether it can be edited' },
+                { value: 'Type', description: 'Component type, e.g. GuiTextField' },
+                { value: 'Name', description: 'Field name' },
+              ],
+            }),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        gettable: {
+          description: 'Reads an ALV grid or a table control into a datatable (all rows, scrolling as needed).',
+          params: [SAP_ID, optional('maxrows', 'number', { default: '10000', description: 'Read at most this many rows' }), OUTPUT_REQUIRED],
+        },
+        getstatusbar: {
+          description: 'The message at the bottom of the window as a record: Type (S success, W warning, E error, A abort, I info) and Text.',
+          params: [optional('failonerror', 'boolean', { default: 'false', description: 'Fail when the message is an error (E) or abort (A)' }), OUTPUT],
+        },
+        windowtitle: { params: [optional('window', 'string', { default: 'wnd[0]', description: 'The window: wnd[0] is the main window, wnd[1] a pop-up' }), OUTPUT_REQUIRED] },
+        logoff: { description: 'Signs off and closes the connection (a session from attach is only forgotten).', params: [] },
       },
     },
   },

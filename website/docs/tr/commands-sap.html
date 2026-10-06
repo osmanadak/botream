@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP komutları · Robira Dokümanlar</title>
+<meta name="description" content="SAP komutlarının referansı: sap.">
+<link rel="alternate" hreflang="en" href="../commands-sap.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../commands-sap.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="sap.html">SAP otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="triggers.html">Tetikleyiciler</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-sap.html" aria-current="page">SAP</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>SAP komutları</h1>
+      <p class="lead"><a href="#sap"><code>sap</code></a></p><section class="command" id="sap">
+<h2 id="sap-heading"><code>sap</code> <span class="command-label">SAP</span></h2>
+<p>SAP GUI Scripting üzerinden SAP GUI for Windows: oturum açma, işlem çalıştırma, alan doldurma, düğmelere basma, tabloları ve durum çubuğunu okuma. Bileşenler, Capture veya SAP'nin betik kaydedicisinin verdiği kimlikleriyle (wnd[0]/usr/ctxtVBAK-AUART) adreslenir.</p>
+<h4>Tüm türlerde geçerli parametreler</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code></td><td>metin</td><td><code>SAP</code></td><td>Oturum adı: logon/attach'te verilir, sonraki komutlar tarafından kullanılır Daha önce açılmış bir sap oturumunun adı.</td></tr></tbody></table></div>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="sap-logon"><code>--action:logon</code></h5>
+<p>SAP Logon'dan bir bağlantı açar (çalışmıyorsa başlatılır) ve oturum açar; oturum --session adını alır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--connection</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>SAP Logon'un listelediği bağlantı, ör. &quot;PRD - Production&quot;</td></tr>
+<tr><td><code>--client</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>SAP istemcisi (Mandant), ör. 100</td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>SAP kullanıcısını ve parolasını tutan bir kimlik bilgisi değişkeni (set --type:credential)</td></tr>
+<tr><td><code>--language</code></td><td>metin</td><td></td><td>Oturum dili, ör. EN veya TR; boşsa kullanıcının varsayılanı</td></tr>
+<tr><td><code>--multiplelogon</code></td><td>şunlardan biri: <code>continue</code>, <code>endothers</code>, <code>fail</code></td><td><code>continue</code></td><td>Kullanıcı başka bir yerde zaten oturum açmışsa: continue (diğer oturumlar kalır), endothers veya fail</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>SAP Logon'un başlaması için beklenecek saniye</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-attach"><code>--action:attach</code></h5>
+<p>Zaten açık olan bir oturumu kullanır (elle veya çoklu oturum açma ile açılmış).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--connection</code></td><td>metin</td><td></td><td>Bağlantının açıklaması (joker karakterler: PRD*); boşsa ilk açık bağlantı</td></tr>
+<tr><td><code>--sessionindex</code></td><td>sayı</td><td><code>1</code></td><td>Bağlantının hangi penceresi; ilki için 1</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-starttransaction"><code>--action:starttransaction</code></h5>
+<p>Bir işlem başlatır, ör. VA01 (/n SAP tarafından eklenir).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--transaction</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>İşlem kodu, ör. VA01</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-settext"><code>--action:settext</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Girilecek metin</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-gettext"><code>--action:gettext</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-press"><code>--action:press</code></h5>
+<p>Bir düğmeye, araç çubuğu düğmesine veya menü öğesine basar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-select"><code>--action:select</code></h5>
+<p>Bir radyo düğmesini, sekmeyi veya menü öğesini seçer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-setcheckbox"><code>--action:setcheckbox</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>true / false</td><td></td><td>işaretlemek için true, temizlemek için false</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-setcombo"><code>--action:setcombo</code></h5>
+<p>Bir açılır listeden anahtarına veya metnine göre öğe seçer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Öğenin anahtarı veya metni</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-sendkey"><code>--action:sendkey</code></h5>
+<p>Bir pencerede işlev tuşuna basar: Enter, F1–F12, Shift+F1–F12, Ctrl+F1–F12 veya Back, Exit, Cancel, Save, Execute.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--key</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Enter, F8, Shift+F3, Back, Save, Execute… veya bir sanal tuş numarası</td></tr>
+<tr><td><code>--window</code></td><td>metin</td><td><code>wnd[0]</code></td><td>Pencere: wnd[0] ana pencere, wnd[1] bir açılır pencere</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-setfocus"><code>--action:setfocus</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-doubleclick"><code>--action:doubleclick</code></h5>
+<p>Bir bileşene veya --row ve --column ile bir ALV ızgarasının hücresine çift tıklar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--row</code></td><td>sayı</td><td></td><td>Izgara satırı; ilki için 0</td></tr>
+<tr><td><code>--column</code></td><td>metin</td><td></td><td>Izgara sütun adı, ör. VBELN</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-selectrows"><code>--action:selectrows</code></h5>
+<p>Bir ALV ızgarasının veya tablo kontrolünün satırlarını seçer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--rows</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Satır numaraları; ilki için 0: &quot;0,2,5&quot; veya bir liste değişkeni</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-exists"><code>--action:exists</code></h5>
+<p>Bileşen ekrandaysa true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-getproperty"><code>--action:getproperty</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--property</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bir scripting özelliği, ör. Text, Tooltip, Changeable, Type, Name</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-gettable"><code>--action:gettable</code></h5>
+<p>Bir ALV ızgarasını veya tablo kontrolünü bir datatable'a okur (tüm satırlar, gerektiğinde kaydırarak).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bileşen kimliği, ör. wnd[0]/usr/ctxtVBAK-AUART (Capture: SAP'de üzerine tıklayın)</td></tr>
+<tr><td><code>--maxrows</code></td><td>sayı</td><td><code>10000</code></td><td>En fazla bu kadar satır oku</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-getstatusbar"><code>--action:getstatusbar</code></h5>
+<p>Pencerenin altındaki mesaj, bir record olarak: Type (S başarı, W uyarı, E hata, A iptal, I bilgi) ve Text.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--failonerror</code></td><td>true / false</td><td><code>false</code></td><td>Mesaj bir hata (E) veya iptal (A) ise başarısız ol</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-windowtitle"><code>--action:windowtitle</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--window</code></td><td>metin</td><td><code>wnd[0]</code></td><td>Pencere: wnd[0] ana pencere, wnd[1] bir açılır pencere</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="sap-logoff"><code>--action:logoff</code></h5>
+<p>Oturumu kapatır ve bağlantıyı kapatır (attach ile alınan bir oturum yalnızca bırakılır).</p>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>logon <span class="tok-param">--connection:</span><span class="tok-str">&quot;PRD - Production&quot;</span> <span class="tok-param">--client:</span>100 <span class="tok-param">--credential:</span><span class="tok-var">$sapUser$</span> <span class="tok-param">--language:</span>EN
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>starttransaction <span class="tok-param">--transaction:</span>VA01
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--id:</span>wnd[0]/usr/ctxtVBAK-AUART <span class="tok-param">--value:</span>OR
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>sendkey <span class="tok-param">--key:</span>Enter
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>gettable <span class="tok-param">--id:</span>wnd[0]/usr/cntlGRID1/shellcont/shell <span class="tok-param">--output:</span>rows
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>getstatusbar <span class="tok-param">--failonerror:</span>true <span class="tok-param">--output:</span>status
+<span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>logoff</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-desktop.html"><span>Önceki</span>Masaüstü komutları</a>
+      <a class="next" href="commands-data.html"><span>Sonraki</span>Veri komutları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

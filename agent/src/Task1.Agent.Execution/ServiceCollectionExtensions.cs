@@ -74,6 +74,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, MouseExecutor>();
         services.AddSingleton<ICommandExecutor, ScreenshotExecutor>();
         services.AddSingleton<ICommandExecutor, ImageExecutor>();
+        // SAP GUI for Windows through SAP GUI Scripting (late-bound COM; nothing to install with the agent).
+        services.TryAddSingleton<ISapGui, Task1.Agent.Automation.Desktop.Sap.SapGuiScripting>();
+        services.AddSingleton<ICommandExecutor>(provider => new SapExecutor(provider.GetService<ISapGui>(), provider.GetService<ICredentialProvider>()));
         // Windows' built-in OCR; hosts may register another IOcrEngine first.
         services.TryAddSingleton<IOcrEngine, WindowsOcr>();
         services.AddSingleton<ICommandExecutor>(provider => new OcrExecutor(provider.GetRequiredService<IDesktopAutomationFactory>(), provider.GetService<IOcrEngine>()));

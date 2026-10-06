@@ -33,7 +33,8 @@ log --message:"Total for $customer$: $total$"
 ## What you can automate
 
 - **Web applications** in Chrome, Edge or Firefox through Playwright: clicks, forms, tables, downloads, tabs, frames — no ChromeDriver to keep up to date.
-- **Windows programs** through UI Automation: buttons, fields, menus, grids; keys, mouse, screenshots and OCR for anything else.
+- **Windows programs** through UI Automation: buttons, fields, menus, grids; keys, mouse, screenshots, OCR and [picture matching](desktop-automation.html#finding-pictures) for anything else.
+- **SAP** through SAP GUI Scripting: [sign in, transactions, fields, ALV grids and the status bar](sap.html).
 - **Data and files:** Excel, CSV, JSON, XML, PDF, databases, files, folders and ZIP archives.
 - **Communication:** e-mail (SMTP and IMAP, OAuth2 included) and REST APIs.
 - **Unstructured input** with the `ai` command: answers, fields pulled out of documents and e-mails, classification.

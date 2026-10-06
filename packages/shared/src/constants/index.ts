@@ -33,6 +33,7 @@ export const COMMAND_CATEGORIES = [
   'Messages & Logs',
   'Web',
   'Desktop',
+  'SAP',
   'Data',
   'Files & Folders',
   'Email & API',
