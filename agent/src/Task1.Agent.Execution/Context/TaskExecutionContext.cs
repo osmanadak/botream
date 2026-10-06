@@ -45,6 +45,7 @@ public sealed partial class TaskExecutionContext
             ExecutionId = ExecutionId,
             AgentName = AgentName,
             ImplicitErrorVariable = ImplicitErrorVariable,
+            Globals = Globals,
         };
 
     /// <summary>Where measured loop rounds go (null: not measured, e.g. tests and local runs without a server).</summary>
@@ -75,6 +76,9 @@ public sealed partial class TaskExecutionContext
     public IReadOnlyDictionary<string, object?>? CaughtError { get; internal set; }
 
     private SystemVariables? _system;
+
+    /// <summary>The global values of the run (<c>$Global.Name$</c>), shared with called tasks; empty without a server.</summary>
+    public Dictionary<string, object?> Globals { get; init; } = ValueConverter.NewRecord();
 
     /// <summary>Where element commands report how they found their element (null: not measured, e.g. tests).</summary>
     public IElementHealthSink? ElementHealth { get; init; }
@@ -184,13 +188,14 @@ public sealed partial class TaskExecutionContext
     public bool HasVariable(string name) => _variables.ContainsKey(name);
 
     public void SetVariable(string name, object? value) =>
-        _variables[name] = name.Equals(SystemVariables.Name, StringComparison.OrdinalIgnoreCase)
-            ? throw new DslRuntimeException($"${SystemVariables.Name}$ is the built-in system variable and cannot be assigned")
+        _variables[name] = name.Equals(SystemVariables.Name, StringComparison.OrdinalIgnoreCase) || name.Equals(GlobalValues.Name, StringComparison.OrdinalIgnoreCase)
+            ? throw new DslRuntimeException($"${name}$ is a built-in variable and cannot be assigned")
             : value;
 
     public object? GetVariable(string name) =>
         _variables.TryGetValue(name, out var value) ? value
         : name.Equals(SystemVariables.Name, StringComparison.OrdinalIgnoreCase) ? _system ??= new SystemVariables(this)
+        : name.Equals(GlobalValues.Name, StringComparison.OrdinalIgnoreCase) ? Globals
         : throw new DslRuntimeException($"Variable '${name}$' is not defined");
 
     /// <summary>Resolves <c>$name$</c>, <c>$record.Property$</c> and <c>$list[0]$</c> (any combination).</summary>

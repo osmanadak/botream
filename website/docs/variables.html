@@ -396,6 +396,21 @@
 </tr>
 </tbody></table>
 </div><p><code>$System$</code> is read-only, and no variable may be named <code>System</code>. The editor offers its fields after <code>$System.</code>.</p>
+<h2 id="global-values"><a class="anchor" href="#global-values" aria-hidden="true">#</a>Global values</h2>
+<p>Values that many tasks share — a folder, a web address, a limit, a list of recipients — are kept once on the <strong>Global values</strong> page (Admins and Developers) and read in any task as <code>$Global.Name$</code>:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>eachfile <span class="tok-param">--folder:</span><span class="tok-var">$Global.InvoiceFolder$</span> <span class="tok-param">--filter:</span>*.pdf <span class="tok-param">--variable:</span>file
+    <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$file.Size$</span> &gt; <span class="tok-var">$Global.MaxFileSize$</span>&quot;</span>
+        <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--to:</span><span class="tok-var">$Global.SupportMail$</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice too large: <span class="tok-var">$file.Name$</span>&quot;</span>
+    <span class="tok-cmd">endif</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li>Each value has a name, a type (string, number, boolean, datetime, list, dictionary, record or data table), the value and a description. The value is entered with the same editors as a variable&#39;s initial value.</li>
+<li>A run gets the values of the moment it starts; a change applies to the next runs, without editing or pushing any task.</li>
+<li><code>$Global$</code> is read-only in a task (<code>set --name:Global</code> is refused) and no variable may be named <code>Global</code>. The editor offers the names after <code>$Global.</code>.</li>
+<li>Creating, changing and deleting global values is recorded in the <a href="monitoring.html#audit-log">audit log</a>.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Note:</strong> Global values are not secret: every Admin and Developer sees them, and they may appear in logs. Keep passwords and keys in <a href="vaults.html">vaults</a>.</p>
+</blockquote>
 <h2 id="the-error-of-a-catch"><a class="anchor" href="#the-error-of-a-catch" aria-hidden="true">#</a>The error of a catch</h2>
 <p>There is no built-in error variable: a <code>catch</code> names the variable that receives the error, such as <code>catch --error:err</code>, and then <code>$err.Message$</code>, <code>$err.Type$</code>, <code>$err.CommandLine$</code>, <code>$err.CommandType$</code> and <code>$err.Timestamp$</code> describe it. See <a href="error-handling.html#the-error-variable">Error handling and retries</a>.</p>
 <h2 id="inspecting-variables"><a class="anchor" href="#inspecting-variables" aria-hidden="true">#</a>Inspecting variables</h2>
@@ -411,7 +426,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#declaring-a-variable">Declaring a variable</a></li><li class="d2"><a href="#types">Types</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Text, numbers, booleans and dates</a></li><li class="d3"><a href="#lists">Lists</a></li><li class="d3"><a href="#dictionaries-and-records">Dictionaries and records</a></li><li class="d3"><a href="#data-tables">Data tables</a></li><li class="d3"><a href="#files">Files</a></li><li class="d3"><a href="#windows">Windows</a></li><li class="d3"><a href="#browser-pages">Browser pages</a></li><li class="d3"><a href="#credentials">Credentials</a></li><li class="d2"><a href="#command-outputs">Command outputs</a></li><li class="d2"><a href="#the-variable-command">The variable command</a></li><li class="d2"><a href="#task-inputs-and-outputs">Task inputs and outputs</a></li><li class="d3"><a href="#calling-another-task">Calling another task</a></li><li class="d2"><a href="#system-variables">System variables</a></li><li class="d2"><a href="#the-error-of-a-catch">The error of a catch</a></li><li class="d2"><a href="#inspecting-variables">Inspecting variables</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#declaring-a-variable">Declaring a variable</a></li><li class="d2"><a href="#types">Types</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Text, numbers, booleans and dates</a></li><li class="d3"><a href="#lists">Lists</a></li><li class="d3"><a href="#dictionaries-and-records">Dictionaries and records</a></li><li class="d3"><a href="#data-tables">Data tables</a></li><li class="d3"><a href="#files">Files</a></li><li class="d3"><a href="#windows">Windows</a></li><li class="d3"><a href="#browser-pages">Browser pages</a></li><li class="d3"><a href="#credentials">Credentials</a></li><li class="d2"><a href="#command-outputs">Command outputs</a></li><li class="d2"><a href="#the-variable-command">The variable command</a></li><li class="d2"><a href="#task-inputs-and-outputs">Task inputs and outputs</a></li><li class="d3"><a href="#calling-another-task">Calling another task</a></li><li class="d2"><a href="#system-variables">System variables</a></li><li class="d2"><a href="#global-values">Global values</a></li><li class="d2"><a href="#the-error-of-a-catch">The error of a catch</a></li><li class="d2"><a href="#inspecting-variables">Inspecting variables</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

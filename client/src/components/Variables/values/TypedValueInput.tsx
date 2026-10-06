@@ -29,6 +29,8 @@ interface TypedValueInputProps {
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   variables: readonly DeclaredVariable[];
+  /** False where only a value itself fits (global values): no $variable$ button. */
+  allowVariables?: boolean;
 }
 
 /** Whether the visual editor can show this value; nested JSON (e.g. a list of lists) is edited as text. */
@@ -58,7 +60,7 @@ function fitsEditor(type: VariableType, value: string | undefined): boolean {
  * dictionaries and data tables get row editors (or JSON text). Any of them can instead take
  * another variable ($name$), converted when the task runs.
  */
-export function TypedValueInput({ type, value, onChange, variables }: TypedValueInputProps) {
+export function TypedValueInput({ type, value, onChange, variables, allowVariables = true }: TypedValueInputProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
   const [asText, setAsText] = useState(() => !fitsEditor(type, value));
@@ -180,7 +182,7 @@ export function TypedValueInput({ type, value, onChange, variables }: TypedValue
     <div className="flex flex-col gap-1">
       <div className="flex items-start gap-1">
         <div className="min-w-0 flex-1">{editor}</div>
-        {!isReference && variableButton}
+        {!isReference && allowVariables && variableButton}
       </div>
       {isCollection && !isReference && (
         <div className="flex items-center gap-2">

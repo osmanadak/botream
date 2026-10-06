@@ -260,6 +260,25 @@ file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFold
 
 `$System$` is read-only, and no variable may be named `System`. The editor offers its fields after `$System.`.
 
+## Global values {#global-values}
+
+Values that many tasks share — a folder, a web address, a limit, a list of recipients — are kept once on the **Global values** page (Admins and Developers) and read in any task as `$Global.Name$`:
+
+```robira
+loop --type:eachfile --folder:$Global.InvoiceFolder$ --filter:*.pdf --variable:file
+    if --condition:"$file.Size$ > $Global.MaxFileSize$"
+        mail --action:send --to:$Global.SupportMail$ --subject:"Invoice too large: $file.Name$"
+    endif
+endloop
+```
+
+- Each value has a name, a type (string, number, boolean, datetime, list, dictionary, record or data table), the value and a description. The value is entered with the same editors as a variable's initial value.
+- A run gets the values of the moment it starts; a change applies to the next runs, without editing or pushing any task.
+- `$Global$` is read-only in a task (`set --name:Global` is refused) and no variable may be named `Global`. The editor offers the names after `$Global.`.
+- Creating, changing and deleting global values is recorded in the [audit log](monitoring.html#audit-log).
+
+> **Note:** Global values are not secret: every Admin and Developer sees them, and they may appear in logs. Keep passwords and keys in [vaults](vaults.html).
+
 ## The error of a catch
 
 There is no built-in error variable: a `catch` names the variable that receives the error, such as `catch --error:err`, and then `$err.Message$`, `$err.Type$`, `$err.CommandLine$`, `$err.CommandType$` and `$err.Timestamp$` describe it. See [Error handling and retries](error-handling.html#the-error-variable).

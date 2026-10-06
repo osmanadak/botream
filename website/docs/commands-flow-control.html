@@ -52,6 +52,13 @@
 <tr><td><code>--scope</code></td><td>one of <code>run</code>, <code>task</code></td><td><code>run</code></td><td>run: the whole run, including the tasks that called this one. task: only this task; a called task returns to its caller</td></tr>
 <tr><td><code>--name</code></td><td>text</td><td></td><td>Another task to stop: every run of it that is waiting or running, on any agent (its name, or folder path when several folders have it)</td></tr>
 <tr><td><code>--output</code></td><td>variable name</td><td></td><td>With --name: variable that receives how many runs were stopped</td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">stoptask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;No orders today&quot;</span>            # ends the run, Completed (finally runs, catch does not see it)
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--scope:</span>task                           # ends only this task: a called task returns to its caller
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Check the invoice&quot;</span> <span class="tok-param">--timeout:</span>600
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Finance/Import&quot;</span> <span class="tok-param">--output:</span>stopped
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--name:</span>Export
+<span class="tok-cmd">resumetask</span> <span class="tok-param">--name:</span>Export</code></pre>
 </section>
 <section class="command" id="pausetask">
 <h2 id="pausetask-heading"><code>pausetask</code> <span class="command-label">Pausetask</span></h2>

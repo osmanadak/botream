@@ -19,6 +19,7 @@ import { captureRoutes } from './routes/captures.js';
 import { credentialRoutes } from './routes/credentials.js';
 import { performanceRoutes } from './routes/performance.js';
 import { queueRoutes } from './routes/queues.js';
+import { globalValueRoutes } from './routes/global-values.js';
 import { scheduleRoutes } from './routes/schedules.js';
 import { executionRoutes } from './routes/executions.js';
 import { folderRoutes } from './routes/folders.js';
@@ -52,6 +53,7 @@ import { TaskService } from './services/task-service.js';
 import { UserService } from './services/user-service.js';
 import { PerformanceService } from './services/performance-service.js';
 import { QueueService } from './services/queue-service.js';
+import { GlobalValueService } from './services/global-value-service.js';
 import { VaultService } from './services/vault-service.js';
 import { ScheduleService } from './services/schedule-service.js';
 import { Scheduler } from './services/scheduler.js';
@@ -135,7 +137,9 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
 
   const hub = new RealtimeHub();
   const agentService = new AgentService(app.prisma, hub, settingsService, auditService);
-  const executionService = new ExecutionService(app.prisma, hub, auditService, settingsService);
+  const globalValueService = new GlobalValueService(app.prisma, auditService);
+  await app.register(globalValueRoutes, { prefix: '/api', globalValueService });
+  const executionService = new ExecutionService(app.prisma, hub, auditService, settingsService, globalValueService);
   executionService.onFinished((execution) => void maintenanceService.onExecutionFinished(execution));
   await app.register(agentRoutes, {
     prefix: '/api',

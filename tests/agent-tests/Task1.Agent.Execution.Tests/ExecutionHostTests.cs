@@ -131,6 +131,54 @@ public sealed class ExecutionHostTests
     }
 
     [Fact]
+    public async Task Global_values_reach_every_task_of_the_run_with_their_types()
+    {
+        var host = CreateHost();
+        var channel = new FakeChannel();
+        var child = new { name = "Child", commands = new[] { Cmd("c1", "output", new { name = "folder", type = "string" }, 1), Cmd("c2", "set", new { name = "folder", value = "$Global.InvoiceFolder$" }, 2) } };
+        var payload = JsonSerializer.SerializeToElement(new
+        {
+            executionId = "12",
+            taskName = "Main",
+            commands = new object[]
+            {
+                Cmd("m1", "output", new { name = "total", type = "number" }, 1),
+                Cmd("m2", "output", new { name = "first", type = "string" }, 2),
+                Cmd("m3", "output", new { name = "folder", type = "string" }, 3),
+                Cmd("m4", "set", new { name = "total", type = "number", value = "$Global.Limit$" }, 4),
+                Cmd("m5", "variable", new { action = "increment", name = "total", by = "1" }, 5),
+                Cmd("m6", "set", new { name = "first", type = "string", value = "$Global.Mails[0]$" }, 6),
+                Cmd("m7", "runtask", new { name = "Child", folderTo = "folder" }, 7),
+                Cmd("m8", "log", new { message = "$Global.Broken$" }, 8),
+            },
+            inputs = new { },
+            tasks = new[] { child },
+            variableSyntax = 3,
+            globals = new[]
+            {
+                new { name = "Limit", type = "number", value = "41" },
+                new { name = "Mails", type = "list", value = "[\"a@x.com\", \"b@x.com\"]" },
+                new { name = "InvoiceFolder", type = "string", value = @"C:\In" },
+                new { name = "Broken", type = "list", value = "[not json" },
+            },
+        });
+        Assert.True(host.TryStart(payload, channel));
+
+        var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Completed", complete.GetProperty("status").GetString());
+        var outputs = complete.GetProperty("outputs");
+        Assert.Equal(42m, outputs.GetProperty("total").GetDecimal());
+        Assert.Equal("a@x.com", outputs.GetProperty("first").GetString());
+        Assert.Equal(@"C:\In", outputs.GetProperty("folder").GetString());
+        var messages = channel.Sent.Where(sent => sent.Event == AgentEvents.Log)
+            .SelectMany(sent => sent.Payload.GetProperty("entries").EnumerateArray())
+            .Select(entry => entry.GetProperty("message").GetString())
+            .ToList();
+        Assert.Contains(messages, message => message!.StartsWith("Global value 'Broken' is not a valid list; it is used as text"));
+        Assert.Contains("[not json", messages);
+    }
+
+    [Fact]
     public async Task Pausetask_reports_the_pause_to_the_server_and_a_resume_from_the_server_goes_on()
     {
         var host = CreateHost();

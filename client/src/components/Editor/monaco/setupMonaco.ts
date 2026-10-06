@@ -1,5 +1,6 @@
 import { loader } from '@monaco-editor/react';
 import * as monaco from './monacoCore';
+import { useGlobalValueNames } from '@/hooks/useGlobalValues';
 // monaco-editor ≥0.55 maps `monaco-editor/*` to `esm/vs/*.js`.
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import {
@@ -265,7 +266,7 @@ function variableSuggestions(
   const range = new monaco.Range(position.lineNumber, position.column - typed.length, position.lineNumber, position.column);
   // Do not add a second closing `$` when one already follows the cursor.
   const closed = model.getLineContent(position.lineNumber)[position.column - 1] === '$';
-  const variables = collectVariables(parseDsl(model.getValue()).commands);
+  const variables = collectVariables(parseDsl(model.getValue()).commands, { globals: useGlobalValueNames.getState().names });
   const dot = typed.lastIndexOf('.');
   if (dot > 0) {
     // `$row.` → the fields, keys or columns known for row, plus Count / Length.

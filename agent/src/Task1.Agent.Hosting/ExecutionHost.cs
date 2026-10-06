@@ -5,6 +5,7 @@ using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Context;
 using Task1.Agent.Execution.Engine;
+using Task1.Agent.Execution.Variables;
 
 namespace Task1.Agent.Hosting;
 
@@ -258,6 +259,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 ExecutionId = request.ExecutionId,
                 AgentName = AgentName ?? Environment.MachineName,
                 ImplicitErrorVariable = request.ImplicitErrorVariable,
+                Globals = GlobalValues.Build(request.Globals, warning => sink.Write(new ExecutionLogEntry(DateTimeOffset.Now, ExecutionLogLevel.Warning, warning, null, null))),
             };
             if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
             WatchPauses(context.Control, request.ExecutionId, channel);
@@ -349,7 +351,8 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         IReadOnlyList<ResolvedTask> Tasks,
         DebugOptions? Debug,
         HealingOptions Healing,
-        bool ImplicitErrorVariable)
+        bool ImplicitErrorVariable,
+        IReadOnlyList<GlobalValue> Globals)
     {
         public static ExecutionRequest Parse(JsonElement payload)
         {
@@ -382,7 +385,14 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 // Older servers send no healing settings: the defaults apply.
                 payload.TryGetProperty("healing", out var healing) && healing.ValueKind == JsonValueKind.Object ? ParseHealing(healing) : HealingOptions.Default,
                 // Servers before catch declared its error variable: their tasks read a built-in $error$.
-                syntaxVersion < VariableSyntax.DeclaredErrors);
+                syntaxVersion < VariableSyntax.DeclaredErrors,
+                // Servers before global values send none.
+                payload.TryGetProperty("globals", out var globals) && globals.ValueKind == JsonValueKind.Array
+                    ? globals.EnumerateArray().Select(global => new GlobalValue(
+                        global.GetProperty("name").GetString() ?? string.Empty,
+                        global.GetProperty("type").GetString() ?? "string",
+                        global.GetProperty("value").GetString() ?? string.Empty)).ToList()
+                    : []);
         }
 
         /// <summary>{ mode, threshold, protectRiskyClicks }; servers before task policies send only enabled.</summary>

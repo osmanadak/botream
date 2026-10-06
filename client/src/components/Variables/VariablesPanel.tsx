@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Button, Empty, Input, Tooltip } from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { collectVariables, findNode, humanizeIdentifier, referenceTo, type Command, type DeclaredVariable } from '@task1/shared';
+import { findNode, humanizeIdentifier, referenceTo, type Command, type DeclaredVariable } from '@task1/shared';
+import { useTaskVariables } from '@/hooks/useGlobalValues';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { AddVariableModal } from './AddVariableModal';
@@ -56,7 +57,7 @@ export function VariablesPanel() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<{ variable: DeclaredVariable; declaration?: Command } | null>(null);
 
-  const variables = useMemo(() => collectVariables(commands), [commands]);
+  const variables = useTaskVariables(commands);
   const groups = useMemo(() => {
     const needle = query.trim().toLowerCase().replace(/\$/g, '');
     const visible = variables.filter((variable) => !needle || variable.name.toLowerCase().includes(needle));

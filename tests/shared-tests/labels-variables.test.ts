@@ -83,7 +83,9 @@ describe('collectVariables', () => {
       { name: 'response', type: 'record', source: 'restapi output', commandId: 'n5' },
       { name: 'result', source: 'runtask output', commandId: 'n6' },
       { name: 'System', type: 'record', source: 'system (built-in)' },
+      { name: 'Global', type: 'record', source: 'global values (built-in)', fields: [] },
     ]);
+    expect(collectVariables(commands, { globals: ['InvoiceFolder'] }).at(-1)?.fields).toEqual(['InvoiceFolder']);
   });
 
   it('types ai outputs and knows the fields of extract and classify records', () => {
@@ -101,6 +103,7 @@ describe('collectVariables', () => {
       ['invoice', 'record', ['InvoiceNo', 'Total']],
       ['kind', 'record', ['Label', 'Confidence', 'Reason']],
       ['System', 'record', undefined],
+      ['Global', 'record', []],
     ]);
   });
 });

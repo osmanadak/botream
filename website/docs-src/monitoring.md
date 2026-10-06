@@ -58,6 +58,7 @@ Each entry shows **When**, the **Action**, the **User** (or *system*), the **Tar
 | Schedules | Schedule create, Schedule update, Schedule delete, Schedule run now |
 | Vaults | Vault create / update / delete, Vault permissions change, Credential create / update / delete, Credential access, Credential access denied |
 | Queues | Queue create, Queue update, Queue delete |
+| Global values | Global value create, Global value update, Global value delete |
 | Agents | Agent approve, Agent reject, Agent activate, Agent deactivate, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete |
 | Settings | Settings update, Mail test, Retention run |
 | Performance | Business unit create / update / delete |

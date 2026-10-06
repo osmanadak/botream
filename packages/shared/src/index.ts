@@ -10,6 +10,7 @@ export * from './schemas/setup-schemas.js';
 export * from './schemas/vault-schemas.js';
 export * from './schemas/schedule-schemas.js';
 export * from './schemas/queue-schemas.js';
+export * from './schemas/global-value-schemas.js';
 export * from './schemas/performance-schemas.js';
 export * from './schemas/healing-schemas.js';
 export * from './schemas/ai-command-schemas.js';
@@ -54,10 +55,13 @@ export {
   collectSessions,
   collectVariables,
   ERROR_FIELDS,
+  GLOBAL_VARIABLE,
   renameVariable,
+  RESERVED_VARIABLE_NAMES,
   SYSTEM_VARIABLE,
   SYSTEM_VARIABLE_FIELDS,
   variableParts,
+  type CollectVariablesOptions,
   type DeclaredVariable,
   type VariableParts,
   type VariableShape,

@@ -158,7 +158,9 @@ describe('params', () => {
   });
 
   it('keeps the name System for the built-in system variable', () => {
-    expect(analyze('set --name:System --type:string --value:x')[0]?.message).toContain('built-in system variable');
+    expect(analyze('set --name:System --type:string --value:x')[0]?.message).toContain('$System$ is a built-in variable (system values)');
+    expect(analyze('loop --type:list --list:$a$ --variable:global\nendloop')[0]?.message).toContain('$Global$ is a built-in variable (global values)');
+    expect(analyze('log --message:"$Global.InvoiceFolder$"')).toEqual([]);
     expect(analyze('log --message:"$System.Machine$ $System.Date$"')).toEqual([]);
   });
 

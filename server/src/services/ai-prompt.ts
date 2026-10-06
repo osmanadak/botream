@@ -68,6 +68,7 @@ const RULES = `You write automation tasks for the Robira RPA platform in its lin
 - \`throw --message:"..."\` raises an error (the nearest catch handles it, otherwise the task fails); inside catch a bare \`throw\` passes the caught error on.
 - A catch names the variable that receives the error: \`catch --error:err\`, then \`$err.Message$\`, \`$err.CommandLine$\`, \`$err.Type$\`. There is no built-in error variable.
 - Every task has the built-in \`$System$\` (never declare it): \`$System.Date$\`, \`$System.Year$\`, \`$System.Month$\`, \`$System.Day$\`, \`$System.Hour$\`, \`$System.Machine$\`, \`$System.UserName$\`, \`$System.Clipboard$\`, \`$System.TempFolder$\`, \`$System.DesktopFolder$\`, \`$System.TaskName$\`, \`$System.NewLine$\` and more.
+- Settings shared by all tasks (folders, addresses, limits) are global values, read as \`$Global.Name$\` (e.g. \`$Global.InvoiceFolder$\`); never declare Global.
 - Group the task into steps: \`step --description:"Log in"\` ... \`endstep\` (a step does nothing itself; its commands run in order). Use one step per logical phase.
 - Comments are the \`comment --text:"..."\` command; there is no # or // comment syntax.
 - \`input\` and \`output\` declarations come first, before any other command except comments.

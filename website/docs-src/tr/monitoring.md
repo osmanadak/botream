@@ -58,6 +58,7 @@ Her girdi **When**, **Action**, **User** (veya *system*), **Target** (örneğin 
 | Zamanlamalar | Schedule create, Schedule update, Schedule delete, Schedule run now |
 | Kasalar | Vault create / update / delete, Vault permissions change, Credential create / update / delete, Credential access, Credential access denied |
 | Kuyruklar | Queue create, Queue update, Queue delete |
+| Global değerler | Global value create, Global value update, Global value delete |
 | Ajanlar | Agent approve, Agent reject, Agent activate, Agent deactivate, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete |
 | Ayarlar | Settings update, Mail test, Retention run |
 | Performans | Business unit create / update / delete |

@@ -38,6 +38,7 @@ import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
+import type { GlobalValueService } from './global-value-service.js';
 import type { SettingsService } from './settings-service.js';
 import { localCopyCommands, parseStoredCommands } from './task-service.js';
 
@@ -159,6 +160,7 @@ export class ExecutionService {
     private readonly hub: RealtimeHub,
     private readonly audit: AuditService,
     private readonly settings: SettingsService,
+    private readonly globalValues: GlobalValueService,
   ) {}
 
   private readonly finishListeners: ((execution: ExecutionDto) => void)[] = [];
@@ -249,6 +251,7 @@ export class ExecutionService {
       : undefined;
     const agent = await this.pickAgent(agentId, request.agentGroupId);
     const healing = await this.healingFor(task.healingPolicy);
+    const globals = await this.globalValues.forExecution();
 
     const execution = await this.prisma.execution.create({
       data: {
@@ -286,7 +289,7 @@ export class ExecutionService {
     // Agents from before enclosed references (`$name$`) get the commands in the syntax they know.
     const enclosed = this.hub.agentSupports(agent, ENCLOSED_VARIABLES_CAPABILITY);
     const payload: ExecuteTaskPayload = enclosed
-      ? { executionId, taskName: task.name, commands, inputs, tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, healing, ...(debug ? { debug } : {}) }
+      ? { executionId, taskName: task.name, commands, inputs, tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, healing, globals, ...(debug ? { debug } : {}) }
       : {
           executionId,
           taskName: task.name,

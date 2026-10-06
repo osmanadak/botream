@@ -52,6 +52,13 @@
 <tr><td><code>--scope</code></td><td>şunlardan biri: <code>run</code>, <code>task</code></td><td><code>run</code></td><td>run: bu görevi çağıran görevler dahil tüm çalıştırma. task: yalnızca bu görev; çağrılan bir görev çağırana döner</td></tr>
 <tr><td><code>--name</code></td><td>metin</td><td></td><td>Durdurulacak başka bir görev: herhangi bir ajanda bekleyen veya çalışan tüm çalıştırmaları (adı veya birden fazla klasörde varsa klasör yolu)</td></tr>
 <tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>--name ile: kaç çalıştırmanın durdurulduğunu alan değişken</td></tr></tbody></table></div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">stoptask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;No orders today&quot;</span>            # ends the run, Completed (finally runs, catch does not see it)
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--scope:</span>task                           # ends only this task: a called task returns to its caller
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Check the invoice&quot;</span> <span class="tok-param">--timeout:</span>600
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Finance/Import&quot;</span> <span class="tok-param">--output:</span>stopped
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--name:</span>Export
+<span class="tok-cmd">resumetask</span> <span class="tok-param">--name:</span>Export</code></pre>
 </section>
 <section class="command" id="pausetask">
 <h2 id="pausetask-heading"><code>pausetask</code> <span class="command-label">Pausetask</span></h2>

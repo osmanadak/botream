@@ -41,6 +41,7 @@ export async function resetData(app: FastifyInstance): Promise<void> {
   await prisma.task.updateMany({ data: { currentVersionId: null } });
   await prisma.task.deleteMany(); // cascades versions, inputs, outputs
   await prisma.businessUnit.deleteMany();
+  await prisma.globalValue.deleteMany();
   await prisma.taskFolder.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.userSession.deleteMany();

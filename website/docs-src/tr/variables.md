@@ -260,6 +260,25 @@ file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFold
 
 `$System$` salt okunurdur ve hiçbir değişkene `System` adı verilemez. Düzenleyici, `$System.` yazıldıktan sonra alanlarını önerir.
 
+## Global değerler {#global-values}
+
+Birçok görevin paylaştığı değerler — bir klasör, bir web adresi, bir limit, bir alıcı listesi — **Global values** sayfasında (Admin ve Developer) bir kez tutulur ve herhangi bir görevde `$Global.Ad$` olarak okunur:
+
+```robira
+loop --type:eachfile --folder:$Global.InvoiceFolder$ --filter:*.pdf --variable:file
+    if --condition:"$file.Size$ > $Global.MaxFileSize$"
+        mail --action:send --to:$Global.SupportMail$ --subject:"Invoice too large: $file.Name$"
+    endif
+endloop
+```
+
+- Her değerin bir adı, bir türü (string, number, boolean, datetime, list, dictionary, record veya data table), değeri ve açıklaması vardır. Değer, bir değişkenin başlangıç değeriyle aynı düzenleyicilerle girilir.
+- Bir çalıştırma, başladığı andaki değerleri alır; bir değişiklik, hiçbir görevi düzenlemeden veya yayınlamadan sonraki çalıştırmalarda geçerli olur.
+- `$Global$` görev içinde salt okunurdur (`set --name:Global` reddedilir) ve hiçbir değişkene `Global` adı verilemez. Düzenleyici, `$Global.` yazıldıktan sonra adları önerir.
+- Global değerleri oluşturmak, değiştirmek ve silmek [denetim kaydına](monitoring.html#audit-log) yazılır.
+
+> **Not:** Global değerler gizli değildir: her Admin ve Developer bunları görür ve günlüklerde görünebilirler. Parolaları ve anahtarları [kasalarda](vaults.html) tutun.
+
 ## catch'in hatası {#the-error-of-a-catch}
 
 Yerleşik bir hata değişkeni yoktur: bir `catch`, hatayı alacak değişkene ad verir (ör. `catch --error:err`); ardından `$err.Message$`, `$err.Type$`, `$err.CommandLine$`, `$err.CommandType$` ve `$err.Timestamp$` hatayı tanımlar. Bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html#the-error-variable).

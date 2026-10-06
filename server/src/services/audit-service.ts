@@ -25,6 +25,9 @@ export const AUDIT_ACTIONS = {
   /** stoptask/pausetask/resumetask --name: a run stopped, paused or resumed another task's runs. */
   executionTaskControl: 'EXECUTION_TASK_CONTROL',
   agentConnectRejected: 'AGENT_CONNECT_REJECTED',
+  globalValueCreate: 'GLOBAL_VALUE_CREATE',
+  globalValueUpdate: 'GLOBAL_VALUE_UPDATE',
+  globalValueDelete: 'GLOBAL_VALUE_DELETE',
   vaultCreate: 'VAULT_CREATE',
   vaultUpdate: 'VAULT_UPDATE',
   vaultDelete: 'VAULT_DELETE',

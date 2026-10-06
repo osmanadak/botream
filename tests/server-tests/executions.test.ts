@@ -137,6 +137,24 @@ describe('agents and executions', () => {
     expect(logs).toMatchObject([{ level: 'Info', message: 'Ran 1 commands', lineNumber: 1, commandType: 'log' }]);
   });
 
+  it('sends the global values with the task, as they are when the run starts', async () => {
+    await call('POST', '/api/global-values', { name: 'Limit', type: 'number', value: '10' });
+    await call('POST', '/api/global-values', { name: 'Folder', type: 'string', value: 'C:\\In' });
+    const task = await createSavedTask('Uses globals', [{ id: 'a', type: 'log', params: { message: '$Global.Folder$' } }]);
+    let received: ExecuteTaskPayload | undefined;
+    await connectAgent('Robot-G', (socket, payload) => {
+      received = payload;
+      complete(socket, payload);
+    }, TEST_AGENT_TOKEN, ['enclosed-variables']);
+
+    const started = await call('POST', '/api/executions', { taskId: task.id });
+    await waitForStatus(started.json<ExecutionDto>().id, 'Completed');
+    expect(received?.globals).toEqual([
+      { name: 'Folder', type: 'string', value: 'C:\\In' },
+      { name: 'Limit', type: 'number', value: '10' },
+    ]);
+  });
+
   it('keeps why a run failed: the line, the variables and the screen picture', async () => {
     const task = await createSavedTask('Breaks', LOG_ONLY);
     const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);

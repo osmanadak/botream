@@ -3,7 +3,6 @@ import { App, Button, Collapse, Empty, Form, Select, Tooltip } from 'antd';
 import { BlockOutlined, CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, PlusOutlined, ScissorOutlined } from '@ant-design/icons';
 import {
   CLAUSE_DEFINITIONS,
-  collectVariables,
   COMMAND_DEFINITIONS,
   findNode,
   getSpecParams,
@@ -24,6 +23,7 @@ import {
 import { CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
 import { EDITABLE_TYPES, TypedValueInput } from '@/components/Variables/values/TypedValueInput';
+import { useTaskVariables } from '@/hooks/useGlobalValues';
 import { useHealingSuggestions } from '@/hooks/useHealings';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
@@ -370,7 +370,7 @@ export function PropertiesPanel() {
   const selectedIds = useEditorStore((state) => state.selectedIds);
 
   const found = useMemo(() => (selectedId ? findNode(commands, selectedId) : null), [commands, selectedId]);
-  const variables = useMemo(() => collectVariables(commands), [commands]);
+  const variables = useTaskVariables(commands);
   const healings = useHealingSuggestions(commands);
   const diagnostics = useMemo(
     () => (selectedId ? validateCommands(commands).filter((diagnostic) => diagnostic.commandId === selectedId) : []),

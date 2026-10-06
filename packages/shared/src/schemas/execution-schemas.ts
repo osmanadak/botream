@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { commandSchema } from './command-schemas.js';
+import { executionGlobalValueSchema } from './global-value-schemas.js';
 import { failureAnalysisSchema, HEALING_POLICIES } from './healing-schemas.js';
 import { TASK_WORKSPACES } from './task-schemas.js';
 
@@ -248,6 +249,8 @@ export const executeTaskPayloadSchema = z.object({
    * `enclosed-variables` capability): the open `$name` form.
    */
   variableSyntax: z.number().int().optional(),
+  /** The global values ($Global.Name$) when the run starts; older agents ignore them. */
+  globals: z.array(executionGlobalValueSchema).optional(),
   /** Present for a debug run; older agents ignore it and simply run the task. */
   debug: z.object({ breakpoints: z.array(z.string()), pauseOnError: z.boolean() }).optional(),
   /**

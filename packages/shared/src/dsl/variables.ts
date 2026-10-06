@@ -160,6 +160,21 @@ export const SYSTEM_VARIABLE_FIELDS: readonly { name: string; type: VariableType
   { name: 'Tab', type: 'string', description: 'A tab character' },
 ];
 const SYSTEM_FIELDS = SYSTEM_VARIABLE_FIELDS.map((field) => field.name);
+
+/**
+ * The built-in variable that holds the platform's global values (Global values page), like
+ * Automation Anywhere's global values or UiPath's assets: `$Global.InvoiceFolder$`. The agent
+ * gets the values when the run starts.
+ */
+export const GLOBAL_VARIABLE = 'Global';
+
+/** Names a task may not give its own variables: the built-ins. */
+export const RESERVED_VARIABLE_NAMES: readonly string[] = [SYSTEM_VARIABLE, GLOBAL_VARIABLE];
+
+export interface CollectVariablesOptions {
+  /** The names of the global values, offered as the fields of `$Global$`. */
+  globals?: readonly string[];
+}
 const WINDOW_FIELDS = ['Title', 'Path', 'ProcessId', 'X', 'Y', 'Width', 'Height', 'IsMinimized', 'IsMaximized', 'Handle'];
 const CREDENTIAL_FIELDS = ['Username', 'Password'];
 
@@ -218,9 +233,9 @@ export function variableParts(variable: DeclaredVariable): VariableParts {
 /**
  * Every variable a task declares, in first-seen order: `set`, `input`/`output`, loop variables,
  * `--output` targets, `catch --error` / `--errormessage` / `--errorline`, `runtask` output
- * mappings (`--xTo:var`) and the built-in `$System$`.
+ * mappings (`--xTo:var`) and the built-ins `$System$` and `$Global$`.
  */
-export function collectVariables(commands: readonly Command[]): DeclaredVariable[] {
+export function collectVariables(commands: readonly Command[], options: CollectVariablesOptions = {}): DeclaredVariable[] {
   const found = new Map<string, DeclaredVariable>();
   const add = (name: string | undefined, source: string, type?: VariableType, commandId?: string, initialValue?: string) => {
     if (!name || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return;
@@ -291,6 +306,9 @@ export function collectVariables(commands: readonly Command[]): DeclaredVariable
 
   visit(commands);
   add(SYSTEM_VARIABLE, 'system (built-in)', 'record');
+  add(GLOBAL_VARIABLE, 'global values (built-in)', 'record');
+  const globals = found.get(GLOBAL_VARIABLE);
+  if (globals && !globals.commandId) globals.fields = [...(options.globals ?? [])];
   return [...found.values()];
 }
 

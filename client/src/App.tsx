@@ -22,6 +22,7 @@ const SystemHealthPage = lazy(() => import('@/pages/admin/SystemHealthPage'));
 const VaultsPage = lazy(() => import('@/pages/VaultsPage'));
 const SchedulesPage = lazy(() => import('@/pages/SchedulesPage'));
 const QueuesPage = lazy(() => import('@/pages/QueuesPage'));
+const GlobalValuesPage = lazy(() => import('@/pages/GlobalValuesPage'));
 const CommandReferencePage = lazy(() => import('@/pages/CommandReferencePage'));
 const ExecutionHistoryPage = lazy(() => import('@/pages/ExecutionHistoryPage'));
 const ExecutionDetailPage = lazy(() => import('@/pages/ExecutionDetailPage'));
@@ -117,6 +118,14 @@ export default function App() {
               element={
                 <RequireAuth roles={['Admin', 'Developer', 'Runner']}>
                   <QueuesPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/global-values"
+              element={
+                <RequireAuth roles={['Admin', 'Developer']}>
+                  <GlobalValuesPage />
                 </RequireAuth>
               }
             />
