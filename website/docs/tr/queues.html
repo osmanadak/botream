@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İş kuyrukları · Robira Dokümanlar</title>
+<meta name="description" content="Bir iş kuyruğu, bir görevin veya bir kişinin eklediği ve bir ya da daha fazla robotun tek tek işlediği iş öğelerini  tutar; her öğe yeniden denemelerle birlikte kendi başına tamamlanmış veya başarısız olarak sonuçlanır.">
+<link rel="alternate" hreflang="en" href="../queues.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../queues.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html" aria-current="page">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>İş kuyrukları</h1>
+      <p>Bir iş kuyruğu, bir görevin veya bir kişinin eklediği ve bir ya da daha fazla robotun tek tek işlediği iş öğelerini (bir fatura, bir sipariş, bir talep) tutar; her öğe yeniden denemelerle birlikte kendi başına tamamlanmış veya başarısız olarak sonuçlanır.</p>
+<h2 id="how-queues-work"><a class="anchor" href="#how-queues-work" aria-hidden="true">#</a>Kuyruklar nasıl çalışır</h2>
+<ul>
+<li>Bir <strong>kuyruğun</strong> bir adı, bir açıklaması ve bir <strong>Retries</strong> (yeniden deneme) sayısı vardır.</li>
+<li>Bir <strong>iş öğesi</strong>, <strong>verisini</strong> (bir kayıt veya herhangi bir değer), isteğe bağlı bir <strong>referansı</strong> (fatura numarası gibi bir iş anahtarı) ve bir <strong>önceliği</strong> taşır.</li>
+<li>Bir üretici öğe ekler: <code>queue --action:add</code> içeren bir görev, <strong>Queues</strong> sayfasındaki bir kişi veya <a href="api.html">API</a> üzerinden başka bir sistem.</li>
+<li>Bir işçi görev öğeleri tek tek alır. Birkaç ajan aynı kuyruk üzerinde aynı anda çalışabilir; bir öğe hiçbir zaman iki çalıştırmaya verilmez.</li>
+<li>Öğeler <strong>önceliğe</strong> göre (en yüksek önce), ardından geliş sırasına göre alınır.</li>
+</ul>
+<p>Kuyruklar Robira veritabanında saklanır; ek bir bileşen gerekmez.</p>
+<h3 id="item-statuses"><a class="anchor" href="#item-statuses" aria-hidden="true">#</a>Öğe durumları</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Durum</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>New</strong></td>
+<td>İşlenmeyi bekliyor.</td>
+</tr>
+<tr>
+<td><strong>In progress</strong></td>
+<td>Onu işleyen bir çalıştırma tarafından alındı.</td>
+</tr>
+<tr>
+<td><strong>Completed</strong></td>
+<td>İsteğe bağlı olarak bir sonuçla birlikte başarıyla işlendi.</td>
+</tr>
+<tr>
+<td><strong>Failed</strong></td>
+<td>Nedeniyle birlikte kalıcı olarak başarısız oldu.</td>
+</tr>
+</tbody></table>
+</div><h3 id="references-prevent-duplicates"><a class="anchor" href="#references-prevent-duplicates" aria-hidden="true">#</a>Referanslar yinelemeleri önler</h3>
+<p>Bir referansla öğe eklediğinizde, aynı referansa sahip bir öğe zaten <strong>New</strong>, <strong>In progress</strong> veya <strong>Completed</strong> durumundaysa öğe tekrar eklenmez. Bu referansa sahip <strong>Failed</strong> durumundaki bir öğe yenisini engellemez; böylece öğeyi yeniden gönderebilirsiniz.</p>
+<h2 id="create-a-queue"><a class="anchor" href="#create-a-queue" aria-hidden="true">#</a>Kuyruk oluşturma</h2>
+<p><strong>Queues</strong>&#39;u açın ve <strong>New queue</strong>&#39;ya tıklayın:</p>
+<ul>
+<li><strong>Name</strong>: görevler kuyruğa bu adla başvurur, örneğin <code>--queue:Invoices</code>.</li>
+<li><strong>Description</strong>: öğelerin ne olduğu ve hangi görevin onları işlediği.</li>
+<li><strong>Retries</strong>: başarısız bir öğenin kalıcı olarak başarısız kalmadan önce kuyruğa kaç kez geri döneceği (0: hiçbir zaman, en fazla 100).</li>
+</ul>
+<p>Liste her kuyruğu öğe sayılarıyla (<strong>new</strong>, <strong>in progress</strong>, <strong>completed</strong>, <strong>failed</strong>), <strong>Retries</strong> değeriyle ve ne zaman değiştiğiyle gösterir. Admin ve Developer rolleri bir kuyruğu düzenleyebilir veya silebilir.</p>
+<blockquote class="callout warning"><p><strong>Uyarı:</strong> Bir kuyruğu silmek tüm öğelerini siler. Onu kullanan görevler, bu adla bir kuyruk yeniden var olana kadar başarısız olur.</p>
+</blockquote>
+<h2 id="add-items-from-a-task"><a class="anchor" href="#add-items-from-a-task" aria-hidden="true">#</a>Bir görevden öğe ekleme</h2>
+<p><code>queue --action:add</code> kullanın. <code>--output</code> yeni öğenin kimliğini alır.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>datatable <span class="tok-param">--table:</span><span class="tok-var">$invoices$</span> <span class="tok-param">--variable:</span>invoice
+    <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>add <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--data:</span><span class="tok-var">$invoice$</span> <span class="tok-param">--reference:</span><span class="tok-var">$invoice.No$</span> <span class="tok-param">--priority:</span>1 <span class="tok-param">--output:</span>itemId
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li><code>--data</code>: öğe; bir kayıt (<code>$invoice$</code>) veya herhangi bir değer.</li>
+<li><code>--reference</code> (isteğe bağlı): iş anahtarı; yukarıya bakın.</li>
+<li><code>--priority</code> (isteğe bağlı, varsayılan 0): daha yüksek olan önce alınır.</li>
+</ul>
+<h2 id="process-items-with-a-loop"><a class="anchor" href="#process-items-with-a-loop" aria-hidden="true">#</a>Öğeleri bir döngüyle işleme</h2>
+<p>Çoğu işçi görev <code>loop --type:queue</code> kullanır. Kuyrukta yeni öğe kalmayana kadar her turda bir öğe alır:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>queue <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--variable:</span>item
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$item.Data.InvoiceNo$</span> (attempt <span class="tok-var">$item.Attempt$</span>)&quot;</span>
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;BookInvoice&quot;</span> <span class="tok-param">--invoice:</span><span class="tok-var">$item.Data$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li>Normal şekilde biten bir tur öğesini <strong>tamamlar</strong>.</li>
+<li>Bir hatayla başarısız olan bir tur öğesini <strong>başarısız</strong> yapar ve döngü bir sonrakiyle devam eder; böylece tek bir hatalı öğe hiçbir zaman toplu işi durdurmaz.</li>
+<li>Bir sistem hatası (öğe bulunamadı, zaman aşımı, ağ), kuyruğun yeniden deneme hakkı kaldığı sürece öğeyi geri koyar. Bir iş hatası (<code>throw</code> ile oluşturulan) öğeyi kalıcı olarak başarısız yapar: yeniden denemek verileri değiştirmez. Bkz. <a href="error-handling.html">Hata yönetimi</a>.</li>
+<li>Tur içinde öğeyi <code>queue --action:complete</code> veya <code>queue --action:fail</code> ile kendiniz kapatabilirsiniz; bu durumda döngü ona dokunmaz.</li>
+<li><code>break</code> döngüyü geçerli öğeden sonra sonlandırır.</li>
+</ul>
+<p>Döngü değişkeni bir kayıttır:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Özellik</th>
+<th>İçerik</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>$item.Data$</code></td>
+<td>Öğenin verisi; alanları <code>$item.Data.Field$</code> ile okuyun</td>
+</tr>
+<tr>
+<td><code>$item.Reference$</code></td>
+<td>Varsa referans</td>
+</tr>
+<tr>
+<td><code>$item.Id$</code></td>
+<td>Öğenin kimliği</td>
+</tr>
+<tr>
+<td><code>$item.Attempt$</code></td>
+<td>Bunun kaçıncı işleme turu olduğu (ilki için 1)</td>
+</tr>
+</tbody></table>
+</div><h2 id="the-queue-command"><a class="anchor" href="#the-queue-command" aria-hidden="true">#</a>queue komutu</h2>
+<p><code>queue</code> komutunun beş eylemi vardır. Tüm parametreler için <a href="commands-flow-control.html#queue">queue</a> komut başvurusuna bakın.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Eylem</th>
+<th>Ne yapar</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>add</code></td>
+<td>Bir öğe ekler; <code>--output</code> kimliğini alır.</td>
+</tr>
+<tr>
+<td><code>next</code></td>
+<td>Bir sonraki yeni öğeyi alır ve bu çalıştırma için işleniyor olarak işaretler.</td>
+</tr>
+<tr>
+<td><code>complete</code></td>
+<td>Bu çalıştırmanın aldığı öğeyi tamamlanmış olarak işaretler; <code>--result</code> onunla birlikte bir sonuç saklar.</td>
+</tr>
+<tr>
+<td><code>fail</code></td>
+<td>Öğeyi <code>--reason</code> ile başarısız olarak işaretler.</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td>Öğeleri, isteğe bağlı olarak <code>--status</code>&#39;a göre (<code>new</code>, <code>inprogress</code>, <code>completed</code>, <code>failed</code>) sayar.</td>
+</tr>
+</tbody></table>
+</div><h3 id="processing-items-by-hand"><a class="anchor" href="#processing-items-by-hand" aria-hidden="true">#</a>Öğeleri elle işleme</h3>
+<p>Döngü yerine öğeleri kendiniz alıp kapatabilirsiniz:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>next <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--output:</span>item
+<span class="tok-cmd">if</span> <span class="tok-param">--type:</span>boolean <span class="tok-param">--value:</span><span class="tok-var">$item.Found$</span> <span class="tok-param">--is:</span>false
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Nothing to do&quot;</span>
+<span class="tok-cmd">else</span>
+    <span class="tok-cmd">try</span>
+        <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;BookInvoice&quot;</span> <span class="tok-param">--invoice:</span><span class="tok-var">$item.Data$</span> <span class="tok-param">--bookingNoTo:</span>bookingNo
+        <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>complete <span class="tok-param">--item:</span><span class="tok-var">$item$</span> <span class="tok-param">--result:</span><span class="tok-var">$bookingNo$</span>
+    <span class="tok-cmd">catch</span>
+        <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>fail <span class="tok-param">--item:</span><span class="tok-var">$item$</span> <span class="tok-param">--reason:</span><span class="tok-var">$error.Message$</span> <span class="tok-param">--retry:</span>true
+    <span class="tok-cmd">endtry</span>
+<span class="tok-cmd">endif</span></code></pre>
+<ul>
+<li><code>next</code>; <code>Found</code>, <code>Id</code>, <code>Reference</code>, <code>Data</code>, <code>Attempt</code> ve <code>Priority</code> içeren bir kayıt döndürür. Kuyrukta yeni öğe olmadığında <code>Found</code> false olur.</li>
+<li><code>--retry</code> olmadan <code>fail</code> kesindir: iş kararları için kullanın (fatura geçersiz). <code>--retry:true</code> ile öğe, kuyruğun yeniden deneme hakkı kaldığı sürece kuyruğa geri döner; teknik hatalar için kullanın.</li>
+<li>Bir öğeyi yalnızca onu alan çalıştırma tamamlayabilir veya başarısız yapabilir.</li>
+</ul>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>count <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--status:</span>new <span class="tok-param">--output:</span>pending
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$pending$</span> invoices are waiting&quot;</span></code></pre>
+<blockquote class="callout note"><p><strong>Not:</strong> queue komutu sunucuya ihtiyaç duyar: ajan her eylem için Robira Server&#39;a sorar ve sunucu ajanın o çalıştırmayı yürüttüğünü denetler.</p>
+</blockquote>
+<h2 id="retries"><a class="anchor" href="#retries" aria-hidden="true">#</a>Yeniden denemeler</h2>
+<p>Bir öğenin <strong>Attempt</strong> değeri işleme turlarını sayar. Bir öğe yeniden denemeye izin verilerek başarısız olduğunda, denemesi kuyruğun <strong>Retries</strong> değerinden büyük olmadığı sürece <strong>New</strong> durumuna geri döner; bundan sonra nedeniyle birlikte <strong>Failed</strong> olarak kalır. <strong>Retries</strong> 2 olarak ayarlandığında bir öğe en fazla üç kez denenir.</p>
+<h2 id="when-a-run-ends-early"><a class="anchor" href="#when-a-run-ends-early" aria-hidden="true">#</a>Bir çalıştırma erken bittiğinde</h2>
+<p>Bir çalıştırma hâlâ <strong>In progress</strong> durumunda öğeleri varken sona erdiğinde (durdurulduğunda, çöktüğünde veya ajanı kaybedildiğinde), sunucu bu öğeleri serbest bırakır: her biri <em>The run ended before the item was completed</em> nedeniyle <strong>New</strong> durumuna ya da yeniden deneme hakkı kalmamışsa <strong>Failed</strong> durumuna geçer.</p>
+<h2 id="manage-items-on-the-queues-page"><a class="anchor" href="#manage-items-on-the-queues-page" aria-hidden="true">#</a>Queues sayfasında öğeleri yönetme</h2>
+<p>Bir kuyruğun öğelerini açmak için öğeler düğmesine tıklayın (veya kuyruğa çift tıklayın):</p>
+<ul>
+<li>Duruma göre filtreleyin: her biri kendi sayısıyla <strong>All</strong>, <strong>New</strong>, <strong>In progress</strong>, <strong>Completed</strong> veya <strong>Failed</strong>.</li>
+<li><strong>Reference</strong>&#39;a göre arayın.</li>
+<li>Her öğe referansını (veya numarasını), ne zaman ve kim tarafından eklendiğini, durumunu, denemesini ve önceliğini, <strong>Data</strong> değerini (tüm değer için üzerine gelin) ve <strong>Outcome</strong> değerini gösterir: hata, sonuç veya onu işleyen çalıştırmaya bir bağlantı.</li>
+</ul>
+<p>Admin ve Developer rolleri ayrıca şunları yapabilir:</p>
+<ul>
+<li><strong>Back to the queue</strong>: <strong>Failed</strong> durumundaki bir öğeyi, denemeleri sıfırlanmış olarak <strong>New</strong> durumuna geri koyar.</li>
+<li><strong>Delete</strong>: işlenmekte olmayan bir öğeyi siler.</li>
+<li><strong>Add items</strong>: JSON yapıştırın; tek bir öğe veya bir liste.</li>
+</ul>
+<h3 id="bulk-load-items"><a class="anchor" href="#bulk-load-items" aria-hidden="true">#</a>Öğeleri toplu yükleme</h3>
+<p><strong>Add items</strong>&#39;da bir öğe ya doğrudan verisinin kendisidir ya da <code>data</code>, <code>reference</code> ve <code>priority</code> içeren bir nesnedir:</p>
+<pre class="code"><code class="language-json">[
+  {&quot;data&quot;: {&quot;invoiceNo&quot;: &quot;A-17&quot;, &quot;total&quot;: 120}, &quot;reference&quot;: &quot;A-17&quot;},
+  {&quot;data&quot;: {&quot;invoiceNo&quot;: &quot;A-18&quot;, &quot;total&quot;: 80}, &quot;reference&quot;: &quot;A-18&quot;, &quot;priority&quot;: 5}
+]</code></pre>
+<p>Görevler bu alanları <code>$item.Data.invoiceNo$</code> olarak okur. Tek seferde en fazla 5.000 öğe eklenebilir. Referansı kuyrukta zaten bulunan öğeler atlanır ve onay mesajı bunların kaç tane olduğunu bildirir.</p>
+<h2 id="who-can-use-queues"><a class="anchor" href="#who-can-use-queues" aria-hidden="true">#</a>Kuyrukları kimler kullanabilir</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rol</th>
+<th>Erişim</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Admin, Developer</td>
+<td>Kuyruk oluşturma, düzenleme ve silme; öğe ekleme, yeniden deneme ve silme.</td>
+</tr>
+<tr>
+<td>Runner</td>
+<td>Kuyrukları ve öğelerini görme.</td>
+</tr>
+</tbody></table>
+</div><p>Kuyrukların oluşturulması, değiştirilmesi ve silinmesi <a href="monitoring.html#audit-log">denetim kaydına</a> işlenir.</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Bir kuyruk döngüsünün ne kadar iş yaptığını <code>--measure:true</code> ile ölçün; bkz. <a href="performance.html">Performans ölçümü</a>.</p>
+</blockquote>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="schedules.html"><span>Önceki</span>Zamanlamalar</a>
+      <a class="next" href="vaults.html"><span>Sonraki</span>Kasalar ve kimlik bilgileri</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-queues-work">Kuyruklar nasıl çalışır</a></li><li class="d3"><a href="#item-statuses">Öğe durumları</a></li><li class="d3"><a href="#references-prevent-duplicates">Referanslar yinelemeleri önler</a></li><li class="d2"><a href="#create-a-queue">Kuyruk oluşturma</a></li><li class="d2"><a href="#add-items-from-a-task">Bir görevden öğe ekleme</a></li><li class="d2"><a href="#process-items-with-a-loop">Öğeleri bir döngüyle işleme</a></li><li class="d2"><a href="#the-queue-command">queue komutu</a></li><li class="d3"><a href="#processing-items-by-hand">Öğeleri elle işleme</a></li><li class="d2"><a href="#retries">Yeniden denemeler</a></li><li class="d2"><a href="#when-a-run-ends-early">Bir çalıştırma erken bittiğinde</a></li><li class="d2"><a href="#manage-items-on-the-queues-page">Queues sayfasında öğeleri yönetme</a></li><li class="d3"><a href="#bulk-load-items">Öğeleri toplu yükleme</a></li><li class="d2"><a href="#who-can-use-queues">Kuyrukları kimler kullanabilir</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

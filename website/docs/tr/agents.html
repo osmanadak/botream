@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajanlar · Robira Dokümanlar</title>
+<meta name="description" content="Ajan, görevlerinizi çalıştıran bir Windows makinesidir: Robira Agent bu makineyi Robira Server'a bağlar, bir çalıştırmanın komutlarını alır ve günlüğü ile sonucu geri bildirir.">
+<link rel="alternate" hreflang="en" href="../agents.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../agents.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html" aria-current="page">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Ajanlar</h1>
+      <p>Ajan, görevlerinizi çalıştıran bir Windows makinesidir: Robira Agent bu makineyi Robira Server&#39;a bağlar, bir çalıştırmanın komutlarını alır ve günlüğü ile sonucu geri bildirir.</p>
+<h2 id="how-an-agent-works"><a class="anchor" href="#how-an-agent-works" aria-hidden="true">#</a>Bir ajan nasıl çalışır</h2>
+<p>Her makinenin tek bir ajan kimliği vardır. Robira Agent iki bölümden oluşur:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bölüm</th>
+<th>Ne yapar</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Windows service</strong> (<code>RobiraAgent</code>)</td>
+<td>Windows ile birlikte başlar ve tepsi uygulamasını denetler: uygulamayı oturum açmış kullanıcının oturumunda başlatır, çöktükten sonra yeniden başlatır ve daha yeni bir sürüm sunulduğunda ajanı günceller.</td>
+</tr>
+<tr>
+<td><strong>Tray app</strong></td>
+<td>Görevleri çalıştırır. Masaüstü otomasyonu gerçek bir kullanıcı oturumu gerektirdiğinden komutlar Windows hizmetinde değil, tepsi uygulamasında yürütülür. Ayrıca gösterge panelini, ilerleme penceresini ve ayarları gösterir.</td>
+</tr>
+</tbody></table>
+</div><p>Bir iş istasyonunda tepsi uygulamasından çıktığınızda, uygulama bir sonraki oturum açılışına kadar kapalı kalır. Gözetimsiz bir robot makinesinde ise Windows hizmeti uygulamayı her zaman yeniden başlatır ve Windows, kurulum sırasında seçilen robot hesabıyla otomatik olarak oturum açar.</p>
+<p>Ajan her 30 saniyede bir sinyal (heartbeat) gönderir. Bağlantı koparsa kendiliğinden yeniden bağlanır; başarısız her denemeden sonra biraz daha uzun bekler (en fazla bir dakika).</p>
+<p>Bir ajan kurmak için <a href="install-agent.html">Ajanı kurma</a> sayfasına bakın.</p>
+<h2 id="the-tray-app"><a class="anchor" href="#the-tray-app" aria-hidden="true">#</a>Tepsi uygulaması</h2>
+<p>Bildirim alanındaki Robira simgesi bağlantı durumunu gösterir:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Simge rengi</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Yeşil</td>
+<td>Sunucuya bağlı</td>
+</tr>
+<tr>
+<td>Kehribar</td>
+<td>Bağlanıyor veya yönetici onayı bekleniyor</td>
+</tr>
+<tr>
+<td>Kırmızı</td>
+<td>Bağlantı yok; ajan denemeye devam ediyor</td>
+</tr>
+<tr>
+<td>Gri</td>
+<td>Henüz yapılandırılmamış</td>
+</tr>
+</tbody></table>
+</div><p>Menüsünü açmak için simgeye sağ tıklayın. İlk satır geçerli durumu gösterir (örneğin <strong>Connected</strong>, <strong>Running</strong> <em>görev adı</em>, <strong>Waiting for administrator approval</strong> veya <strong>Refused:</strong> <em>neden</em>). Altında şunlar bulunur:</p>
+<ul>
+<li><strong>Open dashboard</strong>: ajanın gösterge paneli penceresini açar (simgeye sol tıklamak da aynı işi yapar).</li>
+<li><strong>View logs</strong>: gösterge panelini <strong>Logs</strong> sekmesinde açar.</li>
+<li><strong>Settings</strong>: sunucu adresi, ajan adı ve kayıt belirteci.</li>
+<li><strong>Reconnect</strong>: sunucuya hemen yeniden bağlanır.</li>
+<li><strong>Exit</strong>: tepsi uygulamasını kapatır.</li>
+</ul>
+<p>Ajan onay beklediğinde veya sunucu onu reddettiğinde (örneğin reddedildiği ya da devre dışı bırakıldığı için veya belirteç yanlış olduğunda), Windows nedeniyle birlikte bir kez bildirim gösterir.</p>
+<h3 id="dashboard-window"><a class="anchor" href="#dashboard-window" aria-hidden="true">#</a>Gösterge paneli penceresi</h3>
+<p><strong>Overview</strong> sekmesi şunları gösterir:</p>
+<ul>
+<li><strong>Reconnect</strong> ve <strong>Settings</strong> düğmeleriyle birlikte bağlantı durumu.</li>
+<li><strong>CURRENT TASK</strong>: şu anda çalışan görev ve ne kadar süredir çalıştığı, bir <strong>Stop</strong> düğmesiyle birlikte. Hiçbir şey çalışmıyorsa <em>Idle — waiting for tasks</em> yazar.</li>
+<li><strong>THIS AGENT</strong>: ad, sunucu, makine, IP adresi, Windows sürümü ve ajan sürümü.</li>
+<li><strong>RECENT RUNS</strong>: ajan başladığından beri yapılan çalıştırmalar; sonuçları, zamanları ve süreleriyle birlikte. Hatasını görmek için başarısız bir çalıştırmanın üzerine gelin.</li>
+</ul>
+<h3 id="agent-activity-log"><a class="anchor" href="#agent-activity-log" aria-hidden="true">#</a>Ajan etkinlik günlüğü</h3>
+<p>Gösterge panelinin <strong>Logs</strong> sekmesi, ajanın başladığından beri yaptıklarını listeler: bağlantılar, çalıştırmalar ve bunların günlük satırları. Günlüğü panoya kopyalamak için (örneğin desteğe göndermek üzere) <strong>Copy</strong>&#39;yi, listeyi boşaltmak için <strong>Clear</strong>&#39;ı kullanın.</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Her çalıştırmanın tam günlüğü sunucuda da saklanır. Web uygulamasında <strong>Executions</strong> bölümünden açın; bkz. <a href="running-tasks.html">Görevleri çalıştırma</a>.</p>
+</blockquote>
+<h3 id="agent-settings"><a class="anchor" href="#agent-settings" aria-hidden="true">#</a>Ajan ayarları</h3>
+<p><strong>Settings</strong> penceresinde üç alan vardır:</p>
+<ul>
+<li><strong>Server address</strong>: Robira Server&#39;ın adresi, örneğin <code>http://rpa-server:3000</code>.</li>
+<li><strong>Agent name</strong>: web uygulamasında bir görevin nerede çalışacağını seçerken gösterilir. Her makinenin kendine ait bir adı olmalıdır.</li>
+<li><strong>Registration token</strong>: <strong>Administration → Agents → Install an agent → Show token</strong> bölümündeki paylaşılan gizli anahtar.</li>
+</ul>
+<p><strong>Save and connect</strong>&#39;e tıklayın. Ajanın Windows hizmeti olarak kurulduğu bir makinede bunlar makine ayarlarıdır: düzenlemek için <strong>Change as administrator</strong>&#39;a tıklayın. Çalışan tepsi uygulaması değişikliği yeniden başlatma gerektirmeden algılar.</p>
+<h2 id="watching-a-run-on-the-machine"><a class="anchor" href="#watching-a-run-on-the-machine" aria-hidden="true">#</a>Bir çalıştırmayı makinede izleme</h2>
+<p>Ajanın ekranına bakan herkes bir çalıştırmayı takip edebilir:</p>
+<ul>
+<li><strong>İlerleme penceresi</strong>: sağ altta, odağı hiçbir zaman almayan küçük bir pencere. Durumu, görev adını, geçen süreyi, geçerli komutu ve bulunulan satırı (örneğin <em>Line 12 of 40</em>) bir ilerleme çubuğuyla gösterir. Pencereyi başlığından sürükleyebilirsiniz; kapatma düğmesi, görev çalışmaya devam ederken pencereyi gizler.</li>
+<li><strong>Web eylemleri</strong>: görünür bir tarayıcıda, her öğe eyleminden (tıklama, yazma, seçme…) önce bir işaretçi öğeye gider ve eylemin adıyla etiketlenmiş turuncu bir çerçeve (örneğin <em>Click</em> veya <em>Type</em>) öğeyi yaklaşık bir saniye boyunca işaretler.</li>
+<li><strong>Masaüstü eylemleri</strong>: her öğe eyleminden önce fare işaretçisi öğeye gider ve turuncu bir çerçeve öğeyi kısa bir süre çevreler.</li>
+</ul>
+<p>İlerleme penceresi çalıştırma biter bitmez kapanır. Sonuç, çalıştırmayı başlatan web uygulamasında ve tepsi uygulamasının son çalıştırmalar listesinde görünür.</p>
+<h3 id="pause-resume-and-stop"><a class="anchor" href="#pause-resume-and-stop" aria-hidden="true">#</a>Duraklatma, sürdürme ve durdurma</h3>
+<p>İlerleme penceresinde iki düğme vardır:</p>
+<ul>
+<li><strong>Pause</strong>, çalıştırmayı bir sonraki komuttan önce bekletir. Çalışmakta olan komut (örneğin bir bekleme) önce tamamlanır. Ardından düğmede <strong>Run</strong> yazar: devam etmek için ona tıklayın.</li>
+<li><strong>Stop task</strong> çalıştırmayı iptal eder. Çalıştırma <strong>Stopped</strong> olarak sona erer.</li>
+</ul>
+<p>Duraklatma, makineye kısa bir süre ihtiyaç duyduğunuzda veya bir adımı yakından izlemek istediğinizde kullanışlıdır.</p>
+<h2 id="registration-and-approval"><a class="anchor" href="#registration-and-approval" aria-hidden="true">#</a>Kayıt ve onay</h2>
+<p>Bir ajan, geçerli bir kayıt belirteciyle ilk kez bağlandığında kendini kaydeder. Bundan sonra ne olacağı <strong>Require approval for new agents</strong> ayarına bağlıdır (bkz. <a href="settings.html">Ayarlar</a>):</p>
+<ul>
+<li><strong>Off</strong> (varsayılan): yeni ajan hemen görev çalıştırabilir.</li>
+<li><strong>On</strong>: ajan <strong>Waiting for approval</strong> durumunda kaydedilir ve bir yönetici onaylayana kadar hiçbir şey çalıştırmaz. Tepsi uygulaması kehribar renkli bir simgeyle <em>Waiting for administrator approval</em> gösterir.</li>
+</ul>
+<h3 id="approving-and-retiring-agents"><a class="anchor" href="#approving-and-retiring-agents" aria-hidden="true">#</a>Ajanları onaylama ve kullanımdan kaldırma</h3>
+<p>Yöneticiler ajanları <strong>Administration → Agents</strong> altında yönetir. Bir başlık kaç ajanın onay beklediğini bildirir ve <strong>Agents</strong> sekmesi bu sayıyı bir rozetle gösterir.</p>
+<p>Tablo her ajanı makine adı ve IP adresi, <strong>Status</strong>, <strong>Groups</strong>, <strong>Version</strong>, <strong>Runs</strong> (çalıştırma sayısı) ve <strong>Last seen</strong> ile listeler. Satırdaki <strong>Approve</strong> düğmesini veya eylemler menüsünü kullanın:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Eylem</th>
+<th>Etkisi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Approve</strong></td>
+<td>Ajan görev çalıştırabilir.</td>
+</tr>
+<tr>
+<td><strong>Reject</strong></td>
+<td>Ajanın bağlantısı hemen kesilir ve yeniden bağlanamaz. Çalıştırdığı görev başarısız olur.</td>
+</tr>
+<tr>
+<td><strong>Deactivate</strong></td>
+<td>Ajanın bağlantısı hemen kesilir ve artık görev çalıştırmaz.</td>
+</tr>
+<tr>
+<td><strong>Activate</strong></td>
+<td>Devre dışı bırakılmış bir ajan yeniden bağlanabilir ve görev çalıştırabilir.</td>
+</tr>
+</tbody></table>
+</div><p>Her onay, reddetme, etkinleştirme ve devre dışı bırakma <a href="monitoring.html#audit-log">denetim kaydına</a> işlenir.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Sunucu daha yeni bir ajan yükleyicisi sunduğunda <strong>Version</strong> sütununda <strong>Update to</strong> <em>sürüm</em> gösterilir. Kurulu ajanlar, <a href="settings.html">Ayarlar</a> bölümünde <strong>Update agents automatically</strong> kapalı olmadığı sürece, hiçbir görev çalışmıyorken kendilerini günceller. Bkz. <a href="upgrade-backup.html">Yükseltme ve yedekleme</a>.</p>
+</blockquote>
+<h2 id="agent-statuses"><a class="anchor" href="#agent-statuses" aria-hidden="true">#</a>Ajan durumları</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Durum</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Idle</strong> (Online)</td>
+<td>Bağlı, onaylı ve bir göreve hazır.</td>
+</tr>
+<tr>
+<td><strong>Running</strong> <em>görev</em> (Busy)</td>
+<td>Şu anda bir görev çalıştırıyor.</td>
+</tr>
+<tr>
+<td><strong>Offline</strong></td>
+<td>Bağlı değil. <strong>Last seen</strong> son sinyali gösterir.</td>
+</tr>
+<tr>
+<td><strong>Waiting for approval</strong></td>
+<td>Kayıtlı, ancak bir yönetici henüz onaylamadı.</td>
+</tr>
+<tr>
+<td><strong>Rejected</strong></td>
+<td>Bir yönetici tarafından reddedildi; bağlanamaz.</td>
+</tr>
+<tr>
+<td><strong>Deactivated</strong></td>
+<td>Bir yönetici tarafından kullanımdan kaldırıldı; etkinleştirilene kadar hiçbir şey çalıştırmaz.</td>
+</tr>
+</tbody></table>
+</div><p><a href="monitoring.html#dashboard">Gösterge paneli</a>, her ajan için aynı canlı durumu, meşgul olduğu çalıştırmaya giden bir bağlantıyla birlikte gösterir.</p>
+<h2 id="agent-groups"><a class="anchor" href="#agent-groups" aria-hidden="true">#</a>Ajan grupları</h2>
+<p>Bir grup, bir zamanlamanın birkaç ajandan hangisi boştaysa onda çalışmasını sağlar. <strong>Administration → Agents → Groups</strong>&#39;u açın ve <strong>New group</strong>&#39;a tıklayın:</p>
+<ul>
+<li><strong>Name</strong>, örneğin <em>Finance robots</em>.</li>
+<li><strong>Description</strong>: bu ajanların ne için kullanıldığı.</li>
+<li><strong>Agents</strong>: üyeler. Bir ajan birden fazla gruba ait olabilir.</li>
+</ul>
+<p>Bir grubu hedefleyen zamanlama, grubun ilk boştaki, çevrimiçi ve onaylı üyesinde çalışır. Zamanlamalar hâlâ bir grubu kullanırken o grubu silemezsiniz; bir grubu silmek hiçbir zaman ajanlarını kaldırmaz. Bkz. <a href="schedules.html">Zamanlamalar</a>.</p>
+<h2 id="one-run-at-a-time"><a class="anchor" href="#one-run-at-a-time" aria-hidden="true">#</a>Aynı anda tek çalıştırma</h2>
+<p>Bir ajan aynı anda tek bir çalıştırma yürütür. Meşgul bir ajanda başlatılan bir çalıştırma, <em>Agent &#39;FINANCE-PC-01&#39; is already running a task</em> gibi bir mesajla reddedilir.</p>
+<p>Bir ajan çalıştırma sırasında bağlantısını kaybederse, sunucu o çalıştırmayı <strong>Failed</strong> olarak işaretler. Ajanın bir <a href="queues.html">iş kuyruğundan</a> aldığı iş öğeleri kuyruğa geri döner.</p>
+<h2 id="how-a-run-picks-its-agent"><a class="anchor" href="#how-a-run-picks-its-agent" aria-hidden="true">#</a>Bir çalıştırma ajanını nasıl seçer</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Başlatıldığı yer</th>
+<th>Nerede çalışır</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Run</strong> iletişim kutusu, belirli bir ajan</td>
+<td>Onaylı, çevrimiçi ve boştaysa o ajanda; aksi takdirde çalıştırma reddedilir.</td>
+</tr>
+<tr>
+<td><strong>Run</strong> iletişim kutusu, <strong>Any available agent</strong></td>
+<td>İlk boştaki, çevrimiçi ve onaylı ajanda (ad sırasına göre).</td>
+</tr>
+<tr>
+<td>Zamanlama, bir ajan</td>
+<td>O ajanda.</td>
+</tr>
+<tr>
+<td>Zamanlama, bir grup</td>
+<td>Grubun ilk boştaki, çevrimiçi ve onaylı üyesinde.</td>
+</tr>
+<tr>
+<td>Zamanlama, <strong>Any available agent</strong></td>
+<td>İlk boştaki, çevrimiçi ve onaylı ajanda.</td>
+</tr>
+</tbody></table>
+</div><p>Çalıştırmalar kuyruğa alınmaz: uygun bir ajan boşta olmadığında, elle başlatılan bir çalıştırma reddedilir (örneğin <em>All online agents are busy</em>) ve zamanlanmış bir çalıştırma <strong>Skipped</strong> olarak kaydedilip bir sonraki zamanında yeniden denenir.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="ai.html"><span>Önceki</span>AI özellikleri</a>
+      <a class="next" href="running-tasks.html"><span>Sonraki</span>Görevleri çalıştırma</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-an-agent-works">Bir ajan nasıl çalışır</a></li><li class="d2"><a href="#the-tray-app">Tepsi uygulaması</a></li><li class="d3"><a href="#dashboard-window">Gösterge paneli penceresi</a></li><li class="d3"><a href="#agent-activity-log">Ajan etkinlik günlüğü</a></li><li class="d3"><a href="#agent-settings">Ajan ayarları</a></li><li class="d2"><a href="#watching-a-run-on-the-machine">Bir çalıştırmayı makinede izleme</a></li><li class="d3"><a href="#pause-resume-and-stop">Duraklatma, sürdürme ve durdurma</a></li><li class="d2"><a href="#registration-and-approval">Kayıt ve onay</a></li><li class="d3"><a href="#approving-and-retiring-agents">Ajanları onaylama ve kullanımdan kaldırma</a></li><li class="d2"><a href="#agent-statuses">Ajan durumları</a></li><li class="d2"><a href="#agent-groups">Ajan grupları</a></li><li class="d2"><a href="#one-run-at-a-time">Aynı anda tek çalıştırma</a></li><li class="d2"><a href="#how-a-run-picks-its-agent">Bir çalıştırma ajanını nasıl seçer</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

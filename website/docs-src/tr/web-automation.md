@@ -1,0 +1,225 @@
+# Web otomasyonu
+
+Robira, web uygulamalarını Chrome, Edge veya Firefox'ta Playwright aracılığıyla yönetir: [browser](cmd:browser) komutuyla bir tarayıcı açar, sayfa elementleriyle de [capture](cmd:capture) komutu üzerinden çalışırsınız.
+
+## Tarayıcılar {#browsers}
+
+`browser --action:open`, ajan makinesinde bir tarayıcı başlatır. Tarayıcıyı `--browser` ile seçin:
+
+| Değer | Tarayıcı |
+|---|---|
+| `default` | Ajan makinesinin varsayılan tarayıcısı. Bu tarayıcı otomatikleştirilemiyorsa Edge kullanılır. |
+| `chrome` | Kurulu Google Chrome. |
+| `edge` | Kurulu Microsoft Edge. |
+| `firefox` | Playwright'ın kendi Firefox derlemesi; ilk kullanımda bir kez indirilir. |
+
+Chrome ve Edge, makinede zaten kurulu olan tarayıcıları kullanır; bu nedenle güncel tutmanız gereken bir tarayıcı sürücüsü yoktur. Bir görevin açtığı her tarayıcı yeni bir profille başlar: kendi gezintinizden kalan çerezler, kayıtlı oturum açma bilgileri veya eklentiler bulunmaz.
+
+```robira
+browser --action:open --url:"https://shop.example.com" --browser:edge --output:shop
+```
+
+### Görünmez (headless) tarayıcılar {#headless-browsers}
+
+`--headless:true`, tarayıcıyı pencere olmadan çalıştırır. Arka planda veri okumak için kullanışlıdır, ancak ajanın ekranında hiçbir şey görünmez.
+
+### Görünür tarayıcılar açık kalır {#visible-browsers-stay-open}
+
+Görünür bir Chrome veya Edge penceresi çalıştırma bittiğinde **açık bırakılır**; böylece görevin nerede durduğunu görebilir ve bu pencerede başka elementler yakalayabilirsiniz. Görevin kendi ardını toplaması gerekiyorsa pencereyi `browser --action:close` ile kapatın (örneğin bir `finally` bölümünde). Görünmez tarayıcılar ve Firefox, çalıştırma bittiğinde her zaman kapatılır.
+
+> **İpucu:** Bir görev oluştururken ilk birkaç satırı bir kez çalıştırın, ardından sonraki elementleri doğrudan görevin açık bıraktığı tarayıcıda yakalayın.
+
+Görünür tarayıcılarda ajan ne yaptığını gösterir: her element eyleminden önce bir işaretçi elemente doğru kayar ve element yaklaşık bir saniye boyunca eylemin adını ("Click", "Type") taşıyan turuncu bir çerçeveyle işaretlenir. Gerçek fare hareket ettirilmez.
+
+## Tarayıcı değişkenleri {#browser-variables}
+
+`browser --action:open` üzerindeki `--output`, sayfayı bir değişkende saklar. Diğer tüm web komutları `--browser:$name$` ile bu değişkene işaret eder; böylece aynı anda birden çok sayfayla çalışabilirsiniz:
+
+```robira
+browser --action:open --url:"https://shop.example.com" --output:shop
+browser --action:open --url:"https://erp.local" --output:erp
+capture --browser:$shop$ --action:gettext --dompath:"#price" --output:price
+capture --browser:$erp$ --action:settext --dompath:"#amount" --value:$price$
+browser --browser:$shop$ --action:close
+```
+
+`--browser` belirtilmezse komut en son kullanılan sayfada çalışır.
+
+Diğer `browser` eylemleri `navigate`, `refresh`, `back`, `forward`, `scroll`, `screenshot` (görünmez modda da tüm sayfa), `getcurrenturl`, `gettitle`, `executejs` ve `close` ile aşağıdaki sekme, iletişim kutusu ve çerez eylemleridir.
+
+## capture komutu {#the-capture-command}
+
+[capture](cmd:capture), bir sayfanın tek bir elementiyle çalışır. Eylemi `--action` ile seçin:
+
+| Grup | Eylemler |
+|---|---|
+| Fare | `click`, `doubleclick`, `rightclick`, `hover` |
+| Giriş | `settext` (alanın metnini değiştirir), `clear`, `select`, `check`, `uncheck`, `sendkeys`, `focus`, `submit` |
+| Okuma | `gettext`, `getproperty`, `getattribute`, `exists`, `gettable` |
+| Yazma | `setproperty` |
+| Bekleme ve kaydırma | `waitfor`, `scrollto`, `scroll` |
+| Dosyalar | `upload`, `download`, `screenshot` |
+
+```robira
+capture --browser:$shop$ --action:settext --dompath:"//input[@name='email']" --value:"user@test.com"
+capture --browser:$shop$ --action:select --dompath:"//select[@id='country']" --value:"Turkey"
+capture --browser:$shop$ --action:getproperty --dompath:"//h1" --property:text --output:pageTitle
+capture --browser:$shop$ --action:exists --dompath:"//div[@class='error']" --output:hasError
+```
+
+`getproperty` için `--property`; `text`, `value`, `innerhtml`, `outerhtml` veya herhangi bir HTML özniteliğini alır. Her element eylemi elementi `--timeout` süresine kadar (varsayılan 30 saniye) bekler ve `--retry` ile `--retryinterval` kullanılarak tekrarlanabilir.
+
+## Elementleri yakalama {#capturing-elements}
+
+Seçicileri nadiren kendiniz yazarsınız. Düzenleyicide bir `capture` komutu seçin ve **Selector** yanındaki **Capture** düğmesine tıklayın; **Capture web element** iletişim kutusu açılır ve tarayıcıya geçip elemente tıklamanızı ister.
+
+- **Elementler vurgulanır:** fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için sayfada **Esc** tuşuna basın.
+- **Nerede yakalayabilirsiniz:** Robira Element Capture eklentisinin kurulu olduğu Chrome veya Edge'de (bkz. [Eklentiyi kurma](install-extension.html)) ve görevlerinizin açtığı Chrome ve Edge pencerelerinde. Bu pencereler eklenti içermeyen yeni bir profille çalıştığından seçiciyi ajan kendisi gösterir.
+- **Hangi sayfa öne gelir:** komutta, `browser --action:open` komutu sabit bir adrese sahip bir `--browser:$page$` varsa o sekme öne getirilir.
+- **Gereksinimler:** Robira Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister.
+
+Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir sayfa ekran görüntüsünü doldurur; tam boyutunu görmek için ekran görüntüsüne tıklayın.
+
+> **Not:** Eski ajanlardan veya eklentilerden gelen yakalamalar nesne özellikleri içermez. Bu durumda iletişim kutusu bulduğu seçicileri **Recommended** veya **Not unique** olarak işaretleyip listeler; birini seçin ve **Use selected** düğmesine tıklayın.
+
+## Nesne özellikleri {#object-properties}
+
+**Object properties** tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusuyla birlikte listeler. Element, **işaretli** özelliklere göre bulunur: her biri eşleşmelidir.
+
+| Özellik | Neyi karşılaştırır |
+|---|---|
+| **HTML tag** | `input` veya `button` gibi element türü. |
+| **HTML id**, **HTML name**, **HTML type** | `id`, `name` ve `type` öznitelikleri. |
+| **Inner text** | Boşlukları daraltılmış görünür metin. |
+| **HTML class** | Listelenen her sınıf, sırası fark etmeksizin bulunmalıdır. |
+| placeholder, aria-label, title, alt, role, for, data-testid | Aynı adlı öznitelikler. |
+| **Value attribute**, **Link (href)**, **Source (src)** | `value`, `href` ve `src` öznitelikleri. |
+| **DOM XPath** | Sayfadaki tam konum. Düzen değiştiğinde bozulur; bu nedenle başka hiçbir şey işe yaramadıkça işaretlemeyin. |
+| **Index** | Diğer işaretli özelliklerle birden çok element eşleştiğinde hangisinin kullanılacağı (1 = sayfadaki ilk element). |
+
+- **Joker karakterler:** bir değerdeki `*` her şeyle eşleşir: `Invoice*`, `*total*`, `*.pdf`.
+- **Değişkenler:** değerlerde `$variables$` kullanılabilir; örneğin `$customerName$` şeklinde bir inner text.
+- **Daha fazla öznitelik:** **Another attribute, e.g. data-id** alanına bir ad yazın ve **Add** düğmesine tıklayın.
+- **Varsayılan seçim:** yakalama işlemi etiketi ve tanımlayıcı özellikleri (önce kararlı bir id, name veya test id) işaretler, element benzersiz olmadığı sürece başka özellikler ekler ve index'i yalnızca son adım olarak kullanır.
+
+**Selector**, her değişiklikte işaretli özelliklerden yeniden oluşturulur. Seçiciyi elle düzenlerseniz tablo artık kullanılmaz; seçiciyi tablodan yeniden oluşturmak için **Use properties** düğmesine tıklayın.
+
+> **İpucu:** Elementin *nerede* olduğunu değil, *ne* olduğunu tanımlayan özellikleri (etiketi, adı veya test id'si) işaretleyin. Bkz. [Elementleri güvenilir şekilde bulma](finding-elements.html).
+
+## Çerçeveler {#frames}
+
+Bir çerçeve (iframe) içindeki element, çerçevenin seçicisiyle birlikte `--frame` gerektirir. İç içe çerçeveleri `>>` ile ayırın:
+
+```robira
+capture --browser:$shop$ --action:click --frame:"#payment" --dompath:"#pay"
+capture --browser:$shop$ --action:settext --frame:"#checkout >> #card" --dompath:"#number" --value:$cardNo$
+```
+
+`--frame` belirtilmezse element sayfanın kendisinde aranır. `wait --type:element` ve `wait --type:elementgone` da `--frame` alır.
+
+## Sekmeler ve açılır pencereler {#tabs-and-pop-ups}
+
+```robira
+browser --browser:$shop$ --action:newtab --url:"https://shop.example.com/orders"
+browser --browser:$shop$ --action:switchtab --title:"*Invoice*" --timeout:10
+browser --browser:$shop$ --action:switchtab --url:"*orders/new*"
+browser --browser:$shop$ --action:gettabs --output:tabs
+browser --browser:$shop$ --action:closetab
+```
+
+- `newtab` ve `switchtab` ilgili sekmeyi geçerli sekme yapar: bundan sonra `--browser:$shop$` o sekmeyi ifade eder.
+- `switchtab`, tarayıcının sekmeleri ve açılır pencereleri arasında `--title` ve/veya `--url` (joker karakterlerle) eşleştirmesi yapar ve sekmenin görünmesini `--timeout` süresine kadar bekler.
+- `closetab` geçerli sekmeyi kapatır; önceki sekme geçerli olur. Son sekmede başarısız olur (bunun yerine `close` kullanın).
+- `gettabs`, `Title`, `Url` ve `IsCurrent` içeren kayıtlar döndürür.
+
+## Beklemeler {#waits}
+
+[wait](cmd:wait), sayfada bir şey gerçekleşene kadar her 250 ms'de bir kontrol eder:
+
+```robira
+wait --type:element --browser:$shop$ --dompath:"//div[@id='loaded']" --timeout:30
+wait --type:elementgone --browser:$shop$ --dompath:".spinner"
+wait --type:pageload --timeout:60
+wait --type:url --value:"*dashboard*" --timeout:30 --failontimeout:true
+```
+
+Süre dolduğunda görev, günlüğe bir uyarı yazılarak devam eder ve `--output` değişkenine `false` atanır. `--failontimeout:true` ile bunun yerine komut başarısız olur ve en yakın `catch` hatayı işler. `capture --action:waitfor`, bir elementi bir element eylemiyle aynı şekilde bekler.
+
+## İndirmeler ve yüklemeler {#downloads-and-uploads}
+
+```robira
+capture --browser:$shop$ --action:download --dompath:"#export" --path:"C:\Downloads" --output:file
+capture --browser:$shop$ --action:upload --dompath:"input[type=file]" --file:"C:\a.pdf, C:\b.pdf"
+```
+
+- `download` elemente tıklar ve sitenin indirdiği dosyayı kaydeder. `--path` bir dosya adı veya bir klasördür (klasör verilirse sitenin dosya adı kullanılır). `--output` kaydedilen yolu alır.
+- `upload` bir dosya girişine bir veya daha fazla dosya (virgülle ayrılmış) atar ya da bunları elemente tıklandığında açılan dosya iletişim kutusuna iletir.
+
+## İletişim kutuları {#dialogs}
+
+Sayfaların `alert`, `confirm` ve `prompt` iletişim kutuları, aksini belirtmediğiniz sürece kapatılır (Cancel):
+
+```robira
+browser --action:ondialog --accept:true --text:"duplicate order"
+capture --browser:$shop$ --action:click --dompath:"#save"
+browser --action:getlastdialog --output:message
+```
+
+`ondialog` bundan sonrası için geçerlidir: `--accept` OK (`true`, varsayılan) veya Cancel (`false`) ile yanıt verir; `--text` prompt iletişim kutularına yazılır. `getlastdialog` son iletişim kutusunun iletisini döndürür.
+
+## Çerezler {#cookies}
+
+```robira
+browser --browser:$shop$ --action:setcookie --name:session --value:$token$ --domain:"example.com"
+browser --browser:$shop$ --action:getcookies --output:cookies
+browser --browser:$shop$ --action:clearcookies
+```
+
+`getcookies`, `Name`, `Value`, `Domain`, `Path` ve `Expires` içeren kayıtlar döndürür. `--domain` belirtilmezse `setcookie`, çerezi geçerli sayfanın sitesi için ayarlar.
+
+## Bir tabloyu datatable'a okuma {#reading-a-table-into-a-datatable}
+
+`gettable`, bir HTML tablosunu bir `datatable` değişkenine okur. Tabloyu, hücrelerinden herhangi birini veya tabloyu içeren bir elementi yakalayın:
+
+```robira
+capture --browser:$shop$ --action:gettable --dompath:"#orders" --output:orders
+loop --type:datatable --table:$orders$ --variable:row
+    log --message:"Order $row.Number$: $row.Total$"
+endloop
+```
+
+- `--header:true` (varsayılan) ile sütunları tablo başlığının son satırı, yoksa ilk satır adlandırır. Boş adlar `ColumnN` olur; yinelenen adlara `_2` eklenir.
+- `--header:false` ile sütunlar `Column1`, `Column2`… olur ve her satır veridir.
+- Hücre metinlerinin başındaki ve sonundaki boşluklar kırpılır. Birden çok sütuna veya satıra yayılan bir hücre her birinde tekrarlanır.
+- O elementte bir tablo yoksa komut başarısız olur.
+
+## Kaydırma {#scrolling}
+
+| Komut | Ne yapar |
+|---|---|
+| `browser --action:scroll --amount:-5` | Fare tekerleğini sayfanın ortası üzerinde döndürür. Kaydırdıkça daha fazla içerik yükleyen sayfalar da buna tepki verir. |
+| `capture --action:scroll --dompath:… --amount:-3` | Fare tekerleğini bir element üzerinde döndürür: sayfanın içinde kayan listeler, paneller ve tablolar için. |
+| `capture --action:scrollto --dompath:…` | Element görünür olana kadar kaydırır. |
+
+`--amount`, yaklaşık 100 piksellik tekerlek adımı cinsindendir: pozitif değerler yukarı, negatif değerler aşağı kaydırır. Her iki tekerlek komutu da kaydırma duruncaya kadar bekler.
+
+## Tuş gönderme {#sending-keys}
+
+`capture --action:sendkeys` elemente odaklanır ve tuşlara klavyeden basılıyormuş gibi orada basar:
+
+```robira
+capture --browser:$shop$ --action:sendkeys --dompath:"#search" --keys:"laptop[ENTER]"
+capture --browser:$shop$ --action:sendkeys --dompath:"#grid" --keys:"[CTRL+A][CTRL+C]"
+```
+
+- Özel tuşlar ve kısayollar köşeli parantez içinde yazılır: `[TAB]`, `[ESC]`, `[DOWN]`, `[CTRL+A]`. Değişmez bir `[` için `[[` kullanın. **Keys to send** yanındaki **Insert key** menüsü yaygın olanları listeler.
+- `settext`'ten farklı olarak alan önce temizlenmez.
+- Odağı taşıyan bir tuştan (örneğin `[TAB]`) sonraki tuşlar, odağın gittiği yere gönderilir.
+
+> **İpucu:** Bir alanı doldurmak için `settext` kullanın; kısayollar, zengin metin düzenleyicileri ve her tuş vuruşuna tepki veren alanlar için `sendkeys` kullanın.
+
+## İlgili sayfalar {#related-pages}
+
+- [Elementleri güvenilir şekilde bulma](finding-elements.html): yedek seçiciler, çapalar ve self-healing (kendi kendini onarma).
+- [Kayıt](recorder.html): kendi tıklamalarınızı ve yazdıklarınızı komutlara dönüştürün.
+- [Hata işleme](error-handling.html): `try`/`catch`, yeniden denemeler ve hata ayrıntıları.

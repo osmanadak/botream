@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koşul komutları · Robira Dokümanlar</title>
+<meta name="description" content="Koşul komutlarının referansı: if.">
+<link rel="alternate" hreflang="en" href="../commands-condition.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../commands-condition.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html" aria-current="page">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Koşul komutları</h1>
+      <p class="lead"><a href="#if"><code>if</code></a></p><section class="command" id="if">
+<h2 id="if-heading"><code>if</code> <span class="command-label">If</span></h2>
+<p>Bir koşul doğru olduğunda içindeki komutları çalıştırır.</p>
+<p class="block-note">Blok komutu: <code>if</code> … <code>endif</code>; bölümleri: <code>elseif</code>, <code>else</code>.</p>
+<h4>Türler (<code>--type</code>, isteğe bağlı)</h4>
+<div class="variant"><h5 id="if-expression"><code>--type:expression</code></h5>
+<p>Serbest biçimli bir koşul ifadesi.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">zorunlu</span></td><td>koşul</td><td></td><td>ör. $count$ &gt; 5 and $status$ = &quot;ok&quot;</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-string"><code>--type:string</code></h5>
+<p>Metin karşılaştırır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--left</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Sınanacak metin veya $variable$</td></tr>
+<tr><td><code>--operator</code> <span class="req">zorunlu</span></td><td>şunlardan biri: <code>equals</code>, <code>notequals</code>, <code>contains</code>, <code>notcontains</code>, <code>startswith</code>, <code>endswith</code>, <code>matches</code>, <code>isempty</code>, <code>isnotempty</code></td><td></td><td></td></tr>
+<tr><td><code>--right</code></td><td>herhangi bir değer</td><td></td><td>Karşılaştırılacak değer (isempty/isnotempty tarafından kullanılmaz; matches için regex)</td></tr>
+<tr><td><code>--ignorecase</code></td><td>true / false</td><td><code>false</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-number"><code>--type:number</code></h5>
+<p>Sayı karşılaştırır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--left</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--operator</code> <span class="req">zorunlu</span></td><td>şunlardan biri: <code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td><td></td><td></td></tr>
+<tr><td><code>--right</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-boolean"><code>--type:boolean</code></h5>
+<p>Bir true/false değerini denetler.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>true / false</td><td></td><td>$variable$, true veya false</td></tr>
+<tr><td><code>--is</code></td><td>şunlardan biri: <code>true</code>, <code>false</code></td><td><code>true</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-fileexists"><code>--type:fileexists</code></h5>
+<p>Dosya (veya joker karaktere uyan bir dosya) varsa doğrudur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Dosya yolu; joker karakterlere izin verilir, ör. C:\Reports\*.xlsx (klasördeki uyan herhangi bir dosya) Ajan makinesindeki bir dosya.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-filenotexists"><code>--type:filenotexists</code></h5>
+<p>Uyan hiçbir dosya yoksa doğrudur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Dosya yolu; joker karakterlere izin verilir, ör. C:\Reports\*.xlsx (klasördeki uyan herhangi bir dosya) Ajan makinesindeki bir dosya.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-folderexists"><code>--type:folderexists</code></h5>
+<p>Klasör (veya uyan bir klasör) varsa doğrudur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Klasör yolu; joker karakterlere izin verilir, ör. C:\Projects\2026* (uyan herhangi bir alt klasör) Ajan makinesindeki bir klasör.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-foldernotexists"><code>--type:foldernotexists</code></h5>
+<p>Uyan hiçbir klasör yoksa doğrudur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Klasör yolu; joker karakterlere izin verilir, ör. C:\Projects\2026* (uyan herhangi bir alt klasör) Ajan makinesindeki bir klasör.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-windowexists"><code>--type:windowexists</code></h5>
+<p>Pencere açıksa doğrudur (isteğe bağlı olarak --timeout saniyeye kadar bekler).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--window</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>window --action:open/attach ile alınan pencere veya bir set --type:window deseni</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>0</code></td><td>Pencere için beklenecek saniye</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="if-windownotexists"><code>--type:windownotexists</code></h5>
+<p>Pencere açık değilse doğrudur (isteğe bağlı olarak kapanması için --timeout saniyeye kadar bekler).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--window</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>window --action:open/attach ile alınan pencere veya bir set --type:window deseni</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>0</code></td><td>Pencerenin kapanması için beklenecek saniye</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5><code>--type</code> olmadan (İfade)</h5><div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">zorunlu</span></td><td>koşul</td><td></td><td>ör. $count$ &gt; 5 and $status$ = &quot;ok&quot;</td></tr></tbody></table></div></div>
+<h4>Bölüm <code>elseif</code></h4>
+<p class="muted">Parametre yok.</p>
+<h4>Bölüm <code>else</code></h4>
+<p class="muted">Parametre yok.</p>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$status$</span>=<span class="tok-str">&quot;active&quot;</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Status is active&quot;</span>
+<span class="tok-cmd">elseif</span> <span class="tok-param">--condition:</span><span class="tok-var">$status$</span>=<span class="tok-str">&quot;pending&quot;</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Status is pending&quot;</span>
+<span class="tok-cmd">else</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Unknown status&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-variables.html"><span>Önceki</span>Değişkenler komutları</a>
+      <a class="next" href="commands-loop.html"><span>Sonraki</span>Döngü komutları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veri komutları · Robira Dokümanlar</title>
+<meta name="description" content="Veri komutlarının referansı: excel, xml, json, csv, pdf, database.">
+<link rel="alternate" hreflang="en" href="../commands-data.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../commands-data.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html" aria-current="page">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Veri komutları</h1>
+      <p class="lead"><a href="#excel"><code>excel</code></a> · <a href="#xml"><code>xml</code></a> · <a href="#json"><code>json</code></a> · <a href="#csv"><code>csv</code></a> · <a href="#pdf"><code>pdf</code></a> · <a href="#database"><code>database</code></a></p><section class="command" id="excel">
+<h2 id="excel-heading"><code>excel</code> <span class="command-label">Excel</span></h2>
+<p>.xlsx dosyalarını okur ve yazar (Excel'in yüklü olması gerekmez).</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="excel-open"><code>--action:open</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bu çalışma kitabının adı, sonraki excel komutları tarafından kullanılır</td></tr>
+<tr><td><code>--sheet</code></td><td>metin</td><td></td><td>Etkinleştirilecek sayfa</td></tr>
+<tr><td><code>--create</code></td><td>true / false</td><td><code>false</code></td><td>Dosya yoksa oluştur</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-readcell"><code>--action:readcell</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--col</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--row</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-writeformula"><code>--action:writeformula</code></h5>
+<p>Bir hücreye formül yerleştirir; readcell ardından hesaplanan değeri verir.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--col</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--row</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--formula</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>ör. =SUM(C2:C10)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-find"><code>--action:find</code></h5>
+<p>Bir değer içeren hücreler, yukarıdan aşağıya, kayıt olarak (Row, Column, ColumnLetter, Address, Value); hiç yoksa boş liste.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Aranacak değer (metin olarak, büyük/küçük harf yok sayılarak karşılaştırılır)</td></tr>
+<tr><td><code>--col</code></td><td>herhangi bir değer</td><td></td><td>Yalnızca bu sütunda ara (harf veya sayı)</td></tr>
+<tr><td><code>--match</code></td><td>şunlardan biri: <code>exact</code>, <code>contains</code></td><td><code>exact</code></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-writecell"><code>--action:writecell</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--col</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--row</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-readrow"><code>--action:readrow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--row</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-writerow"><code>--action:writerow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--row</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--data</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-readcolumn"><code>--action:readcolumn</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--col</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-readrange"><code>--action:readrange</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--range</code></td><td>metin</td><td></td><td>ör. A1:D10; varsayılan olarak kullanılan aralık</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>İlk satır sütun adlarını içerir (satırlar kayıt olur)</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-writerange"><code>--action:writerange</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--range</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Sol üst hücre, ör. A1</td></tr>
+<tr><td><code>--data</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td></td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>Önce sütun adlarını yaz (kayıt satırları için)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-formatcell"><code>--action:formatcell</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--range</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Hücre veya aralık, ör. B2 veya A1:D1</td></tr>
+<tr><td><code>--bold</code></td><td>true / false</td><td></td><td></td></tr>
+<tr><td><code>--italic</code></td><td>true / false</td><td></td><td></td></tr>
+<tr><td><code>--fontsize</code></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--fontcolor</code></td><td>metin</td><td></td><td>Onaltılık renk, ör. #FF0000</td></tr>
+<tr><td><code>--backcolor</code></td><td>metin</td><td></td><td>Onaltılık renk, ör. #FFFF00</td></tr>
+<tr><td><code>--numberformat</code></td><td>metin</td><td></td><td>ör. 0.00 veya dd.MM.yyyy</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-deleterow"><code>--action:deleterow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--row</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-insertrow"><code>--action:insertrow</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--row</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--data</code></td><td>$değişken$</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-getrowcount"><code>--action:getrowcount</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-getcolumncount"><code>--action:getcolumncount</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-getsheets"><code>--action:getsheets</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-createsheet"><code>--action:createsheet</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--sheet</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-deletesheet"><code>--action:deletesheet</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--sheet</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-activatesheet"><code>--action:activatesheet</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--sheet</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-save"><code>--action:save</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-saveas"><code>--action:saveas</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir dosya.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="excel-close"><code>--action:close</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--save</code></td><td>true / false</td><td><code>false</code></td><td>Kapatmadan önce değişiklikleri kaydet</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\data.xlsx&quot;</span> <span class="tok-param">--session:</span>Invoices <span class="tok-param">--sheet:</span><span class="tok-str">&quot;Sheet1&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readcell <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>1 <span class="tok-param">--col:</span>2 <span class="tok-param">--output:</span>cellValue
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writecell <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>1 <span class="tok-param">--col:</span>2 <span class="tok-param">--value:</span><span class="tok-str">&quot;Updated&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writeformula <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>10 <span class="tok-param">--col:</span>C <span class="tok-param">--formula:</span><span class="tok-str">&quot;=SUM(C2:C9)&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>find <span class="tok-param">--session:</span>Invoices <span class="tok-param">--value:</span><span class="tok-var">$orderNo$</span> <span class="tok-param">--col:</span>A <span class="tok-param">--match:</span>exact <span class="tok-param">--output:</span>cells
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readrow <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>1 <span class="tok-param">--output:</span>rowData
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writerow <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>1 <span class="tok-param">--data:</span><span class="tok-var">$rowRecord$</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readcolumn <span class="tok-param">--session:</span>Invoices <span class="tok-param">--col:</span><span class="tok-str">&quot;A&quot;</span> <span class="tok-param">--output:</span>colData
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readrange <span class="tok-param">--session:</span>Invoices <span class="tok-param">--range:</span><span class="tok-str">&quot;A1:D10&quot;</span> <span class="tok-param">--output:</span>tableData
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writerange <span class="tok-param">--session:</span>Invoices <span class="tok-param">--range:</span><span class="tok-str">&quot;A1&quot;</span> <span class="tok-param">--data:</span><span class="tok-var">$dataTable$</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>deleterow <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>5
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>insertrow <span class="tok-param">--session:</span>Invoices <span class="tok-param">--row:</span>3 <span class="tok-param">--data:</span><span class="tok-var">$rowRecord$</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>getrowcount <span class="tok-param">--session:</span>Invoices <span class="tok-param">--output:</span>rowCount
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>getcolumncount <span class="tok-param">--session:</span>Invoices <span class="tok-param">--output:</span>colCount
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>createsheet <span class="tok-param">--session:</span>Invoices <span class="tok-param">--sheet:</span><span class="tok-str">&quot;NewSheet&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>deletesheet <span class="tok-param">--session:</span>Invoices <span class="tok-param">--sheet:</span><span class="tok-str">&quot;OldSheet&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>activatesheet <span class="tok-param">--session:</span>Invoices <span class="tok-param">--sheet:</span><span class="tok-str">&quot;Sheet2&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>getsheets <span class="tok-param">--session:</span>Invoices <span class="tok-param">--output:</span>sheetList
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>save <span class="tok-param">--session:</span>Invoices
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>saveas <span class="tok-param">--session:</span>Invoices <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\output.xlsx&quot;</span>
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>close <span class="tok-param">--session:</span>Invoices</code></pre>
+</section>
+<section class="command" id="xml">
+<h2 id="xml-heading"><code>xml</code> <span class="command-label">XML</span></h2>
+<p>XML belgelerini XPath ile okur ve düzenler.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="xml-open"><code>--action:open</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bu belgenin adı, sonraki xml komutları tarafından kullanılır</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-create"><code>--action:create</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bu belgenin adı, sonraki xml komutları tarafından kullanılır</td></tr>
+<tr><td><code>--root</code></td><td>metin</td><td></td><td>Kök element adı</td></tr>
+<tr><td><code>--text</code></td><td>metin</td><td></td><td>Boş bir belge yerine yüklenecek XML metni</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-getvalue"><code>--action:getvalue</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath, ör. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-setvalue"><code>--action:setvalue</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath, ör. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-getattribute"><code>--action:getattribute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath, ör. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--attribute</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-setattribute"><code>--action:setattribute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath, ör. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--attribute</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-removeattribute"><code>--action:removeattribute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath, ör. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--attribute</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-getnodes"><code>--action:getnodes</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath, ör. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-count"><code>--action:count</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath, ör. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-addnode"><code>--action:addnode</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Üst elementin XPath'i</td></tr>
+<tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Yeni element adı</td></tr>
+<tr><td><code>--value</code></td><td>herhangi bir değer</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-deletenode"><code>--action:deletenode</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath, ör. /Orders/Order[@id=&quot;7&quot;]/Total</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-getxml"><code>--action:getxml</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--xpath</code></td><td>metin</td><td></td><td>Döndürülecek element; boşsa tüm belge</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-save"><code>--action:save</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-saveas"><code>--action:saveas</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir dosya.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="xml-close"><code>--action:close</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Belge açılırken verilen oturum adı Daha önce açılmış bir xml oturumunun adı.</td></tr>
+<tr><td><code>--save</code></td><td>true / false</td><td><code>false</code></td><td>Kapatmadan önce değişiklikleri kaydet</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\orders.xml&quot;</span> <span class="tok-param">--session:</span>Orders
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>create <span class="tok-param">--session:</span>Report <span class="tok-param">--root:</span><span class="tok-str">&quot;Report&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]/Total&quot;</span> <span class="tok-param">--output:</span>total
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>setvalue <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]/Status&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;Shipped&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>getattribute <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]&quot;</span> <span class="tok-param">--attribute:</span><span class="tok-str">&quot;id&quot;</span> <span class="tok-param">--output:</span>orderId
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>setattribute <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]&quot;</span> <span class="tok-param">--attribute:</span><span class="tok-str">&quot;checked&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;true&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>removeattribute <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[1]&quot;</span> <span class="tok-param">--attribute:</span><span class="tok-str">&quot;checked&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>getnodes <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order&quot;</span> <span class="tok-param">--output:</span>orders
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>count <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order&quot;</span> <span class="tok-param">--output:</span>orderCount
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>addnode <span class="tok-param">--session:</span>Report <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Report&quot;</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Line&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$total$</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>deletenode <span class="tok-param">--session:</span>Orders <span class="tok-param">--xpath:</span><span class="tok-str">&quot;/Orders/Order[@cancelled='true']&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>getxml <span class="tok-param">--session:</span>Report <span class="tok-param">--output:</span>reportXml
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>save <span class="tok-param">--session:</span>Orders
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>saveas <span class="tok-param">--session:</span>Report <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.xml&quot;</span>
+<span class="tok-cmd">xml</span> <span class="tok-param">--action:</span>close <span class="tok-param">--session:</span>Orders</code></pre>
+</section>
+<section class="command" id="json">
+<h2 id="json-heading"><code>json</code> <span class="command-label">JSON</span></h2>
+<p>JSON okur ve oluşturur, ör. bir web servisinin döndürdüğü veri (restapi --output:$response$ → $response.Json$). Yollar data.items[0].name biçimindedir.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="json-parse"><code>--action:parse</code></h5>
+<p>JSON metnini bir nesneye veya listeye dönüştürür.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--text</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>JSON metni veya onu içeren bir $variable$</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-readfile"><code>--action:readfile</code></h5>
+<p>Bir .json dosyası okur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--encoding</code></td><td>metin</td><td><code>utf-8</code></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-getvalue"><code>--action:getvalue</code></h5>
+<p>Bir yoldaki değeri okur (nesne veya liste olduğu gibi kalır).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>JSON: bir değişken (ör. $response.Json$) veya JSON metni</td></tr>
+<tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>ör. data.items[0].name, items[$i$].price veya [&quot;key with spaces&quot;]</td></tr>
+<tr><td><code>--default</code></td><td>herhangi bir değer</td><td></td><td>Yol yoksa veya null ise kullanılır; verilmezse eksik bir yol hatadır</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-setvalue"><code>--action:setvalue</code></h5>
+<p>Bir değişkendeki bir yolun değerini ayarlar; yol üzerindeki eksik nesneler oluşturulur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>JSON'u içeren değişken (yoksa oluşturulur)</td></tr>
+<tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>ör. data.items[0].name, items[$i$].price veya [&quot;key with spaces&quot;]</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--valuetype</code></td><td>şunlardan biri: <code>auto</code>, <code>string</code>, <code>number</code>, <code>boolean</code>, <code>json</code></td><td><code>auto</code></td><td>auto: true/false, sayılar ve {…}/[…] kendi JSON türlerini alır; bir $variable$ türünü korur</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-remove"><code>--action:remove</code></h5>
+<p>Bir yoldaki anahtarı veya liste öğesini kaldırır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>JSON'u içeren değişken</td></tr>
+<tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>ör. data.items[0].name, items[$i$].price veya [&quot;key with spaces&quot;]</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-count"><code>--action:count</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>JSON: bir değişken (ör. $response.Json$) veya JSON metni</td></tr>
+<tr><td><code>--path</code></td><td>metin</td><td></td><td>ör. data.items[0].name, items[$i$].price veya [&quot;key with spaces&quot;]; boşsa JSON'un tamamı</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-keys"><code>--action:keys</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>JSON: bir değişken (ör. $response.Json$) veya JSON metni</td></tr>
+<tr><td><code>--path</code></td><td>metin</td><td></td><td>ör. data.items[0].name, items[$i$].price veya [&quot;key with spaces&quot;]; boşsa JSON'un tamamı</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-todatatable"><code>--action:todatatable</code></h5>
+<p>Bir nesne listesini veri tablosuna dönüştürür (ör. excel writerange veya loop için).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>JSON: bir değişken (ör. $response.Json$) veya JSON metni</td></tr>
+<tr><td><code>--path</code></td><td>metin</td><td></td><td>ör. data.items[0].name, items[$i$].price veya [&quot;key with spaces&quot;]; boşsa JSON'un tamamı</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-stringify"><code>--action:stringify</code></h5>
+<p>Bir nesneyi veya listeyi JSON metnine dönüştürür (ör. bir istek gövdesi).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>JSON: bir değişken (ör. $response.Json$) veya JSON metni</td></tr>
+<tr><td><code>--indent</code></td><td>true / false</td><td><code>false</code></td><td>Çok satırlı, girintili metin</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="json-writefile"><code>--action:writefile</code></h5>
+<p>JSON'u bir dosyaya kaydeder.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--source</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>JSON: bir değişken (ör. $response.Json$) veya JSON metni</td></tr>
+<tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--indent</code></td><td>true / false</td><td><code>true</code></td><td>Çok satırlı, girintili metin</td></tr>
+<tr><td><code>--encoding</code></td><td>metin</td><td><code>utf-8</code></td><td></td></tr></tbody></table></div>
+</div>
+</section>
+<section class="command" id="csv">
+<h2 id="csv-heading"><code>csv</code> <span class="command-label">CSV</span></h2>
+<p>CSV dosyalarını veri tablolarına okur ve veri tablolarını CSV olarak yazar. Her hücre metin olarak okunur.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="csv-read"><code>--action:read</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--delimiter</code></td><td>metin</td><td><code>auto</code></td><td>auto virgül, noktalı virgül, sekme veya | karakterini bulur; ya da karakteri (veya adını: comma, semicolon, tab, pipe) verin</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>İlk satır sütun adlarını içerir; aksi halde adlar Column1, Column2… olur</td></tr>
+<tr><td><code>--encoding</code></td><td>metin</td><td><code>utf-8</code></td><td>ör. utf-8 veya windows-1254</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="csv-write"><code>--action:write</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--data</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Bir veri tablosu (veya kayıt listesi)</td></tr>
+<tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--delimiter</code></td><td>metin</td><td><code>,</code></td><td>Tek bir karakter (veya adı: comma, semicolon, tab, pipe)</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>Sütun adlarını ilk satır olarak yaz</td></tr>
+<tr><td><code>--encoding</code></td><td>metin</td><td><code>utf-8</code></td><td></td></tr>
+<tr><td><code>--append</code></td><td>true / false</td><td><code>false</code></td><td>Satırları mevcut bir dosyaya ekle (başlığı tekrarlanmaz)</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Data\orders.csv&quot;</span> <span class="tok-param">--output:</span>orders
+<span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Data\export.txt&quot;</span> <span class="tok-param">--delimiter:</span>tab <span class="tok-param">--header:</span>false <span class="tok-param">--encoding:</span><span class="tok-str">&quot;windows-1254&quot;</span> <span class="tok-param">--output:</span>rows
+<span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>write <span class="tok-param">--data:</span><span class="tok-var">$orders$</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Out\orders.csv&quot;</span> <span class="tok-param">--delimiter:</span><span class="tok-str">&quot;;&quot;</span>
+<span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>write <span class="tok-param">--data:</span><span class="tok-var">$newRows$</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Out\orders.csv&quot;</span> <span class="tok-param">--append:</span>true</code></pre>
+</section>
+<section class="command" id="pdf">
+<h2 id="pdf-heading"><code>pdf</code> <span class="command-label">PDF</span></h2>
+<p>PDF dosyalarının metnini okur ve sayfalarını birleştirir, böler veya ayıklar (PDF programı gerekmez). Taranmış sayfalar görüntüdür ve metin içermez.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="pdf-gettext"><code>--action:gettext</code></h5>
+<p>Belgenin veya bazı sayfalarının metni.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>PDF dosyası Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--pages</code></td><td>metin</td><td></td><td>Sayfa numaraları ve aralıkları, ör. 1-3,5 veya 4- (4. sayfadan sonuncuya); boşsa tüm sayfalar</td></tr>
+<tr><td><code>--password</code></td><td>metin</td><td></td><td>Belge korumalıysa onu açan parola</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-getpagecount"><code>--action:getpagecount</code></h5>
+<p>Sayfa sayısı.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>PDF dosyası Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--password</code></td><td>metin</td><td></td><td>Belge korumalıysa onu açan parola</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-getinfo"><code>--action:getinfo</code></h5>
+<p>PageCount, Title, Author, Subject, Keywords, Creator, Producer, CreatedDate, ModifiedDate ve IsEncrypted içeren bir kayıt.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>PDF dosyası Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--password</code></td><td>metin</td><td></td><td>Belge korumalıysa onu açan parola</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-merge"><code>--action:merge</code></h5>
+<p>PDF dosyalarını verilen sırayla tek bir dosyada birleştirir.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--files</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Bir liste değişkeni (ör. folder listfiles sonucu) veya virgülle ayrılmış yollar</td></tr>
+<tr><td><code>--destination</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Yazılacak PDF dosyası (varsa değiştirilir) Ajan makinesindeki bir dosya.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-extractpages"><code>--action:extractpages</code></h5>
+<p>Bir belgenin bazı sayfalarını verilen sırayla yeni bir PDF'e yazar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>PDF dosyası Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--pages</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Sayfa numaraları ve aralıkları, ör. 1-3,5 veya 4- (4. sayfadan sonuncuya)</td></tr>
+<tr><td><code>--destination</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Yazılacak PDF dosyası (varsa değiştirilir) Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--password</code></td><td>metin</td><td></td><td>Belge korumalıysa onu açan parola</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="pdf-split"><code>--action:split</code></h5>
+<p>Her sayfayı ayrı bir PDF'e yazar (&lt;name&gt;_1.pdf, &lt;name&gt;_2.pdf, …); --output dosya listesini alır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>PDF dosyası Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--folder</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Sayfa dosyaları için klasör (yoksa oluşturulur) Ajan makinesindeki bir klasör.</td></tr>
+<tr><td><code>--password</code></td><td>metin</td><td></td><td>Belge korumalıysa onu açan parola</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Invoices\2026-001.pdf&quot;</span> <span class="tok-param">--output:</span>text
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--file:</span><span class="tok-var">$file.Path$</span> <span class="tok-param">--pages:</span><span class="tok-str">&quot;1-3,5&quot;</span> <span class="tok-param">--password:</span><span class="tok-var">$pdfPassword$</span> <span class="tok-param">--output:</span>text
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>getpagecount <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Invoices\2026-001.pdf&quot;</span> <span class="tok-param">--output:</span>pageCount
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>getinfo <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Invoices\2026-001.pdf&quot;</span> <span class="tok-param">--output:</span>info
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>merge <span class="tok-param">--files:</span><span class="tok-var">$files$</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\all.pdf&quot;</span>
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>merge <span class="tok-param">--files:</span><span class="tok-str">&quot;C:\a.pdf, C:\b.pdf&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\ab.pdf&quot;</span>
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>extractpages <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--pages:</span><span class="tok-str">&quot;2-&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\without-cover.pdf&quot;</span>
+<span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>split <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--folder:</span><span class="tok-str">&quot;C:\Out\pages&quot;</span> <span class="tok-param">--output:</span>pageFiles</code></pre>
+</section>
+<section class="command" id="database">
+<h2 id="database-heading"><code>database</code> <span class="command-label">Database</span></h2>
+<p>Veritabanı sorguları çalıştırır; sonuçlar veri tablosu değişkenleri olarak saklanır.</p>
+<h4>Tüm türlerde geçerli parametreler</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--timeout</code></td><td>sayı</td><td><code>30</code></td><td>Saniye cinsinden zaman aşımı</td></tr>
+<tr><td><code>--retry</code></td><td>sayı</td><td><code>0</code></td><td>Yeniden deneme sayısı</td></tr>
+<tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr></tbody></table></div>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="database-connect"><code>--action:connect</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--provider</code> <span class="req">zorunlu</span></td><td>şunlardan biri: <code>sqlserver</code>, <code>mysql</code>, <code>postgresql</code>, <code>oracle</code>, <code>sqlite</code></td><td></td><td></td></tr>
+<tr><td><code>--connectionstring</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bu bağlantının adı, sonraki database komutları tarafından kullanılır</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="database-disconnect"><code>--action:disconnect</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bağlanırken verilen oturum adı Daha önce açılmış bir database oturumunun adı.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="database-query"><code>--action:query</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bağlanırken verilen oturum adı Daha önce açılmış bir database oturumunun adı.</td></tr>
+<tr><td><code>--query</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--params</code></td><td>metin</td><td></td><td>Virgülle ayrılmış name=value çiftleri, ör. id=$id$,status=active</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="database-execute"><code>--action:execute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bağlanırken verilen oturum adı Daha önce açılmış bir database oturumunun adı.</td></tr>
+<tr><td><code>--query</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--params</code></td><td>metin</td><td></td><td>Virgülle ayrılmış name=value çiftleri, ör. id=$id$,status=active</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="database-callprocedure"><code>--action:callprocedure</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Bağlanırken verilen oturum adı Daha önce açılmış bir database oturumunun adı.</td></tr>
+<tr><td><code>--procedure</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--params</code></td><td>metin</td><td></td><td>Virgülle ayrılmış name=value çiftleri, ör. id=$id$,status=active</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">database</span> <span class="tok-param">--action:</span>connect <span class="tok-param">--provider:</span>sqlserver <span class="tok-param">--connectionstring:</span><span class="tok-str">&quot;Server=...;Database=...;&quot;</span> <span class="tok-param">--session:</span>Crm
+<span class="tok-cmd">database</span> <span class="tok-param">--action:</span>query <span class="tok-param">--session:</span>Crm <span class="tok-param">--query:</span><span class="tok-str">&quot;SELECT * FROM Users WHERE Status=@status&quot;</span> <span class="tok-param">--params:</span><span class="tok-str">&quot;status=active&quot;</span> <span class="tok-param">--output:</span>resultTable
+<span class="tok-cmd">database</span> <span class="tok-param">--action:</span>execute <span class="tok-param">--session:</span>Crm <span class="tok-param">--query:</span><span class="tok-str">&quot;UPDATE Users SET Status=@status WHERE Id=@id&quot;</span> <span class="tok-param">--params:</span><span class="tok-str">&quot;status=inactive,id=5&quot;</span> <span class="tok-param">--output:</span>affectedRows
+<span class="tok-cmd">database</span> <span class="tok-param">--action:</span>callprocedure <span class="tok-param">--session:</span>Crm <span class="tok-param">--procedure:</span><span class="tok-str">&quot;sp_ProcessOrder&quot;</span> <span class="tok-param">--params:</span><span class="tok-str">&quot;orderId=123&quot;</span> <span class="tok-param">--output:</span>procResult
+<span class="tok-cmd">database</span> <span class="tok-param">--action:</span>disconnect <span class="tok-param">--session:</span>Crm</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-desktop.html"><span>Önceki</span>Masaüstü komutları</a>
+      <a class="next" href="commands-files-folders.html"><span>Sonraki</span>Dosyalar ve Klasörler komutları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#excel">excel</a></li><li class="d2"><a href="#xml">xml</a></li><li class="d2"><a href="#json">json</a></li><li class="d2"><a href="#csv">csv</a></li><li class="d2"><a href="#pdf">pdf</a></li><li class="d2"><a href="#database">database</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

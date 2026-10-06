@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hata Yönetimi komutları · Robira Dokümanlar</title>
+<meta name="description" content="Hata Yönetimi komutlarının referansı: try, throw.">
+<link rel="alternate" hreflang="en" href="../commands-error-handling.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../commands-error-handling.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html" aria-current="page">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Hata Yönetimi komutları</h1>
+      <p class="lead"><a href="#try"><code>try</code></a> · <a href="#throw"><code>throw</code></a></p><section class="command" id="try">
+<h2 id="try-heading"><code>try</code> <span class="command-label">Try</span></h2>
+<p>Hata yönetimi bloğu. catch bölümü bir komut başarısız olduğunda çalışır (`$error$` ayrıntıları içerir); finally bölümü hata olsun olmasın her zaman ardından çalışır (ör. bir tarayıcıyı veya çalışma kitabını kapatmak için).</p>
+<p class="block-note">Blok komutu: <code>try</code> … <code>endtry</code>; bölümleri: <code>catch</code>, <code>finally</code>.</p>
+<h4>Bölüm <code>catch</code></h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--errormessage</code></td><td>değişken adı</td><td></td><td>Hata mesajını alan değişken ($error.Message$)</td></tr>
+<tr><td><code>--errorline</code></td><td>değişken adı</td><td></td><td>Başarısız olan satır numarasını alan değişken ($error.CommandLine$)</td></tr>
+<tr><td><code>--errortype</code></td><td>şunlardan biri: <code>business</code>, <code>system</code></td><td></td><td>Yalnızca bu türdeki hataları ele al ($error.Type$); diğer tür dıştaki bir catch'e iletilir. Boşsa tüm hatalar</td></tr></tbody></table></div>
+<h4>Bölüm <code>finally</code></h4>
+<p class="muted">Parametre yok.</p>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>web
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@id='submit']&quot;</span>
+<span class="tok-cmd">catch</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Error occurred: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+    <span class="tok-cmd">mail</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Error&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$error.Message$</span>
+<span class="tok-cmd">finally</span>
+    <span class="tok-cmd">browser</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>close
+<span class="tok-cmd">endtry</span></code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
+    <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$total$</span> &lt;= 0&quot;</span>
+        <span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$no$</span> has no total&quot;</span>
+    <span class="tok-cmd">endif</span>
+<span class="tok-cmd">catch</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-var">$error.Message$</span> <span class="tok-param">--level:</span>error
+    <span class="tok-cmd">throw</span>
+<span class="tok-cmd">endtry</span></code></pre>
+</section>
+<section class="command" id="throw">
+<h2 id="throw-heading"><code>throw</code> <span class="command-label">Throw</span></h2>
+<p>Bir hata oluşturur: en yakın catch ele alır ($error.Message$ mesajı içerir), aksi halde görev başarısız olur. Bir catch bölümü içinde --message olmadan yakalanan hatayı iletir.</p>
+<h4>Parametreler</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--message</code></td><td>metin</td><td></td><td>Hata mesajı, ör. &quot;Invoice $no$ has no total&quot;; catch içinde boş bırakılırsa yakalanan hata yeniden fırlatılır</td></tr>
+<tr><td><code>--type</code></td><td>şunlardan biri: <code>business</code>, <code>system</code></td><td><code>business</code></td><td>business: sürecin bir kuralı ihlal edildi (hatalı veri, eksik onay) - asla yeniden denenmez, öğe atlanır. system: uygulama veya ağ başarısız oldu - diğer teknik hatalar gibi yeniden denenir</td></tr></tbody></table></div>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-flow-control.html"><span>Önceki</span>Akış Denetimi komutları</a>
+      <a class="next" href="commands-wait-delay.html"><span>Sonraki</span>Bekleme ve Gecikme komutları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#try">try</a></li><li class="d2"><a href="#throw">throw</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

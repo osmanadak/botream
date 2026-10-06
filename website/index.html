@@ -253,7 +253,7 @@
       <a href="#value" data-i18n="nav.value">Kazanç</a>
       <a href="#security" data-i18n="nav.security">Güvenlik</a>
       <a href="#faq" data-i18n="nav.faq">SSS</a>
-      <a href="docs/index.html" data-i18n="nav.docs">Dokümantasyon</a>
+      <a href="docs/tr/index.html" data-i18n="nav.docs" data-docs-link>Dokümantasyon</a>
     </nav>
     <div class="nav-actions">
       <div class="lang" role="group" aria-label="Language">
@@ -604,6 +604,8 @@
     for (const node of document.querySelectorAll('[data-i18n-alt]')) node.alt = texts[node.dataset.i18nAlt] ?? node.alt;
     for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = texts[node.dataset.i18nPlaceholder] ?? node.placeholder;
     for (const button of document.querySelectorAll('[data-lang]')) button.classList.toggle('on', button.dataset.lang === lang);
+    // The documentation in the same language.
+    for (const link of document.querySelectorAll('[data-docs-link]')) link.href = lang === 'en' ? 'docs/index.html' : 'docs/tr/index.html';
     try { localStorage.setItem('robira-lang', lang); } catch { /* private mode */ }
   }
 

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-posta ve API komutları · Robira Dokümanlar</title>
+<meta name="description" content="E-posta ve API komutlarının referansı: mail, restapi.">
+<link rel="alternate" hreflang="en" href="../commands-email-api.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../commands-email-api.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html" aria-current="page">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>E-posta ve API komutları</h1>
+      <p class="lead"><a href="#mail"><code>mail</code></a> · <a href="#restapi"><code>restapi</code></a></p><section class="command" id="mail">
+<h2 id="mail-heading"><code>mail</code> <span class="command-label">Mail</span></h2>
+<p>E-posta gönderir (SMTP) ve bir posta kutusuyla çalışır (IMAP): read mesajları kayıt olarak listeler; saveattachments, move, delete ve markread bu kayıtların Id değerini alır.</p>
+<h4>Tüm türlerde geçerli parametreler</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--retry</code></td><td>sayı</td><td><code>0</code></td><td>Yeniden deneme sayısı</td></tr>
+<tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr></tbody></table></div>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="mail-send"><code>--action:send</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--smtp</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--port</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--from</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--to</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Virgülle ayrılmış alıcılar</td></tr>
+<tr><td><code>--cc</code></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--bcc</code></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--subject</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--body</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--bodytype</code></td><td>şunlardan biri: <code>text</code>, <code>html</code></td><td><code>text</code></td><td></td></tr>
+<tr><td><code>--attachment</code></td><td>metin</td><td></td><td>Virgülle ayrılmış dosya yolları Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--credential</code></td><td>$değişken$</td><td></td><td>SMTP kullanıcı adı ve parolası; --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
+<tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-read"><code>--action:read</code></h5>
+<p>Bir klasörün mesajları, en yeni önce, kayıt listesi olarak (Id, From, FromName, To, Cc, Subject, Date, Body, HtmlBody, IsRead, Attachments).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
+<tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--unread</code></td><td>true / false</td><td><code>true</code></td><td>Yalnızca okunmamış mesajlar</td></tr>
+<tr><td><code>--from</code></td><td>metin</td><td></td><td>Yalnızca göndereni bunu içeren mesajlar</td></tr>
+<tr><td><code>--subject</code></td><td>metin</td><td></td><td>Yalnızca konusu bunu içeren mesajlar</td></tr>
+<tr><td><code>--since</code></td><td>herhangi bir değer</td><td></td><td>Yalnızca bu tarihte veya sonrasında alınan mesajlar</td></tr>
+<tr><td><code>--max</code></td><td>sayı</td><td><code>50</code></td><td>En fazla bu kadar mesaj</td></tr>
+<tr><td><code>--markread</code></td><td>true / false</td><td><code>false</code></td><td>Döndürülen mesajları okundu olarak işaretle</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-saveattachments"><code>--action:saveattachments</code></h5>
+<p>Bir mesajın eklerini bir klasöre kaydeder; --output dosya listesini alır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
+<tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>mail read ile alınan bir mesajın kimliği, ör. $message.Id$ (okunduğu klasörde geçerlidir)</td></tr>
+<tr><td><code>--destination</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Dosyalar için klasör (mevcut dosyalar korunur; ada bir numara eklenir) Ajan makinesindeki bir klasör.</td></tr>
+<tr><td><code>--filter</code></td><td>metin</td><td><code>*</code></td><td>Dosya adı deseni, ör. *.pdf</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-move"><code>--action:move</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
+<tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>mail read ile alınan bir mesajın kimliği, ör. $message.Id$ (okunduğu klasörde geçerlidir)</td></tr>
+<tr><td><code>--target</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Mesajın taşınacağı posta klasörü, ör. Processed</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-delete"><code>--action:delete</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
+<tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>mail read ile alınan bir mesajın kimliği, ör. $message.Id$ (okunduğu klasörde geçerlidir)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-markread"><code>--action:markread</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
+<tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>mail read ile alınan bir mesajın kimliği, ör. $message.Id$ (okunduğu klasörde geçerlidir)</td></tr>
+<tr><td><code>--read</code></td><td>true / false</td><td><code>true</code></td><td>false mesajı okunmadı olarak işaretler</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--smtp:</span><span class="tok-str">&quot;smtp.gmail.com&quot;</span> <span class="tok-param">--port:</span>587 <span class="tok-param">--ssl:</span>true <span class="tok-param">--from:</span><span class="tok-str">&quot;bot@company.com&quot;</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--cc:</span><span class="tok-str">&quot;manager@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Report&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$reportContent$</span> <span class="tok-param">--bodytype:</span>html <span class="tok-param">--attachment:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span></code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>read <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice&quot;</span> <span class="tok-param">--since:</span><span class="tok-var">$yesterday$</span> <span class="tok-param">--max:</span>20 <span class="tok-param">--output:</span>messages
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>saveattachments <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Inbox&quot;</span> <span class="tok-param">--filter:</span><span class="tok-str">&quot;*.pdf&quot;</span> <span class="tok-param">--output:</span>files
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>move <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span> <span class="tok-param">--target:</span><span class="tok-str">&quot;Processed&quot;</span>
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>markread <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span>
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>delete <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span></code></pre>
+</section>
+<section class="command" id="restapi">
+<h2 id="restapi-heading"><code>restapi</code> <span class="command-label">REST API</span></h2>
+<p>Bir HTTP isteği yapar; yanıt bir kayıt değişkeni olarak saklanır.</p>
+<h4>Tüm türlerde geçerli parametreler</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--url</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--query</code></td><td>metin</td><td></td><td>Virgülle ayrılmış name=value çiftleri olarak sorgu dizesi, ör. page=1,search=$term$ (sizin için URL kodlaması yapılır)</td></tr>
+<tr><td><code>--headers</code></td><td>metin</td><td></td><td>Virgülle ayrılmış Key=Value çiftleri</td></tr>
+<tr><td><code>--body</code></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--bodytype</code></td><td>şunlardan biri: <code>json</code>, <code>xml</code>, <code>text</code>, <code>formdata</code>, <code>urlencoded</code></td><td><code>json</code></td><td></td></tr>
+<tr><td><code>--file</code></td><td>metin</td><td></td><td>Yüklenecek dosya (formdata) Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--saveto</code></td><td>metin</td><td></td><td>İndirme: yanıtı okumak yerine bu dosyaya kaydet (kayıtta bu durumda File bulunur; hata yanıtı Body içinde kalır) Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--credential</code></td><td>$değişken$</td><td></td><td></td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>basic</code>, <code>bearer</code>, <code>apikey</code></td><td></td><td></td></tr>
+<tr><td><code>--apikey</code></td><td>metin</td><td><code>X-API-Key</code></td><td>API anahtarı başlık adı</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>30</code></td><td>Saniye cinsinden zaman aşımı</td></tr>
+<tr><td><code>--retry</code></td><td>sayı</td><td><code>0</code></td><td>Yeniden deneme sayısı</td></tr>
+<tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr>
+<tr><td><code>--followredirects</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td></td></tr></tbody></table></div>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="restapi-get"><code>--action:get</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="restapi-post"><code>--action:post</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="restapi-put"><code>--action:put</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="restapi-delete"><code>--action:delete</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="restapi-patch"><code>--action:patch</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="restapi-head"><code>--action:head</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="restapi-options"><code>--action:options</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>get <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/orders&quot;</span> <span class="tok-param">--query:</span><span class="tok-str">&quot;status=open,page=1&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--source:</span><span class="tok-var">$response.Json$</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;data.orders[0].customer.name&quot;</span> <span class="tok-param">--output:</span>name
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--source:</span><span class="tok-var">$response.Json$</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;data.total&quot;</span> <span class="tok-param">--default:</span>0 <span class="tok-param">--output:</span>total
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>count <span class="tok-param">--source:</span><span class="tok-var">$response.Json$</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;data.orders&quot;</span> <span class="tok-param">--output:</span>orderCount
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>todatatable <span class="tok-param">--source:</span><span class="tok-var">$response.Json$</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;data.orders&quot;</span> <span class="tok-param">--output:</span>orders
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>parse <span class="tok-param">--text:</span><span class="tok-var">$response.Body$</span> <span class="tok-param">--output:</span>doc
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>readfile <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\config.json&quot;</span> <span class="tok-param">--output:</span>config
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>setvalue <span class="tok-param">--name:</span>request <span class="tok-param">--path:</span><span class="tok-str">&quot;customer.id&quot;</span> <span class="tok-param">--value:</span>42
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>setvalue <span class="tok-param">--name:</span>request <span class="tok-param">--path:</span><span class="tok-str">&quot;items[0].sku&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;A-1&quot;</span>
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>remove <span class="tok-param">--name:</span>request <span class="tok-param">--path:</span><span class="tok-str">&quot;draft&quot;</span>
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>stringify <span class="tok-param">--source:</span><span class="tok-var">$request$</span> <span class="tok-param">--output:</span>body
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>writefile <span class="tok-param">--source:</span><span class="tok-var">$request$</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\out\request.json&quot;</span>
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>keys <span class="tok-param">--source:</span><span class="tok-var">$config$</span> <span class="tok-param">--output:</span>names</code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>get <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Content-Type=application/json,Authorization=Bearer <span class="tok-var">$token$</span>&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Content-Type=application/json&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$jsonBody$</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>put <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users/1&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Content-Type=application/json&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$updateData$</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>delete <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users/1&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Authorization=Bearer <span class="tok-var">$token$</span>&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>patch <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/users/1&quot;</span> <span class="tok-param">--headers:</span><span class="tok-str">&quot;Content-Type=application/json&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$patchData$</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/upload&quot;</span> <span class="tok-param">--bodytype:</span>formdata <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--output:</span>response
+<span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://secure-api.com/data&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$apiCred$</span> <span class="tok-param">--authtype:</span>basic <span class="tok-param">--body:</span><span class="tok-var">$payload$</span> <span class="tok-param">--output:</span>response</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-files-folders.html"><span>Önceki</span>Dosyalar ve Klasörler komutları</a>
+      <a class="next" href="commands-scripts-programs.html"><span>Sonraki</span>Betikler ve Programlar komutları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#mail">mail</a></li><li class="d2"><a href="#restapi">restapi</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elementleri güvenilir şekilde bulma · Robira Dokümanlar</title>
+<meta name="description" content="Sayfalar ve pencereler değişir; dün çalışan bir seçici bugün elementini bulamayabilir. Robira, yedek seçiciler, çapalar ve self-healing  ile görevlerin çalışmaya devam etmesini sağlar; seçici sağlığı da hangi yakalamaları bozulmadan önce yenilemeniz gerektiğini size bildirir.">
+<link rel="alternate" hreflang="en" href="../finding-elements.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../finding-elements.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html" aria-current="page">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Elementleri güvenilir şekilde bulma</h1>
+      <p>Sayfalar ve pencereler değişir; dün çalışan bir seçici bugün elementini bulamayabilir. Robira, yedek seçiciler, çapalar ve self-healing (kendi kendini onarma) ile görevlerin çalışmaya devam etmesini sağlar; seçici sağlığı da hangi yakalamaları bozulmadan önce yenilemeniz gerektiğini size bildirir.</p>
+<h2 id="how-an-element-is-found"><a class="anchor" href="#how-an-element-is-found" aria-hidden="true">#</a>Bir element nasıl bulunur</h2>
+<p><code>capture</code> ve <code>desktop</code> element eylemlerinde ajan şu sırayla dener:</p>
+<ol>
+<li><p>Komutun kendi seçicisi: web için <code>--dompath</code>, masaüstü için <code>--by</code>/<code>--target</code>.</p>
+</li>
+<li><p><strong>Yedek seçiciler</strong>: önce <code>--fallback</code> ile verdikleriniz, ardından nesne özellikleri tablosundan oluşturulan alternatifler.</p>
+</li>
+<li><p><strong>Self-healing</strong>: komutla birlikte yakalanan nesne özelliklerine göre karşılaştırılan en benzer element.</p>
+</li>
+<li><p>veya 3. adımda element bulunduğunda çalıştırma, günlüğe bir uyarı yazılarak devam eder. Hiçbir şey bulunamazsa adım başarısız olur ve en yakın <code>catch</code> hatayı işler.</p>
+</li>
+</ol>
+<h2 id="fallback-locators"><a class="anchor" href="#fallback-locators" aria-hidden="true">#</a>Yedek seçiciler</h2>
+<p><code>--fallback</code>, <code>||</code> ile ayrılmış ve ilk seçici hiçbir şey bulamadığında sırayla denenen başka seçicileri listeler:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#save-btn&quot;</span> <span class="tok-param">--fallback:</span><span class="tok-str">&quot;//button[normalize-space(.)='Save'] || [data-testid=save]&quot;</span>
+<span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>automationid <span class="tok-param">--target:</span><span class="tok-str">&quot;btnSave&quot;</span> <span class="tok-param">--fallback:</span><span class="tok-str">&quot;name=Save || classname=SaveButton&quot;</span></code></pre>
+<ul>
+<li><strong>Web:</strong> herhangi bir XPath veya CSS seçicisi.</li>
+<li><strong>Masaüstü:</strong> <code>name=…</code>, <code>automationid=…</code>, <code>classname=…</code> veya bir XPath.</li>
+</ul>
+<h3 id="automatic-fallbacks"><a class="anchor" href="#automatic-fallbacks" aria-hidden="true">#</a>Otomatik yedek seçiciler</h3>
+<p>Yakalanan elementler için yedek seçici yazmanız gerekmez. Bir çalıştırma başladığında Robira, listeyi <strong>Object properties</strong> tablosunun tamamından tamamlar:</p>
+<ul>
+<li>Önce, index olmadan işaretli özellikler; çünkü konumun değişmesi en yaygın bozulma nedenidir.</li>
+<li>Ardından element türü ile birer tanımlayıcı özellik: web için test id, id, name, aria-label, placeholder, title, <code>for</code>, bağlantı, kaynak, alt metin, metin veya değer; masaüstü için AutomationId, Name, yardım metni veya sınıf adı.</li>
+</ul>
+<p>Otomatik üretilmiş gibi görünen değerler (onaltılık dizeler, GUID&#39;ler, çatı sayaçları, uzun rakam dizileri) atlanır. Kayıtlı göreviniz değiştirilmez.</p>
+<h3 id="what-happens-when-a-fallback-is-used"><a class="anchor" href="#what-happens-when-a-fallback-is-used" aria-hidden="true">#</a>Bir yedek seçici kullanıldığında ne olur</h3>
+<p>Eylem ilk seçiciyle çalışır. Ajan, yalnızca bu başarısız olduğunda <em>ve</em> element gerçekten orada olmadığında elementi bulan ilk yedek seçiciyi kullanır, bir <strong>uyarı</strong> (&quot;Not found: … Using the fallback … re-capture the element&quot;) kaydeder ve devam eder. Herhangi bir seçici eşleştiğinde <code>exists</code> true olur; <code>wait --type:element</code> ve <code>wait --type:desktopelement</code> da beliren bir yedek seçiciyi kabul eder.</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Yedek seçici uyarısı, sayfanın değiştiği anlamına gelir. Yedek seçiciler de tükenmeden önce elementi yeniden yakalayın.</p>
+</blockquote>
+<h2 id="anchors"><a class="anchor" href="#anchors" aria-hidden="true">#</a>Çapalar</h2>
+<p>Bazı elementlerin hiçbir benzersiz yanı yoktur: eski bir formdaki beş aynı metin kutusu, bir tablodaki fiyat hücresi gibi. <strong>Çapa</strong>, bir etiket veya başlık gibi yakındaki değişmeyen bir elementtir. Seçici birden çok elementle eşleştiğinde çapaya en yakın olan kullanılır.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;input.f&quot;</span> <span class="tok-param">--anchor:</span><span class="tok-str">&quot;//label[.='Amount']&quot;</span> <span class="tok-param">--anchorposition:</span>right <span class="tok-param">--value:</span><span class="tok-var">$amount$</span>
+<span class="tok-cmd">desktop</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>classname <span class="tok-param">--target:</span><span class="tok-str">&quot;Edit&quot;</span> <span class="tok-param">--anchor:</span><span class="tok-str">&quot;name=Amount&quot;</span> <span class="tok-param">--anchorposition:</span>right <span class="tok-param">--value:</span><span class="tok-var">$amount$</span></code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>--anchorposition</code></th>
+<th>Seçtiği</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>near</code> (varsayılan)</td>
+<td>Merkezi çapaya en yakın olan eşleşme.</td>
+</tr>
+<tr>
+<td><code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td>
+<td>Çapanın o tarafındaki en yakın eşleşme. O tarafta eşleşme yoksa komut başarısız olur.</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li><strong>Web:</strong> <code>--anchor</code> bir seçicidir.</li>
+<li><strong>Masaüstü:</strong> <code>--anchor</code>; <code>name=Amount</code>, <code>automationid=lblTotal</code>, <code>classname=Static</code> veya bir XPath&#39;tir. Çapalar <code>--by:index</code> ile çalışmaz.</li>
+<li><strong>Yakalama:</strong> <strong>Anchor</strong> yanındaki <strong>Capture</strong> düğmesine tıklayın ve etikete veya başlığa tıklayın. Yalnızca seçicisi saklanır: çapa bir referans noktasıdır, komutun üzerinde işlem yaptığı element değildir.</li>
+</ul>
+<p>Id&#39;si olmayan eski uygulamaları bu şekilde otomatikleştirirsiniz: &quot;<em>Amount</em> etiketinin sağındaki metin kutusu&quot;.</p>
+<h2 id="self-healing"><a class="anchor" href="#self-healing" aria-hidden="true">#</a>Self-healing</h2>
+<p>Ne seçici ne de herhangi bir yedek seçici elementi bulamadığında self-healing, yakaladığınız elemente en çok benzeyen elementi arar ve yeterince benzerse onu kullanır.</p>
+<p><code>capture</code> ve <code>desktop</code> element eylemlerinde (<code>exists</code> ve beklemeler hariç) ve yalnızca yakalanmış nesne özelliklerine sahip komutlarda çalışır. Elle yazılan komutların nesne özellikleri yoktur ve onarılmazlar.</p>
+<h3 id="how-similarity-works"><a class="anchor" href="#how-similarity-works" aria-hidden="true">#</a>Benzerlik nasıl hesaplanır</h3>
+<ul>
+<li><strong>Adaylar</strong>, sayfadaki veya çerçevedeki aynı HTML etiketine sahip görünür elementler ya da penceredeki aynı denetim türüne sahip elementlerdir. Bir düğmenin yerini yalnızca bir düğme alabilir.</li>
+<li><strong>Her özellik</strong> yakalanan değerle <strong>karşılaştırılır</strong>: tam veya joker karakterli bir eşleşme tam puan alır; etiketler ve metinler paylaştıkları kelime ve karakter sayısına göre, sınıflar ise paylaştıkları sınıf adlarına göre puanlanır.</li>
+<li><strong>Tanımlayıcı özellikler en ağır basar:</strong> id, name ve test id&#39;leri (web), AutomationId ve Name (masaüstü). Ardından metin, aria-label ve placeholder; title, bağlantı, tür, rol ve sınıf için daha az; değer için en az.</li>
+<li><strong>Konum yok sayılır:</strong> DOM XPath ve index hesaba katılmaz; çünkü onarmanın bulması gereken şey tam da yeri değişmiş bir elementtir.</li>
+<li>Sonuç %0 ile %100 arasında bir puandır.</li>
+</ul>
+<p>En iyi aday, puanı <strong>Minimum similarity</strong> eşiğine (varsayılan %90) ulaştığında ve başka hiçbir aday neredeyse aynı derecede benzer olmadığında kullanılır: iki aday arasındaki fark 2 puan içindeyse hiçbiri tahmin edilmez.</p>
+<h3 id="what-you-see-in-the-run"><a class="anchor" href="#what-you-see-in-the-run" aria-hidden="true">#</a>Çalıştırmada ne görürsünüz</h3>
+<ul>
+<li><strong>Healed</strong> (onarıldı): günlükte &quot;Self-healed: used … (93 % similar)&quot; gibi bir uyarı görünür ve çalıştırma devam eder.</li>
+<li><strong>Not healed</strong> (onarılmadı): adım, özgün hataya ek olarak &quot;Self-healing: the most similar element, button &quot;Save&quot;, is 72 % similar; 90 % is needed&quot; gibi bir satırla başarısız olur.</li>
+</ul>
+<h3 id="settings"><a class="anchor" href="#settings" aria-hidden="true">#</a>Ayarlar</h3>
+<p>Yöneticiler varsayılanları <a href="settings.html#self-healing">Self-healing ayarları</a> altında belirler:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ayar</th>
+<th>Varsayılan</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Heal elements that are not found</strong></td>
+<td>Açık</td>
+<td>Yeterince benzer olduğunda en benzer elementi kullanır.</td>
+</tr>
+<tr>
+<td><strong>Minimum similarity</strong></td>
+<td>%90</td>
+<td>Bir elementin ne kadar benzer olması gerektiği (%50–100). Bunun altında adım, mesajında en iyi puanla başarısız olur.</td>
+</tr>
+<tr>
+<td><strong>Only suggest for clicks that cannot be undone</strong></td>
+<td>Açık</td>
+<td>Aşağıya bakın.</td>
+</tr>
+<tr>
+<td><strong>Report elements changed below</strong></td>
+<td>%95</td>
+<td><a href="#selector-health">Seçici sağlığının</a> kayma uyarısı.</td>
+</tr>
+</tbody></table>
+</div><h3 id="task-policy"><a class="anchor" href="#task-policy" aria-hidden="true">#</a>Görev politikası</h3>
+<p>Her görev bu ayarı geçersiz kılabilir. Görev listesinde <strong>Edit details</strong> seçeneğini seçin; <strong>Task details</strong> içinde, <strong>Self-healing</strong> altında <strong>When an element is not found</strong> değerini ayarlayın:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Seçenek</th>
+<th>Davranış</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>As in the settings</strong></td>
+<td><strong>Heal elements that are not found</strong> ayarını izler.</td>
+</tr>
+<tr>
+<td><strong>Use the most similar element</strong></td>
+<td>Ayar ne derse desin onarır.</td>
+</tr>
+<tr>
+<td><strong>Only suggest it (the step fails)</strong></td>
+<td>Çalıştırmalar eskisi gibi başarısız olur ve düzenleyici, self-healing&#39;in kullanacağı elementi gösterir.</td>
+</tr>
+<tr>
+<td><strong>Off</strong></td>
+<td>Bu görev için self-healing yoktur.</td>
+</tr>
+</tbody></table>
+</div><p><strong>Only suggest it</strong>, tıklamalarının asla yanlış bir elemente ulaşmaması gereken görevler için uygundur. <code>runtask</code> aracılığıyla çağrılan görevler kendi politikalarını izler.</p>
+<h3 id="clicks-that-cannot-be-undone"><a class="anchor" href="#clicks-that-cannot-be-undone" aria-hidden="true">#</a>Geri alınamayan tıklamalar</h3>
+<p><strong>Only suggest for clicks that cannot be undone</strong> açıkken, yakalanan veya bulunan element Delete, Remove, Send, Submit, Approve, Confirm, Pay, Transfer, Purchase, Buy, Sign veya Publish (ayrıca Sil, Kaldır, Gönder, Onayla, Öde, Satın al, İmzala, Yayınla) olarak etiketlenmişse bir tıklama, çift tıklama veya gönderim asla onarılmaz. Metin, aria-label, değer, title ve name denetlenir. En benzer element yalnızca önerilir ve adım başarısız olur.</p>
+<h3 id="applying-a-suggestion-in-the-editor"><a class="anchor" href="#applying-a-suggestion-in-the-editor" aria-hidden="true">#</a>Düzenleyicide bir öneriyi uygulama</h3>
+<p>Onarma içeren bir çalıştırmadan sonra ilgili komutlar düzenleyicide bir <strong>Healed</strong> rozeti gösterir. Öneriyi özellikler panelinde görmek için bloğu seçin:</p>
+<ul>
+<li>N çalıştırmada <strong>Self-healed</strong>: element bulunamadı, bu nedenle benzer bir element kullanıldı.</li>
+<li>N çalıştırmada <strong>Not found</strong>: self-healing benzer bir element buldu ancak kullanmadı (görev yalnızca öneride bulunuyor veya tıklama geri alınamaz), bu nedenle adım başarısız oldu.</li>
+</ul>
+<p>Kart, kullanılan elementi adlandırır ve iki düğme sunar:</p>
+<ul>
+<li><strong>Apply</strong>, o elementin özelliklerini <strong>Object properties</strong> tablosuna yerleştirir (sahip olduğu yerlerde aynı işaretlerle, index işaretsiz) ve seçiciyi yeniden oluşturur; böylece görev elementi doğrudan bulur. Değişikliği korumak için görevi kaydedin.</li>
+<li><strong>Dismiss</strong>, öneriyi unutur.</li>
+</ul>
+<p>Uygulama ve yok sayma işlemleri denetim kaydına yazılır.</p>
+<h2 id="selector-health"><a class="anchor" href="#selector-health" aria-hidden="true">#</a>Seçici sağlığı</h2>
+<p>Seçici sağlığı, yakalanan her elementi ek çalıştırma gerektirmeden normal çalıştırmalarda ölçer: her <code>capture</code> veya <code>desktop</code> element eyleminden hemen önce element okunur ve yakalamayla karşılaştırılır. Karşılaştırma self-healing ile aynı puanı kullanır, ancak web metnini ve değerini dışarıda bırakır; çünkü bunlar sayfanın değiştiğinin bir işareti değil, görevin okuduğu verilerdir.</p>
+<h3 id="statuses"><a class="anchor" href="#statuses" aria-hidden="true">#</a>Durumlar</h3>
+<p>Bir seçicinin durumu en son çalıştırmasından gelir:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Durum</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Broken</strong></td>
+<td>Element bulunamadı: adım başarısız oldu.</td>
+</tr>
+<tr>
+<td><strong>Healed</strong></td>
+<td>Self-healing benzer bir element kullandı. Öneriyi düzenleyicide uygulayın.</td>
+</tr>
+<tr>
+<td><strong>Fallback</strong></td>
+<td>Yalnızca bir yedek seçiciyle bulundu. Elementi yeniden yakalayın.</td>
+</tr>
+<tr>
+<td><strong>Drifting</strong></td>
+<td>Bulundu, ancak yakalamaya benzerliği <strong>Report elements changed below</strong> değerinin (varsayılan %95) altında; yani kayıyor. Seçici bozulmadan önce yeniden yakalayın.</td>
+</tr>
+<tr>
+<td><strong>Healthy</strong></td>
+<td>Yakalandığı şekliyle kendi seçicisiyle bulundu.</td>
+</tr>
+</tbody></table>
+</div><h3 id="the-selector-health-page"><a class="anchor" href="#the-selector-health-page" aria-hidden="true">#</a>Selector health sayfası</h3>
+<p>Ana menüdeki <strong>Selector health</strong> (Admin ve Developer), ölçülen her seçiciyi en kötüden başlayarak son <strong>24 hours</strong>, <strong>7 days</strong> veya <strong>30 days</strong> için listeler:</p>
+<ul>
+<li><strong>Status</strong>, <strong>Task</strong>, <strong>Line</strong> ve <strong>Command</strong>.</li>
+<li>En son çalıştırmadaki ve dönemin en düşük <strong>Similarity</strong> değeri.</li>
+<li><strong>Runs</strong> ve <strong>Last run</strong> (o çalıştırmaya bir bağlantı).</li>
+</ul>
+<p>Duruma göre filtreleyin ve komutu bloğu seçili olarak düzenleyicide açmak için bir satıra tıklayın. Yalnızca yakalanmış nesne özelliklerine sahip komutlar ölçülür: elementleri Capture düğmesiyle veya kaydediciyle yakalayın.</p>
+<h3 id="dashboard-card"><a class="anchor" href="#dashboard-card" aria-hidden="true">#</a>Pano kartı</h3>
+<p>Panodaki <strong>Selector health</strong> kartı şunları gösterir:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Değer</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Steps healed</strong></td>
+<td>Self-healing&#39;in benzer bir element kullandığı element adımları.</td>
+</tr>
+<tr>
+<td><strong>Saved by fallbacks</strong></td>
+<td>Bir yedek seçicinin bulduğu element adımları.</td>
+</tr>
+<tr>
+<td><strong>Failures prevented</strong></td>
+<td>Yalnızca bir element onarıldığı veya bir yedek seçiciyle bulunduğu için tamamlanan çalıştırmalar.</td>
+</tr>
+<tr>
+<td><strong>Drifting</strong>, <strong>Broken</strong>, <strong>Healthy</strong></td>
+<td>Duruma göre seçiciler.</td>
+</tr>
+</tbody></table>
+</div><p><strong>View report</strong>, Selector health sayfasını açar.</p>
+<h3 id="daily-email"><a class="anchor" href="#daily-email" aria-hidden="true">#</a>Günlük e-posta</h3>
+<p><a href="settings.html#notifications">Bildirim ayarları</a> altında <strong>Daily selector health report</strong>, bozuk, onarılmış, bir yedek seçiciyle bulunmuş veya kayan seçicileri listeleyen günlük bir e-posta alacak adresleri alır. <strong>Send the selector health report at</strong> saati belirler (sunucu saati, varsayılan 6). E-posta son 24 saati kapsar ve yalnızca sağlıklı olmayan bir şey olduğunda gönderilir. Posta (SMTP) ayarlarını gerektirir.</p>
+<h2 id="best-practices-for-stable-selectors"><a class="anchor" href="#best-practices-for-stable-selectors" aria-hidden="true">#</a>Kararlı seçiciler için en iyi uygulamalar</h2>
+<ul>
+<li><strong>Yazmayın, yakalayın.</strong> Yakalanan komutlar nesne özelliklerini taşır; bu da size otomatik yedek seçiciler, self-healing ve seçici sağlığı sağlar. Elle yazılan seçiciler bunların hiçbirinden yararlanamaz.</li>
+<li><strong>Elementin nerede olduğunu değil, ne olduğunu işaretleyin.</strong> Test id&#39;lerini, id&#39;leri, adları, etiketleri ve AutomationId&#39;leri tercih edin. Başka bir özellik elementi benzersiz kılıyorsa <strong>DOM XPath</strong> ve <strong>Index</strong> işaretlerini kaldırılmış bırakın.</li>
+<li><strong>Değişen kısımlar için joker karakter kullanın.</strong> <code>Invoice 2026-10-06</code> yerine <code>Invoice*</code>, tam bir cümle yerine <code>*total*</code>.</li>
+<li><strong>Veriye bağlı elementler için değişken kullanın.</strong> <code>$customerName$</code> şeklinde bir inner text, geçerli müşterinin satırını bulur.</li>
+<li><strong>Adsız alanları</strong> bir index ile saymak yerine etiketlerine <strong>çapalayın</strong>.</li>
+<li><strong>Uyarıları takip edin.</strong> Günlükteki bir yedek seçici veya onarma uyarısı, bir <strong>Healed</strong> rozeti ya da bir <strong>Drifting</strong> durumu, uygulamanın değiştiği anlamına gelir. Görev hâlâ çalışırken yeniden yakalayın veya öneriyi uygulayın.</li>
+<li><strong>Riskli tıklamaları korumada tutun.</strong> <strong>Only suggest for clicks that cannot be undone</strong> seçeneğini açık bırakın ve para aktaran veya ileti gönderen görevler için <strong>Only suggest it</strong> kullanın.</li>
+<li><strong>Saati değil, sayfayı bekleyin.</strong> Yavaş sayfaların bozuk seçiciler gibi görünmemesi için sabit gecikmeler yerine <code>wait --type:element</code> veya bir <code>--timeout</code> kullanın.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="recorder.html"><span>Önceki</span>Kayıt</a>
+      <a class="next" href="error-handling.html"><span>Sonraki</span>Hata yönetimi ve yeniden denemeler</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-an-element-is-found">Bir element nasıl bulunur</a></li><li class="d2"><a href="#fallback-locators">Yedek seçiciler</a></li><li class="d3"><a href="#automatic-fallbacks">Otomatik yedek seçiciler</a></li><li class="d3"><a href="#what-happens-when-a-fallback-is-used">Bir yedek seçici kullanıldığında ne olur</a></li><li class="d2"><a href="#anchors">Çapalar</a></li><li class="d2"><a href="#self-healing">Self-healing</a></li><li class="d3"><a href="#how-similarity-works">Benzerlik nasıl hesaplanır</a></li><li class="d3"><a href="#what-you-see-in-the-run">Çalıştırmada ne görürsünüz</a></li><li class="d3"><a href="#settings">Ayarlar</a></li><li class="d3"><a href="#task-policy">Görev politikası</a></li><li class="d3"><a href="#clicks-that-cannot-be-undone">Geri alınamayan tıklamalar</a></li><li class="d3"><a href="#applying-a-suggestion-in-the-editor">Düzenleyicide bir öneriyi uygulama</a></li><li class="d2"><a href="#selector-health">Seçici sağlığı</a></li><li class="d3"><a href="#statuses">Durumlar</a></li><li class="d3"><a href="#the-selector-health-page">Selector health sayfası</a></li><li class="d3"><a href="#dashboard-card">Pano kartı</a></li><li class="d3"><a href="#daily-email">Günlük e-posta</a></li><li class="d2"><a href="#best-practices-for-stable-selectors">Kararlı seçiciler için en iyi uygulamalar</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

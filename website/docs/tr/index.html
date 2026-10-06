@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robira dokümantasyonu · Robira Dokümanlar</title>
+<meta name="description" content="Robira kurum içi bir RPA platformudur: otomasyonları tarayıcıda oluşturursunuz, Windows makinelerinizdeki robotlar da bunları web uygulamaları, masaüstü programları, dosyalar, e-posta, veritabanları ve API'ler üzerinde çalıştırır.">
+<link rel="alternate" hreflang="en" href="../index.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../index.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html" aria-current="page">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Robira dokümantasyonu</h1>
+      <p>Robira kurum içi bir RPA platformudur: otomasyonları tarayıcıda oluşturursunuz, Windows makinelerinizdeki robotlar da bunları web uygulamaları, masaüstü programları, dosyalar, e-posta, veritabanları ve API&#39;ler üzerinde çalıştırır.</p>
+<h2 id="how-robira-fits-together"><a class="anchor" href="#how-robira-fits-together" aria-hidden="true">#</a>Robira&#39;nın bileşenleri nasıl bir araya gelir</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bileşen</th>
+<th>Ne yapar</th>
+<th>Nerede çalışır</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Robira Server</strong></td>
+<td>Web uygulaması ve API&#39;si, zamanlayıcı, iş kuyrukları, kasalar, denetim kaydı. Her şeyi bir SQL Server veritabanında tutar.</td>
+<td>Bir Windows sunucusunda, <code>RobiraServer</code> hizmeti olarak</td>
+</tr>
+<tr>
+<td><strong>Web app</strong></td>
+<td>Görev düzenleyicisi, çalıştırmalar ve günlükleri, zamanlamalar, kuyruklar, kasalar, yönetim.</td>
+<td>Herhangi bir modern tarayıcıda (sunucu tarafından sunulur)</td>
+</tr>
+<tr>
+<td><strong>Robira Agent</strong></td>
+<td>Robot: sunucudan görevleri alır ve çalıştırır; ayrıca elementleri yakalar ve yaptıklarınızı kaydeder.</td>
+<td>Her robot makinesinde, tepsi uygulaması (masaüstü olan makinelerde) veya <code>RobiraAgent</code> Windows hizmeti olarak</td>
+</tr>
+<tr>
+<td><strong>Robira Element Capture</strong></td>
+<td>Web elementlerini yakalayan ve tarayıcınızdaki tıklamaları ve yazmaları kaydeden Chrome/Edge eklentisi.</td>
+<td>Görev oluşturduğunuz tarayıcılarda</td>
+</tr>
+<tr>
+<td><strong>SQL Server</strong></td>
+<td>Tek dış bileşen: Redis yok, mesaj aracısı yok.</td>
+<td>Veritabanı sunucunuzda veya sunucu makinesinde</td>
+</tr>
+</tbody></table>
+</div><p>Bir görev, komutlardan oluşan bir listedir. Görevi düzenleyicide — bloklar halinde veya görev dilinde metin olarak — oluşturursunuz; sunucu da onu bir ajana gönderir, ajan görevi çalıştırır ve günlüğünü canlı olarak geri iletir.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://shop.example.com&quot;</span> <span class="tok-param">--output:</span>shop
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#search&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$customer$</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@type='submit']&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;.order-total&quot;</span> <span class="tok-param">--output:</span>total
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Total for <span class="tok-var">$customer$</span>: <span class="tok-var">$total$</span>&quot;</span></code></pre>
+<h2 id="start-here"><a class="anchor" href="#start-here" aria-hidden="true">#</a>Buradan başlayın</h2>
+<ul>
+<li><strong>Yeni kurulum:</strong> <a href="install-server.html">Sunucuyu kurun</a>, ardından <a href="install-agent.html">ajanları</a> ve <a href="install-extension.html">tarayıcı eklentisini</a> kurun.</li>
+<li><strong>İlk otomasyon:</strong> <a href="quick-start.html">Hızlı başlangıç</a>, sizi boş bir görevden tamamlanmış bir çalıştırmaya kadar adım adım götürür.</li>
+<li><strong>Görev oluşturma:</strong> <a href="editor.html">Görev düzenleyicisi</a>, <a href="dsl.html">görev dili</a> ve <a href="variables.html">değişkenler</a>, ardından <a href="web-automation.html">web</a> ve <a href="desktop-automation.html">masaüstü</a> otomasyonu.</li>
+<li><strong>Daha hızlı oluşturma yolları:</strong> Kendi tıklamalarınızın <a href="recorder.html">kaydı</a> ve <a href="ai.html">yapay zekâ özellikleri</a> — AI Task Generator bir tarayıcıda kendisi de çalışabilir ve ilerledikçe elementleri yakalayabilir.</li>
+<li><strong>Tüm komutlar:</strong> Düzenleyicinin ve robotların kullandığı tanımların aynısından üretilen <a href="commands.html">komut başvurusu</a>.</li>
+</ul>
+<h2 id="what-you-can-automate"><a class="anchor" href="#what-you-can-automate" aria-hidden="true">#</a>Neleri otomatikleştirebilirsiniz</h2>
+<ul>
+<li><strong>Web uygulamaları:</strong> Playwright aracılığıyla Chrome, Edge veya Firefox&#39;ta tıklamalar, formlar, tablolar, indirmeler, sekmeler, çerçeveler — güncel tutmanız gereken bir ChromeDriver yok.</li>
+<li><strong>Windows programları:</strong> UI Automation aracılığıyla düğmeler, alanlar, menüler, tablolar; geri kalan her şey için tuşlar, fare, ekran görüntüleri ve OCR.</li>
+<li><strong>Veri ve dosyalar:</strong> Excel, CSV, JSON, XML, PDF, veritabanları, dosyalar, klasörler ve ZIP arşivleri.</li>
+<li><strong>İletişim:</strong> E-posta (OAuth2 dahil SMTP ve IMAP) ve REST API&#39;leri.</li>
+<li><strong>Yapılandırılmamış girdi:</strong> <code>ai</code> komutuyla yanıtlar, belgelerden ve e-postalardan alan çıkarma, sınıflandırma.</li>
+</ul>
+<h2 id="built-for-reliable-operation"><a class="anchor" href="#built-for-reliable-operation" aria-hidden="true">#</a>Güvenilir çalışma için tasarlandı</h2>
+<ul>
+<li><strong>Çalışmaya devam eden seçiciler:</strong> Yedek seçiciler, çapalar, benzerlik eşiğiyle self-healing (kendi kendini onarma) ve elementler bozulmadan önce kaymalarını bildiren <a href="finding-elements.html#selector-health">seçici sağlığı</a>.</li>
+<li><strong>Anlaşılır hatalar:</strong> Başarısız her çalıştırma, hata veren satırı, değişkenleri ve robotun ekranının bir ekran görüntüsünü saklar; yapay zekâ da ne olduğunu açıklayabilir.</li>
+<li><strong>Operasyon:</strong> <a href="schedules.html">Zamanlamalar</a>, <a href="queues.html">iş kuyrukları</a>, <a href="agents.html">ajan grupları</a>, <a href="performance.html">performans ölçümü</a> ve eksiksiz bir <a href="monitoring.html">denetim kaydı</a>.</li>
+<li><strong>Güvenlik:</strong> Parolalar yalnızca şifrelenmiş <a href="vaults.html">kasalarda</a>, rol tabanlı erişim, güvenlik açısından hassas her işlemin denetimi ve her şey kendi ağınızda — kurum içinde çalıştırıyorsanız yapay zekâ modeli de dahil.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <span></span>
+      <a class="next" href="quick-start.html"><span>Sonraki</span>Hızlı başlangıç</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-robira-fits-together">Robira'nın bileşenleri nasıl bir araya gelir</a></li><li class="d2"><a href="#start-here">Buradan başlayın</a></li><li class="d2"><a href="#what-you-can-automate">Neleri otomatikleştirebilirsiniz</a></li><li class="d2"><a href="#built-for-reliable-operation">Güvenilir çalışma için tasarlandı</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performans ölçümü · Robira Dokümanlar</title>
+<meta name="description" content="Performans ölçümü, robotlarınızın ne kadar iş yaptığını ve ne kadar zaman kazandırdığını gösterir: ölçülen her çalıştırma veya döngü turu, iş birimi, görev ve robot bazında, bir kişinin ihtiyaç duyacağı süreyle karşılaştırılır.">
+<link rel="alternate" hreflang="en" href="../performance.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../performance.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html" aria-current="page">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Performans ölçümü</h1>
+      <p>Performans ölçümü, robotlarınızın ne kadar iş yaptığını ve ne kadar zaman kazandırdığını gösterir: ölçülen her çalıştırma veya döngü turu, iş birimi, görev ve robot bazında, bir kişinin ihtiyaç duyacağı süreyle karşılaştırılır.</p>
+<h2 id="how-it-works"><a class="anchor" href="#how-it-works" aria-hidden="true">#</a>Nasıl çalışır</h2>
+<p>İşi iki şekilde ölçersiniz ve her biri <strong>kayıtlar</strong> üretir:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kaynak</th>
+<th>Şunun başına bir kayıt</th>
+<th>Ayarlandığı yer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tüm çalıştırmalar</td>
+<td>bir görevin biten her çalıştırması</td>
+<td><strong>Task details → Performance</strong></td>
+</tr>
+<tr>
+<td>Döngü turları</td>
+<td><code>--measure:true</code> içeren bir döngünün her turu</td>
+<td><code>loop</code> komutu</td>
+</tr>
+</tbody></table>
+</div><p>Her kayıt başlangıç ve bitiş zamanını, robotu (ajanı) ve makinesini, iş <strong>birimlerini</strong>, <strong>insan süresini</strong> (birim başına saniye × birim), <strong>robot süresini</strong> (çalıştırmanın veya turun ne kadar sürdüğü) ve başarılı olup olmadığını tutar. <strong>Kazanılan süre</strong>, insan süresi eksi robot süresidir.</p>
+<h2 id="business-units"><a class="anchor" href="#business-units" aria-hidden="true">#</a>İş birimleri</h2>
+<p>İş birimleri, otomasyonlarınızın hizmet ettiği Finans, İK veya Satış gibi departmanlardır. Yöneticiler listeyi <strong>Administration → Performance → Business units</strong> altında tutar:</p>
+<ul>
+<li><strong>New business unit</strong>: bir <strong>Name</strong> ve isteğe bağlı bir <strong>Description</strong> girin.</li>
+<li><strong>Active</strong>: etkin olmayan birimler yeni görevler için sunulmaz ancak raporda kalır.</li>
+<li><strong>Delete</strong>: görevlerin veya kayıtların kullandığı bir birim silinmek yerine devre dışı bırakılır; böylece geçmiş etiketlerini korur.</li>
+</ul>
+<h2 id="measure-every-run-of-a-task"><a class="anchor" href="#measure-every-run-of-a-task" aria-hidden="true">#</a>Bir görevin her çalıştırmasını ölçme</h2>
+<p>Geliştiriciler ölçümü görev bazında ayarlar. <strong>Tasks</strong>&#39;ta görevin menüsünü açın ve <strong>Edit details</strong>&#39;i seçin. <strong>Task details</strong> iletişim kutusunda <strong>Performance</strong> altında:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Business unit</strong></td>
+<td>Görevin hizmet ettiği departman. Görevin çalıştırmaları ve ölçülen döngüleri bu birim altında raporlanır.</td>
+</tr>
+<tr>
+<td><strong>Measure every run</strong></td>
+<td>Bu görev için ölçümü açar.</td>
+</tr>
+<tr>
+<td><strong>Units per run</strong></td>
+<td>Bir çalıştırmanın işlediği iş işlemi sayısı (varsayılan 1).</td>
+</tr>
+<tr>
+<td><strong>Human seconds per unit</strong></td>
+<td>Bir kişinin bir birim için ne kadar süreye ihtiyaç duyduğu.</td>
+</tr>
+</tbody></table>
+</div><p><strong>Measure every run</strong> açıkken, biten her çalıştırma, çalıştırma sona erdiğinde sunucu tarafından yazılan bir kayıt olur. Tamamlanan bir çalıştırma başarılı sayılır; başarısız olan veya durdurulan bir çalıştırma başarısız olarak kaydedilir.</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> <strong>Human seconds per unit</strong> olmadan rapor birimleri ve robot süresini sayar ancak kazancı gösteremez.</p>
+</blockquote>
+<h2 id="measure-loop-rounds"><a class="anchor" href="#measure-loop-rounds" aria-hidden="true">#</a>Döngü turlarını ölçme</h2>
+<p>Bir çalıştırma çok sayıda işlem yaptığında (bir grup fatura, bir sayfanın satırları, bir kuyruğun öğeleri), bunun yerine döngünün her turunu ölçün. <code>loop</code>&#39;a <code>--measure:true</code> ekleyin:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>excelrows <span class="tok-param">--session:</span>Invoices <span class="tok-param">--variable:</span>row <span class="tok-param">--measure:</span>true <span class="tok-param">--unitcount:</span>1 <span class="tok-param">--humanseconds:</span>180 <span class="tok-param">--businessunit:</span>Finance
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;BookInvoice&quot;</span> <span class="tok-param">--invoice:</span><span class="tok-var">$row$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametre</th>
+<th>Açıklama</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--measure</code></td>
+<td><code>true</code> her turu kaydeder (varsayılan <code>false</code>).</td>
+</tr>
+<tr>
+<td><code>--unitcount</code></td>
+<td>Bir turun işlediği birim sayısı (varsayılan 1).</td>
+</tr>
+<tr>
+<td><code>--humanseconds</code></td>
+<td>Bir kişinin bir birim için ihtiyaç duyduğu saniye.</td>
+</tr>
+<tr>
+<td><code>--businessunit</code></td>
+<td>Raporlanacak iş birimi; boşsa görevin birimi. Bilinmeyen bir ad da görevin birimine geri döner.</td>
+</tr>
+</tbody></table>
+</div><p>Bu değerler her turdan <strong>sonra</strong> okunur; bu nedenle turun hesapladığı değerleri kullanabilirler:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>queue <span class="tok-param">--queue:</span>Orders <span class="tok-param">--variable:</span>order <span class="tok-param">--measure:</span>true <span class="tok-param">--unitcount:</span><span class="tok-var">$order.Data.Lines.Count$</span> <span class="tok-param">--humanseconds:</span>45
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;EnterOrder&quot;</span> <span class="tok-param">--order:</span><span class="tok-var">$order.Data$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li>Başarısız olan bir tur başarısız olarak kaydedilir ve döngü her zamanki gibi devam eder.</li>
+<li>Çalıştırma durdurulduğu için yarıda kesilen bir tur kaydedilmez.</li>
+<li>Ölçüm, <code>--type:queue</code> dahil her döngü türüyle çalışır (bkz. <a href="queues.html">İş kuyrukları</a>).</li>
+<li>Turlar sunucuya toplu olarak gönderilir; böylece binlerce tur görevi yavaşlatmaz.</li>
+</ul>
+<p>Rapor, döngü kayıtlarını görevdeki döngünün satırını belirten <em>loop · line</em> <em>n</em> ile etiketler.</p>
+<h2 id="the-performance-report"><a class="anchor" href="#the-performance-report" aria-hidden="true">#</a>Performans raporu</h2>
+<p><strong>Administration → Performance</strong>&#39;ı açın. <strong>Report</strong> sekmesinde şunlar bulunur:</p>
+<h3 id="filters"><a class="anchor" href="#filters" aria-hidden="true">#</a>Filtreler</h3>
+<ul>
+<li>Bir tarih aralığı (varsayılan: son 30 gün).</li>
+<li><strong>Business unit</strong>, <strong>Robot</strong> ve <strong>Task</strong>.</li>
+<li><strong>Scope</strong>: <strong>Whole runs</strong> veya <strong>Loop rounds</strong> (boşsa her ikisi).</li>
+</ul>
+<h3 id="totals"><a class="anchor" href="#totals" aria-hidden="true">#</a>Toplamlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kart</th>
+<th>Gösterdiği</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Units of work</strong></td>
+<td>İşlenen birimler; kayıt sayısı ve başarılı olanların oranıyla birlikte</td>
+</tr>
+<tr>
+<td><strong>Human time</strong></td>
+<td>Kişilerin ihtiyaç duyacağı süre</td>
+</tr>
+<tr>
+<td><strong>Robot time</strong></td>
+<td>Robotların ihtiyaç duyduğu süre</td>
+</tr>
+<tr>
+<td><strong>Time saved</strong></td>
+<td>İnsan süresi eksi robot süresi ve bunun insan süresi içindeki oranı</td>
+</tr>
+</tbody></table>
+</div><h3 id="grouping"><a class="anchor" href="#grouping" aria-hidden="true">#</a>Gruplama</h3>
+<p><strong>By</strong> tablosu kayıtları gruplar; <strong>Task</strong>, <strong>Business unit</strong>, <strong>Robot</strong>, <strong>Day</strong> ve <strong>Month</strong> arasında geçiş yapın. Her grup <strong>Records</strong>, <strong>Succeeded</strong>, <strong>Units</strong>, <strong>Human time</strong>, <strong>Robot time</strong> ve <strong>Saved</strong> değerlerini gösterir. Negatif bir kazanç kırmızı renkte gösterilir.</p>
+<h3 id="records"><a class="anchor" href="#records" aria-hidden="true">#</a>Kayıtlar</h3>
+<p><strong>Records</strong> tablosu dönemin her kaydını listeler: başlangıç zamanı, iş birimi, görev (bağlantılı), robot ve makine, birimler, insan ve robot süresi, sonuç (<strong>OK</strong> veya <strong>Failed</strong>) ve çalıştırmaya bir bağlantı.</p>
+<h2 id="export-to-excel"><a class="anchor" href="#export-to-excel" aria-hidden="true">#</a>Excel&#39;e aktarma</h2>
+<p>Geçerli filtreler için bir çalışma kitabı indirmek üzere <strong>Export to Excel</strong>&#39;e tıklayın:</p>
+<ul>
+<li><strong>Summary</strong> sayfası: toplamlar ve gruplar.</li>
+<li><strong>Records</strong> sayfası: otomatik filtre ve dondurulmuş başlıkla birlikte dönemin her kaydı.</li>
+</ul>
+<h2 id="who-can-see-it"><a class="anchor" href="#who-can-see-it" aria-hidden="true">#</a>Kimler görebilir</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rol</th>
+<th>Erişim</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Admin</td>
+<td>Performans raporu, Excel&#39;e aktarma ve iş birimleri listesi.</td>
+</tr>
+<tr>
+<td>Developer</td>
+<td><strong>Task details</strong> içindeki ölçüm ayarları ve görevlerde <code>loop --measure</code>.</td>
+</tr>
+<tr>
+<td>Runner, User</td>
+<td>Erişim yok.</td>
+</tr>
+</tbody></table>
+</div><p>Rapor her robotun ve departmanın ne yaptığını gösterdiğinden yöneticilerle sınırlıdır. İş birimlerinin oluşturulması, değiştirilmesi ve silinmesi <a href="monitoring.html#audit-log">denetim kaydına</a> işlenir.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="vaults.html"><span>Önceki</span>Kasalar ve kimlik bilgileri</a>
+      <a class="next" href="users-roles.html"><span>Sonraki</span>Kullanıcılar ve roller</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-it-works">Nasıl çalışır</a></li><li class="d2"><a href="#business-units">İş birimleri</a></li><li class="d2"><a href="#measure-every-run-of-a-task">Bir görevin her çalıştırmasını ölçme</a></li><li class="d2"><a href="#measure-loop-rounds">Döngü turlarını ölçme</a></li><li class="d2"><a href="#the-performance-report">Performans raporu</a></li><li class="d3"><a href="#filters">Filtreler</a></li><li class="d3"><a href="#totals">Toplamlar</a></li><li class="d3"><a href="#grouping">Gruplama</a></li><li class="d3"><a href="#records">Kayıtlar</a></li><li class="d2"><a href="#export-to-excel">Excel'e aktarma</a></li><li class="d2"><a href="#who-can-see-it">Kimler görebilir</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

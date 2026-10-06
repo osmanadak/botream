@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Görevleri çalıştırma · Robira Dokümanlar</title>
+<meta name="description" content="Bir görevi düzenleyiciden başlatır, web uygulamasında ve ajanın ekranında canlı olarak takip edersiniz; her çalıştırmayı daha sonra Executions altında günlüğü, çıktıları ve başarısız olduysa nedenine ilişkin ayrıntılarla birlikte bulursunuz.">
+<link rel="alternate" hreflang="en" href="../running-tasks.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../running-tasks.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html" aria-current="page">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Görevleri çalıştırma</h1>
+      <p>Bir görevi düzenleyiciden başlatır, web uygulamasında ve ajanın ekranında canlı olarak takip edersiniz; her çalıştırmayı daha sonra <strong>Executions</strong> altında günlüğü, çıktıları ve başarısız olduysa nedenine ilişkin ayrıntılarla birlikte bulursunuz.</p>
+<h2 id="start-a-run"><a class="anchor" href="#start-a-run" aria-hidden="true">#</a>Bir çalıştırma başlatma</h2>
+<p>Görevi düzenleyicide açın ve araç çubuğunda <strong>Run</strong>&#39;a tıklayın. Görevin adını başlık olarak taşıyan <strong>Run</strong> iletişim kutusu açılır.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Ajanlar kaydedilmiş görevi çalıştırır. Kaydedilmemiş değişiklikleriniz varsa önce kaydedin (Ctrl+S): düzenleyici size <em>Save your changes first</em> ile hatırlatır.</p>
+</blockquote>
+<h3 id="what-the-editor-runs"><a class="anchor" href="#what-the-editor-runs" aria-hidden="true">#</a>Düzenleyici neyi çalıştırır</h3>
+<p>Düzenleyici, gösterdiği şeyi çalıştırır:</p>
+<ul>
+<li><strong>local</strong> çalışma alanınızda çalıştırma, yerel kopyanızı kullanır (iletişim kutusunun başlığı <em>(local copy)</em> ile biter). <code>runtask</code> ile çağrılan görevler de, varsa yerel kopyalarınızı, yoksa genel sürümlerini kullanır.</li>
+<li><strong>public</strong> çalışma alanında çalıştırma, geçerli genel sürümü kullanır.</li>
+</ul>
+<p>Çalıştırmalar hangisinin çalıştığını kaydeder: geçmişte <em>v3</em>, <em>Local copy of v3</em> veya <em>Local copy</em> (hiç gönderilmemiş bir görev için) görünür. Zamanlamalar her zaman genel sürümü çalıştırır. Bkz. <a href="versions.html">Sürümler ve çalışma alanları</a>.</p>
+<h3 id="choose-the-agent"><a class="anchor" href="#choose-the-agent" aria-hidden="true">#</a>Ajanı seçme</h3>
+<p><strong>Agent</strong> listesi şunları sunar:</p>
+<ul>
+<li><strong>Any available agent (N online)</strong>: çalıştırma ilk boştaki, çevrimiçi ve onaylı ajana gider.</li>
+<li>Belirli bir ajan. Her ajan durumunu gösterir; çevrimdışı, meşgul veya onaylanmamış (<em>Not approved</em>) ajanlar seçilemez.</li>
+</ul>
+<p>Hiçbir ajan çevrimiçi değilken <strong>Run</strong> devre dışıdır ve iletişim kutusu <em>No agent is online. Start the Robira Agent on a machine first.</em> der. Ajanların nasıl seçildiği için bkz. <a href="agents.html#how-a-run-picks-its-agent">Ajanlar</a>.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Ajan grupları <a href="schedules.html">zamanlamalar</a> tarafından kullanılır. <strong>Run</strong> iletişim kutusundan başlatılan bir çalıştırma tek bir ajana veya herhangi bir uygun ajana gider.</p>
+</blockquote>
+<h3 id="fill-in-the-inputs"><a class="anchor" href="#fill-in-the-inputs" aria-hidden="true">#</a>Girdileri doldurma</h3>
+<p>Görev girdiler bildiriyorsa (<code>input --name:... --type:...</code>), iletişim kutusu bunları türleriyle birlikte <strong>INPUTS</strong> altında listeler. Varsayılan değerler doldurulmuştur; varsayılanı olmayan zorunlu girdiler girilmelidir. Boolean girdiler <strong>Yes (true)</strong> ve <strong>No (false)</strong> seçeneklerini sunar.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>invoiceDate <span class="tok-param">--type:</span>datetime <span class="tok-param">--required:</span>true
+<span class="tok-cmd">input</span> <span class="tok-param">--name:</span>maxInvoices <span class="tok-param">--type:</span>number <span class="tok-param">--default:</span>50 <span class="tok-param">--required:</span>false</code></pre>
+<p>Başlatmak için <strong>Run</strong>&#39;a tıklayın.</p>
+<h3 id="while-it-runs"><a class="anchor" href="#while-it-runs" aria-hidden="true">#</a>Çalışırken</h3>
+<p>Düzenleyicinin üzerinde önce <em>Starting the task…</em> yazan küçük bir kart, ardından hangi görevin hangi ajanda çalıştığı geçen süreyle birlikte görünür:</p>
+<ul>
+<li><strong>Cancel</strong> görevi ajanda durdurur.</li>
+<li><strong>Watch the live log</strong> çalıştırma sayfasını açar.</li>
+</ul>
+<p>Çalıştırma bittiğinde kart kapanır ve bir bildirim sonucu gösterir. Ajan makinesinde ilerleme penceresi geçerli komutu gösterir ve birinin çalıştırmayı duraklatmasına veya durdurmasına olanak tanır (bkz. <a href="agents.html#watching-a-run-on-the-machine">Ajanlar</a>).</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Daha sonraki bir komuttan başlamak için bir bloğun menüsündeki <strong>Run from here</strong>&#39;ı, kesme noktalarında durmak için <strong>Debug</strong>&#39;ı kullanın. Bkz. <a href="debugging.html">Hata ayıklama</a>.</p>
+</blockquote>
+<h2 id="execution-history"><a class="anchor" href="#execution-history" aria-hidden="true">#</a>Çalıştırma geçmişi</h2>
+<p><strong>Executions</strong> her çalıştırmayı en yeniden başlayarak listeler ve canlı olarak güncellenir. Her satır şunları gösterir:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sütun</th>
+<th>İçerik</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Task</strong></td>
+<td>Görev adı, çalıştırma numarası ve sürüm (örneğin <em>#1042 · v3</em>)</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td><strong>Waiting</strong>, <strong>Running</strong>, <strong>Completed</strong>, <strong>Failed</strong> veya <strong>Stopped</strong></td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>Nerede çalıştığı</td>
+</tr>
+<tr>
+<td><strong>Started</strong></td>
+<td>Ne zaman başladığı (tam zaman için üzerine gelin)</td>
+</tr>
+<tr>
+<td><strong>Duration</strong></td>
+<td>Ne kadar sürdüğü veya <em>running…</em></td>
+</tr>
+<tr>
+<td><strong>Started by</strong></td>
+<td>Kullanıcı veya zamanlama (saat simgesi)</td>
+</tr>
+<tr>
+<td><strong>Error</strong></td>
+<td>Başarısız bir çalıştırmanın hata mesajı</td>
+</tr>
+</tbody></table>
+</div><p>Listeyi <strong>Search tasks</strong> (görev adı), durum listesi (<strong>Any status</strong>) ve ajan listesi (<strong>Any agent</strong>) ile filtreleyin. Çalıştırmayı açmak için bir satıra tıklayın.</p>
+<p>Admin ve Developer rolleri tüm çalıştırmaları görür. Runner rolündekiler yalnızca kendi başlattıkları çalıştırmaları görür.</p>
+<h2 id="the-execution-page"><a class="anchor" href="#the-execution-page" aria-hidden="true">#</a>Çalıştırma sayfası</h2>
+<p>Çalıştırma sayfası tek bir çalıştırmayı gösterir:</p>
+<ul>
+<li>Görev adı (Admin ve Developer rolleri için göreve bir bağlantı), durum ve sürüm.</li>
+<li><strong>Agent</strong>, <strong>Started</strong> (veya <em>Waiting for the agent</em>), <strong>Duration</strong> (çalışırken canlı) ve <strong>Started by</strong>.</li>
+<li><strong>Inputs</strong>: çalıştırmanın aldığı değerler.</li>
+<li><strong>Outputs</strong>: görev bittikten sonra görevin <code>output</code> değişkenlerinin değerleri.</li>
+<li><strong>Stop</strong>: çalıştırma sürerken gösterilir; çalıştırmayı ajanda durdurur. Çalıştırma <strong>Stopped</strong> olarak sona erer.</li>
+</ul>
+<h3 id="live-log"><a class="anchor" href="#live-log" aria-hidden="true">#</a>Canlı günlük</h3>
+<p>Görev çalışırken günlük akış hâlinde gelir. Her satır zamanı, düzeyi (<strong>DBG</strong>, <strong>INF</strong>, <strong>WRN</strong>, <strong>ERR</strong>), görevdeki satır numarasını (komutu görmek için üzerine gelin) ve mesajı gösterir.</p>
+<ul>
+<li>Düzeye göre filtreleyin: <strong>All</strong>, <strong>Info +</strong> (bilgi, uyarılar ve hatalar), <strong>Warnings</strong>, <strong>Errors</strong> veya <strong>Debug</strong>.</li>
+<li><strong>Search in log</strong> yalnızca eşleşen satırları tutar.</li>
+<li><strong>Follow</strong> en yeni satırı görünür tutar. Yukarı kaydırmak bunu duraklatır; sona geri dönmek için <strong>Follow</strong>&#39;a (veya bitmiş bir çalıştırma için <strong>Latest</strong>&#39;e) tıklayın.</li>
+</ul>
+<p>Günlük, yüz binlerce satırlık çok uzun çalıştırmaları da kaldırır.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Bir <a href="vaults.html">kasadan</a> okunan parolalar günlük satırlarında, hata mesajlarında ve çıktılarda <code>***</code> ile değiştirilir. Hata ayıklama satırları yalnızca <a href="settings.html">Ayarlar</a> bölümünde <strong>Keep debug log lines</strong> açıkken tutulur.</p>
+</blockquote>
+<h2 id="failure-details"><a class="anchor" href="#failure-details" aria-hidden="true">#</a>Hata ayrıntıları</h2>
+<p>Hiçbir <code>catch</code> tarafından işlenmeyen bir hata bir çalıştırmayı sonlandırdığında, ajan o anda gördüklerini kaydeder. Çalıştırma sayfası şunları gösterir:</p>
+<ul>
+<li><strong>Line</strong> numarası ve başarısız olan <strong>command</strong> ile birlikte hata mesajı.</li>
+<li>Hata türü: <strong>Business rule</strong> (görev tarafından <code>throw</code> ile fırlatılır: verileri veya süreci düzeltin, yeniden deneme işe yaramaz) veya <strong>System error</strong> (uygulama, ağ veya makine başarısız oldu: yeniden deneme işe yarayabilir). Bkz. <a href="error-handling.html">Hata yönetimi</a>.</li>
+<li><strong>Screen when the task failed</strong>: ajanın tüm ekranının (tüm monitörler) bir görüntüsü. Tam boyutta görmek için üzerine tıklayın.</li>
+<li><strong>Variables at the failure</strong>: görevin değişkenleri, ağaç biçiminde. Gizli değerler maskelenir, uzun değerler kısaltılır.</li>
+</ul>
+<p>Bir <code>runtask</code> çağrısı içinde ayrıntılar, hatanın oluştuğu çağrılan göreve aittir.</p>
+<h3 id="ai-failure-analysis"><a class="anchor" href="#ai-failure-analysis" aria-hidden="true">#</a>Yapay zekâ ile hata analizi</h3>
+<p>Başarısız bir çalıştırmada <strong>AI failure analysis</strong> ne olduğunu, olası nedeni ve nasıl düzeltileceğini açıklayabilir. <strong>Analyze with AI</strong>&#39;a tıklayın; yanıt çalıştırmayla birlikte saklanır ve <strong>Analyze again</strong> bir kez daha sorar. Model hatayı, başarısız olan komutu, son günlük satırlarını ve değişkenleri, parolalar hariç tutularak alır; ekran görüntüsünü ise yalnızca bir yönetici izin verdiğinde alır. Bkz. <a href="ai.html">Yapay zekâ özellikleri</a>.</p>
+<blockquote class="callout warning"><p><strong>Uyarı:</strong> Yapay zekâ yanılabilir. Analize göre harekete geçmeden önce onu kontrol edin.</p>
+</blockquote>
+<h2 id="dashboard-overview"><a class="anchor" href="#dashboard-overview" aria-hidden="true">#</a>Gösterge paneline genel bakış</h2>
+<p><strong>Dashboard</strong>, oturum açtıktan sonraki ilk sayfadır ve canlı olarak güncellenir. Sağ üstten dönemi seçin: <strong>7 days</strong>, <strong>14 days</strong> veya <strong>30 days</strong>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kart</th>
+<th>Ne gösterir</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Running now</strong></td>
+<td>Devam eden çalıştırmalar ve kaç tanesinin bir ajan beklediği</td>
+</tr>
+<tr>
+<td><strong>Last 24 hours</strong></td>
+<td>Son bir gündeki çalıştırmalar; tamamlanan ve başarısız olanlar</td>
+</tr>
+<tr>
+<td><strong>Success rate</strong></td>
+<td>Dönem içinde biten çalıştırmalardan tamamlananların oranı</td>
+</tr>
+<tr>
+<td><strong>Average run time</strong></td>
+<td>Tamamlanan çalıştırmaların ortalama süresi</td>
+</tr>
+<tr>
+<td><strong>Agents online</strong></td>
+<td>Tüm ajanlar içinden çevrimiçi olanlar ve bir sonraki zamanlamanın ne zaman çalışacağı</td>
+</tr>
+<tr>
+<td><strong>Runs per day</strong></td>
+<td>Günlük tamamlanan, başarısız olan ve durdurulan çalıştırmalar</td>
+</tr>
+<tr>
+<td><strong>Agents</strong></td>
+<td>Her ajan canlı olarak: boşta, çevrimdışı (son görülme zamanıyla) veya çalıştırdığı görev, çalıştırmaya bağlantılı</td>
+</tr>
+<tr>
+<td><strong>Trend</strong></td>
+<td>Günlük başarı oranı ve ortalama süre</td>
+</tr>
+<tr>
+<td><strong>Recent runs</strong></td>
+<td>En son çalıştırmalar; <strong>View all</strong> Executions&#39;ı açar</td>
+</tr>
+<tr>
+<td><strong>Most failures</strong></td>
+<td>Dönem içinde en sık başarısız olan görevler</td>
+</tr>
+<tr>
+<td><strong>Selector health</strong></td>
+<td>Yakalanan öğelerin son çalıştırmalarda nasıl davrandığı (aşağıya bakın)</td>
+</tr>
+</tbody></table>
+</div><h3 id="selector-health-card"><a class="anchor" href="#selector-health-card" aria-hidden="true">#</a>Selector health kartı</h3>
+<p>Kart, son çalıştırmalardaki öğe komutlarına ne olduğunu sayar:</p>
+<ul>
+<li><strong>Steps healed</strong>: kendi kendini onarmanın benzer bir öğe kullandığı adımlar.</li>
+<li><strong>Saved by fallbacks</strong>: bir yedek konumlayıcının bulduğu adımlar.</li>
+<li><strong>Failures prevented</strong>: yalnızca bir öğe onarıldığı veya bir yedek konumlayıcı tarafından bulunduğu için tamamlanan çalıştırmalar.</li>
+<li><strong>Drifting</strong>: öğesi yakalamadan bu yana değişmiş seçiciler. Bozulmadan önce onları yeniden yakalayın.</li>
+<li><strong>Broken</strong>: öğesi en son çalıştırmalarında bulunamayan seçiciler.</li>
+<li><strong>Healthy</strong>: öğesini yakalandığı gibi bulan öğe komutları.</li>
+</ul>
+<p>Admin ve Developer rolleri, tam <strong>Selector health</strong> sayfası için <strong>View report</strong>&#39;a tıklayabilir. Bkz. <a href="finding-elements.html">Öğeleri güvenilir şekilde bulma</a>.</p>
+<p><strong>User</strong> rolündeki kullanıcılar gösterge paneli rakamları yerine bir karşılama sayfası görür; bkz. <a href="users-roles.html">Kullanıcılar ve roller</a>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="agents.html"><span>Önceki</span>Ajanlar</a>
+      <a class="next" href="schedules.html"><span>Sonraki</span>Zamanlamalar</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#start-a-run">Bir çalıştırma başlatma</a></li><li class="d3"><a href="#what-the-editor-runs">Düzenleyici neyi çalıştırır</a></li><li class="d3"><a href="#choose-the-agent">Ajanı seçme</a></li><li class="d3"><a href="#fill-in-the-inputs">Girdileri doldurma</a></li><li class="d3"><a href="#while-it-runs">Çalışırken</a></li><li class="d2"><a href="#execution-history">Çalıştırma geçmişi</a></li><li class="d2"><a href="#the-execution-page">Çalıştırma sayfası</a></li><li class="d3"><a href="#live-log">Canlı günlük</a></li><li class="d2"><a href="#failure-details">Hata ayrıntıları</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d2"><a href="#dashboard-overview">Gösterge paneline genel bakış</a></li><li class="d3"><a href="#selector-health-card">Selector health kartı</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

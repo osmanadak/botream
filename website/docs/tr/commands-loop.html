@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Döngü komutları · Robira Dokümanlar</title>
+<meta name="description" content="Döngü komutlarının referansı: loop, break, continue.">
+<link rel="alternate" hreflang="en" href="../commands-loop.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../commands-loop.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html" aria-current="page">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Döngü komutları</h1>
+      <p class="lead"><a href="#loop"><code>loop</code></a> · <a href="#break"><code>break</code></a> · <a href="#continue"><code>continue</code></a></p><section class="command" id="loop">
+<h2 id="loop-heading"><code>loop</code> <span class="command-label">Loop</span></h2>
+<p>İçindeki komutları tekrarlar.</p>
+<p class="block-note">Blok komutu: <code>loop</code> … <code>endloop</code>.</p>
+<h4>Tüm türlerde geçerli parametreler</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--measure</code></td><td>true / false</td><td><code>false</code></td><td>Performans raporu için her turu kaydet: başlangıç, bitiş, robot, birimler, insan süresine karşı robot süresi (Administration → Performance)</td></tr>
+<tr><td><code>--unitcount</code></td><td>sayı</td><td><code>1</code></td><td>Ölçülen turlar: bir turun işlediği iş işlemleri (ör. toplu işteki faturalar)</td></tr>
+<tr><td><code>--humanseconds</code></td><td>sayı</td><td></td><td>Ölçülen turlar: bir kişinin bu işin bir birimi için ihtiyaç duyduğu saniye</td></tr>
+<tr><td><code>--businessunit</code></td><td>metin</td><td></td><td>Ölçülen turlar: raporlanacak iş birimi (boşsa görevin birimi)</td></tr></tbody></table></div>
+<h4>Türler (<code>--type</code>)</h4>
+<div class="variant"><h5 id="loop-range"><code>--type:range</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--from</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--to</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--step</code></td><td>sayı</td><td><code>1</code></td><td></td></tr>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-list"><code>--type:list</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--list</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td></td></tr>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-datatable"><code>--type:datatable</code></h5>
+<p>Bir veri tablosu değişkeninin her satırı için bir kez çalışır (ör. capture --action:gettable, database --action:query veya csv --action:read sonucu).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--table</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Geçerli satır: $row.Column$</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-condition"><code>--type:condition</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">zorunlu</span></td><td>koşul</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-excelrows"><code>--type:excelrows</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
+<tr><td><code>--sheet</code></td><td>metin</td><td></td><td>Varsayılan olarak etkin sayfa</td></tr>
+<tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>İlk satır sütun adlarını içerir</td></tr>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-eachfile"><code>--type:eachfile</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir klasör.</td></tr>
+<tr><td><code>--filter</code></td><td>metin</td><td><code>*.*</code></td><td></td></tr>
+<tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Alt klasörleri dahil et</td></tr>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-eachfolder"><code>--type:eachfolder</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir klasör.</td></tr>
+<tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Alt klasörleri dahil et</td></tr>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-queue"><code>--type:queue</code></h5>
+<p>Kuyruk boşalana kadar her turda bir tane olmak üzere kuyruktan iş öğeleri alır: turu normal biten öğe tamamlanır, turu başarısız olan öğe başarısız olarak işaretlenir (ve kuyruk izin verdiği sürece daha sonra yeniden denenir); döngü sonraki öğeyle devam eder.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--queue</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>İş kuyruğunun adı (Queues sayfası)</td></tr>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>İş öğesi: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--step:</span>1 <span class="tok-param">--variable:</span>i
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Index: <span class="tok-var">$i$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$myList$</span> <span class="tok-param">--variable:</span>item
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Item: <span class="tok-var">$item$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$counter$</span>&lt;100
+    <span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>counter <span class="tok-param">--by:</span>1
+<span class="tok-cmd">endloop</span></code></pre>
+</section>
+<section class="command" id="break">
+<h2 id="break-heading"><code>break</code> <span class="command-label">Break</span></h2>
+<p>Geçerli döngüden çıkar.</p>
+</section>
+<section class="command" id="continue">
+<h2 id="continue-heading"><code>continue</code> <span class="command-label">Continue</span></h2>
+<p>Döngünün sonraki yinelemesine geçer.</p>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-condition.html"><span>Önceki</span>Koşul komutları</a>
+      <a class="next" href="commands-flow-control.html"><span>Sonraki</span>Akış Denetimi komutları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#loop">loop</a></li><li class="d2"><a href="#break">break</a></li><li class="d2"><a href="#continue">continue</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

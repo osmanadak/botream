@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hızlı başlangıç · Robira Dokümanlar</title>
+<meta name="description" content="Bu adım adım kılavuz sizi yeni bir kurulumdan ilk tamamlanmış çalıştırmaya götürür: oturum açarsınız, bir ajanın çevrimiçi olduğunu kontrol edersiniz, küçük bir web görevi oluşturur, çalıştırır ve günlüğünü okursunuz.">
+<link rel="alternate" hreflang="en" href="../quick-start.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../quick-start.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html" aria-current="page">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Hızlı başlangıç</h1>
+      <p>Bu adım adım kılavuz sizi yeni bir kurulumdan ilk tamamlanmış çalıştırmaya götürür: oturum açarsınız, bir ajanın çevrimiçi olduğunu kontrol edersiniz, küçük bir web görevi oluşturur, çalıştırır ve günlüğünü okursunuz.</p>
+<h2 id="before-you-start"><a class="anchor" href="#before-you-start" aria-hidden="true">#</a>Başlamadan önce</h2>
+<p>İhtiyacınız olanlar:</p>
+<ul>
+<li>çalışan bir Robira Server ve bir yönetici veya geliştirici hesabı (<a href="install-server.html">Sunucuyu kurun</a>),</li>
+<li>üzerinde çalıştığınız bilgisayara kurulmuş ve sunucuya bağlı bir Robira Agent (<a href="install-agent.html">Ajanları kurun</a>),</li>
+<li>o bilgisayardaki Chrome&#39;da Robira Element Capture eklentisi (<a href="install-extension.html">Tarayıcı eklentisini kurun</a>).</li>
+</ul>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> İlk görevinizi aynı bilgisayarda oluşturun ve çalıştırın. Element yakalama her zaman tarayıcınızın bulunduğu bilgisayardaki ajan üzerinden çalışır; bu örnekteki <code>messagebox</code> komutu da ajanın ekranında açılır.</p>
+</blockquote>
+<h2 id="1-sign-in"><a class="anchor" href="#1-sign-in" aria-hidden="true">#</a>1. Oturum açın</h2>
+<p>Web uygulamasını <code>http://&lt;server-name&gt;:&lt;port&gt;</code> adresinde açın (yöneticiniz başka bir port seçmediyse port 3000&#39;dir), <strong>Username</strong> ve <strong>Password</strong> bilgilerinizi girin ve <strong>Sign in</strong> düğmesine tıklayın.</p>
+<p><strong>Dashboard</strong> (gösterge paneli) açılır. <strong>Agents online</strong> sayısı ve <strong>Agents</strong> kartı, şu anda hangi robotların bağlı olduğunu gösterir.</p>
+<h2 id="2-check-that-the-agent-is-online"><a class="anchor" href="#2-check-that-the-agent-is-online" aria-hidden="true">#</a>2. Ajanın çevrimiçi olduğunu kontrol edin</h2>
+<p>Ajan bilgisayarında Robira Agent simgesi bildirim alanında bulunur. Fareyle üzerine gelin: araç ipucunda <strong>Robira Agent · Connected</strong> yazmalıdır. Simgeye tıkladığınızda sunucuyu, ajan adını ve son çalıştırmaları gösteren ajan gösterge paneli açılır.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Araç ipucu / durum</th>
+<th>Ne yapmalısınız</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Connected</strong></td>
+<td>Hiçbir şey, hazırsınız.</td>
+</tr>
+<tr>
+<td><strong>Waiting for administrator approval</strong></td>
+<td>Bir yönetici, ajanı <strong>Administration → Agents</strong> altında onaylar (<strong>Approve</strong>).</td>
+</tr>
+<tr>
+<td><strong>Refused: …</strong></td>
+<td>Sunucu adresi veya kayıt belirteci yanlış ya da ajan reddedilmiş veya devre dışı bırakılmış. Bkz. <a href="install-agent.html#troubleshooting">Ajanları kurun</a>.</td>
+</tr>
+<tr>
+<td><strong>Disconnected, retrying</strong></td>
+<td>Sunucuya ulaşılamıyor. Adresi ve ağı kontrol edin.</td>
+</tr>
+</tbody></table>
+</div><p>Yöneticiler ayrıca her ajanı, durumunu ve sürümünü <strong>Administration → Agents</strong> altında görür.</p>
+<h2 id="3-create-a-task"><a class="anchor" href="#3-create-a-task" aria-hidden="true">#</a>3. Bir görev oluşturun</h2>
+<ol>
+<li>Kenar çubuğunda <strong>Tasks</strong> öğesini açın.</li>
+<li><strong>Local</strong> görünümünde kalın. Local, sizin kendi çalışma alanınızdır: yeni görevler burada başlar ve siz yayınlayana kadar başka kimse onları görmez. <strong>Public</strong>, zamanlamaların ve diğer kullanıcıların çalıştırdığı yayınlanmış sürümleri gösterir.</li>
+<li>İsterseniz soldan bir klasör seçin; görev o klasörde oluşturulur.</li>
+<li><strong>New task</strong> düğmesine tıklayın, bir <strong>Name</strong> girin (örneğin <code>Quick start</code>) ve <strong>Create and open</strong> düğmesine tıklayın.</li>
+</ol>
+<p>Düzenleyici açılır. Araç çubuğu, görev adını <strong>Local · never pushed</strong> etiketiyle gösterir.</p>
+<p>Düzenleyicide üç panel bulunur:</p>
+<ul>
+<li><strong>Sol:</strong> <strong>COMMANDS</strong> (<strong>Search commands</strong> içeren komut paleti) ve <strong>VARIABLES</strong>.</li>
+<li><strong>Orta:</strong> Görev, <strong>Blocks</strong> veya <strong>Code</strong> (metin olarak görev dili) biçiminde. Her iki görünüm de aynı görevi gösterir.</li>
+<li><strong>Sağ:</strong> Seçili komutun <strong>PROPERTIES</strong> paneli.</li>
+</ul>
+<p>Düzenleyicinin yapabildiği her şey için bkz. <a href="editor.html">Görev düzenleyicisi</a>.</p>
+<h2 id="4-add-the-commands"><a class="anchor" href="#4-add-the-commands" aria-hidden="true">#</a>4. Komutları ekleyin</h2>
+<p>Görev bir web sayfası açar, başlığını okur, günlüğe yazar ve bir mesaj kutusunda gösterir.</p>
+<h3 id="open-the-browser"><a class="anchor" href="#open-the-browser" aria-hidden="true">#</a>Tarayıcıyı açın</h3>
+<ol>
+<li><strong>COMMANDS</strong> içinde <code>browser</code> araması yapın ve <strong>Browser</strong> öğesine tıklayın (veya göreve sürükleyin).</li>
+<li><strong>PROPERTIES</strong> içinde <strong>Action</strong> değerini <code>open</code>, <strong>URL</strong> değerini <code>https://example.com</code> ve <strong>Output</strong> değerini <code>page</code> olarak ayarlayın.</li>
+</ol>
+<p><strong>Output</strong> değişkeni <code>page</code>, sonraki komutların bu tarayıcıya başvurma yoludur.</p>
+<h3 id="read-the-heading-with-capture"><a class="anchor" href="#read-the-heading-with-capture" aria-hidden="true">#</a>Başlığı Capture ile okuyun</h3>
+<ol>
+<li>Bilgisayarınızda bir Chrome sekmesinde <code>https://example.com</code> adresini açın. Capture, elementi görevin açtığı tarayıcıda değil, kendi tarayıcınızda seçer.</li>
+<li>Bir <strong>Capture</strong> komutu ekleyin. <strong>Action</strong> değerini <code>gettext</code>, <strong>Browser</strong> değerini <code>$page$</code> ve <strong>Output</strong> değerini <code>heading</code> olarak ayarlayın.</li>
+<li><strong>Selector</strong> yanındaki <strong>Capture</strong> düğmesine tıklayın. İletişim kutusunda <strong>Switch to Chrome and click the element</strong> yazar.</li>
+<li>Chrome sekmesine geçin. Fareyi hareket ettirdikçe elementler vurgulanır; <strong>Example Domain</strong> başlığına tıklayın. Tıklama sayfaya ulaşmaz; <strong>Esc</strong> işlemi iptal eder.</li>
+<li>Düzenleyiciye döndüğünüzde, elementi bulmanın birden fazla yolu bulunduysa birini seçin (ilki <strong>Recommended</strong> olarak işaretlidir) ve <strong>Use selected</strong> düğmesine tıklayın.</li>
+</ol>
+<p><strong>Selector</strong> artık doldurulmuştur. Birden fazla ajan çevrimiçiyse, iletişim kutusu önce bu bilgisayardakini seçmenizi ister.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Capture için bu bilgisayarda Robira Agent tepsi uygulaması ve Chrome&#39;da Robira Element Capture eklentisi gerekir. İletişim kutusu bir sorun bildirirse bkz. <a href="install-extension.html#troubleshooting">Tarayıcı eklentisini kurun</a>.</p>
+</blockquote>
+<h3 id="log-and-show-the-result"><a class="anchor" href="#log-and-show-the-result" aria-hidden="true">#</a>Sonucu günlüğe yazın ve gösterin</h3>
+<ol>
+<li><strong>Message</strong> değeri <code>The heading is: $heading$</code> olan bir <strong>Log</strong> komutu ekleyin.</li>
+<li><strong>Title</strong> değeri <code>Quick start</code> ve <strong>Message</strong> değeri <code>The page heading is: $heading$</code> olan bir <strong>Message box</strong> komutu ekleyin.</li>
+</ol>
+<p>Değişken eklemek için bir alana <code>$</code> yazın veya alanın değişken düğmesini kullanın.</p>
+<h3 id="the-same-task-as-code"><a class="anchor" href="#the-same-task-as-code" aria-hidden="true">#</a>Aynı görev kod olarak</h3>
+<p>Görevi görev dilinde görmek için orta paneli <strong>Code</strong> görünümüne geçirin. Görevi blok blok oluşturmak yerine buraya yazabilir veya yapıştırabilirsiniz:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://example.com&quot;</span> <span class="tok-param">--output:</span>page
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$page$</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//h1&quot;</span> <span class="tok-param">--output:</span>heading
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The heading is: <span class="tok-var">$heading$</span>&quot;</span>
+<span class="tok-cmd">messagebox</span> <span class="tok-param">--title:</span><span class="tok-str">&quot;Quick start&quot;</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The page heading is: <span class="tok-var">$heading$</span>&quot;</span></code></pre>
+<p>Sizin <strong>Selector</strong> değeriniz <code>//h1</code> değerinden farklı olabilir: yakalama iletişim kutusunda ne seçtiyseniz odur. Dil, <a href="dsl.html">Görev dili</a> sayfasında açıklanmıştır; her komut ve parametre <a href="commands.html">komut başvurusunda</a> yer alır, örneğin <a href="commands-web.html#browser">browser</a>, <a href="commands-web.html#capture">capture</a>, <a href="commands-messages-logs.html#log">log</a> ve <a href="commands-messages-logs.html#messagebox">messagebox</a>.</p>
+<h2 id="5-save"><a class="anchor" href="#5-save" aria-hidden="true">#</a>5. Kaydedin</h2>
+<p><strong>Save</strong> düğmesine tıklayın (veya <strong>Ctrl+S</strong> tuşlarına basın). <strong>Saved to your local copy</strong> mesajı kaydı onaylar.</p>
+<p>Kaydetme yalnızca yerel kopyanıza yazar; sürüm oluşturmaz. Zorunlu bir alan boşken veya bir satırda hata varken araç çubuğu <strong>No problems</strong> yerine <strong>To complete</strong> veya <strong>Problems</strong> gösterir ve kaydetme engellenir. İlgili komuta gitmek için göstergeye tıklayın.</p>
+<h2 id="6-run"><a class="anchor" href="#6-run" aria-hidden="true">#</a>6. Çalıştırın</h2>
+<ol>
+<li>Araç çubuğunda <strong>Run</strong> düğmesine tıklayın. Kaydedilmemiş değişiklikleriniz varken <strong>Run</strong> devre dışıdır: ajanlar kaydedilmiş yerel kopyayı çalıştırır.</li>
+<li>İletişim kutusunda <strong>Any available agent</strong> seçeneğini koruyun veya <strong>Agent</strong> altında ajanınızı seçin, ardından <strong>Run</strong> düğmesine tıklayın.</li>
+</ol>
+<p>Görev çalışırken sayfada ajanın adı ve geçen süreyle birlikte <strong>Running Quick start</strong> gösterilir. Ajan bilgisayarında:</p>
+<ul>
+<li>bir tarayıcı <code>https://example.com</code> adresini açar,</li>
+<li>küçük bir ilerleme paneli o anki komutu gösterir,</li>
+<li>mesaj kutusu görünür. <strong>Çalıştırma, siz OK düğmesine tıklayana kadar bekler</strong>; bu nedenle mesaj kutusuna geçip onaylayın.</li>
+</ul>
+<p>Görev bittiğinde bir bildirim <strong>Quick start completed</strong> (veya hatayla birlikte <strong>failed</strong>) bilgisini verir. Çalışan karttaki <strong>Cancel</strong>, ajandaki görevi durdurur.</p>
+<h2 id="7-read-the-execution-log"><a class="anchor" href="#7-read-the-execution-log" aria-hidden="true">#</a>7. Çalıştırma günlüğünü okuyun</h2>
+<p>Görev çalışırken <strong>Watch the live log</strong> düğmesine tıklayın veya kenar çubuğunda <strong>Executions</strong> öğesini açıp çalıştırmaya tıklayın.</p>
+<p>Çalıştırma sayfası ajanı, başlangıç zamanını, süreyi, çalıştırmayı kimin başlattığını, girdileri ve çıktıları, ardından da günlüğü gösterir. Günlüğü düzeye göre (<strong>Info +</strong>, <strong>Warnings</strong>, <strong>Errors</strong>, <strong>Debug</strong>) filtreleyin veya içinde arama yapın; <strong>Follow</strong>, bir çalıştırma canlıyken en yeni satırı görünür tutar. <strong>Log</strong> satırınız <code>The heading is: Example Domain</code> burada yer alır.</p>
+<p>Bir çalıştırma başarısız olursa sayfa ayrıca hata veren satırı, ajanın ekranının bir ekran görüntüsünü ve o andaki değişkenleri gösterir. Bkz. <a href="running-tasks.html">Görevleri çalıştırma</a> ve <a href="debugging.html">Hata ayıklama</a>.</p>
+<h2 id="8-push-the-task"><a class="anchor" href="#8-push-the-task" aria-hidden="true">#</a>8. Görevi yayınlayın</h2>
+<p>Göreviniz yalnızca yerel çalışma alanınızda bulunur. Zamanlamaların ve diğer kullanıcıların çalıştırabilmesi için yayınlamak üzere:</p>
+<ol>
+<li>Düzenleyici araç çubuğunda <strong>Push</strong> düğmesine tıklayın.</li>
+<li>İsterseniz değişikliği <strong>What changed?</strong> altında açıklayın.</li>
+<li><strong>Push as version 1</strong> düğmesine tıklayın.</li>
+</ol>
+<p>Görev, sürüm 1 olarak genel hale gelir. Daha sonra genel bir görevi değiştirmek için onu <strong>Pull</strong> ile çekersiniz (bu, görevi diğerlerine kilitler), yerel kopyanızı düzenleyip kaydedersiniz ve bir sonraki sürüm olarak yeniden yayınlarsınız. Bkz. <a href="versions.html">Sürümler ve çalışma alanları</a>.</p>
+<h2 id="next-steps"><a class="anchor" href="#next-steps" aria-hidden="true">#</a>Sonraki adımlar</h2>
+<ul>
+<li>Görevin gözetimsiz çalışması için <a href="schedules.html">görevi zamanlayın</a>.</li>
+<li><a href="dsl.html">Görev dilini</a> ve <a href="variables.html">değişkenleri</a> öğrenin.</li>
+<li><a href="web-automation.html">Web uygulamalarını</a> ve <a href="desktop-automation.html">masaüstü programlarını</a> otomatikleştirin.</li>
+<li>İlk taslağı sizin için <a href="recorder.html">kaydedicinin</a> veya <a href="ai.html">yapay zekâ özelliklerinin</a> yazmasına izin verin.</li>
+<li>Gizli bilgileri görevlerde değil, <a href="vaults.html">kasalarda</a> saklayın.</li>
+</ul>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="index.html"><span>Önceki</span>Robira dokümantasyonu</a>
+      <a class="next" href="install-server.html"><span>Sonraki</span>Sunucuyu kurun</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#before-you-start">Başlamadan önce</a></li><li class="d2"><a href="#1-sign-in">1. Oturum açın</a></li><li class="d2"><a href="#2-check-that-the-agent-is-online">2. Ajanın çevrimiçi olduğunu kontrol edin</a></li><li class="d2"><a href="#3-create-a-task">3. Bir görev oluşturun</a></li><li class="d2"><a href="#4-add-the-commands">4. Komutları ekleyin</a></li><li class="d3"><a href="#open-the-browser">Tarayıcıyı açın</a></li><li class="d3"><a href="#read-the-heading-with-capture">Başlığı Capture ile okuyun</a></li><li class="d3"><a href="#log-and-show-the-result">Sonucu günlüğe yazın ve gösterin</a></li><li class="d3"><a href="#the-same-task-as-code">Aynı görev kod olarak</a></li><li class="d2"><a href="#5-save">5. Kaydedin</a></li><li class="d2"><a href="#6-run">6. Çalıştırın</a></li><li class="d2"><a href="#7-read-the-execution-log">7. Çalıştırma günlüğünü okuyun</a></li><li class="d2"><a href="#8-push-the-task">8. Görevi yayınlayın</a></li><li class="d2"><a href="#next-steps">Sonraki adımlar</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

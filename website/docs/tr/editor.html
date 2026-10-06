@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Görev düzenleyici · Robira Dokümanlar</title>
+<meta name="description" content="Görev düzenleyici, bir görevi oluşturduğunuz, denetlediğiniz, çalıştırdığınız ve hatalarını ayıkladığınız yerdir: solda komut paleti, ortada blok ya da kod olarak görev, sağda ise seçili komutun özellikleri bulunur.">
+<link rel="alternate" hreflang="en" href="../editor.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../editor.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html" aria-current="page">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Görev düzenleyici</h1>
+      <p>Görev düzenleyici, bir görevi oluşturduğunuz, denetlediğiniz, çalıştırdığınız ve hatalarını ayıkladığınız yerdir: solda komut paleti, ortada blok ya da kod olarak görev, sağda ise seçili komutun özellikleri bulunur.</p>
+<h2 id="tasks-and-folders"><a class="anchor" href="#tasks-and-folders" aria-hidden="true">#</a>Görevler ve klasörler</h2>
+<p>Otomasyonlarınızı görmek için <strong>Tasks</strong> sayfasını açın. Üstteki anahtar çalışma alanını seçer:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Çalışma alanı</th>
+<th>Listeledikleri</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Local</strong></td>
+<td>Çektiğiniz veya klonladığınız görevler ve henüz yayınlamadığınız yeni görevler. Durum olarak <strong>New · never pushed</strong>, <strong>Pulled from v3</strong>, <strong>Modified</strong> veya <strong>Clone of v3</strong> gösterilir.</td>
+</tr>
+<tr>
+<td><strong>Public</strong></td>
+<td>Zamanlamaların ve çalıştırmaların kullandığı yayınlanmış sürümler; <strong>Version</strong> bilgisi ve görevi kimin çektiği (<strong>Pulled by</strong>) ile birlikte.</td>
+</tr>
+</tbody></table>
+</div><p>Çekme, yayınlama ve klonlama için <a href="versions.html">Sürümler ve çalışma alanları</a> sayfasına bakın.</p>
+<ul>
+<li>Soldaki <strong>FOLDERS</strong> görevleri düzenler. Başlığın yanındaki <strong>New folder</strong> düğmesi seçili klasörün içinde bir klasör oluşturur; bir klasörün menüsünde <strong>New subfolder</strong>, <strong>Rename</strong> ve <strong>Delete</strong> bulunur (yalnızca boş bir klasör silinebilir). <strong>All tasks</strong> tüm görevleri gösterir.</li>
+<li><strong>New task</strong> bir <strong>Name</strong>, bir <strong>Description</strong> ve bir <strong>Folder</strong> ister. Yeni görevler yerel çalışma alanınızda başlar ve düzenleyicide açılır.</li>
+<li>Bir görevin menüsünde (<strong>⋯</strong>) çalışma alanı eylemleri, <strong>Edit details</strong> ve <strong>Delete</strong> bulunur. <strong>Edit details</strong> ayrıca görevin performans ayarlarını ve <strong>Self-healing</strong> seçimini (<strong>When an element is not found</strong>) içerir; bkz. <a href="finding-elements.html">Elementleri bulma</a>.</li>
+<li>Bir görevi düzenleyicide açmak için üzerine tıklayın.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Not:</strong> Görevleri yalnızca Admin ve Developer rolündeki kullanıcılar oluşturup değiştirebilir. Genel sürüm düzenleyicide salt okunurdur; değiştirmek için görevi çekin.</p>
+</blockquote>
+<h2 id="editor-layout"><a class="anchor" href="#editor-layout" aria-hidden="true">#</a>Düzenleyici yerleşimi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alan</th>
+<th>İçerdikleri</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Araç çubuğu</td>
+<td>Görevlere geri dönüş, görev adı ve çalışma alanı etiketleri, sorunlar, geri al/yinele, <strong>Record</strong>, <strong>AI Task Generator</strong>, <strong>History</strong>, karşılaştırma, <strong>Run</strong>, <strong>Debug</strong>, <strong>Save</strong> ve çalışma alanı düğmesi (<strong>Push</strong>, <strong>Pull</strong> veya <strong>Open local copy</strong>)</td>
+</tr>
+<tr>
+<td>Sol panel</td>
+<td>İki sekme: <strong>COMMANDS</strong> (komut paleti) ve <strong>VARIABLES</strong></td>
+</tr>
+<tr>
+<td>Orta</td>
+<td><strong>Blocks</strong> veya <strong>Code</strong> olarak görev (panelin üstündeki anahtarla geçiş yapılır)</td>
+</tr>
+<tr>
+<td>Sağ panel</td>
+<td>Seçili komutun <strong>PROPERTIES</strong> bilgileri</td>
+</tr>
+</tbody></table>
+</div><p>Panellerin kenarlarını sürükleyerek boyutlarını değiştirebilirsiniz. Ortadaki anahtarın altındaki satır, geçerli görünümün temel kısayollarını gösterir.</p>
+<h3 id="toolbar"><a class="anchor" href="#toolbar" aria-hidden="true">#</a>Araç çubuğu</h3>
+<ul>
+<li>Adın yanındaki <strong>çalışma alanı etiketleri</strong> neye baktığınızı belirtir: <strong>Public · v4</strong> ve <strong>Read-only</strong>, <strong>Local · pulled from v4</strong>, <strong>Local · never pushed</strong> veya <strong>Local clone of v4</strong>. <strong>Pulled by</strong>, genel bir görevin kilidini kimin tuttuğunu gösterir.</li>
+<li>Bir düzenlemeden sonra <strong>Unsaved changes</strong> görünür; <strong>Not pushed</strong>, kaydedilmiş yerel kopyanızın genel sürümden farklı olduğu anlamına gelir.</li>
+<li><strong>No problems</strong>, <strong>Problems</strong> veya <strong>To complete</strong> doğrulama durumunu özetler. Listeyi görmek için üzerine tıklayın; ilgili bloğa (sözdizimi hatalarında koda) gitmek için bir girdiye tıklayın.</li>
+<li><strong>Undo</strong> ve <strong>Redo</strong> (Ctrl+Z, Ctrl+Y veya Ctrl+Shift+Z).</li>
+<li><strong>Record</strong>, Chrome&#39;da ve Windows programlarında yaptıklarınızı kaydeder; bkz. <a href="recorder.html">Kayıt</a>. <strong>AI Task Generator</strong> bir açıklamadan komutlar yazar; bkz. <a href="ai.html">Yapay zekâ özellikleri</a>.</li>
+<li><strong>History</strong> sürüm geçmişini açar, yanındaki karşılaştırma düğmesi sürümleri karşılaştırır; bkz. <a href="versions.html">Sürümler ve çalışma alanları</a>.</li>
+<li><strong>Run</strong> görevi bir ajan üzerinde başlatır, <strong>Debug</strong> ise hata ayıklayıcıyla başlatır (Admin ve Developer); bkz. <a href="running-tasks.html">Görevleri çalıştırma</a> ve <a href="debugging.html">Hata ayıklama</a>.</li>
+<li><strong>Save</strong> (Ctrl+S) yerel kopyanızı kaydeder. <strong>Push</strong> onu bir sonraki genel sürüm olarak yayınlar.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Not:</strong> Kaydedilmemiş değişiklikleriniz varken <strong>Run</strong> ve <strong>Debug</strong> devre dışıdır: ajanlar kaydedilmiş yerel kopyayı (veya genel sürümü) çalıştırır, asla yalnızca tarayıcınızda bulunanı çalıştırmaz.</p>
+</blockquote>
+<h2 id="command-palette"><a class="anchor" href="#command-palette" aria-hidden="true">#</a>Komut paleti</h2>
+<p><strong>COMMANDS</strong> sekmesi tüm komutları gruplar halinde listeler (<strong>Variables</strong>, <strong>Condition</strong>, <strong>Loop</strong>, <strong>Flow Control</strong>, <strong>Error Handling</strong>, <strong>Wait &amp; Delay</strong>, <strong>Messages &amp; Logs</strong>, <strong>Web</strong>, <strong>Desktop</strong>, <strong>Data</strong>, <strong>Files &amp; Folders</strong>, <strong>Email &amp; API</strong>, <strong>Scripts &amp; Programs</strong>, <strong>AI</strong>). Aynı anda tek bir grup açık olur; bir komutun ne yaptığını okumak için fareyle üzerine gelin.</p>
+<ul>
+<li><strong>Search commands</strong> ada ve açıklamaya göre filtreler ve eşleşme içeren tüm grupları açar.</li>
+<li>Bir komutu seçili bloğun ardına eklemek için üzerine <strong>tıklayın</strong> (seçili bir bölüm varsa onun içine, hiçbir şey seçili değilse sona eklenir).</li>
+<li>Bir komutu tam istediğiniz yere bırakmak için <strong>sürükleyin</strong>; nereye düşeceğini mavi bir çizgi gösterir.</li>
+<li><strong>Else if</strong>, <strong>Else</strong>, <strong>Catch</strong> ve <strong>Finally</strong> bölümleri <strong>If</strong> ve <strong>Try</strong> altında listelenir. Bir If veya Try bloğu seçiliyken bunlardan birine tıklayın ya da bloğun üzerine sürükleyin.</li>
+</ul>
+<p>Salt okunur bir görevde paletin yerine bir not görünür: komut eklemek veya değiştirmek için görevi çekin.</p>
+<h2 id="blocks-view"><a class="anchor" href="#blocks-view" aria-hidden="true">#</a>Blok görünümü</h2>
+<p>Her komut; simgesi, adı ve parametrelerinin tek satırlık özetiyle bir karttır. Blok komutlarının (<strong>If</strong>, <strong>Loop</strong>, <strong>Try</strong>, <strong>Step</strong>) renkli bir kenarı vardır, içeriklerini girintili gösterir ve bir <strong>End …</strong> satırıyla biter. Her satırın solundaki numara, görev metnindeki satır numarasıdır: günlükler, hatalar ve hata ayıklayıcı bu numarayı kullanır.</p>
+<ul>
+<li>Bir bloğu üzerine tıklayarak <strong>seçin</strong>. Bir blok komutunun solundaki ok onu daraltır; daraltılmış bir blok kaç komut gizlediğini gösterir (bazılarında sorun varsa <strong>N inside</strong> da görünür).</li>
+<li>Blokları sürükleyerek <strong>taşıyın</strong>.</li>
+<li>Bir bloğun <strong>⋯</strong> menüsünde <strong>Run from here</strong>, <strong>Debug from here</strong>, <strong>Add breakpoint</strong>, <strong>Copy</strong>, <strong>Cut</strong>, <strong>Duplicate</strong>, <strong>Disable</strong> ve <strong>Delete</strong> bulunur; If bloğunda ayrıca <strong>Add else if</strong> ve <strong>Add else</strong>, Try bloğunda <strong>Add catch</strong> ve <strong>Add finally</strong> vardır.</li>
+<li><strong>End if</strong> ve <strong>End try</strong> satırları, bloğun henüz sahip olmadığı bölümler için <strong>+ Else if</strong>, <strong>+ Else</strong>, <strong>+ Catch</strong> ve <strong>+ Finally</strong> seçeneklerini sunar.</li>
+</ul>
+<h3 id="selecting-several-blocks"><a class="anchor" href="#selecting-several-blocks" aria-hidden="true">#</a>Birden fazla blok seçme</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Eylem</th>
+<th>Nasıl</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Blok ekleme veya çıkarma</td>
+<td>Ctrl+tıklama</td>
+</tr>
+<tr>
+<td>Aralık seçme</td>
+<td>Shift+tıklama</td>
+</tr>
+<tr>
+<td>Tümünü seçme</td>
+<td>Ctrl+A</td>
+</tr>
+<tr>
+<td>Seçimi temizleme</td>
+<td>Esc veya boş bir alana tıklama</td>
+</tr>
+</tbody></table>
+</div><p>Birden fazla blok seçiliyken özellikler paneli <strong>Copy</strong>, <strong>Cut</strong>, <strong>Duplicate</strong>, <strong>Delete</strong> ve <strong>Disable</strong>/<strong>Enable</strong> düğmeleriyle birlikte <strong>N blocks selected</strong> gösterir; bunlardan birini sürüklemek hepsini taşır. İç içe bir blok her zaman üst bloğuyla birlikte taşınır ve kopyalanır.</p>
+<h3 id="copy-and-paste-as-text"><a class="anchor" href="#copy-and-paste-as-text" aria-hidden="true">#</a>Metin olarak kopyalama ve yapıştırma</h3>
+<p>Kopyalama ve kesme, seçili blokları panoya görev metni olarak yerleştirir. Bunları başka bir göreve, <strong>Code</strong> görünümüne, bir sohbete veya bir destek kaydına yapıştırabilir, görev metnini de geri yapıştırabilirsiniz: blok görünümünde Ctrl+V komutları seçimin ardına ekler. Panoda geçerli komut yoksa düzenleyici bunu bildirir ve hiçbir şeyi değiştirmez.</p>
+<h3 id="disabling-commands"><a class="anchor" href="#disabling-commands" aria-hidden="true">#</a>Komutları devre dışı bırakma</h3>
+<p>Ctrl+/ (veya blok menüsündeki ya da özellikler panelindeki <strong>Disable</strong>) seçili komutları kapatır. Devre dışı bir komut görevde kalır, gri ve <strong>Disabled</strong> rozetiyle gösterilir, ancak çalışmaz ve doğrulanmaz; devre dışı bir blok içindeki her şeyi de kapatır. Yeniden etkinleştirmek için Ctrl+/ tuşuna tekrar basın. Görev metninde devre dışı bir komut <code>--disabled:true</code> taşır.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Only while testing&quot;</span> <span class="tok-param">--disabled:</span>true</code></pre>
+<h3 id="steps"><a class="anchor" href="#steps" aria-hidden="true">#</a>Adımlar</h3>
+<p>Bir <strong>Step</strong>, komutları &quot;Portala giriş yap&quot; gibi bir ad altında gruplar. Kendisi hiçbir şey yapmaz; içindeki komutlar sırayla çalışır. Uzun görevleri yapılandırmak için adımları kullanın: diğer bloklar gibi daraltılabilirler ve <strong>Run from here</strong> hem bir adımda hem de içindeki komutlarda çalışır.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">step</span> <span class="tok-param">--description:</span><span class="tok-str">&quot;Log in to the portal&quot;</span>
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#user&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Username$</span>
+<span class="tok-cmd">endstep</span></code></pre>
+<h2 id="code-view"><a class="anchor" href="#code-view" aria-hidden="true">#</a>Kod görünümü</h2>
+<p><strong>Code</strong>, aynı görevi sözdizimi vurgulama, öneriler ve hata işaretleriyle <a href="dsl.html">görev dilinde</a> metin olarak gösterir. Görünümlerden birinde yapılan değişiklikler diğerinde de görünür.</p>
+<ul>
+<li>Öneriler siz yazarken görünür (<code>--</code>, <code>:</code> ve <code>$</code> sonrasında da); Ctrl+Space ile istediğiniz zaman açabilirsiniz. Yardım için fareyle bir sözcüğün üzerine gelin.</li>
+<li>F2, imlecin bulunduğu yerde değişken listesini açar.</li>
+<li>F9 veya satır numaralarının solundaki kenar boşluğuna tıklama, o satırdaki komut üzerinde bir kesme noktası koyar veya kaldırır.</li>
+</ul>
+<p>Metinde bir sözdizimi hatası olduğunda blok görünümü son geçerli sürümü bir uyarı ve <strong>Fix in code</strong> düğmesiyle gösterir; hata düzeltilene kadar kaydedemezsiniz.</p>
+<h2 id="properties-panel"><a class="anchor" href="#properties-panel" aria-hidden="true">#</a>Özellikler paneli</h2>
+<p>Bir bloğu düzenlemek için seçin; <strong>PROPERTIES</strong> içinde düzenleyebilirsiniz. Başlık, komutun adını ve açıklamasını gösterir.</p>
+<ul>
+<li>Birden fazla biçimi olan komutlar bir <strong>Action</strong> veya <strong>Type</strong> listesiyle başlar; alttaki alanlar seçiminize göre değişir.</li>
+<li>Zorunlu alanlar önce gelir ve * ile işaretlenir. Nadiren ihtiyaç duyulan alanlar <strong>Optional settings (N)</strong> altındadır. Bir alanın yanındaki bilgi simgesi o alanı açıklar.</li>
+<li>If ve Try bloklarında else if, else, catch ve finally eklemek için bir <strong>Sections</strong> alanı bulunur. Bir bölümün (örneğin Catch) kendi özellikleri ve bir <strong>Remove …</strong> düğmesi vardır.</li>
+<li>Alttaki <strong>Duplicate</strong>, <strong>Disable</strong> ve <strong>Delete</strong> seçili blok üzerinde işlem yapar.</li>
+<li>Bir şeyi işaret eden alanlar bir düğme sunar: <strong>Capture</strong> (bir web veya masaüstü elementi ya da bir çapa), <strong>Choose</strong> (açık bir pencere), <strong>New</strong> (bir pencere değişkeni), <strong>Browse</strong> (ajan makinesindeki bir dosya veya klasör), <strong>Choose task</strong> (<strong>Run task</strong> için).</li>
+</ul>
+<h3 id="object-properties"><a class="anchor" href="#object-properties" aria-hidden="true">#</a>Nesne özellikleri</h3>
+<p>Bir web veya masaüstü elementi üzerinde işlem yapan komutlarda bir <strong>Object properties</strong> tablosu bulunur: elementi yakaladığınızda alınan, elementin işaretlendiği ekran görüntüsü ve elementten okunan tüm özellikler. Element, işaretli özelliklerle bulunur; bunların tümü eşleşmelidir.</p>
+<ul>
+<li>Özellikleri işaretleyin veya işareti kaldırın; üstteki seçici bunlardan yeniden oluşturulur.</li>
+<li><code>*</code> karakterini joker olarak kullanın (<code>Invoice*</code>, <code>*total*</code>); <code>$variables$</code> da çalışır.</li>
+<li>Web elementleri için başka bir öznitelik adı (örneğin <code>data-id</code>) yazın ve <strong>Add</strong> düğmesine tıklayın.</li>
+<li>Seçiciyi elle düzenlerseniz tablo artık kullanılmaz; <strong>Use properties</strong> seçiciyi tablodan yeniden oluşturur.</li>
+</ul>
+<p>Yedekler, çapalar ve kendi kendini onarma için <a href="finding-elements.html">Elementleri bulma</a> sayfasına bakın.</p>
+<h3 id="run-task-mappings"><a class="anchor" href="#run-task-mappings" aria-hidden="true">#</a>Run task eşlemeleri</h3>
+<p><strong>Run task</strong> için görevi <strong>Choose task</strong> ile seçin. Ardından <strong>Mappings</strong>, görevin <strong>Inputs</strong> ve <strong>Outputs</strong> öğelerini listeler. <strong>Auto map</strong>, boş girdileri aynı adlı değişkenlerden doldurur ve çıktıları aynı adlı değişkenlere gönderir. Bkz. <a href="variables.html#task-inputs-and-outputs">Değişkenler</a>.</p>
+<h2 id="inserting-variables"><a class="anchor" href="#inserting-variables" aria-hidden="true">#</a>Değişken ekleme</h2>
+<p>Değişken kabul eden her alanda <strong>Insert variable</strong> penceresini açan bir <strong>$</strong> düğmesi bulunur (veya alanda F2 tuşuna basın):</p>
+<ul>
+<li>Aramak için yazın, ↑ ve ↓ ile gezinin ve eklemek için Enter tuşuna basın.</li>
+<li>Bir liste, sözlük, kayıt veya veri tablosu için bir parça seçmek üzere → tuşuna basın (veya üzerine tıklayın): <strong>One item</strong>, <strong>One key / field</strong>, <strong>One cell</strong>, <strong>One row (record)</strong> veya <strong>Number of items</strong> / <strong>Number of rows</strong>. Metin için <strong>Its length</strong> ekleyebilirsiniz. Başvuru sizin için oluşturulur; örneğin <code>$items[0]$</code>, <code>$order.Total$</code> veya <code>$table[2].Name$</code>.</li>
+<li><strong>New variable</strong> bir değişken tanımlar ve ekler. Aramanızla hiçbir şey eşleşmediğinde <strong>Create</strong>, arama metnini ad olarak önerir.</li>
+</ul>
+<p>Bir alana <code>$</code> yazmak da değişkenleri listeler; birini eklemek için Enter veya Tab tuşuna basın.</p>
+<h2 id="variables-panel"><a class="anchor" href="#variables-panel" aria-hidden="true">#</a>Değişkenler paneli</h2>
+<p><strong>VARIABLES</strong> sekmesi görevin tüm değişkenlerini türü ve başlangıç değeriyle birlikte <strong>INPUTS</strong>, <strong>OUTPUTS</strong>, <strong>VARIABLES</strong>, <strong>FROM COMMANDS</strong> (döngü değişkenleri ve komut çıktıları) ve <strong>BUILT-IN</strong> (<code>$error$</code>) olarak gruplanmış şekilde listeler.</p>
+<ul>
+<li>Bir değişkene tıklayarak onu tanımlayan komutu seçin; düzenlemek için çift tıklayın.</li>
+<li>Bir değişkeni yeniden adlandırmak onu görevin her yerinde değiştirir.</li>
+<li><strong>Add variable</strong> (<strong>+</strong> düğmesi) <strong>Variable</strong>, <strong>Input</strong> veya <strong>Output</strong>, <strong>Name</strong>, <strong>Type</strong> ve başlangıç (veya varsayılan) değer içeren bir pencere açar. Tanım görevin en üstüne eklenir.</li>
+</ul>
+<h2 id="validation"><a class="anchor" href="#validation" aria-hidden="true">#</a>Doğrulama</h2>
+<p>Düzenleyici siz çalışırken görevi denetler. Her blok kendi durumunu gösterir:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rozet</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Needs setup</strong></td>
+<td>Zorunlu alanlar hâlâ boş. Özellikler paneli doldurulması gerekenleri listeler.</td>
+</tr>
+<tr>
+<td><strong>Check</strong></td>
+<td>Yalnızca uyarılar; örneğin kapanış <code>$</code> işareti olmayan <code>$name</code>. Uyarılar kaydetmeyi engellemez.</td>
+</tr>
+<tr>
+<td><strong>N issues</strong></td>
+<td>Bilinmeyen bir parametre veya yanlış türde bir değer gibi hatalar. Okumak için fareyle bloğun üzerine gelin.</td>
+</tr>
+<tr>
+<td><strong>Disabled</strong></td>
+<td>Komut kapatılmıştır ve denetlenmez.</td>
+</tr>
+<tr>
+<td><strong>Healed</strong></td>
+<td>Bir çalıştırma sırasında element bulunamadı ve benzer bir element kullanıldı. Öneriyi uygulamak (<strong>Apply</strong>) veya reddetmek (<strong>Dismiss</strong>) için bloğu seçin.</td>
+</tr>
+</tbody></table>
+</div><p>Hatalar veya boş zorunlu alanlar varken kaydedemezsiniz; araç çubuğundaki <strong>Problems</strong> veya <strong>To complete</strong> listesi sizi her birine götürür.</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Onarılmış bir blokta <strong>Apply</strong>, kullanılan elementin özelliklerini nesne özellikleri tablosuna yazar. Değişikliği korumak için görevi kaydedin (ve yayınlayın).</p>
+</blockquote>
+<h2 id="keyboard-shortcuts"><a class="anchor" href="#keyboard-shortcuts" aria-hidden="true">#</a>Klavye kısayolları</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kısayol</th>
+<th>Nerede</th>
+<th>Eylem</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ctrl+S</td>
+<td>Düzenleyici</td>
+<td>Yerel kopyayı kaydet</td>
+</tr>
+<tr>
+<td>Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z)</td>
+<td>Düzenleyici, metin alanları dışında</td>
+<td>Geri al / yinele</td>
+</tr>
+<tr>
+<td>Ctrl+C / Ctrl+X / Ctrl+V</td>
+<td>Bloklar</td>
+<td>Blokları görev metni olarak kopyala, kes, yapıştır</td>
+</tr>
+<tr>
+<td>Ctrl+D</td>
+<td>Bloklar</td>
+<td>Seçimi çoğalt</td>
+</tr>
+<tr>
+<td>Ctrl+/</td>
+<td>Bloklar</td>
+<td>Seçimi devre dışı bırak veya etkinleştir</td>
+</tr>
+<tr>
+<td>Del veya Backspace</td>
+<td>Bloklar</td>
+<td>Seçimi sil</td>
+</tr>
+<tr>
+<td>Ctrl+A</td>
+<td>Bloklar</td>
+<td>Tümünü seç</td>
+</tr>
+<tr>
+<td>Ctrl+click / Shift+click</td>
+<td>Bloklar</td>
+<td>Seçime ekle / aralık seç</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Bloklar</td>
+<td>Seçimi temizle</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>Bloklar, Kod</td>
+<td>Kesme noktası ekle veya kaldır</td>
+</tr>
+<tr>
+<td>Ctrl+Space</td>
+<td>Kod</td>
+<td>Öneriler</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Kod, özellik alanları</td>
+<td>Değişken ekle</td>
+</tr>
+<tr>
+<td>F5, F6, F10, F11, Shift+F11, Shift+F5</td>
+<td>Hata ayıklama çalıştırması sırasında</td>
+<td>Devam et, duraklat, adım atla, içine gir, dışına çık, durdur</td>
+</tr>
+</tbody></table>
+</div>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="upgrade-backup.html"><span>Önceki</span>Yükseltme, yedekleme ve kaldırma</a>
+      <a class="next" href="dsl.html"><span>Sonraki</span>Görev dili (DSL)</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#tasks-and-folders">Görevler ve klasörler</a></li><li class="d2"><a href="#editor-layout">Düzenleyici yerleşimi</a></li><li class="d3"><a href="#toolbar">Araç çubuğu</a></li><li class="d2"><a href="#command-palette">Komut paleti</a></li><li class="d2"><a href="#blocks-view">Blok görünümü</a></li><li class="d3"><a href="#selecting-several-blocks">Birden fazla blok seçme</a></li><li class="d3"><a href="#copy-and-paste-as-text">Metin olarak kopyalama ve yapıştırma</a></li><li class="d3"><a href="#disabling-commands">Komutları devre dışı bırakma</a></li><li class="d3"><a href="#steps">Adımlar</a></li><li class="d2"><a href="#code-view">Kod görünümü</a></li><li class="d2"><a href="#properties-panel">Özellikler paneli</a></li><li class="d3"><a href="#object-properties">Nesne özellikleri</a></li><li class="d3"><a href="#run-task-mappings">Run task eşlemeleri</a></li><li class="d2"><a href="#inserting-variables">Değişken ekleme</a></li><li class="d2"><a href="#variables-panel">Değişkenler paneli</a></li><li class="d2"><a href="#validation">Doğrulama</a></li><li class="d2"><a href="#keyboard-shortcuts">Klavye kısayolları</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

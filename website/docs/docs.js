@@ -59,7 +59,7 @@
               `<a href="${page.url}${heading ? `#${heading.id}` : ''}"><div class="r-title">${mark(page.title, terms)}</div>${heading ? `<div class="r-section">${mark(heading.text, terms)}</div>` : ''}<div class="r-snippet">…${mark(snippet, terms)}…</div></a>`,
           )
           .join('')
-      : '<div class="empty">Nothing found</div>';
+      : `<div class="empty">${document.documentElement.lang === 'tr' ? 'Sonuç bulunamadı' : 'Nothing found'}</div>`;
     box.hidden = false;
   }
 

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sürümler ve çalışma alanları · Robira Dokümanlar</title>
+<meta name="description" content="Her görevin, zamanlamaların ve çalıştırmaların kullandığı numaralı sürümlerin bulunduğu bir genel çalışma alanı ve kullanıcı başına, bir görevi kimseyi etkilemeden değiştirdiğiniz bir yerel çalışma alanı vardır. Bir görevi değiştirmek için onu çekersiniz, istediğiniz sıklıkta kaydedersiniz ve bir sonraki sürümü yayınlamak için yayınlarsınız.">
+<link rel="alternate" hreflang="en" href="../versions.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../versions.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html" aria-current="page">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Sürümler ve çalışma alanları</h1>
+      <p>Her görevin, zamanlamaların ve çalıştırmaların kullandığı numaralı sürümlerin bulunduğu bir genel çalışma alanı ve kullanıcı başına, bir görevi kimseyi etkilemeden değiştirdiğiniz bir yerel çalışma alanı vardır. Bir görevi değiştirmek için onu çekersiniz, istediğiniz sıklıkta kaydedersiniz ve bir sonraki sürümü yayınlamak için yayınlarsınız.</p>
+<h2 id="public-and-local"><a class="anchor" href="#public-and-local" aria-hidden="true">#</a>Genel ve yerel</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Genel</th>
+<th>Yerel</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>İçerdikleri</td>
+<td>Yayınlanmış sürümler; 1, 2, 3… şeklinde numaralanır. Sürümler yayınlandıktan sonra asla değişmez.</td>
+<td>Kopyalarınız: çektiğiniz veya klonladığınız görevler ve henüz yayınlamadığınız yeni görevler</td>
+</tr>
+<tr>
+<td>Kimler görür</td>
+<td>Tüm Admin ve Developer kullanıcıları</td>
+<td>Yalnızca siz; hiç yayınlanmamış bir görev başkalarına görünmez</td>
+</tr>
+<tr>
+<td>Kullananlar</td>
+<td>Zamanlamalar, görev listesinden yapılan çalıştırmalar, API</td>
+<td>Kopyanız üzerinde çalışırken düzenleyiciden başlattığınız çalıştırmalar</td>
+</tr>
+<tr>
+<td>Düzenleyicide</td>
+<td>Salt okunur</td>
+<td>Çekildiğinde düzenlenebilir, klonlandığında salt okunur</td>
+</tr>
+</tbody></table>
+</div><p>Aralarında <strong>Tasks</strong> sayfasının üstündeki <strong>Local</strong> ve <strong>Public</strong> ile geçiş yapın. Düzenleyicide görev adının yanındaki etiketler neye baktığınızı belirtir; örneğin <strong>Public · v4</strong>, <strong>Local · pulled from v4</strong> veya <strong>Local clone of v4</strong>.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Bir görevi aynı anda yalnızca bir kişi değiştirebilir. Çekme işlemi görevi kilitler; böylece kimsenin değişiklikleri birleştirmesi gerekmez.</p>
+</blockquote>
+<h2 id="the-usual-cycle"><a class="anchor" href="#the-usual-cycle" aria-hidden="true">#</a>Olağan döngü</h2>
+<ol>
+<li>Görevi çekin (<strong>Pull</strong>; <strong>Public</strong> listesinde veya düzenleyicide). Geçerli genel sürüm yerel çalışma alanınıza kopyalanır ve görev başkalarına kilitlenir.</li>
+<li>Görevi düzenleyin ve istediğiniz sıklıkta kaydedin (<strong>Save</strong>, Ctrl+S). Kaydetme yalnızca yerel kopyanızı yazar; sürüm oluşturulmaz. Kopyanız çektiğiniz sürümden farklı olduğunda görev listesi <strong>Modified</strong> gösterir.</li>
+<li>Test etmek için yerel kopyanızı düzenleyiciden çalıştırın (<strong>Run</strong>) veya hata ayıklayın (<strong>Debug</strong>).</li>
+<li>Görevi yayınlayın (<strong>Push</strong>). Kopyanız bir sonraki genel sürüm olur ve kilit kaldırılır.</li>
+</ol>
+<p>Yeni görevler yerel çalışma alanınızda başlar (<strong>New · never pushed</strong>) ve ilk yayınlamayla genel hale gelir.</p>
+<h2 id="pull"><a class="anchor" href="#pull" aria-hidden="true">#</a>Pull</h2>
+<p><strong>Pull</strong> (çekme), geçerli genel sürümü düzenlenebilir bir kopya olarak yerel çalışma alanınıza kopyalar ve görevi kilitler: siz yayınlayana veya iptal edene kadar başka hiç kimse onu çekemez, yayınlayamaz veya silemez. Bir görev çekilmişken genel liste, görevi kimin tuttuğunu <strong>Pulled by</strong> sütununda gösterir; diğer kullanıcılar ise <strong>Pull</strong> düğmesini, görevi tutan kişinin adıyla birlikte devre dışı görür.</p>
+<h3 id="pull-with-dependencies"><a class="anchor" href="#pull-with-dependencies" aria-hidden="true">#</a>Bağımlılıklarla çekme</h3>
+<p><strong>Pull with dependencies…</strong> (bir görevin menüsünde), bu görevin <code>runtask</code> ile doğrudan veya birbirleri üzerinden çağırdığı görevleri listeler. Her biri için seçin:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Eylem</th>
+<th>Etkisi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Pull</strong></td>
+<td>Onu da değiştirmek için kopyalar (başkalarına kilitlenir)</td>
+</tr>
+<tr>
+<td><strong>Clone</strong></td>
+<td>Yerel kopyanızı onun mevcut haliyle çalıştırmak için salt okunur olarak kopyalar</td>
+</tr>
+<tr>
+<td><strong>Skip</strong></td>
+<td>Olduğu gibi bırakır; yerel çalıştırmalar onun genel sürümünü kullanır</td>
+</tr>
+</tbody></table>
+</div><p>Başka birinin çektiği bir görev yalnızca klonlanabilir veya atlanabilir. Çekme işlemi ya hep ya hiç şeklindedir: görevlerden biri çekilemezse hiçbiri çekilmez.</p>
+<h2 id="save"><a class="anchor" href="#save" aria-hidden="true">#</a>Save</h2>
+<p><strong>Save</strong> (Ctrl+S) yerel kopyanızı kaydeder. Görevde hatalar veya boş zorunlu alanlar varken devre dışıdır; bkz. <a href="editor.html#validation">Görev düzenleyici</a>. Düzenleyici, kaydedilmemiş değişikliklerle ayrılmadan önce sizi uyarır.</p>
+<h2 id="push"><a class="anchor" href="#push" aria-hidden="true">#</a>Push</h2>
+<p><strong>Push</strong> (yayınlama) bir pencere açar:</p>
+<ul>
+<li><strong>What changed?</strong> — sürüm geçmişinde gösterilen isteğe bağlı bir not.</li>
+<li><strong>Keep it pulled to continue working on it</strong> — yayınlamadan sonra yerel kopyanızı ve kilidi korur. Bu seçenek olmadan yerel kopya kaldırılır ve görevin kilidi açılır.</li>
+</ul>
+<p>Düğme hangi sürümü oluşturacağınızı belirtir (<strong>Push as version 5</strong>). Yayınlanacak bir şey olmadığında, yani kopyanız genel sürümle aynı olduğunda Push devre dışıdır. Yayınlamadan önce değişikliklerinizi kaydedin; yayınlanan, kaydedilmiş yerel kopyadır.</p>
+<blockquote class="callout warning"><p><strong>Uyarı:</strong> Yayınlanan sürüm, o andan itibaren zamanlamaların ve diğer kullanıcıların çalıştırdığı sürümdür. Yayınlamadan önce yerel kopyanızı test edin.</p>
+</blockquote>
+<h2 id="cancel-pull"><a class="anchor" href="#cancel-pull" aria-hidden="true">#</a>Cancel pull</h2>
+<p><strong>Cancel pull</strong> (çekmeyi iptal etme), yerel kopyanızı atar ve görevin kilidini açar. Genel sürüm olduğu gibi kalır. Hiç yayınlanmamış bir görev için menüde <strong>Delete (never pushed)</strong> yazar: görev yalnızca sizin çalışma alanınızda bulunur ve silinir.</p>
+<h2 id="clone"><a class="anchor" href="#clone" aria-hidden="true">#</a>Clone</h2>
+<p><strong>Clone (read-only copy)</strong> (klonlama), geçerli genel sürümün salt okunur bir kopyasını yerel çalışma alanınıza koyar. Bir görevi başka biri çekmişken de klonlayabilirsiniz; örneğin onu yerel olarak çalıştırmak veya kendi çektiğiniz görevlerin onu mevcut haliyle çağırmasını sağlamak için.</p>
+<ul>
+<li>Daha yeni bir sürüm yayınlandığında görev listesi klonu <strong>Outdated</strong> olarak işaretler ve menü <strong>Update clone to v5</strong> seçeneğini sunar.</li>
+<li><strong>Remove clone</strong> kopyayı siler.</li>
+<li>Klonladığınız bir görevi çekmek, klonu düzenlenebilir kopyanıza dönüştürür.</li>
+</ul>
+<h2 id="release-lock"><a class="anchor" href="#release-lock" aria-hidden="true">#</a>Kilidi kaldırma</h2>
+<p>Admin kullanıcıları bir kilidi birinin elinden alabilir: <strong>Public</strong> listesindeki görev menüsünde <strong>Release lock of …</strong>. Kişi yayınlamadığı değişiklikleri kaybeder ve ardından herkes görevi çekebilir. Çekme, çekmeyi iptal etme, klonlama ve kaldırılan kilitler denetim günlüğüne kaydedilir.</p>
+<h2 id="version-history"><a class="anchor" href="#version-history" aria-hidden="true">#</a>Sürüm geçmişi</h2>
+<p>Düzenleyici araç çubuğundaki <strong>History</strong>, yayınlanmış sürümleri en yeniden başlayarak not, yazar ve zaman bilgisiyle listeler. <strong>Latest</strong> en yeni sürümü işaretler; <strong>Base</strong> yerel kopyanızın çekildiği sürümü işaretler (salt okunur bir sürüme bakarken <strong>Shown</strong>).</p>
+<p>Çekilmiş bir kopyada <strong>Load</strong>, örneğin bir değişikliği geri almak için daha eski bir sürümü düzenleyiciye yükler. Onu kaydedin, ardından yeni bir sürüm olarak yayınlamak için yayınlayın; eski sürümün kendisi değişmeden kalır.</p>
+<h2 id="compare-versions"><a class="anchor" href="#compare-versions" aria-hidden="true">#</a>Sürümleri karşılaştırma</h2>
+<p>Geçmişteki <strong>Compare</strong> veya <strong>History</strong> yanındaki karşılaştırma düğmesi <strong>Compare versions</strong> penceresini açar: iki sürümün görev metni, farklar vurgulanmış olarak yan yana.</p>
+<ul>
+<li>Üstten iki tarafı seçin; değiştirme düğmesi bunların yerini değiştirir.</li>
+<li>Yerel kopyanızda <strong>Your local copy (editor)</strong> bir taraf olarak sunulur; böylece mevcut değişikliklerinizi çektiğiniz sürümle karşılaştırabilirsiniz (buna kaydetmediğiniz değişiklikler de dahildir).</li>
+<li><strong>No differences</strong>, iki tarafın aynı olduğu anlamına gelir.</li>
+</ul>
+<h2 id="running-a-local-copy"><a class="anchor" href="#running-a-local-copy" aria-hidden="true">#</a>Yerel kopyayı çalıştırma</h2>
+<p>Düzenleyici gösterdiğini çalıştırır. Yerel bir kopyada (çekilmiş bir kopya veya hiç yayınlanmamış bir görev) <strong>Run</strong>, kaydedilmiş yerel kopyanızı çalıştırır; genel görünümde ise genel sürümü çalıştırır. Yerel çalıştırmalar Admin ve Developer kullanıcıları tarafından kullanılabilir.</p>
+<p>Yerel bir çalıştırma <code>runtask</code> ile başka görevleri çağırdığında, varsa bunların yerel kopyalarınızı (çekilmiş veya klonlanmış), yoksa genel sürümlerini kullanır. Bu, bir değişikliği hiçbirini yayınlamadan önce birden fazla görev genelinde test etmenizi sağlar.</p>
+<p>Çalıştırmalar, yerel bir kopyanın çalıştırılıp çalıştırılmadığını ve hangi sürüme dayandığını kaydeder.</p>
+<h2 id="who-can-do-what"><a class="anchor" href="#who-can-do-what" aria-hidden="true">#</a>Kim ne yapabilir</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Eylem</th>
+<th>Roller</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Oluşturma, çekme, kaydetme, yayınlama, klonlama, çekmeyi iptal etme</td>
+<td>Admin, Developer</td>
+</tr>
+<tr>
+<td>Yerel kopyayı çalıştırma</td>
+<td>Admin, Developer</td>
+</tr>
+<tr>
+<td>Başka birinin kilidini kaldırma</td>
+<td>Admin</td>
+</tr>
+</tbody></table>
+</div><p>Bkz. <a href="users-roles.html">Kullanıcılar ve roller</a>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="error-handling.html"><span>Önceki</span>Hata yönetimi ve yeniden denemeler</a>
+      <a class="next" href="debugging.html"><span>Sonraki</span>Hata ayıklama</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#public-and-local">Genel ve yerel</a></li><li class="d2"><a href="#the-usual-cycle">Olağan döngü</a></li><li class="d2"><a href="#pull">Pull</a></li><li class="d3"><a href="#pull-with-dependencies">Bağımlılıklarla çekme</a></li><li class="d2"><a href="#save">Save</a></li><li class="d2"><a href="#push">Push</a></li><li class="d2"><a href="#cancel-pull">Cancel pull</a></li><li class="d2"><a href="#clone">Clone</a></li><li class="d2"><a href="#release-lock">Kilidi kaldırma</a></li><li class="d2"><a href="#version-history">Sürüm geçmişi</a></li><li class="d2"><a href="#compare-versions">Sürümleri karşılaştırma</a></li><li class="d2"><a href="#running-a-local-copy">Yerel kopyayı çalıştırma</a></li><li class="d2"><a href="#who-can-do-what">Kim ne yapabilir</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

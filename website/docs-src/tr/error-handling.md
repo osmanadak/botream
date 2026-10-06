@@ -1,0 +1,161 @@
+# Hata yönetimi ve yeniden denemeler
+
+Bir komut başarısız olduğunda, göreviniz hatayı ele almadıkça çalıştırma bir hatayla durur. Hatalara tepki vermek için `try`/`catch`/`finally`, kararsız adımları yeniden denemek için `--retry`, veriler sürecinizin bir kuralını ihlal ettiğinde bilerek durmak için `throw` kullanın.
+
+## try, catch ve finally {#try-catch-and-finally}
+
+```robira
+browser --action:open --url:"https://portal.example.com" --output:portal
+try
+    capture --browser:$portal$ --action:click --dompath:"#export" --timeout:20
+catch
+    log --message:"Export failed at line $error.CommandLine$: $error.Message$" --level:error
+finally
+    browser --action:close --browser:$portal$
+endtry
+```
+
+- Önce **try** bölümü çalışır. İçindeki bir komut başarısız olduğunda bölümün geri kalanı atlanır.
+- **catch** bölümü, try bölümündeki bir komut başarısız olduğunda çalışır. Hata ele alınmış sayılır: bloktan sonra görev bir sonraki komutla devam eder.
+- **finally** bölümü her zaman en sonda çalışır: başarılı bir try bölümünden sonra, catch'ten sonra, hiçbir catch'in ele almadığı bir hatadan sonra (hata daha sonra yayılmaya devam eder) ve `break` veya `continue` bloktan çıktığında. Tarayıcıları, çalışma kitaplarını ve bağlantıları burada kapatın.
+- Bir try için bir catch, bir finally veya her ikisi bu sırayla gerekir.
+- finally içindeki bir hata (veya bir `break`/`continue`), ondan önce olan her şeyin yerini alır. İptal edilen bir çalıştırma finally bölümünü atlar.
+
+Düzenleyicide bölümleri paletten (**Try** altında), bloğun bitiş satırındaki **+ Catch** ve **+ Finally** düğmelerinden ya da özellikler panelindeki **Sections** alanından ekleyin.
+
+### $error$ değişkeni {#the-error-variable}
+
+catch içinde `$error$` hatayı tanımlar:
+
+| Alan | Değer |
+|---|---|
+| `$error.Message$` | Hata mesajı |
+| `$error.Type$` | `Business` veya `System` (aşağıya bakın) |
+| `$error.CommandLine$` | Başarısız olan komutun düzenleyicide gösterilen satır numarası |
+| `$error.CommandType$` | Başarısız olan komut; örneğin `capture` veya `throw` |
+| `$error.Timestamp$` | Hatanın oluştuğu zaman |
+
+`catch`, mesajı ve satırı kendi değişkenlerinize de kopyalayabilir:
+
+```robira
+try
+    excel --action:open --file:C:\In\orders.xlsx --session:orders
+catch --errormessage:problem --errorline:failedAt
+    log --message:"Line $failedAt$: $problem$" --level:error
+endtry
+```
+
+## İş kuralı hataları ve sistem hataları {#business-and-system-errors}
+
+Robira iki tür hatayı birbirinden ayırır:
+
+| Tür | Anlamı | Örnekler | Yeniden denenir mi? |
+|---|---|---|---|
+| **System** | Uygulama, ağ veya makine başarısız oldu. Yeniden denemek işe yarayabilir. | Element bulunamadı, zaman aşımı, dosya eksik, bağlantı reddedildi | Evet |
+| **Business** | Sürecinizin bir kuralı ihlal edildi. Yeniden denemek hiçbir şeyi değiştirmez. | Faturanın toplamı yok, müşteri bilinmiyor, onay eksik | Hayır |
+
+Bir komutun oluşturduğu her hata bir sistem hatasıdır. `throw` ile oluşturduğunuz hatalar, aksini belirtmediğiniz sürece iş kuralı hatasıdır. Çağrılan bir görevin hatası `runtask` üzerinden türünü korur.
+
+Tür, bundan sonra ne olacağını belirler:
+
+- `--retry` yalnızca sistem hatalarını yineler.
+- `loop --type:queue` içinde, bir sistem hatasıyla başarısız olan tur, iş öğesini başka bir deneme için geri koyar (kuyruk yeniden denemelere izin verdiği sürece); bir iş kuralı hatası ise öğeyi kalıcı olarak başarısız sayar. Bkz. [İş kuyrukları](queues.html).
+- Çalıştırma sayfası başarısız bir çalıştırmayı **Business rule** veya **System error** olarak gösterir.
+
+### Yalnızca bir türü ele alma {#handling-one-type-only}
+
+`catch --errortype:business` (veya `system`) yalnızca o türdeki hataları ele alır. Diğer tür, aradaki finally bölümleri çalıştıktan sonra dıştaki bir catch'e geçer.
+
+```robira
+try
+    runtask --name:BookInvoice --invoiceNo:$row.No$
+catch --errortype:business
+    log --message:"Skipped invoice $row.No$: $error.Message$" --level:warning
+endtry
+```
+
+## throw ile hata oluşturma {#raising-errors-with-throw}
+
+`throw`, normal akışı kendi oluşturduğunuz bir hatayla durdurur. Hatayı en yakın catch ele alır; catch yoksa çalıştırma sizin mesajınızla başarısız olur.
+
+```robira
+if --condition:$total$ <= 0
+    throw --message:"Invoice $no$ has no total"
+endif
+if --condition:$response.StatusCode$ = 503
+    throw --message:"The booking service is unavailable" --type:system
+endif
+```
+
+- `--type:business` varsayılandır; kendiniz tespit ettiğiniz teknik hatalar için `--type:system` kullanın, böylece yeniden denemeler ve kuyruklar onları buna göre ele alır.
+- `--message` zorunludur; ancak catch bölümü içinde mesajsız `throw`, yakalanan hatayı mesajını ve türünü koruyarak dışarıdaki bir sonraki catch'e iletir.
+
+```robira
+try
+    database --action:execute --session:erp --query:"UPDATE Orders SET Status='Booked' WHERE Id=@id" --params:id=$id$
+catch
+    log --message:"Booking failed: $error.Message$" --level:error
+    throw
+endtry
+```
+
+## Bir komutu yeniden deneme {#retrying-a-command}
+
+Şu komutlar `--retry` (ek deneme sayısı, varsayılan 0) ve `--retryinterval` (denemeler arasındaki saniye, varsayılan 1) kabul eder:
+
+| Komut | Tipik kullanım |
+|---|---|
+| `capture` | Geç görünen bir web elementi veya yavaş bir sayfa |
+| `desktop` | Henüz hazır olmayan bir masaüstü elementi |
+| `database` | Zaman zaman başarısız olan bir bağlantı veya sorgu |
+| `mail` | Bağlantıyı reddeden bir posta sunucusu |
+| `restapi` | Zaman aşımına uğrayan veya hatayla yanıt veren bir hizmet |
+| `ai` | Meşgul bir yapay zekâ modeli |
+| `file --action:wait` | Hâlâ yazılmakta olan bir dosya |
+| `runtask` | Teknik bir nedenle başarısız olan çağrılmış bir görev |
+
+```robira
+restapi --action:post --url:"https://api.example.com/bookings" --body:$booking$ --output:response --retry:3 --retryinterval:5
+capture --browser:$shop$ --action:click --dompath:"#checkout" --retry:2 --retryinterval:2
+```
+
+Her başarısız deneme günlüğe bir uyarı yazar ("Attempt 1 of 4 failed: … Retrying in 5s"). Son deneme de başarısız olduğunda komut kendi hatasıyla başarısız olur; bu hatayı bir catch ele alabilir. İş kuralı hataları asla yeniden denenmez.
+
+> **İpucu:** Web ve masaüstü komutları elementleri için zaten `--timeout` saniyeye kadar (varsayılan 30) bekler. `--retry` seçeneğini kısa bir zaman aşımını uzatmak için değil, sonraki bir denemenin giderebileceği hatalar için kullanın.
+
+## Zaman aşımına uğrayan beklemeler {#waits-that-time-out}
+
+`wait`, süresi dolduğunda başarısız olmaz: bir uyarı günlüğe yazar, görev devam eder ve `--output` değeri `false` olur. Başarısız olmasını, böylece bir catch'in onu ele almasını sağlamak için `--failontimeout:true` ekleyin.
+
+```robira
+wait --type:fileexists --path:C:\In\*.csv --timeout:300 --failontimeout:true
+```
+
+## Mesajlar ve istemler {#messages-and-prompts}
+
+Ajan makinesinde bir `prompt` penceresinin iptal edilmesi komutu başarısız kılar. Kişinin iptal edebileceği durumlarda onu try/catch içine alın.
+
+## Bir çalıştırma başarısız olduğunda {#when-a-run-fails}
+
+Hiçbir catch'in ele almadığı bir hata bir çalıştırmayı sonlandırdığında, ajan tarayıcıları ve oturumları kapatmadan önce bir anlık görüntü saklar. Çalıştırma sayfası şunları gösterir:
+
+- başarısız olan satır ve komutla birlikte hata mesajı ve hatanın **Business rule** mı yoksa **System error** mı olduğu;
+- **Screen when the task failed**: ajan makinesinin o andaki ekran görüntüsü (tam boyut için tıklayın);
+- **Variables at the failure**: görevin tüm değişkenleri; parolalar maskelenmiş ve uzun değerler kısaltılmış olarak.
+
+Hata çağrılan bir görevin içinde oluştuğunda, anlık görüntü çağrılan görevin, yani hatanın gerçekten oluştuğu yerin görüntüsüdür.
+
+### Yapay zekâ ile hata analizi {#ai-failure-analysis}
+
+Bir yapay zekâ modeli ayarlandığında, başarısız bir çalıştırmadaki **Analyze with AI**; hatadan, başarısız komuttan, günlükten ve değişkenlerden (parolalar dışarıda bırakılır) yola çıkarak ne olduğunu, olası nedenini ve nasıl düzeltileceğini açıklar. Yanıt çalıştırmayla birlikte saklanır. Bkz. [Yapay zekâ özellikleri](ai.html).
+
+### Hata ayıklarken hatalarda durma {#stopping-at-errors-while-debugging}
+
+Bir hata ayıklama çalıştırmasında **Stop at errors no catch handles** (varsayılan olarak açık), çalıştırmayı başarısız komutta duraklatır; böylece çalıştırma başarısız olmadan önce değişkenlere bakabilirsiniz. Bkz. [Hata ayıklama](debugging.html).
+
+## İyi uygulamalar {#good-practice}
+
+- Tarayıcıları, Excel oturumlarını ve veritabanı bağlantılarını `try` bloğundan hemen önce açın ve `finally` içinde kapatın; böylece bir hatadan sonra bile kapatılırlar (finally içinde hiç açılmamış bir şeye başvuran bir kapatma işleminin kendisi başarısız olur).
+- Hatalı veriler için iş kuralı hataları oluşturun ve bunları yeniden denemelerin dışında tutun; teknik hatalar sistem hatası olarak kalsın.
+- catch bölümlerinde `$error.Message$` ve `$error.CommandLine$` değerlerini günlüğe yazın; satır numarası düzenleyiciyle eşleşir.
+- Çok sayıda öğe üzerindeki döngülerde, hatalı tek bir öğenin tüm işi durdurmaması için try bloğunu döngünün içine koyun ya da her öğenin hatasını sizin için ele alan `loop --type:queue` kullanın.

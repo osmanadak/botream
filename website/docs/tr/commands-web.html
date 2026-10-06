@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web komutları · Robira Dokümanlar</title>
+<meta name="description" content="Web komutlarının referansı: browser, capture.">
+<link rel="alternate" hreflang="en" href="../commands-web.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../commands-web.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html" aria-current="page">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Web komutları</h1>
+      <p class="lead"><a href="#browser"><code>browser</code></a> · <a href="#capture"><code>capture</code></a></p><section class="command" id="browser">
+<h2 id="browser-heading"><code>browser</code> <span class="command-label">Browser</span></h2>
+<p>Tarayıcı oturumlarını yönetir.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="browser-open"><code>--action:open</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--url</code></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--browser</code></td><td>şunlardan biri: <code>default</code>, <code>chrome</code>, <code>edge</code>, <code>firefox</code></td><td><code>default</code></td><td>Açılacak tarayıcı; 'default' ajan makinesinin varsayılan tarayıcısını kullanır</td></tr>
+<tr><td><code>--headless</code></td><td>true / false</td><td><code>false</code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Bu tarayıcı için değişken; diğer web komutları onu --browser:$name$ ile hedefler</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-navigate"><code>--action:navigate</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--url</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-scroll"><code>--action:scroll</code></h5>
+<p>Fare tekerleğini kullanıcının yapacağı gibi sayfanın ortasında çevirir (kaydırıldıkça daha fazla içerik yükleyen sayfalar da tepki verir).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--amount</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Tekerlek adımları: pozitif yukarı, negatif aşağı kaydırır (bir adım yaklaşık 100 piksel)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-close"><code>--action:close</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-refresh"><code>--action:refresh</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-back"><code>--action:back</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-forward"><code>--action:forward</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-screenshot"><code>--action:screenshot</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--screenshot</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ekran görüntüsü dosya yolu Ajan makinesindeki bir dosya.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-getcurrenturl"><code>--action:getcurrenturl</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-gettitle"><code>--action:gettitle</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-executejs"><code>--action:executejs</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--script</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-newtab"><code>--action:newtab</code></h5>
+<p>Tarayıcıda yeni bir sekme açar; sonraki komutlar bu sekmede çalışır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--url</code></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-switchtab"><code>--action:switchtab</code></h5>
+<p>Komutların çalışacağı sekme olarak tarayıcının başka bir sekmesini (veya açılır penceresini) seçer; bundan sonra --browser:$variable$ o sekme anlamına gelir.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--title</code></td><td>metin</td><td></td><td>Sekmenin başlığı (joker karakterler: *Invoice*)</td></tr>
+<tr><td><code>--url</code></td><td>metin</td><td></td><td>Sekmenin adresi (joker karakterler: *orders/new*); başlıkla birlikte veya başlık yerine kullanılır</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>30</code></td><td>Saniye cinsinden zaman aşımı</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-closetab"><code>--action:closetab</code></h5>
+<p>Geçerli sekmeyi kapatır; önceki sekme geçerli olur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-gettabs"><code>--action:gettabs</code></h5>
+<p>Tarayıcının sekmeleri, kayıt olarak (Title, Url, IsCurrent).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-ondialog"><code>--action:ondialog</code></h5>
+<p>Sayfaların alert, confirm ve prompt iletişim kutularının bundan sonra nasıl yanıtlanacağı. Bu komut olmadan kapatılırlar (Cancel).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--accept</code></td><td>true / false</td><td><code>true</code></td><td>true OK, false Cancel yanıtı verir</td></tr>
+<tr><td><code>--text</code></td><td>metin</td><td></td><td>prompt iletişim kutularına yazılan metin</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-getlastdialog"><code>--action:getlastdialog</code></h5>
+<p>Bir sayfanın gösterdiği son iletişim kutusunun mesajı.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-getcookies"><code>--action:getcookies</code></h5>
+<p>Tarayıcının çerezleri, kayıt olarak (Name, Value, Domain, Path, Expires).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-setcookie"><code>--action:setcookie</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--domain</code></td><td>metin</td><td></td><td>Çerezin ait olduğu site; boşsa geçerli sayfanın sitesi</td></tr>
+<tr><td><code>--path</code></td><td>metin</td><td><code>/</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="browser-clearcookies"><code>--action:clearcookies</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://example.com&quot;</span> <span class="tok-param">--output:</span>session
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>navigate <span class="tok-param">--url:</span><span class="tok-str">&quot;https://other.com&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close</code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://shop.example.com&quot;</span> <span class="tok-param">--output:</span>shop
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://erp.local&quot;</span> <span class="tok-param">--output:</span>erp
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#price&quot;</span> <span class="tok-param">--output:</span>price
+<span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$erp$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#amount&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$price$</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>close</code></pre>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>newtab <span class="tok-param">--url:</span><span class="tok-str">&quot;https://example.com/orders&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>switchtab <span class="tok-param">--title:</span><span class="tok-str">&quot;*Invoice*&quot;</span> <span class="tok-param">--timeout:</span>10
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>switchtab <span class="tok-param">--url:</span><span class="tok-str">&quot;*orders/new*&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>closetab
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>gettabs <span class="tok-param">--output:</span>tabs
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>ondialog <span class="tok-param">--accept:</span>true <span class="tok-param">--text:</span><span class="tok-str">&quot;duplicate order&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>getlastdialog <span class="tok-param">--output:</span>message
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>setcookie <span class="tok-param">--name:</span>session <span class="tok-param">--value:</span><span class="tok-var">$token$</span> <span class="tok-param">--domain:</span><span class="tok-str">&quot;example.com&quot;</span>
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>getcookies <span class="tok-param">--output:</span>cookies
+<span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>clearcookies</code></pre>
+</section>
+<section class="command" id="capture">
+<h2 id="capture-heading"><code>capture</code> <span class="command-label">Capture</span></h2>
+<p>Bir web sayfası elementiyle etkileşim kurar.</p>
+<h4>Tüm türlerde geçerli parametreler</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--window</code></td><td>$değişken$</td><td></td><td>Başlığa göre tarayıcı penceresi (bir set --type:window değişkeni); --browser verilmediğinde kullanılır</td></tr>
+<tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr>
+<tr><td><code>--dompath</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>XPath veya CSS seçici</td></tr>
+<tr><td><code>--frame</code></td><td>metin</td><td></td><td>Elementin bulunduğu iframe'in seçicisi, ör. #payment; iç içe çerçeveler outer &gt;&gt; inner şeklinde. Boşsa sayfanın kendisi</td></tr>
+<tr><td><code>--properties</code></td><td>metin</td><td></td><td>Yakalanan elementin nesne özellikleri. İşaretli her özellik eşleşmelidir; seçici bunlardan oluşturulur</td></tr>
+<tr><td><code>--anchor</code></td><td>metin</td><td></td><td>Yakında bulunan ve değişmeyen bir elementin (etiket, başlık) seçicisi; --dompath için birden çok eşleşme varsa ona en yakın olan kullanılır</td></tr>
+<tr><td><code>--anchorposition</code></td><td>şunlardan biri: <code>near</code>, <code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td><td><code>near</code></td><td>Elementin çapaya göre konumu: o taraftaki en yakın eşleşme kullanılır</td></tr>
+<tr><td><code>--fallback</code></td><td>metin</td><td></td><td>İlki hiçbir şey bulamadığında denenecek diğer seçiciler, &quot; || &quot; ile ayrılır. Özellikler tablosundaki alternatifler bunlardan sonra otomatik olarak denenir</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>30</code></td><td>Saniye cinsinden zaman aşımı</td></tr>
+<tr><td><code>--retry</code></td><td>sayı</td><td><code>0</code></td><td>Yeniden deneme sayısı</td></tr>
+<tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr></tbody></table></div>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="capture-click"><code>--action:click</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-doubleclick"><code>--action:doubleclick</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-rightclick"><code>--action:rightclick</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-clear"><code>--action:clear</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-check"><code>--action:check</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-uncheck"><code>--action:uncheck</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-hover"><code>--action:hover</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-focus"><code>--action:focus</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-submit"><code>--action:submit</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-scrollto"><code>--action:scrollto</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-waitfor"><code>--action:waitfor</code></h5>
+<p class="muted">Başka parametre yok.</p>
+</div>
+<div class="variant"><h5 id="capture-settext"><code>--action:settext</code></h5>
+<p>Bir alanın metnini değiştirir (eski adı: type).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-scroll"><code>--action:scroll</code></h5>
+<p>Fare tekerleğini element üzerinde çevirir: sayfa içinde kayan listeler, paneller ve tablolar için.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--amount</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Tekerlek adımları: pozitif yukarı, negatif aşağı kaydırır (bir adım yaklaşık 100 piksel)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-sendkeys"><code>--action:sendkeys</code></h5>
+<p>Elemente odaklanır ve klavyenin yapacağı gibi orada tuşlara basar: metin, özel tuşlar ve kısayollar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--keys</code> <span class="req">zorunlu</span></td><td>tuşlar</td><td></td><td>Metin ve köşeli parantez içinde özel tuşlar, ör. [TAB], [ESC], [CTRL+A], [DOWN][ENTER]. Düz bir [ için [[ kullanın</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-select"><code>--action:select</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-getproperty"><code>--action:getproperty</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--property</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>value, text, innerhtml, outerhtml veya herhangi bir öznitelik</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-setproperty"><code>--action:setproperty</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--property</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>value, text, innerhtml veya herhangi bir öznitelik</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-getattribute"><code>--action:getattribute</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--property</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Öznitelik adı</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-gettext"><code>--action:gettext</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-exists"><code>--action:exists</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-gettable"><code>--action:gettable</code></h5>
+<p>Bir HTML tablosunu veri tablosu değişkenine okur: tabloyu, hücrelerinden birini veya onu içeren bir elementi yakalayın. Satırlar üzerinde loop --type:datatable ile döngü kurun.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>Başlık satırı (thead, yoksa ilk satır) sütunları adlandırır; false: Column1, Column2… ve her satır veridir</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-screenshot"><code>--action:screenshot</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ekran görüntüsü dosya yolu Ajan makinesindeki bir dosya.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-upload"><code>--action:upload</code></h5>
+<p>Yükleme için dosya seçer: bir dosya girişinde veya dosya iletişim kutusunu açan düğmede.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Yüklenecek dosya; birden fazlası virgülle ayrılır Ajan makinesindeki bir dosya.</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="capture-download"><code>--action:download</code></h5>
+<p>Elemente tıklar ve sitenin ardından indirdiği dosyayı kaydeder; --output kaydedilen dosyayı alır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Kaydedilecek dosya veya bir klasör (sitenin dosya adı kullanılır) Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@id='login']&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@name='email']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;user@test.com&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//h1&quot;</span> <span class="tok-param">--property:</span>text <span class="tok-param">--output:</span>pageTitle
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>select <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//select[@id='country']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;Turkey&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>hasError
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--frame:</span><span class="tok-str">&quot;#payment&quot;</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#pay&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>upload <span class="tok-param">--dompath:</span><span class="tok-str">&quot;input[type=file]&quot;</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\a.pdf, C:\b.pdf&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>download <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#export&quot;</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\Downloads&quot;</span> <span class="tok-param">--output:</span>file
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>gettable <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#orders&quot;</span> <span class="tok-param">--output:</span>orders</code></pre>
+</section>
+    </article>
+    <nav class="pager">
+      <a class="prev" href="commands-messages-logs.html"><span>Önceki</span>Mesajlar ve Günlükler komutları</a>
+      <a class="next" href="commands-desktop.html"><span>Sonraki</span>Masaüstü komutları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#browser">browser</a></li><li class="d2"><a href="#capture">capture</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

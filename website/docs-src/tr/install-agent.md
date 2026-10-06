@@ -1,0 +1,148 @@
+# Ajanları kurun
+
+Robira Agent, görevleri bir Windows makinesinde çalıştıran robottur; görev çalıştıran veya üzerinde görev oluşturduğunuz her makineye tek bir MSI ile kurarsınız.
+
+## Gereksinimler {#requirements}
+
+| Öğe | Gereksinim |
+|---|---|
+| İşletim sistemi | Windows 10 (sürüm 1809 veya üzeri) veya Windows 11, 64 bit |
+| Yetkiler | Kurulum için yönetici yetkileri |
+| Ağ | `http://<server>:<port>` adresindeki sunucuya erişim |
+| Tarayıcı | Web elementlerini yakalamak ve kayıt yapmak için Google Chrome veya Microsoft Edge |
+| OCR | `ocr` komutu Windows'un yerleşik metin tanıma özelliğini kullanır: okunacak dil Windows'ta **Settings → Time & language → Language** altında yüklü olmalıdır (Windows görüntüleme dili her zaman yüklüdür) |
+
+.NET kurmanız gerekmez: pakete dahildir.
+
+## Ajan nasıl çalışır {#how-the-agent-runs}
+
+Ajan iki bölümden oluşur:
+
+| Bölüm | Ne yapar |
+|---|---|
+| **Robira Agent** tepsi uygulaması | Oturum açmış kullanıcının Windows oturumunda çalışır ve görevleri yürütür: tarayıcılar, masaüstü programları, element yakalama, kayıt, mesaj kutuları. Bildirim alanındaki simgesi bağlantı durumunu gösterir. |
+| `RobiraAgent` Windows hizmeti | Local System olarak çalışır ve otomatik başlar. Tepsi uygulamasını etkin kullanıcı oturumunda başlatır, çökme sonrasında yeniden başlatır ve ajan güncellemelerini kurar. |
+
+Görevler tepsi uygulamasında çalışır, çünkü Windows hizmetleri masaüstü olmayan Session 0'da çalışır: bir hizmet pencereleri göremez ve kullanamaz; bu nedenle masaüstü otomasyonu, element yakalama ve kayıt, oturum açılmış bir oturum gerektirir. Aynısı [AI Task Generator](ai.html)'ın tarayıcıdaki keşfi için de geçerlidir: bunu yalnızca tepsi uygulaması çalışan bir ajan yapabilir.
+
+Pratikte bunun anlamı şudur:
+
+- **Bir makine yalnızca Windows'ta oturum açmış bir kullanıcı varken görev çalıştırır.** Kesintisiz çalışması gereken robotlar için ajanı *Unattended robot* olarak kurun: Windows bu durumda her başlangıçta otomatik olarak oturum açar.
+- Bir iş istasyonunda kullanıcı tepsi uygulamasından çıkarsa uygulama bir sonraki oturum açmaya kadar kapalı kalır. Başlat menüsündeki **Robira Agent** kısayoluyla da başlatılabilir. Robot makinelerinde her zaman yeniden başlatılır.
+
+Her makine için, makinenin tüm kullanıcıları tarafından paylaşılan tek bir ajan kimliği vardır.
+
+## Kurulum paketini ve bilgileri edinin {#get-the-installer-and-the-details}
+
+Yönetici olarak web uygulamasında **Administration → Agents** sayfasını açın ve **Install an agent** düğmesine tıklayın. İletişim kutusu şunları sunar:
+
+1. **Download the installer** — bu sunucunun sunduğu `Robira-Agent-<version>.msi`.
+2. **Run it on the machine and enter** — **Server address** ve **Registration token** (**Show token** düğmesine tıklayın).
+3. **Or install silently (software deployment)** — **Workstation** veya **Unattended robot** için hazır bir `msiexec` komutu.
+
+> **Uyarı:** Web uygulamasını `localhost` olarak açtıysanız iletişim kutusundaki sunucu adresi de `localhost` olur. Diğer makineler bu adrese ulaşamaz: aynı portla sunucunun adını veya IP adresini kullanın.
+
+## Ajan kurulum paketini çalıştırın {#run-the-agent-installer}
+
+MSI dosyasını ajan makinesinde çalıştırın:
+
+1. **Welcome** — **Next** düğmesine tıklayın.
+2. **Destination Folder** — varsayılan `C:\Program Files\Robira Agent`.
+3. **Robira server**
+   - **Server address:** Web uygulamasının adresi, örneğin `http://rpa-server:3000`.
+   - **Registration token:** **Install an agent** iletişim kutusundaki belirteç.
+   - **Test connection** bağlantıyı dener; **Next** de bunu denetler.
+4. **This machine**
+   - **Agent name:** Bir görevin nerede çalışacağını seçerken web uygulamasında gösterilen ad.
+   - Ajanın çalışma biçimi:
+
+     | Seçenek | Davranış | Kimin için |
+     |---|---|---|
+     | **Workstation** | Ajan, Windows'ta oturum açmış biri varken çalışır. | Geliştirici ve kullanıcı bilgisayarları |
+     | **Unattended robot** | Windows her başlangıçta otomatik olarak oturum açar ve ajan sürekli çalışır. | Zamanlanmış görevleri çalıştıran makineler |
+
+   - **Install the Robira extension in Chrome and Edge:** Web elementlerini yakalamak için gereklidir; işaretli bırakın. Bkz. [Tarayıcı eklentisini kurun](install-extension.html).
+5. **Automatic sign-in** (yalnızca **Unattended robot** için)
+   - **Windows account:** Yerel hesap için `robot`, etki alanı hesabı için `COMPANY\robot`. Tercihen yalnızca robotun kullandığı bir hesap.
+   - **Password:** Hesap, kurulumdan önce Windows ile doğrulanır. Windows parolayı şifrelenmiş olarak (LSA gizli bilgisi olarak) saklar; parola bir dosyaya veya kayıt defterine yazılmaz.
+6. **Ready to install** — **Install**, ardından **Finish** düğmesine tıklayın.
+
+Kurulumdan sonra `RobiraAgent` hizmeti çalışır; ajan, oturum açmış kullanıcının masaüstünde (bildirim alanında) başlar ve sunucuya bağlanır. Robot makinelerinde otomatik oturum açmayı test etmek için Windows'u yeniden başlatın.
+
+> **Uyarı:** Bir robot makinesinin ekranına erişebilen herkes, robot hesabının masaüstüne ulaşır. Robot makinelerini kilitli bir yerde tutun veya yalnızca Uzak Masaüstü üzerinden kullanın. Bir Uzak Masaüstü oturumu sona erdiğinde ajan, masaüstünü konsola geri taşır.
+
+## Sessiz kurulum {#silent-installation}
+
+Yükseltilmiş bir komut isteminden:
+
+```powershell
+msiexec /i Robira-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
+        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
+```
+
+| Özellik | Anlamı |
+|---|---|
+| `SERVER` | Sunucu adresi |
+| `TOKEN` | Kayıt belirteci |
+| `AGENTNAME` | Ajan adı (varsayılan: bilgisayar adı) |
+| `MODE=robot` | Gözetimsiz robot olarak kurar; `ROBOTUSER` ve `ROBOTPASSWORD` gerektirir |
+| `ROBOTUSER`, `ROBOTPASSWORD` | Otomatik olarak oturum açan Windows hesabı |
+| `EXTENSION=0` | Tarayıcı eklentisi ilkesini eklemez |
+
+## Ajanı onaylayın {#approve-the-agent}
+
+**Administration → Settings** altında **Require approval for new agents** açıksa ([Ajan ayarları](settings.html#agents)), yeni bir makine bir yönetici onaylayana kadar bekler ve o zamana kadar üzerinde hiçbir görev çalışmaz.
+
+- Tepsi simgesi **Waiting for administrator approval** gösterir ve Windows bununla ilgili bir bildirim görüntüler.
+- **Administration → Agents** altında ajanın **Waiting for approval** etiketi vardır. **Approve** düğmesine tıklayın.
+
+Bir ajanın işlemler menüsü ayrıca **Reject** (bağlantısını keser ve bundan sonra reddeder), **Deactivate** ve **Activate** seçeneklerini sunar. Bkz. [Ajanlar](agents.html).
+
+## Bağlantıyı kontrol edin {#check-the-connection}
+
+Tepsi simgesinin rengi ve araç ipucu durumu gösterir:
+
+| Araç ipucu | Anlamı |
+|---|---|
+| **Connected** | Görev çalıştırmaya hazır |
+| **Running** *görev* | Bir görev çalışıyor |
+| **Connecting…** / **Reconnecting…** | Sunucuya ulaşmaya çalışıyor |
+| **Disconnected, retrying** | Bağlantı koptu; ajan kendiliğinden yeniden dener |
+| **Waiting for administrator approval** | Bkz. *Ajanı onaylayın* |
+| **Refused:** *neden* | Sunucu ajanı reddetti; örneğin yanlış bir belirteç nedeniyle ya da ajan reddedildiği veya devre dışı bırakıldığı için |
+| **Not configured** | Henüz sunucu adresi veya belirteç yok |
+
+**Open dashboard**, **View logs**, **Settings**, **Reconnect** ve **Exit** için simgeye sağ tıklayın. Gösterge paneli o anki görevi (**Stop** ile birlikte), ajanın adını, sunucuyu, makineyi, IP adresini, Windows sürümünü ve ajan sürümünü ve son çalıştırmaları gösterir.
+
+Web uygulamasında **Dashboard** ve **Administration → Agents**, hangi ajanların çevrimiçi olduğunu gösterir.
+
+## Sunucu adresini veya belirteci değiştirin {#change-the-server-address-or-token}
+
+Tepsi simgesinden **Settings** öğesini açın. Ayarlar makineye aittir; bu nedenle standart bir kullanıcı bunları salt okunur görür ve düzenlemek için **Change as administrator** düğmesine tıklar. **Server address**, **Agent name** veya **Registration token** değerini değiştirin (saklanan belirteci korumak için belirteç kutusunu boş bırakın) ve **Save and connect** düğmesine tıklayın. Çalışan ajan yeniden başlatma gerektirmeden yeniden bağlanır.
+
+## Ajan grupları {#agent-groups}
+
+**Administration → Agents → Groups** altında ajanları gruplayabilirsiniz, örneğin "Finance robots". Bir grubu hedefleyen [zamanlama](schedules.html), grubun boştaki ve çevrimiçi ilk üyesinde çalışır. Bkz. [Ajanlar](agents.html).
+
+## Güncellemeler {#updates}
+
+Kurulu ajanlar, sunucu daha yeni bir ajan kurulum paketi sunduğunda ve çalışan bir görev olmadığında kendilerini günceller. Bkz. [Yükseltme, yedekleme ve kaldırma](upgrade-backup.html#update-agents).
+
+## Dosyalar ve hizmet {#files-and-service}
+
+| Ne | Nerede |
+|---|---|
+| Program | `C:\Program Files\Robira Agent` |
+| Ajan ayarları ve kimliği | `C:\ProgramData\Robira\agent.json` |
+| Hizmet günlükleri | `C:\ProgramData\Robira\logs\agent-service-*.log` |
+| Windows hizmeti | `RobiraAgent`, Local System olarak çalışır, otomatik başlar |
+
+## Sorun giderme {#troubleshooting}
+
+| Belirti | Olası neden ve çözüm |
+|---|---|
+| Çalıştırma iletişim kutusunda **No agent is online** görünüyor veya ajan bağlanmıyor | Sunucu adresi veya kayıt belirteci yanlış ya da ajan onay bekliyor. Tepsi simgesinin araç ipucu ve ajan gösterge paneli nedeni gösterir. |
+| Ajan bildirim alanında görünmüyor | `RobiraAgent` hizmetinin çalıştığını kontrol edin. Kullanıcı ajandan çıktıysa ajan bir sonraki oturum açmada yeniden başlar; Başlat menüsündeki **Robira Agent** kısayolu da onu başlatır. |
+| Zamanlanmış görevler bir makinede çalışmıyor | Oturum açmış kimse yok: makineyi *Unattended robot* olarak kurun. Zamanlayıcının durumu için **Administration → System health** sayfasını da kontrol edin. |
+| Masaüstü yakalama veya AI Task Generator'ın keşfi başarısız oluyor | Bunları yalnızca oturum açılmış bir oturumdaki tepsi uygulaması yapabilir: o makinede çalıştığını kontrol edin. |
+| Element yakalama çalışmıyor | Bkz. [Tarayıcı eklentisini kurun](install-extension.html#troubleshooting). |

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI özellikleri · Robira Dokümanlar</title>
+<meta name="description" content="Robira, sizin için görev yazmak, bir web uygulamasını keşfedip elementlerini yakalamak, kayıtları temizlemek, çalışan bir görev içinde belgeleri okumak ve bir çalıştırmanın neden başarısız olduğunu açıklamak için büyük bir dil modeli kullanabilir. Bunların tümü, bir yöneticinin tüm platform için bir kez ayarladığı tek bir modeli kullanır.">
+<link rel="alternate" hreflang="en" href="../ai.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../ai.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html" aria-current="page">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>AI özellikleri</h1>
+      <p>Robira, sizin için görev yazmak, bir web uygulamasını keşfedip elementlerini yakalamak, kayıtları temizlemek, çalışan bir görev içinde belgeleri okumak ve bir çalıştırmanın neden başarısız olduğunu açıklamak için büyük bir dil modeli kullanabilir. Bunların tümü, bir yöneticinin tüm platform için bir kez ayarladığı tek bir modeli kullanır.</p>
+<h2 id="setting-up-a-model"><a class="anchor" href="#setting-up-a-model" aria-hidden="true">#</a>Bir model ayarlama</h2>
+<p>AI özellikleri, bir yönetici <strong>Administration → Settings</strong> altındaki <strong>AI</strong> kartına bir model girene kadar kapalı kalır. Tam başvuru için bkz. <a href="settings.html#ai">AI ayarları</a>.</p>
+<p>Robira, <strong>OpenAI uyumlu bir chat completions API&#39;si</strong> sunan herhangi bir hizmetle konuşur: OpenAI veya NVIDIA build gibi bir bulut sağlayıcısı ya da kendi ağınızdaki bir model sunucusu. Tüm çağrıları Robira Server&#39;ın kendisi yapar; ajanlar ve tarayıcılar modelle hiçbir zaman iletişim kurmaz ve anahtarı hiçbir zaman görmez.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ayar</th>
+<th>Ne girilir</th>
+<th>Varsayılan</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>API base URL</strong></td>
+<td>API&#39;nin <code>/chat/completions</code> olmadan adresi; örneğin <code>https://api.openai.com/v1</code> veya <code>https://integrate.api.nvidia.com/v1</code></td>
+<td><code>https://integrate.api.nvidia.com/v1</code></td>
+</tr>
+<tr>
+<td><strong>API key</strong></td>
+<td>Sağlayıcının size verdiği anahtar. Şifrelenmiş olarak saklanır ve bir daha gösterilmez.</td>
+<td>boş</td>
+</tr>
+<tr>
+<td><strong>Model</strong></td>
+<td>Sağlayıcının yazdığı şekliyle tam model adı</td>
+<td><code>nvidia/nemotron-3-super-120b-a12b</code></td>
+</tr>
+<tr>
+<td><strong>Timeout</strong></td>
+<td>Tek bir yanıt için ne kadar bekleneceği (30–1800 saniye)</td>
+<td>600 saniye</td>
+</tr>
+<tr>
+<td><strong>Maximum answer length</strong></td>
+<td>Modelin tek bir yanıt için üretebileceği token sayısının üst sınırı (256–65536)</td>
+<td>16384 token</td>
+</tr>
+<tr>
+<td><strong>Send failure screenshots to the model</strong></td>
+<td>AI hata analizinin hatanın ekran görüntüsünü içermesine izin verir</td>
+<td>kapalı</td>
+</tr>
+<tr>
+<td><strong>Allow the ai command in tasks</strong></td>
+<td>Görevlerin <a href="commands-ai.html#ai">ai</a> komutuyla modele metin, belge ve resim göndermesine izin verir</td>
+<td>açık</td>
+</tr>
+</tbody></table>
+</div><p><strong>API base URL</strong>, <strong>API key</strong> ve <strong>Model</strong> alanlarının üçü de doldurulmalıdır. Doldurulana kadar her AI özelliği &quot;The AI Task Generator is not set up: an administrator enters the API key under Administration → Settings → AI&quot; gibi bir iletiyle yanıt verir.</p>
+<h3 id="on-premise-models"><a class="anchor" href="#on-premise-models" aria-hidden="true">#</a>Şirket içi (on-premise) modeller</h3>
+<p>Tüm verileri ağınızın içinde tutmak için Robira Server&#39;ın erişebildiği bir makinede OpenAI uyumlu bir API sunan bir model sunucusu çalıştırın ve adresini <strong>API base URL</strong> olarak girin. Robira, istekleri anahtarı bearer token olarak kullanarak <code>&lt;API base URL&gt;/chat/completions</code> adresine gönderir.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> <strong>API key</strong> alanı, kendi model sunucunuz anahtarları denetlemese bile zorunludur. Bu durumda herhangi bir yer tutucu değer girin.</p>
+</blockquote>
+<h3 id="choosing-timeout-and-answer-length"><a class="anchor" href="#choosing-timeout-and-answer-length" aria-hidden="true">#</a>Zaman aşımını ve yanıt uzunluğunu seçme</h3>
+<ul>
+<li>Ücretsiz veya yoğun uç noktalar, bir isteği yanıtlamaya başlamadan önce dakikalarca kuyrukta tutabilir. Zaman aşımları görüyorsanız daha hızlı bir model seçin veya <strong>Timeout</strong> değerini artırın.</li>
+<li>&quot;Düşünen&quot; modeller, yanıtı yazmadan önce <strong>Maximum answer length</strong> değerinin bir kısmını akıl yürütmeye harcar. Değeri cömert tutun; yanıtlar yarıda kesilmiş geliyorsa artırın.</li>
+<li>Resimler (<code>ai</code> komutunda ve hata ekran görüntülerinde) resim okuyabilen bir model gerektirir.</li>
+</ul>
+<h2 id="privacy-what-is-sent-where"><a class="anchor" href="#privacy-what-is-sent-where" aria-hidden="true">#</a>Gizlilik: ne nereye gönderilir</h2>
+<p>Modelle yalnızca Robira Server konuşur ve yalnızca aşağıdaki özellikler için. Her çağrı, içerik olmadan, model ve ilgili boyutlarla birlikte denetim kaydına (<strong>Administration → Audit log</strong>) yazılır.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Özellik</th>
+<th>Modelin aldığı</th>
+<th>Denetim eylemi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AI Görev Üreticisi, <strong>Write the task</strong></td>
+<td>Açıklamanız; <strong>Append to the task</strong> ile ayrıca görevin mevcut komutları</td>
+<td><code>AI_GENERATE_TASK</code></td>
+</tr>
+<tr>
+<td>AI Görev Üreticisi, <strong>Explore in a browser</strong></td>
+<td>Açıklamanız ve her adım için sayfa adresi, başlığı, görünür metnin başlangıcı ve görünür etkileşimli elementler. Parola alanlarının değerleri hiçbir zaman okunmaz.</td>
+<td><code>AI_EXPLORE</code></td>
+</tr>
+<tr>
+<td><strong>Improve with AI</strong> (kayıtlar)</td>
+<td>Kaydedilen komutlar, hedef ve görevin zaten sahip olduğu değişkenlerin adları. Kayıt sırasında yazılan parolalar kaydedilmez.</td>
+<td><code>AI_REFINE_RECORDING</code></td>
+</tr>
+<tr>
+<td><code>ai</code> komutu</td>
+<td>Komutun girdi metni ve dosya içerikleri</td>
+<td><code>AI_TASK_COMMAND</code></td>
+</tr>
+<tr>
+<td>AI hata analizi</td>
+<td>Hata, başarısız komut, son 40 günlük satırı, self-healing (kendi kendini onarma) denemeleri ve değişkenler; gizli görünen adların (password, token, API key ve benzerleri) değerleri <code>***</code> ile değiştirilir; ekran görüntüsü yalnızca <strong>Send failure screenshots to the model</strong> açıksa gönderilir</td>
+<td><code>AI_ANALYZE_FAILURE</code></td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout warning"><p><strong>Uyarı:</strong> Ekran görüntüleri ve görev verileri kişisel veriler içerebilir. Model kendi sunucularınızda çalışmıyorsa veya sağlayıcı sözleşmeniz buna izin vermiyorsa <strong>Send failure screenshots to the model</strong> seçeneğini kapalı bırakın ve <strong>Allow the ai command in tasks</strong> seçeneğini kapatmayı değerlendirin.</p>
+</blockquote>
+<h2 id="ai-task-generator"><a class="anchor" href="#ai-task-generator" aria-hidden="true">#</a>AI Görev Üreticisi</h2>
+<p>Düzenleyebileceğiniz bir görevi açın (yerel çalışma alanınıza çekilmiş, bkz. <a href="versions.html">Sürümler</a>) ve düzenleyici araç çubuğunda <strong>AI Task Generator</strong> düğmesine tıklayın. Admin ve Developer rolleri bunu kullanabilir. İletişim kutusunun iki modu vardır.</p>
+<h3 id="write-the-task"><a class="anchor" href="#write-the-task" aria-hidden="true">#</a>Görevi yazma</h3>
+<p>Model, komutları açıklamanızdan yazar.</p>
+<ol>
+<li><strong>Write the task</strong> seçeneğini seçin.</li>
+<li>Görevin ne yapması gerektiğini açıklayın; örneğin: &quot;Open <a href="https://shop.example.com" target="_blank" rel="noopener">https://shop.example.com</a>, search for the customer given as input, read the first 5 order numbers into a list and write them to C:\Reports\orders.txt&quot;.</li>
+<li><strong>Append to the task</strong> (yeni komutlar eklenir ve görevin zaten sahip olduğu değişkenleri kullanabilir) veya <strong>Replace the task</strong> seçeneğini seçin.</li>
+<li><strong>Generate</strong> düğmesine tıklayın (veya Ctrl+Enter tuşlarına basın).</li>
+</ol>
+<p>Robira, üretilen kodu denetler. Modelin ilk yanıtında hatalar varsa Robira ondan bunları bir kez düzeltmesini ister. Geçerli kod hemen tek bir geri alma adımı olarak eklenir (Ctrl+Z önceki durumu geri yükler). Sorunlar sürerse iletişim kutusu bunları listeler ve <strong>Insert into code anyway</strong> düğmesine tıklayabilirsiniz; kod, hatalı satırlar işaretlenmiş olarak kod sekmesine eklenir.</p>
+<p>Bu modda model uygulamanızı hiç görmemiştir; bu nedenle bilemeyeceği elementler yer tutucu seçiciler alır. Bunları <strong>Capture</strong> düğmesiyle değiştirin veya bunun yerine <strong>Explore in a browser</strong> modunu kullanın.</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Model çalışırken iletişim kutusu geçen süreyi gösterir. 30 saniye sonra AI hizmetinin yoğun olabileceğini belirtir; <strong>Cancel</strong> beklemeyi durdurur.</p>
+</blockquote>
+<h3 id="explore-in-a-browser"><a class="anchor" href="#explore-in-a-browser" aria-hidden="true">#</a>Tarayıcıda keşfetme</h3>
+<p>Bu modda model, bir ajandaki gerçek bir tarayıcıda bir insanın yapacağı gibi çalışır. Her tıklama ve giriş, tıpkı <a href="recorder.html">kaydedicinin</a> yakaladığı gibi gerçek elementiyle yakalanır ve adımlar ardından yapılandırılmış bir göreve dönüştürülür.</p>
+<p><strong>Gereksinimler</strong></p>
+<ul>
+<li>Robira Agent <strong>tepsi uygulaması</strong> makinede çalışıyor ve bağlı olmalıdır. Masaüstü olmadığı için yalnızca Windows hizmeti keşif yapamaz.</li>
+<li>Birden çok ajan çevrimiçiyse modelin tarayıcısını kullanacağı ajanı (normalde kendi bilgisayarınız) seçin. Tam olarak bir ajan çevrimiçiyse otomatik olarak o kullanılır.</li>
+<li>Her ajanda aynı anda yalnızca bir keşif çalışır.</li>
+</ul>
+<p><strong>Başlatma</strong></p>
+<ol>
+<li><strong>Explore in a browser (captures the elements)</strong> seçeneğini seçin.</li>
+<li>Görevi açıklayın ve <strong>Start at</strong> alanına adresi (bir <code>http</code> veya <code>https</code> adresi) girin.</li>
+<li><strong>Start exploring</strong> düğmesine tıklayın.</li>
+</ol>
+<p>Ajanda kendi profiline sahip görünür bir tarayıcı açılır. İletişim kutusu sayfa başlığını, modelin ne düşündüğünü ve ne yaptığını gösteren bir günlüğü ve atılan adımların sayacını gösterir. Bir keşif en fazla 40 adım sürer.</p>
+<p><strong>Sürece katılma</strong></p>
+<p>Model üç durumda durur ve sizi bekler:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Durum</th>
+<th>Ne görürsünüz</th>
+<th>Ne yapabilirsiniz</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Geri alınamayan bir tıklama (Delete, Send, Submit, Approve, Pay, Buy gibi etiketler)</td>
+<td>Planlanan tıklamayla birlikte bir uyarı</td>
+<td><strong>Allow the click</strong> veya <strong>Record it without clicking</strong> (adım görevde tutulur ancak şimdi gerçekleştirilmez)</td>
+</tr>
+<tr>
+<td>Bir oturum açma formu</td>
+<td>Oturum açma isteği</td>
+<td>Tarayıcıda elle oturum açın, ardından <strong>Continue</strong> düğmesine tıklayın. Kullanıcı adı ve parola alanları <code>$login.Username$</code> ve <code>$login.Password$</code> ile kaydedilir; böylece tamamlanan görev bir <a href="vaults.html">kasa</a> kimlik bilgisi kullanır. Model hiçbir zaman parola yazmaz.</td>
+</tr>
+<tr>
+<td>Bir soru (captcha, size gönderilen bir kod, eksik veri)</td>
+<td>Modelin sorusu</td>
+<td>Bir yanıt yazın veya işlemi tarayıcıda kendiniz yapın, ardından <strong>Continue</strong> düğmesine tıklayın</td>
+</tr>
+</tbody></table>
+</div><p>Her soru ayrıca <strong>Stop here</strong> seçeneğini sunar. 15 dakika içinde yanıt almayan bir soru keşfi sona erdirir.</p>
+<p><strong>Durdurma ve sonuç</strong></p>
+<ul>
+<li><strong>Stop and use the steps so far</strong>, keşfi istediğiniz zaman sona erdirir ve kaydedilen adımları korur. İletişim kutusunu kapatmak da keşfi durdurur.</li>
+<li>Keşif sona erdiğinde, kaydedilen adımlar hedef olarak açıklamanız kullanılarak hemen AI ile iyileştirilir (bir sonraki bölüme bakın). Ardından kaydedilen ve iyileştirilen sürüm arasında seçim yaparsınız.</li>
+<li>Keşif sona erdiğinde ajandaki tarayıcı kapatılır.</li>
+</ul>
+<blockquote class="callout note"><p><strong>Not:</strong> Ajan bir adım için 90 saniye içinde yanıt vermezse (çevrimdışıysa veya sayfa yüklenmediyse), keşif bunu belirten bir iletiyle başarısız olur.</p>
+</blockquote>
+<h2 id="recording-ai"><a class="anchor" href="#recording-ai" aria-hidden="true">#</a>Kayıt + AI</h2>
+<p>Bir <a href="recorder.html">kaydı</a> durdurduktan sonra düzenleyici <strong>Insert as recorded</strong> veya <strong>Improve with AI</strong> seçeneklerini sunar. <strong>Improve with AI</strong> ile model:</p>
+<ul>
+<li>çift tıklamalar, yazmadan önceki odak tıklamaları ve gereksiz kaydırmalar gibi gürültüyü kaldırır;</li>
+<li>komutları adlandırılmış adımlar halinde gruplar;</li>
+<li>yazılan değerleri görev girdilerine (kaydedilen değer varsayılan olur), tekrarları da bir liste girdisi üzerinde dönen bir döngüye dönüştürür;</li>
+<li>sayfa değişikliklerinden sonra beklemeler ekler;</li>
+<li>parola adımlarını bir kimlik bilgisi değişkeniyle değiştirir.</li>
+</ul>
+<p>Model elementleri asla değiştirmez veya uydurmaz: sonuçtaki her seçici kaydedilmiş olanlardan biri olmalıdır. Bu kuralı ihlal eden veya doğrulanamayan bir sonuç bir kez modele geri gönderilir; sorunlar sürerse listelenir ve yalnızca kayıt eklenebilir. Her iki sürüm, modelin değişiklik listesiyle birlikte yan yana gösterilir. Eklemek için <strong>Use the AI version</strong> düğmesine tıklayın.</p>
+<h2 id="the-ai-command"><a class="anchor" href="#the-ai-command" aria-hidden="true">#</a>ai komutu</h2>
+<p><a href="commands-ai.html#ai">ai</a> komutu, bir görevin çalışırken modeli kullanmasını sağlar: bir soruyu yanıtlamak, bir belgeden veya e-postadan alanları çıkarmak ya da bir metni kategorilere ayırmak için. Ajan isteği Robira Server&#39;a gönderir; sunucu da modeli kendi AI ayarlarıyla çağırır; böylece anahtar hiçbir zaman robota ulaşmaz.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Eylem</th>
+<th>Zorunlu</th>
+<th><code>--output</code> içindeki sonuç</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ask</code></td>
+<td><code>--prompt</code></td>
+<td>Düz metin</td>
+</tr>
+<tr>
+<td><code>extract</code></td>
+<td><code>--fields</code></td>
+<td>Her alan için bir özellik içeren bir kayıt</td>
+</tr>
+<tr>
+<td><code>classify</code></td>
+<td><code>--categories</code> (en az iki)</td>
+<td><code>Label</code> (her zaman kategorilerden biri), <code>Confidence</code> (0 ile 1 arası) ve <code>Reason</code> içeren bir kayıt</td>
+</tr>
+</tbody></table>
+</div><p>Ortak parametreler: <code>--input</code> (metin veya herhangi bir değişken; kayıtlar ve listeler JSON olarak gönderilir), <code>--file</code>, <code>--instructions</code> (ek yönlendirme), <code>--timeout</code> (varsayılan 120 saniye), <code>--retry</code> ve <code>--retryinterval</code>.</p>
+<h3 id="ask"><a class="anchor" href="#ask" aria-hidden="true">#</a>Ask</h3>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">file</span> <span class="tok-param">--action:</span>read <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\In\complaint.txt&quot;</span> <span class="tok-param">--output:</span>complaint
+<span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>ask <span class="tok-param">--prompt:</span><span class="tok-str">&quot;Summarize this complaint in two sentences&quot;</span> <span class="tok-param">--input:</span><span class="tok-var">$complaint$</span> <span class="tok-param">--output:</span>summary
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Summary: <span class="tok-var">$summary$</span>&quot;</span></code></pre>
+<h3 id="extract"><a class="anchor" href="#extract" aria-hidden="true">#</a>Extract</h3>
+<p>Alanları virgülle ayırarak listeleyin. Her alanın bir türü olabilir: <code>:text</code> (varsayılan), <code>:number</code>, <code>:date</code>, <code>:boolean</code> veya <code>:list</code>. Girdinin içermediği bir alan boş kalır. <code>1.250,00 EUR</code> veya <code>1,250.00</code> şeklinde yazılan sayılar 1250 olur, tarihler de tarih değerlerine dönüşür.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\invoice.pdf&quot;</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Date:date, Total:number, Lines:list&quot;</span> <span class="tok-param">--instructions:</span><span class="tok-str">&quot;Amounts are in EUR&quot;</span> <span class="tok-param">--output:</span>invoice
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$invoice.Total$</span>&gt;1000
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$invoice.InvoiceNo$</span> needs approval&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<h3 id="classify"><a class="anchor" href="#classify" aria-hidden="true">#</a>Classify</h3>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>classify <span class="tok-param">--input:</span><span class="tok-var">$complaint$</span> <span class="tok-param">--categories:</span><span class="tok-str">&quot;Invoice, Complaint, Order, Other&quot;</span> <span class="tok-param">--output:</span>kind
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$kind.Label$</span> (<span class="tok-var">$kind.Confidence$</span>): <span class="tok-var">$kind.Reason$</span>&quot;</span></code></pre>
+<h3 id="files-the-model-can-read"><a class="anchor" href="#files-the-model-can-read" aria-hidden="true">#</a>Modelin okuyabileceği dosyalar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dosya</th>
+<th>Ne gönderilir</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PDF</td>
+<td>Metin katmanı. Taranmış PDF&#39;lerde metin katmanı yoktur: önce sayfaları resim olarak kaydedin veya <code>ocr</code> kullanın.</td>
+</tr>
+<tr>
+<td>Metin dosyaları: .txt, .csv, .json, .xml, .html, .eml, .md, .log</td>
+<td>Metin</td>
+</tr>
+<tr>
+<td>Resimler: .png, .jpg, .gif, .webp (5 MB&#39;a kadar)</td>
+<td>Resim; resim okuyabilen bir model gerektirir</td>
+</tr>
+</tbody></table>
+</div><p>Hem <code>--input</code> hem de <code>--file</code> verildiğinde ikisi de gönderilir. 200.000 karakterden uzun girdiler, günlüğe bir uyarı yazılarak kesilir.</p>
+<h3 id="when-the-ai-command-fails"><a class="anchor" href="#when-the-ai-command-fails" aria-hidden="true">#</a>ai komutu başarısız olduğunda</h3>
+<ul>
+<li><strong>Allow the ai command in tasks</strong> kapalıysa adım şu iletiyle başarısız olur: &quot;The ai command is turned off under Administration → Settings → AI&quot;.</li>
+<li>Robira Server ile bağlantısı olmayan bir ajan komutu çalıştıramaz.</li>
+<li><code>extract</code> ve <code>classify</code> için Robira modelden JSON ister. Yanıt geçerli bir JSON değilse bir kez daha ister; bir <code>classify</code> yanıtı kategorilerden biri değilse adım başarısız olur.</li>
+<li>Bunlar sistem hatalarıdır; bu nedenle <code>--retry</code> ve <code>try</code>/<code>catch</code> uygulanır. Bkz. <a href="error-handling.html">Hata işleme</a>.</li>
+</ul>
+<h2 id="ai-failure-analysis"><a class="anchor" href="#ai-failure-analysis" aria-hidden="true">#</a>AI hata analizi</h2>
+<p>Bir çalıştırma başarısız olduğunda yürütme sayfası, hata anındaki hatayı, ekran görüntüsünü ve değişkenleri gösterir (bkz. <a href="debugging.html">Hata ayıklama</a>). Bir model ayarlanmışsa <strong>AI failure analysis</strong> kartı bir açıklama ekler:</p>
+<ol>
+<li>Başarısız çalıştırmayı <strong>Executions</strong> üzerinden açın.</li>
+<li><strong>Analyze with AI</strong> düğmesine tıklayın.</li>
+</ol>
+<p>Model, ne olduğunu, olası nedeni ve nasıl düzeltileceğini tarayıcınızın dilinde yazar. Yanıt çalıştırmayla birlikte saklanır; böylece başkaları da onu model ve zamanla birlikte görür. <strong>Analyze again</strong> yeni bir yanıt ister. Admin, Developer ve Runner rolleri bunu görebildikleri çalıştırmalarda kullanabilir; yalnızca başarısız çalıştırmalar analiz edilebilir.</p>
+<blockquote class="callout warning"><p><strong>Uyarı:</strong> AI yanılabilir. Harekete geçmeden önce açıklamayı kontrol edin.</p>
+</blockquote>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="debugging.html"><span>Önceki</span>Hata ayıklama</a>
+      <a class="next" href="agents.html"><span>Sonraki</span>Ajanlar</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#setting-up-a-model">Bir model ayarlama</a></li><li class="d3"><a href="#on-premise-models">Şirket içi (on-premise) modeller</a></li><li class="d3"><a href="#choosing-timeout-and-answer-length">Zaman aşımını ve yanıt uzunluğunu seçme</a></li><li class="d2"><a href="#privacy-what-is-sent-where">Gizlilik: ne nereye gönderilir</a></li><li class="d2"><a href="#ai-task-generator">AI Görev Üreticisi</a></li><li class="d3"><a href="#write-the-task">Görevi yazma</a></li><li class="d3"><a href="#explore-in-a-browser">Tarayıcıda keşfetme</a></li><li class="d2"><a href="#recording-ai">Kayıt + AI</a></li><li class="d2"><a href="#the-ai-command">ai komutu</a></li><li class="d3"><a href="#ask">Ask</a></li><li class="d3"><a href="#extract">Extract</a></li><li class="d3"><a href="#classify">Classify</a></li><li class="d3"><a href="#files-the-model-can-read">Modelin okuyabileceği dosyalar</a></li><li class="d3"><a href="#when-the-ai-command-fails">ai komutu başarısız olduğunda</a></li><li class="d2"><a href="#ai-failure-analysis">AI hata analizi</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

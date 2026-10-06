@@ -1,0 +1,249 @@
+# Değişkenler ve veri tipleri
+
+Değişkenler, bir görevin üzerinde çalıştığı verileri tutar: bir sayfadan okunan metin, toplanacak bir sayı, bir dosya listesi, bir veritabanından gelen tablo, üzerinde işlem yapılacak bir pencere veya tarayıcı sayfası. Bu sayfa veri tiplerini, değişkenlerin nasıl tanımlanıp doldurulacağını ve görevlerin birbirine nasıl değer aktardığını listeler.
+
+## Değişken tanımlama {#declaring-a-variable}
+
+Bir değişkeni `set` ile, `--type` değerini ve isterseniz bir başlangıç değeri vererek tanımlayın:
+
+```robira
+set --name:customer --type:string --value:"ACME Ltd"
+set --name:total --type:number --value:0
+set --name:today --type:datetime --value:now
+```
+
+Düzenleyicide **VARIABLES** sekmesindeki **Add variable** seçeneğini veya **Insert variable** penceresindeki (F2) **New variable** seçeneğini kullanın: Robira `set` komutunu sizin için görevin en üstüne ekler.
+
+- Adlar bir harf veya `_` ile başlar ve yalnızca harf, rakam ve `_` içerir (`orderId`, `_temp2`). Görev çalışırken adlar büyük/küçük harfe duyarlı değildir.
+- `--type` olmadan `set`, zaten var olan bir değişkeni değiştirir ve türünü korur: `set --name:total --value:42`.
+- Birçok komut `--output` ile, döngüler ise `--variable` ile değişkenleri kendileri oluşturur. Bunları önceden tanımlamanız gerekmez.
+
+Bir değişkeni adını dolar işaretleri arasına yazarak okuyun: `$customer$`. Alanlar (`$order.Total$`), öğeler (`$items[0]$`), `.Count` ve `.Length` için [Değerlerde değişkenler](dsl.html#variables-in-values) bölümüne bakın.
+
+## Veri tipleri {#types}
+
+| Tip | Tuttuğu | Başlangıç değeri (`--value`) |
+|---|---|---|
+| `string` | Metin | Herhangi bir metin; `$variables$` içerebilir. Verilmezse boş |
+| `number` | Tam veya ondalıklı sayı | `42`, `-3.14`. Verilmezse 0 |
+| `boolean` | true veya false | `true` veya `false`. Verilmezse false |
+| `datetime` | Tarih ve saat | `now`, `2026-09-30`, `2026-09-30 14:30` veya `2026-09-30 14:30:00`. Verilmezse komutun çalıştığı an |
+| `list` | Sıralı öğeler | Bir JSON dizisi: `["a", "b", 3]`. Verilmezse boş |
+| `dictionary` | Anahtar → değer çiftleri | Bir JSON nesnesi: `{"env": "prod", "retries": 3}`. Verilmezse boş |
+| `record` | Adlandırılmış alanlardan oluşan tek bir satır | Bir JSON nesnesi: `{"Name": "Ali", "Age": 30}`. Verilmezse boş |
+| `datatable` | Satırlar ve sütunlar | `{"columns": ["Name", "Age"], "rows": [["Ali", 30]]}`. Verilmezse boş |
+| `file` | Bir dosya yolu | `C:\In\orders.xlsx` gibi bir yol |
+| `window` | Bir masaüstü penceresi | `--value` yerine `--title` ve/veya `--path` |
+| `browser` | Bir tarayıcı sayfası | `browser --action:open --output` ile doldurulur |
+| `credential` | Bir kasadan alınan kullanıcı adı ve parola | `--value` yerine `--vault` ve `--credential` |
+
+Sabit bir değer yerine, herhangi bir başlangıç değeri başka bir değişkene yapılan tek bir başvuru olabilir (`--value:$other$`); görev çalışırken tanımlanan tipe dönüştürülür. Düzenleyici sabit değerleri siz yazarken denetler: `set --type:number --value:abc` bir hatadır.
+
+### Metin, sayılar, mantıksal değerler ve tarihler {#text-numbers-booleans-and-dates}
+
+```robira
+set --name:greeting --type:string --value:"Hello $customer$"
+set --name:rate --type:number --value:0.18
+set --name:isTest --type:boolean --value:true
+set --name:deadline --type:datetime --value:"2026-12-31 17:00"
+```
+
+Sayılarda ondalık ayırıcı olarak nokta kullanılır. Metni dönüştürmek için `variable` komutunu kullanın: `--action:tonumber`, `--action:todatetime --format:dd.MM.yyyy`, `--action:toboolean`, `--action:tostring`.
+
+### Listeler {#lists}
+
+```robira
+set --name:countries --type:list --value:["DE", "AT", "CH"]
+variable --action:add --name:countries --value:FR
+log --message:"First: $countries[0]$, total: $countries.Count$"
+loop --type:list --list:$countries$ --variable:country
+    log --message:$country$
+endloop
+```
+
+JSON sabit değerleri, içlerinde boşluk olsa bile değerin tamamı tırnak içine alınmadan yazılır. İçlerinde başvurular yer alabilir: `["$first$", "b"]`.
+
+### Sözlükler ve kayıtlar {#dictionaries-and-records}
+
+Her ikisi de bir JSON nesnesi olarak yazılır ve nokta ile okunur: `$config.env$`, `$person.Name$`. Bir **sözlük** serbest bir anahtar kümesidir; bir **kayıt** ise Excel satırları, veri tabloları, dosyalar ve kuyruk öğeleri üzerindeki döngülerin size verdiği gibi adlandırılmış alanlardan oluşan tek bir satırdır. Alan adları büyük/küçük harf gözetilmeden eşleştirilir.
+
+```robira
+set --name:config --type:dictionary --value:{"env": "prod", "retries": 3}
+set --name:person --type:record --value:{"Name": "Ali", "Age": 30}
+variable --action:addkey --name:config --key:region --value:eu-west
+log --message:"$person.Name$ ($person.Age$) on $config.env$"
+```
+
+Boşluk veya başka karakterler içeren bir anahtar noktadan sonra yazılamaz; onu `getvalue` ile okuyun:
+
+```robira
+variable --action:getvalue --name:config --key:"Order No" --output:orderNo
+```
+
+### Veri tabloları {#data-tables}
+
+Bir veri tablosunun adlandırılmış sütunları ve satırları vardır. Onu sütunlar ve satırlar olarak ya da aynı anahtarlara sahip nesnelerden oluşan bir liste olarak yazın:
+
+```robira
+set --name:people --type:datatable --value:{"columns": ["Name", "Age"], "rows": [["Ali", 30], ["Veli", 25]]}
+set --name:prices --type:datatable --value:[{"Item": "Pen", "Price": 1.5}, {"Item": "Pad", "Price": 3}]
+```
+
+Sütun adları benzersiz olmalıdır. Düzenleyicide **Create table**, tipli sütunlar ve **Paste from Excel** seçeneği içeren bir tablo açar.
+
+- `$people[0].Name$` bir hücreyi, `$people[1]$` bir satırı (bir kayıt), `$people.Count$` satır sayısını okur.
+- `loop --type:datatable --table:$people$ --variable:row` her satır için bir kez çalışır; hücreleri `$row.Name$` olarak okuyun.
+- `capture --action:gettable`, `database --action:query`, `csv --action:read` ve `json --action:todatatable` veri tablosu döndürür.
+
+### Dosyalar {#files}
+
+Bir `file` değişkeni bir yol tutar. `loop --type:eachfile` her dosyayı `Name`, `NameWithoutExtension`, `Extension`, `Path`, `Directory`, `Size`, `CreatedDate` ve `ModifiedDate` alanlarına sahip bir kayıt olarak verir; `loop --type:eachfolder` ise `Name`, `Path`, `Parent`, `FileCount` ve `CreatedDate` verir.
+
+```robira
+set --name:report --type:file --value:C:\Reports\daily.xlsx
+loop --type:eachfile --folder:C:\In --filter:*.pdf --variable:pdf
+    log --message:"$pdf.Name$ is $pdf.Size$ bytes"
+endloop
+```
+
+### Pencereler {#windows}
+
+Bir pencere değişkeni, komutların hangi masaüstü penceresi üzerinde işlem yapacağını tanımlar. Onu bir başlık ve/veya program yolu ile tanımlayın; her ikisinde de `*` bir joker karakterdir:
+
+```robira
+set --name:notepad --type:window --path:"C:\Windows\notepad.exe" --title:"*Notepad*"
+sendkeys --window:$notepad$ --keys:"Hello[ENTER]"
+```
+
+Ya da bir programı başlatın veya ona bağlanın ve pencereyi alın:
+
+```robira
+window --action:open --path:C:\Apps\erp.exe --output:erp
+window --action:attach --title:"*Invoice*" --output:invoiceWindow
+window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
+```
+
+`window --action:getproperty`; `Title`, `Path`, `ProcessId`, `X`, `Y`, `Width`, `Height`, `IsMinimized`, `IsMaximized` ve `Handle` değerlerini okur. Düzenleyicide bir pencere alanının yanındaki **New**, ajan makinesinde açık olan pencerelerden birinden bir pencere değişkeni oluşturur. Bkz. [Masaüstü otomasyonu](desktop-automation.html).
+
+### Tarayıcı sayfaları {#browser-pages}
+
+`browser --action:open --output:shop` bir tarayıcı açar ve sayfasını `$shop$` içine koyar; ardından her web komutu `--browser:$shop$` ile onu hedefler. `--browser` olmadan bir web komutu en son kullanılan sayfayı kullanır.
+
+```robira
+browser --action:open --url:"https://shop.example.com" --output:shop
+capture --browser:$shop$ --action:click --dompath:"#login"
+```
+
+> **Uyarı:** Tek başına `set --type:browser` hiçbir sayfa tutmaz. Bir `--browser:$page$` değişkeni hiçbir zaman `browser --action:open --output` ile doldurulmadığında düzenleyici uyarır. Bkz. [Web otomasyonu](web-automation.html).
+
+### Kimlik bilgileri {#credentials}
+
+Bir kimlik bilgisi değişkeni, `set` komutu çalıştığında bir [kasadan](vaults.html) kullanıcı adı ve parola okur:
+
+```robira
+set --name:login --type:credential --vault:Production --credential:PortalUser
+capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Username$
+capture --browser:$portal$ --action:settext --dompath:"#password" --value:$login.Password$
+```
+
+Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, `$error$`, görev çıktıları) `***` ile değiştirilir. `--credential` parametresi olan komutlar (örneğin `mail` ve `restapi`) değişkenin tamamını alır: `--credential:$login$`. Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. [Kasalar](vaults.html).
+
+## Komut çıktıları {#command-outputs}
+
+Bir değer üreten komutlar onu `--output` ile adlandırılan değişkene yazar. Tip, komuta bağlıdır:
+
+| Komut | Çıktı |
+|---|---|
+| `restapi` | Bir kayıt: `StatusCode`, `IsSuccess`, `Body`, `Json`, `Headers`, `ContentType`, `ElapsedMs`, `File` |
+| `capture --action:gettable`, `database --action:query`, `csv --action:read`, `json --action:todatatable` | Bir veri tablosu |
+| `capture --action:gettext`, `getproperty`, `ocr --action:read`, `clipboard --action:gettext`, `ai --action:ask` | Metin |
+| `browser --action:open` / `window --action:open`, `attach` | Bir tarayıcı sayfası / bir pencere |
+| `mail --action:read` | Kayıtlardan oluşan bir liste: `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `IsRead`, `Attachments` |
+| `queue --action:next` (ve `loop --type:queue`) | Bir kayıt: `Found`, `Id`, `Reference`, `Data`, `Attempt`, `Priority`, `Status` |
+| `pdf --action:getinfo` | Bir kayıt: `PageCount`, `Title`, `Author`, … |
+| `ocr --action:find` | Bir kayıt: `Found`, `Text`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY` |
+| `mouse --action:getposition` | Bir kayıt: `X`, `Y` |
+| `ai --action:extract` / `classify` | İstenen alanlardan oluşan bir kayıt / `Label`, `Confidence`, `Reason` |
+| `messagebox` | Seçilen düğme: `yes`, `no`, `ok`, `cancel` veya `timeout` |
+
+```robira
+restapi --action:get --url:"https://api.example.com/orders/$id$" --output:response
+if --condition:$response.IsSuccess$
+    log --message:"Status $response.StatusCode$ in $response.ElapsedMs$ ms"
+endif
+```
+
+Her komutun çıktısı için [komut başvurusuna](commands.html) bakın.
+
+## variable komutu {#the-variable-command}
+
+`variable` bir değişkeni değiştirir veya inceler. `--output` ile sonuç başka bir değişkene gider; olmadan `--name` ile adlandırılan değişken yerinde güncellenir.
+
+```robira
+variable --action:increment --name:count
+variable --action:increment --name:count --by:5
+variable --action:uppercase --name:code
+variable --action:replace --name:text --old:";" --new:"," --output:cleaned
+variable --action:split --name:line --separator:";" --output:parts
+variable --action:adddays --name:today --value:-1 --output:yesterday
+variable --action:filter --name:orders --column:Total --operator:">" --value:1000 --output:bigOrders
+```
+
+| Kullanım alanı | Eylemler |
+|---|---|
+| Her tip | `assign`, `tostring`, `tonumber`, `toboolean`, `todatetime` |
+| Metin | `substring`, `replace`, `trim`, `trimleft`, `trimright`, `uppercase`, `lowercase`, `titlecase`, `length`, `isempty`, `isnumber`, `split`, `concat`, `padleft`, `padright`, `insert`, `format`, `regex`, `regexmatch`, `regexreplace`, `between`, `startswith`, `endswith`, `indexof`, `lastindexof`, `repeat`, `hash`, `base64encode`, `base64decode`, `urlencode`, `urldecode` |
+| Sayılar | `increment`, `decrement`, `add`, `subtract`, `multiply`, `divide`, `modulo`, `min`, `max`, `round`, `abs`, `floor`, `ceiling`, `truncate`, `sqrt`, `power`, `random` |
+| Listeler | `add`, `remove`, `removeat`, `clear`, `count`, `contains`, `indexof`, `sort`, `reverse`, `getat`, `setat` |
+| Sözlükler | `addkey`, `removekey`, `getvalue`, `containskey`, `keys`, `values`, `count`, `clear` |
+| Tarihler | `now`, `parse`, `adddays`, `addhours`, `addminutes`, `addseconds`, `addmonths`, `addyears`, `datediff`, `getpart`, `format` |
+| Mantıksal değerler | `toggle`, `and`, `or`, `not` |
+| Veri tabloları | `addrow`, `removerow`, `getrow`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `getcell`, `setcell`, `filter`, `sort`, `reverse` |
+
+[Komut başvurusu](commands.html) her eylemin parametrelerini listeler.
+
+## Görev girdileri ve çıktıları {#task-inputs-and-outputs}
+
+Bir görev, kendisini çağırandan değer alabilir ve ona değer geri verebilir. Bunları görevin en üstünde `input` ve `output` ile tanımlayın:
+
+```robira
+input --name:invoiceNo --type:string
+input --name:maxRetries --type:number --default:3 --required:false
+output --name:bookingNo --type:string
+```
+
+- `--required` (varsayılan `true`): çağıran bir değer vermediğinde ve `--default` yoksa çalıştırma "Required input … was not provided" hatasıyla başarısız olur.
+- `--default`, `set --value` gibi yazılır.
+- Bir çıktıya diğer değişkenler gibi değer verin; örneğin `set --name:bookingNo --value:$result.Number$`.
+
+Görevi düzenleyiciden başlattığınızda, çalıştırma penceresi girdileri **INPUTS** altında varsayılan değerleriyle doldurulmuş olarak ister.
+
+### Başka bir görevi çağırma {#calling-another-task}
+
+`runtask` bir görevi adıyla (veya birden fazla klasörde bu adda görev olduğunda `Finance/Invoices/Import` gibi klasör yoluyla) çağırır. Girdileri `--<input>:value` olarak aktarın, çıktıları `--<output>To:variable` olarak alın:
+
+```robira
+runtask --name:BookInvoice --invoiceNo:$row.InvoiceNo$ --maxRetries:5 --bookingNoTo:booking
+log --message:"Booked as $booking$"
+```
+
+Çağrılan görev kendi değişkenleriyle çalışır; yalnızca eşlenen çıktılar geri gelir. Özellikler panelinde **Choose task** görevi seçer, **Mappings** ise girdilerini ve çıktılarını listeler; **Auto map** boş eşlemeleri aynı adlı değişkenlerden doldurur. Çağrılan görevdeki bir hata, türü korunarak `runtask` komutunu başarısız kılar (bkz. [Hata yönetimi](error-handling.html)).
+
+## Yerleşik $error$ {#the-built-in-error}
+
+Bir `catch` bölümünün içinde `$error$`, yakalanan hatayı tanımlar:
+
+| Alan | Değer |
+|---|---|
+| `$error.Message$` | Hata mesajı |
+| `$error.Type$` | `Business` veya `System` |
+| `$error.CommandLine$` | Başarısız olan komutun satır numarası |
+| `$error.CommandType$` | Başarısız olan komut; örneğin `capture` |
+| `$error.Timestamp$` | Hatanın oluştuğu zaman |
+
+Bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html).
+
+## Değişkenleri inceleme {#inspecting-variables}
+
+- [Hata ayıklama](debugging.html) sırasında, çalıştırma durduğunda **VARIABLES** bölmesi tüm değişkenleri gösterir.
+- Bir çalıştırma başarısız olduğunda, çalıştırma sayfası hata anındaki değişkenleri gösterir. Her ikisinde de parolalar maskelenir ve uzun değerler kısaltılır.

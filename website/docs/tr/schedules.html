@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zamanlamalar · Robira Dokümanlar</title>
+<meta name="description" content="Bir zamanlama, bir görevi belirlenen zamanlarda otomatik olarak; bir ajanda, bir ajan grubunda veya herhangi bir boştaki ajanda, seçtiğiniz girdilerle çalıştırır.">
+<link rel="alternate" hreflang="en" href="../schedules.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../schedules.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html" aria-current="page">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Zamanlamalar</h1>
+      <p>Bir zamanlama, bir görevi belirlenen zamanlarda otomatik olarak; bir ajanda, bir ajan grubunda veya herhangi bir boştaki ajanda, seçtiğiniz girdilerle çalıştırır.</p>
+<h2 id="how-scheduling-works"><a class="anchor" href="#how-scheduling-works" aria-hidden="true">#</a>Zamanlama nasıl çalışır</h2>
+<p>Zamanlamalar Robira veritabanında tutulur ve sunucunun kendisi tarafından tetiklenir; kurulması gereken ek bir bileşen yoktur. Her zamanlamanın bir cron zamanı vardır ve o zaman geldiğinde sunucu bir çalıştırma başlatır:</p>
+<ul>
+<li>Zamanlar <strong>sunucunun saat dilimini</strong> kullanır.</li>
+<li>Bir zamanlama, görevin geçerli <strong>genel sürümünü</strong> çalıştırır. Bir görevi zamanlamadan önce gönderin (push); hiç gönderilmemiş görevler seçilemez. Bkz. <a href="versions.html">Sürümler ve çalışma alanları</a>.</li>
+<li>Bir çalıştırma, zamanlamayı oluşturan kullanıcı adına başlatılır; bu nedenle görevin okuduğu kimlik bilgilerine o kullanıcının <a href="vaults.html">kasa</a> erişim izinleri uygulanır.</li>
+<li>İki sunucu aynı veritabanını paylaşsa bile bir çalıştırma hiçbir zaman iki kez başlatılmaz.</li>
+</ul>
+<h2 id="create-a-schedule"><a class="anchor" href="#create-a-schedule" aria-hidden="true">#</a>Zamanlama oluşturma</h2>
+<p><strong>Schedules</strong>&#39;ı açın ve <strong>New schedule</strong>&#39;a tıklayın. Şunları doldurun:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Name</strong></td>
+<td>Örneğin <em>Morning invoice import</em>.</td>
+</tr>
+<tr>
+<td><strong>Task</strong></td>
+<td>Çalıştırılacak görev. Genel sürümü olmayan görevler devre dışıdır.</td>
+</tr>
+<tr>
+<td><strong>Runs on</strong></td>
+<td><strong>Any available agent</strong>, bir ajan grubu (<strong>Agent groups</strong> altında) veya tek bir ajan (<strong>Agents</strong> altında). Çevrimdışı veya onaylanmamış ajanlar işaretlenir.</td>
+</tr>
+<tr>
+<td><strong>When</strong></td>
+<td>Aşağıdaki seçeneklerle oluşturulan yineleme.</td>
+</tr>
+<tr>
+<td><strong>INPUTS</strong></td>
+<td>Görevin girdileri için değerler; görev girdi bildiriyorsa gösterilir. Varsayılanı olmayan zorunlu girdiler doldurulmalıdır.</td>
+</tr>
+<tr>
+<td><strong>If a run is missed</strong></td>
+<td><strong>Skip it</strong> veya <strong>Run once when back (within 24 h)</strong>.</td>
+</tr>
+<tr>
+<td><strong>Active</strong></td>
+<td>Zamanlamanın tetiklenip tetiklenmediği.</td>
+</tr>
+</tbody></table>
+</div><p><strong>Create</strong>&#39;e tıklayın.</p>
+<h3 id="recurrence-options"><a class="anchor" href="#recurrence-options" aria-hidden="true">#</a>Yineleme seçenekleri</h3>
+<p><strong>When</strong> alanı şunları sunar:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Seçenek</th>
+<th>Ayarlar</th>
+<th>Örnek cron</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Every few minutes</strong></td>
+<td>1, 2, 5, 10, 15, 20 veya 30 dakikada bir</td>
+<td><code>*/15 * * * *</code></td>
+</tr>
+<tr>
+<td><strong>Every hour</strong></td>
+<td>0–59. dakikada</td>
+<td><code>5 * * * *</code></td>
+</tr>
+<tr>
+<td><strong>Every day</strong></td>
+<td>belirli bir saatte</td>
+<td><code>0 8 * * *</code></td>
+</tr>
+<tr>
+<td><strong>Weekdays (Mon–Fri)</strong></td>
+<td>belirli bir saatte</td>
+<td><code>0 8 * * 1-5</code></td>
+</tr>
+<tr>
+<td><strong>Certain days of the week</strong></td>
+<td>günler (Pzt … Paz) ve bir saat</td>
+<td><code>30 7 * * 1,3,5</code></td>
+</tr>
+<tr>
+<td><strong>Once a month</strong></td>
+<td>1–31. gün ve bir saat</td>
+<td><code>0 6 1 * *</code></td>
+</tr>
+<tr>
+<td><strong>Custom (cron expression)</strong></td>
+<td>5 alanlı herhangi bir cron ifadesi</td>
+<td><code>0 8-18/2 * * 1-5</code></td>
+</tr>
+</tbody></table>
+</div><p>Özel bir ifadenin beş alanı vardır: <em>dakika saat ayın-günü ay haftanın-günü</em> (0 = Pazar). Alanın altında düz dilde bir açıklama, ifadenin kendisi ve sonraki üç çalıştırma zamanı görünür. Geçersiz bir ifade, nedeniyle birlikte kırmızı renkte gösterilir.</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Önce en yakın hazır ayarı seçin: <strong>Custom (cron expression)</strong> seçeneğine geçtiğinizde alan, hazır ayarın ifadesiyle başlar.</p>
+</blockquote>
+<h3 id="choosing-where-it-runs"><a class="anchor" href="#choosing-where-it-runs" aria-hidden="true">#</a>Nerede çalışacağını seçme</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Çalıştığı yer</th>
+<th>Davranış</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bir ajan</td>
+<td>O ajanda çalışır. Ajan çevrimdışı veya meşgulse çalıştırma atlanır.</td>
+</tr>
+<tr>
+<td>Bir ajan grubu</td>
+<td>Grubun ilk boştaki, çevrimiçi ve onaylı üyesinde çalışır.</td>
+</tr>
+<tr>
+<td><strong>Any available agent</strong></td>
+<td>İlk boştaki, çevrimiçi ve onaylı ajanda çalışır.</td>
+</tr>
+</tbody></table>
+</div><p>Gruplar yöneticiler tarafından <strong>Administration → Agents → Groups</strong> altında yönetilir; bkz. <a href="agents.html#agent-groups">Ajanlar</a>.</p>
+<h2 id="the-schedule-list"><a class="anchor" href="#the-schedule-list" aria-hidden="true">#</a>Zamanlama listesi</h2>
+<p><strong>Schedules</strong> sayfası her zamanlamayı şunlarla gösterir:</p>
+<ul>
+<li><strong>Schedule</strong>: adı ve çalıştırdığı görev.</li>
+<li><strong>When</strong>: yinelemenin sözcüklerle ifadesi ve cron ifadesi.</li>
+<li><strong>Agent</strong>: ajan, grup (<em>(group)</em>) veya <em>Any available</em>.</li>
+<li><strong>Next run</strong>: örneğin <em>in 25 min</em> (tam zaman için üzerine gelin) veya zamanlama etkin değilken <strong>Paused</strong>.</li>
+<li><strong>Last run</strong>: <strong>Started</strong>, <strong>Skipped</strong> veya <strong>Failed</strong> ve ne zaman olduğu. Nedeni için üzerine gelin.</li>
+<li><strong>Active</strong>: zamanlamayı etkinleştirmek veya devre dışı bırakmak için bir anahtar.</li>
+</ul>
+<p>Bir zamanlamayı <strong>Run now</strong> (görevi, zamanlama etkin olmasa bile hemen başlatır), <strong>Edit</strong> veya <strong>Delete</strong> ile yönetmek için satır düğmelerini kullanın. Bir zamanlamayı silmek, görevi ve geçmiş çalıştırmaların kaydını korur.</p>
+<h3 id="last-run-results"><a class="anchor" href="#last-run-results" aria-hidden="true">#</a>Son çalıştırma sonuçları</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sonuç</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Started</strong></td>
+<td>Çalıştırma başladı; <strong>Executions</strong> altında takip edin. Bir zamanlama tarafından başlatılan çalıştırmalar <strong>Started by</strong> altında zamanlamanın adını gösterir.</td>
+</tr>
+<tr>
+<td><strong>Skipped</strong></td>
+<td>Çalıştırma başlamadı: boşta ajan yoktu, seçilen ajan çevrimdışı veya meşguldü ya da bu zamanlamanın önceki çalıştırması hâlâ sürüyordu. Zamanlama bir sonraki zamanında yeniden dener.</td>
+</tr>
+<tr>
+<td><strong>Failed</strong></td>
+<td>Çalıştırma başlatılamadı; örneğin görev silindiği için.</td>
+</tr>
+</tbody></table>
+</div><p><strong>Last run</strong>, çalıştırmanın nasıl bittiğini değil, başlayıp başlamadığını söyler. Görevin kendisinin başarılı olup olmadığını görmek için onu <a href="running-tasks.html#execution-history">Executions</a> bölümünde açın.</p>
+<h2 id="missed-runs"><a class="anchor" href="#missed-runs" aria-hidden="true">#</a>Kaçırılan çalıştırmalar</h2>
+<p>Zamanlanan saatte sunucu çalışmıyorsa bir çalıştırma kaçırılmış olur (sunucu, iki dakikadan fazla gecikmiş çalıştırmaları fark eder):</p>
+<ul>
+<li><strong>Skip it</strong> (varsayılan): kaçırılan çalıştırmalar yok sayılır; zamanlama bir sonraki zamanında devam eder.</li>
+<li><strong>Run once when back (within 24 h)</strong>: kaçırılan zaman 24 saatten daha yakınsa, sunucu geri geldiğinde bir çalıştırma başlar.</li>
+</ul>
+<h2 id="when-the-scheduler-is-not-working"><a class="anchor" href="#when-the-scheduler-is-not-working" aria-hidden="true">#</a>Zamanlayıcı çalışmadığında</h2>
+<p>Sunucu veritabanına ulaşamazsa <strong>Schedules</strong> sayfası <em>The scheduler is not working</em> gösterir. Zamanlamalar korunur, ancak zamanlayıcı düzelene kadar tetiklenmez; zamanlayıcı kendiliğinden düzelir. <strong>Administration → System health</strong> zamanlayıcının durumunu ve son hatasını gösterir; bkz. <a href="monitoring.html#system-health">İzleme ve yönetim</a>.</p>
+<h2 id="email-on-failure"><a class="anchor" href="#email-on-failure" aria-hidden="true">#</a>Hata durumunda e-posta</h2>
+<p>Robira, bir zamanlama tarafından başlatılan bir çalıştırma başarısız olduğunda kişilere e-posta gönderebilir. Bir yönetici, <a href="settings.html#notifications">Bildirimler</a> altındaki <strong>Email when a scheduled run fails</strong> alanına virgülle ayrılmış adresleri girer ve <a href="settings.html">Ayarlar</a> bölümünde <strong>Mail (SMTP)</strong> altında posta sunucusunu yapılandırır.</p>
+<p>E-posta (konusu <em>Scheduled run failed:</em> ve ardından görev adı) zamanlamayı, ajanı, başlangıç zamanını, çalıştırma numarasını ve hatayı içerir. Elle başlattığınız çalıştırmalar ve atlanan tetiklemeler e-posta göndermez.</p>
+<h2 id="who-can-use-schedules"><a class="anchor" href="#who-can-use-schedules" aria-hidden="true">#</a>Zamanlamaları kimler kullanabilir</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rol</th>
+<th>Erişim</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Admin, Developer</td>
+<td><strong>Schedules</strong> sayfası: zamanlama oluşturma, değiştirme, silme ve çalıştırma.</td>
+</tr>
+<tr>
+<td>Runner</td>
+<td>Zamanlamalara yalnızca <a href="api.html">API</a> üzerinden.</td>
+</tr>
+<tr>
+<td>User</td>
+<td>Erişim yok.</td>
+</tr>
+</tbody></table>
+</div><p>Bir zamanlamanın oluşturulması, değiştirilmesi, silinmesi ve hemen çalıştırılması <a href="monitoring.html#audit-log">denetim kaydına</a> işlenir.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="running-tasks.html"><span>Önceki</span>Görevleri çalıştırma</a>
+      <a class="next" href="queues.html"><span>Sonraki</span>İş kuyrukları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-scheduling-works">Zamanlama nasıl çalışır</a></li><li class="d2"><a href="#create-a-schedule">Zamanlama oluşturma</a></li><li class="d3"><a href="#recurrence-options">Yineleme seçenekleri</a></li><li class="d3"><a href="#choosing-where-it-runs">Nerede çalışacağını seçme</a></li><li class="d2"><a href="#the-schedule-list">Zamanlama listesi</a></li><li class="d3"><a href="#last-run-results">Son çalıştırma sonuçları</a></li><li class="d2"><a href="#missed-runs">Kaçırılan çalıştırmalar</a></li><li class="d2"><a href="#when-the-scheduler-is-not-working">Zamanlayıcı çalışmadığında</a></li><li class="d2"><a href="#email-on-failure">Hata durumunda e-posta</a></li><li class="d2"><a href="#who-can-use-schedules">Zamanlamaları kimler kullanabilir</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

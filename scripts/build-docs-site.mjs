@@ -1,6 +1,14 @@
-// Builds the documentation website into website/docs/: the guides in website/docs-src/*.md, plus
-// the command and settings reference generated from @task1/shared (so they always match the
-// product) with examples from architecture.md. Run `pnpm docs:site` (builds @task1/shared first).
+// Builds the documentation website into website/docs/ (English) and website/docs/tr/ (Turkish):
+// the guides in website/docs-src/*.md and website/docs-src/tr/*.md, plus the command and settings
+// reference generated from @task1/shared (so they always match the product) with examples from
+// architecture.md. The Turkish reference uses website/docs-src/tr/reference.json (English text →
+// Turkish); missing entries stay English.
+//
+//   pnpm docs:site                         build both languages
+//   node scripts/build-docs-site.mjs --prepare-tr
+//                                          copy English guides without a Turkish version to tr/ (with
+//                                          their heading ids pinned) and add new reference strings to
+//                                          tr/reference.json, ready to translate
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -14,47 +22,168 @@ const sourceDir = join(root, 'website/docs-src');
 const outDir = join(root, 'website/docs');
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 
-// ─── Navigation ──────────────────────────────────────────────────────
+// ─── Languages ───────────────────────────────────────────────────────
+
+const UI = {
+  en: {
+    docs: 'Docs',
+    search: 'Search the docs',
+    website: 'Website',
+    onThisPage: 'On this page',
+    previous: 'Previous',
+    next: 'Next',
+    generated: 'Generated',
+    menu: 'Menu',
+    groups: ['Getting started', 'Building tasks', 'Running automations', 'Administration', 'Reference'],
+    parameter: 'Parameter',
+    value: 'Value',
+    default: 'Default',
+    description: 'Description',
+    required: 'required',
+    kinds: { string: 'text', number: 'number', boolean: 'true / false', enum: 'one of', identifier: 'variable name', variable: '$variable$', expression: 'condition', value: 'any value', keys: 'keys' },
+    oneOf: 'one of',
+    path: { file: 'A file on the agent machine.', folder: 'A folder on the agent machine.' },
+    session: (kind) => `Names a ${kind} session opened earlier.`,
+    code: (language) => `Code in ${language}, taken as written.`,
+    block: (name, clauses) => `Block command: <code>${name}</code> … <code>end${name}</code>${clauses ? ` with ${clauses}` : ''}.`,
+    oneOfParams: (list) => `Give at least one of ${list}.`,
+    everyVariant: 'Parameters of every variant',
+    parameters: 'Parameters',
+    variantHeading: { action: 'Actions', type: 'Types', other: 'Values' },
+    optional: ', optional',
+    noFurther: 'No further parameters.',
+    without: (param) => `Without <code>--${param}</code>`,
+    clause: 'Clause',
+    noParams: 'No parameters.',
+    examples: 'Examples',
+    commandsTitle: 'Command reference',
+    commandsLead: (count) => `All ${count} Robira commands by category.`,
+    commandsIntro: (count) => `Every command of the task language, ${count} in all, generated from the definitions the editor and the agent use. See <a href="dsl.html">The task language</a> for the syntax.`,
+    categoryTitle: (category) => `${category} commands`,
+    categoryLead: (category, names) => `Reference of the ${category} commands: ${names}.`,
+    setting: 'Setting',
+    allSettings: 'All settings',
+    onOff: 'on / off',
+    on: 'on',
+    off: 'off',
+    secret: 'secret (encrypted, never shown again)',
+    text: 'text',
+    emails: ' (comma-separated e-mail addresses)',
+    otherLanguage: 'Türkçe',
+  },
+  tr: {
+    docs: 'Dokümanlar',
+    search: 'Belgelerde ara',
+    website: 'Web sitesi',
+    onThisPage: 'Bu sayfada',
+    previous: 'Önceki',
+    next: 'Sonraki',
+    generated: 'Oluşturulma',
+    menu: 'Menü',
+    groups: ['Başlarken', 'Görev oluşturma', 'Otomasyonları çalıştırma', 'Yönetim', 'Referans'],
+    parameter: 'Parametre',
+    value: 'Değer',
+    default: 'Varsayılan',
+    description: 'Açıklama',
+    required: 'zorunlu',
+    kinds: { string: 'metin', number: 'sayı', boolean: 'true / false', enum: 'şunlardan biri', identifier: 'değişken adı', variable: '$değişken$', expression: 'koşul', value: 'herhangi bir değer', keys: 'tuşlar' },
+    oneOf: 'şunlardan biri:',
+    path: { file: 'Ajan makinesindeki bir dosya.', folder: 'Ajan makinesindeki bir klasör.' },
+    session: (kind) => `Daha önce açılmış bir ${kind} oturumunun adı.`,
+    code: (language) => `${language} kodu; yazıldığı gibi alınır.`,
+    block: (name, clauses) => `Blok komutu: <code>${name}</code> … <code>end${name}</code>${clauses ? `; bölümleri: ${clauses}` : ''}.`,
+    oneOfParams: (list) => `Şunlardan en az birini verin: ${list}.`,
+    everyVariant: 'Tüm türlerde geçerli parametreler',
+    parameters: 'Parametreler',
+    variantHeading: { action: 'İşlemler', type: 'Türler', other: 'Değerler' },
+    optional: ', isteğe bağlı',
+    noFurther: 'Başka parametre yok.',
+    without: (param) => `<code>--${param}</code> olmadan`,
+    clause: 'Bölüm',
+    noParams: 'Parametre yok.',
+    examples: 'Örnekler',
+    commandsTitle: 'Komut referansı',
+    commandsLead: (count) => `Robira'nın ${count} komutunun tamamı, kategorilere göre.`,
+    commandsIntro: (count) => `Görev dilinin ${count} komutunun tamamı; editörün ve ajanın kullandığı tanımlardan üretilir. Söz dizimi için <a href="dsl.html">Görev dili</a> sayfasına bakın.`,
+    categoryTitle: (category) => `${category} komutları`,
+    categoryLead: (category, names) => `${category} komutlarının referansı: ${names}.`,
+    setting: 'Ayar',
+    allSettings: 'Tüm ayarlar',
+    onOff: 'açık / kapalı',
+    on: 'açık',
+    off: 'kapalı',
+    secret: 'gizli (şifrelenir, bir daha gösterilmez)',
+    text: 'metin',
+    emails: ' (virgülle ayrılmış e-posta adresleri)',
+    otherLanguage: 'English',
+  },
+};
+
+// ─── Slugs and navigation ────────────────────────────────────────────
+
+const TURKISH_LETTERS = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
 
 const slugify = (text) =>
   text
     .toLowerCase()
     .replace(/<[^>]+>/g, '')
     .replace(/&[a-z]+;/g, '')
+    .replace(/[çğıöşüâîû]/g, (letter) => TURKISH_LETTERS[letter])
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
 const categorySlug = (category) => `commands-${slugify(category)}`;
 
 const NAV = [
-  { group: 'Getting started', pages: ['index', 'quick-start', 'install-server', 'install-agent', 'install-extension', 'upgrade-backup'] },
-  { group: 'Building tasks', pages: ['editor', 'dsl', 'variables', 'web-automation', 'desktop-automation', 'recorder', 'finding-elements', 'error-handling', 'versions', 'debugging', 'ai'] },
-  { group: 'Running automations', pages: ['agents', 'running-tasks', 'schedules', 'queues', 'vaults', 'performance'] },
-  { group: 'Administration', pages: ['users-roles', 'settings', 'monitoring'] },
-  { group: 'Reference', pages: ['commands', ...COMMAND_CATEGORIES.map(categorySlug), 'api', 'troubleshooting'] },
+  ['index', 'quick-start', 'install-server', 'install-agent', 'install-extension', 'upgrade-backup'],
+  ['editor', 'dsl', 'variables', 'web-automation', 'desktop-automation', 'recorder', 'finding-elements', 'error-handling', 'versions', 'debugging', 'ai'],
+  ['agents', 'running-tasks', 'schedules', 'queues', 'vaults', 'performance'],
+  ['users-roles', 'settings', 'monitoring'],
+  ['commands', ...COMMAND_CATEGORIES.map(categorySlug), 'api', 'troubleshooting'],
 ];
-
-// ─── Command reference helpers ───────────────────────────────────────
+const ORDER = NAV.flat();
 
 const commandPage = new Map(COMMAND_NAMES.map((name) => [name, categorySlug(COMMAND_DEFINITIONS[name].category)]));
 const commandHref = (name) => `${commandPage.get(name)}.html#${name}`;
-
-const KIND_LABELS = {
-  string: 'text',
-  number: 'number',
-  boolean: 'true / false',
-  enum: 'one of',
-  identifier: 'variable name',
-  variable: '$variable$',
-  expression: 'condition',
-  value: 'any value',
-  keys: 'keys',
-};
 
 const LABELS = { restapi: 'REST API', ocr: 'OCR', xml: 'XML', json: 'JSON', csv: 'CSV', pdf: 'PDF', ai: 'AI', logtofile: 'Log to file', messagebox: 'Message box', runtask: 'Run task', sendkeys: 'Send keys' };
 const commandLabel = (name) => LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ─── Reference translations ──────────────────────────────────────────
+
+const referencePath = join(sourceDir, 'tr', 'reference.json');
+
+/** Every English text of the generated reference (command, variant, param and setting texts, categories). */
+function referenceStrings() {
+  const strings = new Set([...COMMAND_CATEGORIES, ...SETTING_CATEGORIES]);
+  const params = (list) => list.forEach((param) => param.description && strings.add(param.description));
+  const spec = (definition) => {
+    params(definition.params);
+    for (const variant of Object.values(definition.discriminator?.variants ?? {})) {
+      if (variant.description) strings.add(variant.description);
+      params(variant.params);
+    }
+    if (definition.discriminator?.whenOmitted) params(definition.discriminator.whenOmitted.params);
+    if (definition.discriminator?.omittedLabel) strings.add(definition.discriminator.omittedLabel);
+  };
+  for (const name of COMMAND_NAMES) {
+    strings.add(COMMAND_DEFINITIONS[name].description);
+    spec(COMMAND_DEFINITIONS[name]);
+  }
+  for (const clause of Object.values(CLAUSE_DEFINITIONS)) spec(clause);
+  // Setting labels stay as the web app shows them (English); only their descriptions are translated.
+  for (const setting of Object.values(SETTING_DEFINITIONS)) if (setting.description) strings.add(setting.description);
+  return [...strings];
+}
+
+const translations = {
+  en: new Map(),
+  tr: new Map(Object.entries(existsSync(referencePath) ? JSON.parse(readFileSync(referencePath, 'utf8')) : {}).filter(([, value]) => value)),
+};
+
+// ─── Examples ────────────────────────────────────────────────────────
 
 /** Examples per command from the command reference in architecture.md (code blocks, owner = first command of the block). */
 function architectureExamples() {
@@ -73,72 +202,7 @@ function architectureExamples() {
   }
   return examples;
 }
-
-function paramRows(params) {
-  return params
-    .filter((param) => !param.hidden)
-    .map((param) => {
-      const type = param.kind === 'enum' ? `one of ${param.values.map((value) => `<code>${escapeHtml(value)}</code>`).join(', ')}` : KIND_LABELS[param.kind] ?? param.kind;
-      const notes = [
-        param.description ? escapeHtml(param.description) : '',
-        param.pathType ? `A ${param.pathType} on the agent machine.` : '',
-        param.session ? `Names a ${param.session} session opened earlier.` : '',
-        param.language ? `Code in ${param.language}, taken as written.` : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
-      return `<tr><td><code>--${param.name}</code>${param.required ? ' <span class="req">required</span>' : ''}</td><td>${type}</td><td>${param.default !== undefined ? `<code>${escapeHtml(param.default)}</code>` : ''}</td><td>${notes}</td></tr>`;
-    })
-    .join('\n');
-}
-
-function paramTable(params) {
-  const rows = paramRows(params);
-  return rows ? `<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table></div>` : '';
-}
-
-function commandSection(definition, examples) {
-  const parts = [`<section class="command" id="${definition.name}">`];
-  parts.push(`<h2 id="${definition.name}-heading"><code>${definition.name}</code> <span class="command-label">${escapeHtml(commandLabel(definition.name))}</span></h2>`);
-  parts.push(`<p>${escapeHtml(definition.description)}</p>`);
-  if (definition.kind === 'block') {
-    const clauses = definition.clauses?.length ? ` with <code>${definition.clauses.join('</code>, <code>')}</code>` : '';
-    parts.push(`<p class="block-note">Block command: <code>${definition.name}</code> … <code>end${definition.name}</code>${clauses}.</p>`);
-  }
-  if (definition.requiresOneOf) parts.push(`<p class="block-note">Give at least one of <code>--${definition.requiresOneOf.join('</code>, <code>--')}</code>.</p>`);
-  if (definition.params.length > 0) {
-    parts.push(definition.discriminator ? '<h4>Parameters of every variant</h4>' : '<h4>Parameters</h4>');
-    parts.push(paramTable(definition.params));
-  }
-  if (definition.discriminator) {
-    const { param, variants, required, whenOmitted, omittedLabel } = definition.discriminator;
-    const heading = param === 'action' ? 'Actions' : param === 'type' ? 'Types' : 'Values';
-    parts.push(`<h4>${heading} (<code>--${param}</code>${required ? '' : ', optional'})</h4>`);
-    for (const [name, variant] of Object.entries(variants)) {
-      parts.push(`<div class="variant"><h5 id="${definition.name}-${name}"><code>--${param}:${name}</code></h5>`);
-      if (variant.description) parts.push(`<p>${escapeHtml(variant.description)}</p>`);
-      parts.push(variant.params.length > 0 ? paramTable(variant.params) : '<p class="muted">No further parameters.</p>');
-      parts.push('</div>');
-    }
-    if (whenOmitted) {
-      parts.push(`<div class="variant"><h5>Without <code>--${param}</code>${omittedLabel ? ` (${escapeHtml(omittedLabel)})` : ''}</h5>${paramTable(whenOmitted.params)}</div>`);
-    }
-  }
-  for (const clauseName of definition.clauses ?? []) {
-    const clause = CLAUSE_DEFINITIONS[clauseName];
-    if (!clause) continue;
-    parts.push(`<h4>Clause <code>${clauseName}</code></h4>`);
-    if (clause.params.length > 0) parts.push(paramTable(clause.params));
-    else parts.push('<p class="muted">No parameters.</p>');
-  }
-  const own = examples.get(definition.name) ?? [];
-  if (own.length > 0) {
-    parts.push('<h4>Examples</h4>');
-    for (const example of own) parts.push(`<pre class="code"><code class="language-robira">${highlightRobira(example)}</code></pre>`);
-  }
-  parts.push('</section>');
-  return parts.join('\n');
-}
+const examples = architectureExamples();
 
 // ─── DSL highlighting ────────────────────────────────────────────────
 
@@ -193,8 +257,12 @@ const highlightVariables = (escaped) => escaped.replace(/\$[A-Za-z_][\w.[\]]*\$/
 
 // ─── Markdown ────────────────────────────────────────────────────────
 
+/** A pinned id at the end of a heading: `## Seçici sağlığı {#selector-health}`. */
+const PINNED_ID = /\s*\{#([a-z0-9-]+)\}\s*$/;
+
 function renderMarkdown(markdown) {
   const toc = [];
+  const ids = [];
   const used = new Set();
   const unique = (id) => {
     let candidate = id || 'section';
@@ -204,10 +272,13 @@ function renderMarkdown(markdown) {
   };
   const renderer = new marked.Renderer();
   renderer.heading = function ({ tokens, depth }) {
-    const html = this.parser.parseInline(tokens);
+    let html = this.parser.parseInline(tokens);
     if (depth === 1) return '';
-    const id = unique(slugify(html));
-    if (depth <= 3) toc.push({ id, depth, text: html.replace(/<[^>]+>/g, '') });
+    const pinned = PINNED_ID.exec(html)?.[1];
+    html = html.replace(PINNED_ID, '');
+    const id = pinned ? unique(pinned) : unique(slugify(html));
+    ids.push({ depth, id });
+    if (depth <= 3) toc.push({ id, depth, text: html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'") });
     return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${html}</h${depth}>\n`;
   };
   renderer.code = ({ text, lang }) => {
@@ -216,8 +287,9 @@ function renderMarkdown(markdown) {
   };
   renderer.blockquote = function ({ tokens }) {
     const html = this.parser.parse(tokens);
-    const kind = /^<p><strong>(Note|Tip|Warning|Important):?<\/strong>/i.exec(html)?.[1]?.toLowerCase();
-    return `<blockquote class="callout ${kind ?? 'note'}">${html}</blockquote>\n`;
+    const kind = /^<p><strong>(Note|Tip|Warning|Important|Not|İpucu|Uyarı|Önemli):?<\/strong>/i.exec(html)?.[1]?.toLowerCase();
+    const classes = { not: 'note', ipucu: 'tip', 'i̇pucu': 'tip', uyarı: 'warning', önemli: 'important' };
+    return `<blockquote class="callout ${classes[kind] ?? kind ?? 'note'}">${html}</blockquote>\n`;
   };
   renderer.table = function (token) {
     return `<div class="table-wrap">${marked.Renderer.prototype.table.call(this, token)}</div>`;
@@ -233,9 +305,8 @@ function renderMarkdown(markdown) {
     const external = /^https?:/.test(target);
     return `<a href="${escapeHtml(target)}"${title ? ` title="${escapeHtml(title)}"` : ''}${external ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
   };
-  const markedOptions = { renderer, gfm: true };
-  const html = marked.parse(markdown, markedOptions);
-  return { html, toc };
+  const html = marked.parse(markdown, { renderer, gfm: true });
+  return { html, toc, ids };
 }
 
 /** The first H1 and the first paragraph. */
@@ -245,188 +316,286 @@ function pageMeta(markdown) {
   return { title, lead };
 }
 
-// ─── Layout ──────────────────────────────────────────────────────────
+// ─── Prepare the Turkish sources ─────────────────────────────────────
 
-const pages = new Map();
+const englishSources = () =>
+  new Map(readdirSync(sourceDir).filter((file) => file.endsWith('.md')).map((file) => [file.replace(/\.md$/, ''), readFileSync(join(sourceDir, file), 'utf8')]));
 
-function navHtml(current) {
-  return NAV.map(({ group, pages: slugs }) => {
-    const items = slugs
-      .filter((slug) => pages.has(slug))
-      .map((slug) => {
-        const page = pages.get(slug);
-        const nested = slug.startsWith('commands-') ? ' class="nested"' : '';
-        return `<li${nested}><a href="${slug}.html"${slug === current ? ' aria-current="page"' : ''}>${escapeHtml(page.navTitle ?? page.title)}</a></li>`;
+/** The markdown with every heading's id pinned (`{#id}`), so a translation keeps the anchors. */
+function pinHeadingIds(markdown) {
+  const { ids } = renderMarkdown(markdown);
+  let next = 0;
+  let fence = false;
+  return markdown
+    .split('\n')
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+      if (fence) return line;
+      const heading = /^(#{2,6})\s+(.*?)\s*$/.exec(line);
+      if (!heading || PINNED_ID.test(line)) return line;
+      const entry = ids[next++];
+      return entry ? `${heading[1]} ${heading[2]} {#${entry.id}}` : line;
+    })
+    .join('\n');
+}
+
+if (process.argv.includes('--prepare-tr')) {
+  mkdirSync(join(sourceDir, 'tr'), { recursive: true });
+  let copied = 0;
+  for (const [slug, markdown] of englishSources()) {
+    const target = join(sourceDir, 'tr', `${slug}.md`);
+    if (existsSync(target)) continue;
+    writeFileSync(target, pinHeadingIds(markdown.replace(/\r\n/g, '\n')));
+    copied++;
+  }
+  const existing = existsSync(referencePath) ? JSON.parse(readFileSync(referencePath, 'utf8')) : {};
+  const merged = Object.fromEntries(referenceStrings().map((text) => [text, existing[text] ?? '']));
+  writeFileSync(referencePath, `${JSON.stringify(merged, null, 2)}\n`);
+  console.log(`Copied ${copied} guides to website/docs-src/tr; ${Object.values(merged).filter((value) => !value).length} of ${Object.keys(merged).length} reference texts to translate`);
+  process.exit(0);
+}
+
+// ─── Building one language ───────────────────────────────────────────
+
+const plainText = (html) =>
+  html.replace(/<a class="anchor"[^>]*>#<\/a>/g, '').replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ').trim();
+
+function buildLanguage(lang) {
+  const ui = UI[lang];
+  const t = (text) => translations[lang].get(text) ?? text;
+  const pages = new Map();
+  const dir = lang === 'en' ? outDir : join(outDir, lang);
+  const up = lang === 'en' ? '' : '../';
+
+  // Guides: the language's own version, else the English one.
+  const english = englishSources();
+  const own = lang === 'en' ? english : new Map(readdirSync(join(sourceDir, lang)).filter((file) => file.endsWith('.md')).map((file) => [file.replace(/\.md$/, ''), readFileSync(join(sourceDir, lang, file), 'utf8')]));
+  const untranslated = [...english.keys()].filter((slug) => !own.has(slug));
+  if (untranslated.length > 0 && lang !== 'en') console.warn(`${lang}: not translated yet (English shown): ${untranslated.join(', ')}`);
+
+  const paramTable = (params) => {
+    const rows = params
+      .filter((param) => !param.hidden)
+      .map((param) => {
+        const type = param.kind === 'enum' ? `${ui.oneOf} ${param.values.map((value) => `<code>${escapeHtml(value)}</code>`).join(', ')}` : ui.kinds[param.kind] ?? param.kind;
+        const notes = [param.description ? escapeHtml(t(param.description)) : '', param.pathType ? ui.path[param.pathType] : '', param.session ? ui.session(param.session) : '', param.language ? ui.code(param.language) : '']
+          .filter(Boolean)
+          .join(' ');
+        return `<tr><td><code>--${param.name}</code>${param.required ? ` <span class="req">${ui.required}</span>` : ''}</td><td>${type}</td><td>${param.default !== undefined ? `<code>${escapeHtml(param.default)}</code>` : ''}</td><td>${notes}</td></tr>`;
       })
-      .join('');
-    return `<div class="nav-group"><div class="nav-title">${group}</div><ul>${items}</ul></div>`;
-  }).join('');
-}
+      .join('\n');
+    return rows
+      ? `<div class="table-wrap"><table class="params"><thead><tr><th>${ui.parameter}</th><th>${ui.value}</th><th>${ui.default}</th><th>${ui.description}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : '';
+  };
 
-function order() {
-  return NAV.flatMap((group) => group.pages).filter((slug) => pages.has(slug));
-}
+  const commandSection = (definition) => {
+    const parts = [`<section class="command" id="${definition.name}">`];
+    parts.push(`<h2 id="${definition.name}-heading"><code>${definition.name}</code> <span class="command-label">${escapeHtml(commandLabel(definition.name))}</span></h2>`);
+    parts.push(`<p>${escapeHtml(t(definition.description))}</p>`);
+    if (definition.kind === 'block') {
+      const clauses = definition.clauses?.length ? `<code>${definition.clauses.join('</code>, <code>')}</code>` : '';
+      parts.push(`<p class="block-note">${ui.block(definition.name, clauses)}</p>`);
+    }
+    if (definition.requiresOneOf) parts.push(`<p class="block-note">${ui.oneOfParams(`<code>--${definition.requiresOneOf.join('</code>, <code>--')}</code>`)}</p>`);
+    if (definition.params.length > 0) {
+      parts.push(`<h4>${definition.discriminator ? ui.everyVariant : ui.parameters}</h4>`);
+      parts.push(paramTable(definition.params));
+    }
+    if (definition.discriminator) {
+      const { param, variants, required, whenOmitted, omittedLabel } = definition.discriminator;
+      const heading = ui.variantHeading[param] ?? ui.variantHeading.other;
+      parts.push(`<h4>${heading} (<code>--${param}</code>${required ? '' : ui.optional})</h4>`);
+      for (const [name, variant] of Object.entries(variants)) {
+        parts.push(`<div class="variant"><h5 id="${definition.name}-${name}"><code>--${param}:${name}</code></h5>`);
+        if (variant.description) parts.push(`<p>${escapeHtml(t(variant.description))}</p>`);
+        parts.push(variant.params.length > 0 ? paramTable(variant.params) : `<p class="muted">${ui.noFurther}</p>`);
+        parts.push('</div>');
+      }
+      if (whenOmitted) {
+        parts.push(`<div class="variant"><h5>${ui.without(param)}${omittedLabel ? ` (${escapeHtml(t(omittedLabel))})` : ''}</h5>${paramTable(whenOmitted.params)}</div>`);
+      }
+    }
+    for (const clauseName of definition.clauses ?? []) {
+      const clause = CLAUSE_DEFINITIONS[clauseName];
+      if (!clause) continue;
+      parts.push(`<h4>${ui.clause} <code>${clauseName}</code></h4>`);
+      parts.push(clause.params.length > 0 ? paramTable(clause.params) : `<p class="muted">${ui.noParams}</p>`);
+    }
+    const list = examples.get(definition.name) ?? [];
+    if (list.length > 0) {
+      parts.push(`<h4>${ui.examples}</h4>`);
+      for (const example of list) parts.push(`<pre class="code"><code class="language-robira">${highlightRobira(example)}</code></pre>`);
+    }
+    parts.push('</section>');
+    return parts.join('\n');
+  };
 
-function layout(slug) {
-  const page = pages.get(slug);
-  const sequence = order();
-  const position = sequence.indexOf(slug);
-  const previous = position > 0 ? pages.get(sequence[position - 1]) : null;
-  const next = position >= 0 && position < sequence.length - 1 ? pages.get(sequence[position + 1]) : null;
-  const toc = page.toc.filter((entry) => entry.depth === 2 || entry.depth === 3);
-  return `<!doctype html>
-<html lang="en">
+  const settingsReference = () => {
+    const toc = [];
+    const sections = SETTING_CATEGORIES.map((category) => {
+      const id = slugify(category);
+      toc.push({ id, depth: 2, text: t(category) });
+      const rows = Object.entries(SETTING_DEFINITIONS)
+        .filter(([, setting]) => setting.category === category)
+        .map(([key, setting]) => {
+          const value =
+            setting.type === 'boolean' ? ui.onOff
+            : setting.type === 'number' ? `${setting.min} – ${setting.max}${setting.unit ? ` ${setting.unit}` : ''}`
+            : setting.type === 'secret' ? ui.secret
+            : `${ui.text}${setting.format === 'emails' ? ui.emails : ''}`;
+          const fallback = setting.type === 'boolean' ? (setting.defaultValue ? ui.on : ui.off) : setting.type === 'secret' ? '' : String(setting.defaultValue ?? '');
+          return `<tr id="${slugify(key)}"><td><strong>${escapeHtml(setting.label)}</strong><br><code>${escapeHtml(key)}</code></td><td>${escapeHtml(value)}</td><td>${fallback ? `<code>${escapeHtml(fallback)}</code>` : ''}</td><td>${escapeHtml(t(setting.description ?? ''))}</td></tr>`;
+        })
+        .join('\n');
+      return `<h2 id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${escapeHtml(t(category))}</h2><div class="table-wrap"><table class="params"><thead><tr><th>${ui.setting}</th><th>${ui.value}</th><th>${ui.default}</th><th>${ui.description}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    });
+    return { html: `<h2 id="reference"><a class="anchor" href="#reference" aria-hidden="true">#</a>${ui.allSettings}</h2>${sections.join('\n')}`, toc: [{ id: 'reference', depth: 2, text: ui.allSettings }, ...toc] };
+  };
+
+  const addMarkdownPage = (slug, markdown, extra = { html: '', toc: [] }) => {
+    const { title, lead } = pageMeta(markdown);
+    const { html, toc } = renderMarkdown(markdown);
+    pages.set(slug, { slug, title, lead, html: html + extra.html, toc: [...toc, ...extra.toc] });
+  };
+
+  for (const slug of english.keys()) {
+    const markdown = own.get(slug) ?? english.get(slug);
+    addMarkdownPage(slug, markdown, slug === 'settings' ? settingsReference() : undefined);
+  }
+
+  // Commands: an index, then one page per category.
+  const blocks = COMMAND_CATEGORIES.map((category) => {
+    const names = COMMAND_NAMES.filter((name) => COMMAND_DEFINITIONS[name].category === category);
+    const items = names.map((name) => `<li><a href="${commandHref(name)}"><code>${name}</code></a> — ${escapeHtml(t(COMMAND_DEFINITIONS[name].description).split(/(?<=\.)\s/)[0])}</li>`).join('');
+    return `<h2 id="${slugify(category)}"><a class="anchor" href="#${slugify(category)}" aria-hidden="true">#</a><a href="${categorySlug(category)}.html">${escapeHtml(t(category))}</a></h2><ul class="command-list">${items}</ul>`;
+  });
+  pages.set('commands', {
+    slug: 'commands',
+    title: ui.commandsTitle,
+    lead: ui.commandsLead(COMMAND_NAMES.length),
+    html: `<p class="lead">${ui.commandsIntro(COMMAND_NAMES.length)}</p>` + blocks.join('\n'),
+    toc: COMMAND_CATEGORIES.map((category) => ({ id: slugify(category), depth: 2, text: t(category) })),
+  });
+  for (const category of COMMAND_CATEGORIES) {
+    const names = COMMAND_NAMES.filter((name) => COMMAND_DEFINITIONS[name].category === category);
+    pages.set(categorySlug(category), {
+      slug: categorySlug(category),
+      title: ui.categoryTitle(t(category)),
+      navTitle: t(category),
+      lead: ui.categoryLead(t(category), names.join(', ')),
+      html: `<p class="lead">${names.map((name) => `<a href="#${name}"><code>${name}</code></a>`).join(' · ')}</p>` + names.map((name) => commandSection(COMMAND_DEFINITIONS[name])).join('\n'),
+      toc: names.map((name) => ({ id: name, depth: 2, text: name })),
+    });
+  }
+
+  const missing = ORDER.filter((slug) => !pages.has(slug));
+  const orphans = [...pages.keys()].filter((slug) => !ORDER.includes(slug));
+  if (missing.length > 0) console.warn(`${lang}: pages in the navigation without a source: ${missing.join(', ')}`);
+  if (orphans.length > 0) throw new Error(`${lang}: pages not in the navigation: ${orphans.join(', ')}`);
+
+  const navHtml = (current) =>
+    NAV.map((slugs, group) => {
+      const items = slugs
+        .filter((slug) => pages.has(slug))
+        .map((slug) => {
+          const page = pages.get(slug);
+          const nested = slug.startsWith('commands-') ? ' class="nested"' : '';
+          return `<li${nested}><a href="${slug}.html"${slug === current ? ' aria-current="page"' : ''}>${escapeHtml(page.navTitle ?? page.title)}</a></li>`;
+        })
+        .join('');
+      return `<div class="nav-group"><div class="nav-title">${ui.groups[group]}</div><ul>${items}</ul></div>`;
+    }).join('');
+
+  const sequence = ORDER.filter((slug) => pages.has(slug));
+  const otherLang = lang === 'en' ? 'tr' : 'en';
+  const otherHref = (slug) => (lang === 'en' ? `tr/${slug}.html` : `../${slug}.html`);
+
+  const layout = (slug) => {
+    const page = pages.get(slug);
+    const position = sequence.indexOf(slug);
+    const previous = position > 0 ? pages.get(sequence[position - 1]) : null;
+    const next = position >= 0 && position < sequence.length - 1 ? pages.get(sequence[position + 1]) : null;
+    const toc = page.toc.filter((entry) => entry.depth === 2 || entry.depth === 3);
+    return `<!doctype html>
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(page.title)} · Robira Docs</title>
+<title>${escapeHtml(page.title)} · Robira ${ui.docs}</title>
 <meta name="description" content="${escapeHtml(page.lead)}">
-<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="alternate" hreflang="${otherLang}" href="${otherHref(slug)}">
+<link rel="icon" href="${up}../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="docs.css">
+<link rel="stylesheet" href="${up}docs.css">
 </head>
 <body>
 <header class="topbar">
-  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <button class="menu-button" aria-label="${ui.menu}" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="${up}../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">${ui.docs}</span></a>
   <div class="search">
-    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <input id="search" type="search" placeholder="${ui.search}   ( / )" autocomplete="off" aria-label="${ui.search}">
     <div id="search-results" class="search-results" hidden></div>
   </div>
-  <a class="site-link" href="../index.html">Website</a>
+  <a class="site-link" href="${up}../index.html">${ui.website}</a>
+  <a class="lang-link" href="${otherHref(slug)}" hreflang="${otherLang}" lang="${otherLang}">${ui.otherLanguage}</a>
   <span class="version">v${version}</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="Documentation">${navHtml(slug)}</nav>
+  <nav class="sidebar" aria-label="${ui.docs}">${navHtml(slug)}</nav>
   <main class="content">
     <article>
       <h1>${escapeHtml(page.title)}</h1>
       ${page.html}
     </article>
     <nav class="pager">
-      ${previous ? `<a class="prev" href="${previous.slug}.html"><span>Previous</span>${escapeHtml(previous.title)}</a>` : '<span></span>'}
-      ${next ? `<a class="next" href="${next.slug}.html"><span>Next</span>${escapeHtml(next.title)}</a>` : '<span></span>'}
+      ${previous ? `<a class="prev" href="${previous.slug}.html"><span>${ui.previous}</span>${escapeHtml(previous.title)}</a>` : '<span></span>'}
+      ${next ? `<a class="next" href="${next.slug}.html"><span>${ui.next}</span>${escapeHtml(next.title)}</a>` : '<span></span>'}
     </nav>
-    <footer class="footer">Robira ${version} · Generated ${new Date().toISOString().slice(0, 10)}</footer>
+    <footer class="footer">Robira ${version} · ${ui.generated} ${new Date().toISOString().slice(0, 10)}</footer>
   </main>
-  <aside class="toc" aria-label="On this page">${toc.length > 1 ? `<div class="toc-title">On this page</div><ul>${toc.map((entry) => `<li class="d${entry.depth}"><a href="#${entry.id}">${escapeHtml(entry.text)}</a></li>`).join('')}</ul>` : ''}</aside>
+  <aside class="toc" aria-label="${ui.onThisPage}">${toc.length > 1 ? `<div class="toc-title">${ui.onThisPage}</div><ul>${toc.map((entry) => `<li class="d${entry.depth}"><a href="#${entry.id}">${escapeHtml(entry.text)}</a></li>`).join('')}</ul>` : ''}</aside>
 </div>
 <script src="search-index.js"></script>
-<script src="docs.js"></script>
+<script src="${up}docs.js"></script>
 </body>
 </html>
 `;
-}
+  };
 
-// ─── Pages ───────────────────────────────────────────────────────────
+  mkdirSync(dir, { recursive: true });
+  for (const slug of pages.keys()) writeFileSync(join(dir, `${slug}.html`), layout(slug));
 
-const plainText = (html) => html.replace(/<a class="anchor"[^>]*>#<\/a>/g, '').replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ').trim();
+  // Search: titles, headings and text per page (loaded as a script so the site also works from disk).
+  const index = [...pages.values()].map((page) => ({
+    url: `${page.slug}.html`,
+    title: page.title,
+    headings: page.toc.map((entry) => ({ id: entry.id, text: entry.text })),
+    text: plainText(page.html).slice(0, 15000),
+  }));
+  writeFileSync(join(dir, 'search-index.js'), `window.ROBIRA_SEARCH=${JSON.stringify(index)};\n`);
 
-function addMarkdownPage(slug, markdown, extraHtml = '', extraToc = []) {
-  const { title, lead } = pageMeta(markdown);
-  const { html, toc } = renderMarkdown(markdown);
-  pages.set(slug, { slug, title, lead, html: html + extraHtml, toc: [...toc, ...extraToc] });
-}
-
-if (!existsSync(sourceDir)) throw new Error('website/docs-src is missing');
-const sources = new Map(readdirSync(sourceDir).filter((file) => file.endsWith('.md')).map((file) => [file.replace(/\.md$/, ''), readFileSync(join(sourceDir, file), 'utf8')]));
-
-// Settings: the guide's own text, then every setting from the registry.
-function settingsReference() {
-  const toc = [];
-  const sections = SETTING_CATEGORIES.map((category) => {
-    const id = slugify(category);
-    toc.push({ id, depth: 2, text: category });
-    const rows = Object.entries(SETTING_DEFINITIONS)
-      .filter(([, setting]) => setting.category === category)
-      .map(([key, setting]) => {
-        const value =
-          setting.type === 'boolean' ? 'on / off'
-          : setting.type === 'number' ? `${setting.min} – ${setting.max}${setting.unit ? ` ${setting.unit}` : ''}`
-          : setting.type === 'secret' ? 'secret (encrypted, never shown again)'
-          : `text${setting.format === 'emails' ? ' (comma-separated e-mail addresses)' : ''}`;
-        const fallback = setting.type === 'boolean' ? (setting.defaultValue ? 'on' : 'off') : setting.type === 'secret' ? '' : String(setting.defaultValue ?? '');
-        return `<tr id="${slugify(key)}"><td><strong>${escapeHtml(setting.label)}</strong><br><code>${escapeHtml(key)}</code></td><td>${escapeHtml(value)}</td><td>${fallback ? `<code>${escapeHtml(fallback)}</code>` : ''}</td><td>${escapeHtml(setting.description ?? '')}</td></tr>`;
-      })
-      .join('\n');
-    return `<h2 id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${escapeHtml(category)}</h2><div class="table-wrap"><table class="params"><thead><tr><th>Setting</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  });
-  return { html: `<h2 id="reference"><a class="anchor" href="#reference" aria-hidden="true">#</a>All settings</h2>${sections.join('\n')}`, toc: [{ id: 'reference', depth: 2, text: 'All settings' }, ...toc] };
-}
-
-for (const [slug, markdown] of sources) {
-  if (slug === 'settings') {
-    const reference = settingsReference();
-    addMarkdownPage(slug, markdown, reference.html, reference.toc);
-  } else {
-    addMarkdownPage(slug, markdown);
+  // Links between pages, and their anchors, must resolve.
+  const broken = [];
+  const ids = new Map([...pages.values()].map((page) => [page.slug, new Set([...page.html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]))]));
+  for (const page of pages.values()) {
+    for (const match of page.html.matchAll(/href="([^"#:]*?)(?:\.html)?(#[^"]*)?"/g)) {
+      const [, file, hash] = match;
+      if (file.startsWith('../') || (!file && !hash)) continue;
+      const target = file || page.slug;
+      if (!pages.has(target)) broken.push(`${page.slug} → ${target}.html`);
+      else if (hash && hash.length > 1 && !ids.get(target).has(decodeURIComponent(hash.slice(1)))) broken.push(`${page.slug} → ${target}.html${hash}`);
+    }
   }
+  if (broken.length > 0) console.warn(`${lang}: broken links:\n  ${broken.join('\n  ')}`);
+  const missingTexts = lang === 'en' ? 0 : referenceStrings().filter((text) => !translations[lang].has(text)).length;
+  console.log(`${lang}: built ${pages.size} pages${missingTexts ? ` (${missingTexts} reference texts not translated yet)` : ''}`);
 }
-
-// Commands: an index, then one page per category.
-const examples = architectureExamples();
-{
-  const blocks = COMMAND_CATEGORIES.map((category) => {
-    const names = COMMAND_NAMES.filter((name) => COMMAND_DEFINITIONS[name].category === category);
-    const items = names.map((name) => `<li><a href="${commandHref(name)}"><code>${name}</code></a> — ${escapeHtml(COMMAND_DEFINITIONS[name].description.split(/(?<=\.)\s/)[0])}</li>`).join('');
-    return `<h2 id="${slugify(category)}"><a class="anchor" href="#${slugify(category)}" aria-hidden="true">#</a><a href="${categorySlug(category)}.html">${escapeHtml(category)}</a></h2><ul class="command-list">${items}</ul>`;
-  });
-  const intro = `<p class="lead">Every command of the task language, ${COMMAND_NAMES.length} in all, generated from the definitions the editor and the agent use. See <a href="dsl.html">The task language</a> for the syntax.</p>`;
-  pages.set('commands', {
-    slug: 'commands',
-    title: 'Command reference',
-    lead: `All ${COMMAND_NAMES.length} Robira commands by category.`,
-    html: intro + blocks.join('\n'),
-    toc: COMMAND_CATEGORIES.map((category) => ({ id: slugify(category), depth: 2, text: category })),
-  });
-  for (const category of COMMAND_CATEGORIES) {
-    const names = COMMAND_NAMES.filter((name) => COMMAND_DEFINITIONS[name].category === category);
-    pages.set(categorySlug(category), {
-      slug: categorySlug(category),
-      title: `${category} commands`,
-      navTitle: category,
-      lead: `Reference of the ${category} commands: ${names.join(', ')}.`,
-      html: `<p class="lead">${names.map((name) => `<a href="#${name}"><code>${name}</code></a>`).join(' · ')}</p>` + names.map((name) => commandSection(COMMAND_DEFINITIONS[name], examples)).join('\n'),
-      toc: names.map((name) => ({ id: name, depth: 2, text: name })),
-    });
-  }
-}
-
-// Every nav entry must exist; guides not in the nav are an error too (they would be unreachable).
-const missing = NAV.flatMap((group) => group.pages).filter((slug) => !pages.has(slug));
-const orphans = [...pages.keys()].filter((slug) => !NAV.some((group) => group.pages.includes(slug)));
-if (missing.length > 0) console.warn(`Pages in the navigation without a source: ${missing.join(', ')}`);
-if (orphans.length > 0) throw new Error(`Pages not in the navigation: ${orphans.join(', ')}`);
-
-// ─── Output ──────────────────────────────────────────────────────────
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
-for (const slug of pages.keys()) writeFileSync(join(outDir, `${slug}.html`), layout(slug));
 for (const asset of ['docs.css', 'docs.js']) copyFileSync(join(sourceDir, 'assets', asset), join(outDir, asset));
-
-// Search: titles, headings and text per page (loaded as a script so the site also works from disk).
-const index = [...pages.values()].map((page) => ({
-  url: `${page.slug}.html`,
-  title: page.title,
-  headings: page.toc.map((entry) => ({ id: entry.id, text: entry.text })),
-  text: plainText(page.html).slice(0, 15000),
-}));
-writeFileSync(join(outDir, 'search-index.js'), `window.ROBIRA_SEARCH=${JSON.stringify(index)};\n`);
-
-// Links between pages must resolve.
-const broken = [];
-const ids = new Map([...pages.values()].map((page) => [page.slug, new Set([...page.html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]))]));
-for (const page of pages.values()) {
-  for (const match of page.html.matchAll(/href="([^"#:]*?)(?:\.html)?(#[^"]*)?"/g)) {
-    const [, file, hash] = match;
-    if (file.startsWith('../') || (!file && !hash)) continue;
-    const target = file || page.slug;
-    if (!pages.has(target)) broken.push(`${page.slug} → ${target}.html`);
-    else if (hash && hash.length > 1 && !ids.get(target).has(decodeURIComponent(hash.slice(1)))) broken.push(`${page.slug} → ${target}.html${hash}`);
-  }
-}
-if (broken.length > 0) console.warn(`Broken links:\n  ${broken.join('\n  ')}`);
-console.log(`Built ${pages.size} pages into website/docs`);
+buildLanguage('en');
+if (existsSync(join(sourceDir, 'tr'))) buildLanguage('tr');

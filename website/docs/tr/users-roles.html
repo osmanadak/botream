@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kullanıcılar ve roller · Robira Dokümanlar</title>
+<meta name="description" content="Robira'da oturum açan her kişinin tam olarak bir role sahip bir kullanıcı hesabı vardır; rol, kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini belirler.">
+<link rel="alternate" hreflang="en" href="../users-roles.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../users-roles.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html" aria-current="page">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Kullanıcılar ve roller</h1>
+      <p>Robira&#39;da oturum açan her kişinin tam olarak bir role sahip bir kullanıcı hesabı vardır; rol, kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini belirler.</p>
+<h2 id="roles"><a class="anchor" href="#roles" aria-hidden="true">#</a>Roller</h2>
+<p>Robira&#39;nın dört yerleşik rolü vardır. Rol ekleyemez veya rollerin yetkilerini değiştiremezsiniz; her kullanıcıya bir rol atarsınız.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rol</th>
+<th>Tipik kullanıcı</th>
+<th>Kısaca</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Admin</strong></td>
+<td>Platform yöneticisi</td>
+<td>Kullanıcılar, ajanlar, kasalar, ayarlar ve denetim kaydı dahil her şey.</td>
+</tr>
+<tr>
+<td><strong>Developer</strong></td>
+<td>RPA geliştiricisi</td>
+<td>Görev oluşturur, çalıştırır, hata ayıklar ve zamanlar; tüm kasaları kullanır.</td>
+</tr>
+<tr>
+<td><strong>Runner</strong></td>
+<td>Operatör</td>
+<td>Görev çalıştırır ve kendi çalıştırmalarını takip eder; kendisine erişim izni verilen kasaları kullanır.</td>
+</tr>
+<tr>
+<td><strong>User</strong></td>
+<td>İş kullanıcısı</td>
+<td>Oturum açabilir ve gösterge panelinin karşılama sayfasını görebilir; görevlere veya çalıştırmalara erişimi yoktur.</td>
+</tr>
+</tbody></table>
+</div><h3 id="what-each-role-can-do"><a class="anchor" href="#what-each-role-can-do" aria-hidden="true">#</a>Her rol neler yapabilir</h3>
+<p>Bunlar sunucunun uyguladığı yetkilerdir. <strong>Administration → Roles</strong> sayfası aynı tabloyu gösterir.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Yetenek</th>
+<th align="center">Admin</th>
+<th align="center">Developer</th>
+<th align="center">Runner</th>
+<th align="center">User</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Görev ve klasör oluşturma, düzenleme ve silme</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Web ve masaüstü öğelerini yakalama</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Görev çalıştırmalarını başlatma ve durdurma</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Tüm çalıştırmaları ve canlı günlüklerini görme</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Kendi başlattığı çalıştırmaları görme</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Zamanlama oluşturma, değiştirme ve çalıştırma (API)</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Web uygulamasındaki Schedules sayfası</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Kasa oluşturma ve kasalara erişim izni verme</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Kimlik bilgilerini kullanma</td>
+<td align="center">Tüm kasalar</td>
+<td align="center">Tüm kasalar</td>
+<td align="center">İzin verilen kasalar</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Kimlik bilgisi ekleme, değiştirme ve silme</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Kullanıcıları ve rolleri yönetme</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Ajanları onaylama ve ajan gruplarını yönetme</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Ayarlar, denetim kaydı, sistem sağlığı, performans raporu</td>
+<td align="center">Evet</td>
+<td align="center">–</td>
+<td align="center">–</td>
+<td align="center">–</td>
+</tr>
+<tr>
+<td>Oturum açma ve gösterge panelini görme</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+<td align="center">Evet</td>
+</tr>
+</tbody></table>
+</div><h3 id="pages-per-role"><a class="anchor" href="#pages-per-role" aria-hidden="true">#</a>Role göre sayfalar</h3>
+<p>Menü yalnızca bir rolün açabileceği sayfaları gösterir:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sayfa</th>
+<th>Roller</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Dashboard</strong></td>
+<td>Tümü (<strong>User</strong> rolü, çalıştırma rakamları olmayan bir karşılama sayfası görür)</td>
+</tr>
+<tr>
+<td><strong>Tasks</strong>, <strong>Selector health</strong>, <strong>Schedules</strong></td>
+<td>Admin, Developer</td>
+</tr>
+<tr>
+<td><strong>Executions</strong>, <strong>Queues</strong>, <strong>Vaults</strong>, <strong>Command reference</strong></td>
+<td>Admin, Developer, Runner</td>
+</tr>
+<tr>
+<td><strong>Administration</strong>: <strong>Users</strong>, <strong>Roles</strong>, <strong>Agents</strong>, <strong>Settings</strong>, <strong>Performance</strong>, <strong>Audit log</strong>, <strong>System health</strong></td>
+<td>Admin</td>
+</tr>
+</tbody></table>
+</div><p>Runner rolündekiler görevleri başlatır ve zamanlamaları <a href="api.html">API</a> üzerinden yönetir; web uygulamasında çalıştırmalarını <strong>Executions</strong> altında takip eder, kuyrukları görür ve kendilerine erişim izni verilen kasaları kullanır. Bkz. <a href="running-tasks.html">Görevleri çalıştırma</a> ve <a href="vaults.html">Kasalar ve kimlik bilgileri</a>.</p>
+<h3 id="role-descriptions"><a class="anchor" href="#role-descriptions" aria-hidden="true">#</a>Rol açıklamaları</h3>
+<p><strong>Administration → Roles</strong> sayfasında her rol kartı etkin kullanıcı sayısını ve bir açıklamayı gösterir. Açıklamayı değiştirmek için, örneğin şirketinizde rolü kimin aldığını belirtmek üzere, karttaki düzenleme düğmesine tıklayın.</p>
+<h2 id="manage-users"><a class="anchor" href="#manage-users" aria-hidden="true">#</a>Kullanıcıları yönetme</h2>
+<p><strong>Administration → Users</strong>&#39;ı açın. Liste her kullanıcının adını, kullanıcı adını ve e-postasını, <strong>Role</strong>, <strong>Status</strong> (<strong>Active</strong> veya <strong>Inactive</strong>) ve <strong>Last login</strong> değerlerini gösterir. Ada, kullanıcı adına veya e-postaya göre arama yapın.</p>
+<h3 id="add-a-user"><a class="anchor" href="#add-a-user" aria-hidden="true">#</a>Kullanıcı ekleme</h3>
+<p><strong>Add user</strong>&#39;a tıklayın ve <strong>New user</strong> iletişim kutusunu doldurun:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alan</th>
+<th>Kurallar</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Username</strong></td>
+<td>En az 3 karakter: harfler, rakamlar, <code>.</code>, <code>_</code> ve <code>-</code>. Daha sonra değiştirilemez.</td>
+</tr>
+<tr>
+<td><strong>Email</strong></td>
+<td>Geçerli bir adres; her adres yalnızca bir kullanıcıya ait olabilir.</td>
+</tr>
+<tr>
+<td><strong>First name</strong>, <strong>Last name</strong></td>
+<td>İsteğe bağlı.</td>
+</tr>
+<tr>
+<td><strong>Password</strong></td>
+<td>Aşağıdaki parola ilkesine bakın.</td>
+</tr>
+<tr>
+<td><strong>Role</strong></td>
+<td>Dört rolden biri (varsayılan <strong>Developer</strong>).</td>
+</tr>
+<tr>
+<td><strong>Active</strong></td>
+<td>Kullanıcının oturum açıp açamayacağı.</td>
+</tr>
+</tbody></table>
+</div><h3 id="edit-a-user"><a class="anchor" href="#edit-a-user" aria-hidden="true">#</a>Kullanıcıyı düzenleme</h3>
+<p>Satırın menüsünde <strong>Edit</strong>&#39;i seçin veya satıra çift tıklayın. Geçerli parolayı korumak için <strong>New password</strong> alanını boş bırakın.</p>
+<p>Bir kullanıcının parolasını veya rolünü değiştirmek ya da onu devre dışı bırakmak, kullanıcının tüm cihazlardaki oturumunu anında kapatır.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Kendi rolünüzü değiştiremez veya kendi hesabınızı devre dışı bırakamazsınız; ayrıca her zaman en az bir etkin Admin kalmalıdır.</p>
+</blockquote>
+<h3 id="deactivate-a-user"><a class="anchor" href="#deactivate-a-user" aria-hidden="true">#</a>Kullanıcıyı devre dışı bırakma</h3>
+<p>Satırın menüsünde <strong>Deactivate</strong>&#39;i seçin. Kullanıcının oturumu hemen kapatılır ve artık oturum açamaz. Kullanıcılar hiçbir zaman silinmez: başlattıkları çalıştırmalar ve denetim kayıtları gibi geçmişleri olduğu gibi kalır. Yeniden giriş yapabilmelerini sağlamak için kullanıcıyı düzenleyin ve <strong>Active</strong>&#39;i açın.</p>
+<h2 id="password-policy"><a class="anchor" href="#password-policy" aria-hidden="true">#</a>Parola ilkesi</h2>
+<p>Parolalar:</p>
+<ul>
+<li>8 ile 128 karakter uzunluğunda olmalı,</li>
+<li>en az bir harf içermeli,</li>
+<li>en az bir rakam içermelidir.</li>
+</ul>
+<p>Parolalar yalnızca bcrypt özetleri olarak saklanır; yöneticiler dahil hiç kimse bunları okuyamaz.</p>
+<h2 id="signing-in-and-sessions"><a class="anchor" href="#signing-in-and-sessions" aria-hidden="true">#</a>Oturum açma ve oturumlar</h2>
+<ul>
+<li>Kullanıcı adınız ve parolanızla oturum açın. Başarısız bir oturum açma denemesi, kullanıcı adının var olup olmadığını belirtmez.</li>
+<li>Oturum açma denemeleri dakika başına sınırlandırılır (varsayılan olarak 10); böylece parolalar hızlıca tahmin edilemez.</li>
+<li>Oturum açtıktan sonra tarayıcı kısa ömürlü bir erişim belirteci (varsayılan olarak 15 dakika) ve bunu arka planda yenileyen bir yenileme çerezi (varsayılan olarak 7 gün) tutar. Robira&#39;yı kullandığınız sürece, sekmeler arasında da oturumunuz açık kalır.</li>
+<li>Kullanıcı menüsündeki (sağ üst) <strong>Sign out</strong> oturumu sonlandırır.</li>
+<li>Daha önce kullanılmış bir yenileme belirteci yeniden sunulursa Robira onu çalınmış kabul eder: o kullanıcının tüm oturumlarını sonlandırır ve olayı denetim kaydına işler.</li>
+</ul>
+<p>Belirteç ömürleri ve oturum açma hız sınırı, sunucunun yapılandırma dosyasının bir parçasıdır; bkz. <a href="install-server.html">Sunucuyu kurma</a>.</p>
+<h2 id="audit"><a class="anchor" href="#audit" aria-hidden="true">#</a>Denetim</h2>
+<p>Oturum açmalar (başarılı ve başarısız), oturum kapatmalar, yenileme belirtecinin yeniden kullanımı, kullanıcı oluşturma, değiştirme ve devre dışı bırakma ile rol açıklaması değişiklikleri <a href="monitoring.html#audit-log">denetim kaydına</a> işlenir. Başarısız oturum açmalar nedeni içerir; örneğin bilinmeyen bir kullanıcı veya yanlış bir parola.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="performance.html"><span>Önceki</span>Performans ölçümü</a>
+      <a class="next" href="settings.html"><span>Sonraki</span>Ayarlar</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#roles">Roller</a></li><li class="d3"><a href="#what-each-role-can-do">Her rol neler yapabilir</a></li><li class="d3"><a href="#pages-per-role">Role göre sayfalar</a></li><li class="d3"><a href="#role-descriptions">Rol açıklamaları</a></li><li class="d2"><a href="#manage-users">Kullanıcıları yönetme</a></li><li class="d3"><a href="#add-a-user">Kullanıcı ekleme</a></li><li class="d3"><a href="#edit-a-user">Kullanıcıyı düzenleme</a></li><li class="d3"><a href="#deactivate-a-user">Kullanıcıyı devre dışı bırakma</a></li><li class="d2"><a href="#password-policy">Parola ilkesi</a></li><li class="d2"><a href="#signing-in-and-sessions">Oturum açma ve oturumlar</a></li><li class="d2"><a href="#audit">Denetim</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>
