@@ -129,6 +129,36 @@ describe('screen area capture', () => {
     expect(response.json()).toEqual({ status: 'captured', element: region });
     expect(starts).toMatchObject([{ window: { path: 'erp.exe' } }]);
   });
+
+  it('keeps a picture of the area for image commands and returns its id instead', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
+    const region: CapturedRegion = { x: 5, y: 6, width: 40, height: 20, screen: { x: 5, y: 6, width: 40, height: 20 }, window: null, windowSource: null };
+    const starts: unknown[] = [];
+    const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
+      auth: { token: TEST_AGENT_TOKEN, machineKey: 'machine-key-of-picture'.padEnd(24, '0'), name: 'Picture' },
+      transports: ['websocket'],
+      reconnection: false,
+    });
+    sockets.push(socket);
+    socket.on(CAPTURE_EVENTS.regionStart, (payload: { captureId: string }, ack: (reply: unknown) => void) => {
+      starts.push(payload);
+      ack({ accepted: true });
+      setTimeout(() => socket.emit(CAPTURE_EVENTS.regionResult, { captureId: payload.captureId, status: 'captured', region: { ...region, picture: `data:image/png;base64,${png.toString('base64')}` } }), 50);
+    });
+    await new Promise((resolve, reject) => {
+      socket.once('connect', () => resolve(undefined));
+      socket.once('connect_error', reject);
+    });
+
+    const response = await app.inject({ method: 'POST', url: '/api/captures/region', headers: bearer(token), payload: { picture: true } });
+    const { element } = response.json<{ element: CapturedRegion }>();
+    expect(starts).toMatchObject([{ picture: true }]);
+    expect(element).toMatchObject({ width: 40, height: 20, imageId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+    expect(element).not.toHaveProperty('picture');
+    const stored = await app.inject({ method: 'GET', url: `/api/captures/images/${element.imageId!}`, headers: bearer(token) });
+    expect(stored.headers['content-type']).toBe('image/png');
+    expect(stored.rawPayload.equals(png)).toBe(true);
+  });
 });
 describe('capture window and locator candidates', () => {
   it('forwards the window to bring to the front and returns every candidate', async () => {

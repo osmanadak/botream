@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Desktop commands · Robira Docs</title>
-<meta name="description" content="Reference of the Desktop commands: window, desktop, sendkeys, mouse, screenshot, ocr, clipboard.">
+<meta name="description" content="Reference of the Desktop commands: window, desktop, sendkeys, mouse, screenshot, ocr, image, clipboard.">
 <link rel="alternate" hreflang="tr" href="tr/commands-desktop.html">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
   <main class="content">
     <article>
       <h1>Desktop commands</h1>
-      <p class="lead"><a href="#window"><code>window</code></a> · <a href="#desktop"><code>desktop</code></a> · <a href="#sendkeys"><code>sendkeys</code></a> · <a href="#mouse"><code>mouse</code></a> · <a href="#screenshot"><code>screenshot</code></a> · <a href="#ocr"><code>ocr</code></a> · <a href="#clipboard"><code>clipboard</code></a></p><section class="command" id="window">
+      <p class="lead"><a href="#window"><code>window</code></a> · <a href="#desktop"><code>desktop</code></a> · <a href="#sendkeys"><code>sendkeys</code></a> · <a href="#mouse"><code>mouse</code></a> · <a href="#screenshot"><code>screenshot</code></a> · <a href="#ocr"><code>ocr</code></a> · <a href="#image"><code>image</code></a> · <a href="#clipboard"><code>clipboard</code></a></p><section class="command" id="window">
 <h2 id="window-heading"><code>window</code> <span class="command-label">Window</span></h2>
 <p>Manages application windows.</p>
 <h4>Actions (<code>--action</code>)</h4>
@@ -292,6 +292,44 @@
 <span class="tok-cmd">ocr</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Scans\invoice.png&quot;</span> <span class="tok-param">--output:</span>scanText
 <span class="tok-cmd">ocr</span> <span class="tok-param">--action:</span>languages <span class="tok-param">--output:</span>installed</code></pre>
 </section>
+<section class="command" id="image">
+<h2 id="image-heading"><code>image</code> <span class="command-label">Image</span></h2>
+<p>Finds a picture on the screen (a button, an icon, a logo) and clicks it or tells where it is: for screens whose elements cannot be captured (Citrix and remote desktops, canvas apps, games).</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--image</code> <span class="req">required</span></td><td>text</td><td></td><td>The picture to look for: mark it on the screen (Capture picture), or a .png/.jpg/.bmp file on the agent machine</td></tr>
+<tr><td><code>--window</code></td><td>$variable$</td><td></td><td>Look only in this window (brought to the front first); the whole screen when empty</td></tr>
+<tr><td><code>--similarity</code></td><td>number</td><td><code>90</code></td><td>How similar a spot must be, in percent (50–100). Lower finds pictures that changed a little (colours, smoothing); higher avoids look-alikes</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td></td><td>Seconds to wait for the picture (default 10; exists: 0, does not wait)</td></tr></tbody></table></div>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="image-find"><code>--action:find</code></h5>
+<p>Where the picture is: a record with Found, X, Y, Width, Height, CenterX, CenterY and Similarity (Found false when it did not appear in time).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="image-exists"><code>--action:exists</code></h5>
+<p>true when the picture is on the screen.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="image-click"><code>--action:click</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--offsetx</code></td><td>number</td><td><code>0</code></td><td>Pixels right of the picture’s centre (negative: left)</td></tr>
+<tr><td><code>--offsety</code></td><td>number</td><td><code>0</code></td><td>Pixels below the picture’s centre (negative: above)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="image-doubleclick"><code>--action:doubleclick</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--offsetx</code></td><td>number</td><td><code>0</code></td><td>Pixels right of the picture’s centre (negative: left)</td></tr>
+<tr><td><code>--offsety</code></td><td>number</td><td><code>0</code></td><td>Pixels below the picture’s centre (negative: above)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="image-rightclick"><code>--action:rightclick</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--offsetx</code></td><td>number</td><td><code>0</code></td><td>Pixels right of the picture’s centre (negative: left)</td></tr>
+<tr><td><code>--offsety</code></td><td>number</td><td><code>0</code></td><td>Pixels below the picture’s centre (negative: above)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="image-hover"><code>--action:hover</code></h5>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--offsetx</code></td><td>number</td><td><code>0</code></td><td>Pixels right of the picture’s centre (negative: left)</td></tr>
+<tr><td><code>--offsety</code></td><td>number</td><td><code>0</code></td><td>Pixels below the picture’s centre (negative: above)</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="image-waitvanish"><code>--action:waitvanish</code></h5>
+<p>Waits until the picture is gone from the screen (a spinner, a &quot;Please wait&quot; banner); fails after --timeout.</p>
+<p class="muted">No further parameters.</p>
+</div>
+</section>
 <section class="command" id="clipboard">
 <h2 id="clipboard-heading"><code>clipboard</code> <span class="command-label">Clipboard</span></h2>
 <p>Reads and writes the text on the Windows clipboard, e.g. after sendkeys [CTRL+C].</p>
@@ -318,7 +356,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#window">window</a></li><li class="d2"><a href="#desktop">desktop</a></li><li class="d2"><a href="#sendkeys">sendkeys</a></li><li class="d2"><a href="#mouse">mouse</a></li><li class="d2"><a href="#screenshot">screenshot</a></li><li class="d2"><a href="#ocr">ocr</a></li><li class="d2"><a href="#clipboard">clipboard</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#window">window</a></li><li class="d2"><a href="#desktop">desktop</a></li><li class="d2"><a href="#sendkeys">sendkeys</a></li><li class="d2"><a href="#mouse">mouse</a></li><li class="d2"><a href="#screenshot">screenshot</a></li><li class="d2"><a href="#ocr">ocr</a></li><li class="d2"><a href="#image">image</a></li><li class="d2"><a href="#clipboard">clipboard</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

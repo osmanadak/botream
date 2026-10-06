@@ -258,6 +258,46 @@
 <li>Positions count like <code>--x</code>/<code>--y</code>, so you can click them with <code>mouse</code>.</li>
 <li><code>--language</code> takes a tag such as <code>en</code>, <code>de</code> or <code>tr</code>; empty uses the Windows display languages. Install more languages in Windows under <strong>Settings → Time &amp; language → Language</strong> (the &quot;Optical character recognition&quot; feature).</li>
 </ul>
+<h2 id="finding-pictures"><a class="anchor" href="#finding-pictures" aria-hidden="true">#</a>Finding pictures on the screen</h2>
+<p><a href="commands-desktop.html#image">image</a> finds a picture on the screen — a button, an icon, a logo — and clicks it or tells where it is. It works where nothing else can: Citrix and remote desktop sessions, canvas and game-like applications, anything drawn as pixels.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">image</span> <span class="tok-param">--action:</span>click <span class="tok-param">--image:</span>4f1d2c3b-… <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span>
+<span class="tok-cmd">image</span> <span class="tok-param">--action:</span>find <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\approve.png&quot;</span> <span class="tok-param">--similarity:</span>85 <span class="tok-param">--output:</span>pos
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$pos.Found$</span> = true&quot;</span>
+    <span class="tok-cmd">mouse</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--x:</span><span class="tok-var">$pos.CenterX$</span> <span class="tok-param">--y:</span><span class="tok-var">$pos.Y$</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">image</span> <span class="tok-param">--action:</span>waitvanish <span class="tok-param">--image:</span>4f1d2c3b-… <span class="tok-param">--timeout:</span>60</code></pre>
+<ul>
+<li><strong>The picture</strong>: in the properties panel, <strong>Capture</strong> next to <strong>Image</strong> dims the agent&#39;s screen; drag a rectangle tightly around the thing to find. The picture is kept with the task (the field holds its id) and shown under the field; runs take it along. A <code>.png</code>, <code>.jpg</code> or <code>.bmp</code> file on the agent machine works too.</li>
+<li><strong>Where</strong>: <code>--window</code> limits the search to that window (and brings it to the front); without it the whole screen is searched. Positions count from the window&#39;s top-left corner (or the screen&#39;s), like <a href="commands-desktop.html#mouse">mouse</a> and <a href="commands-desktop.html#ocr">ocr</a>.</li>
+<li><strong>Similarity</strong> (<code>--similarity</code>, 50–100, default 90): how alike a spot must be. Brightness and contrast changes are forgiven; lower it for pictures that change a little (anti-aliasing, a slightly different colour), raise it when look-alikes are found instead.</li>
+<li><strong>Waiting</strong>: commands wait up to <code>--timeout</code> seconds (10 by default) for the picture to appear; <code>exists</code> does not wait unless you give a timeout.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>click</code>, <code>doubleclick</code>, <code>rightclick</code>, <code>hover</code></td>
+<td>Acts on the picture&#39;s centre, moved by <code>--offsetx</code>/<code>--offsety</code>. Fails when the picture does not appear.</td>
+</tr>
+<tr>
+<td><code>find</code></td>
+<td>A record: <code>Found</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>CenterX</code>, <code>CenterY</code>, <code>Similarity</code> (<code>Found</code> false when it did not appear).</td>
+</tr>
+<tr>
+<td><code>exists</code></td>
+<td><code>true</code> or <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>waitvanish</code></td>
+<td>Waits until the picture is gone (a spinner, a &quot;please wait&quot; banner); fails after the timeout.</td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout note"><p><strong>Note:</strong> The picture is found at the size it was captured. Capture it on a machine with the same display scaling (and resolution, for remote sessions) as the agent that runs the task.</p>
+</blockquote>
 <h2 id="waiting-for-the-screen"><a class="anchor" href="#waiting-for-the-screen" aria-hidden="true">#</a>Waiting for the screen</h2>
 <p><a href="commands-wait-delay.html#wait">wait</a> has desktop types too:</p>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>windowexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span>
@@ -303,7 +343,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#window-variables">Window variables</a></li><li class="d3"><a href="#wildcards">Wildcards</a></li><li class="d3"><a href="#patterns-and-handles">Patterns and handles</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Creating window variables in the editor</a></li><li class="d3"><a href="#window-actions">Window actions</a></li><li class="d2"><a href="#the-desktop-command">The desktop command</a></li><li class="d3"><a href="#locator-strategies">Locator strategies</a></li><li class="d2"><a href="#capturing-desktop-elements">Capturing desktop elements</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Object properties for desktop elements</a></li><li class="d2"><a href="#sending-keys">Sending keys</a></li><li class="d2"><a href="#mouse">Mouse</a></li><li class="d2"><a href="#screenshots">Screenshots</a></li><li class="d2"><a href="#reading-text-with-ocr">Reading text with OCR</a></li><li class="d2"><a href="#waiting-for-the-screen">Waiting for the screen</a></li><li class="d3"><a href="#mark-area">Mark area</a></li><li class="d2"><a href="#clipboard">Clipboard</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Desktop automation needs a signed-in session</a></li><li class="d2"><a href="#related-pages">Related pages</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#window-variables">Window variables</a></li><li class="d3"><a href="#wildcards">Wildcards</a></li><li class="d3"><a href="#patterns-and-handles">Patterns and handles</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Creating window variables in the editor</a></li><li class="d3"><a href="#window-actions">Window actions</a></li><li class="d2"><a href="#the-desktop-command">The desktop command</a></li><li class="d3"><a href="#locator-strategies">Locator strategies</a></li><li class="d2"><a href="#capturing-desktop-elements">Capturing desktop elements</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Object properties for desktop elements</a></li><li class="d2"><a href="#sending-keys">Sending keys</a></li><li class="d2"><a href="#mouse">Mouse</a></li><li class="d2"><a href="#screenshots">Screenshots</a></li><li class="d2"><a href="#reading-text-with-ocr">Reading text with OCR</a></li><li class="d2"><a href="#finding-pictures">Finding pictures on the screen</a></li><li class="d2"><a href="#waiting-for-the-screen">Waiting for the screen</a></li><li class="d3"><a href="#mark-area">Mark area</a></li><li class="d2"><a href="#clipboard">Clipboard</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Desktop automation needs a signed-in session</a></li><li class="d2"><a href="#related-pages">Related pages</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

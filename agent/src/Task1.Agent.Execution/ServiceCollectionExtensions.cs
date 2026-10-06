@@ -73,6 +73,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, SendKeysExecutor>();
         services.AddSingleton<ICommandExecutor, MouseExecutor>();
         services.AddSingleton<ICommandExecutor, ScreenshotExecutor>();
+        services.AddSingleton<ICommandExecutor, ImageExecutor>();
         // Windows' built-in OCR; hosts may register another IOcrEngine first.
         services.TryAddSingleton<IOcrEngine, WindowsOcr>();
         services.AddSingleton<ICommandExecutor>(provider => new OcrExecutor(provider.GetRequiredService<IDesktopAutomationFactory>(), provider.GetService<IOcrEngine>()));

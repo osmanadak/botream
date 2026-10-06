@@ -130,6 +130,8 @@ export const startWebCaptureRequestSchema = z.object({
   browserUrl: z.string().max(2000).optional(),
   /** Region capture: a single click picks a point (sent as a 1 × 1 area) instead of a drag marking an area. */
   point: z.boolean().optional(),
+  /** Region capture: also take a picture of the area (`image --image`); the result carries its `imageId`. */
+  picture: z.boolean().optional(),
 });
 export type StartWebCaptureRequest = z.input<typeof startWebCaptureRequestSchema>;
 
@@ -266,6 +268,10 @@ export const capturedRegionSchema = pixelRectSchema.extend({
   window: capturedWindowSchema.nullish(),
   /** `command`: the command's --window; `detected`: the window under the area. */
   windowSource: z.enum(['command', 'detected']).nullish(),
+  /** Agent → server: the area's picture when one was asked for (a PNG data URL); stored by the server. */
+  picture: z.string().max(12 * 1024 * 1024).regex(/^data:image\/(png|jpeg);base64,/).nullish(),
+  /** Server → IDE: the stored picture (`GET /captures/images/:id`), for `image --image:<id>`. */
+  imageId: z.string().max(100).nullish(),
 });
 export type CapturedRegion = z.infer<typeof capturedRegionSchema>;
 

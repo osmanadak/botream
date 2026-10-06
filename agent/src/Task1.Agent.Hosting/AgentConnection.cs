@@ -963,8 +963,18 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
             var region = relativeTo is null ? area : Intersect(area, relativeTo.Bounds);
             if (region is null) return new PickOutcome("failed", string.Empty, null, $"The area is outside the window '{relativeTo!.Title}'");
+            // image --image: the marked area is the picture to look for.
+            string? picture = null;
+            if (request.TryGetProperty("picture", out var wantsPicture) && wantsPicture.ValueKind == JsonValueKind.True)
+            {
+                if (region.Width < 4 || region.Height < 4) return new PickOutcome("failed", string.Empty, null, "Mark a larger area: the picture needs at least 4×4 pixels");
+                // The marking overlay has just closed: let the screen repaint first.
+                await Task.Delay(200, cancellationToken);
+                picture = "data:image/png;base64," + Convert.ToBase64String(Task1.Agent.Automation.Desktop.PictureFile.CaptureScreenPng(region.X, region.Y, region.Width, region.Height));
+            }
             return new PickOutcome("captured", "region", new
             {
+                picture,
                 x = relativeTo is null ? region.X : region.X - relativeTo.Bounds.X,
                 y = relativeTo is null ? region.Y : region.Y - relativeTo.Bounds.Y,
                 width = region.Width,

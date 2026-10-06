@@ -271,6 +271,7 @@ export class ExecutionService {
     const agent = await this.pickAgent(agentId, request.agentGroupId);
     const healing = await this.healingFor(task.healingPolicy);
     const globals = await this.globalValues.forExecution();
+    const images = await this.picturesFor([commands, ...tasks.map((called) => called.commands)]);
 
     const execution = await this.prisma.execution.create({
       data: {
@@ -310,7 +311,7 @@ export class ExecutionService {
     // Agents from before enclosed references (`$name$`) get the commands in the syntax they know.
     const enclosed = this.hub.agentSupports(agent, ENCLOSED_VARIABLES_CAPABILITY);
     const payload: ExecuteTaskPayload = enclosed
-      ? { executionId, taskName: task.name, commands, inputs, tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, healing, globals, ...(debug ? { debug } : {}) }
+      ? { executionId, taskName: task.name, commands, inputs, tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, healing, globals, ...(images.length > 0 ? { images } : {}), ...(debug ? { debug } : {}) }
       : {
           executionId,
           taskName: task.name,
@@ -672,6 +673,23 @@ export class ExecutionService {
     if (agentGroupId !== null) throw AppError.conflict(candidates.length === 0 ? 'No agent of the group is online' : 'All online agents of the group are busy');
     if (connected.length === 0) throw AppError.conflict('No agent is online');
     throw AppError.conflict(candidates.length === 0 ? 'No approved agent is online' : 'All online agents are busy');
+  }
+
+  /** The pictures `image --image:<id>` commands of the run look for (ids of capture images; files on the agent are read there). */
+  private async picturesFor(trees: readonly (readonly Command[])[]): Promise<NonNullable<ExecuteTaskPayload['images']>> {
+    const ids = new Set<string>();
+    const visit = (list: readonly Command[]) => {
+      for (const command of list) {
+        const image = command.params.image?.trim();
+        if (command.type === 'image' && image && /^[0-9a-f-]{36}$/i.test(image)) ids.add(image.toLowerCase());
+        if (command.body) visit(command.body);
+        for (const clause of command.branches ?? []) visit(clause.body);
+      }
+    };
+    for (const tree of trees) visit(tree);
+    if (ids.size === 0) return [];
+    const pictures = await this.prisma.captureImage.findMany({ where: { id: { in: [...ids] } }, select: { id: true, contentType: true, data: true } });
+    return pictures.map((picture) => ({ id: picture.id, contentType: picture.contentType, data: Buffer.from(picture.data).toString('base64') }));
   }
 
   /**

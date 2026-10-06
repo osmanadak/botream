@@ -113,8 +113,8 @@ export class CaptureService {
   }
 
   /** The user drags a rectangle on the agent's screen; relative to `window` when given. */
-  captureRegion(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, point = false): Promise<RegionCaptureOutcome> {
-    return this.capture('region', agentId, aborted, window, null, point ? { point: true } : {});
+  captureRegion(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, point = false, picture = false, userId: number | null = null): Promise<RegionCaptureOutcome> {
+    return this.capture('region', agentId, aborted, window, userId, { ...(point ? { point: true } : {}), ...(picture ? { picture: true } : {}) });
   }
 
   /** The titled windows open on the agent machine (for choosing a window variable). */
@@ -176,8 +176,22 @@ export class CaptureService {
       return;
     }
     if ('region' in payload) {
-      if (payload.region) capture.finish({ status: 'captured', element: payload.region });
-      else capture.finish({ status: 'failed', message: 'The agent reported a capture without an area' });
+      if (!payload.region) {
+        capture.finish({ status: 'failed', message: 'The agent reported a capture without an area' });
+        return;
+      }
+      // A picture of the area (image --image) is stored; the IDE gets its id.
+      const { picture, ...region } = payload.region;
+      if (picture) {
+        try {
+          const stored = await this.saveScreenshot({ image: picture, width: region.width, height: region.height, highlight: { x: 0, y: 0, width: region.width, height: region.height } }, capture.userId);
+          capture.finish({ status: 'captured', element: { ...region, imageId: stored.imageId } });
+        } catch {
+          capture.finish({ status: 'failed', message: 'The picture of the area could not be stored' });
+        }
+        return;
+      }
+      capture.finish({ status: 'captured', element: region });
       return;
     }
     const element = 'element' in payload ? payload.element : null;

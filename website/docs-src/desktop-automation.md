@@ -175,6 +175,32 @@ ocr --action:read --file:"C:\Scans\invoice.png" --output:scanText
 - Positions count like `--x`/`--y`, so you can click them with `mouse`.
 - `--language` takes a tag such as `en`, `de` or `tr`; empty uses the Windows display languages. Install more languages in Windows under **Settings → Time & language → Language** (the "Optical character recognition" feature).
 
+## Finding pictures on the screen {#finding-pictures}
+
+[image](cmd:image) finds a picture on the screen — a button, an icon, a logo — and clicks it or tells where it is. It works where nothing else can: Citrix and remote desktop sessions, canvas and game-like applications, anything drawn as pixels.
+
+```robira
+image --action:click --image:4f1d2c3b-… --window:$citrix$
+image --action:find --image:"C:\Pictures\approve.png" --similarity:85 --output:pos
+if --condition:"$pos.Found$ = true"
+    mouse --action:click --window:$citrix$ --x:$pos.CenterX$ --y:$pos.Y$
+endif
+image --action:waitvanish --image:4f1d2c3b-… --timeout:60
+```
+
+- **The picture**: in the properties panel, **Capture** next to **Image** dims the agent's screen; drag a rectangle tightly around the thing to find. The picture is kept with the task (the field holds its id) and shown under the field; runs take it along. A `.png`, `.jpg` or `.bmp` file on the agent machine works too.
+- **Where**: `--window` limits the search to that window (and brings it to the front); without it the whole screen is searched. Positions count from the window's top-left corner (or the screen's), like [mouse](cmd:mouse) and [ocr](cmd:ocr).
+- **Similarity** (`--similarity`, 50–100, default 90): how alike a spot must be. Brightness and contrast changes are forgiven; lower it for pictures that change a little (anti-aliasing, a slightly different colour), raise it when look-alikes are found instead.
+- **Waiting**: commands wait up to `--timeout` seconds (10 by default) for the picture to appear; `exists` does not wait unless you give a timeout.
+
+| Action | What it does |
+|---|---|
+| `click`, `doubleclick`, `rightclick`, `hover` | Acts on the picture's centre, moved by `--offsetx`/`--offsety`. Fails when the picture does not appear. |
+| `find` | A record: `Found`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY`, `Similarity` (`Found` false when it did not appear). |
+| `exists` | `true` or `false`. |
+| `waitvanish` | Waits until the picture is gone (a spinner, a "please wait" banner); fails after the timeout. |
+
+> **Note:** The picture is found at the size it was captured. Capture it on a machine with the same display scaling (and resolution, for remote sessions) as the agent that runs the task.
 ## Waiting for the screen
 
 [wait](cmd:wait) has desktop types too:

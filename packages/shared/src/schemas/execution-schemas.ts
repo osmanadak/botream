@@ -252,6 +252,8 @@ export const executeTaskPayloadSchema = z.object({
    * `enclosed-variables` capability): the open `$name` form.
    */
   variableSyntax: z.number().int().optional(),
+  /** The pictures `image --image:<id>` commands look for (marked in the editor), base64; older agents ignore them. */
+  images: z.array(z.object({ id: z.string(), contentType: z.string(), data: z.string() })).optional(),
   /** The global values ($Global.Name$) when the run starts; older agents ignore them. */
   globals: z.array(executionGlobalValueSchema).optional(),
   /** Present for a debug run; older agents ignore it and simply run the task. */

@@ -46,6 +46,7 @@ public sealed partial class TaskExecutionContext
             AgentName = AgentName,
             ImplicitErrorVariable = ImplicitErrorVariable,
             Globals = Globals,
+            Pictures = Pictures,
         };
 
     /// <summary>Where measured loop rounds go (null: not measured, e.g. tests and local runs without a server).</summary>
@@ -76,6 +77,9 @@ public sealed partial class TaskExecutionContext
     public IReadOnlyDictionary<string, object?>? CaughtError { get; internal set; }
 
     private SystemVariables? _system;
+
+    /// <summary>Pictures marked in the editor that the run's <c>image</c> commands look for, by id (PNG/JPEG bytes).</summary>
+    public IReadOnlyDictionary<string, byte[]> Pictures { get; init; } = new Dictionary<string, byte[]>();
 
     /// <summary>The global values of the run (<c>$Global.Name$</c>), shared with called tasks; empty without a server.</summary>
     public Dictionary<string, object?> Globals { get; init; } = ValueConverter.NewRecord();

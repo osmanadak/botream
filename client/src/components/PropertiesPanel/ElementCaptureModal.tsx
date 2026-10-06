@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, App, Button, Modal, Radio, Select, Spin, Tag, Tooltip } from 'antd';
-import { AimOutlined, BorderOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined } from '@ant-design/icons';
+import { AimOutlined, BorderOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons';
 import type { CaptureKind, CaptureWindow, CapturedDesktopElement, CapturedRegion, CapturedWebElement } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
 import { captureService, type CapturedElements } from '@/services/captureService';
@@ -102,9 +102,19 @@ interface ElementCaptureModalProps<K extends CaptureKind> {
   browserUrl?: string;
   /** Region capture of a single point (a click instead of a drag): the result is a 1 × 1 area. */
   point?: boolean;
+  /** Region capture that also keeps a picture of the area (image --image): the result has its imageId. */
+  picture?: boolean;
   onPick: (element: CapturedElements[K]) => void;
   onClose: () => void;
 }
+
+const PICTURE_TEXTS: (typeof TEXTS)['region'] = {
+  title: 'Capture the picture',
+  icon: <PictureOutlined />,
+  instruction: 'Drag a rectangle around the picture on the screen',
+  hint: 'The screen is dimmed; drag around the button, icon or logo the task should find (just the thing itself, little background). Esc or a right-click cancels.',
+  requirement: 'The Robira Agent tray app must run on this computer.',
+};
 
 const POINT_TEXTS: (typeof TEXTS)['region'] = {
   title: 'Pick the point on the screen',
@@ -119,7 +129,7 @@ const POINT_TEXTS: (typeof TEXTS)['region'] = {
  * (web) or with the agent's desktop picker (desktop). The picked element comes back here, and
  * when several locators were found the user chooses the one to use.
  */
-export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window, browserUrl, point = false, onPick, onClose }: ElementCaptureModalProps<K>) {
+export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window, browserUrl, point = false, picture = false, onPick, onClose }: ElementCaptureModalProps<K>) {
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const online = agents.filter((agent) => agent.status !== 'Offline');
@@ -128,9 +138,9 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
   const [chosen, setChosen] = useState<string>('');
   const abort = useRef<AbortController | null>(null);
   // Parents pass new callbacks (and window objects) on every render; the running capture must not restart because of that.
-  const callbacks = useRef({ onPick, onClose, window, browserUrl, point });
-  callbacks.current = { onPick, onClose, window, browserUrl, point };
-  const texts = kind === 'region' && point ? POINT_TEXTS : TEXTS[kind];
+  const callbacks = useRef({ onPick, onClose, window, browserUrl, point, picture });
+  callbacks.current = { onPick, onClose, window, browserUrl, point, picture };
+  const texts = kind === 'region' && point ? POINT_TEXTS : kind === 'region' && picture ? PICTURE_TEXTS : TEXTS[kind];
 
   const finish = useCallback(
     (element: CapturedElements[K]) => {
@@ -149,7 +159,7 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
       abort.current = controller;
       setStage({ name: 'waiting' });
       try {
-        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window, callbacks.current.browserUrl, callbacks.current.point);
+        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window, callbacks.current.browserUrl, callbacks.current.point, callbacks.current.picture);
         if (controller.signal.aborted) return;
         if (outcome.status === 'captured') {
           const options = locatorOptions(kind, outcome.element);

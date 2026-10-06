@@ -128,6 +128,11 @@ describe('params', () => {
     ['pausetask --timeout:soon', 'expected a number'],
     ['resumetask --name:Import --output:resumed', null],
     ['resumetask', 'Missing required parameter --name'],
+    ['image --action:click --image:4f1d2c3b-aaaa-4bbb-8ccc-123456789abc --window:$erp$ --offsetx:-10', null],
+    ['image --action:find --image:C:\\Pictures\\save.png --similarity:85 --timeout:20 --output:pos', null],
+    ['image --action:find --image:x.png', 'Missing required parameter --output'],
+    ['image --action:waitvanish --image:spinner.png --timeout:60', null],
+    ['image --action:clik --image:x.png', "Did you mean 'click'?"],
   ])('%s', (source, expected) => {
     const diagnostics = analyze(source);
     if (expected === null) expect(diagnostics).toEqual([]);

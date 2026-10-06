@@ -15,6 +15,7 @@ import { ScriptEditor } from './ScriptEditor';
 import { useVariableCompletion } from './VariableCompletion';
 import { VariablePickerModal } from './VariablePickerModal';
 import { applyDesktopCapture, applyPointCapture, applyRegionCapture, applyWebCapture, applyWindowChoice, captureBrowserUrlFor, captureWindowFor } from './desktopCapture';
+import { PicturePreview } from './PicturePreview';
 import { RegionSummary } from './RegionSummary';
 import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
@@ -149,7 +150,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
     definition.picker === 'webAnchor' ||
     definition.picker === 'desktopAnchor' ||
     definition.picker === 'screenRegion' ||
-    definition.picker === 'screenPoint';
+    definition.picker === 'screenPoint' ||
+    definition.picker === 'screenImage';
   const windowReference = useEditorStore((state) =>
     isCapturePicker && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.window : undefined,
   );
@@ -500,6 +502,18 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
               </Button>
             </Tooltip>
           </Space.Compact>
+        ) : definition.picker === 'screenImage' ? (
+          <div className="flex flex-col gap-1.5">
+            <Space.Compact className="w-full">
+              {input}
+              <Tooltip title="Drag a rectangle around the button, icon or logo on the agent's screen; its picture is kept with the task">
+                <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
+                  Capture
+                </Button>
+              </Tooltip>
+            </Space.Compact>
+            <PicturePreview value={value} />
+          </div>
         ) : definition.picker === 'webAnchor' || definition.picker === 'desktopAnchor' ? (
           <Space.Compact className="w-full">
             {input}
@@ -623,6 +637,19 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onPick={(region) => {
             const added = applyRegionCapture(region);
             if (added) message.info(`Added ${added} for ${region.window?.title || region.window?.processName}`);
+          }}
+          onClose={() => setCaptureOpen(false)}
+        />
+      )}
+      {definition.picker === 'screenImage' && (
+        <ElementCaptureModal
+          kind="region"
+          picture
+          open={captureOpen}
+          window={captureWindow}
+          onPick={(region) => {
+            if (region.imageId) set(region.imageId);
+            else message.error('The agent did not send a picture of the area (update the agent)');
           }}
           onClose={() => setCaptureOpen(false)}
         />

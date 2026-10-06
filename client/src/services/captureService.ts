@@ -101,10 +101,11 @@ export const captureService = {
     window?: CaptureWindow,
     browserUrl?: string,
     point = false,
+    picture = false,
   ): Promise<CaptureOutcome<K>> {
     const { data } = await httpClient.post<{ status: string; element?: unknown; message?: string | null }>(
       `/captures/${kind}`,
-      { ...(agentId === undefined ? {} : { agentId }), ...(window ? { window } : {}), ...(browserUrl ? { browserUrl } : {}), ...(point ? { point } : {}) },
+      { ...(agentId === undefined ? {} : { agentId }), ...(window ? { window } : {}), ...(browserUrl ? { browserUrl } : {}), ...(point ? { point } : {}), ...(picture ? { picture } : {}) },
       { signal, timeout: (WEB_CAPTURE_TIMEOUT_SECONDS + 15) * 1000 },
     );
     if (data.status === 'captured') {

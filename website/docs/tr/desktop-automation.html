@@ -258,6 +258,46 @@
 <li>Konumlar <code>--x</code>/<code>--y</code> gibi sayılır; böylece bunlara <code>mouse</code> ile tıklayabilirsiniz.</li>
 <li><code>--language</code>, <code>en</code>, <code>de</code> veya <code>tr</code> gibi bir dil etiketi alır; boş bırakılırsa Windows görüntüleme dilleri kullanılır. Windows&#39;ta <strong>Settings → Time &amp; language → Language</strong> altında (&quot;Optical character recognition&quot; özelliği) daha fazla dil yükleyin.</li>
 </ul>
+<h2 id="finding-pictures"><a class="anchor" href="#finding-pictures" aria-hidden="true">#</a>Ekranda resim bulma</h2>
+<p><a href="commands-desktop.html#image">image</a> ekranda bir resmi — bir düğmeyi, bir simgeyi, bir logoyu — bulur ve ona tıklar ya da nerede olduğunu söyler. Başka hiçbir şeyin çalışmadığı yerlerde çalışır: Citrix ve uzak masaüstü oturumları, canvas ve oyun benzeri uygulamalar, piksel olarak çizilen her şey.</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">image</span> <span class="tok-param">--action:</span>click <span class="tok-param">--image:</span>4f1d2c3b-… <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span>
+<span class="tok-cmd">image</span> <span class="tok-param">--action:</span>find <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\approve.png&quot;</span> <span class="tok-param">--similarity:</span>85 <span class="tok-param">--output:</span>pos
+<span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$pos.Found$</span> = true&quot;</span>
+    <span class="tok-cmd">mouse</span> <span class="tok-param">--action:</span>click <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--x:</span><span class="tok-var">$pos.CenterX$</span> <span class="tok-param">--y:</span><span class="tok-var">$pos.Y$</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">image</span> <span class="tok-param">--action:</span>waitvanish <span class="tok-param">--image:</span>4f1d2c3b-… <span class="tok-param">--timeout:</span>60</code></pre>
+<ul>
+<li><strong>Resim</strong>: özellikler panelinde <strong>Image</strong> yanındaki <strong>Capture</strong> ajanın ekranını karartır; bulunacak şeyin çevresine sıkıca bir dikdörtgen çizin. Resim görevle birlikte saklanır (alan kimliğini tutar) ve alanın altında gösterilir; çalıştırmalar onu yanlarında götürür. Ajan makinesindeki bir <code>.png</code>, <code>.jpg</code> veya <code>.bmp</code> dosyası da kullanılabilir.</li>
+<li><strong>Nerede</strong>: <code>--window</code> aramayı o pencereyle sınırlar (ve pencereyi öne getirir); olmadan tüm ekran aranır. Konumlar, <a href="commands-desktop.html#mouse">mouse</a> ve <a href="commands-desktop.html#ocr">ocr</a> gibi pencerenin (veya ekranın) sol üst köşesinden sayılır.</li>
+<li><strong>Benzerlik</strong> (<code>--similarity</code>, 50–100, varsayılan 90): bir noktanın ne kadar benzer olması gerektiği. Parlaklık ve kontrast değişiklikleri tolere edilir; biraz değişen resimler için (kenar yumuşatma, biraz farklı bir renk) düşürün, bunun yerine benzerleri bulunuyorsa yükseltin.</li>
+<li><strong>Bekleme</strong>: komutlar resmin görünmesi için en fazla <code>--timeout</code> saniye (varsayılan 10) bekler; <code>exists</code> siz zaman aşımı vermedikçe beklemez.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Eylem</th>
+<th>Ne yapar</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>click</code>, <code>doubleclick</code>, <code>rightclick</code>, <code>hover</code></td>
+<td><code>--offsetx</code>/<code>--offsety</code> ile kaydırılmış resim merkezine uygular. Resim görünmezse başarısız olur.</td>
+</tr>
+<tr>
+<td><code>find</code></td>
+<td>Bir record: <code>Found</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>CenterX</code>, <code>CenterY</code>, <code>Similarity</code> (görünmediyse <code>Found</code> false).</td>
+</tr>
+<tr>
+<td><code>exists</code></td>
+<td><code>true</code> veya <code>false</code>.</td>
+</tr>
+<tr>
+<td><code>waitvanish</code></td>
+<td>Resim kaybolana kadar bekler (bir yükleniyor simgesi, bir &quot;lütfen bekleyin&quot; bandı); zaman aşımından sonra başarısız olur.</td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout note"><p><strong>Not:</strong> Resim yakalandığı boyutta bulunur. Onu, görevi çalıştıracak ajanla aynı ekran ölçeklendirmesine (uzak oturumlarda aynı çözünürlüğe) sahip bir makinede yakalayın.</p>
+</blockquote>
 <h2 id="waiting-for-the-screen"><a class="anchor" href="#waiting-for-the-screen" aria-hidden="true">#</a>Ekranı bekleme</h2>
 <p><a href="commands-wait-delay.html#wait">wait</a> komutunun masaüstü türleri de vardır:</p>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>windowexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span>
@@ -303,7 +343,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#window-variables">Pencere değişkenleri</a></li><li class="d3"><a href="#wildcards">Joker karakterler</a></li><li class="d3"><a href="#patterns-and-handles">Desenler ve tanıtıcılar (handle)</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Düzenleyicide pencere değişkeni oluşturma</a></li><li class="d3"><a href="#window-actions">Pencere eylemleri</a></li><li class="d2"><a href="#the-desktop-command">desktop komutu</a></li><li class="d3"><a href="#locator-strategies">Bulma stratejileri</a></li><li class="d2"><a href="#capturing-desktop-elements">Masaüstü elementlerini yakalama</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Masaüstü elementlerinin nesne özellikleri</a></li><li class="d2"><a href="#sending-keys">Tuş gönderme</a></li><li class="d2"><a href="#mouse">Fare</a></li><li class="d2"><a href="#screenshots">Ekran görüntüleri</a></li><li class="d2"><a href="#reading-text-with-ocr">OCR ile metin okuma</a></li><li class="d2"><a href="#waiting-for-the-screen">Ekranı bekleme</a></li><li class="d3"><a href="#mark-area">Alanı işaretleme</a></li><li class="d2"><a href="#clipboard">Pano</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Masaüstü otomasyonu oturum açılmış bir oturum gerektirir</a></li><li class="d2"><a href="#related-pages">İlgili sayfalar</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#window-variables">Pencere değişkenleri</a></li><li class="d3"><a href="#wildcards">Joker karakterler</a></li><li class="d3"><a href="#patterns-and-handles">Desenler ve tanıtıcılar (handle)</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Düzenleyicide pencere değişkeni oluşturma</a></li><li class="d3"><a href="#window-actions">Pencere eylemleri</a></li><li class="d2"><a href="#the-desktop-command">desktop komutu</a></li><li class="d3"><a href="#locator-strategies">Bulma stratejileri</a></li><li class="d2"><a href="#capturing-desktop-elements">Masaüstü elementlerini yakalama</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Masaüstü elementlerinin nesne özellikleri</a></li><li class="d2"><a href="#sending-keys">Tuş gönderme</a></li><li class="d2"><a href="#mouse">Fare</a></li><li class="d2"><a href="#screenshots">Ekran görüntüleri</a></li><li class="d2"><a href="#reading-text-with-ocr">OCR ile metin okuma</a></li><li class="d2"><a href="#finding-pictures">Ekranda resim bulma</a></li><li class="d2"><a href="#waiting-for-the-screen">Ekranı bekleme</a></li><li class="d3"><a href="#mark-area">Alanı işaretleme</a></li><li class="d2"><a href="#clipboard">Pano</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Masaüstü otomasyonu oturum açılmış bir oturum gerektirir</a></li><li class="d2"><a href="#related-pages">İlgili sayfalar</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

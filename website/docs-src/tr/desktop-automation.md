@@ -175,6 +175,32 @@ ocr --action:read --file:"C:\Scans\invoice.png" --output:scanText
 - Konumlar `--x`/`--y` gibi sayılır; böylece bunlara `mouse` ile tıklayabilirsiniz.
 - `--language`, `en`, `de` veya `tr` gibi bir dil etiketi alır; boş bırakılırsa Windows görüntüleme dilleri kullanılır. Windows'ta **Settings → Time & language → Language** altında ("Optical character recognition" özelliği) daha fazla dil yükleyin.
 
+## Ekranda resim bulma {#finding-pictures}
+
+[image](cmd:image) ekranda bir resmi — bir düğmeyi, bir simgeyi, bir logoyu — bulur ve ona tıklar ya da nerede olduğunu söyler. Başka hiçbir şeyin çalışmadığı yerlerde çalışır: Citrix ve uzak masaüstü oturumları, canvas ve oyun benzeri uygulamalar, piksel olarak çizilen her şey.
+
+```robira
+image --action:click --image:4f1d2c3b-… --window:$citrix$
+image --action:find --image:"C:\Pictures\approve.png" --similarity:85 --output:pos
+if --condition:"$pos.Found$ = true"
+    mouse --action:click --window:$citrix$ --x:$pos.CenterX$ --y:$pos.Y$
+endif
+image --action:waitvanish --image:4f1d2c3b-… --timeout:60
+```
+
+- **Resim**: özellikler panelinde **Image** yanındaki **Capture** ajanın ekranını karartır; bulunacak şeyin çevresine sıkıca bir dikdörtgen çizin. Resim görevle birlikte saklanır (alan kimliğini tutar) ve alanın altında gösterilir; çalıştırmalar onu yanlarında götürür. Ajan makinesindeki bir `.png`, `.jpg` veya `.bmp` dosyası da kullanılabilir.
+- **Nerede**: `--window` aramayı o pencereyle sınırlar (ve pencereyi öne getirir); olmadan tüm ekran aranır. Konumlar, [mouse](cmd:mouse) ve [ocr](cmd:ocr) gibi pencerenin (veya ekranın) sol üst köşesinden sayılır.
+- **Benzerlik** (`--similarity`, 50–100, varsayılan 90): bir noktanın ne kadar benzer olması gerektiği. Parlaklık ve kontrast değişiklikleri tolere edilir; biraz değişen resimler için (kenar yumuşatma, biraz farklı bir renk) düşürün, bunun yerine benzerleri bulunuyorsa yükseltin.
+- **Bekleme**: komutlar resmin görünmesi için en fazla `--timeout` saniye (varsayılan 10) bekler; `exists` siz zaman aşımı vermedikçe beklemez.
+
+| Eylem | Ne yapar |
+|---|---|
+| `click`, `doubleclick`, `rightclick`, `hover` | `--offsetx`/`--offsety` ile kaydırılmış resim merkezine uygular. Resim görünmezse başarısız olur. |
+| `find` | Bir record: `Found`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY`, `Similarity` (görünmediyse `Found` false). |
+| `exists` | `true` veya `false`. |
+| `waitvanish` | Resim kaybolana kadar bekler (bir yükleniyor simgesi, bir "lütfen bekleyin" bandı); zaman aşımından sonra başarısız olur. |
+
+> **Not:** Resim yakalandığı boyutta bulunur. Onu, görevi çalıştıracak ajanla aynı ekran ölçeklendirmesine (uzak oturumlarda aynı çözünürlüğe) sahip bir makinede yakalayın.
 ## Ekranı bekleme {#waiting-for-the-screen}
 
 [wait](cmd:wait) komutunun masaüstü türleri de vardır:

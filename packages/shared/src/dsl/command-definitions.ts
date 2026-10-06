@@ -47,6 +47,7 @@ export const COMMAND_NAMES = [
   'mouse',
   'screenshot',
   'ocr',
+  'image',
   'clipboard',
   // Data
   'variable',
@@ -1079,6 +1080,42 @@ const definitions: readonly CommandDefinition[] = [
           params: [required('text', 'string', { description: 'Text to look for (part of a line, case does not matter)' }), OUTPUT_REQUIRED],
         },
         languages: { description: 'The OCR languages installed on the agent machine.', params: [OUTPUT_REQUIRED] },
+      },
+    },
+  },
+  {
+    name: 'image',
+    category: 'Desktop',
+    kind: 'simple',
+    description:
+      'Finds a picture on the screen (a button, an icon, a logo) and clicks it or tells where it is: for screens whose elements cannot be captured (Citrix and remote desktops, canvas apps, games).',
+    params: [
+      required('image', 'string', {
+        description: 'The picture to look for: mark it on the screen (Capture picture), or a .png/.jpg/.bmp file on the agent machine',
+        picker: 'screenImage',
+        primary: true,
+      }),
+      optional('window', 'variable', { description: 'Look only in this window (brought to the front first); the whole screen when empty', picker: 'windowVariable' }),
+      optional('similarity', 'number', {
+        default: '90',
+        description: 'How similar a spot must be, in percent (50–100). Lower finds pictures that changed a little (colours, smoothing); higher avoids look-alikes',
+      }),
+      optional('timeout', 'number', { description: 'Seconds to wait for the picture (default 10; exists: 0, does not wait)' }),
+    ],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        find: {
+          description: 'Where the picture is: a record with Found, X, Y, Width, Height, CenterX, CenterY and Similarity (Found false when it did not appear in time).',
+          params: [OUTPUT_REQUIRED],
+        },
+        exists: { description: 'true when the picture is on the screen.', params: [OUTPUT_REQUIRED] },
+        ...variantsWith(['click', 'doubleclick', 'rightclick', 'hover'], [
+          optional('offsetx', 'number', { default: '0', description: 'Pixels right of the picture’s centre (negative: left)' }),
+          optional('offsety', 'number', { default: '0', description: 'Pixels below the picture’s centre (negative: above)' }),
+        ]),
+        waitvanish: { description: 'Waits until the picture is gone from the screen (a spinner, a "Please wait" banner); fails after --timeout.', params: [] },
       },
     },
   },

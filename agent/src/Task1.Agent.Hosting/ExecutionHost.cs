@@ -259,6 +259,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 ExecutionId = request.ExecutionId,
                 AgentName = AgentName ?? Environment.MachineName,
                 ImplicitErrorVariable = request.ImplicitErrorVariable,
+                Pictures = request.Pictures,
                 Globals = GlobalValues.Build(request.Globals, warning => sink.Write(new ExecutionLogEntry(DateTimeOffset.Now, ExecutionLogLevel.Warning, warning, null, null))),
             };
             if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
@@ -352,7 +353,8 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         DebugOptions? Debug,
         HealingOptions Healing,
         bool ImplicitErrorVariable,
-        IReadOnlyList<GlobalValue> Globals)
+        IReadOnlyList<GlobalValue> Globals,
+        IReadOnlyDictionary<string, byte[]> Pictures)
     {
         public static ExecutionRequest Parse(JsonElement payload)
         {
@@ -392,7 +394,11 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                         global.GetProperty("name").GetString() ?? string.Empty,
                         global.GetProperty("type").GetString() ?? "string",
                         global.GetProperty("value").GetString() ?? string.Empty)).ToList()
-                    : []);
+                    : [],
+                // The pictures image commands look for: [{ id, data (base64) }].
+                payload.TryGetProperty("images", out var images) && images.ValueKind == JsonValueKind.Array
+                    ? images.EnumerateArray().ToDictionary(image => image.GetProperty("id").GetString() ?? string.Empty, image => Convert.FromBase64String(image.GetProperty("data").GetString() ?? string.Empty), StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, byte[]>());
         }
 
         /// <summary>{ mode, threshold, protectRiskyClicks }; servers before task policies send only enabled.</summary>

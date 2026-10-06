@@ -137,6 +137,26 @@ describe('agents and executions', () => {
     expect(logs).toMatchObject([{ level: 'Info', message: 'Ran 1 commands', lineNumber: 1, commandType: 'log' }]);
   });
 
+  it('sends the pictures image commands look for with the task', async () => {
+    const id = '4f1d2c3b-aaaa-4bbb-8ccc-123456789abc';
+    await app.prisma.captureImage.create({ data: { id, contentType: 'image/png', data: Buffer.from([1, 2, 3]), width: 3, height: 1, highlightX: 0, highlightY: 0, highlightWidth: 3, highlightHeight: 1 } });
+    await createSavedTask('Clicker', [{ id: 'a', type: 'image', params: { action: 'click', image: id } }]);
+    const parent = await createSavedTask('Calls clicker', [
+      { id: 'b', type: 'image', params: { action: 'exists', image: 'C:\\Pictures\\logo.png', output: 'x' } },
+      { id: 'c', type: 'runtask', params: { name: 'Clicker' } },
+    ]);
+    let received: ExecuteTaskPayload | undefined;
+    await connectAgent('Robot-I', (socket, payload) => {
+      received = payload;
+      complete(socket, payload);
+    }, TEST_AGENT_TOKEN, ['enclosed-variables']);
+    const started = await call('POST', '/api/executions', { taskId: parent.id });
+    await waitForStatus(started.json<ExecutionDto>().id, 'Completed');
+    // Pictures of called tasks too; a file path stays on the agent.
+    expect(received?.images).toEqual([{ id, contentType: 'image/png', data: Buffer.from([1, 2, 3]).toString('base64') }]);
+    await app.prisma.captureImage.delete({ where: { id } });
+  });
+
   it('sends the global values with the task, as they are when the run starts', async () => {
     await call('POST', '/api/global-values', { name: 'Limit', type: 'number', value: '10' });
     await call('POST', '/api/global-values', { name: 'Folder', type: 'string', value: 'C:\\In' });
