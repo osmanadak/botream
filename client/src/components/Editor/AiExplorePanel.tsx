@@ -45,7 +45,10 @@ export function AiExplorePanel({ prompt, onPromptChange, onClose, onWide }: AiEx
     refetchInterval: (query) => (finished(query.state.data) ? false : 1000),
   });
 
-  useEffect(() => logEnd.current?.scrollIntoView({ block: 'nearest' }), [session?.log.length]);
+  // A block body: newer browsers return a promise from scrollIntoView, which React would take for a cleanup.
+  useEffect(() => {
+    logEnd.current?.scrollIntoView({ block: 'nearest' });
+  }, [session?.log.length]);
   // Leaving while it runs stops it (the steps so far are kept on the server for a while).
   useEffect(() => () => void (sessionId && aiService.stopExplore(sessionId).catch(() => undefined)), [sessionId]);
 
@@ -96,7 +99,7 @@ export function AiExplorePanel({ prompt, onPromptChange, onClose, onWide }: AiEx
           showCount
           placeholder="e.g. Search for the customer, open their last order and note the order number and the total"
         />
-        <Input addonBefore="Start at" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://shop.example.com" />
+        <Input prefix={<span style={{ color: palette.textMuted }}>Start at</span>} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://shop.example.com" />
         {needsAgentChoice && (
           <Select
             placeholder="Agent whose browser the AI uses"
