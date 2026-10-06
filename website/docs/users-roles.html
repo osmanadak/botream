@@ -244,6 +244,61 @@
 </blockquote>
 <h3 id="deactivate-a-user"><a class="anchor" href="#deactivate-a-user" aria-hidden="true">#</a>Deactivate a user</h3>
 <p>Choose <strong>Deactivate</strong> in the row&#39;s menu. The user is signed out immediately and can no longer log in. Users are never deleted: their history, such as the runs they started and their audit entries, stays intact. To let them back in, edit the user and switch <strong>Active</strong> on.</p>
+<h2 id="directory-sign-in"><a class="anchor" href="#directory-sign-in" aria-hidden="true">#</a>Directory sign-in (Active Directory / LDAP)</h2>
+<p>People can sign in with their Active Directory (or other LDAP directory) user name and password instead of a password kept by Robira. Set it up under <strong>Administration → Settings → Directory (LDAP)</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Example</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Sign in with directory accounts</strong></td>
+<td>on</td>
+<td>Local accounts keep working.</td>
+</tr>
+<tr>
+<td><strong>Directory server</strong></td>
+<td><code>ldaps://dc01.company.local:636</code></td>
+<td><code>ldaps://</code> (encrypted) is recommended. Several servers separated by spaces: the next is tried when one is down.</td>
+</tr>
+<tr>
+<td><strong>Search base</strong></td>
+<td><code>DC=company,DC=local</code></td>
+<td>Where users are looked up.</td>
+</tr>
+<tr>
+<td><strong>Sign-in domain</strong></td>
+<td><code>company.local</code></td>
+<td>Active Directory: <code>ali</code> signs in as <code>ali@company.local</code>.</td>
+</tr>
+<tr>
+<td><strong>Lookup account</strong> and its password</td>
+<td><code>CN=svc-robira,OU=Service,DC=company,DC=local</code></td>
+<td>Optional with Active Directory; needed for other directories.</td>
+</tr>
+<tr>
+<td><strong>User name attribute</strong></td>
+<td><code>sAMAccountName</code></td>
+<td><code>uid</code> for most other directories.</td>
+</tr>
+<tr>
+<td><strong>Admin / Developer / Runner / User groups</strong></td>
+<td><code>Robira Admins</code></td>
+<td>Group names separated by commas, or full DNs separated by semicolons. <code>*</code> in <strong>User groups</strong> lets every directory user in as User.</td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>People sign in as <code>ali</code>, <code>COMPANY\ali</code> or <code>ali@company.local</code>. The directory checks the password; Robira never stores it.</li>
+<li>The first sign-in creates the Robira account (name and email from the directory). Every sign-in sets the role again from the groups: the highest role whose groups the person is in, nested groups included in Active Directory. Someone in none of the groups cannot sign in.</li>
+<li>On <strong>Users</strong>, directory accounts carry a <strong>Directory</strong> tag. Their password and role cannot be changed in Robira; <strong>Deactivate</strong> keeps them out.</li>
+<li>A local account is never taken over by a directory account of the same name.</li>
+<li><strong>Test sign-in</strong> on the settings card tries an account with the saved settings and shows its groups and the role it would get, without creating anything.</li>
+</ul>
+<blockquote class="callout tip"><p><strong>Tip:</strong> Keep one local Admin account, so you can still sign in when the directory cannot be reached.</p>
+</blockquote>
 <h2 id="password-policy"><a class="anchor" href="#password-policy" aria-hidden="true">#</a>Password policy</h2>
 <p>Passwords must:</p>
 <ul>
@@ -262,7 +317,7 @@
 </ul>
 <p>The token lifetimes and the sign-in rate limit are part of the server&#39;s configuration file; see <a href="install-server.html">Install the server</a>.</p>
 <h2 id="audit"><a class="anchor" href="#audit" aria-hidden="true">#</a>Audit</h2>
-<p>Sign-ins (successful and failed), sign-outs, refresh-token reuse, user creation, changes and deactivation, and role description changes are recorded in the <a href="monitoring.html#audit-log">audit log</a>. Failed sign-ins include the reason, for example an unknown user or a wrong password.</p>
+<p>Sign-ins (successful and failed), sign-outs, refresh-token reuse, user creation, changes and deactivation, and role description changes are recorded in the <a href="monitoring.html#audit-log">audit log</a>. Failed sign-ins include the reason, for example an unknown user, a wrong password, a directory account in none of the groups or an unreachable directory. <strong>Test sign-in</strong> on the settings page is recorded too.</p>
 
     </article>
     <nav class="pager">
@@ -271,7 +326,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#roles">Roles</a></li><li class="d3"><a href="#what-each-role-can-do">What each role can do</a></li><li class="d3"><a href="#pages-per-role">Pages per role</a></li><li class="d3"><a href="#role-descriptions">Role descriptions</a></li><li class="d2"><a href="#manage-users">Manage users</a></li><li class="d3"><a href="#add-a-user">Add a user</a></li><li class="d3"><a href="#edit-a-user">Edit a user</a></li><li class="d3"><a href="#deactivate-a-user">Deactivate a user</a></li><li class="d2"><a href="#password-policy">Password policy</a></li><li class="d2"><a href="#signing-in-and-sessions">Signing in and sessions</a></li><li class="d2"><a href="#audit">Audit</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#roles">Roles</a></li><li class="d3"><a href="#what-each-role-can-do">What each role can do</a></li><li class="d3"><a href="#pages-per-role">Pages per role</a></li><li class="d3"><a href="#role-descriptions">Role descriptions</a></li><li class="d2"><a href="#manage-users">Manage users</a></li><li class="d3"><a href="#add-a-user">Add a user</a></li><li class="d3"><a href="#edit-a-user">Edit a user</a></li><li class="d3"><a href="#deactivate-a-user">Deactivate a user</a></li><li class="d2"><a href="#directory-sign-in">Directory sign-in (Active Directory / LDAP)</a></li><li class="d2"><a href="#password-policy">Password policy</a></li><li class="d2"><a href="#signing-in-and-sessions">Signing in and sessions</a></li><li class="d2"><a href="#audit">Audit</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

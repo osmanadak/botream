@@ -4,17 +4,18 @@ Platform genelindeki yapılandırma tek bir sayfada, yalnızca yöneticilerin a�
 
 ## Ayarlar sayfasıyla çalışma {#working-with-the-settings-page}
 
-- Ayarlar kartlar hâlinde gruplanmıştır: Agents, Executions, Self-healing, Notifications, Mail (SMTP), AI ve Audit. Her ayar ne yaptığını ve değiştirildikten sonra kimin ne zaman değiştirdiğini gösterir.
+- Ayarlar kartlar hâlinde gruplanmıştır: Directory (LDAP), Agents, Executions, Self-healing, Notifications, Mail (SMTP), AI ve Audit. Her ayar ne yaptığını ve değiştirildikten sonra kimin ne zaman değiştirdiğini gösterir.
 - İhtiyacınız olan kadar ayarı düzenleyin, ardından **Save changes**'e (veya **Discard**'a) tıklayın. **Unsaved** olarak işaretlenen ayarlar henüz kaydedilmemiştir. Her kayıt, nelerin değiştiğiyle birlikte [denetim kaydına](monitoring.html) işlenir.
 - Hiç değiştirmediğiniz bir ayar, aşağıdaki başvuruda gösterilen varsayılan değerini kullanır. Robotlar ve sunucu ayarları her ihtiyaç duyduklarında okur; bu nedenle yeniden başlatılması gereken bir şey yoktur.
 
 ### Gizli değerler {#secrets}
 
-SMTP parolası ve yapay zekâ API anahtarı şifrelenmiş olarak (AES-256-GCM) saklanır; bir daha asla gösterilmez ve API tarafından döndürülmez. Alan, bir değerin kayıtlı olduğunu gösterir; yazmak onu değiştirir, **Clear** onu kaldırır, boş bırakmak ise korur. Denetim kaydında değiştirilen bir gizli değer "(changed)" olarak görünür.
+SMTP parolası, yapay zekâ API anahtarı ve dizin arama hesabının parolası şifrelenmiş olarak (AES-256-GCM) saklanır; bir daha asla gösterilmez ve API tarafından döndürülmez. Alan, bir değerin kayıtlı olduğunu gösterir; yazmak onu değiştirir, **Clear** onu kaldırır, boş bırakmak ise korur. Denetim kaydında değiştirilen bir gizli değer "(changed)" olarak görünür.
 
 ### Sayfadaki eylemler {#actions-on-the-page}
 
 - **Send test email** (Mail (SMTP)): kaydedilmiş posta ayarlarıyla, girdiğiniz bir adrese mesaj gönderir. Önce değişikliklerinizi kaydedin.
+- **Test sign-in** (Directory (LDAP)): kayıtlı ayarlarla bir dizin hesabını dener ve gruplarını ve alacağı rolü gösterir. Bkz. [Dizin ile oturum açma](users-roles.html#directory-sign-in).
 - **Clean up now** (Executions): birkaç saatte bir çalışan bir sonraki otomatik temizliği beklemek yerine saklama süresi ayarlarını hemen uygular.
 
 > **İpucu:** Kendi kendini onarma görev bazında da ayarlanabilir: görevin ayrıntılarını açın ve **Self-healing** altında seçim yapın. Kendi seçimi olmayan bir görev aşağıdaki ayarları izler. Bkz. [Öğeleri güvenilir şekilde bulma](finding-elements.html).

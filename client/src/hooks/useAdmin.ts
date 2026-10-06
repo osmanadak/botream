@@ -25,6 +25,7 @@ export function useSettingsMutations() {
       onSuccess: (settings) => queryClient.setQueryData(adminKeys.settings, settings),
     }),
     testEmail: useMutation({ mutationFn: (to: string) => adminService.sendTestEmail(to) }),
+    testDirectory: useMutation({ mutationFn: ({ username, password }: { username: string; password: string }) => adminService.testDirectory(username, password) }),
     runRetention: useMutation({ mutationFn: adminService.runRetention }),
   };
 }

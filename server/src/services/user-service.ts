@@ -32,6 +32,7 @@ export function toUserDto(user: UserWithRole): UserDto {
     isActive: user.isActive,
     lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
     createdAt: user.createdAt.toISOString(),
+    authSource: user.authSource === 'directory' ? 'directory' : 'local',
   };
 }
 
@@ -123,6 +124,12 @@ export class UserService {
   async update(id: number, input: UpdateUserRequest, actor: AuthUser, ipAddress: string): Promise<UserDto> {
     const existing = await this.prisma.user.findUnique({ where: { id }, include: { role: true } });
     if (!existing) throw AppError.notFound('User not found');
+
+    // The directory owns these: the password, and the role through the groups (set again at every sign-in).
+    if (existing.authSource === 'directory' && input.password !== undefined) throw AppError.badRequest('Directory accounts sign in with their directory password; change it in the directory');
+    if (existing.authSource === 'directory' && input.role !== undefined && input.role !== existing.role.name) {
+      throw AppError.badRequest("The role of a directory account follows its groups (Settings → Directory); change the person's groups instead");
+    }
 
     const isSelf = existing.id === actor.id;
     if (isSelf && input.isActive === false) throw AppError.badRequest('You cannot deactivate your own account');

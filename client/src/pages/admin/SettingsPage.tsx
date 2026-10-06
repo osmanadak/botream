@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { App, Button, Card, Form, Input, InputNumber, Modal, Skeleton, Switch, Tag } from 'antd';
-import { DeleteOutlined, MailOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Card, Descriptions, Form, Input, InputNumber, Modal, Skeleton, Switch, Tag } from 'antd';
+import { DeleteOutlined, LoginOutlined, MailOutlined, SaveOutlined, UndoOutlined } from '@ant-design/icons';
 import {
   SETTING_CATEGORIES,
   SETTING_DEFINITIONS,
   SETTING_KEYS,
   settingValueSchema,
+  type DirectoryTestResult,
   type SettingCategory,
   type SettingDefinition,
   type SettingDto,
@@ -20,6 +21,7 @@ import { formatRelativeTime } from '@/utils/format';
 type Value = boolean | number | string;
 
 const CATEGORY_DESCRIPTIONS: Record<SettingCategory, string> = {
+  'Directory (LDAP)': 'Sign-in with Active Directory or LDAP accounts, and which groups get which role.',
   Agents: 'Which machines may run tasks.',
   Executions: 'How much execution history is kept.',
   'Self-healing': 'What robots do when an element is not found by its selector.',
@@ -95,7 +97,10 @@ function SettingField({ setting, value, onChange }: { setting: SettingDto; value
 export default function SettingsPage() {
   const { message, modal } = App.useApp();
   const { data: settings, isPending } = useSettings();
-  const { save, testEmail, runRetention } = useSettingsMutations();
+  const { save, testEmail, testDirectory, runRetention } = useSettingsMutations();
+  const [directoryOpen, setDirectoryOpen] = useState(false);
+  const [directoryResult, setDirectoryResult] = useState<DirectoryTestResult | null>(null);
+  const [directoryForm] = Form.useForm<{ username: string; password: string }>();
   /** Current form values; secrets start empty (unchanged). */
   const [values, setValues] = useState<Partial<Record<SettingKey, Value>>>({});
   const [testOpen, setTestOpen] = useState(false);
@@ -151,6 +156,14 @@ export default function SettingsPage() {
     }
   };
 
+  const tryDirectory = async ({ username, password }: { username: string; password: string }) => {
+    try {
+      setDirectoryResult(await testDirectory.mutateAsync({ username, password }));
+    } catch (error) {
+      message.error(getErrorMessage(error, 'The test failed'));
+    }
+  };
+
   const cleanup = () =>
     modal.confirm({
       title: 'Delete old records now?',
@@ -168,6 +181,19 @@ export default function SettingsPage() {
     });
 
   const categoryActions: Partial<Record<SettingCategory, ReactNode>> = {
+    'Directory (LDAP)': (
+      <Button
+        size="small"
+        icon={<LoginOutlined />}
+        onClick={() => {
+          setDirectoryResult(null);
+          setDirectoryOpen(true);
+        }}
+        disabled={dirty}
+      >
+        Test sign-in
+      </Button>
+    ),
     'Mail (SMTP)': (
       <Button size="small" icon={<MailOutlined />} onClick={() => setTestOpen(true)} disabled={dirty}>
         Send test email
@@ -260,6 +286,51 @@ export default function SettingsPage() {
           ))}
         </div>
       )}
+
+      <Modal
+        title="Test directory sign-in"
+        open={directoryOpen}
+        onCancel={() => setDirectoryOpen(false)}
+        okText="Test"
+        okButtonProps={{ loading: testDirectory.isPending, icon: <LoginOutlined /> }}
+        onOk={() => directoryForm.submit()}
+        destroyOnHidden
+        width={560}
+      >
+        <p style={{ color: palette.textMuted }}>Signs in to the directory with the saved settings and shows what Robira would do. No account is created, the password is not kept.</p>
+        <Form form={directoryForm} layout="vertical" onFinish={(form) => void tryDirectory(form)} preserve={false}>
+          <div className="flex gap-3">
+            <Form.Item name="username" label="User name" className="flex-1" rules={[{ required: true, message: 'Enter a user name' }]}>
+              <Input placeholder="ali or COMPANY\ali" autoFocus autoComplete="off" />
+            </Form.Item>
+            <Form.Item name="password" label="Password" className="flex-1" rules={[{ required: true, message: 'Enter the password' }]}>
+              <Input.Password autoComplete="new-password" />
+            </Form.Item>
+          </div>
+        </Form>
+        {directoryResult && (
+          <div className="flex flex-col gap-3">
+            <Alert type={directoryResult.ok ? 'success' : directoryResult.user ? 'warning' : 'error'} showIcon message={directoryResult.message} />
+            {directoryResult.user && (
+              <Descriptions size="small" column={1} bordered>
+                <Descriptions.Item label="Account">{directoryResult.user.dn}</Descriptions.Item>
+                <Descriptions.Item label="Name">{[directoryResult.user.firstName, directoryResult.user.lastName].filter(Boolean).join(' ') || '–'}</Descriptions.Item>
+                <Descriptions.Item label="Email">{directoryResult.user.email ?? '–'}</Descriptions.Item>
+                <Descriptions.Item label="Role">{directoryResult.user.role ?? 'None (cannot sign in)'}</Descriptions.Item>
+                <Descriptions.Item label="Groups">
+                  {directoryResult.user.groups.length === 0 ? '–' : (
+                    <div className="flex max-h-40 flex-col overflow-auto" style={{ fontSize: 12 }}>
+                      {directoryResult.user.groups.map((group) => (
+                        <span key={group}>{group}</span>
+                      ))}
+                    </div>
+                  )}
+                </Descriptions.Item>
+              </Descriptions>
+            )}
+          </div>
+        )}
+      </Modal>
 
       <Modal
         title="Send a test email"

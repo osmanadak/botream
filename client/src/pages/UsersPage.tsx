@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { App, Button, Card, Dropdown, Input, Modal, Table, Tooltip, type MenuProps, type TableProps } from 'antd';
+import { App, Button, Card, Dropdown, Input, Modal, Table, Tag, Tooltip, type MenuProps, type TableProps } from 'antd';
 import { EditOutlined, MoreOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
 import type { RoleName, UserDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
@@ -80,6 +80,13 @@ export default function UsersPage() {
                 {fullName || user.username}
                 {user.id === currentUserId && (
                   <span style={{ marginLeft: 8, color: palette.textSubtle, fontWeight: 400, fontSize: 12 }}>(you)</span>
+                )}
+                {user.authSource === 'directory' && (
+                  <Tooltip title="Signs in with the directory (Active Directory / LDAP) password; the role follows the directory groups">
+                    <Tag bordered={false} color="blue" style={{ marginLeft: 8, fontWeight: 500 }}>
+                      Directory
+                    </Tag>
+                  </Tooltip>
                 )}
               </div>
               <div style={{ color: palette.textMuted, fontSize: 13 }}>

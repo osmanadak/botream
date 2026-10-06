@@ -34,6 +34,8 @@ model User {
   roleId       Int
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
+  /// local: password kept here. directory: signs in against Active Directory / LDAP, role from its groups.
+  authSource   String    @default("local") @db.VarChar(20)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

@@ -80,6 +80,27 @@ Changing a user's password or role, or deactivating them, signs them out on ever
 
 Choose **Deactivate** in the row's menu. The user is signed out immediately and can no longer log in. Users are never deleted: their history, such as the runs they started and their audit entries, stays intact. To let them back in, edit the user and switch **Active** on.
 
+## Directory sign-in (Active Directory / LDAP) {#directory-sign-in}
+
+People can sign in with their Active Directory (or other LDAP directory) user name and password instead of a password kept by Robira. Set it up under **Administration → Settings → Directory (LDAP)**:
+
+| Setting | Example | Notes |
+|---|---|---|
+| **Sign in with directory accounts** | on | Local accounts keep working. |
+| **Directory server** | `ldaps://dc01.company.local:636` | `ldaps://` (encrypted) is recommended. Several servers separated by spaces: the next is tried when one is down. |
+| **Search base** | `DC=company,DC=local` | Where users are looked up. |
+| **Sign-in domain** | `company.local` | Active Directory: `ali` signs in as `ali@company.local`. |
+| **Lookup account** and its password | `CN=svc-robira,OU=Service,DC=company,DC=local` | Optional with Active Directory; needed for other directories. |
+| **User name attribute** | `sAMAccountName` | `uid` for most other directories. |
+| **Admin / Developer / Runner / User groups** | `Robira Admins` | Group names separated by commas, or full DNs separated by semicolons. `*` in **User groups** lets every directory user in as User. |
+
+- People sign in as `ali`, `COMPANY\ali` or `ali@company.local`. The directory checks the password; Robira never stores it.
+- The first sign-in creates the Robira account (name and email from the directory). Every sign-in sets the role again from the groups: the highest role whose groups the person is in, nested groups included in Active Directory. Someone in none of the groups cannot sign in.
+- On **Users**, directory accounts carry a **Directory** tag. Their password and role cannot be changed in Robira; **Deactivate** keeps them out.
+- A local account is never taken over by a directory account of the same name.
+- **Test sign-in** on the settings card tries an account with the saved settings and shows its groups and the role it would get, without creating anything.
+
+> **Tip:** Keep one local Admin account, so you can still sign in when the directory cannot be reached.
 ## Password policy
 
 Passwords must:
@@ -102,4 +123,4 @@ The token lifetimes and the sign-in rate limit are part of the server's configur
 
 ## Audit
 
-Sign-ins (successful and failed), sign-outs, refresh-token reuse, user creation, changes and deactivation, and role description changes are recorded in the [audit log](monitoring.html#audit-log). Failed sign-ins include the reason, for example an unknown user or a wrong password.
+Sign-ins (successful and failed), sign-outs, refresh-token reuse, user creation, changes and deactivation, and role description changes are recorded in the [audit log](monitoring.html#audit-log). Failed sign-ins include the reason, for example an unknown user, a wrong password, a directory account in none of the groups or an unreachable directory. **Test sign-in** on the settings page is recorded too.

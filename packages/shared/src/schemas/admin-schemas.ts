@@ -4,7 +4,7 @@ import { agentDtoSchema } from './execution-schemas.js';
 
 // ─── System settings ─────────────────────────────────────────────────
 
-export const SETTING_CATEGORIES = ['Agents', 'Executions', 'Self-healing', 'Notifications', 'Mail (SMTP)', 'AI', 'Audit'] as const;
+export const SETTING_CATEGORIES = ['Directory (LDAP)', 'Agents', 'Executions', 'Self-healing', 'Notifications', 'Mail (SMTP)', 'AI', 'Audit'] as const;
 export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
 
 interface SettingBase<T> {
@@ -41,6 +41,109 @@ export type SettingDefinition = BooleanSetting | NumberSetting | StringSetting |
  * SystemSetting table; a key without a row has its default value.
  */
 export const SETTING_DEFINITIONS = {
+  'ldap.enabled': {
+    type: 'boolean',
+    category: 'Directory (LDAP)',
+    label: 'Sign in with directory accounts',
+    description:
+      'People sign in with their Active Directory (or other LDAP) user name and password. Their Robira account is created at the first sign-in and its role follows their groups (below). Local accounts keep working.',
+    defaultValue: false,
+  },
+  'ldap.url': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'Directory server',
+    description: 'ldaps://host:636 (encrypted, recommended) or ldap://host:389. Several servers may be given, separated by spaces: the next one is tried when one cannot be reached.',
+    defaultValue: '',
+    maxLength: 500,
+    placeholder: 'ldaps://dc01.company.local:636',
+  },
+  'ldap.tlsVerify': {
+    type: 'boolean',
+    category: 'Directory (LDAP)',
+    label: 'Check the server certificate',
+    description: 'With ldaps://, refuse servers whose certificate is not trusted by this machine. Turn off only for a test directory with a self-signed certificate.',
+    defaultValue: true,
+  },
+  'ldap.baseDn': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'Search base',
+    description: 'Where users are looked up, e.g. DC=company,DC=local or OU=Staff,DC=company,DC=local.',
+    defaultValue: '',
+    maxLength: 500,
+    placeholder: 'DC=company,DC=local',
+  },
+  'ldap.domain': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'Sign-in domain',
+    description: 'Active Directory: the domain people sign in to, e.g. company.local (ali signs in as ali@company.local). Not needed with a lookup account.',
+    defaultValue: '',
+    maxLength: 255,
+    placeholder: 'company.local',
+  },
+  'ldap.bindUser': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'Lookup account',
+    description: 'Optional: an account that may read the directory (its DN or user@domain). Needed for directories other than Active Directory; with Active Directory people are looked up with their own account.',
+    defaultValue: '',
+    maxLength: 500,
+    placeholder: 'CN=svc-robira,OU=Service,DC=company,DC=local',
+  },
+  'ldap.bindPassword': {
+    type: 'secret',
+    category: 'Directory (LDAP)',
+    label: 'Lookup account password',
+    description: 'Stored encrypted; it is never shown again.',
+    defaultValue: '',
+    maxLength: 500,
+  },
+  'ldap.usernameAttribute': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'User name attribute',
+    description: 'The attribute people sign in with: sAMAccountName for Active Directory, uid for most other directories.',
+    defaultValue: 'sAMAccountName',
+    maxLength: 100,
+  },
+  'ldap.adminGroups': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'Admin groups',
+    description: 'Members of these groups sign in as Admin. Group names (CN) separated by commas, or full DNs separated by semicolons; nested groups count in Active Directory.',
+    defaultValue: '',
+    maxLength: 2000,
+    placeholder: 'Robira Admins',
+  },
+  'ldap.developerGroups': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'Developer groups',
+    description: 'Members sign in as Developer (build and run tasks).',
+    defaultValue: '',
+    maxLength: 2000,
+    placeholder: 'Robira Developers',
+  },
+  'ldap.runnerGroups': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'Runner groups',
+    description: 'Members sign in as Runner (run tasks and watch them).',
+    defaultValue: '',
+    maxLength: 2000,
+    placeholder: 'Robira Operators',
+  },
+  'ldap.userGroups': {
+    type: 'string',
+    category: 'Directory (LDAP)',
+    label: 'User groups',
+    description: 'Members sign in as User (dashboard only). * lets every directory user in. People in none of the groups cannot sign in; the highest role of their groups applies.',
+    defaultValue: '',
+    maxLength: 2000,
+    placeholder: 'Robira Users',
+  },
   'agents.requireApproval': {
     type: 'boolean',
     category: 'Agents',
@@ -304,6 +407,33 @@ export function splitEmails(value: string): string[] {
     .map((part) => part.trim())
     .filter(Boolean);
 }
+
+// ─── Directory sign-in ───────────────────────────────────────────────
+
+/** Body of POST /settings/directory/test: an account to try with the saved directory settings. */
+export const directoryTestRequestSchema = z.object({
+  username: z.string().trim().min(1).max(255),
+  password: z.string().min(1).max(500),
+});
+export type DirectoryTestRequest = z.infer<typeof directoryTestRequestSchema>;
+
+/** What the directory says about the account; nothing is created or changed. */
+export const directoryTestResultSchema = z.object({
+  ok: z.boolean(),
+  message: z.string(),
+  user: z
+    .object({
+      username: z.string(),
+      email: z.string().nullable(),
+      firstName: z.string().nullable(),
+      lastName: z.string().nullable(),
+      dn: z.string(),
+      groups: z.array(z.string()),
+      role: z.enum(['Admin', 'Developer', 'Runner', 'User']).nullable(),
+    })
+    .nullable(),
+});
+export type DirectoryTestResult = z.infer<typeof directoryTestResultSchema>;
 
 // ─── AI task generator ──────────────────────────────────────────────
 

@@ -1,4 +1,6 @@
 import {
+  directoryTestResultSchema,
+  type DirectoryTestResult,
   adminAgentDtoSchema,
   adminAgentListSchema,
   agentInstallerInfoSchema,
@@ -38,6 +40,11 @@ export const adminService = {
   },
   async sendTestEmail(to: string): Promise<void> {
     await httpClient.post('/settings/mail/test', { to });
+  },
+  /** Tries an account with the saved directory settings; nothing is created. */
+  async testDirectory(username: string, password: string): Promise<DirectoryTestResult> {
+    const { data } = await httpClient.post<unknown>('/settings/directory/test', { username, password });
+    return directoryTestResultSchema.parse(data);
   },
   async runRetention(): Promise<RetentionResult> {
     const { data } = await httpClient.post<unknown>('/settings/retention/run');

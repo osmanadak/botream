@@ -80,6 +80,27 @@ Bir kullanıcının parolasını veya rolünü değiştirmek ya da onu devre dı
 
 Satırın menüsünde **Deactivate**'i seçin. Kullanıcının oturumu hemen kapatılır ve artık oturum açamaz. Kullanıcılar hiçbir zaman silinmez: başlattıkları çalıştırmalar ve denetim kayıtları gibi geçmişleri olduğu gibi kalır. Yeniden giriş yapabilmelerini sağlamak için kullanıcıyı düzenleyin ve **Active**'i açın.
 
+## Dizin ile oturum açma (Active Directory / LDAP) {#directory-sign-in}
+
+Kullanıcılar, Robira'nın tuttuğu bir parola yerine Active Directory (veya başka bir LDAP dizini) kullanıcı adı ve parolalarıyla oturum açabilir. Bunu **Administration → Settings → Directory (LDAP)** altında ayarlayın:
+
+| Ayar | Örnek | Notlar |
+|---|---|---|
+| **Sign in with directory accounts** | açık | Yerel hesaplar çalışmaya devam eder. |
+| **Directory server** | `ldaps://dc01.company.local:636` | `ldaps://` (şifreli) önerilir. Boşlukla ayrılmış birden fazla sunucu: biri çalışmazsa sonraki denenir. |
+| **Search base** | `DC=company,DC=local` | Kullanıcıların arandığı yer. |
+| **Sign-in domain** | `company.local` | Active Directory: `ali`, `ali@company.local` olarak oturum açar. |
+| **Lookup account** ve parolası | `CN=svc-robira,OU=Service,DC=company,DC=local` | Active Directory'de isteğe bağlı; diğer dizinler için gereklidir. |
+| **User name attribute** | `sAMAccountName` | Diğer dizinlerin çoğunda `uid`. |
+| **Admin / Developer / Runner / User groups** | `Robira Admins` | Virgülle ayrılmış grup adları veya noktalı virgülle ayrılmış tam DN'ler. **User groups** içinde `*`, her dizin kullanıcısının User olarak girmesine izin verir. |
+
+- Kullanıcılar `ali`, `COMPANY\ali` veya `ali@company.local` olarak oturum açar. Parolayı dizin denetler; Robira onu asla saklamaz.
+- İlk oturum açma Robira hesabını oluşturur (ad ve e-posta dizinden gelir). Her oturum açmada rol, gruplardan yeniden belirlenir: kişinin bulunduğu grupların en yüksek rolü (Active Directory'de iç içe gruplar dahil). Hiçbir grupta olmayan biri oturum açamaz.
+- **Users** sayfasında dizin hesapları **Directory** etiketi taşır. Parolaları ve rolleri Robira'da değiştirilemez; **Deactivate** onları dışarıda tutar.
+- Yerel bir hesap, aynı adlı bir dizin hesabı tarafından asla ele geçirilmez.
+- Ayar kartındaki **Test sign-in**, kayıtlı ayarlarla bir hesabı dener ve hiçbir şey oluşturmadan gruplarını ve alacağı rolü gösterir.
+
+> **İpucu:** Dizine ulaşılamadığında da oturum açabilmek için bir yerel Admin hesabı tutun.
 ## Parola ilkesi {#password-policy}
 
 Parolalar:
@@ -102,4 +123,4 @@ Belirteç ömürleri ve oturum açma hız sınırı, sunucunun yapılandırma do
 
 ## Denetim {#audit}
 
-Oturum açmalar (başarılı ve başarısız), oturum kapatmalar, yenileme belirtecinin yeniden kullanımı, kullanıcı oluşturma, değiştirme ve devre dışı bırakma ile rol açıklaması değişiklikleri [denetim kaydına](monitoring.html#audit-log) işlenir. Başarısız oturum açmalar nedeni içerir; örneğin bilinmeyen bir kullanıcı veya yanlış bir parola.
+Oturum açmalar (başarılı ve başarısız), oturum kapatmalar, yenileme belirtecinin yeniden kullanımı, kullanıcı oluşturma, değiştirme ve devre dışı bırakma ile rol açıklaması değişiklikleri [denetim kaydına](monitoring.html#audit-log) işlenir. Başarısız oturum açmalar nedeni içerir; örneğin bilinmeyen bir kullanıcı, yanlış bir parola, hiçbir grupta olmayan bir dizin hesabı veya ulaşılamayan bir dizin. Ayarlar sayfasındaki **Test sign-in** de kaydedilir.

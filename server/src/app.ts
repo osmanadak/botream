@@ -54,6 +54,7 @@ import { UserService } from './services/user-service.js';
 import { PerformanceService } from './services/performance-service.js';
 import { QueueService } from './services/queue-service.js';
 import { GlobalValueService } from './services/global-value-service.js';
+import { DirectoryService, type DirectoryConnect } from './services/directory-service.js';
 import { VaultService } from './services/vault-service.js';
 import { ScheduleService } from './services/schedule-service.js';
 import { Scheduler } from './services/scheduler.js';
@@ -82,6 +83,8 @@ export interface BuildAppOptions {
   mailTransport?: MailTransport;
   /** Replaces the HTTP client of the AI Task Generator (tests). */
   aiFetch?: FetchLike;
+  /** Replaces the LDAP client of directory sign-in (tests). */
+  directoryConnect?: DirectoryConnect;
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -107,12 +110,18 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const mailService = new MailService(settingsService, auditService, options.mailTransport);
   const maintenanceService = new MaintenanceService(app.prisma, settingsService, mailService, auditService, app.log);
   const userService = new UserService(app.prisma, auditService);
-  const authService = new AuthService(app.prisma, auditService, {
-    accessSecret: env.JWT_ACCESS_SECRET,
-    accessTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
-    refreshTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
-    refreshReuseGraceSeconds: env.REFRESH_REUSE_GRACE_SECONDS,
-  });
+  const directoryService = new DirectoryService(settingsService, options.directoryConnect);
+  const authService = new AuthService(
+    app.prisma,
+    auditService,
+    {
+      accessSecret: env.JWT_ACCESS_SECRET,
+      accessTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+      refreshTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+      refreshReuseGraceSeconds: env.REFRESH_REUSE_GRACE_SECONDS,
+    },
+    directoryService,
+  );
 
   await app.register(authRoutes, {
     prefix: '/api/auth',
@@ -127,7 +136,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     fromThisMachine: isFromThisMachine(request),
   }));
   await app.register(userRoutes, { prefix: '/api', userService });
-  await app.register(settingsRoutes, { prefix: '/api', settingsService, mailService, maintenanceService });
+  await app.register(settingsRoutes, { prefix: '/api', settingsService, mailService, maintenanceService, directoryService, auditService });
   await app.register(auditRoutes, { prefix: '/api', auditService });
 
   const folderService = new FolderService(app.prisma);

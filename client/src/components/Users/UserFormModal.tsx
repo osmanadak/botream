@@ -34,6 +34,8 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
   const { data: roles, isLoading: rolesLoading } = useRoles();
   const { create, update } = useUserMutations();
   const isEdit = user !== null;
+  /** The directory keeps the password and decides the role (through the groups). */
+  const isDirectory = user?.authSource === 'directory';
 
   useEffect(() => {
     if (!open) return;
@@ -55,7 +57,7 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
       email: values.email,
       firstName: values.firstName?.trim() || null,
       lastName: values.lastName?.trim() || null,
-      role: values.role,
+      ...(isDirectory ? {} : { role: values.role }),
       isActive: values.isActive,
     };
     try {
@@ -66,7 +68,7 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
         });
         message.success('User updated');
       } else {
-        await create.mutateAsync({ ...common, username: values.username, password: values.password ?? '' });
+        await create.mutateAsync({ ...common, role: values.role, username: values.username, password: values.password ?? '' });
         message.success('User created');
       }
       onClose();
@@ -123,19 +125,26 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
             <Input />
           </Form.Item>
         </div>
-        <Form.Item
-          name="password"
-          label={isEdit ? 'New password' : 'Password'}
-          extra={isEdit ? 'Leave blank to keep the current password. Changing it signs the user out everywhere.' : undefined}
-          rules={isEdit ? PASSWORD_RULES : [{ required: true, message: 'Password is required' }, ...PASSWORD_RULES]}
-        >
-          <Input.Password autoComplete="new-password" />
-        </Form.Item>
+        {isDirectory ? (
+          <p style={{ color: '#475467', fontSize: 13 }}>
+            This is a directory account: it signs in with its Active Directory / LDAP password, and its role follows its directory groups at every sign-in
+            (Settings → Directory). Deactivate it here to keep it out of Robira.
+          </p>
+        ) : (
+          <Form.Item
+            name="password"
+            label={isEdit ? 'New password' : 'Password'}
+            extra={isEdit ? 'Leave blank to keep the current password. Changing it signs the user out everywhere.' : undefined}
+            rules={isEdit ? PASSWORD_RULES : [{ required: true, message: 'Password is required' }, ...PASSWORD_RULES]}
+          >
+            <Input.Password autoComplete="new-password" />
+          </Form.Item>
+        )}
         <div className="flex gap-4">
           <Form.Item name="role" label="Role" className="flex-1" rules={[{ required: true }]}>
             <Select
               loading={rolesLoading}
-              disabled={isSelf}
+              disabled={isSelf || isDirectory}
               options={roles?.map((role) => ({ value: role.name, label: role.name, title: role.description ?? '' }))}
             />
           </Form.Item>
