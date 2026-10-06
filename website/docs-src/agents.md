@@ -71,7 +71,7 @@ Whoever looks at the agent's screen can follow a run:
 - **Web actions**: in a visible browser, before each element action (click, type, select…), a pointer moves to the element and an orange frame labelled with the action (for example *Click* or *Type*) marks it for about a second.
 - **Desktop actions**: before each element action, the mouse pointer moves to the element and an orange frame surrounds it briefly.
 
-When the run ends, the progress window shows **Completed**, **Failed** (with the error) or **Stopped**, and then closes.
+The progress window closes as soon as the run ends. The result appears in the web app that started the run and in the tray app's list of recent runs.
 
 ### Pause, resume and stop
 
