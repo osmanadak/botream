@@ -28,6 +28,7 @@ public sealed partial class TaskExecutionContext
     /// <summary>
     /// Context for a task called by <c>runtask</c>: same log, own variables, sessions and resources.
     /// </summary>
+    /// <param name="inputs">The called task's input values.</param>
     /// <param name="healingMode">The called task's self-healing policy; null keeps the caller's.</param>
     /// <param name="taskName">The called task's name (<c>$System.TaskName$</c>).</param>
     public TaskExecutionContext CreateChild(IReadOnlyDictionary<string, object?> inputs, HealingMode? healingMode = null, string? taskName = null) =>
