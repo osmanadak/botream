@@ -38,13 +38,13 @@ beforeEach(async () => {
   answers = [];
 });
 
-async function configure(): Promise<void> {
+async function configure(extra: Record<string, unknown> = {}): Promise<void> {
   const admin = (await login(app, 'admin')).body.accessToken;
   const response = await app.inject({
     method: 'PUT',
     url: '/api/settings',
     headers: bearer(admin),
-    payload: { values: { 'ai.apiKey': API_KEY, 'ai.baseUrl': 'https://ai.example.com/v1/', 'ai.model': 'z-ai/glm-5.3', 'ai.maxTokens': 2048 } },
+    payload: { values: { 'ai.apiKey': API_KEY, 'ai.baseUrl': 'https://ai.example.com/v1/', 'ai.model': 'z-ai/glm-5.3', 'ai.maxTokens': 2048, ...extra } },
   });
   expect(response.statusCode).toBe(200);
 }
@@ -134,6 +134,47 @@ describe('AI task generator', () => {
   });
 });
 
+describe('model parameters', () => {
+  const rejection = (message: string) => () => Response.json({ error: { message, type: 'invalid_request_error' } }, { status: 400 });
+
+  it('uses max_completion_tokens for models that do not take max_tokens, and remembers it', async () => {
+    await configure();
+    answers.push(
+      rejection("Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."),
+      reply('```task1\nlog --message:"one"\n```'),
+      reply('```task1\nlog --message:"two"\n```'),
+    );
+    expect((await generate('developer', { prompt: 'Log one' })).json<GenerateTaskResponse>().code).toBe('log --message:"one"');
+    const sent = calls.map((call) => call.body as unknown as Record<string, unknown>);
+    expect(sent[0]).toMatchObject({ max_tokens: 2048 });
+    expect(sent[1]).toMatchObject({ max_completion_tokens: 2048 });
+    expect(sent[1]).not.toHaveProperty('max_tokens');
+
+    // The next request asks the right way at once.
+    expect((await generate('developer', { prompt: 'Log two' })).json<GenerateTaskResponse>().code).toBe('log --message:"two"');
+    expect(calls).toHaveLength(3);
+    expect(calls[2]!.body as unknown as Record<string, unknown>).toMatchObject({ max_completion_tokens: 2048 });
+  });
+
+  it('leaves out the temperature for models that only take their default', async () => {
+    await configure({ 'ai.model': 'o-reasoning' });
+    answers.push(
+      rejection("Unsupported value: 'temperature' does not support 0.2 with this model. Only the default (1) value is supported."),
+      reply('```task1\nlog --message:"ok"\n```'),
+    );
+    expect((await generate('developer', { prompt: 'Log ok' })).statusCode).toBe(200);
+    expect(calls[1]!.body as unknown as Record<string, unknown>).not.toHaveProperty('temperature');
+    expect(calls[1]!.body as unknown as Record<string, unknown>).not.toHaveProperty('top_p');
+  });
+
+  it('reports other 400 answers as they are', async () => {
+    await configure();
+    answers.push(rejection('The model `nope` does not exist'));
+    const failed = await generate('developer', { prompt: 'Anything' });
+    expect(failed.json().message).toBe('The AI service answered 400: The model `nope` does not exist');
+    expect(calls).toHaveLength(1);
+  });
+});
 describe('refining recordings', () => {
   const recorded = [
     'browser --action:open --url:"https://crm.example.com" --output:page',

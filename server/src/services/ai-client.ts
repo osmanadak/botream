@@ -39,36 +39,49 @@ export class AiClient {
     return { baseUrl: config['ai.baseUrl'], apiKey: config['ai.apiKey'], model: config['ai.model'], maxTokens: config['ai.maxTokens'], timeoutSeconds: config['ai.timeoutSeconds'] };
   }
 
-  /** The answer text; `truncated` when the model hit max_tokens before finishing. */
+  /**
+   * How each endpoint and model wants its request (learned from its 400 answers): newer OpenAI
+   * models take `max_completion_tokens` instead of `max_tokens`, and some only their default
+   * temperature. Kept for the server's lifetime.
+   */
+  private readonly dialects = new Map<string, Dialect>();
+
+  /** The answer text; `truncated` when the model hit the answer length before finishing. */
   async complete(config: AiConfig, messages: ChatMessage[]): Promise<{ content: string; truncated: boolean }> {
     const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
     const host = new URL(url).host;
     const timeout = AbortSignal.timeout(config.timeoutSeconds * 1000);
+    const key = `${url}\n${config.model}`;
+    const dialect: Dialect = { ...(this.dialects.get(key) ?? { tokenParam: 'max_tokens', sampling: true }) };
     let response: Response;
     let text: string;
-    try {
-      response = await this.fetchImpl(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
-        body: JSON.stringify({ model: config.model, messages, temperature: 0.2, top_p: 1, max_tokens: config.maxTokens, stream: false }),
-        signal: timeout,
-      });
-      text = await response.text();
-    } catch (error) {
-      if (error instanceof Error && (error.name === 'TimeoutError' || timeout.aborted)) {
-        throw new AppError(
-          504,
-          'AI_TIMEOUT',
-          `The AI service at ${host} did not answer within ${config.timeoutSeconds} s. Free endpoints can queue requests for minutes: ` +
-            'try a faster model or a longer timeout under Administration → Settings → AI.',
-        );
+    // A rejected parameter is changed and the request sent again (each change at most once).
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await this.fetchImpl(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${config.apiKey}` },
+          body: JSON.stringify(requestBody(config, messages, dialect)),
+          signal: timeout,
+        });
+        text = await response.text();
+      } catch (error) {
+        if (error instanceof Error && (error.name === 'TimeoutError' || timeout.aborted)) {
+          throw new AppError(
+            504,
+            'AI_TIMEOUT',
+            `The AI service at ${host} did not answer within ${config.timeoutSeconds} s. Free endpoints can queue requests for minutes: ` +
+              'try a faster model or a longer timeout under Administration → Settings → AI.',
+          );
+        }
+        throw new AppError(502, 'AI_UNAVAILABLE', `The AI service at ${host} could not be reached`);
       }
-      throw new AppError(502, 'AI_UNAVAILABLE', `The AI service at ${host} could not be reached`);
+      if (response.ok || response.status !== 400 || attempt >= 2 || !adapt(dialect, providerMessage(text))) break;
     }
-
     if (!response.ok) {
       throw new AppError(502, 'AI_ERROR', `The AI service answered ${response.status}: ${providerMessage(text)}`);
     }
+    this.dialects.set(key, dialect);
     let choice: { finish_reason?: unknown; message?: { content?: unknown } } | undefined;
     try {
       choice = (JSON.parse(text) as { choices?: (typeof choice)[] }).choices?.[0];
@@ -88,6 +101,45 @@ export class AiClient {
     }
     return { content, truncated };
   }
+}
+
+/** What a model accepts in a request. */
+interface Dialect {
+  /** `max_tokens` (most OpenAI-compatible servers) or `max_completion_tokens` (newer OpenAI models). */
+  tokenParam: 'max_tokens' | 'max_completion_tokens';
+  /** Whether `temperature`/`top_p` may be set (some reasoning models accept only their defaults). */
+  sampling: boolean;
+}
+
+function requestBody(config: AiConfig, messages: ChatMessage[], dialect: Dialect): Record<string, unknown> {
+  return {
+    model: config.model,
+    messages,
+    ...(dialect.sampling ? { temperature: 0.2, top_p: 1 } : {}),
+    [dialect.tokenParam]: config.maxTokens,
+    stream: false,
+  };
+}
+
+/**
+ * Changes the dialect for a 400 answer that names a parameter the model does not take; false
+ * when the answer is about something else (or the change was made already).
+ */
+export function adapt(dialect: Dialect, message: string): boolean {
+  const text = message.toLowerCase();
+  if (dialect.tokenParam === 'max_tokens' && text.includes('max_tokens') && text.includes('max_completion_tokens')) {
+    dialect.tokenParam = 'max_completion_tokens';
+    return true;
+  }
+  if (dialect.tokenParam === 'max_completion_tokens' && text.includes('max_completion_tokens') && /unsupported|not supported|unrecognized|unknown|extra/.test(text)) {
+    dialect.tokenParam = 'max_tokens';
+    return true;
+  }
+  if (dialect.sampling && /temperature|top_p/.test(text) && /unsupported|not supported|does not support|only the default/.test(text)) {
+    dialect.sampling = false;
+    return true;
+  }
+  return false;
 }
 
 /** The provider's error message (OpenAI style `{ error: { message } }` or `{ detail }`), shortened. */
