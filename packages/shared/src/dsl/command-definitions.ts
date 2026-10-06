@@ -1219,10 +1219,10 @@ const definitions: readonly CommandDefinition[] = [
             optional('create', 'boolean', { default: 'false', description: 'Create the file when it does not exist' }),
           ],
         },
-        readcell: { params: [EXCEL_SESSION, required('row', 'number'), required('col', 'value'), OUTPUT_REQUIRED] },
+        readcell: { params: [EXCEL_SESSION, required('col', 'value'), required('row', 'number'), OUTPUT_REQUIRED] },
         writeformula: {
           description: 'Puts a formula into a cell; readcell then gives its calculated value.',
-          params: [EXCEL_SESSION, required('row', 'number'), required('col', 'value'), required('formula', 'string', { description: 'e.g. =SUM(C2:C10)' })],
+          params: [EXCEL_SESSION, required('col', 'value'), required('row', 'number'), required('formula', 'string', { description: 'e.g. =SUM(C2:C10)' })],
         },
         find: {
           description: 'The cells holding a value, top to bottom, as records (Row, Column, ColumnLetter, Address, Value); an empty list when there is none.',
@@ -1234,7 +1234,7 @@ const definitions: readonly CommandDefinition[] = [
             OUTPUT_REQUIRED,
           ],
         },
-        writecell: { params: [EXCEL_SESSION, required('row', 'number'), required('col', 'value'), required('value', 'value')] },
+        writecell: { params: [EXCEL_SESSION, required('col', 'value'), required('row', 'number'), required('value', 'value')] },
         readrow: { params: [EXCEL_SESSION, required('row', 'number'), OUTPUT_REQUIRED] },
         writerow: { params: [EXCEL_SESSION, required('row', 'number'), required('data', 'variable')] },
         readcolumn: { params: [EXCEL_SESSION, required('col', 'value'), OUTPUT_REQUIRED] },
