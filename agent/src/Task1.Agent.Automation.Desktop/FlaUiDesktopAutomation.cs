@@ -7,6 +7,7 @@ using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
 using Task1.Agent.Core.Input;
 using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Interop;
 
 namespace Task1.Agent.Automation.Desktop;
 
@@ -139,6 +140,22 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
         }
     }
 
+    /// <summary>
+    /// The window an element action works in, in front (restored when minimized), so the person
+    /// watching sees the step; UI Automation itself would act in a window behind others too.
+    /// </summary>
+    private void ActivateWindowOf(WindowQuery query)
+    {
+        try
+        {
+            if (FindWindow(query) is { } window) Foreground.Activate(window.Properties.NativeWindowHandle.ValueOrDefault);
+        }
+        catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or FlaUI.Core.Exceptions.PropertyNotSupportedException)
+        {
+            // The window is going away; the action reports real problems.
+        }
+    }
+
     /// <summary>FlaUI's SetForeground, with the foreground-lock workaround when Windows refuses it.</summary>
     private static void BringToFront(Window window)
     {
@@ -197,7 +214,11 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
     public async Task ElementActionAsync(ElementQuery query, ElementAction action, string? value, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = await RequireElementAsync(query, timeout, cancellationToken);
-        if (action != ElementAction.WaitFor) Indicate(element, movePointer: action != ElementAction.ScrollTo);
+        if (action != ElementAction.WaitFor)
+        {
+            ActivateWindowOf(query.Window);
+            Indicate(element, movePointer: action != ElementAction.ScrollTo);
+        }
         switch (action)
         {
             case ElementAction.WaitFor:
@@ -264,7 +285,9 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
     public async Task SetElementPropertyAsync(ElementQuery query, string property, string value, TimeSpan timeout, CancellationToken cancellationToken)
     {
         if (!property.Equals("value", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException($"Only 'value' can be set on desktop elements, not '{property}'");
-        SetText(await RequireElementAsync(query, timeout, cancellationToken), value);
+        var element = await RequireElementAsync(query, timeout, cancellationToken);
+        ActivateWindowOf(query.Window);
+        SetText(element, value);
     }
 
     public async Task<bool> ElementExistsAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken)

@@ -343,6 +343,52 @@ public sealed class DesktopAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Element_actions_bring_their_window_to_the_front()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var first = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), default);
+        _processes.Add(first.ProcessId);
+        var second = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), default);
+        _processes.Add(second.ProcessId);
+        await desktop.WindowActionAsync(new WindowQuery(null, null, second.Handle), WindowAction.Activate, TimeSpan.FromSeconds(5), default);
+        Assert.Equal((nint)second.Handle, Task1.Agent.Core.Interop.Foreground.Current());
+
+        // Typing into the first window (behind the second, then minimized) brings it back to the front.
+        await desktop.WindowActionAsync(new WindowQuery(null, null, first.Handle), WindowAction.Minimize, TimeSpan.FromSeconds(5), default);
+        var edit = new ElementQuery(new WindowQuery(null, null, first.Handle), ElementLocator.ClassName, "Edit");
+        await desktop.ElementActionAsync(edit, ElementAction.Type, "in front", TimeSpan.FromSeconds(5), default);
+        Assert.Equal((nint)first.Handle, Task1.Agent.Core.Interop.Foreground.Current());
+        Assert.Equal("in front", await desktop.GetElementPropertyAsync(edit, "value", TimeSpan.FromSeconds(5), default));
+    }
+
+    [Fact]
+    public async Task Web_actions_bring_a_visible_browser_to_the_front()
+    {
+        if (!Enabled) return;
+        var page = Path.Combine(Path.GetTempPath(), $"robira-front-{Guid.NewGuid():N}.html");
+        File.WriteAllText(page, "<html><head><title>Robira front test</title></head><body><button id='b' onclick=\"this.textContent='done'\">Go</button></body></html>");
+        await using var web = new Task1.Agent.Automation.Web.PlaywrightWebAutomation(new Task1.Agent.Automation.Web.WebAutomationOptions { ShowActions = false });
+        try
+        {
+            await web.OpenAsync(new Uri(page).AbsoluteUri, BrowserKind.Default, headless: false, default);
+            using var desktop = new FlaUiDesktopAutomation();
+            var notepad = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), default);
+            _processes.Add(notepad.ProcessId);
+            await desktop.WindowActionAsync(new WindowQuery(null, null, notepad.Handle), WindowAction.Activate, TimeSpan.FromSeconds(5), default);
+
+            await web.ClickAsync("#b", WebClickKind.Single, TimeSpan.FromSeconds(5), default);
+            var front = desktop.ListWindowsAsync(default).Result.First(window => window.Handle == Task1.Agent.Core.Interop.Foreground.Current());
+            Assert.StartsWith("Robira front test", front.Title);
+        }
+        finally
+        {
+            await web.CloseAsync(default);
+            File.Delete(page);
+        }
+    }
+
+    [Fact]
     public async Task Self_healing_candidates_carry_properties_and_an_xpath_that_finds_them()
     {
         if (!Enabled) return;

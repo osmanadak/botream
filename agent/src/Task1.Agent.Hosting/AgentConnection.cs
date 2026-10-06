@@ -1,4 +1,5 @@
 using System.Reflection;
+using Task1.Agent.Core.Interop;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SocketIOClient;

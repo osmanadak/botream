@@ -68,7 +68,7 @@ Gösterge panelinin **Logs** sekmesi, ajanın başladığından beri yaptıklar�
 Ajanın ekranına bakan herkes bir çalıştırmayı takip edebilir:
 
 - **İlerleme penceresi**: sağ altta, odağı hiçbir zaman almayan küçük bir pencere. Durumu, görev adını, geçen süreyi, geçerli komutu ve bulunulan satırı (örneğin *Line 12 of 40*) bir ilerleme çubuğuyla gösterir. Pencereyi başlığından sürükleyebilirsiniz; kapatma düğmesi, görev çalışmaya devam ederken pencereyi gizler.
-- **Web eylemleri**: görünür bir tarayıcıda, her öğe eyleminden (tıklama, yazma, seçme…) önce bir işaretçi öğeye gider ve eylemin adıyla etiketlenmiş turuncu bir çerçeve (örneğin *Click* veya *Type*) öğeyi yaklaşık bir saniye boyunca işaretler.
+- **Öndeki pencere**: her öğe eyleminden önce, eylemin yapıldığı pencere — sayfanın sekmesi seçili tarayıcı ya da masaüstü programı — öne gelir (simge durumundaysa geri getirilir). Arka planda (headless) çalışan tarayıcıların penceresi yoktur., her öğe eyleminden (tıklama, yazma, seçme…) önce bir işaretçi öğeye gider ve eylemin adıyla etiketlenmiş turuncu bir çerçeve (örneğin *Click* veya *Type*) öğeyi yaklaşık bir saniye boyunca işaretler.
 - **Masaüstü eylemleri**: her öğe eyleminden önce fare işaretçisi öğeye gider ve turuncu bir çerçeve öğeyi kısa bir süre çevreler.
 
 İlerleme penceresi çalıştırma biter bitmez kapanır. Sonuç, çalıştırmayı başlatan web uygulamasında ve tepsi uygulamasının son çalıştırmalar listesinde görünür.

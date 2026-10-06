@@ -68,7 +68,7 @@ Click **Save and connect**. On a machine where the agent is installed as a servi
 Whoever looks at the agent's screen can follow a run:
 
 - **Progress window**: a small window at the bottom right that never takes the focus. It shows the status, the task name, the elapsed time, the current command, and the line it is on (for example *Line 12 of 40*) with a progress bar. You can drag it by its header; the close button hides it while the task keeps running.
-- **Web actions**: in a visible browser, before each element action (click, type, select…), a pointer moves to the element and an orange frame labelled with the action (for example *Click* or *Type*) marks it for about a second.
+- **The window in front**: before each element action, the window it works in — the browser with the page's tab selected, or the desktop program — comes to the front (and is restored when minimized). Headless browsers have no window. (click, type, select…), a pointer moves to the element and an orange frame labelled with the action (for example *Click* or *Type*) marks it for about a second.
 - **Desktop actions**: before each element action, the mouse pointer moves to the element and an orange frame surrounds it briefly.
 
 The progress window closes as soon as the run ends. The result appears in the web app that started the run and in the tray app's list of recent runs.

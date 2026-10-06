@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Interop;
 
 namespace Task1.Agent.Automation.Web;
 
@@ -620,6 +621,7 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     /// </summary>
     private async Task IndicateAsync(ILocator element, string label, TimeSpan timeout)
     {
+        await BringBrowserToFrontAsync();
         if (!options.ShowActions || (CurrentSession()?.Headless == true && !options.ShowActionsWhenHeadless)) return;
         try
         {
@@ -629,6 +631,30 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         catch (PlaywrightException)
         {
             // A page that does not let us draw (or the element went away): the action itself tells.
+        }
+    }
+
+    /// <summary>
+    /// The browser window of the page an action works on, in front (restored when minimized), with
+    /// the page's tab selected, so the person watching sees the step. Headless browsers have no
+    /// window. The window is found by the page title (Chrome/Edge show it in the window title).
+    /// </summary>
+    private async Task BringBrowserToFrontAsync()
+    {
+        if (CurrentSession() is not { Headless: false }) return;
+        try
+        {
+            await Page.BringToFrontAsync();
+            var title = (await Page.TitleAsync()).Trim();
+            if (title.Length == 0) return;
+            var window = Foreground.FindTopLevel((text, className) =>
+                (className.StartsWith("Chrome_WidgetWin", StringComparison.Ordinal) || className == "MozillaWindowClass")
+                && text.StartsWith(title, StringComparison.Ordinal));
+            Foreground.Activate(window);
+        }
+        catch (PlaywrightException)
+        {
+            // Navigating right now: the action itself waits for the page.
         }
     }
 
