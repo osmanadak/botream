@@ -105,6 +105,8 @@ export function useExecutionMutations() {
   return {
     start: useMutation({ mutationFn: (request: StartExecutionRequest) => executionService.start(request) }),
     cancel: useMutation({ mutationFn: (id: string) => executionService.cancel(id) }),
+    pause: useMutation({ mutationFn: (id: string) => executionService.pause(id) }),
+    resume: useMutation({ mutationFn: (id: string) => executionService.resume(id) }),
   };
 }
 

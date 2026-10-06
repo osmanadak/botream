@@ -32,6 +32,8 @@ public partial class ExecutionProgressWindow : Window
         };
         SourceInitialized += (_, _) => MakeNonActivating();
         Loaded += (_, _) => PlaceInCorner();
+        // A pause message makes the panel taller: keep it on the screen.
+        SizeChanged += (_, _) => KeepOnScreen();
         Closed += (_, _) => viewModel.Dispose();
     }
 
@@ -40,6 +42,12 @@ public partial class ExecutionProgressWindow : Window
         var area = SystemParameters.WorkArea;
         Left = area.Right - ActualWidth - 4;
         Top = area.Bottom - ActualHeight - 4;
+    }
+
+    private void KeepOnScreen()
+    {
+        var area = SystemParameters.WorkArea;
+        if (Top + ActualHeight > area.Bottom) Top = Math.Max(area.Top, area.Bottom - ActualHeight - 4);
     }
 
     /// <summary>No focus on click, no Alt+Tab entry.</summary>

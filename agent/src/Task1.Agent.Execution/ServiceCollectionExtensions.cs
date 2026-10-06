@@ -50,6 +50,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor>(provider => new AiExecutor(provider.GetService<IAiClient>()));
         services.AddSingleton<ICommandExecutor>(provider =>
             new RunTaskExecutor(provider.GetRequiredService<ExecutionEngine>, provider.GetService<ITaskResolver>()));
+        // stoptask/pausetask/resumetask --name reach other runs through the server (ITaskControlClient).
+        services.AddSingleton<ICommandExecutor>(provider => new StopTaskExecutor(provider.GetService<ITaskControlClient>()));
+        services.AddSingleton<ICommandExecutor>(provider => new PauseTaskExecutor(provider.GetService<ITaskControlClient>()));
+        services.AddSingleton<ICommandExecutor>(provider => new ResumeTaskExecutor(provider.GetService<ITaskControlClient>()));
         // Work queues live on the server; hosts with a connection register IWorkQueueClient.
         services.AddSingleton<ICommandExecutor>(provider => new QueueExecutor(provider.GetService<IWorkQueueClient>()));
 

@@ -54,7 +54,7 @@ Her girdi **When**, **Action**, **User** (veya *system*), **Target** (örneğin 
 | Oturum açma | Login success, Login failed (nedeniyle birlikte), Logout, Refresh token reuse detected |
 | Kullanıcılar ve roller | User create, User update, User deactivate, Role update |
 | Görevler | Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release |
-| Çalıştırmalar | Execution start, Execution cancel |
+| Çalıştırmalar | Execution start, Execution cancel, Execution pause, Execution resume, Execution task control (`stoptask`/`pausetask`/`resumetask --name`) |
 | Zamanlamalar | Schedule create, Schedule update, Schedule delete, Schedule run now |
 | Kasalar | Vault create / update / delete, Vault permissions change, Credential create / update / delete, Credential access, Credential access denied |
 | Kuyruklar | Queue create, Queue update, Queue delete |

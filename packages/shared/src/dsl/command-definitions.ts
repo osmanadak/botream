@@ -33,6 +33,9 @@ export const COMMAND_NAMES = [
   'continue',
   'throw',
   'runtask',
+  'stoptask',
+  'pausetask',
+  'resumetask',
   'queue',
   // Web
   'browser',
@@ -684,6 +687,53 @@ const definitions: readonly CommandDefinition[] = [
       }),
     ],
     allowsExtraParams: true,
+  },
+  {
+    name: 'stoptask',
+    category: 'Flow Control',
+    kind: 'simple',
+    description:
+      'Stops the run here, successfully: the commands after it do not run (finally sections still do) and the outputs are returned. ' +
+      'With --name it stops the running runs of another task instead.',
+    params: [
+      optional('message', 'string', { description: 'Why the run stops, written to the log', primary: true }),
+      oneOf('scope', ['run', 'task'], {
+        default: 'run',
+        description: 'run: the whole run, including the tasks that called this one. task: only this task; a called task returns to its caller',
+      }),
+      optional('name', 'string', {
+        description: 'Another task to stop: every run of it that is waiting or running, on any agent (its name, or folder path when several folders have it)',
+        picker: 'task',
+      }),
+      optional('output', 'identifier', { description: 'With --name: variable that receives how many runs were stopped' }),
+    ],
+  },
+  {
+    name: 'pausetask',
+    category: 'Flow Control',
+    kind: 'simple',
+    description:
+      'Pauses the run until someone resumes it: Run in the progress window on the agent machine, Resume on the run’s page in the web app, or resumetask. ' +
+      'With --name it pauses the running runs of another task instead.',
+    params: [
+      optional('message', 'string', { description: 'Shown while the run waits, e.g. "Check the invoice, then press Run"', primary: true }),
+      optional('timeout', 'number', { default: '0', description: 'Seconds after which the run goes on by itself; 0 waits until resumed' }),
+      optional('name', 'string', {
+        description: 'Another task to pause: every run of it that is running, on any agent (resume it with resumetask or in the web app)',
+        picker: 'task',
+      }),
+      optional('output', 'identifier', { description: 'With --name: variable that receives how many runs were paused' }),
+    ],
+  },
+  {
+    name: 'resumetask',
+    category: 'Flow Control',
+    kind: 'simple',
+    description: 'Resumes the paused runs of another task (paused by pausetask, in the progress window or in the web app).',
+    params: [
+      required('name', 'string', { description: 'The task to resume: its name, or folder path when several folders have it', picker: 'task', primary: true }),
+      optional('output', 'identifier', { description: 'Variable that receives how many runs were resumed' }),
+    ],
   },
   {
     name: 'queue',

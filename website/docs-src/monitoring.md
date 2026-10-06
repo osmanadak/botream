@@ -54,7 +54,7 @@ Each entry shows **When**, the **Action**, the **User** (or *system*), the **Tar
 | Sign-in | Login success, Login failed (with the reason), Logout, Refresh token reuse detected |
 | Users and roles | User create, User update, User deactivate, Role update |
 | Tasks | Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release |
-| Runs | Execution start, Execution cancel |
+| Runs | Execution start, Execution cancel, Execution pause, Execution resume, Execution task control (`stoptask`/`pausetask`/`resumetask --name`) |
 | Schedules | Schedule create, Schedule update, Schedule delete, Schedule run now |
 | Vaults | Vault create / update / delete, Vault permissions change, Credential create / update / delete, Credential access, Credential access denied |
 | Queues | Queue create, Queue update, Queue delete |

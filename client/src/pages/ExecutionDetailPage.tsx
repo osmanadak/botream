@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { App, Button, Card, Descriptions, Result, Spin, Tooltip } from 'antd';
-import { ArrowLeftOutlined, ClockCircleOutlined, StopOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Card, Descriptions, Result, Spin, Tooltip } from 'antd';
+import { ArrowLeftOutlined, CaretRightOutlined, ClockCircleOutlined, PauseOutlined, StopOutlined } from '@ant-design/icons';
 import type { ExecutionDto } from '@task1/shared';
 import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { FailureDetails } from '@/components/Executions/FailureDetails';
@@ -50,7 +50,7 @@ export default function ExecutionDetailPage() {
   const { message } = App.useApp();
   const canEditTasks = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
   const { execution, logs, finished, notFound } = useExecutionMonitor(id);
-  const { cancel } = useExecutionMutations();
+  const { cancel, pause, resume } = useExecutionMutations();
   const duration = useDuration(execution, finished);
 
   if (notFound) {
@@ -73,6 +73,15 @@ export default function ExecutionDetailPage() {
     }
   };
 
+  const togglePause = async () => {
+    try {
+      if (execution.paused) await resume.mutateAsync(execution.id);
+      else await pause.mutateAsync(execution.id);
+    } catch (error) {
+      message.error(getErrorMessage(error, execution.paused ? 'Could not resume the task' : 'Could not pause the task'));
+    }
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -84,18 +93,44 @@ export default function ExecutionDetailPage() {
             <span style={{ fontSize: 20, fontWeight: 650, color: palette.textStrong }}>
               {canEditTasks ? <Link to={`/tasks/${execution.taskId}`} style={{ color: 'inherit' }}>{execution.taskName}</Link> : execution.taskName}
             </span>
-            <ExecutionStatusTag status={execution.status} />
+            <ExecutionStatusTag status={execution.status} paused={execution.paused} />
           </div>
           <div style={{ color: palette.textMuted, fontSize: 13 }}>
             Execution #{execution.id} · {versionLabel(execution)}
           </div>
         </div>
         {!finished && (
-          <Button danger icon={<StopOutlined />} loading={cancel.isPending} onClick={() => void stop()} className="ml-auto">
-            Stop
-          </Button>
+          <div className="ml-auto flex gap-2">
+            {execution.status === 'Running' && (
+              <Button
+                icon={execution.paused ? <CaretRightOutlined /> : <PauseOutlined />}
+                type={execution.paused ? 'primary' : 'default'}
+                loading={pause.isPending || resume.isPending}
+                onClick={() => void togglePause()}
+              >
+                {execution.paused ? 'Resume' : 'Pause'}
+              </Button>
+            )}
+            <Button danger icon={<StopOutlined />} loading={cancel.isPending} onClick={() => void stop()}>
+              Stop
+            </Button>
+          </div>
         )}
       </div>
+
+      {execution.paused && !finished && (
+        <Alert
+          type="warning"
+          showIcon
+          message="The run is paused"
+          description={
+            <>
+              {execution.pauseMessage && <div style={{ whiteSpace: 'pre-wrap' }}>{execution.pauseMessage}</div>}
+              <div style={{ color: palette.textMuted }}>It goes on when you click Resume here or Run in the progress window on {execution.agentName}.</div>
+            </>
+          }
+        />
+      )}
 
       <Card styles={{ body: { padding: '14px 20px' } }}>
         <Descriptions size="small" column={{ xs: 1, md: 2, xl: 4 }} colon={false}>

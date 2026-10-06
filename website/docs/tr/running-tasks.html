@@ -111,8 +111,43 @@
 <li><strong>Agent</strong>, <strong>Started</strong> (veya <em>Waiting for the agent</em>), <strong>Duration</strong> (çalışırken canlı) ve <strong>Started by</strong>.</li>
 <li><strong>Inputs</strong>: çalıştırmanın aldığı değerler.</li>
 <li><strong>Outputs</strong>: görev bittikten sonra görevin <code>output</code> değişkenlerinin değerleri.</li>
+<li><strong>Pause</strong> / <strong>Resume</strong>: çalıştırma sürerken gösterilir. Duraklatılan bir çalıştırma bir sonraki komuttan önce bekler; durumu <strong>Paused</strong> olarak görünür, görev kendini duraklattıysa nedeniyle birlikte.</li>
 <li><strong>Stop</strong>: çalıştırma sürerken gösterilir; çalıştırmayı ajanda durdurur. Çalıştırma <strong>Stopped</strong> olarak sona erer.</li>
 </ul>
+<h2 id="stop-and-pause-from-the-task"><a class="anchor" href="#stop-and-pause-from-the-task" aria-hidden="true">#</a>Görevin içinden durdurma ve duraklatma</h2>
+<p><code>runtask</code>&#39;ın yanındaki üç komut, bir görevin çalıştırmaları durdurmasını veya duraklatmasını sağlar:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$orders.Count$</span> = 0&quot;</span>
+    <span class="tok-cmd">stoptask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;No orders today&quot;</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Check the invoice in the ERP, then press Run&quot;</span> <span class="tok-param">--timeout:</span>600
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Finance/Import&quot;</span> <span class="tok-param">--output:</span>stopped
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--name:</span>Export
+<span class="tok-cmd">resumetask</span> <span class="tok-param">--name:</span>Export</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Komut</th>
+<th>Ne yapar</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>stoptask</code></td>
+<td>Çalıştırmayı burada <strong>başarıyla</strong> bitirir: sonraki komutlar çalışmaz, <code>finally</code> bölümleri yine çalışır ve çıktılar döndürülür. <code>catch</code> bunu görmez. <code>--scope:task</code> yalnızca içinde bulunduğu görevi bitirir; böylece <code>runtask</code> ile çağrılan bir görev çağırana döner.</td>
+</tr>
+<tr>
+<td><code>pausetask</code></td>
+<td>Çalıştırma, biri devam ettirene kadar bekler: ajan makinesindeki ilerleme penceresinde <strong>Run</strong>, web uygulamasında çalıştırmanın sayfasında <strong>Resume</strong> veya <code>resumetask</code>. <code>--message</code> beklerken gösterilir; <code>--timeout</code> (saniye) süre dolunca kendiliğinden devam etmesini sağlar.</td>
+</tr>
+<tr>
+<td><code>stoptask --name</code>, <code>pausetask --name</code></td>
+<td>Başka bir görevin (adıyla veya birden fazla klasörde bu adda görev varsa klasör yoluyla) her ajandaki tüm çalıştırmalarını durdurur veya duraklatır. Komutu veren çalıştırmaya dokunulmaz. <code>--output</code> kaç çalıştırmaya ulaşıldığını alır.</td>
+</tr>
+<tr>
+<td><code>resumetask --name</code></td>
+<td>Başka bir görevin duraklatılmış çalıştırmalarını devam ettirir.</td>
+</tr>
+</tbody></table>
+</div><p>Başka bir görevin çalıştırmalarını durdurmak, duraklatmak ve devam ettirmek, web uygulamasındaki <strong>Pause</strong> ve <strong>Resume</strong> gibi <a href="monitoring.html#audit-log">denetim kaydına</a> yazılır.</p>
 <h3 id="live-log"><a class="anchor" href="#live-log" aria-hidden="true">#</a>Canlı günlük</h3>
 <p>Görev çalışırken günlük akış hâlinde gelir. Her satır zamanı, düzeyi (<strong>DBG</strong>, <strong>INF</strong>, <strong>WRN</strong>, <strong>ERR</strong>), görevdeki satır numarasını (komutu görmek için üzerine gelin) ve mesajı gösterir.</p>
 <ul>
@@ -210,7 +245,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#start-a-run">Bir çalıştırma başlatma</a></li><li class="d3"><a href="#what-the-editor-runs">Düzenleyici neyi çalıştırır</a></li><li class="d3"><a href="#choose-the-agent">Ajanı seçme</a></li><li class="d3"><a href="#fill-in-the-inputs">Girdileri doldurma</a></li><li class="d3"><a href="#while-it-runs">Çalışırken</a></li><li class="d2"><a href="#execution-history">Çalıştırma geçmişi</a></li><li class="d2"><a href="#the-execution-page">Çalıştırma sayfası</a></li><li class="d3"><a href="#live-log">Canlı günlük</a></li><li class="d2"><a href="#failure-details">Hata ayrıntıları</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d2"><a href="#dashboard-overview">Gösterge paneline genel bakış</a></li><li class="d3"><a href="#selector-health-card">Selector health kartı</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#start-a-run">Bir çalıştırma başlatma</a></li><li class="d3"><a href="#what-the-editor-runs">Düzenleyici neyi çalıştırır</a></li><li class="d3"><a href="#choose-the-agent">Ajanı seçme</a></li><li class="d3"><a href="#fill-in-the-inputs">Girdileri doldurma</a></li><li class="d3"><a href="#while-it-runs">Çalışırken</a></li><li class="d2"><a href="#execution-history">Çalıştırma geçmişi</a></li><li class="d2"><a href="#the-execution-page">Çalıştırma sayfası</a></li><li class="d2"><a href="#stop-and-pause-from-the-task">Görevin içinden durdurma ve duraklatma</a></li><li class="d3"><a href="#live-log">Canlı günlük</a></li><li class="d2"><a href="#failure-details">Hata ayrıntıları</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d2"><a href="#dashboard-overview">Gösterge paneline genel bakış</a></li><li class="d3"><a href="#selector-health-card">Selector health kartı</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

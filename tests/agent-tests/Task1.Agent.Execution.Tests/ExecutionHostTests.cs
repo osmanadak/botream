@@ -131,6 +131,35 @@ public sealed class ExecutionHostTests
     }
 
     [Fact]
+    public async Task Pausetask_reports_the_pause_to_the_server_and_a_resume_from_the_server_goes_on()
+    {
+        var host = CreateHost();
+        var channel = new FakeChannel();
+        Assert.True(host.TryStart(Payload("11", [Cmd("a", "pausetask", new { message = "Check the invoice" }, 1), Cmd("b", "log", new { message = "after" }, 2)]), channel));
+
+        for (var i = 0; i < 300 && host.Progress?.IsPaused != true; i++) await Task.Delay(10);
+        Assert.Equal("Check the invoice", host.Progress!.PauseMessage);
+        Assert.False(host.SetPausedFromServer(JsonSerializer.SerializeToElement(new { executionId = "other" }), paused: false));
+        Assert.True(host.SetPausedFromServer(JsonSerializer.SerializeToElement(new { executionId = "11", by = "admin" }), paused: false));
+
+        var complete = await channel.Completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("Completed", complete.GetProperty("status").GetString());
+        var pauses = channel.Sent.Where(sent => sent.Event == AgentEvents.Paused).Select(sent => sent.Payload).ToList();
+        Assert.Equal(2, pauses.Count);
+        Assert.True(pauses[0].GetProperty("paused").GetBoolean());
+        Assert.Equal("Check the invoice", pauses[0].GetProperty("message").GetString());
+        Assert.False(pauses[1].GetProperty("paused").GetBoolean());
+        var messages = channel.Sent.Where(sent => sent.Event == AgentEvents.Log)
+            .SelectMany(sent => sent.Payload.GetProperty("entries").EnumerateArray())
+            .Select(entry => entry.GetProperty("message").GetString())
+            .ToList();
+        Assert.Contains("Resumed by admin", messages);
+        // The report reaches the server before the run completes.
+        var events = channel.Sent.Select(sent => sent.Event).ToList();
+        Assert.True(events.LastIndexOf(AgentEvents.Paused) < events.IndexOf(AgentEvents.Complete));
+    }
+
+    [Fact]
     public async Task Stopping_a_paused_task_cancels_it()
     {
         var host = CreateHost();

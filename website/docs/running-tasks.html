@@ -111,8 +111,43 @@
 <li><strong>Agent</strong>, <strong>Started</strong> (or <em>Waiting for the agent</em>), <strong>Duration</strong> (live while running) and <strong>Started by</strong>.</li>
 <li><strong>Inputs</strong>: the values the run received.</li>
 <li><strong>Outputs</strong>: the values of the task&#39;s <code>output</code> variables, once it has finished.</li>
+<li><strong>Pause</strong> / <strong>Resume</strong>: shown while the run is going. A paused run waits before its next command; its status shows <strong>Paused</strong>, with the reason when the task paused itself.</li>
 <li><strong>Stop</strong>: shown while the run is going; stops it on the agent. The execution ends as <strong>Stopped</strong>.</li>
 </ul>
+<h2 id="stop-and-pause-from-the-task"><a class="anchor" href="#stop-and-pause-from-the-task" aria-hidden="true">#</a>Stopping and pausing from the task</h2>
+<p>Three commands next to <code>runtask</code> let a task stop or pause runs:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$orders.Count$</span> = 0&quot;</span>
+    <span class="tok-cmd">stoptask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;No orders today&quot;</span>
+<span class="tok-cmd">endif</span>
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Check the invoice in the ERP, then press Run&quot;</span> <span class="tok-param">--timeout:</span>600
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Finance/Import&quot;</span> <span class="tok-param">--output:</span>stopped
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--name:</span>Export
+<span class="tok-cmd">resumetask</span> <span class="tok-param">--name:</span>Export</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>stoptask</code></td>
+<td>Ends the run here, <strong>successfully</strong>: the commands after it do not run, <code>finally</code> sections still do and the outputs are returned. <code>catch</code> does not see it. <code>--scope:task</code> ends only the task it is in, so a task called by <code>runtask</code> returns to its caller.</td>
+</tr>
+<tr>
+<td><code>pausetask</code></td>
+<td>The run waits until someone resumes it: <strong>Run</strong> in the progress window on the agent machine, <strong>Resume</strong> on the run&#39;s page in the web app, or <code>resumetask</code>. <code>--message</code> is shown while it waits; <code>--timeout</code> (seconds) lets it go on by itself.</td>
+</tr>
+<tr>
+<td><code>stoptask --name</code>, <code>pausetask --name</code></td>
+<td>Stop or pause every run of another task (by name, or folder path when several folders have a task of that name), on any agent. The run that gives the command is left alone. <code>--output</code> receives how many runs were reached.</td>
+</tr>
+<tr>
+<td><code>resumetask --name</code></td>
+<td>Resumes the paused runs of another task.</td>
+</tr>
+</tbody></table>
+</div><p>Stopping, pausing and resuming another task&#39;s runs is recorded in the <a href="monitoring.html#audit-log">audit log</a>, as are <strong>Pause</strong> and <strong>Resume</strong> in the web app.</p>
 <h3 id="live-log"><a class="anchor" href="#live-log" aria-hidden="true">#</a>Live log</h3>
 <p>The log streams in while the task runs. Each line shows the time, the level (<strong>DBG</strong>, <strong>INF</strong>, <strong>WRN</strong>, <strong>ERR</strong>), the line number in the task (hover it for the command) and the message.</p>
 <ul>
@@ -210,7 +245,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#start-a-run">Start a run</a></li><li class="d3"><a href="#what-the-editor-runs">What the editor runs</a></li><li class="d3"><a href="#choose-the-agent">Choose the agent</a></li><li class="d3"><a href="#fill-in-the-inputs">Fill in the inputs</a></li><li class="d3"><a href="#while-it-runs">While it runs</a></li><li class="d2"><a href="#execution-history">Execution history</a></li><li class="d2"><a href="#the-execution-page">The execution page</a></li><li class="d3"><a href="#live-log">Live log</a></li><li class="d2"><a href="#failure-details">Failure details</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d2"><a href="#dashboard-overview">Dashboard overview</a></li><li class="d3"><a href="#selector-health-card">Selector health card</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#start-a-run">Start a run</a></li><li class="d3"><a href="#what-the-editor-runs">What the editor runs</a></li><li class="d3"><a href="#choose-the-agent">Choose the agent</a></li><li class="d3"><a href="#fill-in-the-inputs">Fill in the inputs</a></li><li class="d3"><a href="#while-it-runs">While it runs</a></li><li class="d2"><a href="#execution-history">Execution history</a></li><li class="d2"><a href="#the-execution-page">The execution page</a></li><li class="d2"><a href="#stop-and-pause-from-the-task">Stopping and pausing from the task</a></li><li class="d3"><a href="#live-log">Live log</a></li><li class="d2"><a href="#failure-details">Failure details</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d2"><a href="#dashboard-overview">Dashboard overview</a></li><li class="d3"><a href="#selector-health-card">Selector health card</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

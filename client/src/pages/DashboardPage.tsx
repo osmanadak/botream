@@ -137,7 +137,7 @@ function MonitoringDashboard() {
 
   const recentColumns: TableProps<ExecutionDto>['columns'] = [
     { title: 'Task', dataIndex: 'taskName', ellipsis: true, render: (name: string) => <span style={{ fontWeight: 550, color: palette.textStrong }}>{name}</span> },
-    { title: 'Status', dataIndex: 'status', width: 120, render: (status: ExecutionDto['status']) => <ExecutionStatusTag status={status} /> },
+    { title: 'Status', dataIndex: 'status', width: 120, render: (status: ExecutionDto['status'], execution: ExecutionDto) => <ExecutionStatusTag status={status} paused={execution.paused} /> },
     { title: 'Agent', dataIndex: 'agentName', ellipsis: true },
     {
       title: 'When',

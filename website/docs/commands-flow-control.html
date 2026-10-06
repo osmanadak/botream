@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flow Control commands · Robira Docs</title>
-<meta name="description" content="Reference of the Flow Control commands: step, runtask, queue.">
+<meta name="description" content="Reference of the Flow Control commands: step, runtask, stoptask, pausetask, resumetask, queue.">
 <link rel="alternate" hreflang="tr" href="tr/commands-flow-control.html">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
   <main class="content">
     <article>
       <h1>Flow Control commands</h1>
-      <p class="lead"><a href="#step"><code>step</code></a> · <a href="#runtask"><code>runtask</code></a> · <a href="#queue"><code>queue</code></a></p><section class="command" id="step">
+      <p class="lead"><a href="#step"><code>step</code></a> · <a href="#runtask"><code>runtask</code></a> · <a href="#stoptask"><code>stoptask</code></a> · <a href="#pausetask"><code>pausetask</code></a> · <a href="#resumetask"><code>resumetask</code></a> · <a href="#queue"><code>queue</code></a></p><section class="command" id="step">
 <h2 id="step-heading"><code>step</code> <span class="command-label">Step</span></h2>
 <p>Groups commands into a named step. It does nothing itself: the commands inside run in order.</p>
 <p class="block-note">Block command: <code>step</code> … <code>endstep</code>.</p>
@@ -43,6 +43,31 @@
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>text</td><td></td><td>Task to call: its name, or its folder path when several folders have a task of that name (Finance/Invoices/Import)</td></tr></tbody></table></div>
 <h4>Examples</h4>
 <pre class="code"><code class="language-robira"><span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;ProcessOrder&quot;</span> <span class="tok-param">--orderId:</span><span class="tok-var">$currentOrder$</span> <span class="tok-param">--customerName:</span><span class="tok-var">$name$</span> <span class="tok-param">--resultTo:</span>taskResult <span class="tok-param">--totalAmountTo:</span>amount</code></pre>
+</section>
+<section class="command" id="stoptask">
+<h2 id="stoptask-heading"><code>stoptask</code> <span class="command-label">Stoptask</span></h2>
+<p>Stops the run here, successfully: the commands after it do not run (finally sections still do) and the outputs are returned. With --name it stops the running runs of another task instead.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--message</code></td><td>text</td><td></td><td>Why the run stops, written to the log</td></tr>
+<tr><td><code>--scope</code></td><td>one of <code>run</code>, <code>task</code></td><td><code>run</code></td><td>run: the whole run, including the tasks that called this one. task: only this task; a called task returns to its caller</td></tr>
+<tr><td><code>--name</code></td><td>text</td><td></td><td>Another task to stop: every run of it that is waiting or running, on any agent (its name, or folder path when several folders have it)</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>With --name: variable that receives how many runs were stopped</td></tr></tbody></table></div>
+</section>
+<section class="command" id="pausetask">
+<h2 id="pausetask-heading"><code>pausetask</code> <span class="command-label">Pausetask</span></h2>
+<p>Pauses the run until someone resumes it: Run in the progress window on the agent machine, Resume on the run’s page in the web app, or resumetask. With --name it pauses the running runs of another task instead.</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--message</code></td><td>text</td><td></td><td>Shown while the run waits, e.g. &quot;Check the invoice, then press Run&quot;</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>0</code></td><td>Seconds after which the run goes on by itself; 0 waits until resumed</td></tr>
+<tr><td><code>--name</code></td><td>text</td><td></td><td>Another task to pause: every run of it that is running, on any agent (resume it with resumetask or in the web app)</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>With --name: variable that receives how many runs were paused</td></tr></tbody></table></div>
+</section>
+<section class="command" id="resumetask">
+<h2 id="resumetask-heading"><code>resumetask</code> <span class="command-label">Resumetask</span></h2>
+<p>Resumes the paused runs of another task (paused by pausetask, in the progress window or in the web app).</p>
+<h4>Parameters</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>text</td><td></td><td>The task to resume: its name, or folder path when several folders have it</td></tr>
+<tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives how many runs were resumed</td></tr></tbody></table></div>
 </section>
 <section class="command" id="queue">
 <h2 id="queue-heading"><code>queue</code> <span class="command-label">Queue</span></h2>
@@ -84,7 +109,7 @@
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Nothing to do&quot;</span>
 <span class="tok-cmd">endif</span>
 <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>complete <span class="tok-param">--item:</span><span class="tok-var">$item$</span> <span class="tok-param">--result:</span><span class="tok-var">$bookingNo$</span>
-<span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>fail <span class="tok-param">--item:</span><span class="tok-var">$item$</span> <span class="tok-param">--reason:</span><span class="tok-var">$error.Message$</span>
+<span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>fail <span class="tok-param">--item:</span><span class="tok-var">$item$</span> <span class="tok-param">--reason:</span><span class="tok-var">$err.Message$</span>
 <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>count <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--status:</span>new <span class="tok-param">--output:</span>pending</code></pre>
 </section>
     </article>
@@ -94,7 +119,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-06</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#step">step</a></li><li class="d2"><a href="#runtask">runtask</a></li><li class="d2"><a href="#queue">queue</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#step">step</a></li><li class="d2"><a href="#runtask">runtask</a></li><li class="d2"><a href="#stoptask">stoptask</a></li><li class="d2"><a href="#pausetask">pausetask</a></li><li class="d2"><a href="#resumetask">resumetask</a></li><li class="d2"><a href="#queue">queue</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

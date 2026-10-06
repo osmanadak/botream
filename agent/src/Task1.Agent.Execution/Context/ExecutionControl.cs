@@ -9,6 +9,10 @@ public sealed class ExecutionControl
 {
     private readonly object _gate = new();
     private TaskCompletionSource? _resume;
+    private string? _message;
+
+    /// <summary>Raised after every change (paused, the message), outside the lock.</summary>
+    public event Action<bool, string?>? Changed;
 
     public bool IsPaused
     {
@@ -18,15 +22,26 @@ public sealed class ExecutionControl
         }
     }
 
+    /// <summary>Why the run waits (the pausetask message); null while running or when none was given.</summary>
+    public string? Message
+    {
+        get
+        {
+            lock (_gate) return _message;
+        }
+    }
+
     /// <summary>True when the state changed (it was running).</summary>
-    public bool Pause()
+    public bool Pause(string? message = null)
     {
         lock (_gate)
         {
             if (_resume is not null) return false;
             _resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            return true;
+            _message = string.IsNullOrWhiteSpace(message) ? null : message;
         }
+        Changed?.Invoke(true, message);
+        return true;
     }
 
     /// <summary>True when the state changed (it was paused).</summary>
@@ -37,9 +52,12 @@ public sealed class ExecutionControl
         {
             resume = _resume;
             _resume = null;
+            _message = null;
         }
-        resume?.TrySetResult();
-        return resume is not null;
+        if (resume is null) return false;
+        resume.TrySetResult();
+        Changed?.Invoke(false, null);
+        return true;
     }
 
     /// <summary>Completes immediately while running; while paused, waits for resume or cancellation.</summary>

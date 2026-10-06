@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<ICredentialProvider, ServerCredentialProvider>();
         services.TryAddSingleton<IWorkQueueClient, ServerWorkQueueClient>();
         services.TryAddSingleton<IAiClient, ServerAiClient>();
+        services.TryAddSingleton<ITaskControlClient, ServerTaskControlClient>();
         services.AddTask1Execution();
         services.AddSingleton(settingsStore);
         services.AddSingleton<AgentActivityLog>();

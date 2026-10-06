@@ -41,7 +41,7 @@ export default function ExecutionHistoryPage() {
         </div>
       ),
     },
-    { title: 'Status', dataIndex: 'status', width: 130, render: (value: ExecutionDto['status']) => <ExecutionStatusTag status={value} /> },
+    { title: 'Status', dataIndex: 'status', width: 130, render: (value: ExecutionDto['status'], execution: ExecutionDto) => <ExecutionStatusTag status={value} paused={execution.paused} /> },
     { title: 'Agent', dataIndex: 'agentName' },
     {
       title: 'Started',

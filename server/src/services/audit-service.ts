@@ -20,6 +20,10 @@ export const AUDIT_ACTIONS = {
   taskLockRelease: 'TASK_LOCK_RELEASE',
   executionStart: 'EXECUTION_START',
   executionCancel: 'EXECUTION_CANCEL',
+  executionPause: 'EXECUTION_PAUSE',
+  executionResume: 'EXECUTION_RESUME',
+  /** stoptask/pausetask/resumetask --name: a run stopped, paused or resumed another task's runs. */
+  executionTaskControl: 'EXECUTION_TASK_CONTROL',
   agentConnectRejected: 'AGENT_CONNECT_REJECTED',
   vaultCreate: 'VAULT_CREATE',
   vaultUpdate: 'VAULT_UPDATE',

@@ -55,6 +55,10 @@ public sealed partial class ExecutionProgressViewModel : ObservableObject, IDisp
     [NotifyPropertyChangedFor(nameof(PauseLabel))]
     private bool _isPaused;
 
+    /// <summary>Why the run waits (the pausetask message); empty when none.</summary>
+    [ObservableProperty]
+    private string _pauseMessage = string.Empty;
+
     [ObservableProperty]
     private bool _isFinished;
 
@@ -89,6 +93,7 @@ public sealed partial class ExecutionProgressViewModel : ObservableObject, IDisp
             LineText = progress.Line > 0 ? $"Line {progress.Line} of {progress.TotalLines}" : $"{progress.TotalLines} lines";
             Percent = Math.Clamp(100.0 * progress.Line / progress.TotalLines, 0, 100);
             IsPaused = progress.IsPaused;
+            PauseMessage = progress.IsPaused ? progress.PauseMessage ?? string.Empty : string.Empty;
             StatusText = IsPaused ? "Paused" : "Running";
             StatusBrush = IsPaused ? Paused : Running;
             Elapsed = Format(DateTimeOffset.Now - _startedAt);
@@ -100,6 +105,7 @@ public sealed partial class ExecutionProgressViewModel : ObservableObject, IDisp
         _timer.Stop();
         IsFinished = true;
         IsPaused = false;
+        PauseMessage = string.Empty;
         TaskName = finished.TaskName;
         Elapsed = Format(finished.Duration);
         (StatusText, StatusBrush) = finished.Status switch

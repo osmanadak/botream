@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { App, Button, Spin } from 'antd';
-import { LoadingOutlined, StopOutlined } from '@ant-design/icons';
+import { CaretRightOutlined, LoadingOutlined, PauseCircleOutlined, StopOutlined } from '@ant-design/icons';
 import { useExecutionMonitor, useExecutionMutations } from '@/hooks/useExecutions';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -19,7 +19,7 @@ interface ExecutionOverlayProps {
 export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps) {
   const { message } = App.useApp();
   const { execution, finished } = useExecutionMonitor(executionId);
-  const { cancel } = useExecutionMutations();
+  const { cancel, resume } = useExecutionMutations();
   const elapsed = useElapsed(execution);
   const navigate = useNavigate();
   useFinishedNotice(execution, finished, onClose);
@@ -34,7 +34,16 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
     }
   };
 
+  const requestResume = async () => {
+    try {
+      await resume.mutateAsync(executionId);
+    } catch (error) {
+      message.error(getErrorMessage(error, 'Could not resume the task'));
+    }
+  };
+
   const waiting = !execution || execution.status === 'Pending';
+  const paused = execution?.paused === true;
   return (
     <div
       role="alertdialog"
@@ -47,19 +56,31 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
         className="flex w-80 flex-col items-center gap-3 rounded-2xl px-8 py-7 text-center"
         style={{ background: palette.surface, border: `1px solid ${palette.border}`, boxShadow: '0 20px 45px rgba(17, 24, 39, 0.12)' }}
       >
-        <Spin indicator={<LoadingOutlined style={{ fontSize: 30, color: palette.primary }} spin />} />
+        {paused ? (
+          <PauseCircleOutlined style={{ fontSize: 30, color: '#d97706' }} />
+        ) : (
+          <Spin indicator={<LoadingOutlined style={{ fontSize: 30, color: palette.primary }} spin />} />
+        )}
         <div>
           <div style={{ fontWeight: 650, fontSize: 16, color: palette.textStrong }}>
-            {waiting ? 'Starting the task…' : `Running ${execution.taskName}`}
+            {waiting ? 'Starting the task…' : paused ? `${execution.taskName} is paused` : `Running ${execution.taskName}`}
           </div>
+          {paused && execution.pauseMessage && <div style={{ color: palette.text, fontSize: 13, marginTop: 6, whiteSpace: 'pre-wrap' }}>{execution.pauseMessage}</div>}
           <div style={{ color: palette.textMuted, fontSize: 13, marginTop: 4 }}>
             {execution ? `on ${execution.agentName}` : 'Contacting the agent'}
             {elapsed && ` · ${elapsed}`}
           </div>
         </div>
-        <Button danger icon={<StopOutlined />} loading={cancel.isPending} onClick={() => void requestCancel()} className="mt-1">
-          Cancel
-        </Button>
+        <div className="mt-1 flex gap-2">
+          {paused && (
+            <Button type="primary" icon={<CaretRightOutlined />} loading={resume.isPending} onClick={() => void requestResume()}>
+              Resume
+            </Button>
+          )}
+          <Button danger icon={<StopOutlined />} loading={cancel.isPending} onClick={() => void requestCancel()}>
+            Cancel
+          </Button>
+        </div>
         <Button
           type="link"
           size="small"

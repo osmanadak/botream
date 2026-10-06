@@ -72,7 +72,11 @@ export function summarizeCommand(node: Command | CommandClause): string {
     case 'sendkeys':
       return truncate([p.keys, p.window && `→ ${p.window}`].filter(Boolean).join(' '));
     case 'runtask':
+    case 'resumetask':
       return truncate(p.name ?? '');
+    case 'stoptask':
+    case 'pausetask':
+      return truncate(p.name ? `${p.name}` : (p.message ?? ''));
     case 'javascript': {
       // The first line that says something (comments usually describe the script best).
       const first = (p.code ?? '').split('\n').map((line) => line.trim()).find((line) => line.length > 0) ?? '';

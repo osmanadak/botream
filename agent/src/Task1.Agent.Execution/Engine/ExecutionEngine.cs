@@ -40,14 +40,24 @@ public sealed class ExecutionEngine
 
     public async Task<ExecutionResult> RunAsync(IReadOnlyList<CommandNode> commands, TaskExecutionContext context, CancellationToken cancellationToken)
     {
+        ExecutionResult Completed() => new(
+            ExecutionStatus.Completed,
+            context.DeclaredOutputs.ToDictionary(
+                name => name,
+                name => context.Secrets.RedactValue(context.HasVariable(name) ? context.GetVariable(name) : null),
+                StringComparer.OrdinalIgnoreCase),
+            null);
+
         try
         {
             await ExecuteBlockAsync(commands, context, cancellationToken);
-            var outputs = context.DeclaredOutputs.ToDictionary(
-                name => name,
-                name => context.Secrets.RedactValue(context.HasVariable(name) ? context.GetVariable(name) : null),
-                StringComparer.OrdinalIgnoreCase);
-            return new ExecutionResult(ExecutionStatus.Completed, outputs, null);
+            return Completed();
+        }
+        // stoptask: the whole run ends at the top; --scope:task ends only the task it is in.
+        catch (StopTaskException stop) when (!stop.WholeRun || context.CallDepth == 0)
+        {
+            context.Log(ExecutionLogLevel.Info, stop.Reason is { } reason ? $"Stopped by stoptask: {context.Secrets.Redact(reason)}" : "Stopped by stoptask");
+            return Completed();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -138,7 +148,7 @@ public sealed class ExecutionEngine
             if (context.Debugger is { } debugger) await debugger.OnErrorAsync(exception, command, context, cancellationToken);
             throw;
         }
-        catch (Exception exception) when (exception is not DslRuntimeException and not OperationCanceledException)
+        catch (Exception exception) when (exception is not DslRuntimeException and not OperationCanceledException and not StopTaskException)
         {
             var error = new DslRuntimeException(exception.Message, exception) { Line = command.Line, CommandType = command.Type };
             if (context.Debugger is { } debugger) await debugger.OnErrorAsync(error, command, context, cancellationToken);
@@ -207,7 +217,7 @@ public sealed class ExecutionEngine
                 return;
             }
             // Business errors (a rule of the process, e.g. from a called task) are not cured by trying again.
-            catch (Exception exception) when (attempt < retries && exception is not OperationCanceledException and not CommandNotSupportedException and not DslRuntimeException { Type: ErrorType.Business })
+            catch (Exception exception) when (attempt < retries && exception is not OperationCanceledException and not CommandNotSupportedException and not StopTaskException and not DslRuntimeException { Type: ErrorType.Business })
             {
                 context.Log(ExecutionLogLevel.Warning, $"Attempt {attempt + 1} of {retries + 1} failed: {exception.Message}. Retrying in {interval.TotalSeconds:0.##}s");
                 await Task.Delay(interval, cancellationToken);
@@ -473,6 +483,12 @@ public sealed class ExecutionEngine
             context.Log(ExecutionLogLevel.Debug, $"Running finally before the error at line {exception.Line?.ToString() ?? "?"} goes on");
             var afterError = await RunFinallyAsync(finallyClause, command, context, cancellationToken);
             if (afterError != FlowSignal.Next) return afterError;
+            throw;
+        }
+        catch (StopTaskException)
+        {
+            // stoptask ends the run, but cleaning up (closing a browser or a workbook) still happens.
+            await RunFinallyAsync(finallyClause, command, context, cancellationToken);
             throw;
         }
         var afterSuccess = await RunFinallyAsync(finallyClause, command, context, cancellationToken);

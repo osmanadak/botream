@@ -85,4 +85,14 @@ export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async
     const { id } = parseOrThrow(executionParamsSchema, request.params);
     return executionService.cancel(id, requireUser(request), request.ip);
   });
+
+  app.post('/executions/:id/pause', async (request): Promise<ExecutionDto> => {
+    const { id } = parseOrThrow(executionParamsSchema, request.params);
+    return executionService.pause(id, requireUser(request), request.ip);
+  });
+
+  app.post('/executions/:id/resume', async (request): Promise<ExecutionDto> => {
+    const { id } = parseOrThrow(executionParamsSchema, request.params);
+    return executionService.resume(id, requireUser(request), request.ip);
+  });
 };

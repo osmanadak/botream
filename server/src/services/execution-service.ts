@@ -14,6 +14,8 @@ import {
   withoutDisabled,
   withoutSteps,
   type AgentCompletePayload,
+  type AgentPausedPayload,
+  type AgentTaskControlPayload,
   type AgentLogPayload,
   type Command,
   type DebugCommand,
@@ -70,7 +72,7 @@ function parseJsonRecord(json: string | null): Record<string, unknown> | null {
   }
 }
 
-function toDto(execution: ExecutionWithRelations): ExecutionDto {
+function toDto(execution: ExecutionWithRelations, pause?: PauseState): ExecutionDto {
   return {
     id: execution.id.toString(),
     taskId: execution.taskId,
@@ -91,7 +93,14 @@ function toDto(execution: ExecutionWithRelations): ExecutionDto {
     startedAt: execution.startedAt?.toISOString() ?? null,
     completedAt: execution.completedAt?.toISOString() ?? null,
     durationMs: execution.durationMs,
+    paused: pause !== undefined && ACTIVE_STATUSES.includes(execution.status as ExecutionStatus),
+    pauseMessage: pause?.message ?? null,
   };
+}
+
+/** A running execution that waits to be resumed. */
+interface PauseState {
+  message: string | null;
 }
 
 /**
@@ -154,6 +163,8 @@ export class ExecutionService {
 
   private readonly finishListeners: ((execution: ExecutionDto) => void)[] = [];
   private readonly debugSessions = new Map<string, DebugSession>();
+  /** Paused runs, as the agents report them (a run is never paused across a server restart). */
+  private readonly pausedRuns = new Map<string, PauseState>();
 
   /** Called after every execution reaches a final status (notifications, metrics). */
   onFinished(listener: (execution: ExecutionDto) => void): void {
@@ -300,7 +311,7 @@ export class ExecutionService {
   async get(id: string): Promise<ExecutionDto> {
     const execution = await this.prisma.execution.findUnique({ where: { id: BigInt(id) }, include: EXECUTION_INCLUDE });
     if (!execution) throw AppError.notFound('Execution not found');
-    return toDto(execution);
+    return toDto(execution, this.pausedRuns.get(id));
   }
 
   /** Newest first, filtered; Runners and Users only see the runs they started. */
@@ -323,14 +334,14 @@ export class ExecutionService {
         take: query.pageSize,
       }),
     ]);
-    return { items: executions.map(toDto), total, page: query.page, pageSize: query.pageSize };
+    return { items: executions.map((execution) => toDto(execution, this.pausedRuns.get(execution.id.toString()))), total, page: query.page, pageSize: query.pageSize };
   }
 
   /** Like get, but executions the user may not see do not exist for them. */
   async getVisible(id: string, user: AuthUser): Promise<ExecutionDto> {
     const execution = await this.prisma.execution.findFirst({ where: { id: BigInt(id), ...visibleTo(user) }, include: EXECUTION_INCLUDE });
     if (!execution) throw AppError.notFound('Execution not found');
-    return toDto(execution);
+    return toDto(execution, this.pausedRuns.get(id));
   }
 
   async logs(id: string, user: AuthUser): Promise<ExecutionLogDto[]> {
@@ -354,6 +365,68 @@ export class ExecutionService {
     // Without the agent nothing is running any more; with it, the agent reports Cancelled itself.
     if (!delivered) await this.finish(id, 'Cancelled', null, 'Cancelled while the agent was unreachable');
     return this.get(id);
+  }
+
+  /** Pauses a running execution before its next command (a debug run is paused in the debugger instead). */
+  async pause(id: string, actor: AuthUser, ipAddress: string): Promise<ExecutionDto> {
+    return this.setPaused(id, true, actor, ipAddress);
+  }
+
+  /** Resumes a paused execution (paused by pausetask, on the agent or here). */
+  async resume(id: string, actor: AuthUser, ipAddress: string): Promise<ExecutionDto> {
+    return this.setPaused(id, false, actor, ipAddress);
+  }
+
+  private async setPaused(id: string, paused: boolean, actor: AuthUser, ipAddress: string): Promise<ExecutionDto> {
+    const execution = await this.getVisible(id, actor);
+    if (execution.status !== 'Running') throw AppError.conflict(`The execution is ${execution.status.toLowerCase()}`);
+    if (this.debugSessions.has(id)) throw AppError.conflict('A debug run is paused and resumed in the editor');
+    if (execution.paused === paused) throw AppError.conflict(paused ? 'The execution is already paused' : 'The execution is not paused');
+    const delivered = await this.hub.sendToAgent(execution.agentId, paused ? AGENT_EVENTS.pause : AGENT_EVENTS.resume, { executionId: id, by: actor.username });
+    if (!delivered) throw AppError.conflict('The agent did not accept the request (the run may have moved on)');
+    await this.audit.record({ userId: actor.id, action: paused ? AUDIT_ACTIONS.executionPause : AUDIT_ACTIONS.executionResume, entityType: 'Execution', entityId: id, ipAddress });
+    return this.get(id);
+  }
+
+  /**
+   * stoptask/pausetask/resumetask --name: the runs of another task that are active (pause: running
+   * and not paused; resume: paused), on any agent. The calling run is left alone. Returns how many
+   * runs were asked to stop, pause or resume.
+   */
+  async controlTaskRuns(agentId: number, request: AgentTaskControlPayload): Promise<number> {
+    const caller = await this.prisma.execution.findFirst({
+      where: { id: BigInt(request.executionId), agentId },
+      select: { id: true, triggeredById: true, task: { select: { folderId: true } } },
+    });
+    if (!caller) throw AppError.notFound('The calling execution is unknown');
+    const [tasks, folders] = await Promise.all([
+      this.prisma.task.findMany({ where: { isActive: true }, select: { id: true, name: true, folderId: true } }),
+      this.prisma.taskFolder.findMany({ select: { id: true, name: true, parentFolderId: true } }),
+    ]);
+    const resolved = resolveTaskReference(request.task, caller.task.folderId, tasks, folders);
+    if ('error' in resolved) throw AppError.badRequest(resolved.error);
+    const runs = await this.prisma.execution.findMany({
+      where: { taskId: resolved.task.id, status: { in: request.action === 'stop' ? ACTIVE_STATUSES : ['Running'] }, id: { not: caller.id } },
+      select: { id: true, agentId: true },
+    });
+    let count = 0;
+    for (const run of runs) {
+      const id = run.id.toString();
+      if (request.action !== 'stop' && (this.pausedRuns.has(id) === (request.action === 'pause') || this.debugSessions.has(id))) continue;
+      const event = request.action === 'stop' ? AGENT_EVENTS.cancel : request.action === 'pause' ? AGENT_EVENTS.pause : AGENT_EVENTS.resume;
+      const delivered = await this.hub.sendToAgent(run.agentId, event, { executionId: id, by: `task run ${request.executionId}`, ...(request.message ? { message: request.message } : {}) });
+      if (!delivered && request.action === 'stop') await this.finish(id, 'Cancelled', null, `Stopped by run ${request.executionId} while the agent was unreachable`);
+      if (delivered || request.action === 'stop') count++;
+    }
+    await this.audit.record({
+      userId: caller.triggeredById,
+      action: AUDIT_ACTIONS.executionTaskControl,
+      entityType: 'Execution',
+      entityId: request.executionId,
+      details: { action: request.action, taskId: resolved.task.id, taskName: resolved.task.name, runs: count },
+      ipAddress: null,
+    });
+    return count;
   }
 
   // ─── Debugging ──────────────────────────────────────────────────────
@@ -420,6 +493,16 @@ export class ExecutionService {
   }
 
   // ─── Agent reports ──────────────────────────────────────────────────
+
+  /** The agent paused or resumed a run: remembered (for the pages that load it) and passed on to the watchers. */
+  async handlePaused(agentId: number, payload: AgentPausedPayload): Promise<void> {
+    const owned = await this.prisma.execution.findFirst({ where: { id: BigInt(payload.executionId), agentId, status: 'Running' }, select: { id: true } });
+    if (!owned) return;
+    if (payload.paused) this.pausedRuns.set(payload.executionId, { message: payload.message ?? null });
+    else this.pausedRuns.delete(payload.executionId);
+    this.hub.notifyExecution(payload.executionId, MONITOR_EVENTS.status, await this.get(payload.executionId));
+    this.hub.notifyExecutionsChanged();
+  }
 
   async markRunning(agentId: number, executionId: string): Promise<void> {
     const updated = await this.prisma.execution.updateMany({
@@ -530,6 +613,7 @@ export class ExecutionService {
     });
     if (updated.count > 0) {
       this.endDebugSession(executionId);
+      this.pausedRuns.delete(executionId);
       const finished = await this.get(executionId);
       this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, finished);
       this.hub.notifyExecutionsChanged();

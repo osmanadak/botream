@@ -212,6 +212,50 @@ describe('agents and executions', () => {
     expect(received?.tasks).toEqual([]);
   });
 
+  it('pauses and resumes runs from the web app, and lets a task stop, pause or resume the runs of another', async () => {
+    const target = await createSavedTask('Target', LOG_ONLY);
+    const controller = await createSavedTask('Controller', LOG_ONLY);
+    const running = (socket: Socket, payload: ExecuteTaskPayload) => {
+      void socket.emitWithAck(AGENT_EVENTS.status, { executionId: payload.executionId, status: 'Running' }).catch(() => undefined);
+    };
+    const received: string[] = [];
+    const robotA = await connectAgent('Robot-A', running);
+    for (const event of [AGENT_EVENTS.pause, AGENT_EVENTS.resume, AGENT_EVENTS.cancel]) {
+      robotA.on(event, (payload: { executionId: string }, ack: (reply: unknown) => void) => {
+        received.push(`${event} ${payload.executionId}`);
+        ack({ accepted: true });
+      });
+    }
+    const run = await waitForStatus((await call('POST', '/api/executions', { taskId: target.id })).json<ExecutionDto>().id, 'Running');
+    expect(run).toMatchObject({ agentName: 'Robot-A', paused: false, pauseMessage: null });
+
+    // From the web app: the agent is asked, and the run counts as paused once the agent says so.
+    expect((await call('POST', `/api/executions/${run.id}/pause`)).statusCode).toBe(200);
+    expect(received).toEqual([`${AGENT_EVENTS.pause} ${run.id}`]);
+    await robotA.emitWithAck(AGENT_EVENTS.paused, { executionId: run.id, paused: true, message: 'Check the invoice' });
+    expect((await call('GET', `/api/executions/${run.id}`)).json<ExecutionDto>()).toMatchObject({ paused: true, pauseMessage: 'Check the invoice' });
+    expect((await call('POST', `/api/executions/${run.id}/pause`)).statusCode).toBe(409);
+    const list = (await call('GET', '/api/executions')).json<{ items: ExecutionDto[] }>();
+    expect(list.items.find((item) => item.id === run.id)?.paused).toBe(true);
+
+    // Another task's run (on another agent) controls it by name.
+    const robotB = await connectAgent('Robot-B', running);
+    const controlling = await waitForStatus((await call('POST', '/api/executions', { taskId: controller.id })).json<ExecutionDto>().id, 'Running');
+    expect(controlling.agentName).toBe('Robot-B');
+    const control = (action: string, task = 'Target') => robotB.emitWithAck(AGENT_EVENTS.control, { executionId: controlling.id, action, task }) as Promise<unknown>;
+
+    expect(await control('resume')).toEqual({ ok: true, count: 1 });
+    await robotA.emitWithAck(AGENT_EVENTS.paused, { executionId: run.id, paused: false });
+    expect((await call('GET', `/api/executions/${run.id}`)).json<ExecutionDto>().paused).toBe(false);
+    // Nothing paused any more: nothing to resume.
+    expect(await control('resume')).toEqual({ ok: true, count: 0 });
+    expect(await control('stop')).toEqual({ ok: true, count: 1 });
+    expect(received).toEqual([`${AGENT_EVENTS.pause} ${run.id}`, `${AGENT_EVENTS.resume} ${run.id}`, `${AGENT_EVENTS.cancel} ${run.id}`]);
+    // The calling run itself is left alone.
+    expect(await control('stop', 'Controller')).toEqual({ ok: true, count: 0 });
+    expect(await control('pause', 'Nothing like this')).toMatchObject({ ok: false, reason: "No task named 'Nothing like this'" });
+  });
+
   it.each([
     ['an agent that knows $name$', ['enclosed-variables'], 'Total: $total$', VARIABLE_SYNTAX_VERSION],
     ['an older agent', undefined, 'Total: $total', undefined],

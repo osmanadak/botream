@@ -44,9 +44,9 @@
 <pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
     <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>web
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@id='submit']&quot;</span>
-<span class="tok-cmd">catch</span>
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Error occurred: <span class="tok-var">$error.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
-    <span class="tok-cmd">mail</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Error&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$error.Message$</span>
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Error occurred: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
+    <span class="tok-cmd">mail</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Error&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$err.Message$</span>
 <span class="tok-cmd">finally</span>
     <span class="tok-cmd">browser</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>close
 <span class="tok-cmd">endtry</span></code></pre>
@@ -54,8 +54,8 @@
     <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$total$</span> &lt;= 0&quot;</span>
         <span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$no$</span> has no total&quot;</span>
     <span class="tok-cmd">endif</span>
-<span class="tok-cmd">catch</span>
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-var">$error.Message$</span> <span class="tok-param">--level:</span>error
+<span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-var">$err.Message$</span> <span class="tok-param">--level:</span>error
     <span class="tok-cmd">throw</span>
 <span class="tok-cmd">endtry</span></code></pre>
 </section>

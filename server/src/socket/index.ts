@@ -9,7 +9,9 @@ import {
   agentHandshakeSchema,
   agentHeartbeatSchema,
   agentLogPayloadSchema,
+  agentPausedPayloadSchema,
   agentStatusPayloadSchema,
+  agentTaskControlPayloadSchema,
   CAPTURE_EVENTS,
   CREDENTIAL_EVENTS,
   credentialRequestPayloadSchema,
@@ -158,6 +160,17 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       await agentService.setStatus(agentId, 'Online');
     });
     on(AGENT_EVENTS.debugState, debugStateSchema, (payload) => executionService.handleDebugState(agentId, payload));
+    on(AGENT_EVENTS.paused, agentPausedPayloadSchema, (payload) => executionService.handlePaused(agentId, payload));
+    // stoptask/pausetask/resumetask --name: how many runs were reached goes back in the acknowledgement.
+    socket.on(AGENT_EVENTS.control, (raw: unknown, ack?: (reply: unknown) => void) => {
+      if (!ack) return;
+      const parsed = agentTaskControlPayloadSchema.safeParse(raw);
+      if (!parsed.success) return ack({ ok: false, reason: 'Invalid task control request' });
+      executionService.controlTaskRuns(agentId, parsed.data).then(
+        (count) => ack({ ok: true, count }),
+        (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The request failed' }),
+      );
+    });
     on(PERFORMANCE_EVENTS.report, agentPerformancePayloadSchema, (payload) => performanceService.recordLoopRounds(agentId, payload));
     on(HEALING_EVENTS.report, agentHealingPayloadSchema, (payload) => healingService.record(agentId, payload));
     on(ELEMENT_EVENTS.report, agentElementHealthPayloadSchema, (payload) => selectorHealthService.record(agentId, payload));

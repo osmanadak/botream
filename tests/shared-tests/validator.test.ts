@@ -119,6 +119,21 @@ describe('params', () => {
     else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
   });
 
+  it.each([
+    ['stoptask', null],
+    ['stoptask --message:"Nothing to do" --scope:task', null],
+    ['stoptask --scope:all', 'expected one of: run, task'],
+    ['stoptask --name:Finance/Import --output:stopped', null],
+    ['pausetask --message:"Check the invoice" --timeout:300', null],
+    ['pausetask --timeout:soon', 'expected a number'],
+    ['resumetask --name:Import --output:resumed', null],
+    ['resumetask', 'Missing required parameter --name'],
+  ])('%s', (source, expected) => {
+    const diagnostics = analyze(source);
+    if (expected === null) expect(diagnostics).toEqual([]);
+    else expect(diagnostics.map((diagnostic) => diagnostic.message).join('\n')).toContain(expected);
+  });
+
   it('reads the old action name type as settext', () => {
     const parsed = parseDsl('capture --action:type --dompath:"#name" --value:Ali\nstep --description:s\n    desktop --action:TYPE --window:$w$ --by:name --target:Edit --value:x\nendstep');
     expect(parsed.commands[0]!.params.action).toBe('settext');

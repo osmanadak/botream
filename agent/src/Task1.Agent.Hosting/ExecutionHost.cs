@@ -46,12 +46,16 @@ public static class AgentEvents
     public const string ExploreStart = "explore:start";
     public const string ExploreAct = "explore:act";
     public const string ExploreEnd = "explore:end";
+    public const string Pause = "task:pause";
+    public const string Resume = "task:resume";
+    public const string Paused = "task:paused";
+    public const string Control = "task:control";
 }
 
 public sealed record RunningExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt);
 
 /// <summary>Where the running task is: the DSL line of the current command out of the task's lines.</summary>
-public sealed record ExecutionProgress(string ExecutionId, string TaskName, DateTimeOffset StartedAt, int Line, int TotalLines, string Command, bool IsPaused);
+public sealed record ExecutionProgress(string ExecutionId, string TaskName, DateTimeOffset StartedAt, int Line, int TotalLines, string Command, bool IsPaused, string? PauseMessage = null);
 
 public sealed record FinishedExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt, TimeSpan Duration, ExecutionStatus Status, string? Error);
 
@@ -146,28 +150,63 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         return Enum.TryParse<DebugAction>(name, ignoreCase: true, out var parsed) && debugger.Apply(parsed);
     }
 
-    /// <summary>Pauses before the next command. The server log records who paused.</summary>
-    public bool Pause() => SetPaused(true);
+    /// <summary>Pauses before the next command (the progress window on the agent). The log records it.</summary>
+    public bool Pause() => SetPaused(null, true, "by the user on the agent");
 
-    public bool Resume() => SetPaused(false);
+    public bool Resume() => SetPaused(null, false, "by the user on the agent");
 
-    private bool SetPaused(bool paused)
+    /// <summary>
+    /// <c>task:pause</c> / <c>task:resume</c> from the server: <c>{ executionId, by?, message? }</c>
+    /// (a user in the web app, or another task's pausetask/resumetask). False when it does not run here
+    /// or nothing changed.
+    /// </summary>
+    public bool SetPausedFromServer(JsonElement payload, bool paused)
+    {
+        var executionId = payload.TryGetProperty("executionId", out var id) ? id.GetString() : null;
+        if (executionId is null) return false;
+        var by = payload.TryGetProperty("by", out var who) && who.ValueKind == JsonValueKind.String ? who.GetString() : null;
+        var message = payload.TryGetProperty("message", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
+        return SetPaused(executionId, paused, by is null ? "from the server" : $"by {by}", message);
+    }
+
+    private bool SetPaused(string? executionId, bool paused, string by, string? message = null)
     {
         TaskExecutionContext? context;
-        lock (_gate) context = _context;
+        lock (_gate) context = executionId is null || Current?.ExecutionId == executionId ? _context : null;
         if (context is null) return false;
         // Resume on the agent also continues a run the debugger stopped (e.g. the IDE was closed).
-        if (!paused && context.Debugger is { IsPaused: true } debugger && debugger.Apply(DebugAction.Continue))
+        if (!paused && executionId is null && context.Debugger is { IsPaused: true } debugger && debugger.Apply(DebugAction.Continue))
         {
             context.Log(ExecutionLogLevel.Warning, "Debugger continued by the user on the agent");
             return true;
         }
-        var changed = paused ? context.Control.Pause() : context.Control.Resume();
+        // A debug run is paused and resumed in the IDE.
+        if (executionId is not null && context.Debugger is not null) return false;
+        var changed = paused ? context.Control.Pause(message) : context.Control.Resume();
         if (!changed) return false;
-        context.Log(ExecutionLogLevel.Warning, paused ? "Paused by the user on the agent" : "Resumed by the user on the agent");
-        if (_progress is { } progress) _progress = progress with { IsPaused = paused };
-        Changed?.Invoke();
+        context.Log(ExecutionLogLevel.Warning, $"{(paused ? "Paused" : "Resumed")} {by}{(message is null ? string.Empty : $": {message}")}");
         return true;
+    }
+
+    /// <summary>
+    /// Every pause and resume (pausetask, the progress window, the web app) shows in the progress
+    /// window and goes to the server, in order, so the web app knows the run waits.
+    /// </summary>
+    private void WatchPauses(ExecutionControl control, string executionId, IAgentChannel channel)
+    {
+        var reports = Task.CompletedTask;
+        var gate = new object();
+        control.Changed += (paused, message) =>
+        {
+            if (_progress is { } progress && progress.ExecutionId == executionId) _progress = progress with { IsPaused = paused, PauseMessage = paused ? message : null };
+            Changed?.Invoke();
+            lock (gate)
+            {
+                reports = reports.ContinueWith(
+                    _ => channel.EmitAsync(AgentEvents.Paused, new { executionId, paused, message }, CancellationToken.None),
+                    TaskScheduler.Default).Unwrap();
+            }
+        };
     }
 
     /// <summary>Stops whatever runs (connection lost, agent exiting) and waits for it to wind down.</summary>
@@ -221,6 +260,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 ImplicitErrorVariable = request.ImplicitErrorVariable,
             };
             if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
+            WatchPauses(context.Control, request.ExecutionId, channel);
             lock (_gate) _context = context;
             result = await engine.RunAsync(request.Commands, context, cancellationToken);
         }

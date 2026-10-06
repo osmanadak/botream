@@ -76,7 +76,31 @@ Admin ve Developer rolleri tüm çalıştırmaları görür. Runner rolündekile
 - **Agent**, **Started** (veya *Waiting for the agent*), **Duration** (çalışırken canlı) ve **Started by**.
 - **Inputs**: çalıştırmanın aldığı değerler.
 - **Outputs**: görev bittikten sonra görevin `output` değişkenlerinin değerleri.
+- **Pause** / **Resume**: çalıştırma sürerken gösterilir. Duraklatılan bir çalıştırma bir sonraki komuttan önce bekler; durumu **Paused** olarak görünür, görev kendini duraklattıysa nedeniyle birlikte.
 - **Stop**: çalıştırma sürerken gösterilir; çalıştırmayı ajanda durdurur. Çalıştırma **Stopped** olarak sona erer.
+
+## Görevin içinden durdurma ve duraklatma {#stop-and-pause-from-the-task}
+
+`runtask`'ın yanındaki üç komut, bir görevin çalıştırmaları durdurmasını veya duraklatmasını sağlar:
+
+```robira
+if --condition:"$orders.Count$ = 0"
+    stoptask --message:"No orders today"
+endif
+pausetask --message:"Check the invoice in the ERP, then press Run" --timeout:600
+stoptask --name:"Finance/Import" --output:stopped
+pausetask --name:Export
+resumetask --name:Export
+```
+
+| Komut | Ne yapar |
+|---|---|
+| `stoptask` | Çalıştırmayı burada **başarıyla** bitirir: sonraki komutlar çalışmaz, `finally` bölümleri yine çalışır ve çıktılar döndürülür. `catch` bunu görmez. `--scope:task` yalnızca içinde bulunduğu görevi bitirir; böylece `runtask` ile çağrılan bir görev çağırana döner. |
+| `pausetask` | Çalıştırma, biri devam ettirene kadar bekler: ajan makinesindeki ilerleme penceresinde **Run**, web uygulamasında çalıştırmanın sayfasında **Resume** veya `resumetask`. `--message` beklerken gösterilir; `--timeout` (saniye) süre dolunca kendiliğinden devam etmesini sağlar. |
+| `stoptask --name`, `pausetask --name` | Başka bir görevin (adıyla veya birden fazla klasörde bu adda görev varsa klasör yoluyla) her ajandaki tüm çalıştırmalarını durdurur veya duraklatır. Komutu veren çalıştırmaya dokunulmaz. `--output` kaç çalıştırmaya ulaşıldığını alır. |
+| `resumetask --name` | Başka bir görevin duraklatılmış çalıştırmalarını devam ettirir. |
+
+Başka bir görevin çalıştırmalarını durdurmak, duraklatmak ve devam ettirmek, web uygulamasındaki **Pause** ve **Resume** gibi [denetim kaydına](monitoring.html#audit-log) yazılır.
 
 ### Canlı günlük {#live-log}
 

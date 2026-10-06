@@ -76,7 +76,31 @@ The execution page shows one run:
 - **Agent**, **Started** (or *Waiting for the agent*), **Duration** (live while running) and **Started by**.
 - **Inputs**: the values the run received.
 - **Outputs**: the values of the task's `output` variables, once it has finished.
+- **Pause** / **Resume**: shown while the run is going. A paused run waits before its next command; its status shows **Paused**, with the reason when the task paused itself.
 - **Stop**: shown while the run is going; stops it on the agent. The execution ends as **Stopped**.
+
+## Stopping and pausing from the task {#stop-and-pause-from-the-task}
+
+Three commands next to `runtask` let a task stop or pause runs:
+
+```robira
+if --condition:"$orders.Count$ = 0"
+    stoptask --message:"No orders today"
+endif
+pausetask --message:"Check the invoice in the ERP, then press Run" --timeout:600
+stoptask --name:"Finance/Import" --output:stopped
+pausetask --name:Export
+resumetask --name:Export
+```
+
+| Command | What it does |
+|---|---|
+| `stoptask` | Ends the run here, **successfully**: the commands after it do not run, `finally` sections still do and the outputs are returned. `catch` does not see it. `--scope:task` ends only the task it is in, so a task called by `runtask` returns to its caller. |
+| `pausetask` | The run waits until someone resumes it: **Run** in the progress window on the agent machine, **Resume** on the run's page in the web app, or `resumetask`. `--message` is shown while it waits; `--timeout` (seconds) lets it go on by itself. |
+| `stoptask --name`, `pausetask --name` | Stop or pause every run of another task (by name, or folder path when several folders have a task of that name), on any agent. The run that gives the command is left alone. `--output` receives how many runs were reached. |
+| `resumetask --name` | Resumes the paused runs of another task. |
+
+Stopping, pausing and resuming another task's runs is recorded in the [audit log](monitoring.html#audit-log), as are **Pause** and **Resume** in the web app.
 
 ### Live log
 

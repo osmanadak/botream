@@ -29,6 +29,14 @@ export const AGENT_EVENTS = {
   debug: 'task:debug',
   /** Agent → server: a debug run stopped (with the variables) or goes on. */
   debugState: 'task:debug:state',
+  /** Server → agent: pause a running execution before its next command (ack: accepted or not). */
+  pause: 'task:pause',
+  /** Server → agent: resume a paused execution (ack: accepted or not). */
+  resume: 'task:resume',
+  /** Agent → server: the execution was paused (by pausetask, on the agent or from the web app) or goes on. */
+  paused: 'task:paused',
+  /** Agent → server: stoptask/pausetask/resumetask --name: control the runs of another task (ack: { ok, count } or { ok: false, reason }). */
+  control: 'task:control',
 } as const;
 
 export const MONITOR_EVENTS = {
@@ -199,6 +207,10 @@ export const executionDtoSchema = z.object({
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
   durationMs: z.number().int().nullable(),
+  /** A running execution that waits to be resumed (pausetask, the agent's progress window or the web app). */
+  paused: z.boolean(),
+  /** Why it waits (the pausetask message), when given. */
+  pauseMessage: z.string().nullable(),
 });
 export type ExecutionDto = z.infer<typeof executionDtoSchema>;
 export const executionListSchema = z.array(executionDtoSchema);
@@ -257,6 +269,27 @@ export const agentStatusPayloadSchema = z.object({
   executionId: z.string().regex(/^\d+$/),
   status: z.literal('Running'),
 });
+
+export const agentPausedPayloadSchema = z.object({
+  executionId: z.string().regex(/^\d+$/),
+  paused: z.boolean(),
+  message: z.string().max(2000).nullable().optional(),
+});
+export type AgentPausedPayload = z.infer<typeof agentPausedPayloadSchema>;
+
+export const TASK_CONTROL_ACTIONS = ['stop', 'pause', 'resume'] as const;
+export type TaskControlAction = (typeof TASK_CONTROL_ACTIONS)[number];
+
+/** stoptask/pausetask/resumetask --name: the running execution asks the server to control another task's runs. */
+export const agentTaskControlPayloadSchema = z.object({
+  /** The execution that runs the command (its own runs are left alone). */
+  executionId: z.string().regex(/^\d+$/),
+  action: z.enum(TASK_CONTROL_ACTIONS),
+  /** The task: its name, or folder path when several folders have a task of that name. */
+  task: z.string().min(1).max(500),
+  message: z.string().max(2000).optional(),
+});
+export type AgentTaskControlPayload = z.infer<typeof agentTaskControlPayloadSchema>;
 
 export const agentLogPayloadSchema = z.object({
   executionId: z.string().regex(/^\d+$/),

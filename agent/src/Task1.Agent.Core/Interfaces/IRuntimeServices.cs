@@ -57,6 +57,25 @@ public interface IWorkQueueClient
     Task<int> CountAsync(string queue, string? status, CancellationToken cancellationToken);
 }
 
+/// <summary>What <c>stoptask</c>, <c>pausetask</c> and <c>resumetask --name</c> do to another task's runs.</summary>
+public enum TaskControlAction
+{
+    Stop,
+    Pause,
+    Resume,
+}
+
+/// <summary>
+/// Stops, pauses or resumes the runs of another task on any agent (<c>stoptask</c>, <c>pausetask</c>,
+/// <c>resumetask --name</c>). The host asks the server, which knows every run; refusals (no such
+/// task) come back as <see cref="InvalidOperationException"/>. Not registered: no server.
+/// </summary>
+public interface ITaskControlClient
+{
+    /// <summary>How many runs were stopped, paused or resumed.</summary>
+    Task<int> ControlAsync(TaskControlAction action, string task, string? message, CancellationToken cancellationToken);
+}
+
 /// <summary>Resolver over a fixed set of tasks (a run bundle, tests).</summary>
 public sealed class InMemoryTaskResolver(IEnumerable<ResolvedTask> tasks) : ITaskResolver
 {
