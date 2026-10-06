@@ -107,6 +107,8 @@ public partial class App : Application
         var store = mode.Machine ? AgentSettingsStore.ForMachine()
             : settingsPath is null ? AgentSettingsStore.ForCurrentUser()
             : new AgentSettingsStore(System.IO.Path.GetFullPath(settingsPath));
+        // Registered first: the trigger host takes it when it is built.
+        builder.Services.AddSingleton<Task1.Agent.Hosting.Triggers.IHotkeyRegistry, WpfHotkeyRegistry>();
         builder.Services.AddTask1AgentHost(store);
         builder.Services.AddSingleton(mode);
         builder.Services.AddSingleton<Task1.Agent.Core.Interfaces.IUserPrompt, WpfUserPrompt>();

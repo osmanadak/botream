@@ -30,6 +30,9 @@ import {
   webCaptureResultPayloadSchema,
   desktopCaptureResultPayloadSchema,
   regionCaptureResultPayloadSchema,
+  TRIGGER_EVENTS,
+  triggerFirePayloadSchema,
+  triggerProblemPayloadSchema,
 } from '@task1/shared';
 import type { ZodType } from 'zod';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
@@ -41,6 +44,7 @@ import type { HealingService } from '../services/healing-service.js';
 import type { SelectorHealthService } from '../services/selector-health-service.js';
 import type { AiCommandService } from '../services/ai-command-service.js';
 import type { QueueService } from '../services/queue-service.js';
+import type { TriggerService } from '../services/trigger-service.js';
 import type { VaultService } from '../services/vault-service.js';
 import { secretsMatch } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
@@ -61,6 +65,7 @@ export interface SocketOptions {
   healingService: HealingService;
   selectorHealthService: SelectorHealthService;
   aiCommandService: AiCommandService;
+  triggerService: TriggerService;
   auditService: AuditService;
 }
 
@@ -90,7 +95,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
 }
 
 function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
-  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService, healingService, selectorHealthService, aiCommandService } = options;
+  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService, healingService, selectorHealthService, aiCommandService, triggerService } = options;
 
   agents.use((socket, next) => {
     void (async () => {
@@ -210,6 +215,27 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
         (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The credential could not be read' }),
       );
     });
+
+    // The triggers this agent watches (an unapproved agent gets none until approved).
+    void triggerService.syncAgent(agentId).catch((error: unknown) => log.error({ err: error }, 'Sending triggers to the agent failed'));
+    socket.on(TRIGGER_EVENTS.fire, (raw: unknown, ack?: (reply: unknown) => void) => {
+      const parsed = triggerFirePayloadSchema.safeParse(raw);
+      if (!parsed.success) return ack?.({ ok: false, reason: 'Invalid trigger event' });
+      triggerService.fireFromAgent(agentId, parsed.data.triggerId, parsed.data.data).then(
+        (result) => ack?.({ ok: true, ...result }),
+        (error: unknown) => ack?.({ ok: false, reason: error instanceof AppError ? error.message : 'The trigger could not start the task' }),
+      );
+    });
+    socket.on(TRIGGER_EVENTS.credential, (raw: unknown, ack?: (reply: unknown) => void) => {
+      if (!ack) return;
+      const triggerId = (raw as { triggerId?: unknown } | null)?.triggerId;
+      if (typeof triggerId !== 'number') return ack({ ok: false, reason: 'Invalid credential request' });
+      triggerService.mailCredential(agentId, triggerId).then(
+        (secret) => ack({ ok: true, ...secret }),
+        (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The credential could not be read' }),
+      );
+    });
+    on(TRIGGER_EVENTS.problem, triggerProblemPayloadSchema, (payload) => triggerService.reportProblem(agentId, payload.triggerId, payload.message));
 
     socket.on('disconnect', (reason) => {
       if (!hub.removeAgent(agentId, socket)) return; // replaced by a newer connection

@@ -56,6 +56,7 @@ Each entry shows **When**, the **Action**, the **User** (or *system*), the **Tar
 | Tasks | Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release |
 | Runs | Execution start, Execution cancel, Execution pause, Execution resume, Execution task control (`stoptask`/`pausetask`/`resumetask --name`) |
 | Schedules | Schedule create, Schedule update, Schedule delete, Schedule run now |
+| Triggers | Trigger create, Trigger update, Trigger delete, Trigger token renew |
 | Vaults | Vault create / update / delete, Vault permissions change, Credential create / update / delete, Credential access, Credential access denied |
 | Queues | Queue create, Queue update, Queue delete |
 | Global values | Global value create, Global value update, Global value delete |

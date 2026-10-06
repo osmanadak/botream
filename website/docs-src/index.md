@@ -42,5 +42,5 @@ log --message:"Total for $customer$: $total$"
 
 - **Selectors that keep working:** fallback locators, anchors, self-healing with a similarity threshold, and [selector health](finding-elements.html#selector-health) that reports elements drifting before they break.
 - **Clear failures:** every failed run keeps the failing line, the variables and a screenshot of the robot's screen, and the AI can explain what happened.
-- **Operations:** [schedules](schedules.html), [work queues](queues.html), [agent groups](agents.html), [performance measurement](performance.html) and a complete [audit log](monitoring.html).
+- **Operations:** [schedules](schedules.html), [event triggers](triggers.html) (files, mail, webhooks, hotkeys), [global values](variables.html#global-values), [work queues](queues.html), [agent groups](agents.html), [performance measurement](performance.html) and a complete [audit log](monitoring.html).
 - **Security:** passwords only in encrypted [vaults](vaults.html), role-based access, every security-sensitive action audited, and everything on your own network — including the AI model if you run one in-house.

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tetikleyiciler · Robira Dokümanlar</title>
+<meta name="description" content="Bir tetikleyici, bir şey olduğunda bir görevi başlatır; tıpkı bir zamanlamanın belirli bir zamanda yaptığı gibi:">
+<link rel="alternate" hreflang="en" href="../triggers.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../triggers.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.0</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Robira dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="triggers.html" aria-current="page">Tetikleyiciler</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Tetikleyiciler</h1>
+      <p>Bir tetikleyici, bir şey olduğunda bir görevi başlatır; tıpkı bir <a href="schedules.html">zamanlamanın</a> belirli bir zamanda yaptığı gibi:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tetikleyici</th>
+<th>Görevi şu durumda başlatır</th>
+<th>İzleyen</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>File</strong></td>
+<td>bir klasörde bir dosya oluşturulduğunda (veya değiştiğinde, silindiğinde)</td>
+<td>görevi de çalıştıran ajan</td>
+</tr>
+<tr>
+<td><strong>Mail</strong></td>
+<td>bir posta kutusuna koşula uyan bir posta geldiğinde</td>
+<td>görevi de çalıştıran ajan</td>
+</tr>
+<tr>
+<td><strong>Webhook</strong></td>
+<td>başka bir sistem tetikleyicinin web adresini çağırdığında</td>
+<td>sunucu; görev herhangi bir boştaki ajanda, bir grupta veya tek bir ajanda çalışır</td>
+</tr>
+<tr>
+<td><strong>Hotkey</strong></td>
+<td>biri ajan makinesinde bir tuş kombinasyonuna bastığında</td>
+<td>görevi de çalıştıran ajan (tepsi uygulaması)</td>
+</tr>
+</tbody></table>
+</div><p>Zamanlamalar gibi tetikleyiciler de görevin <strong>genel sürümünü</strong>, tetikleyiciyi oluşturan kullanıcı adına çalıştırır (o kullanıcının <a href="vaults.html">kasa</a> erişimi geçerlidir). Bir tetikleyicinin başlattığı çalıştırmalar, <a href="running-tasks.html">çalıştırma sayfalarında</a> <strong>Started by</strong> altında tetikleyicinin adını gösterir.</p>
+<h2 id="the-event-in-the-task"><a class="anchor" href="#the-event-in-the-task" aria-hidden="true">#</a>Görevdeki olay</h2>
+<p>Olayın ayrıntıları göreve <code>trigger</code> girdisi olarak, bir record şeklinde ulaşır. Kullanmak için bu girdiyi tanımlayın:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>trigger <span class="tok-param">--type:</span>record <span class="tok-param">--required:</span>false
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;New file: <span class="tok-var">$trigger.Path$</span>&quot;</span></code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tetikleyici</th>
+<th><code>$trigger$</code> alanları</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>File</td>
+<td><code>Path</code>, <code>Name</code>, <code>Folder</code>, <code>Extension</code>, <code>Size</code> (bayt), <code>Event</code> (<code>created</code>, <code>changed</code> veya <code>deleted</code>), <code>Time</code></td>
+</tr>
+<tr>
+<td>Mail</td>
+<td><code>Id</code>, <code>From</code>, <code>FromName</code>, <code>To</code>, <code>Cc</code>, <code>Subject</code>, <code>Date</code>, <code>Body</code>, <code>HtmlBody</code>, <code>Attachments</code> (adlar), <code>Folder</code></td>
+</tr>
+<tr>
+<td>Webhook</td>
+<td><code>Body</code> (JSON record veya liste olarak; diğer gövdeler metin olarak), <code>Query</code> (adresin parametreleri), <code>ContentType</code>, <code>ReceivedAt</code></td>
+</tr>
+<tr>
+<td>Hotkey</td>
+<td><code>Keys</code>, <code>Machine</code>, <code>UserName</code>, <code>Time</code></td>
+</tr>
+</tbody></table>
+</div><p>Bir postanın <code>Id</code> değeri <code>mail</code> komutuyla kullanılabilir; örneğin eklerini kaydetmek için:</p>
+<pre class="code"><code class="language-robira"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>trigger <span class="tok-param">--type:</span>record <span class="tok-param">--required:</span>false
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>saveattachments <span class="tok-param">--server:</span>imap.company.com <span class="tok-param">--credential:</span><span class="tok-var">$mailbox$</span> <span class="tok-param">--id:</span><span class="tok-var">$trigger.Id$</span> <span class="tok-param">--destination:</span>C:\In\<span class="tok-var">$trigger.Id$</span></code></pre>
+<p>Tetikleyici, görevin diğer girdilerine de sabit değerler verebilir (tetikleyici formunda <strong>INPUTS</strong> altında).</p>
+<h2 id="create-a-trigger"><a class="anchor" href="#create-a-trigger" aria-hidden="true">#</a>Tetikleyici oluşturma</h2>
+<p><strong>Triggers</strong> sayfasını açın (Admin ve Developer) ve <strong>New trigger</strong>&#39;a tıklayın. Görevi neyin başlatacağını seçin, ardından doldurun:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Name</strong></td>
+<td>Örneğin <em>New invoices</em>.</td>
+</tr>
+<tr>
+<td><strong>Task</strong></td>
+<td>Çalıştırılacak görev. Genel sürümü olmayan görevler seçilemez.</td>
+</tr>
+<tr>
+<td><strong>Agent</strong></td>
+<td>File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook: <strong>Any available agent</strong>, bir ajan grubu veya tek bir ajan.</td>
+</tr>
+<tr>
+<td><strong>Active</strong></td>
+<td>Tetikleyicinin görevi başlatıp başlatmayacağı.</td>
+</tr>
+</tbody></table>
+</div><h3 id="file-triggers"><a class="anchor" href="#file-triggers" aria-hidden="true">#</a>File tetikleyicileri</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Folder</strong></td>
+<td>Ajan makinesinde veya erişebildiği bir paylaşımda (<code>\\server\share\in</code>). <code>%USERPROFILE%</code> gibi ortam değişkenleri çalışır.</td>
+</tr>
+<tr>
+<td><strong>Files</strong></td>
+<td><code>*.pdf</code> gibi bir filtre (varsayılan <code>*.*</code>).</td>
+</tr>
+<tr>
+<td><strong>When a file is</strong></td>
+<td><strong>Created</strong> (varsayılan; filtreye uyan bir ada yeniden adlandırılan dosya da yeni sayılır), <strong>Changed</strong> veya <strong>Deleted</strong>.</td>
+</tr>
+<tr>
+<td><strong>Subfolders too</strong></td>
+<td>İçindeki klasörleri de izler.</td>
+</tr>
+</tbody></table>
+</div><p>Yeni bir dosya tamamlandığında gönderilir: açılabildiğinde ve boyutu artık büyümediğinde. Böylece büyük bir kopyalama görevi yarıda başlatmaz. Henüz var olmayan bir klasör her 30 saniyede bir yeniden aranır; bu arada tetikleyici sorunu gösterir.</p>
+<h3 id="mail-triggers"><a class="anchor" href="#mail-triggers" aria-hidden="true">#</a>Mail tetikleyicileri</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>IMAP server</strong>, <strong>Port</strong>, <strong>Security</strong></td>
+<td>Örneğin <code>outlook.office365.com</code>, <code>993</code>, SSL/TLS.</td>
+</tr>
+<tr>
+<td><strong>Sign-in</strong></td>
+<td><strong>User name and password</strong> veya bir uygulama kaydıyla <strong>Microsoft 365 (OAuth)</strong>: bu durumda ayrıca <strong>Tenant</strong> ve <strong>Mailbox</strong> adresi girilir; kimlik bilgisi, kullanıcı adı olarak uygulama (client) kimliğini, parola olarak istemci gizli anahtarını tutar (<code>mail</code> komutundaki gibi).</td>
+</tr>
+<tr>
+<td><strong>Vault</strong>, <strong>Credential</strong></td>
+<td>Posta kutusu parolasının (veya uygulama gizli anahtarının) tutulduğu yer.</td>
+</tr>
+<tr>
+<td><strong>Mail folder</strong></td>
+<td>Varsayılan <code>INBOX</code>.</td>
+</tr>
+<tr>
+<td><strong>From contains</strong>, <strong>Subject contains</strong></td>
+<td>İsteğe bağlı filtreler.</td>
+</tr>
+<tr>
+<td><strong>Check every</strong></td>
+<td>15 ile 3600 saniye arası (varsayılan 60).</td>
+</tr>
+</tbody></table>
+</div><p>Koşula uyan her okunmamış posta görevi bir kez başlatır ve <strong>okundu olarak işaretlenir</strong>. Postalar en eskiden başlayarak, her denetimde en fazla 20 tane alınır. Oturum açma sorunları tetikleyicide gösterilir (her denetimde değil, bir kez).</p>
+<h3 id="webhook-triggers"><a class="anchor" href="#webhook-triggers" aria-hidden="true">#</a>Webhook tetikleyicileri</h3>
+<p>Bir webhook tetikleyicisi oluşturulduğunda Robira, adresini ve bir <strong>token</strong> değerini bir kez gösterir. Diğer sistemler onu <code>POST</code> ile çağırır:</p>
+<pre class="code"><code class="language-bash">curl -X POST &quot;https://rpa-server/api/hooks/12&quot; \
+  -H &quot;X-Robira-Token: &lt;token&gt;&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;orderNo\&quot;: \&quot;A-17\&quot;}&quot;</code></pre>
+<ul>
+<li>Token, <code>X-Robira-Token</code> başlığında veya adreste <code>?token=</code> olarak gönderilir. Yanlış veya eksik token, tetikleyici yokmuş gibi <code>404</code> döndürür.</li>
+<li>Yanıt <code>202</code> ve <code>{&quot;status&quot;: &quot;Started&quot;, &quot;executionId&quot;: &quot;1042&quot;}</code> ya da hiçbir ajan boş değilse <code>&quot;Queued&quot;</code> olur; kapatılmış bir tetikleyici <code>409</code> döndürür.</li>
+<li>Tetikleyici menüsündeki <strong>New token</strong> token&#39;ı değiştirir; eskisi hemen çalışmaz olur.</li>
+<li>Adres oturum açma gerektirmez. Onu yalnızca çağıracak sistemlerle, tercihen HTTPS üzerinden paylaşın.</li>
+</ul>
+<h3 id="hotkey-triggers"><a class="anchor" href="#hotkey-triggers" aria-hidden="true">#</a>Hotkey tetikleyicileri</h3>
+<p><strong>Key combination</strong> alanına tıklayın ve tuşlara basın, örneğin <code>Ctrl+Shift+F9</code>. Bir kombinasyon Ctrl, Alt, Shift veya Win içermelidir; F tuşları, Pause ve Print Screen tek başına kullanılabilir. Bir ajanın iki hotkey tetikleyicisi aynı kombinasyonu paylaşamaz ve başka bir programın tuttuğu bir kombinasyon reddedilir (tetikleyici nedenini gösterir).</p>
+<p>Hotkey&#39;ler, ajan makinesinde biri oturum açmışken ve Robira Agent tepsi uygulaması çalışırken çalışır.</p>
+<h2 id="when-the-agent-is-busy"><a class="anchor" href="#when-the-agent-is-busy" aria-hidden="true">#</a>Ajan meşgul olduğunda</h2>
+<p>Bir ajan aynı anda bir görev çalıştırır. Boş ajan bulamayan bir olay sunucuda bekler ve tetikleyici, bekleyen olay sayısıyla birlikte <strong>Waiting for an agent</strong> gösterir. Sunucu birkaç saniyede bir, en eski olaydan başlayarak yeniden dener. Olaylar en fazla bir saat (ve tetikleyici başına en fazla 1.000 olay) bekler; sonra bırakılır ve tetikleyici bunu belirtir.</p>
+<p>Bir ajanın sunucuya ulaşamadığı sırada fark ettiği olaylar ajanda bekler ve bağlantı yeniden kurulduğunda gönderilir (en fazla bir saat).</p>
+<h2 id="the-triggers-page"><a class="anchor" href="#the-triggers-page" aria-hidden="true">#</a>Triggers sayfası</h2>
+<p>Her tetikleyici neyi dinlediğini, ajanı, <strong>Last event</strong> durumunu (çalıştırmaya bağlantıyla <strong>Started</strong>, <strong>Waiting for an agent</strong> veya üzerine gelindiğinde nedeniyle <strong>Problem</strong>), kaç çalıştırma başlattığını ve bir <strong>Active</strong> anahtarını gösterir. Tetikleyicileri oluşturmak, değiştirmek, silmek ve token yenilemek <a href="monitoring.html#audit-log">denetim kaydına</a> yazılır.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="schedules.html"><span>Önceki</span>Zamanlamalar</a>
+      <a class="next" href="queues.html"><span>Sonraki</span>İş kuyrukları</a>
+    </nav>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-06</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#the-event-in-the-task">Görevdeki olay</a></li><li class="d2"><a href="#create-a-trigger">Tetikleyici oluşturma</a></li><li class="d3"><a href="#file-triggers">File tetikleyicileri</a></li><li class="d3"><a href="#mail-triggers">Mail tetikleyicileri</a></li><li class="d3"><a href="#webhook-triggers">Webhook tetikleyicileri</a></li><li class="d3"><a href="#hotkey-triggers">Hotkey tetikleyicileri</a></li><li class="d2"><a href="#when-the-agent-is-busy">Ajan meşgul olduğunda</a></li><li class="d2"><a href="#the-triggers-page">Triggers sayfası</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>

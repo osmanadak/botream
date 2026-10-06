@@ -42,5 +42,5 @@ log --message:"Total for $customer$: $total$"
 
 - **Çalışmaya devam eden seçiciler:** Yedek seçiciler, çapalar, benzerlik eşiğiyle self-healing (kendi kendini onarma) ve elementler bozulmadan önce kaymalarını bildiren [seçici sağlığı](finding-elements.html#selector-health).
 - **Anlaşılır hatalar:** Başarısız her çalıştırma, hata veren satırı, değişkenleri ve robotun ekranının bir ekran görüntüsünü saklar; yapay zekâ da ne olduğunu açıklayabilir.
-- **Operasyon:** [Zamanlamalar](schedules.html), [iş kuyrukları](queues.html), [ajan grupları](agents.html), [performans ölçümü](performance.html) ve eksiksiz bir [denetim kaydı](monitoring.html).
+- **Operasyon:** [Zamanlamalar](schedules.html), [olay tetikleyicileri](triggers.html) (dosya, posta, webhook, kısayol tuşu), [global değerler](variables.html#global-values), [iş kuyrukları](queues.html), [ajan grupları](agents.html), [performans ölçümü](performance.html) ve eksiksiz bir [denetim kaydı](monitoring.html).
 - **Güvenlik:** Parolalar yalnızca şifrelenmiş [kasalarda](vaults.html), rol tabanlı erişim, güvenlik açısından hassas her işlemin denetimi ve her şey kendi ağınızda — kurum içinde çalıştırıyorsanız yapay zekâ modeli de dahil.

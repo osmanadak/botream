@@ -1,6 +1,6 @@
 # Schedules
 
-A schedule runs a task automatically at set times, on an agent, an agent group or any free agent, with the inputs you choose.
+A schedule runs a task automatically at set times, on an agent, an agent group or any free agent, with the inputs you choose. To start a task when a file or a mail arrives, another system calls Robira or someone presses a key, use a [trigger](triggers.html).
 
 ## How scheduling works
 

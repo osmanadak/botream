@@ -20,6 +20,7 @@ import { credentialRoutes } from './routes/credentials.js';
 import { performanceRoutes } from './routes/performance.js';
 import { queueRoutes } from './routes/queues.js';
 import { globalValueRoutes } from './routes/global-values.js';
+import { hookRoutes, triggerRoutes } from './routes/triggers.js';
 import { scheduleRoutes } from './routes/schedules.js';
 import { executionRoutes } from './routes/executions.js';
 import { folderRoutes } from './routes/folders.js';
@@ -54,6 +55,7 @@ import { UserService } from './services/user-service.js';
 import { PerformanceService } from './services/performance-service.js';
 import { QueueService } from './services/queue-service.js';
 import { GlobalValueService } from './services/global-value-service.js';
+import { TriggerService } from './services/trigger-service.js';
 import { DirectoryService, type DirectoryConnect } from './services/directory-service.js';
 import { VaultService } from './services/vault-service.js';
 import { ScheduleService } from './services/schedule-service.js';
@@ -85,6 +87,8 @@ export interface BuildAppOptions {
   aiFetch?: FetchLike;
   /** Replaces the LDAP client of directory sign-in (tests). */
   directoryConnect?: DirectoryConnect;
+  /** How often events waiting for a free agent are retried (default 10 s; tests use less). */
+  triggerRetryMs?: number;
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -171,6 +175,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const vaultService = new VaultService(app.prisma, secretBox, auditService);
   await app.register(vaultRoutes, { prefix: '/api', vaultService });
   await app.register(credentialRoutes, { prefix: '/api', vaultService });
+  const triggerService = new TriggerService(app.prisma, hub, executionService, vaultService, auditService);
+  agentService.onApproved((agentId) => void triggerService.syncAgent(agentId).catch((error: unknown) => app.log.error({ err: error }, 'Sending triggers to the agent failed')));
+  await app.register(triggerRoutes, { prefix: '/api', triggerService });
+  await app.register(hookRoutes, { prefix: '/api', triggerService });
 
   // Cron times are evaluated in the server's time zone, when running and when showing next runs.
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -191,6 +199,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     maintenanceService.stop();
     selectorHealthService.stop();
     healthService.stop();
+    triggerService.stop();
     await scheduler.close();
   });
 
@@ -218,6 +227,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       healingService,
       selectorHealthService,
       aiCommandService,
+      triggerService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');
@@ -225,6 +235,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   if (options.scheduler !== false) {
     maintenanceService.start();
     selectorHealthService.start();
+    triggerService.start(options.triggerRetryMs);
     await scheduler.start(() => scheduleService.processDue());
   }
 

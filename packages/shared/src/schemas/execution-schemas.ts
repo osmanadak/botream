@@ -204,6 +204,9 @@ export const executionDtoSchema = z.object({
   /** Set when a schedule started the run. */
   scheduleId: z.number().int().nullable(),
   scheduleName: z.string().nullable(),
+  /** Set when an event trigger started the run. */
+  triggerId: z.number().int().nullable(),
+  triggerName: z.string().nullable(),
   createdAt: z.string(),
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),

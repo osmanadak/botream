@@ -36,6 +36,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
     private readonly AgentSettingsStore _store;
     private readonly ExecutionHost _host;
+    /// <summary>The folders, mailboxes and key combinations this agent watches for the server's triggers.</summary>
+    private readonly Triggers.TriggerHost? _triggers;
     private readonly WebCaptureBridge _webCapture;
     private readonly IDesktopElementPicker? _desktopPicker;
     private readonly IDesktopRecorder? _desktopRecorder;
@@ -106,8 +108,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         Task1.Agent.Core.Interfaces.IDesktopAutomationFactory? desktop = null,
         IPathPicker? pathPicker = null,
         IDesktopRecorder? desktopRecorder = null,
-        Task1.Agent.Core.Interfaces.IWebExplorerFactory? explorers = null)
+        Task1.Agent.Core.Interfaces.IWebExplorerFactory? explorers = null,
+        Triggers.TriggerHost? triggers = null)
     {
+        _triggers = triggers;
         _explorers = explorers;
         _desktopRecorder = desktopRecorder;
         _pathPicker = pathPicker;
@@ -446,6 +450,14 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             var accepted = _host.Cancel(executionId);
             if (accepted) _activity.Add(ExecutionLogLevel.Warning, $"Cancel requested for execution {executionId}");
             await context.SendAckDataAsync([new { accepted }]);
+        });
+        client.On(Triggers.ServerTriggerServer.SyncEvent, async context =>
+        {
+            var accepted = _triggers is not null;
+            if (_triggers is not null) _triggers.Apply(Triggers.TriggerHost.Parse(context.GetValue<JsonElement>(0)));
+            await context.SendAckDataAsync([new { accepted }]);
+            // Connected again: events that happened meanwhile go out now.
+            if (_triggers is not null) _ = _triggers.FlushAsync();
         });
         client.On(AgentEvents.Pause, async context =>
         {

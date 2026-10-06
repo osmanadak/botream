@@ -1,6 +1,6 @@
 # Zamanlamalar
 
-Bir zamanlama, bir görevi belirlenen zamanlarda otomatik olarak; bir ajanda, bir ajan grubunda veya herhangi bir boştaki ajanda, seçtiğiniz girdilerle çalıştırır.
+Bir zamanlama, bir görevi belirlenen zamanlarda otomatik olarak; bir ajanda, bir ajan grubunda veya herhangi bir boştaki ajanda, seçtiğiniz girdilerle çalıştırır. Bir dosya veya posta geldiğinde, başka bir sistem Robira'yı çağırdığında ya da biri bir tuşa bastığında görev başlatmak için bir [tetikleyici](triggers.html) kullanın.
 
 ## Zamanlama nasıl çalışır {#how-scheduling-works}
 

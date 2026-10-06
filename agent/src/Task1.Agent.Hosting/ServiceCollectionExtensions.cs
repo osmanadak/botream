@@ -25,6 +25,13 @@ public static class ServiceCollectionExtensions
         // Started only by hosts in the user's session (the tray app): Chrome runs there.
         services.TryAddSingleton<IRobotBrowserPicker, Task1.Agent.Automation.Web.RobotBrowserPicker>();
         services.AddSingleton<WebCaptureBridge>();
+        // Triggers: the folders, mailboxes and key combinations the server asks this agent to watch.
+        services.TryAddSingleton<Triggers.ITriggerServer, Triggers.ServerTriggerServer>();
+        services.AddSingleton(provider => new Triggers.TriggerHost(
+            provider.GetRequiredService<Triggers.ITriggerServer>(),
+            provider.GetRequiredService<AgentActivityLog>(),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Triggers.TriggerHost>>(),
+            provider.GetService<Triggers.IHotkeyRegistry>()));
         services.AddSingleton<AgentConnection>();
         return services;
     }

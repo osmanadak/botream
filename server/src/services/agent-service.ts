@@ -42,6 +42,13 @@ export class AgentService {
     private readonly audit: AuditService,
   ) {}
 
+  private readonly approvalListeners: ((agentId: number) => void)[] = [];
+
+  /** Called after an administrator approves an agent (e.g. to send it the triggers it watches). */
+  onApproved(listener: (agentId: number) => void): void {
+    this.approvalListeners.push(listener);
+  }
+
   async list(): Promise<AgentDto[]> {
     const [agents, active] = await Promise.all([
       this.prisma.agent.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
@@ -161,6 +168,7 @@ export class AgentService {
     if (input.approvalStatus === 'Rejected' || input.isActive === false) this.hub.disconnectAgent(id);
     else if (input.approvalStatus !== undefined && input.approvalStatus !== agent.approvalStatus) {
       this.hub.emitToAgent(id, AGENT_EVENTS.approval, { status: input.approvalStatus });
+      if (input.approvalStatus === 'Approved') for (const listener of this.approvalListeners) listener(id);
     }
     this.hub.notifyAgentsChanged();
 

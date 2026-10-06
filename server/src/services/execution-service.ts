@@ -50,6 +50,7 @@ const EXECUTION_INCLUDE = {
   agent: { select: { name: true } },
   triggeredBy: { select: { username: true } },
   schedule: { select: { name: true } },
+  trigger: { select: { name: true } },
   // Only the key: the variables and the picture are loaded by `failure()`.
   failure: { select: { executionId: true } },
 } satisfies Prisma.ExecutionInclude;
@@ -90,6 +91,8 @@ function toDto(execution: ExecutionWithRelations, pause?: PauseState): Execution
     triggeredBy: execution.triggeredBy?.username ?? null,
     scheduleId: execution.scheduleId,
     scheduleName: execution.schedule?.name ?? null,
+    triggerId: execution.triggerId,
+    triggerName: execution.trigger?.name ?? null,
     createdAt: execution.createdAt.toISOString(),
     startedAt: execution.startedAt?.toISOString() ?? null,
     completedAt: execution.completedAt?.toISOString() ?? null,
@@ -205,6 +208,20 @@ export class ExecutionService {
     });
   }
 
+  /** A run started by an event trigger, on behalf of the user who created the trigger. */
+  async startForTrigger(trigger: { id: number; taskId: number; agentId: number | null; agentGroupId: number | null; inputs: Record<string, unknown>; createdById: number }): Promise<ExecutionDto> {
+    return this.launch({
+      taskId: trigger.taskId,
+      agentId: trigger.agentId ?? undefined,
+      agentGroupId: trigger.agentGroupId,
+      inputs: trigger.inputs,
+      triggeredById: trigger.createdById,
+      scheduleId: null,
+      triggerId: trigger.id,
+      ipAddress: null,
+    });
+  }
+
   /** True while an execution started by this schedule is pending or running. */
   async hasActiveRun(scheduleId: number): Promise<boolean> {
     return (await this.prisma.execution.count({ where: { scheduleId, status: { in: ACTIVE_STATUSES } } })) > 0;
@@ -217,6 +234,8 @@ export class ExecutionService {
     inputs: Record<string, unknown>;
     triggeredById: number;
     scheduleId: number | null;
+    /** The event trigger that started the run. */
+    triggerId?: number;
     ipAddress: string | null;
     debug?: DebugOptions;
     /** Run from here: main-level command (or step) to start at. */
@@ -264,6 +283,7 @@ export class ExecutionService {
         inputValuesJson: JSON.stringify(inputs),
         triggeredById: request.triggeredById,
         scheduleId: request.scheduleId,
+        triggerId: request.triggerId ?? null,
       },
       include: EXECUTION_INCLUDE,
     });
@@ -279,6 +299,7 @@ export class ExecutionService {
         taskName: task.name,
         agentId: agent,
         ...(request.scheduleId ? { scheduleId: request.scheduleId } : {}),
+        ...(request.triggerId ? { triggerId: request.triggerId } : {}),
         ...(debug ? { debug: true } : {}),
         ...(request.startAt ? { startAt: request.startAt } : {}),
         ...(copy ? { local: true } : {}),

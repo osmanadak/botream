@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert, App, Button, Card, Descriptions, Result, Spin, Tooltip } from 'antd';
-import { ArrowLeftOutlined, CaretRightOutlined, ClockCircleOutlined, PauseOutlined, StopOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CaretRightOutlined, ClockCircleOutlined, NotificationOutlined, PauseOutlined, StopOutlined } from '@ant-design/icons';
 import type { ExecutionDto } from '@task1/shared';
 import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { FailureDetails } from '@/components/Executions/FailureDetails';
@@ -141,6 +141,10 @@ export default function ExecutionDetailPage() {
             {execution.scheduleName ? (
               <span>
                 <ClockCircleOutlined style={{ color: palette.textSubtle }} /> {execution.scheduleName}
+              </span>
+            ) : execution.triggerName ? (
+              <span>
+                <NotificationOutlined style={{ color: palette.textSubtle }} /> {execution.triggerName}
               </span>
             ) : (
               execution.triggeredBy ?? '–'

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Input, Select, Table, Tooltip, type TableProps } from 'antd';
-import { ClockCircleOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, NotificationOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons';
 import { EXECUTION_STATUSES, type ExecutionDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { EXECUTION_STATUS_VIEW, ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
@@ -70,6 +70,10 @@ export default function ExecutionHistoryPage() {
         execution.scheduleName ? (
           <span style={{ color: palette.text }}>
             <ClockCircleOutlined style={{ color: palette.textSubtle }} /> {execution.scheduleName}
+          </span>
+        ) : execution.triggerName ? (
+          <span style={{ color: palette.text }}>
+            <NotificationOutlined style={{ color: palette.textSubtle }} /> {execution.triggerName}
           </span>
         ) : (
           <span style={{ color: palette.text }}>

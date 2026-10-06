@@ -278,6 +278,27 @@ export class VaultService {
     return { username: credential.username ?? '', password: this.secrets.decrypt(credential.passwordEncrypted) };
   }
 
+  /**
+   * A secret an agent needs outside a run (a mail trigger's mailbox), read on behalf of the user who
+   * set the trigger up: only with that user's vault access. Every attempt is audited.
+   */
+  async resolveForUser(userId: number, vaultName: string, credentialName: string, context: Record<string, unknown>): Promise<{ username: string; password: string }> {
+    const owner = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, isActive: true, role: { select: { name: true } } } });
+    const deny = async (reason: string): Promise<never> => {
+      await this.audit.record({ userId, action: AUDIT_ACTIONS.credentialAccessDenied, entityType: 'Credential', details: { ...context, vault: vaultName, credential: credentialName, reason } });
+      throw AppError.forbidden(reason);
+    };
+    if (!owner?.isActive) return deny('The user who set this up may not use credentials any more');
+    const vault = await this.prisma.vault.findUnique({ where: { name: vaultName } });
+    if (!vault) return deny(`Vault '${vaultName}' not found`);
+    const access = owner.role.name === 'Admin' ? FULL_ACCESS : await this.access({ id: owner.id, role: owner.role.name } as AuthUser, vault.id);
+    if (!access.canRead) return deny(`The user who set this up has no access to vault '${vaultName}'`);
+    const credential = await this.prisma.credential.findUnique({ where: { vaultId_name: { vaultId: vault.id, name: credentialName } } });
+    if (!credential) return deny(`Credential '${credentialName}' not found in vault '${vaultName}'`);
+    await this.audit.record({ userId: owner.id, action: AUDIT_ACTIONS.credentialAccess, entityType: 'Credential', entityId: credential.id, details: { ...context, vault: vault.name, credential: credential.name } });
+    return { username: credential.username ?? '', password: this.secrets.decrypt(credential.passwordEncrypted) };
+  }
+
   // ─── Helpers ────────────────────────────────────────────────────────
 
   private async get(id: number, user: AuthUser): Promise<VaultDto> {

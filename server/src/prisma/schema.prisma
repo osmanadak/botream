@@ -50,6 +50,7 @@ model User {
   createdVersions   TaskVersion[]     @relation("TaskVersionCreator")
   createdAgentGrps  AgentGroup[]      @relation("AgentGroupCreator")
   createdSchedules  Schedule[]        @relation("ScheduleCreator")
+  createdTriggers   Trigger[]         @relation("TriggerCreator")
   createdQueues     WorkQueue[]       @relation("WorkQueueCreator")
   triggeredExecs    Execution[]       @relation("ExecutionTrigger")
   auditLogs         AuditLog[]        @relation("AuditLogUser")
@@ -206,6 +207,7 @@ model Task {
   outputs     TaskOutput[]
   variables   TaskVariable[]
   schedules   Schedule[]
+  triggers    Trigger[]
   executions  Execution[]
   permissions TaskPermission[]
   localCopies TaskLocalCopy[]
@@ -346,6 +348,7 @@ model Agent {
 
   groupMembers AgentGroupMember[]
   schedules    Schedule[]
+  triggers     Trigger[]
   executions   Execution[]
   performance  PerformanceRecord[]
 }
@@ -360,6 +363,7 @@ model AgentGroup {
   createdBy User               @relation("AgentGroupCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   members   AgentGroupMember[]
   schedules Schedule[]
+  triggers  Trigger[]
 
   @@index([createdById])
 }
@@ -418,6 +422,8 @@ model Execution {
   isLocal          Boolean   @default(false)
   agentId          Int
   scheduleId       Int?
+  /// Set when an event trigger started the run.
+  triggerId        Int?
   status           String    @db.VarChar(50) // Pending, Running, Completed, Failed, Cancelled
   inputValuesJson  String?   @db.NVarChar(Max)
   outputValuesJson String?   @db.NVarChar(Max)
@@ -432,6 +438,7 @@ model Execution {
   taskVersion TaskVersion?        @relation(fields: [taskVersionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   agent       Agent               @relation(fields: [agentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   schedule    Schedule?           @relation(fields: [scheduleId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  trigger     Trigger?            @relation(fields: [triggerId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   triggeredBy User?               @relation("ExecutionTrigger", fields: [triggeredById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   logs        ExecutionLog[]
   failure     ExecutionFailure?
@@ -443,6 +450,7 @@ model Execution {
   @@index([taskVersionId])
   @@index([agentId])
   @@index([scheduleId])
+  @@index([triggerId])
   @@index([createdAt])
 }
 
@@ -676,4 +684,42 @@ model GlobalValue {
   updatedBy User? @relation("GlobalValueUpdater", fields: [updatedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([updatedById])
+}
+
+/// Starts a task when something happens (see trigger-schemas in @task1/shared): a file appears in a
+/// folder or a mail arrives (watched by the agent, which then runs the task), an outside system
+/// calls the webhook, or someone presses a key combination on the agent machine.
+model Trigger {
+  id               Int       @id @default(autoincrement())
+  name             String    @db.VarChar(100)
+  /// file, mail, webhook or hotkey
+  type             String    @db.VarChar(20)
+  taskId           Int
+  /// file, mail, hotkey: the agent that watches and runs. webhook: where to run (null: any free agent).
+  agentId          Int?
+  agentGroupId     Int?
+  configJson       String    @db.NVarChar(Max)
+  inputValuesJson  String?   @db.NVarChar(Max)
+  /// SHA-256 of the webhook token (the token itself is shown once).
+  webhookTokenHash String?   @db.VarChar(64)
+  isActive         Boolean   @default(true)
+  lastFiredAt      DateTime?
+  /// Started, Queued or Failed
+  lastStatus       String?   @db.VarChar(20)
+  lastMessage      String?   @db.NVarChar(500)
+  fireCount        Int       @default(0)
+  createdById      Int
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  task       Task        @relation(fields: [taskId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  agent      Agent?      @relation(fields: [agentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  agentGroup AgentGroup? @relation(fields: [agentGroupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdBy  User        @relation("TriggerCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  executions Execution[]
+
+  @@index([taskId])
+  @@index([agentId])
+  @@index([agentGroupId])
+  @@index([createdById])
 }
