@@ -1,6 +1,6 @@
-import { useMemo, type ReactNode } from 'react';
-import { App, Button, Collapse, Empty, Form, Select, Tooltip } from 'antd';
-import { BlockOutlined, CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, PlusOutlined, ScissorOutlined } from '@ant-design/icons';
+import { useMemo, useState, type ReactNode } from 'react';
+import { App, Button, Collapse, Empty, Form, Modal, Select, Tooltip } from 'antd';
+import { BlockOutlined, CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, PlusOutlined, QuestionCircleOutlined, ScissorOutlined } from '@ant-design/icons';
 import {
   CLAUSE_DEFINITIONS,
   COMMAND_DEFINITIONS,
@@ -11,6 +11,7 @@ import {
   validateCommands,
   type Command,
   type CommandClause,
+  type CommandName,
   humanizeIdentifier,
   type CommandParams,
   type DeclaredVariable,
@@ -20,6 +21,7 @@ import {
   type ParamSpec,
   type VariableType,
 } from '@task1/shared';
+import { CommandDoc } from '@/components/CommandDocs/CommandDoc';
 import { CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
 import { EDITABLE_TYPES, TypedValueInput } from '@/components/Variables/values/TypedValueInput';
@@ -100,14 +102,41 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
   );
 }
 
-function PanelHeader({ title, description, icon }: { title: string; description?: string; icon?: ReactNode }) {
+/** The command a clause belongs to, whose documentation covers it. */
+const CLAUSE_OWNER: Record<CommandClause['type'], CommandName> = { elseif: 'if', else: 'if', catch: 'try', finally: 'try' };
+
+/** The "?" of the panel: the command's documentation in a popup, with the action in use marked. */
+function CommandHelp({ type, activeVariant }: { type: CommandName; activeVariant?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Tooltip title="Documentation of this command">
+        <Button type="text" size="small" shape="circle" icon={<QuestionCircleOutlined />} aria-label={`Help for ${commandLabel(type)}`} onClick={() => setOpen(true)} />
+      </Tooltip>
+      <Modal
+        open={open}
+        onCancel={() => setOpen(false)}
+        footer={null}
+        width={820}
+        title={`${commandLabel(type)} · documentation`}
+        styles={{ body: { maxHeight: '70vh', overflowY: 'auto', paddingRight: 8 } }}
+        destroyOnHidden
+      >
+        <CommandDoc definition={COMMAND_DEFINITIONS[type]} activeVariant={activeVariant} />
+      </Modal>
+    </>
+  );
+}
+
+function PanelHeader({ title, description, icon, help }: { title: string; description?: string; icon?: ReactNode; help?: ReactNode }) {
   return (
     <div className="flex items-start gap-3 px-5 pt-5 pb-4" style={{ borderBottom: `1px solid ${palette.border}` }}>
       {icon}
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <div style={{ fontWeight: 650, color: palette.textStrong, fontSize: 15 }}>{title}</div>
         {description && <div style={{ color: palette.textMuted, fontSize: 13, marginTop: 2 }}>{description}</div>}
       </div>
+      {help && <div className="-mt-1 -mr-2 shrink-0">{help}</div>}
     </div>
   );
 }
@@ -245,6 +274,7 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
         title={commandLabel(command.type)}
         description={definition.description}
         icon={<CommandIconTile type={command.type} size={34} />}
+        help={<CommandHelp type={command.type} activeVariant={definition.discriminator ? command.params[definition.discriminator.param] : undefined} />}
       />
       {healing && <HealingSuggestionCard command={command} suggestion={healing} />}
       <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} />
@@ -298,7 +328,7 @@ function ClauseProperties({ clause, diagnostics, variables }: NodePropertiesProp
   const definition = CLAUSE_DEFINITIONS[clause.type];
   return (
     <>
-      <PanelHeader title={commandLabel(clause.type)} description={CLAUSE_DESCRIPTIONS[clause.type]} />
+      <PanelHeader title={commandLabel(clause.type)} description={CLAUSE_DESCRIPTIONS[clause.type]} help={<CommandHelp type={CLAUSE_OWNER[clause.type]} />} />
       <ParamsForm node={clause} spec={definition} diagnostics={diagnostics} variables={variables} />
       {!definition.required && (
         <div className="px-5 pt-2 pb-6">

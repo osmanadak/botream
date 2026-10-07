@@ -110,7 +110,7 @@ When the text has a syntax error, the blocks view shows the last valid version w
 
 ## Properties panel
 
-Select a block to edit it in **PROPERTIES**. The header shows the command's name and description.
+Select a block to edit it in **PROPERTIES**. The header shows the command's name and description. The **?** button at its right opens the command's documentation in a popup: what it does, every action with its parameters (the action the block uses is marked *used here*) and examples, as in the [command reference](commands.html). For a section such as Catch or Else it shows the block it belongs to.
 
 - Commands with several forms start with an **Action** or **Type** list; the fields below follow your choice.
 - Required fields come first and are marked with *. Fields you rarely need are under **Optional settings (N)**. The info icon next to a field explains it.

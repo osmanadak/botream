@@ -110,7 +110,7 @@ Metinde bir sözdizimi hatası olduğunda blok görünümü son geçerli sürüm
 
 ## Özellikler paneli {#properties-panel}
 
-Bir bloğu düzenlemek için seçin; **PROPERTIES** içinde düzenleyebilirsiniz. Başlık, komutun adını ve açıklamasını gösterir.
+Bir bloğu düzenlemek için seçin; **PROPERTIES** içinde düzenleyebilirsiniz. Başlık, komutun adını ve açıklamasını gösterir. Sağındaki **?** düğmesi komutun dokümantasyonunu bir açılır pencerede gösterir: ne yaptığı, her eylemi ve parametreleri (bloğun kullandığı eylem *used here* ile işaretlenir) ve örnekler, [komut başvurusundaki](commands.html) gibi. Catch veya Else gibi bir bölüm için ait olduğu bloğun dokümantasyonunu gösterir.
 
 - Birden fazla biçimi olan komutlar bir **Action** veya **Type** listesiyle başlar; alttaki alanlar seçiminize göre değişir.
 - Zorunlu alanlar önce gelir ve * ile işaretlenir. Nadiren ihtiyaç duyulan alanlar **Optional settings (N)** altındadır. Bir alanın yanındaki bilgi simgesi o alanı açıklar.
