@@ -18,7 +18,6 @@ import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
 import { PropertiesPanel } from '@/components/PropertiesPanel/PropertiesPanel';
 import { VariablesPanel } from '@/components/Variables/VariablesPanel';
-import { TestsPanel } from '@/components/Tests/TestsPanel';
 import { useEditorStore, type EditorMode } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { BlocksEditor, ROOT_END_DROP_ID } from './BlocksEditor';
@@ -107,7 +106,7 @@ export function IdeLayout() {
   const setActive = useDragStore((state) => state.setActive);
   const setTarget = useDragStore((state) => state.setTarget);
 
-  const [leftTab, setLeftTab] = useState<'commands' | 'variables' | 'tests'>('commands');
+  const [leftTab, setLeftTab] = useState<'commands' | 'variables'>('commands');
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -187,8 +186,8 @@ export function IdeLayout() {
       <Group orientation="horizontal" className="h-full">
         <Panel defaultSize={240} minSize={200} maxSize={360} style={{ background: palette.surface }}>
           <div className="flex h-full flex-col">
-            <div className="flex h-11 shrink-0 items-stretch gap-3.5 px-4" style={{ borderBottom: `1px solid ${palette.border}` }}>
-              {(['commands', 'variables', 'tests'] as const).map((tab) => (
+            <div className="flex h-11 shrink-0 items-stretch gap-4 px-4" style={{ borderBottom: `1px solid ${palette.border}` }}>
+              {(['commands', 'variables'] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
@@ -207,10 +206,8 @@ export function IdeLayout() {
               ))}
             </div>
             <div className="min-h-0 flex-1">
-              <ErrorBoundary key={leftTab} area={leftTab === 'commands' ? 'command palette' : leftTab === 'tests' ? 'tests panel' : 'variables panel'} compact>
-                {leftTab === 'tests' ? (
-                  <TestsPanel />
-                ) : leftTab === 'commands' ? (
+              <ErrorBoundary key={leftTab} area={leftTab === 'commands' ? 'command palette' : 'variables panel'} compact>
+                {leftTab === 'commands' ? (
                   readOnly ? (
                     <div className="flex flex-col items-center gap-2 px-6 py-10 text-center" style={{ color: palette.textMuted, fontSize: 13 }}>
                       <LockOutlined style={{ fontSize: 20, color: palette.textSubtle }} />

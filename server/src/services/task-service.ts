@@ -26,7 +26,6 @@ import {
 } from '@task1/shared';
 import type { z } from 'zod';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
-import { sha256 } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
@@ -86,13 +85,7 @@ function toSummary(task: TaskWithRelations): TaskSummaryDto {
       humanSeconds: task.humanSeconds,
     },
     healingPolicy: parseHealingPolicy(task.healingPolicy),
-    requirePassingTests: task.requirePassingTests,
   };
-}
-
-/** Identifies what a test ran: the same commands give the same hash (tests then count for pushing). */
-export function commandsHash(commands: readonly Command[]): string {
-  return sha256(JSON.stringify(commands));
 }
 
 /**
@@ -171,25 +164,6 @@ export class TaskService {
     private readonly folders: FolderService,
     private readonly audit: AuditService,
   ) {}
-
-  /** Checks a push may happen (the task's tests); set by the test service. */
-  private pushCheck: ((taskId: number, commands: Command[], actor: AuthUser) => Promise<void>) | null = null;
-
-  onPush(check: (taskId: number, commands: Command[], actor: AuthUser) => Promise<void>): void {
-    this.pushCheck = check;
-  }
-
-  /** The commands of the task in a workspace, as runs get them, with the public version number. */
-  async commandsFor(id: number, actor: AuthUser, workspace: TaskWorkspace): Promise<{ commands: Command[]; versionNumber: number | null; requirePassingTests: boolean }> {
-    const task = await this.getOrThrow(id, actor);
-    if (workspace === 'local') {
-      const copy = task.localCopies[0];
-      if (!copy) throw AppError.badRequest('This task is not in your local workspace. Pull or clone it first.');
-      return { commands: localCopyCommands(copy), versionNumber: null, requirePassingTests: task.requirePassingTests };
-    }
-    if (!task.currentVersion) throw AppError.badRequest('This task has not been pushed yet');
-    return { commands: parseStoredCommands(task.currentVersion), versionNumber: task.currentVersion.versionNumber, requirePassingTests: task.requirePassingTests };
-  }
 
   async list(query: ListTasksInput, actor: AuthUser): Promise<TaskSummaryDto[]> {
     const workspace: Prisma.TaskWhereInput =
@@ -278,7 +252,6 @@ export class TaskService {
         ...(performance.unitCount !== undefined ? { unitCount: performance.unitCount } : {}),
         ...(performance.humanSeconds !== undefined ? { humanSeconds: performance.humanSeconds } : {}),
         ...(input.healingPolicy !== undefined ? { healingPolicy: input.healingPolicy } : {}),
-        ...(input.requirePassingTests !== undefined ? { requirePassingTests: input.requirePassingTests } : {}),
       },
     });
     await this.audit.record({
@@ -349,7 +322,6 @@ export class TaskService {
       throw AppError.badRequest(`Nothing to push: your local copy is the same as version ${task.currentVersion.versionNumber}`);
     }
     assertValid(commands, 'pushing');
-    await this.pushCheck?.(id, commands, actor);
     const versionNumber = await this.prisma.$transaction(async (tx) => {
       const version = await this.createVersion(tx, task, commands, input.notes ?? null, actor);
       if (input.keepPulled) {

@@ -136,7 +136,7 @@ const categorySlug = (category) => `commands-${slugify(category)}`;
 
 const NAV = [
   ['index', 'quick-start', 'install-server', 'install-agent', 'install-extension', 'upgrade-backup'],
-  ['editor', 'dsl', 'variables', 'web-automation', 'desktop-automation', 'sap', 'recorder', 'finding-elements', 'error-handling', 'versions', 'debugging', 'testing', 'ai'],
+  ['editor', 'dsl', 'variables', 'web-automation', 'desktop-automation', 'sap', 'recorder', 'finding-elements', 'error-handling', 'versions', 'debugging', 'ai'],
   ['agents', 'running-tasks', 'schedules', 'triggers', 'queues', 'inbox', 'vaults', 'performance'],
   ['users-roles', 'settings', 'monitoring'],
   ['commands', ...COMMAND_CATEGORIES.map(categorySlug), 'api', 'troubleshooting'],

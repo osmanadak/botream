@@ -13,7 +13,6 @@ export * from './schemas/queue-schemas.js';
 export * from './schemas/human-task-schemas.js';
 export * from './schemas/global-value-schemas.js';
 export * from './schemas/trigger-schemas.js';
-export * from './schemas/test-schemas.js';
 export * from './schemas/performance-schemas.js';
 export * from './schemas/healing-schemas.js';
 export * from './schemas/ai-command-schemas.js';

@@ -87,8 +87,6 @@ export const taskSummaryDtoSchema = z.object({
   performance: taskPerformanceSettingsSchema.extend({ businessUnitName: z.string().nullable() }),
   /** What self-healing may do in this task's runs; null: the system setting (Settings → Self-healing). */
   healingPolicy: z.enum(HEALING_POLICIES).nullable(),
-  /** Pushing needs every active test to have passed on the local copy as it is. */
-  requirePassingTests: z.boolean(),
 });
 export type TaskSummaryDto = z.infer<typeof taskSummaryDtoSchema>;
 export const taskListSchema = z.array(taskSummaryDtoSchema);
@@ -150,7 +148,6 @@ export const updateTaskRequestSchema = z.object({
   folderId: z.number().int().positive().nullable().optional(),
   performance: taskPerformanceSettingsSchema.partial().optional(),
   healingPolicy: z.enum(HEALING_POLICIES).nullable().optional(),
-  requirePassingTests: z.boolean().optional(),
 });
 export type UpdateTaskRequest = z.infer<typeof updateTaskRequestSchema>;
 
