@@ -103,7 +103,22 @@ endtry
 
 ## Retrying a command
 
-These commands accept `--retry` (number of extra attempts, default 0) and `--retryinterval` (seconds between attempts, default 1):
+### Passing problems are tried again by themselves
+
+Commands that work with screens and files (`capture`, `desktop`, `image`, `sap`, `mouse`, `sendkeys`, `browser`, `window`, `excel`, `csv`, `pdf`, `file`, `folder`, `zip`, `xml`, `json`) try once more, after 1.5 seconds, when they fail for a reason that passes by itself:
+
+- the page was loading or re-rendering while it was used (the element came off the page for a moment);
+- a loading overlay or spinner covered the element;
+- another program had the file open;
+- a desktop element was being rebuilt.
+
+The log says so ("A passing problem: … Trying once more"), and "The second try worked" when it did. Actions that must not happen twice, such as clicks, key presses, choices and uploads, are tried again only when the problem means they did not happen at all (the target was covered or gone). An element that is not found is not tried again: the command already waited its `--timeout` for it, and [self-healing](finding-elements.html) handles elements that changed. `mail`, `restapi` and `database` are not tried again by themselves, because their request may have reached the other side; give them `--retry` when repeating is safe.
+
+`--retry:0` turns the automatic try off for a command; any other `--retry` replaces it.
+
+### --retry
+
+These commands accept `--retry` (number of extra attempts) and `--retryinterval` (seconds between attempts, default 1):
 
 | Command | Typical use |
 |---|---|

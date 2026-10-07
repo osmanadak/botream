@@ -9,6 +9,7 @@ import {
   LoadingOutlined,
   PauseOutlined,
   StopOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import { findNode, isCommandName, type DebugAction, type DebugState, type ExecutionLogDto } from '@task1/shared';
 import { useExecutionMonitor, useExecutionMutations } from '@/hooks/useExecutions';
@@ -19,6 +20,7 @@ import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { commandLabel } from '@/components/Editor/commandVisuals';
 import { useElapsed, useFinishedNotice } from './executionNotices';
+import { runSelectionNow } from './runNow';
 import { MONOSPACE, VariablesTree } from './VariablesTree';
 
 /** Log lines kept in the panel (the full log stays on the execution page). */
@@ -110,6 +112,7 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
   const [sending, setSending] = useState(false);
   const elapsed = useElapsed(execution);
   const commandId = debugState?.commandId;
+  const hasSelection = useEditorStore((state) => state.selectedIds.length > 0);
 
   const finish = useCallback(() => {
     useDebugStore.getState().endSession();
@@ -142,9 +145,23 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
     }
   }, [cancel, executionId, message]);
 
+  const runNow = useCallback(async () => {
+    setSending(true);
+    const outcome = await runSelectionNow();
+    setSending(false);
+    if (outcome.ok) message.success(`Ran ${outcome.count} block${outcome.count === 1 ? '' : 's'}; the run is still stopped`);
+    else message.warning(outcome.message);
+  }, [message]);
+
   // Visual Studio / VS Code keys. They work everywhere on the page, including the code editor.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.shiftKey) {
+        if (!paused) return;
+        event.preventDefault();
+        void runNow();
+        return;
+      }
       const action: DebugAction | 'stop' | null =
         event.key === 'F5' ? (event.shiftKey ? 'stop' : paused ? 'continue' : null)
         : event.key === 'F6' ? (paused ? null : 'pause')
@@ -158,7 +175,7 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [paused, run, stop]);
+  }, [paused, run, stop, runNow]);
 
   const starting = !execution || execution.status === 'Pending';
   const location = debugState
@@ -182,6 +199,11 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
           <ToolButton title="Step out" shortcut="Shift+F11" icon={<ArrowUpOutlined />} onClick={() => void run('stepOut')} disabled={!paused || sending} />
           <ToolButton title="Stop" shortcut="Shift+F5" icon={<StopOutlined />} onClick={() => void stop()} disabled={cancel.isPending} danger />
         </Space>
+        <Tooltip title="Runs the selected blocks, as they are now, in the stopped run (with its browsers and variables); the run stays stopped. Ctrl+Shift+Enter">
+          <Button size="small" icon={<ThunderboltOutlined />} onClick={() => void runNow()} disabled={!paused || sending || !hasSelection}>
+            Run selected now
+          </Button>
+        </Tooltip>
         <div className="flex min-w-0 items-center gap-2" style={{ fontSize: 13 }}>
           {starting ? (
             <span style={{ color: palette.textMuted }}>

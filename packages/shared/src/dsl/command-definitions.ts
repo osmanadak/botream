@@ -112,7 +112,9 @@ const OUTPUT = optional('output', 'identifier', { description: 'Variable that re
 const OUTPUT_REQUIRED = required('output', 'identifier', { description: 'Variable that receives the result' });
 const TIMEOUT = (seconds: number) => optional('timeout', 'number', { default: String(seconds), description: 'Timeout in seconds' });
 const RETRY = [
-  optional('retry', 'number', { default: '0', description: 'Number of retry attempts' }),
+  optional('retry', 'number', {
+    description: 'Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off',
+  }),
   optional('retryinterval', 'number', { default: '1', description: 'Seconds between retries' }),
 ] as const;
 

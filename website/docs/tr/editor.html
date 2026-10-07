@@ -71,7 +71,7 @@
 </tr>
 <tr>
 <td>Sol panel</td>
-<td>İki sekme: <strong>COMMANDS</strong> (komut paleti) ve <strong>VARIABLES</strong></td>
+<td>İki sekme: <strong>COMMANDS</strong> (komut paleti; Ctrl+K yazarak ekler) ve <strong>VARIABLES</strong></td>
 </tr>
 <tr>
 <td>Orta</td>
@@ -105,6 +105,15 @@
 <li><strong>Else if</strong>, <strong>Else</strong>, <strong>Catch</strong> ve <strong>Finally</strong> bölümleri <strong>If</strong> ve <strong>Try</strong> altında listelenir. Bir If veya Try bloğu seçiliyken bunlardan birine tıklayın ya da bloğun üzerine sürükleyin.</li>
 </ul>
 <p>Salt okunur bir görevde paletin yerine bir not görünür: komut eklemek veya değiştirmek için görevi çekin.</p>
+<h2 id="add-a-command-with-the-keyboard-ctrl-k"><a class="anchor" href="#add-a-command-with-the-keyboard-ctrl-k" aria-hidden="true">#</a>Klavyeyle komut ekleme (Ctrl+K)</h2>
+<p>Görev oluşturmanın en hızlı yolu: <strong>Ctrl+K</strong>&#39;ye basın (ya da blokların üstündeki <strong>Add command</strong>), görevin ne yapacağını yazın ve <strong>Enter</strong>&#39;a basın.</p>
+<ul>
+<li>Komutları ve eylemlerini adına, açıklamasına ve günlük sözcüklere göre bulur: <em>excel read</em>, <em>click</em>, <em>type text</em>, <em>send email</em>, <em>for each</em>, <em>wait</em>, <em>approve</em> kastettikleri komutu bulur. Her sözcük eşleşmelidir; en iyi eşleşmeler önce gelir.</li>
+<li>Bu şekilde bulunan bir eylem yeni blokta zaten seçili olur; örneğin <strong>Excel · Read</strong>, <code>excel --action:read</code> ekler.</li>
+<li><strong>Enter</strong> seçili bloğun ardına ekler ve özelliklerini açar. <strong>Ctrl+Enter</strong> ekler ve kutuyu açık tutar; böylece art arda birkaç blok eklenir. <strong>↑ ↓</strong> seçer, <strong>Esc</strong> kapatır.</li>
+<li>Siz yazmadan önce kutu son kullandığınız komutları, ardından en sık kullanılanları listeler.</li>
+<li>Bölümler (Else if, Else, Catch, Finally) de bulunur ve seçili If veya Try bloğuna eklenir.</li>
+</ul>
 <h2 id="blocks-view"><a class="anchor" href="#blocks-view" aria-hidden="true">#</a>Blok görünümü</h2>
 <p>Her komut; simgesi, adı ve parametrelerinin tek satırlık özetiyle bir karttır. Blok komutlarının (<strong>If</strong>, <strong>Loop</strong>, <strong>Try</strong>, <strong>Step</strong>) renkli bir kenarı vardır, içeriklerini girintili gösterir ve bir <strong>End …</strong> satırıyla biter. Her satırın solundaki numara, görev metnindeki satır numarasıdır: günlükler, hatalar ve hata ayıklayıcı bu numarayı kullanır.</p>
 <ul>
@@ -236,6 +245,21 @@
 </tr>
 </thead>
 <tbody><tr>
+<td>Ctrl+K</td>
+<td>Bloklar</td>
+<td>Ne yapacağını yazarak komut ekle</td>
+</tr>
+<tr>
+<td>Ctrl+F10</td>
+<td>Bloklar</td>
+<td>Run to here: hata ayıklamayı başlat ve seçili bloğun önünde dur</td>
+</tr>
+<tr>
+<td>Ctrl+Shift+Enter</td>
+<td>Hata ayıklama çalıştırması dururken</td>
+<td>Seçili blokları durmuş çalıştırmada hemen çalıştır</td>
+</tr>
+<tr>
 <td>Ctrl+S</td>
 <td>Düzenleyici</td>
 <td>Yerel kopyayı kaydet</td>
@@ -309,7 +333,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-07</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#tasks-and-folders">Görevler ve klasörler</a></li><li class="d2"><a href="#editor-layout">Düzenleyici yerleşimi</a></li><li class="d3"><a href="#toolbar">Araç çubuğu</a></li><li class="d2"><a href="#command-palette">Komut paleti</a></li><li class="d2"><a href="#blocks-view">Blok görünümü</a></li><li class="d3"><a href="#selecting-several-blocks">Birden fazla blok seçme</a></li><li class="d3"><a href="#copy-and-paste-as-text">Metin olarak kopyalama ve yapıştırma</a></li><li class="d3"><a href="#disabling-commands">Komutları devre dışı bırakma</a></li><li class="d3"><a href="#steps">Adımlar</a></li><li class="d2"><a href="#code-view">Kod görünümü</a></li><li class="d2"><a href="#properties-panel">Özellikler paneli</a></li><li class="d3"><a href="#object-properties">Nesne özellikleri</a></li><li class="d3"><a href="#run-task-mappings">Run task eşlemeleri</a></li><li class="d2"><a href="#inserting-variables">Değişken ekleme</a></li><li class="d2"><a href="#variables-panel">Değişkenler paneli</a></li><li class="d2"><a href="#validation">Doğrulama</a></li><li class="d2"><a href="#keyboard-shortcuts">Klavye kısayolları</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#tasks-and-folders">Görevler ve klasörler</a></li><li class="d2"><a href="#editor-layout">Düzenleyici yerleşimi</a></li><li class="d3"><a href="#toolbar">Araç çubuğu</a></li><li class="d2"><a href="#command-palette">Komut paleti</a></li><li class="d2"><a href="#add-a-command-with-the-keyboard-ctrl-k">Klavyeyle komut ekleme (Ctrl+K)</a></li><li class="d2"><a href="#blocks-view">Blok görünümü</a></li><li class="d3"><a href="#selecting-several-blocks">Birden fazla blok seçme</a></li><li class="d3"><a href="#copy-and-paste-as-text">Metin olarak kopyalama ve yapıştırma</a></li><li class="d3"><a href="#disabling-commands">Komutları devre dışı bırakma</a></li><li class="d3"><a href="#steps">Adımlar</a></li><li class="d2"><a href="#code-view">Kod görünümü</a></li><li class="d2"><a href="#properties-panel">Özellikler paneli</a></li><li class="d3"><a href="#object-properties">Nesne özellikleri</a></li><li class="d3"><a href="#run-task-mappings">Run task eşlemeleri</a></li><li class="d2"><a href="#inserting-variables">Değişken ekleme</a></li><li class="d2"><a href="#variables-panel">Değişkenler paneli</a></li><li class="d2"><a href="#validation">Doğrulama</a></li><li class="d2"><a href="#keyboard-shortcuts">Klavye kısayolları</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

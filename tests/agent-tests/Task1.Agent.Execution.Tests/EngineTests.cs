@@ -340,6 +340,55 @@ public class EngineTests
         Assert.Contains("Unknown --type 'fatal'", badType.Error!.Message);
     }
 
+    /// <summary>A web or desktop command that fails with the given problems first.</summary>
+    private sealed class ScreenExecutor(string type, params string[] problems) : ICommandExecutor
+    {
+        public int Calls { get; private set; }
+
+        public string CommandType => type;
+
+        public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+        {
+            Calls++;
+            if (Calls <= problems.Length) throw new InvalidOperationException(problems[Calls - 1]);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Theory]
+    // A page that re-renders or loads while it is used, a file another program holds: once more.
+    [InlineData("capture", "settext", "Execution context was destroyed, most likely because of a navigation", 2, true)]
+    [InlineData("excel", "read", "The process cannot access the file because it is being used by another process", 2, true)]
+    // A click covered for a moment did not happen: once more. After a navigation it may have: not again.
+    [InlineData("capture", "click", "Element <div class=\"spinner\"> intercepts pointer events", 2, true)]
+    [InlineData("capture", "click", "Execution context was destroyed, most likely because of a navigation", 1, false)]
+    // Not found (the timeout already waited) and problems of other commands: no second try.
+    [InlineData("capture", "settext", "Timeout 30000ms exceeded waiting for locator", 1, false)]
+    [InlineData("restapi", "post", "Connection reset", 1, false)]
+    public async Task Screen_and_file_commands_try_once_more_after_a_passing_problem(string type, string action, string problem, int calls, bool completes)
+    {
+        ExecutionEngine.AutoRetryDelay = TimeSpan.Zero;
+        var executor = new ScreenExecutor(type, problem);
+        var (result, _, log) = await RunAsync([Cmd(type, P("action", action))], engine: CreateEngine(executor));
+
+        Assert.Equal(calls, executor.Calls);
+        Assert.Equal(completes ? ExecutionStatus.Completed : ExecutionStatus.Failed, result.Status);
+        if (completes) Assert.Contains(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("A passing problem"));
+    }
+
+    [Fact]
+    public async Task An_explicit_retry_count_replaces_the_automatic_try()
+    {
+        ExecutionEngine.AutoRetryDelay = TimeSpan.Zero;
+        var off = new ScreenExecutor("capture", "Element <div> intercepts pointer events");
+        var (result, _, _) = await RunAsync([Cmd("capture", P("action", "click"), P("retry", "0"))], engine: CreateEngine(off));
+        Assert.Equal((ExecutionStatus.Failed, 1), (result.Status, off.Calls));
+
+        var more = new ScreenExecutor("capture", "Timeout 30000ms exceeded", "Timeout 30000ms exceeded");
+        var (again, _, _) = await RunAsync([Cmd("capture", P("action", "click"), P("retry", "2"), P("retryinterval", "0"))], engine: CreateEngine(more));
+        Assert.Equal((ExecutionStatus.Completed, 3), (again.Status, more.Calls));
+    }
+
     [Fact]
     public async Task Retry_does_not_repeat_business_errors()
     {

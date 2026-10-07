@@ -409,7 +409,7 @@
 <p>Runs database queries; results are stored as datatable variables.</p>
 <h4>Parameters of every variant</h4>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--timeout</code></td><td>number</td><td><code>30</code></td><td>Timeout in seconds</td></tr>
-<tr><td><code>--retry</code></td><td>number</td><td><code>0</code></td><td>Number of retry attempts</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
 <tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr></tbody></table></div>
 <h4>Actions (<code>--action</code>)</h4>
 <div class="variant"><h5 id="database-connect"><code>--action:connect</code></h5>

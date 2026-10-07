@@ -75,6 +75,21 @@ Bir bloğun **⋯** menüsünde **Run from here** ve **Debug from here** bulunur
 
 > **İpucu:** Debug from here uzun görevler için kullanışlıdır: tüm giriş ve gezinme işlemlerini her seferinde çalıştırmadan bir görevin sonunu test edin.
 
+## Run to here ve Run this block now {#run-to-here-and-run-this-block-now}
+
+Bir adımı doğru kurmanın en hızlı yolu, onu robotun gerçekten bulunduğu yerde denemektir: açtığı tarayıcıda, o andaki değişkenleriyle.
+
+1. Üzerinde çalıştığınız bloğu seçin ve **⋯** menüsünden **Run to here**'ı seçin (ya da **Ctrl+F10**). Görev hata ayıklayıcıda başlar ve o bloğun önünde durur. If, Loop ve Try içindekiler dahil her yerdeki bloklar için çalışır. Bu durak yalnızca bu çalıştırma içindir; arkasında kesme noktası bırakmaz.
+2. Çalıştırma dururken bir veya daha fazla blok seçin ve **Run this block now**'ı seçin (**Ctrl+Shift+Enter** ya da hata ayıklama panelindeki **Run selected now**). Bloklar, durmuş çalıştırmada; onun açık tarayıcıları, pencereleri ve değişkenleriyle, tam olarak düzenleyicide şu anki halleriyle (kaydedilmiş ya da kaydedilmemiş) çalışır. Paneldeki değişkenler sonucu gösterir.
+3. Seçici ya da değer yanlış mı? Bloğu değiştirin ve yeniden çalıştırın. Çalıştırma durduğu yerde kalır; hiçbir şeyin baştan başlaması gerekmez.
+4. Blok çalıştığında **Save** ve **Continue** (F5) ya da **Stop**.
+
+Notlar:
+
+- Bloklar, çalıştırmanın durduğu yere eklenmiş gibi art arda çalışır; durmuş çalıştırmanın kendi sıradaki komutu henüz çalışmamıştır.
+- Bu bloklardaki bir hata bir mesaj olarak ve günlükte gösterilir; çalıştırmayı başarısız yapmaz. İçlerindeki kesme noktaları durdurmaz.
+- Yalnızca seçili bloklar (içerikleriyle) çalışır, çevrelerindeki bloklar çalışmaz.
+
 ## Robotu izleme {#watching-the-robot}
 
 Herhangi bir çalıştırma sırasında ajan makinesine bakan kişi hangi adımın çalıştığını görür (masaüstü olmayan Windows hizmeti hiçbir şey göstermez):

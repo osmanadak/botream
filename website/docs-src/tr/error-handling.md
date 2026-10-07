@@ -103,7 +103,22 @@ endtry
 
 ## Bir komutu yeniden deneme {#retrying-a-command}
 
-Şu komutlar `--retry` (ek deneme sayısı, varsayılan 0) ve `--retryinterval` (denemeler arasındaki saniye, varsayılan 1) kabul eder:
+### Geçici sorunlar kendiliğinden yeniden denenir {#passing-problems-are-tried-again-by-themselves}
+
+Ekranlarla ve dosyalarla çalışan komutlar (`capture`, `desktop`, `image`, `sap`, `mouse`, `sendkeys`, `browser`, `window`, `excel`, `csv`, `pdf`, `file`, `folder`, `zip`, `xml`, `json`), kendiliğinden geçen bir nedenle başarısız olduklarında 1,5 saniye sonra bir kez daha dener:
+
+- sayfa kullanılırken yükleniyor veya yeniden çiziliyordu (öğe bir anlığına sayfadan çıktı);
+- bir yükleniyor katmanı ya da dönen simge öğeyi örtüyordu;
+- dosyayı başka bir program açık tutuyordu;
+- bir masaüstü öğesi yeniden oluşturuluyordu.
+
+Günlük bunu belirtir ("A passing problem: … Trying once more") ve işe yaradığında "The second try worked" yazar. İki kez olmaması gereken eylemler (tıklamalar, tuş basmaları, seçimler, yüklemeler) yalnızca sorun bu eylemin hiç gerçekleşmediğini gösterdiğinde (hedef örtülüydü veya yoktu) yeniden denenir. Bulunamayan bir öğe yeniden denenmez: komut onu zaten `--timeout` süresince bekledi; değişen öğeleri [kendi kendini iyileştirme](finding-elements.html) ele alır. `mail`, `restapi` ve `database` kendiliğinden yeniden denenmez, çünkü istekleri karşı tarafa ulaşmış olabilir; tekrarlamak güvenliyse onlara `--retry` verin.
+
+`--retry:0` bir komut için otomatik denemeyi kapatır; başka herhangi bir `--retry` onun yerine geçer.
+
+### --retry {#retry}
+
+Şu komutlar `--retry` (ek deneme sayısı) ve `--retryinterval` (denemeler arasındaki saniye, varsayılan 1) kabul eder:
 
 | Komut | Tipik kullanım |
 |---|---|

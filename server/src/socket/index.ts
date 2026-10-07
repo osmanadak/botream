@@ -300,7 +300,7 @@ function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecre
       const parsed = debugCommandSchema.safeParse(raw);
       if (!parsed.success) return ack?.({ ok: false, message: 'Invalid debug command' });
       executionService.sendDebugCommand(parsed.data, socket.data.user as AuthUser).then(
-        (accepted) => ack?.(accepted ? { ok: true } : { ok: false, message: 'The agent did not accept the command (the run may have moved on)' }),
+        (reply) => ack?.(reply),
         (error: unknown) => ack?.({ ok: false, message: error instanceof AppError ? error.message : 'The debug command failed' }),
       );
     });

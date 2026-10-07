@@ -33,7 +33,7 @@
 <h2 id="mail-heading"><code>mail</code> <span class="command-label">Mail</span></h2>
 <p>Sends email (SMTP) and works with a mailbox (IMAP): read lists messages as records; their Id is what saveattachments, move, delete and markread take.</p>
 <h4>Parameters of every variant</h4>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--retry</code></td><td>number</td><td><code>0</code></td><td>Number of retry attempts</td></tr>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
 <tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr></tbody></table></div>
 <h4>Actions (<code>--action</code>)</h4>
 <div class="variant"><h5 id="mail-send"><code>--action:send</code></h5>
@@ -145,7 +145,7 @@
 <tr><td><code>--apikey</code></td><td>text</td><td><code>X-API-Key</code></td><td>API key header name</td></tr>
 <tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr>
 <tr><td><code>--timeout</code></td><td>number</td><td><code>30</code></td><td>Timeout in seconds</td></tr>
-<tr><td><code>--retry</code></td><td>number</td><td><code>0</code></td><td>Number of retry attempts</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
 <tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr>
 <tr><td><code>--followredirects</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
 <tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td></td></tr></tbody></table></div>

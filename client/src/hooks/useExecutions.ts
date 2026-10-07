@@ -144,6 +144,9 @@ export function useExecutionMonitor(executionId: string | null) {
     const socket = getMonitorSocket();
     const pending: ExecutionLogDto[] = [];
     let snapshotLoaded = false;
+    // The same entry can come live and in the stored snapshot (with its time written differently).
+    const keyOf = (log: ExecutionLogDto) => `${Date.parse(log.timestamp)}|${log.message}`;
+    let storedKeys = new Set<string>();
 
     const onLog = (payload: AgentLogPayload) => {
       if (payload.executionId !== executionId) return;
@@ -155,8 +158,10 @@ export function useExecutionMonitor(executionId: string | null) {
         lineNumber: entry.line ?? null,
         commandType: entry.commandType ?? null,
       }));
-      if (snapshotLoaded) setLogs((current) => [...current, ...entries]);
-      else pending.push(...entries);
+      if (snapshotLoaded) {
+        const fresh = entries.filter((log) => !storedKeys.has(keyOf(log)));
+        if (fresh.length > 0) setLogs((current) => [...current, ...fresh]);
+      } else pending.push(...entries);
     };
     const onStatus = (update: ExecutionDto) => {
       if (update.id === executionId) setExecution((current) => newer(current, update));
@@ -178,8 +183,8 @@ export function useExecutionMonitor(executionId: string | null) {
       snapshotLoaded = true;
       setExecution((current) => newer(current, snapshot));
       // Live entries that arrived while loading and are not yet in the stored snapshot.
-      const storedKeys = new Set(stored.map((log) => `${log.timestamp}|${log.message}`));
-      setLogs([...stored, ...pending.filter((log) => !storedKeys.has(`${log.timestamp}|${log.message}`))]);
+      storedKeys = new Set(stored.map(keyOf));
+      setLogs([...stored, ...pending.filter((log) => !storedKeys.has(keyOf(log)))]);
     }, (error: unknown) => {
       // Missing, or not visible to this user.
       if (active && toApiError(error)?.statusCode === 404) setNotFound(true);

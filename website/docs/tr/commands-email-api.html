@@ -33,7 +33,7 @@
 <h2 id="mail-heading"><code>mail</code> <span class="command-label">Mail</span></h2>
 <p>E-posta gönderir (SMTP) ve bir posta kutusuyla çalışır (IMAP): read mesajları kayıt olarak listeler; saveattachments, move, delete ve markread bu kayıtların Id değerini alır.</p>
 <h4>Tüm türlerde geçerli parametreler</h4>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--retry</code></td><td>sayı</td><td><code>0</code></td><td>Yeniden deneme sayısı</td></tr>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--retry</code></td><td>sayı</td><td></td><td>Yeniden deneme sayısı. Belirtilmezse ekran ve dosya komutları geçici bir sorundan (hâlâ yüklenen bir sayfa, örtülü bir öğe, kilitli bir dosya) sonra bir kez daha dener; 0 bunu kapatır</td></tr>
 <tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr></tbody></table></div>
 <h4>İşlemler (<code>--action</code>)</h4>
 <div class="variant"><h5 id="mail-send"><code>--action:send</code></h5>
@@ -145,7 +145,7 @@
 <tr><td><code>--apikey</code></td><td>metin</td><td><code>X-API-Key</code></td><td>API anahtarı başlık adı</td></tr>
 <tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr>
 <tr><td><code>--timeout</code></td><td>sayı</td><td><code>30</code></td><td>Saniye cinsinden zaman aşımı</td></tr>
-<tr><td><code>--retry</code></td><td>sayı</td><td><code>0</code></td><td>Yeniden deneme sayısı</td></tr>
+<tr><td><code>--retry</code></td><td>sayı</td><td></td><td>Yeniden deneme sayısı. Belirtilmezse ekran ve dosya komutları geçici bir sorundan (hâlâ yüklenen bir sayfa, örtülü bir öğe, kilitli bir dosya) sonra bir kez daha dener; 0 bunu kapatır</td></tr>
 <tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr>
 <tr><td><code>--followredirects</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
 <tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td></td></tr></tbody></table></div>

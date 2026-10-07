@@ -235,9 +235,10 @@ export const editorActions = {
     setCommands(moveCommands(commands, selectedIds, location), selectedIds);
   },
 
-  add(type: CommandName, location?: TreeLocation): void {
+  add(type: CommandName, location?: TreeLocation, params?: CommandParams): void {
     const { commands, selectedId, setCommands } = useEditorStore.getState();
-    const command = createCommand(type, newId);
+    const created = createCommand(type, newId);
+    const command = params ? { ...created, params: { ...created.params, ...params } } : created;
     setCommands(insertCommand(commands, command, location ?? insertionPoint(commands, selectedId)), command.id);
   },
 

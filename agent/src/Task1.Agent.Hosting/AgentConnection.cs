@@ -493,7 +493,14 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         });
         client.On(AgentEvents.Debug, async context =>
         {
-            var accepted = _host.Debug(context.GetValue<JsonElement>(0));
+            var payload = context.GetValue<JsonElement>(0);
+            if (payload.TryGetProperty("run", out _))
+            {
+                var result = await _host.RunWhilePausedAsync(payload);
+                await context.SendAckDataAsync([new { accepted = result.Ok, ok = result.Ok, error = result.Error, commands = result.Commands }]);
+                return;
+            }
+            var accepted = _host.Debug(payload);
             await context.SendAckDataAsync([new { accepted }]);
         });
 

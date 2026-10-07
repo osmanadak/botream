@@ -137,6 +137,20 @@
 </ul>
 <blockquote class="callout tip"><p><strong>İpucu:</strong> Debug from here uzun görevler için kullanışlıdır: tüm giriş ve gezinme işlemlerini her seferinde çalıştırmadan bir görevin sonunu test edin.</p>
 </blockquote>
+<h2 id="run-to-here-and-run-this-block-now"><a class="anchor" href="#run-to-here-and-run-this-block-now" aria-hidden="true">#</a>Run to here ve Run this block now</h2>
+<p>Bir adımı doğru kurmanın en hızlı yolu, onu robotun gerçekten bulunduğu yerde denemektir: açtığı tarayıcıda, o andaki değişkenleriyle.</p>
+<ol>
+<li>Üzerinde çalıştığınız bloğu seçin ve <strong>⋯</strong> menüsünden <strong>Run to here</strong>&#39;ı seçin (ya da <strong>Ctrl+F10</strong>). Görev hata ayıklayıcıda başlar ve o bloğun önünde durur. If, Loop ve Try içindekiler dahil her yerdeki bloklar için çalışır. Bu durak yalnızca bu çalıştırma içindir; arkasında kesme noktası bırakmaz.</li>
+<li>Çalıştırma dururken bir veya daha fazla blok seçin ve <strong>Run this block now</strong>&#39;ı seçin (<strong>Ctrl+Shift+Enter</strong> ya da hata ayıklama panelindeki <strong>Run selected now</strong>). Bloklar, durmuş çalıştırmada; onun açık tarayıcıları, pencereleri ve değişkenleriyle, tam olarak düzenleyicide şu anki halleriyle (kaydedilmiş ya da kaydedilmemiş) çalışır. Paneldeki değişkenler sonucu gösterir.</li>
+<li>Seçici ya da değer yanlış mı? Bloğu değiştirin ve yeniden çalıştırın. Çalıştırma durduğu yerde kalır; hiçbir şeyin baştan başlaması gerekmez.</li>
+<li>Blok çalıştığında <strong>Save</strong> ve <strong>Continue</strong> (F5) ya da <strong>Stop</strong>.</li>
+</ol>
+<p>Notlar:</p>
+<ul>
+<li>Bloklar, çalıştırmanın durduğu yere eklenmiş gibi art arda çalışır; durmuş çalıştırmanın kendi sıradaki komutu henüz çalışmamıştır.</li>
+<li>Bu bloklardaki bir hata bir mesaj olarak ve günlükte gösterilir; çalıştırmayı başarısız yapmaz. İçlerindeki kesme noktaları durdurmaz.</li>
+<li>Yalnızca seçili bloklar (içerikleriyle) çalışır, çevrelerindeki bloklar çalışmaz.</li>
+</ul>
 <h2 id="watching-the-robot"><a class="anchor" href="#watching-the-robot" aria-hidden="true">#</a>Robotu izleme</h2>
 <p>Herhangi bir çalıştırma sırasında ajan makinesine bakan kişi hangi adımın çalıştığını görür (masaüstü olmayan Windows hizmeti hiçbir şey göstermez):</p>
 <ul>
@@ -160,7 +174,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-07</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#starting-a-debug-run">Hata ayıklama çalıştırması başlatma</a></li><li class="d2"><a href="#breakpoints">Kesme noktaları</a></li><li class="d2"><a href="#the-debug-panel">Hata ayıklama paneli</a></li><li class="d3"><a href="#controls">Denetimler</a></li><li class="d3"><a href="#variables">Değişkenler</a></li><li class="d2"><a href="#stopping-at-errors">Hatalarda durma</a></li><li class="d2"><a href="#run-from-here-and-debug-from-here">Run from here ve Debug from here</a></li><li class="d2"><a href="#watching-the-robot">Robotu izleme</a></li><li class="d2"><a href="#other-ways-to-investigate">Diğer inceleme yolları</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#starting-a-debug-run">Hata ayıklama çalıştırması başlatma</a></li><li class="d2"><a href="#breakpoints">Kesme noktaları</a></li><li class="d2"><a href="#the-debug-panel">Hata ayıklama paneli</a></li><li class="d3"><a href="#controls">Denetimler</a></li><li class="d3"><a href="#variables">Değişkenler</a></li><li class="d2"><a href="#stopping-at-errors">Hatalarda durma</a></li><li class="d2"><a href="#run-from-here-and-debug-from-here">Run from here ve Debug from here</a></li><li class="d2"><a href="#run-to-here-and-run-this-block-now">Run to here ve Run this block now</a></li><li class="d2"><a href="#watching-the-robot">Robotu izleme</a></li><li class="d2"><a href="#other-ways-to-investigate">Diğer inceleme yolları</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

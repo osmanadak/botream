@@ -204,22 +204,123 @@ public sealed class ExecutionEngine
         }
     }
 
-    /// <summary>Runs a command, retrying on failure per <c>--retry</c> / <c>--retryinterval</c> (seconds).</summary>
+    /// <summary>
+    /// Commands that work with screens, files and the network: without <c>--retry</c> they try once
+    /// more after a passing problem (see <see cref="TransientProblems"/>). <c>--retry:0</c> turns it off.
+    /// </summary>
+    /// Mail, REST and database commands are not here: their request may have reached the other side.
+    private static readonly HashSet<string> AutoRetryCommands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "capture", "desktop", "image", "sap", "mouse", "sendkeys", "browser", "window",
+        "excel", "csv", "pdf", "file", "folder", "zip", "xml", "json",
+    };
+
+    /// <summary>
+    /// Actions that must not happen twice (a click may submit a form): they are only tried again
+    /// after problems that mean they did not happen at all (see <see cref="NotDoneProblems"/>).
+    /// </summary>
+    private static readonly HashSet<string> OnceOnlyActions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "click", "doubleclick", "rightclick", "submit", "sendkeys", "keys", "check", "uncheck", "select", "upload", "download", "drag", "press", "close", "transaction",
+    };
+
+    /// <summary>Problems that stop an action before it happens: the target was covered, gone for a moment or not reachable.</summary>
+    private static readonly string[] NotDoneProblems =
+    [
+        "intercepts pointer events",
+        "is not attached to the dom",
+        "element is not attached",
+        "detached from the dom",
+        "elementnotavailable",
+        "element not available",
+        "being used by another process",
+    ];
+
+    /// <summary>The pause before the automatic second try: a page finishes loading, a file is let go.</summary>
+    public static TimeSpan AutoRetryDelay { get; set; } = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>
+    /// What passes by itself, in the exception chain's messages: a page navigating or re-rendering
+    /// while it is used, an overlay over the target for a moment, a file another program holds, a
+    /// dropped connection, a UI element that is being rebuilt. "Not found" is not here: waiting for
+    /// an element already took its timeout (and self-healing handles changed elements).
+    /// </summary>
+    private static readonly string[] TransientProblems =
+    [
+        "execution context was destroyed",
+        "frame was detached",
+        "is not attached to the dom",
+        "element is not attached",
+        "detached from the dom",
+        "intercepts pointer events",
+        "navigation interrupted",
+        "interrupted by another navigation",
+        "net::err_network_changed",
+        "net::err_connection_reset",
+        "net::err_connection_closed",
+        "net::err_internet_disconnected",
+        "being used by another process",
+        "cannot access the file",
+        "elementnotavailable",
+        "element not available",
+        "an existing connection was forcibly closed",
+        "connection reset",
+        "temporarily unavailable",
+        "the remote party closed the connection",
+    ];
+
+    private static readonly string[] TransientTypes = ["HttpRequestException", "SocketException", "COMException", "ElementNotAvailableException"];
+
+    /// <summary>
+    /// Whether trying again may well work (see <see cref="TransientProblems"/>); for an action that must
+    /// not happen twice, only when the problem means it did not happen (see <see cref="NotDoneProblems"/>).
+    /// </summary>
+    public static bool IsTransient(Exception exception, bool onceOnly = false)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            var message = current.Message.ToLowerInvariant();
+            if (onceOnly)
+            {
+                if (NotDoneProblems.Any(message.Contains) || current.GetType().Name == "ElementNotAvailableException") return true;
+                continue;
+            }
+            if (TransientTypes.Contains(current.GetType().Name)) return true;
+            if (current is IOException { HResult: unchecked((int)0x80070020) or unchecked((int)0x80070021) }) return true; // sharing / lock violation
+            if (TransientProblems.Any(message.Contains)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Runs a command, retrying on failure per <c>--retry</c> / <c>--retryinterval</c> (seconds); without
+    /// <c>--retry</c>, screen, file and network commands try once more after a passing problem.
+    /// </summary>
     private static async Task ExecuteWithRetryAsync(ICommandExecutor executor, CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var retries = (int)command.Number(context, "retry", 0);
-        var interval = TimeSpan.FromSeconds((double)command.Number(context, "retryinterval", 1));
+        var explicitRetry = command.Param("retry") is not null;
+        var retries = explicitRetry ? (int)command.Number(context, "retry", 0) : AutoRetryCommands.Contains(command.Type) ? 1 : 0;
+        var interval = explicitRetry || command.Param("retryinterval") is not null ? TimeSpan.FromSeconds((double)command.Number(context, "retryinterval", 1)) : AutoRetryDelay;
+        // As written (actions are names, not variables): reading it must not fail before the command runs.
+        var action = command.Param("action")?.Trim() ?? string.Empty;
+        // sendkeys and mouse act by themselves; other commands by their action.
+        var onceOnly = command.Type is "sendkeys" or "mouse" || OnceOnlyActions.Contains(action);
         for (var attempt = 0; ; attempt++)
         {
             try
             {
                 await executor.ExecuteAsync(command, context, cancellationToken);
+                if (attempt > 0 && !explicitRetry) context.Log(ExecutionLogLevel.Info, "The second try worked");
                 return;
             }
             // Business errors (a rule of the process, e.g. from a called task) are not cured by trying again.
-            catch (Exception exception) when (attempt < retries && exception is not OperationCanceledException and not CommandNotSupportedException and not StopTaskException and not DslRuntimeException { Type: ErrorType.Business })
+            catch (Exception exception) when (attempt < retries && exception is not OperationCanceledException and not CommandNotSupportedException and not StopTaskException and not DslRuntimeException { Type: ErrorType.Business }
+                && (explicitRetry || IsTransient(exception, onceOnly)))
             {
-                context.Log(ExecutionLogLevel.Warning, $"Attempt {attempt + 1} of {retries + 1} failed: {exception.Message}. Retrying in {interval.TotalSeconds:0.##}s");
+                var problem = context.Secrets.Redact(exception.Message.Split('\n')[0]);
+                context.Log(ExecutionLogLevel.Warning, explicitRetry
+                    ? $"Attempt {attempt + 1} of {retries + 1} failed: {problem}. Retrying in {interval.TotalSeconds:0.##}s"
+                    : $"A passing problem: {problem}. Trying once more in {interval.TotalSeconds:0.##}s (--retry:0 turns this off)");
                 await Task.Delay(interval, cancellationToken);
             }
         }

@@ -27,6 +27,9 @@ public enum DebugAction
 /// <summary>Why the run stopped: <c>breakpoint</c>, <c>step</c>, <c>pause</c> or <c>error</c>.</summary>
 public sealed record DebugPause(string Reason, CommandNode Command, string? Error, IReadOnlyDictionary<string, object?> Variables);
 
+/// <summary>What running commands in a stopped run did: null error when they went through.</summary>
+public sealed record ImmediateRunResult(bool Ok, string? Error, int Commands);
+
 /// <summary>
 /// Debugging of one run (the main task; tasks called through runtask run as one step). The engine
 /// asks it before every command whether to stop; while stopped the execution thread waits for
@@ -46,6 +49,14 @@ public sealed class ExecutionDebugger(IEnumerable<string> breakpoints, bool paus
     private int _stepDepth;
     private bool _pauseRequested;
     private TaskCompletionSource<DebugAction>? _resume;
+    /// <summary>Commands to run in the stopped run, and who waits for the outcome.</summary>
+    private (IReadOnlyList<CommandNode> Commands, TaskCompletionSource<ImmediateRunResult> Done)? _request;
+    private TaskCompletionSource? _wake;
+    /// <summary>Commands run while stopped: no breakpoint or error stops inside them.</summary>
+    private volatile bool _immediate;
+
+    /// <summary>Runs commands in the run's context (the engine's block runner); set by the engine's host.</summary>
+    public Func<IReadOnlyList<CommandNode>, CancellationToken, Task>? Runner { get; set; }
 
     /// <summary>Raised on the execution thread when the run stops; must return quickly.</summary>
     public Action<DebugPause>? Paused { get; init; }
@@ -86,9 +97,29 @@ public sealed class ExecutionDebugger(IEnumerable<string> breakpoints, bool paus
         }
     }
 
+    /// <summary>
+    /// Runs commands in the stopped run, on its execution thread and with its variables, browsers and
+    /// windows (the editor's "Run this block now"); the run stays stopped where it was. Fails when the
+    /// run is not stopped or already runs such commands.
+    /// </summary>
+    public Task<ImmediateRunResult> RunWhilePausedAsync(IReadOnlyList<CommandNode> commands)
+    {
+        lock (_gate)
+        {
+            if (_resume is null) return Task.FromResult(new ImmediateRunResult(false, "The run is not stopped: stop it at a breakpoint first", 0));
+            if (Runner is null) return Task.FromResult(new ImmediateRunResult(false, "This run cannot run commands while stopped", 0));
+            if (_request is not null || _immediate) return Task.FromResult(new ImmediateRunResult(false, "Other commands are running in the stopped run; wait for them", 0));
+            var done = new TaskCompletionSource<ImmediateRunResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _request = (commands, done);
+            _wake?.TrySetResult();
+            return done.Task;
+        }
+    }
+
     /// <summary>Called by the engine before a command runs; waits while the run is stopped there.</summary>
     internal async Task BeforeCommandAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
+        if (_immediate) return;
         string? reason;
         lock (_gate)
         {
@@ -108,7 +139,7 @@ public sealed class ExecutionDebugger(IEnumerable<string> breakpoints, bool paus
     /// </summary>
     internal async Task OnErrorAsync(DslRuntimeException exception, CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        if (!pauseOnError || context.CatchDepth > 0 || exception.SeenByDebugger) return;
+        if (_immediate || !pauseOnError || context.CatchDepth > 0 || exception.SeenByDebugger) return;
         exception.SeenByDebugger = true;
         await StopAsync("error", command, context.Secrets.Redact(exception.Message), context, cancellationToken);
     }
@@ -128,11 +159,32 @@ public sealed class ExecutionDebugger(IEnumerable<string> breakpoints, bool paus
         DebugAction action;
         try
         {
-            action = await resume.Task.WaitAsync(cancellationToken);
+            while (true)
+            {
+                Task wake;
+                lock (_gate)
+                {
+                    _wake = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    if (_request is not null) _wake.TrySetResult();
+                    wake = _wake.Task;
+                }
+                if (await Task.WhenAny(resume.Task, wake).WaitAsync(cancellationToken) == resume.Task) break;
+                await RunRequestAsync(context, cancellationToken);
+                // The variables as they are now (the run stays where it stopped).
+                Paused?.Invoke(new DebugPause(reason, command, error, Snapshot(context)));
+            }
+            action = await resume.Task;
         }
         finally
         {
-            lock (_gate) _resume = null;
+            lock (_gate)
+            {
+                _resume = null;
+                _wake = null;
+                // Nobody will run what was asked for after all.
+                _request?.Done.TrySetResult(new ImmediateRunResult(false, "The run went on before the commands could run", 0));
+                _request = null;
+            }
         }
         lock (_gate)
         {
@@ -140,6 +192,47 @@ public sealed class ExecutionDebugger(IEnumerable<string> breakpoints, bool paus
             _stepDepth = context.BlockDepth;
         }
         Resumed?.Invoke();
+    }
+
+    /// <summary>Runs the commands asked for while stopped; their errors are reported, never thrown into the run.</summary>
+    private async Task RunRequestAsync(TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        (IReadOnlyList<CommandNode> Commands, TaskCompletionSource<ImmediateRunResult> Done) request;
+        lock (_gate)
+        {
+            if (_request is not { } pending) return;
+            request = pending;
+            _request = null;
+            _immediate = true;
+        }
+        var count = request.Commands.Count(command => !command.Disabled);
+        context.Log(ExecutionLogLevel.Info, $"Running {count} command{(count == 1 ? string.Empty : "s")} in the stopped run");
+        try
+        {
+            await Runner!(request.Commands, cancellationToken);
+            context.Log(ExecutionLogLevel.Info, "Done; the run is still stopped");
+            request.Done.TrySetResult(new ImmediateRunResult(true, null, count));
+        }
+        catch (DslRuntimeException exception)
+        {
+            var message = context.Secrets.Redact(exception.Message);
+            context.Log(ExecutionLogLevel.Warning, $"Failed at line {exception.Line?.ToString() ?? "?"} ({exception.CommandType}): {message}; the run is still stopped");
+            request.Done.TrySetResult(new ImmediateRunResult(false, message, count));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            request.Done.TrySetResult(new ImmediateRunResult(false, "The run was stopped", count));
+            throw;
+        }
+        catch (StopTaskException)
+        {
+            // stoptask in a test of a block does not end the run being debugged.
+            request.Done.TrySetResult(new ImmediateRunResult(true, null, count));
+        }
+        finally
+        {
+            _immediate = false;
+        }
     }
 
     /// <summary>The task's variables for display: secrets masked, long text and big lists cut.</summary>

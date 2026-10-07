@@ -141,7 +141,18 @@
     <span class="tok-cmd">throw</span>
 <span class="tok-cmd">endtry</span></code></pre>
 <h2 id="retrying-a-command"><a class="anchor" href="#retrying-a-command" aria-hidden="true">#</a>Bir komutu yeniden deneme</h2>
-<p>Şu komutlar <code>--retry</code> (ek deneme sayısı, varsayılan 0) ve <code>--retryinterval</code> (denemeler arasındaki saniye, varsayılan 1) kabul eder:</p>
+<h3 id="passing-problems-are-tried-again-by-themselves"><a class="anchor" href="#passing-problems-are-tried-again-by-themselves" aria-hidden="true">#</a>Geçici sorunlar kendiliğinden yeniden denenir</h3>
+<p>Ekranlarla ve dosyalarla çalışan komutlar (<code>capture</code>, <code>desktop</code>, <code>image</code>, <code>sap</code>, <code>mouse</code>, <code>sendkeys</code>, <code>browser</code>, <code>window</code>, <code>excel</code>, <code>csv</code>, <code>pdf</code>, <code>file</code>, <code>folder</code>, <code>zip</code>, <code>xml</code>, <code>json</code>), kendiliğinden geçen bir nedenle başarısız olduklarında 1,5 saniye sonra bir kez daha dener:</p>
+<ul>
+<li>sayfa kullanılırken yükleniyor veya yeniden çiziliyordu (öğe bir anlığına sayfadan çıktı);</li>
+<li>bir yükleniyor katmanı ya da dönen simge öğeyi örtüyordu;</li>
+<li>dosyayı başka bir program açık tutuyordu;</li>
+<li>bir masaüstü öğesi yeniden oluşturuluyordu.</li>
+</ul>
+<p>Günlük bunu belirtir (&quot;A passing problem: … Trying once more&quot;) ve işe yaradığında &quot;The second try worked&quot; yazar. İki kez olmaması gereken eylemler (tıklamalar, tuş basmaları, seçimler, yüklemeler) yalnızca sorun bu eylemin hiç gerçekleşmediğini gösterdiğinde (hedef örtülüydü veya yoktu) yeniden denenir. Bulunamayan bir öğe yeniden denenmez: komut onu zaten <code>--timeout</code> süresince bekledi; değişen öğeleri <a href="finding-elements.html">kendi kendini iyileştirme</a> ele alır. <code>mail</code>, <code>restapi</code> ve <code>database</code> kendiliğinden yeniden denenmez, çünkü istekleri karşı tarafa ulaşmış olabilir; tekrarlamak güvenliyse onlara <code>--retry</code> verin.</p>
+<p><code>--retry:0</code> bir komut için otomatik denemeyi kapatır; başka herhangi bir <code>--retry</code> onun yerine geçer.</p>
+<h3 id="retry"><a class="anchor" href="#retry" aria-hidden="true">#</a>--retry</h3>
+<p>Şu komutlar <code>--retry</code> (ek deneme sayısı) ve <code>--retryinterval</code> (denemeler arasındaki saniye, varsayılan 1) kabul eder:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -219,7 +230,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-07</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch ve finally</a></li><li class="d3"><a href="#the-error-variable">Hata değişkeni</a></li><li class="d2"><a href="#business-and-system-errors">İş kuralı hataları ve sistem hataları</a></li><li class="d3"><a href="#handling-one-type-only">Yalnızca bir türü ele alma</a></li><li class="d2"><a href="#raising-errors-with-throw">throw ile hata oluşturma</a></li><li class="d2"><a href="#retrying-a-command">Bir komutu yeniden deneme</a></li><li class="d2"><a href="#waits-that-time-out">Zaman aşımına uğrayan beklemeler</a></li><li class="d2"><a href="#messages-and-prompts">Mesajlar ve istemler</a></li><li class="d2"><a href="#when-a-run-fails">Bir çalıştırma başarısız olduğunda</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Hata ayıklarken hatalarda durma</a></li><li class="d2"><a href="#good-practice">İyi uygulamalar</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch ve finally</a></li><li class="d3"><a href="#the-error-variable">Hata değişkeni</a></li><li class="d2"><a href="#business-and-system-errors">İş kuralı hataları ve sistem hataları</a></li><li class="d3"><a href="#handling-one-type-only">Yalnızca bir türü ele alma</a></li><li class="d2"><a href="#raising-errors-with-throw">throw ile hata oluşturma</a></li><li class="d2"><a href="#retrying-a-command">Bir komutu yeniden deneme</a></li><li class="d3"><a href="#passing-problems-are-tried-again-by-themselves">Geçici sorunlar kendiliğinden yeniden denenir</a></li><li class="d3"><a href="#retry">--retry</a></li><li class="d2"><a href="#waits-that-time-out">Zaman aşımına uğrayan beklemeler</a></li><li class="d2"><a href="#messages-and-prompts">Mesajlar ve istemler</a></li><li class="d2"><a href="#when-a-run-fails">Bir çalıştırma başarısız olduğunda</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Hata ayıklarken hatalarda durma</a></li><li class="d2"><a href="#good-practice">İyi uygulamalar</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

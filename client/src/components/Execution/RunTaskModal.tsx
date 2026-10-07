@@ -28,6 +28,27 @@ function AgentOption({ agent }: { agent: AgentDto }) {
   );
 }
 
+/** Where a "run to here" stops, and what to do there. */
+function StopPoint({ id }: { id: string }) {
+  const command = useEditorStore((state) => findNode(state.commands, id)?.node as Command | undefined);
+  if (!command) return null;
+  const summary = summarizeCommand(command);
+  return (
+    <Alert
+      className="mb-4"
+      type="info"
+      showIcon
+      message={
+        <span>
+          Stops before <strong>{commandLabel(command.type)}</strong>
+          {summary ? ` · ${summary}` : ''}
+        </span>
+      }
+      description="There, Run this block now (Ctrl+Shift+Enter) tries the selected blocks in the stopped run, with its open browsers and variables, as often as you change them: no need to start over."
+    />
+  );
+}
+
 /** Where a "run from here" starts, and what it skips. */
 function StartPoint({ id }: { id: string }) {
   const command = useEditorStore((state) => findNode(state.commands, id)?.node as Command | undefined);
@@ -53,7 +74,7 @@ interface RunTaskModalProps {
   task: TaskDetailDto;
   open: boolean;
   /** Debug: the run stops at these breakpoints and can be stepped through from the editor. */
-  debug?: { breakpoints: readonly string[] };
+  debug?: { breakpoints: readonly string[]; stopAt?: string };
   /** Run from here: the main-level command (or step) the run starts at. */
   startAt?: string;
   onClose: () => void;
@@ -104,7 +125,7 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
 
   return (
     <Modal
-      title={`${debug ? 'Debug' : 'Run'} ${task.name}${startAt ? ' from here' : ''}${task.workspace === 'local' ? ' (local copy)' : ''}`}
+      title={`${debug?.stopAt ? 'Run to here:' : debug ? 'Debug' : 'Run'} ${task.name}${startAt ? ' from here' : ''}${task.workspace === 'local' ? ' (local copy)' : ''}`}
       open={open}
       onCancel={onClose}
       onOk={() => void submit()}
@@ -114,6 +135,7 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
     >
       <Form form={form} layout="vertical" requiredMark="optional" className="pt-2">
         {startAt && <StartPoint id={startAt} />}
+        {debug?.stopAt && <StopPoint id={debug.stopAt} />}
         <Form.Item
           name="agent"
           label="Agent"
@@ -134,7 +156,9 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
         {debug && (
           <>
             <div className="mb-3" style={{ color: palette.textMuted, fontSize: 13 }}>
-              {debug.breakpoints.length === 0
+              {debug.stopAt
+                ? null
+                : debug.breakpoints.length === 0
                 ? 'No breakpoints: the run stops only at an error (or when you press Pause). Add breakpoints with F9 or the dot left of a block.'
                 : `The run stops before ${debug.breakpoints.length} ${debug.breakpoints.length === 1 ? 'breakpoint' : 'breakpoints'}.`}
             </div>

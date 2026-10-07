@@ -207,7 +207,7 @@
   "Site the cookie belongs to; the current page's site when empty": "Çerezin ait olduğu site; boşsa geçerli sayfanın sitesi",
   "Interacts with a web page element.": "Bir web sayfası elementiyle etkileşim kurar.",
   "Browser window by title (a set --type:window variable); used when --browser is not given": "Başlığa göre tarayıcı penceresi (bir set --type:window değişkeni); --browser verilmediğinde kullanılır",
-  "Number of retry attempts": "Yeniden deneme sayısı",
+  "Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off": "Yeniden deneme sayısı. Belirtilmezse ekran ve dosya komutları geçici bir sorundan (hâlâ yüklenen bir sayfa, örtülü bir öğe, kilitli bir dosya) sonra bir kez daha dener; 0 bunu kapatır",
   "Seconds between retries": "Yeniden denemeler arasındaki saniye",
   "Replaces the text of a field (formerly: type).": "Bir alanın metnini değiştirir (eski adı: type).",
   "Turns the mouse wheel over the element: for lists, panels and tables that scroll inside the page.": "Fare tekerleğini element üzerinde çevirir: sayfa içinde kayan listeler, paneller ve tablolar için.",

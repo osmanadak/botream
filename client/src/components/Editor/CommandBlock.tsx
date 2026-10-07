@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
-import { Button, Dropdown, Tooltip, type MenuProps } from 'antd';
+import { App, Button, Dropdown, Tooltip, type MenuProps } from 'antd';
 import {
   BlockOutlined,
   BugOutlined,
@@ -16,8 +16,11 @@ import {
   MoreOutlined,
   PlusOutlined,
   ScissorOutlined,
+  ThunderboltOutlined,
+  VerticalAlignBottomOutlined,
 } from '@ant-design/icons';
 import { canRemoveClause, canRunFrom, COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
+import { runSelectionNow } from '@/components/Execution/runNow';
 import { useHealedCommands } from '@/hooks/useHealings';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
@@ -183,6 +186,9 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
   // Where a debug run is stopped: before this block, or at its error.
   const stoppedHere = useDebugStore((state) => (state.paused?.commandId === row.id ? (state.paused.reason ?? 'pause') : null));
   const healed = useHealedCommands((state) => state.ids.has(row.id));
+  // Run this block now: needs a debug run of this editor stopped somewhere.
+  const debugStopped = useDebugStore((state) => state.session !== null && state.paused !== null);
+  const { message } = App.useApp();
 
   const hasErrors = diagnostics.length > 0;
   // A block whose only problem is unfilled required fields is "incomplete", not broken.
@@ -324,6 +330,32 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
       label: runnable ? 'Debug from here' : <span title={notRunnable}>Debug from here (main level only)</span>,
       disabled: !runnable,
       onClick: () => useRunRequestStore.getState().ask({ mode: 'debug', startAt: command.id }),
+    },
+    {
+      key: 'run-to',
+      icon: <VerticalAlignBottomOutlined />,
+      label: (
+        <span title="Debugs the task and stops before this block: then try blocks with Run this block now">
+          Run to here <span style={{ color: palette.textSubtle }}>Ctrl+F10</span>
+        </span>
+      ),
+      onClick: () => useRunRequestStore.getState().ask({ mode: 'debug', stopAt: command.id }),
+    },
+    {
+      key: 'run-now',
+      icon: <ThunderboltOutlined />,
+      disabled: !debugStopped,
+      label: (
+        <span title={debugStopped ? 'Runs it in the stopped debug run, as it is now (saved or not); the run stays stopped' : 'Needs a debug run stopped at a breakpoint (Run to here)'}>
+          {countLabel('Run this block now')} <span style={{ color: palette.textSubtle }}>Ctrl+Shift+Enter</span>
+        </span>
+      ),
+      onClick: () =>
+        withSelection(() => {
+          void runSelectionNow().then((outcome) =>
+            outcome.ok ? message.success(`Ran ${outcome.count} block${outcome.count === 1 ? '' : 's'}; the run is still stopped`) : message.warning(outcome.message),
+          );
+        }),
     },
     { type: 'divider' as const },
     ...(command.type === 'if'

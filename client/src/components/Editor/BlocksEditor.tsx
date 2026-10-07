@@ -4,6 +4,7 @@ import { Alert, App, Button } from 'antd';
 import { AppstoreAddOutlined } from '@ant-design/icons';
 import { validateCommands, type DslDiagnostic } from '@task1/shared';
 import { useEditorStore } from '@/store/editorStore';
+import { useRunRequestStore } from '@/store/runRequestStore';
 import { palette } from '@/theme/themeConfig';
 import { ancestorsOf, buildRows, descendantIds } from './blockRows';
 import { CommandBlock, LINE_GUTTER, type SelectModifiers } from './CommandBlock';
@@ -111,6 +112,10 @@ export function BlocksEditor() {
     } else if (event.key === 'F9') {
       event.preventDefault();
       editorActions.toggleBreakpointSelection();
+    } else if (ctrl && event.key === 'F10' && selectedId) {
+      // Run to here (Visual Studio's "run to cursor"): debug and stop before the selected block.
+      event.preventDefault();
+      useRunRequestStore.getState().ask({ mode: 'debug', stopAt: selectedId });
     } else if (event.key === 'Escape') {
       select(null);
     }

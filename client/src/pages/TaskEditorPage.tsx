@@ -266,7 +266,15 @@ export default function TaskEditorPage() {
         open={runOpen !== null}
         // Only breakpoints on blocks that still exist (deleted blocks may leave some behind).
         startAt={runOpen?.startAt}
-        debug={runOpen?.mode === 'debug' ? { breakpoints: breakpoints.filter((id) => findNode(useEditorStore.getState().commands, id)) } : undefined}
+        debug={
+          runOpen?.mode === 'debug'
+            ? {
+                // Run to here: one more stop for this run only.
+                breakpoints: [...new Set([...breakpoints, ...(runOpen.stopAt ? [runOpen.stopAt] : [])])].filter((id) => findNode(useEditorStore.getState().commands, id)),
+                ...(runOpen.stopAt ? { stopAt: runOpen.stopAt } : {}),
+              }
+            : undefined
+        }
         onClose={() => setRunOpen(null)}
         onStarted={(execution) => {
           if (runOpen?.mode === 'debug') useDebugStore.getState().startSession(execution.id, taskId);

@@ -75,6 +75,21 @@ The **⋯** menu of a block has **Run from here** and **Debug from here**. The r
 
 > **Tip:** Debug from here is useful for long tasks: test the end of a task without running the whole login and navigation each time.
 
+## Run to here and Run this block now
+
+The fastest way to get a step right is to try it where the robot actually is: in the browser it opened, with the variables it has at that moment.
+
+1. Select the block you are working on and choose **Run to here** in its **⋯** menu (or press **Ctrl+F10**). The task starts in the debugger and stops before that block. It works for blocks anywhere, including inside If, Loop and Try. The stop counts for this run only; it does not leave a breakpoint behind.
+2. While the run is stopped, select one or more blocks and choose **Run this block now** (**Ctrl+Shift+Enter**, or **Run selected now** in the debug panel). They run in the stopped run, with its open browsers, windows and variables, exactly as the editor has them now: saved or not. The variables in the panel show the result.
+3. Wrong selector, wrong value? Change the block and run it again. The run stays where it stopped, so nothing has to start over.
+4. When the block works, **Save** and **Continue** (F5), or **Stop**.
+
+Notes:
+
+- The blocks run one after another as if they were inserted at the place where the run stopped; the stopped run's own next command has not run yet.
+- An error in those blocks is shown as a message and in the log; it does not fail the run. Breakpoints inside them do not stop.
+- Only the selected blocks run (with their contents), not the blocks around them.
+
 ## Watching the robot
 
 During any run, whoever looks at the agent machine sees which step runs (the Windows service, which has no desktop, shows nothing):

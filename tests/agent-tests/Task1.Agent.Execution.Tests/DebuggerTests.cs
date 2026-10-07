@@ -105,6 +105,46 @@ public sealed class DebuggerTests
     }
 
     [Fact]
+    public async Task Commands_run_in_the_stopped_run_with_its_variables_and_it_stays_stopped()
+    {
+        var stopHere = Log("after");
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var snapshots = new List<IReadOnlyDictionary<string, object?>>();
+        var debugger = new ExecutionDebugger([stopHere.Id], pauseOnError: true)
+        {
+            Paused = pause =>
+            {
+                snapshots.Add(pause.Variables);
+                stopped.TrySetResult();
+            },
+        };
+        var engine = CreateEngine();
+        var context = new TaskExecutionContext(new CollectingSink()) { Debugger = debugger };
+        debugger.Runner = async (commands, token) => await engine.ExecuteBlockAsync(commands, context, token);
+        Assert.False((await debugger.RunWhilePausedAsync([Log("too early")])).Ok);
+
+        var run = engine.RunAsync([Cmd("set", P("name", "total"), P("type", "number"), P("value", "10")), stopHere], context, CancellationToken.None);
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // A block changed and tried again: it sees and changes the run's variables.
+        var added = await debugger.RunWhilePausedAsync([Cmd("variable", P("action", "add"), P("name", "total"), P("value", "5"))]);
+        Assert.Equal(new ImmediateRunResult(true, null, 1), added);
+        Assert.Equal(15m, context.GetVariable("total"));
+        Assert.Equal(15m, snapshots[^1]["total"]);
+
+        // A failing block is reported, not thrown into the run, and breakpoints inside it do not stop.
+        var failed = await debugger.RunWhilePausedAsync([stopHere, Cmd("throw", P("message", "Not like this"))]);
+        Assert.False(failed.Ok);
+        Assert.Equal("Not like this", failed.Error);
+        Assert.True(debugger.IsPaused);
+
+        Assert.True(debugger.Apply(DebugAction.Continue));
+        var result = await run.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(ExecutionStatus.Completed, result.Status);
+        Assert.False((await debugger.RunWhilePausedAsync([Log("too late")])).Ok);
+    }
+
+    [Fact]
     public void Snapshots_mask_secrets_and_cut_big_values()
     {
         var context = new TaskExecutionContext(new CollectingSink());

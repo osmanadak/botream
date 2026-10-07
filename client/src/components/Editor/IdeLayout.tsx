@@ -11,8 +11,8 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { Group, Panel, Separator } from 'react-resizable-panels';
-import { App, ConfigProvider, Segmented, Spin } from 'antd';
-import { AppstoreOutlined, CodeOutlined, LockOutlined } from '@ant-design/icons';
+import { App, Button, ConfigProvider, Segmented, Spin } from 'antd';
+import { AppstoreOutlined, CodeOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons';
 import { findNode, isWithin, type Command, type TreeLocation } from '@task1/shared';
 import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
@@ -24,6 +24,7 @@ import { BlocksEditor, ROOT_END_DROP_ID } from './BlocksEditor';
 import { resolveDrop, type BlockRow, type DropPosition } from './blockRows';
 import { ClauseIconTile, CommandIconTile, commandLabel } from './commandVisuals';
 import { editorActions, useDragStore, type DragSource, type DropTarget } from './editorActions';
+import { QuickAdd, useQuickAdd, useQuickAddShortcut } from './QuickAdd';
 
 const CodeEditor = lazy(() => import('./CodeEditor').then((module) => ({ default: module.CodeEditor })));
 
@@ -107,6 +108,7 @@ export function IdeLayout() {
   const setTarget = useDragStore((state) => state.setTarget);
 
   const [leftTab, setLeftTab] = useState<'commands' | 'variables'>('commands');
+  useQuickAddShortcut(!readOnly && mode === 'blocks');
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -242,11 +244,16 @@ export function IdeLayout() {
                   { value: 'code', label: 'Code', icon: <CodeOutlined /> },
                 ]}
               />
-              <span style={{ color: palette.textSubtle, fontSize: 12 }}>
+              <span className="flex items-center gap-2" style={{ color: palette.textSubtle, fontSize: 12 }}>
+                {!readOnly && mode === 'blocks' && (
+                  <Button size="small" icon={<PlusOutlined />} onClick={() => useQuickAdd.getState().setOpen(true)}>
+                    Add command <span style={{ color: palette.textSubtle, marginLeft: 4 }}>Ctrl+K</span>
+                  </Button>
+                )}
                 {readOnly
                   ? 'Read-only · F9 breakpoint'
                   : mode === 'blocks'
-                  ? 'Drag to reorder · Del to delete · Ctrl+D to duplicate · Ctrl+/ to disable · F9 breakpoint'
+                  ? 'Del to delete · Ctrl+D to duplicate · Ctrl+/ to disable · F9 breakpoint'
                   : 'Ctrl+Space for suggestions · F2 to insert a variable · F9 breakpoint'}
               </span>
             </div>
@@ -268,6 +275,7 @@ export function IdeLayout() {
         </Panel>
       </Group>
       <DragOverlay dropAnimation={null}>{active ? <DragPreview active={active} commands={commands} /> : null}</DragOverlay>
+      {!readOnly && <QuickAdd />}
     </DndContext>
   );
 }

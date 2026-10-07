@@ -117,7 +117,7 @@
 <tr><td><code>--anchorposition</code></td><td>one of <code>near</code>, <code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td><td><code>near</code></td><td>Where the element is, seen from the anchor: the closest match on that side is used</td></tr>
 <tr><td><code>--fallback</code></td><td>text</td><td></td><td>Other selectors to try when the first finds nothing, separated by &quot; || &quot;. Alternatives from the properties table are tried after them by themselves</td></tr>
 <tr><td><code>--timeout</code></td><td>number</td><td><code>30</code></td><td>Timeout in seconds</td></tr>
-<tr><td><code>--retry</code></td><td>number</td><td><code>0</code></td><td>Number of retry attempts</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
 <tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr></tbody></table></div>
 <h4>Actions (<code>--action</code>)</h4>
 <div class="variant"><h5 id="desktop-click"><code>--action:click</code></h5>

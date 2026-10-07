@@ -25,7 +25,7 @@ Otomasyonlarınızı görmek için **Tasks** sayfasını açın. Üstteki anahta
 | Alan | İçerdikleri |
 |---|---|
 | Araç çubuğu | Görevlere geri dönüş, görev adı ve çalışma alanı etiketleri, sorunlar, geri al/yinele, **Record**, **AI Task Generator**, **History**, karşılaştırma, **Run**, **Debug**, **Save** ve çalışma alanı düğmesi (**Push**, **Pull** veya **Open local copy**) |
-| Sol panel | İki sekme: **COMMANDS** (komut paleti) ve **VARIABLES** |
+| Sol panel | İki sekme: **COMMANDS** (komut paleti; Ctrl+K yazarak ekler) ve **VARIABLES** |
 | Orta | **Blocks** veya **Code** olarak görev (panelin üstündeki anahtarla geçiş yapılır) |
 | Sağ panel | Seçili komutun **PROPERTIES** bilgileri |
 
@@ -54,6 +54,16 @@ Panellerin kenarlarını sürükleyerek boyutlarını değiştirebilirsiniz. Ort
 - **Else if**, **Else**, **Catch** ve **Finally** bölümleri **If** ve **Try** altında listelenir. Bir If veya Try bloğu seçiliyken bunlardan birine tıklayın ya da bloğun üzerine sürükleyin.
 
 Salt okunur bir görevde paletin yerine bir not görünür: komut eklemek veya değiştirmek için görevi çekin.
+
+## Klavyeyle komut ekleme (Ctrl+K) {#add-a-command-with-the-keyboard-ctrl-k}
+
+Görev oluşturmanın en hızlı yolu: **Ctrl+K**'ye basın (ya da blokların üstündeki **Add command**), görevin ne yapacağını yazın ve **Enter**'a basın.
+
+- Komutları ve eylemlerini adına, açıklamasına ve günlük sözcüklere göre bulur: *excel read*, *click*, *type text*, *send email*, *for each*, *wait*, *approve* kastettikleri komutu bulur. Her sözcük eşleşmelidir; en iyi eşleşmeler önce gelir.
+- Bu şekilde bulunan bir eylem yeni blokta zaten seçili olur; örneğin **Excel · Read**, `excel --action:read` ekler.
+- **Enter** seçili bloğun ardına ekler ve özelliklerini açar. **Ctrl+Enter** ekler ve kutuyu açık tutar; böylece art arda birkaç blok eklenir. **↑ ↓** seçer, **Esc** kapatır.
+- Siz yazmadan önce kutu son kullandığınız komutları, ardından en sık kullanılanları listeler.
+- Bölümler (Else if, Else, Catch, Finally) de bulunur ve seçili If veya Try bloğuna eklenir.
 
 ## Blok görünümü {#blocks-view}
 
@@ -171,6 +181,9 @@ Hatalar veya boş zorunlu alanlar varken kaydedemezsiniz; araç çubuğundaki **
 
 | Kısayol | Nerede | Eylem |
 |---|---|---|
+| Ctrl+K | Bloklar | Ne yapacağını yazarak komut ekle |
+| Ctrl+F10 | Bloklar | Run to here: hata ayıklamayı başlat ve seçili bloğun önünde dur |
+| Ctrl+Shift+Enter | Hata ayıklama çalıştırması dururken | Seçili blokları durmuş çalıştırmada hemen çalıştır |
 | Ctrl+S | Düzenleyici | Yerel kopyayı kaydet |
 | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Düzenleyici, metin alanları dışında | Geri al / yinele |
 | Ctrl+C / Ctrl+X / Ctrl+V | Bloklar | Blokları görev metni olarak kopyala, kes, yapıştır |

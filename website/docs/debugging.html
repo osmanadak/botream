@@ -137,6 +137,20 @@
 </ul>
 <blockquote class="callout tip"><p><strong>Tip:</strong> Debug from here is useful for long tasks: test the end of a task without running the whole login and navigation each time.</p>
 </blockquote>
+<h2 id="run-to-here-and-run-this-block-now"><a class="anchor" href="#run-to-here-and-run-this-block-now" aria-hidden="true">#</a>Run to here and Run this block now</h2>
+<p>The fastest way to get a step right is to try it where the robot actually is: in the browser it opened, with the variables it has at that moment.</p>
+<ol>
+<li>Select the block you are working on and choose <strong>Run to here</strong> in its <strong>⋯</strong> menu (or press <strong>Ctrl+F10</strong>). The task starts in the debugger and stops before that block. It works for blocks anywhere, including inside If, Loop and Try. The stop counts for this run only; it does not leave a breakpoint behind.</li>
+<li>While the run is stopped, select one or more blocks and choose <strong>Run this block now</strong> (<strong>Ctrl+Shift+Enter</strong>, or <strong>Run selected now</strong> in the debug panel). They run in the stopped run, with its open browsers, windows and variables, exactly as the editor has them now: saved or not. The variables in the panel show the result.</li>
+<li>Wrong selector, wrong value? Change the block and run it again. The run stays where it stopped, so nothing has to start over.</li>
+<li>When the block works, <strong>Save</strong> and <strong>Continue</strong> (F5), or <strong>Stop</strong>.</li>
+</ol>
+<p>Notes:</p>
+<ul>
+<li>The blocks run one after another as if they were inserted at the place where the run stopped; the stopped run&#39;s own next command has not run yet.</li>
+<li>An error in those blocks is shown as a message and in the log; it does not fail the run. Breakpoints inside them do not stop.</li>
+<li>Only the selected blocks run (with their contents), not the blocks around them.</li>
+</ul>
 <h2 id="watching-the-robot"><a class="anchor" href="#watching-the-robot" aria-hidden="true">#</a>Watching the robot</h2>
 <p>During any run, whoever looks at the agent machine sees which step runs (the Windows service, which has no desktop, shows nothing):</p>
 <ul>
@@ -160,7 +174,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-07</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#starting-a-debug-run">Starting a debug run</a></li><li class="d2"><a href="#breakpoints">Breakpoints</a></li><li class="d2"><a href="#the-debug-panel">The debug panel</a></li><li class="d3"><a href="#controls">Controls</a></li><li class="d3"><a href="#variables">Variables</a></li><li class="d2"><a href="#stopping-at-errors">Stopping at errors</a></li><li class="d2"><a href="#run-from-here-and-debug-from-here">Run from here and Debug from here</a></li><li class="d2"><a href="#watching-the-robot">Watching the robot</a></li><li class="d2"><a href="#other-ways-to-investigate">Other ways to investigate</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#starting-a-debug-run">Starting a debug run</a></li><li class="d2"><a href="#breakpoints">Breakpoints</a></li><li class="d2"><a href="#the-debug-panel">The debug panel</a></li><li class="d3"><a href="#controls">Controls</a></li><li class="d3"><a href="#variables">Variables</a></li><li class="d2"><a href="#stopping-at-errors">Stopping at errors</a></li><li class="d2"><a href="#run-from-here-and-debug-from-here">Run from here and Debug from here</a></li><li class="d2"><a href="#run-to-here-and-run-this-block-now">Run to here and Run this block now</a></li><li class="d2"><a href="#watching-the-robot">Watching the robot</a></li><li class="d2"><a href="#other-ways-to-investigate">Other ways to investigate</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

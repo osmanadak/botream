@@ -187,8 +187,13 @@ export const debugCommandSchema = z
     executionId: z.string().regex(/^\d+$/),
     action: z.enum(DEBUG_ACTIONS).optional(),
     breakpoints: breakpointsSchema.optional(),
+    /**
+     * Runs these commands in the stopped run, with its variables, browsers and windows (the
+     * editor's "Run this block now"); the run stays stopped. The answer says whether they went through.
+     */
+    run: z.object({ commands: z.array(commandSchema).min(1).max(500) }).optional(),
   })
-  .refine((command) => command.action !== undefined || command.breakpoints !== undefined, 'Give an action or breakpoints');
+  .refine((command) => command.action !== undefined || command.breakpoints !== undefined || command.run !== undefined, 'Give an action, breakpoints or commands to run');
 export type DebugCommand = z.infer<typeof debugCommandSchema>;
 
 export const startExecutionRequestSchema = z.object({

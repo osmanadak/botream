@@ -141,7 +141,18 @@
     <span class="tok-cmd">throw</span>
 <span class="tok-cmd">endtry</span></code></pre>
 <h2 id="retrying-a-command"><a class="anchor" href="#retrying-a-command" aria-hidden="true">#</a>Retrying a command</h2>
-<p>These commands accept <code>--retry</code> (number of extra attempts, default 0) and <code>--retryinterval</code> (seconds between attempts, default 1):</p>
+<h3 id="passing-problems-are-tried-again-by-themselves"><a class="anchor" href="#passing-problems-are-tried-again-by-themselves" aria-hidden="true">#</a>Passing problems are tried again by themselves</h3>
+<p>Commands that work with screens and files (<code>capture</code>, <code>desktop</code>, <code>image</code>, <code>sap</code>, <code>mouse</code>, <code>sendkeys</code>, <code>browser</code>, <code>window</code>, <code>excel</code>, <code>csv</code>, <code>pdf</code>, <code>file</code>, <code>folder</code>, <code>zip</code>, <code>xml</code>, <code>json</code>) try once more, after 1.5 seconds, when they fail for a reason that passes by itself:</p>
+<ul>
+<li>the page was loading or re-rendering while it was used (the element came off the page for a moment);</li>
+<li>a loading overlay or spinner covered the element;</li>
+<li>another program had the file open;</li>
+<li>a desktop element was being rebuilt.</li>
+</ul>
+<p>The log says so (&quot;A passing problem: … Trying once more&quot;), and &quot;The second try worked&quot; when it did. Actions that must not happen twice, such as clicks, key presses, choices and uploads, are tried again only when the problem means they did not happen at all (the target was covered or gone). An element that is not found is not tried again: the command already waited its <code>--timeout</code> for it, and <a href="finding-elements.html">self-healing</a> handles elements that changed. <code>mail</code>, <code>restapi</code> and <code>database</code> are not tried again by themselves, because their request may have reached the other side; give them <code>--retry</code> when repeating is safe.</p>
+<p><code>--retry:0</code> turns the automatic try off for a command; any other <code>--retry</code> replaces it.</p>
+<h3 id="retry"><a class="anchor" href="#retry" aria-hidden="true">#</a>--retry</h3>
+<p>These commands accept <code>--retry</code> (number of extra attempts) and <code>--retryinterval</code> (seconds between attempts, default 1):</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -219,7 +230,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-07</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch and finally</a></li><li class="d3"><a href="#the-error-variable">The error variable</a></li><li class="d2"><a href="#business-and-system-errors">Business and system errors</a></li><li class="d3"><a href="#handling-one-type-only">Handling one type only</a></li><li class="d2"><a href="#raising-errors-with-throw">Raising errors with throw</a></li><li class="d2"><a href="#retrying-a-command">Retrying a command</a></li><li class="d2"><a href="#waits-that-time-out">Waits that time out</a></li><li class="d2"><a href="#messages-and-prompts">Messages and prompts</a></li><li class="d2"><a href="#when-a-run-fails">When a run fails</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Stopping at errors while debugging</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch and finally</a></li><li class="d3"><a href="#the-error-variable">The error variable</a></li><li class="d2"><a href="#business-and-system-errors">Business and system errors</a></li><li class="d3"><a href="#handling-one-type-only">Handling one type only</a></li><li class="d2"><a href="#raising-errors-with-throw">Raising errors with throw</a></li><li class="d2"><a href="#retrying-a-command">Retrying a command</a></li><li class="d3"><a href="#passing-problems-are-tried-again-by-themselves">Passing problems are tried again by themselves</a></li><li class="d3"><a href="#retry">--retry</a></li><li class="d2"><a href="#waits-that-time-out">Waits that time out</a></li><li class="d2"><a href="#messages-and-prompts">Messages and prompts</a></li><li class="d2"><a href="#when-a-run-fails">When a run fails</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Stopping at errors while debugging</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

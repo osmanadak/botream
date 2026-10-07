@@ -152,6 +152,8 @@ interface DebugSession {
 export const DEBUG_ABANDON_MS = 2 * 60 * 1000;
 
 const DEBUG_ROLES = new Set(['Admin', 'Developer']);
+/** How long commands run in a stopped debug run may take (a page load, a long wait…). */
+const DEBUG_RUN_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
  * Starts executions on agents and records what agents report back. Status transitions only move
@@ -501,13 +503,25 @@ export class ExecutionService {
     this.hub.notifyExecution(state.executionId, MONITOR_EVENTS.debug, state);
   }
 
-  /** IDE → agent: continue, step, pause and breakpoint changes of a debug run. */
-  async sendDebugCommand(command: DebugCommand, user: AuthUser): Promise<boolean> {
+  /**
+   * IDE → agent: continue, step, pause and breakpoint changes of a debug run, or commands to run
+   * in the stopped run (answered with whether they went through, and why not).
+   */
+  async sendDebugCommand(command: DebugCommand, user: AuthUser): Promise<{ ok: boolean; message?: string }> {
     if (!DEBUG_ROLES.has(user.role)) throw AppError.forbidden('Only Admins and Developers can debug tasks');
     await this.getVisible(command.executionId, user);
     const session = this.debugSessions.get(command.executionId);
     if (!session) throw AppError.conflict('The execution is not being debugged (it may have finished)');
-    return this.hub.sendToAgent(session.agentId, AGENT_EVENTS.debug, command);
+    if (command.run) {
+      // In the variable syntax the agent knows, like the run itself.
+      const enclosed = this.hub.agentSupports(session.agentId, ENCLOSED_VARIABLES_CAPABILITY);
+      const commands = enclosed ? command.run.commands : downgradeCommandReferences(command.run.commands);
+      const reply = (await this.hub.requestFromAgent(session.agentId, AGENT_EVENTS.debug, { executionId: command.executionId, run: { commands } }, DEBUG_RUN_TIMEOUT_MS)) as { ok?: boolean; error?: string | null } | null;
+      if (!reply) return { ok: false, message: 'The agent did not answer in time (the commands may still be running)' };
+      return reply.ok ? { ok: true } : { ok: false, message: reply.error ?? 'The commands did not go through' };
+    }
+    const accepted = await this.hub.sendToAgent(session.agentId, AGENT_EVENTS.debug, command);
+    return accepted ? { ok: true } : { ok: false, message: 'The agent did not accept the command (the run may have moved on)' };
   }
 
   private endDebugSession(executionId: string): void {

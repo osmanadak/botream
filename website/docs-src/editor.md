@@ -25,7 +25,7 @@ See [Versions and workspaces](versions.html) for pull, push and clone.
 | Area | What it holds |
 |---|---|
 | Toolbar | Back to tasks, the task name and workspace tags, problems, undo/redo, **Record**, **AI Task Generator**, **History**, compare, **Run**, **Debug**, **Save** and the workspace button (**Push**, **Pull** or **Open local copy**) |
-| Left panel | Two tabs: **COMMANDS** (the command palette) and **VARIABLES** |
+| Left panel | Two tabs: **COMMANDS** (the command palette; Ctrl+K adds by typing) and **VARIABLES** |
 | Center | The task, as **Blocks** or **Code** (switch at the top of the panel) |
 | Right panel | **PROPERTIES** of the selected command |
 
@@ -54,6 +54,16 @@ The **COMMANDS** tab lists every command in groups (**Variables**, **Condition**
 - The sections **Else if**, **Else**, **Catch** and **Finally** are listed under **If** and **Try**. Click one with an If or Try block selected, or drag it onto the block.
 
 In a read-only task the palette is replaced by a note: pull the task to add or change commands.
+
+## Add a command with the keyboard (Ctrl+K)
+
+The quickest way to build a task: press **Ctrl+K** (or **Add command** above the blocks), type what the task should do and press **Enter**.
+
+- It finds commands and their actions by name, description and everyday words: *excel read*, *click*, *type text*, *send email*, *for each*, *wait*, *approve* all find what they mean. Every word must match; the best matches come first.
+- An action found this way is already chosen in the new block, e.g. **Excel · Read** adds `excel --action:read`.
+- **Enter** adds after the selected block and opens its properties. **Ctrl+Enter** adds and keeps the box open, to add several blocks in a row. **↑ ↓** choose, **Esc** closes.
+- Before you type, the box lists the commands you used last, then the most common ones.
+- Sections (Else if, Else, Catch, Finally) are found too and go into the selected If or Try block.
 
 ## Blocks view
 
@@ -171,6 +181,9 @@ You cannot save while there are errors or empty required fields; the toolbar's *
 
 | Shortcut | Where | Action |
 |---|---|---|
+| Ctrl+K | Blocks | Add a command by typing what it should do |
+| Ctrl+F10 | Blocks | Run to here: debug and stop before the selected block |
+| Ctrl+Shift+Enter | While a debug run is stopped | Run the selected blocks now, in the stopped run |
 | Ctrl+S | Editor | Save the local copy |
 | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Editor, outside text fields | Undo / redo |
 | Ctrl+C / Ctrl+X / Ctrl+V | Blocks | Copy, cut, paste blocks as task text |

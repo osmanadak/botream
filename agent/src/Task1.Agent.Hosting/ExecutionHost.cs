@@ -152,6 +152,27 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
         return Enum.TryParse<DebugAction>(name, ignoreCase: true, out var parsed) && debugger.Apply(parsed);
     }
 
+    /// <summary>
+    /// <c>task:debug</c> with <c>run: { commands }</c>: runs those commands in the stopped run (the
+    /// editor's "Run this block now") and answers whether they went through.
+    /// </summary>
+    public async Task<ImmediateRunResult> RunWhilePausedAsync(JsonElement payload)
+    {
+        ExecutionDebugger? debugger;
+        lock (_gate) debugger = Current?.ExecutionId == payload.GetProperty("executionId").GetString() ? _context?.Debugger : null;
+        if (debugger is null) return new ImmediateRunResult(false, "The run is not being debugged on this agent", 0);
+        IReadOnlyList<CommandNode> commands;
+        try
+        {
+            commands = CommandTree.Parse(payload.GetProperty("run").GetProperty("commands").GetRawText());
+        }
+        catch (JsonException exception)
+        {
+            return new ImmediateRunResult(false, $"The commands cannot be read: {exception.Message}", 0);
+        }
+        return await debugger.RunWhilePausedAsync(commands);
+    }
+
     /// <summary>Pauses before the next command (the progress window on the agent). The log records it.</summary>
     public bool Pause() => SetPaused(null, true, "by the user on the agent");
 
@@ -263,6 +284,7 @@ public sealed class ExecutionHost(ExecutionEngine engine, AgentActivityLog activ
                 Pictures = request.Pictures,
                 Globals = GlobalValues.Build(request.Globals, warning => sink.Write(new ExecutionLogEntry(DateTimeOffset.Now, ExecutionLogLevel.Warning, warning, null, null))),
             };
+            if (context.Debugger is { } debugger) debugger.Runner = async (commands, token) => await engine.ExecuteBlockAsync(commands, context, token);
             if (request.Debug is not null) activity.Add(ExecutionLogLevel.Info, $"Debugging '{request.TaskName}': the IDE controls the run");
             WatchPauses(context.Control, request.ExecutionId, channel);
             lock (_gate) _context = context;

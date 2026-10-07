@@ -4,6 +4,8 @@ export interface RunRequest {
   mode: 'run' | 'debug';
   /** Run from here: the main-level command (or step) the run starts at. */
   startAt?: string;
+  /** Run to here (debug): the run stops before this command, without a lasting breakpoint. */
+  stopAt?: string;
 }
 
 interface RunRequestState {

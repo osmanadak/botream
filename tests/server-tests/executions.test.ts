@@ -476,9 +476,11 @@ describe('agents and executions', () => {
     let received: ExecuteTaskPayload | undefined;
     const commands: unknown[] = [];
     const agent = await connectAgent('Robot-Debug', (_socket, payload) => (received = payload));
-    agent.on(AGENT_EVENTS.debug, (command: unknown, ack: (reply: unknown) => void) => {
+    agent.on(AGENT_EVENTS.debug, (command: { run?: { commands: { params: { message?: string } }[] } }, ack: (reply: unknown) => void) => {
       commands.push(command);
-      ack({ accepted: true });
+      // Run this block now: a log that says "fail" fails, like a block with a wrong selector.
+      if (command.run) ack(command.run.commands.some((block) => block.params.message === 'fail') ? { ok: false, error: 'Element not found' } : { ok: true, commands: command.run.commands.length });
+      else ack({ accepted: true });
     });
 
     const started = await call('POST', '/api/executions', { taskId: task.id, debug: { breakpoints: ['s', 'c', 'unknown'] } });
@@ -511,10 +513,20 @@ describe('agents and executions', () => {
     expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, action: 'stepOver' })).toEqual({ ok: true });
     expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, breakpoints: [] })).toEqual({ ok: true });
     expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id })).toMatchObject({ ok: false });
-    expect(commands).toEqual([
+    // Blocks run in the stopped run (as the editor has them, saved or not), with the agent's answer.
+    const block = { id: 'x', type: 'log', params: { message: 'try $total$' } };
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, run: { commands: [block] } })).toEqual({ ok: true });
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, run: { commands: [{ ...block, params: { message: 'fail' } }] } })).toEqual({
+      ok: false,
+      message: 'Element not found',
+    });
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, run: { commands: [] } })).toMatchObject({ ok: false });
+    expect(commands.slice(0, 2)).toEqual([
       { executionId: id, action: 'stepOver' },
       { executionId: id, breakpoints: [] },
     ]);
+    // In the variable syntax this (older-style) test agent knows, like the run itself.
+    expect(commands[2]).toMatchObject({ executionId: id, run: { commands: [{ ...block, params: { message: 'try $total' } }] } });
 
     // Once finished, the run cannot be controlled any more.
     await agent.emitWithAck(AGENT_EVENTS.complete, { executionId: id, status: 'Completed' });
