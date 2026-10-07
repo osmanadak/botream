@@ -178,7 +178,9 @@ describe('event triggers', () => {
     // The server's timer retries the waiting events (every 100 ms in this test).
     await until(() => robot.executions, (executions) => executions.length === 3);
     expect(robot.executions.map((payload) => (payload.inputs.trigger as { Name: string }).Name)).toEqual(['a.pdf', 'b.pdf', 'c.pdf']);
-    expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>()).toMatchObject({ queued: 0, fireCount: 3, lastStatus: 'Started' });
+    // The count is written once the run has reached the agent.
+    const fired = await until(async () => (await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>(), (dto) => dto.fireCount === 3);
+    expect(fired).toMatchObject({ queued: 0, fireCount: 3, lastStatus: 'Started' });
 
     // Only the watching agent may fire it.
     const other = await connectAgent('Robot-X');

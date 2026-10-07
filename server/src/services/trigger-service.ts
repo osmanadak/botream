@@ -141,9 +141,8 @@ export class TriggerService {
         configJson: JSON.stringify(config),
         ...(input.inputs !== undefined ? { inputValuesJson: JSON.stringify(input.inputs) } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
-        // A changed definition starts with a clean slate.
-        lastStatus: null,
-        lastMessage: null,
+        // A changed definition starts with a clean slate (renaming or switching it off keeps the history).
+        ...(input.config !== undefined || input.taskId !== undefined || input.agentId !== undefined || input.agentGroupId !== undefined ? { lastStatus: null, lastMessage: null } : {}),
       },
     });
     if (input.isActive === false) this.queues.delete(id);

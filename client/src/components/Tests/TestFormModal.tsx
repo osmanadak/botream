@@ -193,8 +193,8 @@ export function TestFormModal({ open, taskId, commands, test, onClose }: TestFor
           </Form.List>
         )}
         <div className="grid grid-cols-2 gap-x-4">
-          <Form.Item name="timeoutSeconds" label="The run may take up to">
-            <InputNumber min={10} max={86400} addonAfter="s" className="w-full" />
+          <Form.Item name="timeoutSeconds" label="The run may take up to (seconds)">
+            <InputNumber min={10} max={86400} className="w-full" />
           </Form.Item>
           <Form.Item name="isActive" label="Active (run with all tests)" valuePropName="checked">
             <Switch />

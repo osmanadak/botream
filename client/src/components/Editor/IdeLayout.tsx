@@ -187,7 +187,7 @@ export function IdeLayout() {
       <Group orientation="horizontal" className="h-full">
         <Panel defaultSize={240} minSize={200} maxSize={360} style={{ background: palette.surface }}>
           <div className="flex h-full flex-col">
-            <div className="flex h-11 shrink-0 items-stretch gap-4 px-4" style={{ borderBottom: `1px solid ${palette.border}` }}>
+            <div className="flex h-11 shrink-0 items-stretch gap-3.5 px-4" style={{ borderBottom: `1px solid ${palette.border}` }}>
               {(['commands', 'variables', 'tests'] as const).map((tab) => (
                 <button
                   key={tab}

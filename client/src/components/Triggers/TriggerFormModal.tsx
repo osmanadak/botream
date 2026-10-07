@@ -75,7 +75,7 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
     form.setFieldsValue({
       name: trigger?.name ?? '',
       taskId: trigger?.taskId,
-      agent: trigger?.agentId ? `agent:${trigger.agentId}` : trigger?.agentGroupId ? `group:${trigger.agentGroupId}` : ANY_AGENT,
+      agent: trigger?.agentId ? `agent:${trigger.agentId}` : trigger?.agentGroupId ? `group:${trigger.agentGroupId}` : AGENT_TRIGGER_TYPES.includes(initialType) ? undefined : ANY_AGENT,
       isActive: trigger?.isActive ?? true,
       config: { filter: '*.*', event: 'created', port: 993, security: 'ssl', authType: 'password', folder: initialType === 'mail' ? 'INBOX' : undefined, intervalSeconds: 60, ...(trigger?.config ?? {}) },
       ...Object.fromEntries(Object.entries(trigger?.inputs ?? {}).map(([name, value]) => [`input:${name}`, typeof value === 'string' ? value : JSON.stringify(value)])),
@@ -126,7 +126,20 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
     >
       <Form form={form} layout="vertical" requiredMark="optional" className="pt-2">
         <Form.Item label="Starts when" required>
-          <Radio.Group value={type} onChange={(event) => setType(event.target.value as TriggerType)} disabled={trigger !== null} className="grid w-full grid-cols-2 gap-2">
+          <Radio.Group
+            value={type}
+            onChange={(event) => {
+              const next = event.target.value as TriggerType;
+              setType(next);
+              // Watched triggers run on one agent: "any" does not apply to them.
+              const agent = form.getFieldValue('agent') as string | undefined;
+              if (AGENT_TRIGGER_TYPES.includes(next) && !agent?.startsWith('agent:')) form.setFieldValue('agent', undefined);
+              if (!AGENT_TRIGGER_TYPES.includes(next) && agent === undefined) form.setFieldValue('agent', ANY_AGENT);
+              if (next === 'mail' && !form.getFieldValue(['config', 'folder'])) form.setFieldValue(['config', 'folder'], 'INBOX');
+            }}
+            disabled={trigger !== null}
+            className="grid w-full grid-cols-2 gap-2"
+          >
             {(Object.keys(TRIGGER_TYPE_VIEW) as TriggerType[]).map((key) => (
               <Radio.Button key={key} value={key} style={{ height: 'auto', padding: '8px 12px', borderRadius: 8, lineHeight: 1.35 }}>
                 <div style={{ fontWeight: 600 }}>
@@ -233,18 +246,18 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
                 <Select showSearch options={credentials.map((credential) => ({ value: credential.name, label: credential.name }))} />
               </Form.Item>
             </div>
-            <div className="grid grid-cols-[1fr_1fr_1fr_130px] gap-x-4">
-              <Form.Item name={['config', 'folder']} label="Mail folder">
-                <Input placeholder="INBOX" />
-              </Form.Item>
+            <div className="grid grid-cols-2 gap-x-4">
               <Form.Item name={['config', 'fromContains']} label="From contains">
                 <Input placeholder="@supplier.com" />
               </Form.Item>
               <Form.Item name={['config', 'subjectContains']} label="Subject contains">
                 <Input placeholder="Invoice" />
               </Form.Item>
-              <Form.Item name={['config', 'intervalSeconds']} label="Check every">
-                <InputNumber min={15} max={3600} addonAfter="s" className="w-full" />
+              <Form.Item name={['config', 'folder']} label="Mail folder">
+                <Input placeholder="INBOX" />
+              </Form.Item>
+              <Form.Item name={['config', 'intervalSeconds']} label="Check every (seconds)">
+                <InputNumber min={15} max={3600} className="w-full" />
               </Form.Item>
             </div>
             <div style={{ color: palette.textMuted, fontSize: 12, marginTop: -8, marginBottom: 12 }}>
