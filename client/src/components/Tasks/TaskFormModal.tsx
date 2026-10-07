@@ -17,6 +17,7 @@ interface TaskFormValues {
   unitCount: number;
   humanSeconds?: number | null;
   healingPolicy: HealingPolicy | 'default';
+  requirePassingTests: boolean;
 }
 
 const HEALING_OPTIONS: { value: HealingPolicy | 'default'; label: string }[] = [
@@ -69,6 +70,7 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
             unitCount: task.performance.unitCount,
             humanSeconds: task.performance.humanSeconds,
             healingPolicy: task.healingPolicy ?? 'default',
+            requirePassingTests: task.requirePassingTests,
           }
         : { folderId: defaultFolderId ?? undefined, measurePerformance: false, unitCount: 1 },
     );
@@ -94,6 +96,7 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
               humanSeconds: values.humanSeconds ?? null,
             },
             healingPolicy: values.healingPolicy === 'default' ? null : values.healingPolicy,
+            requirePassingTests: values.requirePassingTests,
           },
         });
         message.success('Task updated');
@@ -174,6 +177,17 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
               extra="Suggest only suits tasks whose clicks must never go to a wrong element: runs fail as before, and the editor shows the element self-healing would have used. Tasks called through runtask follow their own setting."
             >
               <Select options={HEALING_OPTIONS} />
+            </Form.Item>
+            <Divider orientation="left" plain style={{ margin: '16px 0 12px' }}>
+              <span style={{ color: palette.textMuted, fontSize: 13 }}>Tests</span>
+            </Divider>
+            <Form.Item
+              name="requirePassingTests"
+              label="Pushing needs passing tests"
+              valuePropName="checked"
+              extra="Every active test (editor → Tests) must have passed on the local copy, as it is, before it can be pushed."
+            >
+              <Switch />
             </Form.Item>
           </>
         ) : (

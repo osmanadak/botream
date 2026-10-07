@@ -17,7 +17,7 @@ import { getErrorMessage } from '@/utils/apiError';
 import { PullTaskModal } from './PullTaskModal';
 import { PushTaskModal } from './PushTaskModal';
 
-type Task = Pick<TaskSummaryDto, 'id' | 'name' | 'versionNumber' | 'pulledBy' | 'local'>;
+type Task = Pick<TaskSummaryDto, 'id' | 'name' | 'versionNumber' | 'pulledBy' | 'local'> & Partial<Pick<TaskSummaryDto, 'requirePassingTests'>>;
 
 export interface WorkspaceActionCallbacks {
   /** After a pull (also with dependencies) or a clone: the task is in the local workspace. */

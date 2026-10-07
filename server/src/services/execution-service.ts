@@ -176,6 +176,22 @@ export class ExecutionService {
     this.finishListeners.push(listener);
   }
 
+  private readonly finishWaiters = new Map<string, ((execution: ExecutionDto) => void)[]>();
+
+  /** The execution once it has finished; null when it takes longer than `timeoutMs` (it keeps running). */
+  async waitForFinish(executionId: string, timeoutMs: number): Promise<ExecutionDto | null> {
+    const finished = new Promise<ExecutionDto | null>((resolve) => {
+      const waiters = this.finishWaiters.get(executionId) ?? [];
+      waiters.push(resolve);
+      this.finishWaiters.set(executionId, waiters);
+      setTimeout(() => resolve(null), timeoutMs).unref();
+    });
+    // It may have finished before the wait began.
+    const now = await this.get(executionId);
+    if (!ACTIVE_STATUSES.includes(now.status)) return now;
+    return finished;
+  }
+
   async start(
     taskId: number,
     agentId: number | undefined,
@@ -643,6 +659,8 @@ export class ExecutionService {
       this.hub.notifyExecution(executionId, MONITOR_EVENTS.status, finished);
       this.hub.notifyExecutionsChanged();
       for (const listener of this.finishListeners) listener(finished);
+      for (const resolve of this.finishWaiters.get(executionId) ?? []) resolve(finished);
+      this.finishWaiters.delete(executionId);
     }
   }
 

@@ -54,6 +54,7 @@ Each entry shows **When**, the **Action**, the **User** (or *system*), the **Tar
 | Sign-in | Login success, Login failed (with the reason), Logout, Refresh token reuse detected |
 | Users and roles | User create, User update, User deactivate, Role update |
 | Tasks | Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release |
+| Task tests | Task test create, Task test update, Task test delete, Task test run |
 | Runs | Execution start, Execution cancel, Execution pause, Execution resume, Execution task control (`stoptask`/`pausetask`/`resumetask --name`) |
 | Schedules | Schedule create, Schedule update, Schedule delete, Schedule run now |
 | Triggers | Trigger create, Trigger update, Trigger delete, Trigger token renew |
