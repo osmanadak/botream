@@ -5,6 +5,7 @@ Platform genelindeki yapılandırma tek bir sayfada, yalnızca yöneticilerin a�
 ## Ayarlar sayfasıyla çalışma {#working-with-the-settings-page}
 
 - Ayarlar kartlar hâlinde gruplanmıştır: Directory (LDAP), Agents, Executions, Self-healing, Notifications, Mail (SMTP), AI ve Audit. Her ayar ne yaptığını ve değiştirildikten sonra kimin ne zaman değiştirdiğini gösterir.
+- Bölümler kapalı başlar: açmak veya kapatmak için bölümün başlığına tıklayın. Değişiklik içeren kapalı bir bölüm, kaç değişikliğin kaydedilmediğini gösterir.
 - İhtiyacınız olan kadar ayarı düzenleyin, ardından **Save changes**'e (veya **Discard**'a) tıklayın. **Unsaved** olarak işaretlenen ayarlar henüz kaydedilmemiştir. Her kayıt, nelerin değiştiğiyle birlikte [denetim kaydına](monitoring.html) işlenir.
 - Hiç değiştirmediğiniz bir ayar, aşağıdaki başvuruda gösterilen varsayılan değerini kullanır. Robotlar ve sunucu ayarları her ihtiyaç duyduklarında okur; bu nedenle yeniden başlatılması gereken bir şey yoktur.
 

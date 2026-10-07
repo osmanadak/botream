@@ -5,6 +5,7 @@ Platform-wide configuration lives on one page, **Administration → Settings**, 
 ## Working with the settings page
 
 - Settings are grouped into cards: Directory (LDAP), Agents, Executions, Self-healing, Notifications, Mail (SMTP), AI and Audit. Each setting shows what it does and, once changed, who changed it and when.
+- The sections start closed: click a section's title to open or close it. A closed section with changes shows how many are unsaved.
 - Edit as many settings as you need, then click **Save changes** (or **Discard**). Settings marked **Unsaved** have not been saved yet. Every save is recorded in the [audit log](monitoring.html) with what changed.
 - A setting you never changed uses its default, shown in the reference below. Robots and the server read the settings each time they need them, so there is nothing to restart.
 
