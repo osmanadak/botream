@@ -44,6 +44,22 @@ describe('recording to commands', () => {
     expect(recordingToCommands([], { browserVariable: 'page', createId: () => 'x' })).toEqual([]);
   });
 
+  it('keeps the frame of an element and notes values the task must compute', () => {
+    const steps: RecordedWebStep[] = [
+      { action: 'settext', element: element('#date'), value: '05.10.2026', frame: '#content >> iframe[name="form"]', valueRule: 'today minus 2 days, as dd.MM.yyyy' },
+      { action: 'click', element: element('#ok') },
+    ];
+    const commands = recordingToCommands(steps, { browserVariable: 'page', pageExists: true, createId: () => 'x' });
+    expect(serializeDsl(commands)).toBe(
+      [
+        'comment --text:"Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)"',
+        'capture --browser:$page$ --action:settext --dompath:#date --frame:"#content >> iframe[name=`"form`"]" --value:05.10.2026',
+        'capture --browser:$page$ --action:click --dompath:#ok',
+      ].join('\n'),
+    );
+    expect(validateCommands(commands).filter((problem) => problem.severity === 'error')).toEqual([]);
+  });
+
   const notepad = { title: 'Untitled - Notepad', path: 'C:\\Windows\\notepad.exe', processName: 'notepad' };
   const desktopElement = (name: string, window = notepad): NonNullable<RecordedStep['desktopElement']> => ({
     by: 'name',

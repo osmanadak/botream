@@ -25,6 +25,12 @@ export interface RecordingOptions {
 
 const PASSWORD_NOTE = 'Enter the password here: keep it in a vault and use a credential variable ($cred.Password$)';
 
+/**
+ * Starts the comment before a value the task must work out when it runs (a date relative to
+ * today...); refining the recording turns it into commands that compute the value.
+ */
+export const COMPUTED_VALUE_NOTE = 'Computed value:';
+
 function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }
@@ -99,6 +105,8 @@ export function recordingToCommands(steps: readonly RecordedStep[], options: Rec
       default: {
         if (!step.element) break;
         const params: CommandParams = { browser: page, action: step.action === 'keys' ? 'sendkeys' : step.action, ...webElementParams(step) };
+        if (step.frame) params.frame = step.frame;
+        if (step.valueRule && !step.secret) add('comment', { text: `${COMPUTED_VALUE_NOTE} ${step.valueRule} (recorded: ${step.value ?? step.keys ?? ''})` });
         if (step.action === 'settext') {
           if (step.secret) add('comment', { text: PASSWORD_NOTE });
           params.value = step.secret ? '' : (step.value ?? '');

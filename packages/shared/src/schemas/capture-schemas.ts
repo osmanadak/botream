@@ -225,6 +225,13 @@ export const recordedStepSchema = z.object({
   amount: z.number().nullish(),
   /** A password field: the value (or the keys) was not recorded. */
   secret: z.boolean().nullish(),
+  /** Browser element actions inside an iframe: the frame, as --frame takes it (outer >> inner). */
+  frame: z.string().max(1000).nullish(),
+  /**
+   * How the typed value is worked out when the task runs (AI exploration), e.g. "today minus 2
+   * days as dd.MM.yyyy": the recorded value is only what it was this time.
+   */
+  valueRule: z.string().max(300).nullish(),
 });
 export type RecordedStep = z.infer<typeof recordedStepSchema>;
 /** @deprecated Use recordedStepSchema. */

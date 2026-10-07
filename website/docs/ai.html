@@ -86,7 +86,7 @@
 <ul>
 <li>Free or busy endpoints can queue a request for minutes before they start answering. If you see timeouts, choose a faster model or raise <strong>Timeout</strong>.</li>
 <li>&quot;Thinking&quot; models spend part of <strong>Maximum answer length</strong> on reasoning before they write the answer. Keep the value generous; if answers come back cut off, raise it.</li>
-<li>Pictures (in the <code>ai</code> command and in failure screenshots) need a model that reads images.</li>
+<li>Pictures (in the <code>ai</code> command, in failure screenshots and while exploring) need a model that reads images.</li>
 </ul>
 <h2 id="privacy-what-is-sent-where"><a class="anchor" href="#privacy-what-is-sent-where" aria-hidden="true">#</a>Privacy: what is sent where</h2>
 <p>Only the Robira Server talks to the model, and only for the features below. Every call is written to the audit log (<strong>Administration → Audit log</strong>) with the model and the sizes involved, never with the content.</p>
@@ -105,7 +105,7 @@
 </tr>
 <tr>
 <td>AI Task Generator, <strong>Explore in a browser</strong></td>
-<td>Your description and, for each step, the page address, title, the start of the visible text and the visible interactive elements. Values of password fields are never read.</td>
+<td>Your description and, for each step, the page address, title, its main visible text, the elements a person can use with their labels, and the browser&#39;s date; with <strong>Show the page to the model while exploring</strong> on, also a picture of the browser window. Values of password fields are never read.</td>
 <td><code>AI_EXPLORE</code></td>
 </tr>
 <tr>
@@ -155,6 +155,19 @@
 <li>Click <strong>Start exploring</strong>.</li>
 </ol>
 <p>A visible browser opens on the agent with its own profile. The dialog shows the page title, a log of what the model thinks and does, and a counter of the steps taken. An exploration takes at most 40 steps.</p>
+<p><strong>What the model sees</strong></p>
+<p>At every step the agent reads the page the way a person sees it, and the model gets:</p>
+<ul>
+<li><strong>The elements a person can use now</strong>, numbered, each with the name a person reads for it: its label, or the text written next to it (also in table layouts), its placeholder, and the section, form or dialog it is in. Fields also show their state: value, required, read-only, the date format of date fields, and whether a menu or list is expanded or collapsed.</li>
+<li><strong>Frames and components:</strong> elements inside iframes (back-office applications often show their forms in one) and inside web components (open shadow roots) are listed like the others. Recorded steps keep the frame (<code>--frame</code>), so the finished task finds them again.</li>
+<li><strong>Only what can be used:</strong> links in a closed drawer menu, elements behind an open dialog and hidden elements are left out. Elements outside the visible area are listed after the visible ones, marked to scroll to.</li>
+<li><strong>Lists that open by script:</strong> dropdowns built by web frameworks, which are not real <code>select</code> lists, are recognised too. The model clicks them, then picks the option from the list that appears.</li>
+<li><strong>What each action changed:</strong> a new page, a dialog that opened, options that appeared, a field&#39;s new value, or <em>nothing visible changed</em>, so the model tries another way instead of repeating a click. The agent waits until the page stops changing (animations included) before it reads it.</li>
+<li><strong>Today&#39;s date and time</strong> as the browser has them, with its time zone and date format.</li>
+<li><strong>A picture of the browser</strong> with the element numbers drawn on it, when <strong>Show the page to the model while exploring</strong> is on under <strong>Administration → Settings → AI</strong> (on by default). Models that read images recognise pages far better. A model that only reads text refuses the picture; the exploration then goes on without pictures and says so in the log.</li>
+</ul>
+<p><strong>Values computed when the task runs</strong></p>
+<p>When the description asks for a value that depends on the day or on earlier steps, such as &quot;the date 2 days ago&quot; or &quot;the first day of this month&quot;, the model types the value for today and notes how it is worked out. The recorded step gets a comment such as <em>Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)</em>. Refining then writes the commands that compute it on every run (<code>set --type:datetime --value:now</code>, <code>variable --action:adddays</code>, <code>variable --action:format</code>), so the task never types a fixed date.</p>
 <p><strong>Taking part</strong></p>
 <p>The model stops and waits for you in three situations:</p>
 <div class="table-wrap"><table>
@@ -196,6 +209,7 @@
 <li>removes noise such as double clicks, focus clicks before typing and needless scrolling;</li>
 <li>groups the commands into named steps;</li>
 <li>turns typed values into task inputs (the recorded value becomes the default) and repeats into a loop over a list input;</li>
+<li>computes values that depend on the day the task runs (a date 2 days ago, this month) instead of typing the recorded date;</li>
 <li>adds waits after page changes;</li>
 <li>replaces password steps with a credential variable.</li>
 </ul>

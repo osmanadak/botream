@@ -86,7 +86,7 @@
 <ul>
 <li>Ücretsiz veya yoğun uç noktalar, bir isteği yanıtlamaya başlamadan önce dakikalarca kuyrukta tutabilir. Zaman aşımları görüyorsanız daha hızlı bir model seçin veya <strong>Timeout</strong> değerini artırın.</li>
 <li>&quot;Düşünen&quot; modeller, yanıtı yazmadan önce <strong>Maximum answer length</strong> değerinin bir kısmını akıl yürütmeye harcar. Değeri cömert tutun; yanıtlar yarıda kesilmiş geliyorsa artırın.</li>
-<li>Resimler (<code>ai</code> komutunda ve hata ekran görüntülerinde) resim okuyabilen bir model gerektirir.</li>
+<li>Resimler (<code>ai</code> komutunda, hata ekran görüntülerinde ve keşif sırasında) resim okuyabilen bir model gerektirir.</li>
 </ul>
 <h2 id="privacy-what-is-sent-where"><a class="anchor" href="#privacy-what-is-sent-where" aria-hidden="true">#</a>Gizlilik: ne nereye gönderilir</h2>
 <p>Modelle yalnızca Robira Server konuşur ve yalnızca aşağıdaki özellikler için. Her çağrı, içerik olmadan, model ve ilgili boyutlarla birlikte denetim kaydına (<strong>Administration → Audit log</strong>) yazılır.</p>
@@ -105,7 +105,7 @@
 </tr>
 <tr>
 <td>AI Görev Üreticisi, <strong>Explore in a browser</strong></td>
-<td>Açıklamanız ve her adım için sayfa adresi, başlığı, görünür metnin başlangıcı ve görünür etkileşimli elementler. Parola alanlarının değerleri hiçbir zaman okunmaz.</td>
+<td>Açıklamanız ve her adım için sayfa adresi, başlığı, ana görünür metni, bir kişinin kullanabileceği elementler ve etiketleri, tarayıcının tarihi; <strong>Show the page to the model while exploring</strong> açıksa ayrıca tarayıcı penceresinin bir resmi. Parola alanlarının değerleri hiçbir zaman okunmaz.</td>
 <td><code>AI_EXPLORE</code></td>
 </tr>
 <tr>
@@ -155,6 +155,19 @@
 <li><strong>Start exploring</strong> düğmesine tıklayın.</li>
 </ol>
 <p>Ajanda kendi profiline sahip görünür bir tarayıcı açılır. İletişim kutusu sayfa başlığını, modelin ne düşündüğünü ve ne yaptığını gösteren bir günlüğü ve atılan adımların sayacını gösterir. Bir keşif en fazla 40 adım sürer.</p>
+<p><strong>Modelin gördükleri</strong></p>
+<p>Ajan her adımda sayfayı bir kişinin gördüğü gibi okur ve model şunları alır:</p>
+<ul>
+<li><strong>Bir kişinin şu anda kullanabileceği elementler</strong>, numaralı olarak; her biri bir kişinin onun için okuduğu adla: etiketi ya da yanında yazan metin (tablo düzenlerinde de), yer tutucusu ve içinde bulunduğu bölüm, form veya iletişim kutusu. Alanlar durumlarını da gösterir: değer, zorunlu, salt okunur, tarih alanlarının tarih biçimi ve bir menünün veya listenin açık mı kapalı mı olduğu.</li>
+<li><strong>Çerçeveler ve bileşenler:</strong> iframe&#39;lerin içindeki elementler (kurumsal uygulamalar formlarını çoğu zaman birinin içinde gösterir) ve web bileşenlerinin içindekiler (açık shadow root&#39;lar) diğerleri gibi listelenir. Kaydedilen adımlar çerçeveyi (<code>--frame</code>) korur; böylece bitmiş görev onları yeniden bulur.</li>
+<li><strong>Yalnızca kullanılabilenler:</strong> kapalı bir çekmece menüsündeki bağlantılar, açık bir iletişim kutusunun arkasında kalan elementler ve gizli elementler listelenmez. Görünür alanın dışındaki elementler görünenlerden sonra, kaydırılması gerektiği belirtilerek listelenir.</li>
+<li><strong>Betikle açılan listeler:</strong> web çatılarıyla yapılmış, gerçek bir <code>select</code> olmayan açılır listeler de tanınır. Model önce listeye tıklar, sonra açılan listeden seçeneği seçer.</li>
+<li><strong>Her eylemin neyi değiştirdiği:</strong> yeni bir sayfa, açılan bir iletişim kutusu, beliren seçenekler, bir alanın yeni değeri ya da <em>nothing visible changed</em>. Böylece model aynı tıklamayı tekrarlamak yerine başka bir yol dener. Ajan sayfayı okumadan önce sayfanın değişmeyi bırakmasını (animasyonlar dahil) bekler.</li>
+<li><strong>Bugünün tarihi ve saati</strong>, tarayıcıdaki haliyle, saat dilimi ve tarih biçimiyle birlikte.</li>
+<li><strong>Tarayıcının bir resmi</strong>, üzerine element numaraları çizilmiş olarak; <strong>Administration → Settings → AI</strong> altında <strong>Show the page to the model while exploring</strong> açıksa (varsayılan olarak açıktır). Resim okuyabilen modeller sayfaları çok daha iyi tanır. Yalnızca metin okuyan bir model resmi reddeder; keşif o zaman resimsiz devam eder ve bunu günlükte belirtir.</li>
+</ul>
+<p><strong>Görev çalışırken hesaplanan değerler</strong></p>
+<p>Açıklama güne veya önceki adımlara bağlı bir değer istediğinde, örneğin &quot;2 gün önceki tarih&quot; ya da &quot;bu ayın ilk günü&quot;, model bugün için değeri yazar ve nasıl bulunduğunu not eder. Kaydedilen adıma <em>Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)</em> gibi bir yorum eklenir. İyileştirme (refine) bunu her çalıştırmada değeri hesaplayan komutlara çevirir (<code>set --type:datetime --value:now</code>, <code>variable --action:adddays</code>, <code>variable --action:format</code>); böylece görev hiçbir zaman sabit bir tarih yazmaz.</p>
 <p><strong>Sürece katılma</strong></p>
 <p>Model üç durumda durur ve sizi bekler:</p>
 <div class="table-wrap"><table>
@@ -196,6 +209,7 @@
 <li>çift tıklamalar, yazmadan önceki odak tıklamaları ve gereksiz kaydırmalar gibi gürültüyü kaldırır;</li>
 <li>komutları adlandırılmış adımlar halinde gruplar;</li>
 <li>yazılan değerleri görev girdilerine (kaydedilen değer varsayılan olur), tekrarları da bir liste girdisi üzerinde dönen bir döngüye dönüştürür;</li>
+<li>görevin çalıştığı güne bağlı değerleri (2 gün önceki tarih, bu ay) kaydedilen tarihi yazmak yerine hesaplar;</li>
 <li>sayfa değişikliklerinden sonra beklemeler ekler;</li>
 <li>parola adımlarını bir kimlik bilgisi değişkeniyle değiştirir.</li>
 </ul>

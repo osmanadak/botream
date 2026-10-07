@@ -30,7 +30,7 @@ Tüm verileri ağınızın içinde tutmak için Robira Server'ın erişebildiği
 
 - Ücretsiz veya yoğun uç noktalar, bir isteği yanıtlamaya başlamadan önce dakikalarca kuyrukta tutabilir. Zaman aşımları görüyorsanız daha hızlı bir model seçin veya **Timeout** değerini artırın.
 - "Düşünen" modeller, yanıtı yazmadan önce **Maximum answer length** değerinin bir kısmını akıl yürütmeye harcar. Değeri cömert tutun; yanıtlar yarıda kesilmiş geliyorsa artırın.
-- Resimler (`ai` komutunda ve hata ekran görüntülerinde) resim okuyabilen bir model gerektirir.
+- Resimler (`ai` komutunda, hata ekran görüntülerinde ve keşif sırasında) resim okuyabilen bir model gerektirir.
 
 ## Gizlilik: ne nereye gönderilir {#privacy-what-is-sent-where}
 
@@ -39,7 +39,7 @@ Modelle yalnızca Robira Server konuşur ve yalnızca aşağıdaki özellikler i
 | Özellik | Modelin aldığı | Denetim eylemi |
 |---|---|---|
 | AI Görev Üreticisi, **Write the task** | Açıklamanız; **Append to the task** ile ayrıca görevin mevcut komutları | `AI_GENERATE_TASK` |
-| AI Görev Üreticisi, **Explore in a browser** | Açıklamanız ve her adım için sayfa adresi, başlığı, görünür metnin başlangıcı ve görünür etkileşimli elementler. Parola alanlarının değerleri hiçbir zaman okunmaz. | `AI_EXPLORE` |
+| AI Görev Üreticisi, **Explore in a browser** | Açıklamanız ve her adım için sayfa adresi, başlığı, ana görünür metni, bir kişinin kullanabileceği elementler ve etiketleri, tarayıcının tarihi; **Show the page to the model while exploring** açıksa ayrıca tarayıcı penceresinin bir resmi. Parola alanlarının değerleri hiçbir zaman okunmaz. | `AI_EXPLORE` |
 | **Improve with AI** (kayıtlar) | Kaydedilen komutlar, hedef ve görevin zaten sahip olduğu değişkenlerin adları. Kayıt sırasında yazılan parolalar kaydedilmez. | `AI_REFINE_RECORDING` |
 | `ai` komutu | Komutun girdi metni ve dosya içerikleri | `AI_TASK_COMMAND` |
 | AI hata analizi | Hata, başarısız komut, son 40 günlük satırı, self-healing (kendi kendini onarma) denemeleri ve değişkenler; gizli görünen adların (password, token, API key ve benzerleri) değerleri `***` ile değiştirilir; ekran görüntüsü yalnızca **Send failure screenshots to the model** açıksa gönderilir | `AI_ANALYZE_FAILURE` |
@@ -83,6 +83,22 @@ Bu modda model, bir ajandaki gerçek bir tarayıcıda bir insanın yapacağı gi
 
 Ajanda kendi profiline sahip görünür bir tarayıcı açılır. İletişim kutusu sayfa başlığını, modelin ne düşündüğünü ve ne yaptığını gösteren bir günlüğü ve atılan adımların sayacını gösterir. Bir keşif en fazla 40 adım sürer.
 
+**Modelin gördükleri**
+
+Ajan her adımda sayfayı bir kişinin gördüğü gibi okur ve model şunları alır:
+
+- **Bir kişinin şu anda kullanabileceği elementler**, numaralı olarak; her biri bir kişinin onun için okuduğu adla: etiketi ya da yanında yazan metin (tablo düzenlerinde de), yer tutucusu ve içinde bulunduğu bölüm, form veya iletişim kutusu. Alanlar durumlarını da gösterir: değer, zorunlu, salt okunur, tarih alanlarının tarih biçimi ve bir menünün veya listenin açık mı kapalı mı olduğu.
+- **Çerçeveler ve bileşenler:** iframe'lerin içindeki elementler (kurumsal uygulamalar formlarını çoğu zaman birinin içinde gösterir) ve web bileşenlerinin içindekiler (açık shadow root'lar) diğerleri gibi listelenir. Kaydedilen adımlar çerçeveyi (`--frame`) korur; böylece bitmiş görev onları yeniden bulur.
+- **Yalnızca kullanılabilenler:** kapalı bir çekmece menüsündeki bağlantılar, açık bir iletişim kutusunun arkasında kalan elementler ve gizli elementler listelenmez. Görünür alanın dışındaki elementler görünenlerden sonra, kaydırılması gerektiği belirtilerek listelenir.
+- **Betikle açılan listeler:** web çatılarıyla yapılmış, gerçek bir `select` olmayan açılır listeler de tanınır. Model önce listeye tıklar, sonra açılan listeden seçeneği seçer.
+- **Her eylemin neyi değiştirdiği:** yeni bir sayfa, açılan bir iletişim kutusu, beliren seçenekler, bir alanın yeni değeri ya da *nothing visible changed*. Böylece model aynı tıklamayı tekrarlamak yerine başka bir yol dener. Ajan sayfayı okumadan önce sayfanın değişmeyi bırakmasını (animasyonlar dahil) bekler.
+- **Bugünün tarihi ve saati**, tarayıcıdaki haliyle, saat dilimi ve tarih biçimiyle birlikte.
+- **Tarayıcının bir resmi**, üzerine element numaraları çizilmiş olarak; **Administration → Settings → AI** altında **Show the page to the model while exploring** açıksa (varsayılan olarak açıktır). Resim okuyabilen modeller sayfaları çok daha iyi tanır. Yalnızca metin okuyan bir model resmi reddeder; keşif o zaman resimsiz devam eder ve bunu günlükte belirtir.
+
+**Görev çalışırken hesaplanan değerler**
+
+Açıklama güne veya önceki adımlara bağlı bir değer istediğinde, örneğin "2 gün önceki tarih" ya da "bu ayın ilk günü", model bugün için değeri yazar ve nasıl bulunduğunu not eder. Kaydedilen adıma *Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)* gibi bir yorum eklenir. İyileştirme (refine) bunu her çalıştırmada değeri hesaplayan komutlara çevirir (`set --type:datetime --value:now`, `variable --action:adddays`, `variable --action:format`); böylece görev hiçbir zaman sabit bir tarih yazmaz.
+
 **Sürece katılma**
 
 Model üç durumda durur ve sizi bekler:
@@ -110,6 +126,7 @@ Bir [kaydı](recorder.html) durdurduktan sonra düzenleyici **Insert as recorded
 - çift tıklamalar, yazmadan önceki odak tıklamaları ve gereksiz kaydırmalar gibi gürültüyü kaldırır;
 - komutları adlandırılmış adımlar halinde gruplar;
 - yazılan değerleri görev girdilerine (kaydedilen değer varsayılan olur), tekrarları da bir liste girdisi üzerinde dönen bir döngüye dönüştürür;
+- görevin çalıştığı güne bağlı değerleri (2 gün önceki tarih, bu ay) kaydedilen tarihi yazmak yerine hesaplar;
 - sayfa değişikliklerinden sonra beklemeler ekler;
 - parola adımlarını bir kimlik bilgisi değişkeniyle değiştirir.
 

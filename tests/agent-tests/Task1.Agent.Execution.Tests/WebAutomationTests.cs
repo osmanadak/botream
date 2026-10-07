@@ -220,7 +220,7 @@ public sealed class WebAutomationTests : IDisposable
         var options = new WebAutomationOptions { ShowActions = false };
         await using var explorer = new WebExplorer(options);
         // A visible browser (the explorer is for people to watch); closed with the explorer.
-        var started = JsonNode.Parse(await explorer.StartAsync(new Uri(_page1).AbsoluteUri, default))!;
+        var started = JsonNode.Parse(await explorer.StartAsync(new Uri(_page1).AbsoluteUri, screenshot: false, default))!;
         Assert.Equal("open", (string?)started["step"]!["action"]);
         var elements = started["snapshot"]!["elements"]!.AsArray();
         var name = elements.First(element => (string?)element!["tag"] == "input" && (string?)element!["type"] is null)!;

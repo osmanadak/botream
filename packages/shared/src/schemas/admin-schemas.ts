@@ -340,6 +340,14 @@ export const SETTING_DEFINITIONS = {
       'Failure analysis also sends the screenshot taken when the run failed (needs a model that reads images). Screens may show personal data: leave off unless the model runs on your own servers.',
     defaultValue: false,
   },
+  'ai.exploreScreenshots': {
+    type: 'boolean',
+    category: 'AI',
+    label: 'Show the page to the model while exploring',
+    description:
+      'The AI Task Generator also sends a picture of the browser, with the element numbers drawn on it, at every step. Models that read images (e.g. GPT-4o, Llama 3.2 Vision, Qwen-VL) then recognise the page far better; with other models it goes on without pictures by itself.',
+    defaultValue: true,
+  },
   'ai.taskCommands': {
     type: 'boolean',
     category: 'AI',

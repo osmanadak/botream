@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
 import { AGENT_NAMESPACE, EXPLORE_EVENTS, type ExploreSessionDto, type PaginatedAuditLogs } from '@task1/shared';
-import { describeElement } from '../../server/src/services/ai-explore-service.js';
+import { describeChange, type Snapshot } from '../../server/src/services/ai-explore-page.js';
+import { describeElement, refusesPictures } from '../../server/src/services/ai-explore-service.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 
 interface AiCall {
@@ -15,11 +16,19 @@ let token: string;
 const sockets: Socket[] = [];
 const aiCalls: AiCall[] = [];
 let aiAnswers: string[] = [];
+/** The fake agent sends this picture of the browser (null: none). */
+let pictureFor: string | null = null;
+/** The fake provider refuses requests with pictures, like a text-only model. */
+let refusePictures = false;
 
 beforeAll(async () => {
   app = await createTestApp({
     aiFetch: async (_url, init) => {
-      aiCalls.push({ body: JSON.parse(String(init.body)) as AiCall['body'] });
+      const body = JSON.parse(String(init.body)) as AiCall['body'];
+      aiCalls.push({ body });
+      if (refusePictures && body.messages.some((message) => typeof message.content !== 'string')) {
+        return Response.json({ error: { message: 'Image input is not supported by this model' } }, { status: 400 });
+      }
       const next = aiAnswers.shift() ?? '{"thought": "Nothing left", "action": {"type": "done", "summary": "Fallback"}}';
       return Response.json({ choices: [{ message: { content: next } }] });
     },
@@ -65,6 +74,7 @@ const page = {
   url: 'https://crm.example.com/',
   title: 'CRM',
   text: 'Customers Search',
+  today: { date: '2026-10-07', time: '09:30', weekday: 'Wednesday', locale: 'tr-TR', timeZone: 'Europe/Istanbul', localDate: '07.10.2026' },
   elements: [
     { n: 1, tag: 'input', type: 'search', label: 'Search' },
     { n: 2, tag: 'button', text: 'Search' },
@@ -85,19 +95,20 @@ async function connectExplorer(capabilities = ['explore']): Promise<{ actions: R
   sockets.push(socket);
   const actions: Record<string, unknown>[] = [];
   const ended: string[] = [];
-  socket.on(EXPLORE_EVENTS.start, (payload: { url: string }, ack: (reply: unknown) => void) =>
-    ack({ ok: true, result: { step: { action: 'open', source: 'web', url: payload.url, at: 1 }, snapshot: page } }),
+  const picture = (wanted: unknown) => (wanted === true && pictureFor ? { screenshot: pictureFor } : {});
+  socket.on(EXPLORE_EVENTS.start, (payload: { url: string; screenshot?: boolean }, ack: (reply: unknown) => void) =>
+    ack({ ok: true, result: { step: { action: 'open', source: 'web', url: payload.url, at: 1 }, snapshot: page, ...picture(payload.screenshot) } }),
   );
   socket.on(EXPLORE_EVENTS.act, (payload: { action: Record<string, unknown> }, ack: (reply: unknown) => void) => {
     const action = payload.action;
     actions.push(action);
-    if (action.type === 'read') return ack({ ok: true, result: { snapshot: page } });
+    if (action.type === 'read') return ack({ ok: true, result: { snapshot: page, ...picture(action.screenshot) } });
     const target = page.elements.find((candidate) => candidate.n === action.element)!;
     const step =
       action.type === 'type'
-        ? { action: 'settext', source: 'web', value: action.text, at: 2, element: element(`#e${target.n}`, '') }
+        ? { action: 'settext', source: 'web', value: action.text, at: 2, element: element(`#e${target.n}`, ''), ...(action.computed ? { valueRule: action.computed } : {}) }
         : { action: 'click', source: 'web', at: 3, element: element(`#e${target.n}`, target.text ?? '') };
-    ack({ ok: true, result: { step, snapshot: page } });
+    ack({ ok: true, result: { step, snapshot: page, ...picture(action.screenshot) } });
   });
   socket.on(EXPLORE_EVENTS.end, (payload: { sessionId: string }) => ended.push(payload.sessionId));
   await new Promise<void>((resolve, reject) => {
@@ -154,7 +165,7 @@ describe('AI exploration', () => {
     ]);
     // The delete click was recorded, not done; the login fields were not typed into.
     expect(agent.actions.filter((action) => action.perform === false).map((action) => action.element)).toEqual([3, 4, 5, 6]);
-    expect(agent.actions.at(-1)).toEqual({ type: 'read' });
+    expect(agent.actions.at(-1)).toEqual({ type: 'read', screenshot: true });
     expect(agent.ended).toEqual([id]);
 
     // The model saw the numbered elements, its earlier actions and its failure.
@@ -190,8 +201,63 @@ describe('AI exploration', () => {
     expect((await call('POST', '/api/ai/explore', { prompt: 'x', url: 'ftp://files' })).statusCode).toBe(400);
   });
 
+  it('shows the page as a picture, falls back to text when the model refuses pictures, and passes computed values on', async () => {
+    const agent = await connectExplorer();
+    pictureFor = 'AAAA';
+    refusePictures = true;
+    aiAnswers.push(
+      turn('Two days ago', { type: 'type', element: 1, text: '05.10.2026', computed: 'today minus 2 days, as dd.MM.yyyy' }),
+      turn('Done', { type: 'done', summary: 'Searches' }),
+    );
+    const id = (await call('POST', '/api/ai/explore', { prompt: 'Search for 2 days ago', url: 'https://crm.example.com' })).json<ExploreSessionDto>().id;
+    const done = await waitFor(id, (session) => session.status === 'done');
+
+    // First the picture went along; the provider refused it, so the same turn went again as text, and so did the next.
+    const [withPicture, textOnly, next] = aiCalls.map((entry) => entry.body.messages[1]!.content as unknown);
+    expect(withPicture).toEqual([expect.objectContaining({ type: 'text' }), { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AAAA' } }]);
+    expect(typeof textOnly).toBe('string');
+    expect(typeof next).toBe('string');
+    expect(done.log.some((entry) => entry.text.includes('does not read images'))).toBe(true);
+    // Later steps no longer ask the agent for pictures.
+    expect(agent.actions[0]).toMatchObject({ type: 'type', text: '05.10.2026', computed: 'today minus 2 days, as dd.MM.yyyy', screenshot: false });
+    expect(done.result!.steps[1]).toMatchObject({ action: 'settext', value: '05.10.2026', valueRule: 'today minus 2 days, as dd.MM.yyyy' });
+
+    // The model got the browser's date and what its action changed.
+    expect(textOnly).toContain('Today in the browser: Wednesday 2026-10-07 09:30');
+    expect(next).toContain('(computed: today minus 2 days, as dd.MM.yyyy) → nothing visible changed');
+    pictureFor = null;
+    refusePictures = false;
+  });
+
   it('describes elements in one line', () => {
-    expect(describeElement({ n: 7, tag: 'input', type: 'email', label: 'E-mail', value: 'a@b.c', offscreen: true })).toBe('[7] input type=email label="E-mail" value="a@b.c" (below/above the visible area)');
+    expect(describeElement({ n: 7, tag: 'input', type: 'email', label: 'E-mail', value: 'a@b.c', offscreen: true })).toBe('[7] input type=email label="E-mail" value="a@b.c" (scroll to see it)');
     expect(describeElement({ n: 2, tag: 'select', options: ['A', 'B'], checked: false })).toBe('[2] select unchecked options=["A","B"]');
+    expect(
+      describeElement({ n: 4, tag: 'input', type: 'text', label: 'Tarih', placeholder: 'gg.aa.yyyy', readonly: true, context: 'form "Filtre"', frame: 'content', covered: true }),
+    ).toBe('[4] input type=text label="Tarih" placeholder="gg.aa.yyyy" read-only in form "Filtre" [frame content] (covered by another element)');
+    expect(describeElement({ n: 9, tag: 'div', role: 'combobox', text: 'Şirket türü', expanded: false, popup: 'listbox' })).toBe('[9] div role=combobox "Şirket türü" collapsed opens a listbox');
+  });
+
+  it('tells the model what an action changed', () => {
+    const before: Snapshot = { url: 'https://a.example/', title: 'A', text: 'x', elements: [{ n: 1, tag: 'div', role: 'combobox', text: 'Type', expanded: false }] };
+    const opened: Snapshot = {
+      ...before,
+      elements: [
+        { n: 1, tag: 'div', role: 'combobox', text: 'Type', expanded: true },
+        { n: 2, tag: 'li', role: 'option', text: 'Ltd' },
+        { n: 3, tag: 'li', role: 'option', text: 'AŞ' },
+      ],
+    };
+    expect(describeChange(before, opened)).toBe('2 elements appeared: [2] "Ltd", [3] "AŞ"; [1] "Type" is now expanded');
+    expect(describeChange(before, before)).toBe('nothing visible changed');
+    expect(describeChange(before, { ...before, url: 'https://a.example/list', title: 'List' })).toBe('the page changed to https://a.example/list ("List")');
+    expect(describeChange(before, { ...before, dialog: 'Confirm' })).toBe('a dialog opened: "Confirm"');
+    expect(describeChange(null, before)).toBe('');
+  });
+
+  it('recognises a provider refusing pictures', () => {
+    expect(refusesPictures('The AI service answered 400: Image input is not supported by this model')).toBe(true);
+    expect(refusesPictures('The AI service answered 400: messages[1].content: expected string')).toBe(true);
+    expect(refusesPictures('The AI service answered 401: Invalid API key')).toBe(false);
   });
 });

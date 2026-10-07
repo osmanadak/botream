@@ -30,7 +30,7 @@ To keep all data inside your network, run a model server that exposes an OpenAI-
 
 - Free or busy endpoints can queue a request for minutes before they start answering. If you see timeouts, choose a faster model or raise **Timeout**.
 - "Thinking" models spend part of **Maximum answer length** on reasoning before they write the answer. Keep the value generous; if answers come back cut off, raise it.
-- Pictures (in the `ai` command and in failure screenshots) need a model that reads images.
+- Pictures (in the `ai` command, in failure screenshots and while exploring) need a model that reads images.
 
 ## Privacy: what is sent where
 
@@ -39,7 +39,7 @@ Only the Robira Server talks to the model, and only for the features below. Ever
 | Feature | What the model receives | Audit action |
 |---|---|---|
 | AI Task Generator, **Write the task** | Your description; with **Append to the task**, also the task's current commands | `AI_GENERATE_TASK` |
-| AI Task Generator, **Explore in a browser** | Your description and, for each step, the page address, title, the start of the visible text and the visible interactive elements. Values of password fields are never read. | `AI_EXPLORE` |
+| AI Task Generator, **Explore in a browser** | Your description and, for each step, the page address, title, its main visible text, the elements a person can use with their labels, and the browser's date; with **Show the page to the model while exploring** on, also a picture of the browser window. Values of password fields are never read. | `AI_EXPLORE` |
 | **Improve with AI** (recordings) | The recorded commands, the goal and the names of variables the task already has. Passwords typed during a recording are not recorded. | `AI_REFINE_RECORDING` |
 | The `ai` command | The command's input text and file contents | `AI_TASK_COMMAND` |
 | AI failure analysis | The error, the failing command, the last 40 log lines, self-healing attempts and the variables, with values of secret-looking names (password, token, API key and similar) replaced by `***`; the screen picture only when **Send failure screenshots to the model** is on | `AI_ANALYZE_FAILURE` |
@@ -83,6 +83,22 @@ In this mode the model works in a real browser on an agent the way a person woul
 
 A visible browser opens on the agent with its own profile. The dialog shows the page title, a log of what the model thinks and does, and a counter of the steps taken. An exploration takes at most 40 steps.
 
+**What the model sees**
+
+At every step the agent reads the page the way a person sees it, and the model gets:
+
+- **The elements a person can use now**, numbered, each with the name a person reads for it: its label, or the text written next to it (also in table layouts), its placeholder, and the section, form or dialog it is in. Fields also show their state: value, required, read-only, the date format of date fields, and whether a menu or list is expanded or collapsed.
+- **Frames and components:** elements inside iframes (back-office applications often show their forms in one) and inside web components (open shadow roots) are listed like the others. Recorded steps keep the frame (`--frame`), so the finished task finds them again.
+- **Only what can be used:** links in a closed drawer menu, elements behind an open dialog and hidden elements are left out. Elements outside the visible area are listed after the visible ones, marked to scroll to.
+- **Lists that open by script:** dropdowns built by web frameworks, which are not real `select` lists, are recognised too. The model clicks them, then picks the option from the list that appears.
+- **What each action changed:** a new page, a dialog that opened, options that appeared, a field's new value, or *nothing visible changed*, so the model tries another way instead of repeating a click. The agent waits until the page stops changing (animations included) before it reads it.
+- **Today's date and time** as the browser has them, with its time zone and date format.
+- **A picture of the browser** with the element numbers drawn on it, when **Show the page to the model while exploring** is on under **Administration → Settings → AI** (on by default). Models that read images recognise pages far better. A model that only reads text refuses the picture; the exploration then goes on without pictures and says so in the log.
+
+**Values computed when the task runs**
+
+When the description asks for a value that depends on the day or on earlier steps, such as "the date 2 days ago" or "the first day of this month", the model types the value for today and notes how it is worked out. The recorded step gets a comment such as *Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)*. Refining then writes the commands that compute it on every run (`set --type:datetime --value:now`, `variable --action:adddays`, `variable --action:format`), so the task never types a fixed date.
+
 **Taking part**
 
 The model stops and waits for you in three situations:
@@ -110,6 +126,7 @@ After you stop a [recording](recorder.html), the editor offers **Insert as recor
 - removes noise such as double clicks, focus clicks before typing and needless scrolling;
 - groups the commands into named steps;
 - turns typed values into task inputs (the recorded value becomes the default) and repeats into a loop over a list input;
+- computes values that depend on the day the task runs (a date 2 days ago, this month) instead of typing the recorded date;
 - adds waits after page changes;
 - replaces password steps with a credential variable.
 

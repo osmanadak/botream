@@ -1,6 +1,7 @@
 import {
   CLAUSE_DEFINITIONS,
   COMMAND_CATEGORIES,
+  COMPUTED_VALUE_NOTE,
   COMMAND_DEFINITIONS,
   VARIABLE_TYPES,
   type CommandDefinition,
@@ -68,6 +69,7 @@ const RULES = `You write automation tasks for the Robira RPA platform in its lin
 - \`throw --message:"..."\` raises an error (the nearest catch handles it, otherwise the task fails); inside catch a bare \`throw\` passes the caught error on.
 - A catch names the variable that receives the error: \`catch --error:err\`, then \`$err.Message$\`, \`$err.CommandLine$\`, \`$err.Type$\`. There is no built-in error variable.
 - Every task has the built-in \`$System$\` (never declare it): \`$System.Date$\`, \`$System.Year$\`, \`$System.Month$\`, \`$System.Day$\`, \`$System.Hour$\`, \`$System.Machine$\`, \`$System.UserName$\`, \`$System.Clipboard$\`, \`$System.TempFolder$\`, \`$System.DesktopFolder$\`, \`$System.TaskName$\`, \`$System.NewLine$\` and more.
+- Values that depend on the day the task runs are computed when it runs, never written as a fixed date: e.g. "2 days ago" as \`set --name:day --type:datetime --value:now\`, \`variable --action:adddays --name:day --value:-2\`, \`variable --action:format --name:day --format:"dd.MM.yyyy" --output:dayText\`, then \`$dayText$\`.
 - Settings shared by all tasks (folders, addresses, limits) are global values, read as \`$Global.Name$\` (e.g. \`$Global.InvoiceFolder$\`); never declare Global.
 - Group the task into steps: \`step --description:"Log in"\` ... \`endstep\` (a step does nothing itself; its commands run in order). Use one step per logical phase.
 - Comments are the \`comment --text:"..."\` command; there is no # or // comment syntax.
@@ -132,6 +134,12 @@ You get the commands a recorder produced while a person worked in a browser or a
 - Remove noise: repeated clicks on the same element, clicks that only focus a field right before text is typed into it, scrolling that no later step needs, steps undone right after.
 - Group the commands into steps (step --description:"..." ... endstep), one per phase, with short descriptive names.
 - Replace values the person typed or chose that will differ per run (names, numbers, dates, search terms) with variables: an input (input --name:customerName --type:string --default:"<the recorded value>") for what the caller provides, or set for working values. Keep fixed values (URLs, menu choices) literal.
+- A comment "${COMPUTED_VALUE_NOTE} <rule> (recorded: <value>)" before a command means that command's value must be computed every time the task runs, never typed as the recorded literal. Write the commands that compute it right before the command, use the variable in it, and drop the comment. Dates relative to today:
+    set --name:fromDate --type:datetime --value:now
+    variable --action:adddays --name:fromDate --value:-2
+    variable --action:format --name:fromDate --format:"dd.MM.yyyy" --output:fromDateText
+  then --value:$fromDateText$ (use the format the rule names, e.g. yyyy-MM-dd for type=date fields; addmonths, addyears, getpart for other rules). Do the same when the goal itself describes a value relative to today ("2 days ago", "this month"), even without such a comment.
+- Keep --frame exactly as recorded: the element is inside that iframe; a wait for such an element takes the same --frame.
 - When the same sequence of commands repeats with different values, write it once inside a loop over a list input (input --type:list --default:[...the recorded values...]; loop --type:list --list:$items$ --variable:item).
 - After a click that opens a new page or dialog, add a wait for the element the next step uses (wait --browser:$page$ --type:element --dompath:<that step's exact dompath>) or for the page load.
 - Comments about passwords: replace the password step with the credential the task should use: declare set --name:login --type:credential --vault:"TODO_VAULT" --credential:"TODO_CREDENTIAL" once and type $login.Username$ / $login.Password$ into the fields. Do the same when $login.Username$ or $login.Password$ is already used but login is not declared.

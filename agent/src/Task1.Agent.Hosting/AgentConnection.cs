@@ -280,7 +280,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 var explorer = _explorers.Create();
                 _exploration = (sessionId, explorer);
                 _activity.Add(ExecutionLogLevel.Info, "The AI task generator is exploring a web page in a browser here");
-                json = await explorer.StartAsync(request.GetProperty("url").GetString() ?? "about:blank", CancellationToken.None);
+                var screenshot = request.TryGetProperty("screenshot", out var wanted) && wanted.ValueKind == JsonValueKind.True;
+                json = await explorer.StartAsync(request.GetProperty("url").GetString() ?? "about:blank", screenshot, CancellationToken.None);
             }
             else
             {

@@ -3,6 +3,8 @@ using Task1.Agent.Execution.Vision;
 
 namespace Task1.Agent.Execution.Tests;
 
+// Measures speed: alone, not next to browser tests.
+[Collection("Desktop")]
 public class ImageMatcherTests
 {
     /// <summary>A "screen" with soft noise and a few shapes, deterministic.</summary>

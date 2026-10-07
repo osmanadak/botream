@@ -7,9 +7,12 @@ import { recordedStepSchema } from './capture-schemas.js';
  * uses real, captured elements.
  */
 export const EXPLORE_EVENTS = {
-  /** Server → agent (ack): `{ sessionId, url }` opens the browser; answers `{ ok, result: { step, snapshot } }`. */
+  /**
+   * Server → agent (ack): `{ sessionId, url, screenshot? }` opens the browser; answers `{ ok, result: { step, snapshot, screenshot? } }`
+   * (screenshot: a base64 JPEG of the window with the element numbers drawn on it).
+   */
   start: 'explore:start',
-  /** Server → agent (ack): `{ sessionId, action }`; answers `{ ok, result: { step?, error?, snapshot } }`. */
+  /** Server → agent (ack): `{ sessionId, action }` (action.screenshot as on start); answers `{ ok, result: { step?, error?, snapshot, screenshot? } }`. */
   act: 'explore:act',
   /** Server → agent: `{ sessionId }` closes the browser. */
   end: 'explore:end',
