@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr" data-scenario="shadow-form">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tedarikçi Kaydı · Arka Ofis</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header><span>Arka Ofis · Tedarikçiler</span></header>
+    <main>
+      <div class="panel"><supplier-form></supplier-form></div>
+    </main>
+    <script src="eval.js"></script>
+    <script>
+      customElements.define(
+        'supplier-form',
+        class extends HTMLElement {
+          constructor() {
+            super();
+            const root = this.attachShadow({ mode: 'open' });
+            root.innerHTML = `
+              <style>label{display:block;margin:8px 0}input{padding:5px 8px;width:220px}button{padding:6px 14px;background:#2f3b45;color:#fff;border:0;border-radius:4px;cursor:pointer}</style>
+              <h3>Yeni Tedarikçi</h3>
+              <label>Vergi No <input id="tax" /></label>
+              <label>Firma Adı <input id="company" /></label>
+              <label>Şehir <input id="city" /></label>
+              <button id="send" type="button">Kaydı Tamamla</button>`;
+            root.getElementById('send').addEventListener('click', () =>
+              report({ tax: root.getElementById('tax').value.trim(), company: root.getElementById('company').value.trim(), city: root.getElementById('city').value.trim() }),
+            );
+          }
+        },
+      );
+    </script>
+  </body>
+</html>

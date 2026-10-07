@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="tr" data-scenario="nested-menu">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ana Sayfa · Arka Ofis</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="burger" aria-label="Menü" aria-expanded="false">☰</button>
+      <span>Arka Ofis</span>
+    </header>
+    <nav class="drawer" id="drawer">
+      <a href="#">Ana Sayfa</a>
+      <div class="group" data-group="sales" aria-expanded="false">Satış ▸</div>
+      <div class="sub" id="sales" hidden>
+        <a href="#" data-page="orders">Siparişler</a>
+        <a href="#" data-page="offers">Teklifler</a>
+      </div>
+      <div class="group" data-group="reports" aria-expanded="false">Raporlar ▸</div>
+      <div class="sub" id="reports" hidden>
+        <a href="#" data-page="daily">Günlük Satış</a>
+        <a href="#" data-page="monthly">Aylık Satış</a>
+        <a href="#" data-page="stock">Stok Durumu</a>
+      </div>
+    </nav>
+    <main>
+      <div class="panel" id="page"><h3 style="margin-top: 0">Ana Sayfa</h3><p>Hoş geldiniz.</p></div>
+    </main>
+    <script src="eval.js"></script>
+    <script>
+      const drawer = document.getElementById('drawer');
+      const burger = document.getElementById('burger');
+      burger.addEventListener('click', () => {
+        drawer.classList.toggle('open');
+        burger.setAttribute('aria-expanded', String(drawer.classList.contains('open')));
+      });
+      for (const group of document.querySelectorAll('.group')) {
+        group.addEventListener('click', () => {
+          const sub = document.getElementById(group.dataset.group);
+          sub.hidden = !sub.hidden;
+          group.setAttribute('aria-expanded', String(!sub.hidden));
+        });
+      }
+      const titles = { orders: 'Siparişler', offers: 'Teklifler', daily: 'Günlük Satış Raporu', monthly: 'Aylık Satış Raporu', stock: 'Stok Durumu' };
+      for (const link of document.querySelectorAll('[data-page]')) {
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          const name = link.dataset.page;
+          drawer.classList.remove('open');
+          burger.setAttribute('aria-expanded', 'false');
+          const page = document.getElementById('page');
+          page.innerHTML = `<h3 style="margin-top:0">${titles[name]}</h3><p>Ekim 2026 · 1.284 satır</p><button class="btn" id="export" type="button">Excel'e Aktar</button> <button class="btn light" type="button">Yazdır</button>`;
+          document.getElementById('export').addEventListener('click', () => report({ page: name, exported: true }));
+        });
+      }
+    </script>
+  </body>
+</html>

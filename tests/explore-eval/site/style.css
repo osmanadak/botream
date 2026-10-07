@@ -1,0 +1,31 @@
+body { margin: 0; font: 14px Arial, sans-serif; color: #222; background: #f4f5f7; }
+header { height: 48px; background: #2f3b45; color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 12px; }
+header button { background: none; border: 0; color: #fff; font-size: 20px; cursor: pointer; }
+.drawer { position: fixed; left: 0; top: 48px; bottom: 0; width: 240px; background: #fff; box-shadow: 2px 0 8px rgba(0,0,0,.15); transform: translateX(-100%); transition: transform .25s; z-index: 5; }
+.drawer.open { transform: none; }
+.drawer a, .drawer .group { display: block; padding: 10px 16px; color: #222; text-decoration: none; cursor: pointer; }
+.drawer .sub { padding-left: 16px; }
+main { padding: 16px; }
+.panel { background: #fff; border: 1px solid #dde1e6; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+table.form td { padding: 6px 10px 6px 0; vertical-align: top; }
+table.grid { border-collapse: collapse; width: 100%; }
+table.grid th, table.grid td { border-bottom: 1px solid #e4e7eb; padding: 6px 8px; text-align: left; }
+input[type=text], input[type=date], input:not([type]) { padding: 5px 8px; border: 1px solid #b8c0c8; border-radius: 4px; width: 200px; }
+.combo { display: inline-flex; justify-content: space-between; width: 200px; padding: 5px 8px; border: 1px solid #b8c0c8; border-radius: 4px; cursor: pointer; background: #fff; }
+.combo-list { list-style: none; margin: 2px 0 0; padding: 0; width: 216px; border: 1px solid #b8c0c8; background: #fff; position: absolute; z-index: 3; }
+.combo-list li { padding: 6px 8px; cursor: pointer; }
+.combo-list li:hover { background: #eef2f6; }
+.calendar { position: absolute; z-index: 4; background: #fff; border: 1px solid #b8c0c8; padding: 8px; width: 230px; }
+.calendar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.calendar-day { text-align: center; padding: 4px 0; cursor: pointer; border-radius: 3px; }
+.calendar-day:hover { background: #dbeafe; }
+.btn { padding: 6px 14px; border: 1px solid #2f3b45; background: #2f3b45; color: #fff; border-radius: 4px; cursor: pointer; }
+.btn.light { background: #fff; color: #2f3b45; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.dialog { background: #fff; padding: 20px; border-radius: 6px; min-width: 300px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid #dde1e6; margin-bottom: 12px; }
+.tab { padding: 8px 14px; cursor: pointer; border: 1px solid transparent; border-bottom: 0; }
+.tab.active { border-color: #dde1e6; background: #fff; border-radius: 4px 4px 0 0; }
+.pager span { display: inline-block; padding: 3px 8px; margin-right: 4px; border: 1px solid #b8c0c8; cursor: pointer; }
+.pager span.current { background: #2f3b45; color: #fff; }

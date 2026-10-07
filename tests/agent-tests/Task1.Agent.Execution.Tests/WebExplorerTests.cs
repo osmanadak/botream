@@ -125,6 +125,52 @@ public sealed class WebExplorerTests : IDisposable
         Assert.DoesNotContain("Kaydet", texts);
     }
 
+    /// <summary>The exploration evaluation's pages (tests/explore-eval/site), found from the test's folder.</summary>
+    private static string EvaluationPage(string name)
+    {
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            var page = Path.Combine(folder.FullName, "tests", "explore-eval", "site", name);
+            if (File.Exists(page)) return new Uri(page).AbsoluteUri;
+        }
+        throw new FileNotFoundException($"tests/explore-eval/site/{name} not found above {AppContext.BaseDirectory}");
+    }
+
+    private static async Task<JsonObject> OpenAsync(WebExplorer explorer, string page) =>
+        JsonNode.Parse(await explorer.StartAsync(EvaluationPage(page), screenshot: false, CancellationToken.None))!.AsObject();
+
+    /// <summary>
+    /// What the model needs on the evaluation's pages is there, named as a person reads it, and
+    /// what a person cannot use (closed menus, other tabs, other table pages) is not.
+    /// </summary>
+    [Fact]
+    public async Task The_evaluation_pages_show_the_model_what_their_tasks_need()
+    {
+        await using (var explorer = new WebExplorer(new WebAutomationOptions { ShowActions = false }))
+        {
+            var customers = await OpenAsync(explorer, "customers.html");
+            Assert.Equal("İçerik", (string?)Element(customers, e => (string?)e["label"] == "Adı")["frame"]);
+            Assert.True((bool)Element(customers, e => (string?)e["label"] == "Kayıt Tarihi")["readonly"]!);
+            Assert.Equal("Seçiniz ▾", (string?)Element(customers, e => (string?)e["label"] == "Şirket Türü")["text"]);
+            Assert.DoesNotContain(customers["snapshot"]!["elements"]!.AsArray(), node => (string?)node!["text"] == "Raporlar");
+            Assert.False((bool)Element(customers, e => (string?)e["label"] == "Menü")["expanded"]!);
+        }
+
+        await using (var explorer = new WebExplorer(new WebAutomationOptions { ShowActions = false }))
+        {
+            var invoices = await OpenAsync(explorer, "invoices.html");
+            Assert.DoesNotContain("FT-2026-0217", invoices["snapshot"]!["text"]!.ToString());
+            Element(invoices, e => (string?)e["text"] == "2");
+            var profile = JsonNode.Parse(await explorer.ActAsync($$"""{"type":"navigate","url":"{{EvaluationPage("profile.html")}}"}""", CancellationToken.None))!.AsObject();
+            Assert.DoesNotContain(profile["snapshot"]!["elements"]!.AsArray(), node => (string?)node!["label"] == "Şehir");
+            Element(profile, e => (string?)e["text"] == "Adres");
+            var supplier = JsonNode.Parse(await explorer.ActAsync($$"""{"type":"navigate","url":"{{EvaluationPage("supplier.html")}}"}""", CancellationToken.None))!.AsObject();
+            Assert.True((bool)Element(supplier, e => (string?)e["label"] == "Vergi No")["shadow"]!);
+            var leave = JsonNode.Parse(await explorer.ActAsync($$"""{"type":"navigate","url":"{{EvaluationPage("leave.html")}}"}""", CancellationToken.None))!.AsObject();
+            Assert.Equal("yyyy-MM-dd", (string?)Element(leave, e => (string?)e["label"] == "İzin başlangıcı")["format"]);
+        }
+    }
+
     [Theory]
     [InlineData("Element is not editable", "read-only")]
     [InlineData("Malformed value", "yyyy-MM-dd")]

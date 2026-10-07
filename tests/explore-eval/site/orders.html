@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr" data-scenario="search-detail">
+  <head>
+    <meta charset="utf-8" />
+    <title>Siparişler · Arka Ofis</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header><span>Arka Ofis · Siparişler</span></header>
+    <main id="main"></main>
+    <script src="eval.js"></script>
+    <script>
+      const orders = [
+        { no: 'SP-1041', customer: 'Demir Gıda', total: '1.180,00 TL', date: '01.10.2026' },
+        { no: 'SP-1042', customer: 'Yıldız Yapı', total: '760,50 TL', date: '02.10.2026' },
+        { no: 'SP-1043', customer: 'Kaya Tekstil', total: '4.250,00 TL', date: '03.10.2026' },
+        { no: 'SP-1044', customer: 'Ak Lojistik', total: '2.990,90 TL', date: '04.10.2026' },
+      ];
+      const main = document.getElementById('main');
+      const list = () => {
+        main.innerHTML = `
+          <div class="panel">
+            <label>Sipariş No <input id="q" placeholder="SP-…" /></label>
+            <button class="btn" id="search" type="button">Ara</button>
+          </div>
+          <div class="panel"><table class="grid" id="grid"><thead><tr><th>Sipariş</th><th>Müşteri</th><th>Tarih</th><th></th></tr></thead><tbody></tbody></table></div>`;
+        const fill = (rows) => {
+          document.querySelector('#grid tbody').innerHTML = rows.map((order) => `<tr><td>${order.no}</td><td>${order.customer}</td><td>${order.date}</td><td><a href="#" data-no="${order.no}">Detay</a></td></tr>`).join('');
+          for (const link of document.querySelectorAll('[data-no]')) link.onclick = (event) => { event.preventDefault(); detail(link.dataset.no); };
+        };
+        fill(orders);
+        document.getElementById('search').onclick = () => {
+          const query = document.getElementById('q').value.trim().toUpperCase();
+          setTimeout(() => fill(orders.filter((order) => order.no.includes(query))), 400);
+        };
+      };
+      const detail = (no) => {
+        const order = orders.find((candidate) => candidate.no === no);
+        main.innerHTML = `
+          <div class="panel">
+            <a href="#" id="back">‹ Listeye dön</a>
+            <h3>${order.no} · ${order.customer}</h3>
+            <table class="form"><tr><td>Sipariş tarihi</td><td>${order.date}</td></tr><tr><td>Sipariş toplamı</td><td><b>${order.total}</b></td></tr><tr><td>Durum</td><td>Onay bekliyor</td></tr></table>
+          </div>
+          <div class="panel">
+            <table class="form"><tr><td>Muhasebe notu</td><td><textarea id="note" rows="3" cols="40"></textarea></td></tr></table>
+            <button class="btn" id="save" type="button">Kaydet</button>
+          </div>`;
+        document.getElementById('back').onclick = (event) => { event.preventDefault(); list(); };
+        document.getElementById('save').onclick = () => report({ order: order.no, note: document.getElementById('note').value.trim() });
+      };
+      list();
+    </script>
+  </body>
+</html>

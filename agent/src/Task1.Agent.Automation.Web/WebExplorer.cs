@@ -546,6 +546,17 @@ public sealed class WebExplorer(WebAutomationOptions options) : IWebExplorer
             const legend = element.closest('fieldset')?.querySelector('legend');
             return legend ? textOf(legend, 60) : '';
           };
+          // Controls built from divs (a drop-down showing "Select…") are named by the cell before theirs, like fields.
+          const cellName = (element) => {
+            const cell = element.closest('td, th, [role=gridcell], [role=cell]');
+            if (!cell || element.closest('a, button')) return '';
+            for (let previous = cell.previousElementSibling; previous; previous = previous.previousElementSibling) {
+              if (previous.querySelector(FIELD)) return '';
+              const text = textOf(previous, 60);
+              if (text) return text;
+            }
+            return '';
+          };
           const contextOf = (element) => {
             const dialog = element.closest('dialog, [role=dialog], [role=alertdialog], [aria-modal=true]');
             if (dialog) return `dialog ${clean(dialog.getAttribute('aria-label') || textOf(dialog.querySelector('h1, h2, h3, h4, [class*=title i]'), 40), 40)}`.trim();
@@ -597,7 +608,10 @@ public sealed class WebExplorer(WebAutomationOptions options) : IWebExplorer
             const role = element.getAttribute('role') ?? undefined;
             const isField = element.matches(FIELD);
             const text = isField && tag !== 'select' ? '' : textOf(element, 80);
-            const label = clean(ownName(element) || (isField ? nearbyName(element) : '') || element.getAttribute('title') || element.getAttribute('alt') || (isField ? element.getAttribute('name') : '') || '', 80);
+            const label = clean(
+              ownName(element) || (isField ? nearbyName(element) : tag !== 'a' && tag !== 'button' ? cellName(element) : '') || element.getAttribute('title') || element.getAttribute('alt') || (isField ? element.getAttribute('name') : '') || '',
+              80,
+            );
             local++;
             const item = { n: local, tag };
             if (type) item.type = type;

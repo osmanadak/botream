@@ -22,6 +22,7 @@
     "agent:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-dev-agent.ps1",
     "docs:pdf": "node scripts/build-install-guide.mjs",
     "docs:site": "pnpm --filter @task1/shared build && node scripts/build-docs-site.mjs",
+    "explore:eval": "pnpm --filter @task1/shared build && node scripts/explore-eval.mjs",
     "ci": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci.ps1"
   },
   "devDependencies": {

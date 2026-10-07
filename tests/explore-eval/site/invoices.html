@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr" data-scenario="paged-table">
+  <head>
+    <meta charset="utf-8" />
+    <title>Faturalar · Arka Ofis</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header><span>Arka Ofis · Gelen Faturalar</span></header>
+    <main>
+      <div class="panel">
+        <table class="grid" id="grid"><thead><tr><th>Fatura No</th><th>Tedarikçi</th><th>Tutar</th><th>Durum</th><th></th></tr></thead><tbody></tbody></table>
+        <div class="pager" id="pager" style="margin-top: 10px"></div>
+      </div>
+    </main>
+    <script src="eval.js"></script>
+    <script>
+      const suppliers = ['Acme', 'Beta', 'Delta', 'Gama', 'Omega'];
+      const invoices = Array.from({ length: 30 }, (_, index) => ({ no: `FT-2026-${String(200 + index).padStart(4, '0')}`, supplier: `${suppliers[index % 5]} Ltd`, amount: `${(1000 + index * 37).toLocaleString('tr-TR')},00 TL`, status: 'Bekliyor' }));
+      let page = 1;
+      const draw = () => {
+        const rows = invoices.slice((page - 1) * 10, page * 10);
+        document.querySelector('#grid tbody').innerHTML = rows
+          .map((invoice) => `<tr><td>${invoice.no}</td><td>${invoice.supplier}</td><td>${invoice.amount}</td><td>${invoice.status}</td><td>${invoice.status === 'Bekliyor' ? `<button class="btn light" data-no="${invoice.no}" type="button">Onayla</button>` : ''}</td></tr>`)
+          .join('');
+        for (const button of document.querySelectorAll('[data-no]')) {
+          button.onclick = () => {
+            const invoice = invoices.find((candidate) => candidate.no === button.dataset.no);
+            invoice.status = 'Onaylandı';
+            draw();
+            report({ approved: invoice.no });
+          };
+        }
+        document.getElementById('pager').innerHTML = [1, 2, 3].map((number) => `<span class="${number === page ? 'current' : ''}" data-page="${number}">${number}</span>`).join('') + '<span data-page="next">Sonraki ›</span>';
+        for (const link of document.querySelectorAll('[data-page]')) {
+          link.onclick = () => {
+            page = link.dataset.page === 'next' ? Math.min(3, page + 1) : Number(link.dataset.page);
+            draw();
+          };
+        }
+      };
+      draw();
+    </script>
+  </body>
+</html>

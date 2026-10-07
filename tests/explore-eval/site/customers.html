@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="tr" data-scenario="iframe-filter">
+  <head>
+    <meta charset="utf-8" />
+    <title>Müşteriler · Arka Ofis</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="burger" aria-label="Menü" aria-expanded="false">☰</button>
+      <span>Arka Ofis</span>
+    </header>
+    <nav class="drawer" id="drawer">
+      <a href="customers.html">Müşteriler</a>
+      <a href="menu.html">Raporlar</a>
+      <a href="#">Ayarlar</a>
+    </nav>
+    <iframe id="content" title="İçerik" src="customers-filter.html" style="border: 0; width: 100%; height: calc(100vh - 56px)"></iframe>
+    <script src="eval.js"></script>
+    <script>
+      const drawer = document.getElementById('drawer');
+      const burger = document.getElementById('burger');
+      burger.addEventListener('click', () => {
+        drawer.classList.toggle('open');
+        burger.setAttribute('aria-expanded', String(drawer.classList.contains('open')));
+      });
+    </script>
+  </body>
+</html>

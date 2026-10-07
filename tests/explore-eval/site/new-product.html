@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr" data-scenario="confirm-dialog">
+  <head>
+    <meta charset="utf-8" />
+    <title>Yeni Ürün · Arka Ofis</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header><span>Arka Ofis · Ürünler</span></header>
+    <main>
+      <div class="panel">
+        <h3 style="margin-top: 0">Yeni Ürün</h3>
+        <table class="form">
+          <tr><td><label for="p1">Ürün adı</label></td><td><input id="p1" /></td></tr>
+          <tr><td><label for="p2">Miktar</label></td><td><input id="p2" /></td></tr>
+          <tr><td><label for="p3">Birim</label></td><td><select id="p3"><option>Adet</option><option>Kutu</option><option>Paket</option></select></td></tr>
+        </table>
+        <button class="btn" id="save" type="button">Kaydet</button>
+      </div>
+    </main>
+    <script src="eval.js"></script>
+    <script>
+      document.getElementById('save').addEventListener('click', () => {
+        const overlay = document.createElement('div');
+        overlay.className = 'overlay';
+        overlay.innerHTML = '<div class="dialog" role="dialog" aria-modal="true" aria-label="Onay"><p>Ürün kaydedilsin mi?</p><button class="btn" id="yes" type="button">Evet</button> <button class="btn light" id="no" type="button">Hayır</button></div>';
+        document.body.append(overlay);
+        overlay.querySelector('#no').onclick = () => overlay.remove();
+        overlay.querySelector('#yes').onclick = () => {
+          overlay.remove();
+          report({ name: document.getElementById('p1').value.trim(), quantity: document.getElementById('p2').value.trim(), unit: document.getElementById('p3').value });
+        };
+      });
+    </script>
+  </body>
+</html>

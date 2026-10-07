@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr" data-scenario="iframe-filter">
+  <head>
+    <meta charset="utf-8" />
+    <title>Müşteri filtresi</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <div class="panel">
+        <h3 style="margin-top: 0">Müşteri Kayıtları</h3>
+        <table class="form">
+          <tr>
+            <td>Adı</td>
+            <td><input id="ctl00_txt1" name="ctl00$txt1" /></td>
+            <td>Soyadı</td>
+            <td><input id="ctl00_txt2" name="ctl00$txt2" /></td>
+          </tr>
+          <tr>
+            <td>Kayıt Tarihi</td>
+            <td style="position: relative"><input id="ctl00_dt1" name="ctl00$dt1" placeholder="gg.aa.yyyy" /></td>
+            <td>Şirket Türü</td>
+            <td style="position: relative"><div id="ctl00_ddl1"></div></td>
+          </tr>
+        </table>
+        <button class="btn" id="filter" type="button">Filtrele</button>
+        <button class="btn light" type="button" onclick="location.reload()">Temizle</button>
+      </div>
+      <div class="panel" id="results">Filtre uygulanmadı.</div>
+    </main>
+    <script src="eval.js"></script>
+    <script>
+      makeDatePicker(document.getElementById('ctl00_dt1'));
+      makeDropdown(document.getElementById('ctl00_ddl1'), ['Limited', 'Anonim', 'Şahıs', 'Kooperatif']);
+      document.getElementById('filter').addEventListener('click', () => {
+        const values = {
+          name: document.getElementById('ctl00_txt1').value.trim(),
+          surname: document.getElementById('ctl00_txt2').value.trim(),
+          date: document.getElementById('ctl00_dt1').value.trim(),
+          type: document.getElementById('ctl00_ddl1').dataset.value ?? '',
+        };
+        document.getElementById('results').textContent = `${values.name} · ${values.date} · ${values.type}: 3 kayıt bulundu.`;
+        report(values);
+      });
+    </script>
+  </body>
+</html>

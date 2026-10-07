@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr" data-scenario="native-dates">
+  <head>
+    <meta charset="utf-8" />
+    <title>İzin Talebi · İnsan Kaynakları</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header><span>İnsan Kaynakları · İzin Talebi</span></header>
+    <main>
+      <div class="panel">
+        <table class="form">
+          <tr><td><label for="from">İzin başlangıcı</label></td><td><input id="from" type="date" /></td></tr>
+          <tr><td><label for="to">İzin bitişi</label></td><td><input id="to" type="date" /></td></tr>
+          <tr><td><label for="kind">İzin türü</label></td><td><select id="kind"><option>Seçiniz</option><option>Yıllık izin</option><option>Mazeret izni</option><option>Raporlu</option></select></td></tr>
+          <tr><td><label for="reason">Açıklama</label></td><td><textarea id="reason" rows="2" cols="34"></textarea></td></tr>
+        </table>
+        <button class="btn" id="create" type="button">Talep Oluştur</button>
+      </div>
+    </main>
+    <script src="eval.js"></script>
+    <script>
+      document.getElementById('create').addEventListener('click', () =>
+        report({ from: document.getElementById('from').value, to: document.getElementById('to').value, kind: document.getElementById('kind').value, reason: document.getElementById('reason').value.trim() }),
+      );
+    </script>
+  </body>
+</html>

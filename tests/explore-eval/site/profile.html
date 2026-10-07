@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr" data-scenario="tabs">
+  <head>
+    <meta charset="utf-8" />
+    <title>Firma Profili · Arka Ofis</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header><span>Arka Ofis · Firma Profili</span></header>
+    <main>
+      <div class="panel">
+        <div class="tabs" role="tablist">
+          <div class="tab active" data-tab="general">Genel</div>
+          <div class="tab" data-tab="address">Adres</div>
+          <div class="tab" data-tab="contact">İletişim</div>
+        </div>
+        <section data-pane="general"><table class="form"><tr><td>Firma adı</td><td><input id="name" value="Kaya Tekstil" /></td></tr><tr><td>Vergi dairesi</td><td><input id="office" value="Kadıköy" /></td></tr></table></section>
+        <section data-pane="address" hidden><table class="form"><tr><td>Adres</td><td><input id="street" value="Atatürk Cad. 12" /></td></tr><tr><td>Şehir</td><td><input id="city" value="İstanbul" /></td></tr><tr><td>Posta kodu</td><td><input id="zip" value="34710" /></td></tr></table></section>
+        <section data-pane="contact" hidden><table class="form"><tr><td>Telefon</td><td><input id="phone" value="0216 000 00 00" /></td></tr><tr><td>E-posta</td><td><input id="mail" value="info@kaya.example" /></td></tr></table></section>
+        <button class="btn" id="save" type="button" style="margin-top: 12px">Kaydet</button>
+      </div>
+    </main>
+    <script src="eval.js"></script>
+    <script>
+      for (const tab of document.querySelectorAll('.tab')) {
+        tab.addEventListener('click', () => {
+          for (const other of document.querySelectorAll('.tab')) other.classList.toggle('active', other === tab);
+          for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== tab.dataset.tab;
+        });
+      }
+      document.getElementById('save').addEventListener('click', () =>
+        report({ name: document.getElementById('name').value.trim(), city: document.getElementById('city').value.trim(), zip: document.getElementById('zip').value.trim() }),
+      );
+    </script>
+  </body>
+</html>
