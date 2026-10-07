@@ -1,11 +1,20 @@
-import { nextRunTimes, type CreateScheduleRequest, type ScheduleDto, type createScheduleRequestSchema, type updateScheduleRequestSchema } from '@task1/shared';
+import {
+  nextRunTimes,
+  SCHEDULE_RUN_STATUSES,
+  WAKE_NEEDS_TARGET_MESSAGE,
+  type CreateScheduleRequest,
+  type ScheduleDto,
+  type createScheduleRequestSchema,
+  type updateScheduleRequestSchema,
+} from '@task1/shared';
 import type { z } from 'zod';
-import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import type { Prisma, PrismaClient, Schedule } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { ExecutionService } from './execution-service.js';
 import type { Scheduler, TriggerReason } from './scheduler.js';
+import type { WakeService } from './wake-service.js';
 
 type CreateInput = z.output<typeof createScheduleRequestSchema>;
 type UpdateInput = z.output<typeof updateScheduleRequestSchema>;
@@ -24,6 +33,19 @@ type ScheduleWithRelations = Prisma.ScheduleGetPayload<{ include: typeof SCHEDUL
 const MISSED_RUN_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** A due run found later than this was missed rather than just picked up a little late. */
 const LATE_TOLERANCE_MS = 2 * 60 * 1000;
+/** A run waiting for an agent tries again this often (and at once when an agent becomes free). */
+const WAITING_RETRY_MS = 15_000;
+/** Wake-on-LAN packets are sent again this often while a run waits (one may get lost). */
+const REWAKE_MS = 5 * 60 * 1000;
+
+const NOT_WAITING = { waitingSince: null, retryAt: null, lastWakeAt: null } as const;
+
+export function formatMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
 
 function parseInputs(json: string | null): Record<string, unknown> {
   if (!json) return {};
@@ -49,9 +71,12 @@ function toDto(schedule: ScheduleWithRelations): ScheduleDto {
     inputs: parseInputs(schedule.inputValuesJson),
     isActive: schedule.isActive,
     missedExecutionPolicy: schedule.missedExecutionPolicy === 'RunOnce' ? 'RunOnce' : 'Skip',
+    waitForAgentMinutes: schedule.waitForAgentMinutes,
+    wakeAgents: schedule.wakeAgents,
+    waitingSince: schedule.waitingSince?.toISOString() ?? null,
     nextRunAt: schedule.isActive ? (schedule.nextRunAt?.toISOString() ?? null) : null,
     lastRunAt: schedule.lastRunAt?.toISOString() ?? null,
-    lastStatus: schedule.lastStatus === 'Started' || schedule.lastStatus === 'Skipped' || schedule.lastStatus === 'Failed' ? schedule.lastStatus : null,
+    lastStatus: (SCHEDULE_RUN_STATUSES as readonly string[]).includes(schedule.lastStatus ?? '') ? (schedule.lastStatus as ScheduleDto['lastStatus']) : null,
     lastMessage: schedule.lastMessage,
     lastExecutionId: schedule.executions[0]?.id.toString() ?? null,
     createdBy: schedule.createdBy.username,
@@ -71,7 +96,17 @@ export class ScheduleService {
     private readonly scheduler: Scheduler,
     private readonly audit: AuditService,
     private readonly timeZone: string,
+    private readonly wakeService: Pick<WakeService, 'wake'> | null = null,
   ) {}
+
+  /**
+   * An agent may take a run (it connected, finished a run or was approved): runs waiting for an
+   * agent try again now instead of at their next retry.
+   */
+  async agentAvailable(): Promise<void> {
+    const waiting = await this.prisma.schedule.updateMany({ where: { isActive: true, retryAt: { not: null } }, data: { retryAt: new Date() } });
+    if (waiting.count > 0) this.scheduler.wake();
+  }
 
   get schedulerAvailable(): boolean {
     return this.scheduler.available;
@@ -89,6 +124,7 @@ export class ScheduleService {
   async create(input: CreateInput | CreateScheduleRequest, actor: AuthUser, ipAddress: string): Promise<ScheduleDto> {
     const data = input as CreateInput;
     await this.assertTarget(data.taskId, data.agentId ?? null, data.agentGroupId ?? null);
+    if (data.wakeAgents && data.agentId == null && data.agentGroupId == null) throw AppError.badRequest(WAKE_NEEDS_TARGET_MESSAGE);
     const schedule = await this.prisma.schedule.create({
       data: {
         name: data.name,
@@ -99,6 +135,8 @@ export class ScheduleService {
         inputValuesJson: JSON.stringify(data.inputs ?? {}),
         isActive: data.isActive,
         missedExecutionPolicy: data.missedExecutionPolicy,
+        waitForAgentMinutes: data.waitForAgentMinutes ?? 0,
+        wakeAgents: data.wakeAgents ?? false,
         nextRunAt: this.nextRun(data.cronExpression),
         createdById: actor.id,
       },
@@ -120,8 +158,12 @@ export class ScheduleService {
     const taskId = input.taskId ?? existing.taskId;
     const agentId = input.agentId !== undefined ? input.agentId : existing.agentId;
     const agentGroupId = input.agentGroupId !== undefined ? input.agentGroupId : existing.agentGroupId;
-    if (input.taskId !== undefined || input.agentId !== undefined || input.agentGroupId !== undefined) await this.assertTarget(taskId, agentId, agentGroupId);
+    const targetChanged = taskId !== existing.taskId || agentId !== existing.agentId || agentGroupId !== existing.agentGroupId;
+    if (targetChanged) await this.assertTarget(taskId, agentId, agentGroupId);
+    if ((input.wakeAgents ?? existing.wakeAgents) && agentId === null && agentGroupId === null) throw AppError.badRequest(WAKE_NEEDS_TARGET_MESSAGE);
     const cronExpression = input.cronExpression ?? existing.cronExpression;
+    // A run waiting for an agent is dropped when the schedule is switched off or runs something else now.
+    const dropWaiting = existing.waitingSince !== null && (input.isActive === false || targetChanged || input.waitForAgentMinutes === 0);
     await this.prisma.schedule.update({
       where: { id },
       data: {
@@ -133,6 +175,9 @@ export class ScheduleService {
         ...(input.inputs !== undefined ? { inputValuesJson: JSON.stringify(input.inputs) } : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
         ...(input.missedExecutionPolicy !== undefined ? { missedExecutionPolicy: input.missedExecutionPolicy } : {}),
+        ...(input.waitForAgentMinutes !== undefined ? { waitForAgentMinutes: input.waitForAgentMinutes } : {}),
+        ...(input.wakeAgents !== undefined ? { wakeAgents: input.wakeAgents } : {}),
+        ...(dropWaiting ? { ...NOT_WAITING, lastStatus: 'Skipped', lastMessage: 'The schedule changed while the run waited for an agent' } : {}),
         nextRunAt: this.nextRun(cronExpression),
       },
     });
@@ -154,11 +199,17 @@ export class ScheduleService {
     await this.trigger(id, 'manual');
   }
 
-  /** Starts one run of a schedule (when due, by hand, or catching up a missed run). */
+  /**
+   * Starts one run of a schedule (when due, by hand, catching up a missed run, or again for a run
+   * waiting for an agent). When no agent is free, a schedule with `waitForAgentMinutes` keeps the
+   * run waiting (and wakes the target machines if asked); others skip it until their next time.
+   */
   async trigger(id: number, reason: TriggerReason): Promise<void> {
     const schedule = await this.prisma.schedule.findUnique({ where: { id }, include: { task: { select: { isActive: true, currentVersionId: true } } } });
     if (!schedule) return;
     if (!schedule.isActive && reason !== 'manual') return;
+    // Another check started the waiting run meanwhile (e.g. an agent connected during a retry).
+    if (reason === 'retry' && schedule.waitingSince === null) return;
 
     let status: 'Started' | 'Skipped' | 'Failed';
     let message: string | null = null;
@@ -166,6 +217,7 @@ export class ScheduleService {
       status = 'Failed';
       message = schedule.task.isActive ? 'The task has never been saved' : 'The task has been deleted';
     } else if (await this.executions.hasActiveRun(id)) {
+      if (reason === 'retry') return;
       status = 'Skipped';
       message = 'The previous run is still going';
     } else {
@@ -179,18 +231,81 @@ export class ScheduleService {
           createdById: schedule.createdById,
         });
         status = 'Started';
-        message = `${reason === 'missed' ? 'Missed run caught up' : reason === 'manual' ? 'Run by hand' : 'Run'} on ${execution.agentName}`;
+        message =
+          schedule.waitingSince !== null && reason !== 'manual'
+            ? `Run on ${execution.agentName} after waiting ${formatMinutes(Math.max(1, Math.round((Date.now() - schedule.waitingSince.getTime()) / 60_000)))}`
+            : `${reason === 'missed' ? 'Missed run caught up' : reason === 'manual' ? 'Run by hand' : 'Run'} on ${execution.agentName}`;
       } catch (error) {
+        const noFreeAgent = error instanceof AppError && error.statusCode === 409;
+        const problem = error instanceof Error ? error.message : 'The run could not start';
+        if (noFreeAgent && reason !== 'manual' && schedule.waitForAgentMinutes > 0) return this.keepWaiting(schedule, reason, problem);
         // No free agent, agent offline, ... : the schedule tries again at its next time.
-        status = error instanceof AppError && error.statusCode === 409 ? 'Skipped' : 'Failed';
-        message = error instanceof Error ? error.message : 'The run could not start';
+        status = noFreeAgent ? 'Skipped' : 'Failed';
+        message = problem;
       }
     }
 
+    // A run by hand that could not start leaves a waiting run alone; anything else ends the wait.
+    const endsWaiting = status === 'Started' || reason !== 'manual';
     await this.prisma.schedule.update({
       where: { id },
-      data: { lastRunAt: new Date(), lastStatus: status, lastMessage: message?.slice(0, 500) ?? null, nextRunAt: this.nextRun(schedule.cronExpression) },
+      data: {
+        lastRunAt: new Date(),
+        lastStatus: status,
+        lastMessage: message?.slice(0, 500) ?? null,
+        ...(endsWaiting ? NOT_WAITING : {}),
+        ...(reason === 'retry' ? {} : { nextRunAt: this.nextRun(schedule.cronExpression) }),
+      },
     });
+  }
+
+  /** No agent is free: the run waits (it is retried by `processDue`), waking the target machines when asked. */
+  private async keepWaiting(schedule: Schedule, reason: TriggerReason, problem: string): Promise<void> {
+    const now = new Date();
+    // A new run time while an earlier run still waits: they are one run, which waits from its own
+    // time again only if the earlier wait is already over.
+    const waitingSince =
+      schedule.waitingSince !== null && (reason === 'retry' || now.getTime() < schedule.waitingSince.getTime() + schedule.waitForAgentMinutes * 60_000) ? schedule.waitingSince : now;
+    let lastWakeAt = waitingSince === now ? null : schedule.lastWakeAt;
+    if (schedule.wakeAgents && this.wakeService && (lastWakeAt === null || now.getTime() - lastWakeAt.getTime() >= REWAKE_MS)) {
+      const woken = await this.wakeService.wake(await this.targetAgentIds(schedule));
+      if (woken.agents.length > 0) lastWakeAt = now;
+    }
+    const message = `Waiting up to ${formatMinutes(schedule.waitForAgentMinutes)} for an agent: ${problem}${lastWakeAt !== null ? ' (machine woken with Wake-on-LAN)' : ''}`;
+    await this.prisma.schedule.update({
+      where: { id: schedule.id },
+      data: {
+        lastRunAt: waitingSince === now ? now : undefined,
+        lastStatus: 'Waiting',
+        lastMessage: message.slice(0, 500),
+        waitingSince,
+        retryAt: new Date(now.getTime() + WAITING_RETRY_MS),
+        lastWakeAt,
+        ...(reason === 'retry' ? {} : { nextRunAt: this.nextRun(schedule.cronExpression) }),
+      },
+    });
+  }
+
+  /** The agents a schedule may run on, for waking: its agent, or the members of its group. */
+  private async targetAgentIds(schedule: Schedule): Promise<number[]> {
+    if (schedule.agentId !== null) return [schedule.agentId];
+    if (schedule.agentGroupId === null) return [];
+    const members = await this.prisma.agentGroupMember.findMany({ where: { agentGroupId: schedule.agentGroupId }, select: { agentId: true } });
+    return members.map((member) => member.agentId);
+  }
+
+  /** Another attempt of a waiting run, or its end when the wait is over. */
+  private async retryWaiting(schedule: Schedule, now: Date): Promise<void> {
+    if (schedule.waitingSince === null) return;
+    const deadline = schedule.waitingSince.getTime() + schedule.waitForAgentMinutes * 60_000;
+    if (!schedule.isActive || now.getTime() >= deadline) {
+      await this.prisma.schedule.updateMany({
+        where: { id: schedule.id, waitingSince: schedule.waitingSince },
+        data: { ...NOT_WAITING, lastStatus: 'Skipped', lastMessage: `No agent became free within ${formatMinutes(schedule.waitForAgentMinutes)}` },
+      });
+      return;
+    }
+    await this.trigger(schedule.id, 'retry');
   }
 
   /**
@@ -219,16 +334,29 @@ export class ScheduleService {
             : null;
       if (reason) runs.push(this.trigger(schedule.id, reason));
     }
+
+    // Runs waiting for an agent: claimed the same way, by moving their next attempt forward.
+    const triggered = new Set(due.map((schedule) => schedule.id));
+    const waiting = await this.prisma.schedule.findMany({ where: { retryAt: { lte: now } } });
+    for (const schedule of waiting) {
+      if (triggered.has(schedule.id)) continue;
+      const claimed = await this.prisma.schedule.updateMany({
+        where: { id: schedule.id, retryAt: schedule.retryAt },
+        data: { retryAt: new Date(now.getTime() + WAITING_RETRY_MS) },
+      });
+      if (claimed.count === 1) runs.push(this.retryWaiting(schedule, now));
+    }
+
     // Starting runs waits for agents; schedules due at the same time start side by side. A failure
     // (e.g. the database) goes to the scheduler's log after the others have started.
     const failed = (await Promise.allSettled(runs)).find((result) => result.status === 'rejected');
     if (failed) throw failed.reason;
-    const next = await this.prisma.schedule.findFirst({
-      where: { isActive: true, nextRunAt: { not: null } },
-      orderBy: { nextRunAt: 'asc' },
-      select: { nextRunAt: true },
-    });
-    return next?.nextRunAt ?? null;
+    const [next, retry] = await Promise.all([
+      this.prisma.schedule.findFirst({ where: { isActive: true, nextRunAt: { not: null } }, orderBy: { nextRunAt: 'asc' }, select: { nextRunAt: true } }),
+      this.prisma.schedule.findFirst({ where: { retryAt: { not: null } }, orderBy: { retryAt: 'asc' }, select: { retryAt: true } }),
+    ]);
+    const times = [next?.nextRunAt, retry?.retryAt].filter((time): time is Date => time != null);
+    return times.length > 0 ? new Date(Math.min(...times.map((time) => time.getTime()))) : null;
   }
 
   private nextRun(cronExpression: string, after = new Date()): Date | null {

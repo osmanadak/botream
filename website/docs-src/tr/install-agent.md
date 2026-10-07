@@ -124,6 +124,30 @@ Tepsi simgesinden **Settings** öğesini açın. Ayarlar makineye aittir; bu ned
 
 **Administration → Agents → Groups** altında ajanları gruplayabilirsiniz, örneğin "Finance robots". Bir grubu hedefleyen [zamanlama](schedules.html), grubun boştaki ve çevrimiçi ilk üyesinde çalışır. Bkz. [Ajanlar](agents.html).
 
+## Robot makinelerini hazır tutun {#keep-robot-machines-available}
+
+Bir zamanlama yalnızca açık, uyanık ve oturumu açık, ajanı bağlı bir makinede çalışır. Gözetimsiz bir robot makinesinde ajan, çalıştığı sürece makinenin uykuya geçmesini ve ekranın kilitlenmesini engeller, yeniden başlatmadan sonra (Windows güncellemeleri, elektrik kesintileri) oturumu kendisi açar ve kapatılan bir Uzak Masaüstü oturumunu konsola geri taşır. Yapamadığı şey, kapalı veya uykudaki bir makineyi başlatmaktır. Bunun için:
+
+- Mümkünse robot makinelerini 7/24 açık tutun (en kolayı sanal makinelerdir) ve güç planını hiç uyumayacak ve hazırda beklemeyecek şekilde ayarlayın.
+- Fiziksel makinelerde, elektrik geldiğinde makineyi başlatan ürün yazılımı (BIOS/UEFI) ayarını açın.
+- Bir grup ilkesi boştaki oturumları kilitliyorsa robot hesabını bu ilkeden muaf tutun: kilitli bir masaüstü otomatikleştirilemez.
+- Ya da zamanlamaların [bir ajan beklemesine](schedules.html#waiting-for-an-agent) ve makineyi Wake-on-LAN ile [uyandırmasına](schedules.html#waking-agent-machines) izin verin.
+
+## Makineleri Wake-on-LAN ile uyandırma {#waking-machines-with-wake-on-lan}
+
+Her ajan bağlandığında kablolu ağ kartlarını (MAC adresi ve ağı) bildirir. Sunucu bundan sonra makineyi uyandırabilir: bir [zamanlamadan](schedules.html#waking-agent-machines) ya da elle **Administration → Agents** altından (satır menüsü → **Wake (Wake-on-LAN)**, çevrimdışı ajanlar için). Paketler sunucudan ve aynı ağdaki en fazla iki çevrimiçi ajan üzerinden gönderilir; çünkü yönlendiriciler bu paketleri ağlar arasında nadiren geçirir.
+
+Makinenin ihtiyaç duydukları:
+
+| Nerede | Ayar |
+|---|---|
+| Ürün yazılımı (BIOS/UEFI) | *Wake on LAN* veya *Power on by PCI-E* açık. Kapalı bir makineyi uyandırmak için ayrıca *Deep sleep* (veya *ErP*) kapalı. |
+| Ağ kartı (Aygıt Yöneticisi → kart → **Güç Yönetimi** ve **Gelişmiş**) | **Bu aygıtın bilgisayarı uyandırmasına izin ver** ve **Bilgisayarı yalnızca sihirli paket uyandırabilsin** işaretli; **Wake on Magic Packet** açık. |
+| Windows | Hızlı başlatma kapalı (Denetim Masası → Güç Seçenekleri → *Güç düğmelerinin yapacaklarını seçin*); böylece kapatılan makine uyandırılabilir kalır. |
+| Ağ | Kablolu bağlantı. Wi-Fi kartları ve sanal makineler bildirilmez (sanal makineler kendi sunucularından başlatılır). |
+
+Uyandırılan makine Windows'u başlatır; gözetimsiz bir robot makinesi oturumu kendisi açar ve ajanı birkaç dakika sonra bağlanır. Otomatik oturum açması olmayan bir iş istasyonu oturum açma ekranında bekler; bu yüzden biri oturum açana kadar ajanı bağlanmaz.
+
 ## Güncellemeler {#updates}
 
 Kurulu ajanlar, sunucu daha yeni bir ajan kurulum paketi sunduğunda ve çalışan bir görev olmadığında kendilerini günceller. Bkz. [Yükseltme, yedekleme ve kaldırma](upgrade-backup.html#update-agents).

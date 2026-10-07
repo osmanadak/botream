@@ -230,6 +230,42 @@
 <p>Tepsi simgesinden <strong>Settings</strong> öğesini açın. Ayarlar makineye aittir; bu nedenle standart bir kullanıcı bunları salt okunur görür ve düzenlemek için <strong>Change as administrator</strong> düğmesine tıklar. <strong>Server address</strong>, <strong>Agent name</strong> veya <strong>Registration token</strong> değerini değiştirin (saklanan belirteci korumak için belirteç kutusunu boş bırakın) ve <strong>Save and connect</strong> düğmesine tıklayın. Çalışan ajan yeniden başlatma gerektirmeden yeniden bağlanır.</p>
 <h2 id="agent-groups"><a class="anchor" href="#agent-groups" aria-hidden="true">#</a>Ajan grupları</h2>
 <p><strong>Administration → Agents → Groups</strong> altında ajanları gruplayabilirsiniz, örneğin &quot;Finance robots&quot;. Bir grubu hedefleyen <a href="schedules.html">zamanlama</a>, grubun boştaki ve çevrimiçi ilk üyesinde çalışır. Bkz. <a href="agents.html">Ajanlar</a>.</p>
+<h2 id="keep-robot-machines-available"><a class="anchor" href="#keep-robot-machines-available" aria-hidden="true">#</a>Robot makinelerini hazır tutun</h2>
+<p>Bir zamanlama yalnızca açık, uyanık ve oturumu açık, ajanı bağlı bir makinede çalışır. Gözetimsiz bir robot makinesinde ajan, çalıştığı sürece makinenin uykuya geçmesini ve ekranın kilitlenmesini engeller, yeniden başlatmadan sonra (Windows güncellemeleri, elektrik kesintileri) oturumu kendisi açar ve kapatılan bir Uzak Masaüstü oturumunu konsola geri taşır. Yapamadığı şey, kapalı veya uykudaki bir makineyi başlatmaktır. Bunun için:</p>
+<ul>
+<li>Mümkünse robot makinelerini 7/24 açık tutun (en kolayı sanal makinelerdir) ve güç planını hiç uyumayacak ve hazırda beklemeyecek şekilde ayarlayın.</li>
+<li>Fiziksel makinelerde, elektrik geldiğinde makineyi başlatan ürün yazılımı (BIOS/UEFI) ayarını açın.</li>
+<li>Bir grup ilkesi boştaki oturumları kilitliyorsa robot hesabını bu ilkeden muaf tutun: kilitli bir masaüstü otomatikleştirilemez.</li>
+<li>Ya da zamanlamaların <a href="schedules.html#waiting-for-an-agent">bir ajan beklemesine</a> ve makineyi Wake-on-LAN ile <a href="schedules.html#waking-agent-machines">uyandırmasına</a> izin verin.</li>
+</ul>
+<h2 id="waking-machines-with-wake-on-lan"><a class="anchor" href="#waking-machines-with-wake-on-lan" aria-hidden="true">#</a>Makineleri Wake-on-LAN ile uyandırma</h2>
+<p>Her ajan bağlandığında kablolu ağ kartlarını (MAC adresi ve ağı) bildirir. Sunucu bundan sonra makineyi uyandırabilir: bir <a href="schedules.html#waking-agent-machines">zamanlamadan</a> ya da elle <strong>Administration → Agents</strong> altından (satır menüsü → <strong>Wake (Wake-on-LAN)</strong>, çevrimdışı ajanlar için). Paketler sunucudan ve aynı ağdaki en fazla iki çevrimiçi ajan üzerinden gönderilir; çünkü yönlendiriciler bu paketleri ağlar arasında nadiren geçirir.</p>
+<p>Makinenin ihtiyaç duydukları:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nerede</th>
+<th>Ayar</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ürün yazılımı (BIOS/UEFI)</td>
+<td><em>Wake on LAN</em> veya <em>Power on by PCI-E</em> açık. Kapalı bir makineyi uyandırmak için ayrıca <em>Deep sleep</em> (veya <em>ErP</em>) kapalı.</td>
+</tr>
+<tr>
+<td>Ağ kartı (Aygıt Yöneticisi → kart → <strong>Güç Yönetimi</strong> ve <strong>Gelişmiş</strong>)</td>
+<td><strong>Bu aygıtın bilgisayarı uyandırmasına izin ver</strong> ve <strong>Bilgisayarı yalnızca sihirli paket uyandırabilsin</strong> işaretli; <strong>Wake on Magic Packet</strong> açık.</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Hızlı başlatma kapalı (Denetim Masası → Güç Seçenekleri → <em>Güç düğmelerinin yapacaklarını seçin</em>); böylece kapatılan makine uyandırılabilir kalır.</td>
+</tr>
+<tr>
+<td>Ağ</td>
+<td>Kablolu bağlantı. Wi-Fi kartları ve sanal makineler bildirilmez (sanal makineler kendi sunucularından başlatılır).</td>
+</tr>
+</tbody></table>
+</div><p>Uyandırılan makine Windows&#39;u başlatır; gözetimsiz bir robot makinesi oturumu kendisi açar ve ajanı birkaç dakika sonra bağlanır. Otomatik oturum açması olmayan bir iş istasyonu oturum açma ekranında bekler; bu yüzden biri oturum açana kadar ajanı bağlanmaz.</p>
 <h2 id="updates"><a class="anchor" href="#updates" aria-hidden="true">#</a>Güncellemeler</h2>
 <p>Kurulu ajanlar, sunucu daha yeni bir ajan kurulum paketi sunduğunda ve çalışan bir görev olmadığında kendilerini günceller. Bkz. <a href="upgrade-backup.html#update-agents">Yükseltme, yedekleme ve kaldırma</a>.</p>
 <h2 id="files-and-service"><a class="anchor" href="#files-and-service" aria-hidden="true">#</a>Dosyalar ve hizmet</h2>
@@ -294,7 +330,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-07</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#requirements">Gereksinimler</a></li><li class="d2"><a href="#how-the-agent-runs">Ajan nasıl çalışır</a></li><li class="d2"><a href="#get-the-installer-and-the-details">Kurulum paketini ve bilgileri edinin</a></li><li class="d2"><a href="#run-the-agent-installer">Ajan kurulum paketini çalıştırın</a></li><li class="d2"><a href="#silent-installation">Sessiz kurulum</a></li><li class="d2"><a href="#approve-the-agent">Ajanı onaylayın</a></li><li class="d2"><a href="#check-the-connection">Bağlantıyı kontrol edin</a></li><li class="d2"><a href="#change-the-server-address-or-token">Sunucu adresini veya belirteci değiştirin</a></li><li class="d2"><a href="#agent-groups">Ajan grupları</a></li><li class="d2"><a href="#updates">Güncellemeler</a></li><li class="d2"><a href="#files-and-service">Dosyalar ve hizmet</a></li><li class="d2"><a href="#troubleshooting">Sorun giderme</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#requirements">Gereksinimler</a></li><li class="d2"><a href="#how-the-agent-runs">Ajan nasıl çalışır</a></li><li class="d2"><a href="#get-the-installer-and-the-details">Kurulum paketini ve bilgileri edinin</a></li><li class="d2"><a href="#run-the-agent-installer">Ajan kurulum paketini çalıştırın</a></li><li class="d2"><a href="#silent-installation">Sessiz kurulum</a></li><li class="d2"><a href="#approve-the-agent">Ajanı onaylayın</a></li><li class="d2"><a href="#check-the-connection">Bağlantıyı kontrol edin</a></li><li class="d2"><a href="#change-the-server-address-or-token">Sunucu adresini veya belirteci değiştirin</a></li><li class="d2"><a href="#agent-groups">Ajan grupları</a></li><li class="d2"><a href="#keep-robot-machines-available">Robot makinelerini hazır tutun</a></li><li class="d2"><a href="#waking-machines-with-wake-on-lan">Makineleri Wake-on-LAN ile uyandırma</a></li><li class="d2"><a href="#updates">Güncellemeler</a></li><li class="d2"><a href="#files-and-service">Dosyalar ve hizmet</a></li><li class="d2"><a href="#troubleshooting">Sorun giderme</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

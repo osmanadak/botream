@@ -38,6 +38,8 @@ export const AGENT_EVENTS = {
   paused: 'task:paused',
   /** Agent → server: stoptask/pausetask/resumetask --name: control the runs of another task (ack: { ok, count } or { ok: false, reason }). */
   control: 'task:control',
+  /** Server → agent: send Wake-on-LAN packets to sleeping machines of its network ({ targets }; ack: { ok, sent }). */
+  wake: 'agent:wake',
 } as const;
 
 export const MONITOR_EVENTS = {
@@ -76,9 +78,40 @@ export const agentDtoSchema = z.object({
   approvalStatus: z.enum(['Pending', 'Approved', 'Rejected']),
   /** What the agent is running right now. */
   currentExecution: z.object({ id: z.string(), taskName: z.string(), startedAt: z.string().nullable() }).nullable(),
+  /** The agent reported its network cards, so its machine can be woken with Wake-on-LAN. */
+  canWake: z.boolean(),
 });
 export type AgentDto = z.infer<typeof agentDtoSchema>;
 export const agentListSchema = z.array(agentDtoSchema);
+
+/**
+ * A wired network card of an agent machine: its MAC address and the broadcast address of its
+ * IPv4 network. A Wake-on-LAN packet sent to that broadcast address wakes the machine.
+ */
+export const wakeTargetSchema = z.object({
+  mac: z
+    .string()
+    .trim()
+    .regex(/^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/, 'Invalid MAC address')
+    .transform((mac) => mac.toUpperCase().replaceAll('-', ':')),
+  broadcast: z.ipv4(),
+});
+export type WakeTarget = z.infer<typeof wakeTargetSchema>;
+
+/** Server → agent: send Wake-on-LAN packets for these cards. */
+export const agentWakePayloadSchema = z.object({ targets: z.array(wakeTargetSchema).min(1).max(64) });
+export type AgentWakePayload = z.infer<typeof agentWakePayloadSchema>;
+
+/** The usable cards of a handshake's `wake` list (at most 16, each MAC once). */
+export function wakeTargetsOf(value: unknown): WakeTarget[] {
+  if (!Array.isArray(value)) return [];
+  const targets = new Map<string, WakeTarget>();
+  for (const entry of value) {
+    const parsed = wakeTargetSchema.safeParse(entry);
+    if (parsed.success && !targets.has(parsed.data.mac) && targets.size < 16) targets.set(parsed.data.mac, parsed.data);
+  }
+  return [...targets.values()];
+}
 
 /** Handshake `auth` payload of an agent connection. */
 export const agentHandshakeSchema = z.object({
@@ -90,6 +123,11 @@ export const agentHandshakeSchema = z.object({
   agentVersion: z.string().max(50).optional(),
   /** Protocol features the agent understands, e.g. `enclosed-variables` ($name$ references). */
   capabilities: z.array(z.string().max(100)).max(100).optional(),
+  /**
+   * The machine's wired network cards, for Wake-on-LAN (older agents send none). Read with
+   * {@link wakeTargetsOf}: a card the server cannot use never refuses the connection.
+   */
+  wake: z.unknown().optional(),
 });
 export type AgentHandshake = z.infer<typeof agentHandshakeSchema>;
 

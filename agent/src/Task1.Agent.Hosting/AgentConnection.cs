@@ -422,6 +422,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 agentVersion = AgentVersion,
                 // "explore": the AI task generator can drive a browser here (needs a desktop: the tray app).
                 capabilities = _explorers is not null && _desktopPicker is not null ? new[] { VariableSyntax.Capability, "explore" } : new[] { VariableSyntax.Capability },
+                // Wired network cards, so the server can wake this machine with Wake-on-LAN.
+                wake = WakeOnLan.LocalTargets().Select(target => new { mac = target.Mac, broadcast = target.Broadcast }).ToArray(),
             },
         });
 
@@ -447,6 +449,21 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             _host.AgentName = Settings.AgentName;
             var accepted = _host.TryStart(context.GetValue<JsonElement>(0), this);
             await context.SendAckDataAsync([new { accepted }]);
+        });
+        // Sleeping machines of this network the server wants awake (it cannot reach them itself).
+        client.On(AgentEvents.Wake, async context =>
+        {
+            var targets = new List<WakeTarget>();
+            if (context.GetValue<JsonElement>(0).TryGetProperty("targets", out var list) && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var entry in list.EnumerateArray())
+                {
+                    if (entry.TryGetProperty("mac", out var mac) && entry.TryGetProperty("broadcast", out var broadcast))
+                        targets.Add(new WakeTarget(mac.GetString() ?? string.Empty, broadcast.GetString() ?? string.Empty));
+                }
+            }
+            var sent = await WakeOnLan.SendAsync(targets.Take(64));
+            if (sent > 0) _activity.Add(ExecutionLogLevel.Info, $"Woke {sent} machine(s) of this network for the server (Wake-on-LAN)");
         });
         client.On(AgentEvents.Cancel, async context =>
         {

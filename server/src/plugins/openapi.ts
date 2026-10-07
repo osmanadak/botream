@@ -89,6 +89,13 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'GET /api/agents': { summary: 'Active agents with live status', response: shared.agentListSchema, roles: RUNNERS },
   'GET /api/admin/agents': { summary: 'All agents for administration', response: shared.adminAgentListSchema, roles: ADMIN },
   'PUT /api/admin/agents/{id}': { summary: 'Approve, reject, deactivate or activate an agent', params: id, body: shared.updateAgentRequestSchema, response: shared.adminAgentDtoSchema, roles: ADMIN },
+  'POST /api/admin/agents/{id}/wake': {
+    summary: "Wake an offline agent's machine (Wake-on-LAN)",
+    description: 'Sends Wake-on-LAN packets from the server and through online agents of the same network (audited).',
+    params: id,
+    response: z.object({ sent: z.boolean(), relays: z.number().int() }),
+    roles: ADMIN,
+  },
   'GET /api/agent-groups': { summary: 'List agent groups', response: shared.agentGroupListSchema, roles: RUNNERS },
   'POST /api/agent-groups': { summary: 'Create an agent group', body: shared.saveAgentGroupRequestSchema, response: shared.agentGroupDtoSchema, status: 201, roles: ADMIN },
   'PUT /api/agent-groups/{id}': { summary: 'Change an agent group', params: id, body: shared.saveAgentGroupRequestSchema, response: shared.agentGroupDtoSchema, roles: ADMIN },

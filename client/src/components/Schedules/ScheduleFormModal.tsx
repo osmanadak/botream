@@ -12,6 +12,15 @@ import { CronBuilder } from './CronBuilder';
 /** Target select values: 'any', 'agent:<id>' or 'group:<id>'. */
 const ANY_AGENT = 'any';
 
+/** How long a run may wait for a free agent (minutes; 0 skips it). */
+const WAIT_CHOICES = [0, 15, 30, 60, 120, 240, 480, 1440];
+
+function formatWait(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`;
+}
+
 function targetOf(value: string): { agentId: number | null; agentGroupId: number | null } {
   const [kind, id] = value.split(':');
   if (kind === 'agent') return { agentId: Number(id), agentGroupId: null };
@@ -25,6 +34,8 @@ interface Values {
   agent: string;
   cronExpression: string;
   missedExecutionPolicy: 'Skip' | 'RunOnce';
+  waitForAgentMinutes: number;
+  wakeAgents: boolean;
   isActive: boolean;
   [input: `input:${string}`]: string | undefined;
 }
@@ -43,8 +54,23 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
   const { data: agents = [] } = useAgents(open);
   const { data: groups = [] } = useAgentGroups(open);
   const taskId = Form.useWatch('taskId', form);
+  const agent = Form.useWatch('agent', form);
+  const wakeAgents = Form.useWatch('wakeAgents', form);
+  const waitForAgentMinutes = Form.useWatch('waitForAgentMinutes', form);
   const { data: taskInterface } = useTaskInterface(taskId);
   const { create, update } = useScheduleMutations();
+
+  // Agents that never reported a wired network card (older agents, Wi-Fi only) cannot be woken.
+  const targets = agent?.startsWith('agent:')
+    ? agents.filter((candidate) => `agent:${candidate.id}` === agent)
+    : agent?.startsWith('group:')
+      ? agents.filter((candidate) => groups.find((group) => `group:${group.id}` === agent)?.agents.some((member) => member.id === candidate.id))
+      : [];
+  const unwakeable = targets.filter((candidate) => !candidate.canWake).map((candidate) => candidate.name);
+  const wakeWarning =
+    unwakeable.length > 0
+      ? `${unwakeable.join(', ')} ${unwakeable.length === 1 ? 'has' : 'have'} not reported a wired network card yet, so ${unwakeable.length === 1 ? 'it' : 'they'} cannot be woken. Agents report their cards each time they connect.`
+      : null;
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +81,8 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
       agent: schedule?.agentId ? `agent:${schedule.agentId}` : schedule?.agentGroupId ? `group:${schedule.agentGroupId}` : ANY_AGENT,
       cronExpression: schedule?.cronExpression ?? '',
       missedExecutionPolicy: schedule?.missedExecutionPolicy ?? 'Skip',
+      waitForAgentMinutes: schedule?.waitForAgentMinutes ?? 0,
+      wakeAgents: schedule?.wakeAgents ?? false,
       isActive: schedule?.isActive ?? true,
       ...Object.fromEntries(Object.entries(schedule?.inputs ?? {}).map(([name, value]) => [`input:${name}`, typeof value === 'string' ? value : JSON.stringify(value)])),
     });
@@ -73,6 +101,8 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
       ...targetOf(values.agent),
       cronExpression: values.cronExpression,
       missedExecutionPolicy: values.missedExecutionPolicy,
+      waitForAgentMinutes: values.waitForAgentMinutes,
+      wakeAgents: values.agent !== ANY_AGENT && values.wakeAgents,
       isActive: values.isActive,
       inputs,
     };
@@ -119,6 +149,7 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
             <Select
               showSearch
               optionFilterProp="label"
+              onChange={(value: string) => value === ANY_AGENT && form.setFieldValue('wakeAgents', false)}
               options={[
                 { value: ANY_AGENT, label: 'Any available agent' },
                 ...(groups.length > 0
@@ -166,6 +197,32 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
           </>
         )}
 
+        <div className="grid grid-cols-2 gap-x-4">
+          <Form.Item name="waitForAgentMinutes" label="If no agent is free at the time">
+            <Select
+              options={[...new Set([...WAIT_CHOICES, waitForAgentMinutes ?? 0])]
+                .sort((a, b) => a - b)
+                .map((minutes) => ({ value: minutes, label: minutes === 0 ? 'Skip the run' : `Wait up to ${formatWait(minutes)}` }))}
+              onChange={(minutes: number) => minutes === 0 && form.setFieldValue('wakeAgents', false)}
+            />
+          </Form.Item>
+          <Form.Item
+            name="wakeAgents"
+            label="Wake the machine (Wake-on-LAN)"
+            valuePropName="checked"
+            tooltip="When the agent is offline at the time, its machine is woken from sleep or switched on. It connects once Windows has started and signed in, so let the run wait a few minutes."
+          >
+            <Switch
+              disabled={agent === ANY_AGENT}
+              onChange={(checked) => checked && !form.getFieldValue('waitForAgentMinutes') && form.setFieldValue('waitForAgentMinutes', 30)}
+            />
+          </Form.Item>
+        </div>
+        {wakeAgents && wakeWarning && (
+          <div className="-mt-2 mb-4 rounded-lg px-3 py-2" style={{ background: '#fffbeb', border: '1px solid #fde68a', fontSize: 13, color: '#92400e' }}>
+            {wakeWarning}
+          </div>
+        )}
         <Form.Item
           name="missedExecutionPolicy"
           label="If a run is missed"

@@ -13,6 +13,7 @@ const LAST_STATUS: Record<NonNullable<ScheduleDto['lastStatus']>, { color: strin
   Started: { color: 'success', label: 'Started' },
   Skipped: { color: 'warning', label: 'Skipped' },
   Failed: { color: 'error', label: 'Failed' },
+  Waiting: { color: 'processing', label: 'Waiting for an agent' },
 };
 
 /** "in 5 minutes" / "5 minutes ago" for future and past times. */
@@ -113,7 +114,9 @@ export default function SchedulesPage() {
               <Tag color={LAST_STATUS[schedule.lastStatus].color} bordered={false} style={{ marginInlineEnd: 0 }}>
                 {LAST_STATUS[schedule.lastStatus].label}
               </Tag>
-              <span style={{ color: palette.textMuted, fontSize: 12 }}>{formatRelativeTime(schedule.lastRunAt)}</span>
+              <span style={{ color: palette.textMuted, fontSize: 12 }}>
+                {schedule.lastStatus === 'Waiting' && schedule.waitingSince ? `since ${formatRelativeTime(schedule.waitingSince)}` : formatRelativeTime(schedule.lastRunAt)}
+              </span>
             </span>
           </Tooltip>
         ) : (

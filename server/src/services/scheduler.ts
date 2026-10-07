@@ -1,6 +1,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 
-export type TriggerReason = 'schedule' | 'manual' | 'missed';
+/** `retry`: another attempt of a run that waits for a free agent. */
+export type TriggerReason = 'schedule' | 'manual' | 'missed' | 'retry';
 
 /** Longest pause between two checks, so a change made elsewhere (another server, SQL) is picked up. */
 const MAX_WAIT_MS = 30_000;

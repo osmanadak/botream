@@ -57,6 +57,7 @@ import { PerformanceService } from './services/performance-service.js';
 import { QueueService } from './services/queue-service.js';
 import { GlobalValueService } from './services/global-value-service.js';
 import { TriggerService } from './services/trigger-service.js';
+import { WakeService, type WakeSender } from './services/wake-service.js';
 import { TaskTestService } from './services/task-test-service.js';
 import { DirectoryService, type DirectoryConnect } from './services/directory-service.js';
 import { VaultService } from './services/vault-service.js';
@@ -91,6 +92,8 @@ export interface BuildAppOptions {
   directoryConnect?: DirectoryConnect;
   /** How often events waiting for a free agent are retried (default 10 s; tests use less). */
   triggerRetryMs?: number;
+  /** Replaces the UDP sender of Wake-on-LAN packets (tests). */
+  wakeSender?: WakeSender;
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -151,7 +154,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(taskRoutes, { prefix: '/api', taskService });
 
   const hub = new RealtimeHub();
-  const agentService = new AgentService(app.prisma, hub, settingsService, auditService);
+  const wakeService = new WakeService(app.prisma, hub, app.log, options.wakeSender);
+  const agentService = new AgentService(app.prisma, hub, settingsService, auditService, wakeService);
   const globalValueService = new GlobalValueService(app.prisma, auditService);
   await app.register(globalValueRoutes, { prefix: '/api', globalValueService });
   const executionService = new ExecutionService(app.prisma, hub, auditService, settingsService, globalValueService);
@@ -186,7 +190,11 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   // Cron times are evaluated in the server's time zone, when running and when showing next runs.
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const scheduler = new Scheduler(app.log);
-  const scheduleService = new ScheduleService(app.prisma, executionService, scheduler, auditService, timeZone);
+  const scheduleService = new ScheduleService(app.prisma, executionService, scheduler, auditService, timeZone, wakeService);
+  // Runs waiting for an agent try again as soon as one may take them.
+  const retryWaitingRuns = () => void scheduleService.agentAvailable().catch((error: unknown) => app.log.error({ err: error }, 'Retrying runs waiting for an agent failed'));
+  agentService.onAvailable(retryWaitingRuns);
+  executionService.onFinished(retryWaitingRuns);
   await app.register(scheduleRoutes, { prefix: '/api', scheduleService });
   const performanceService = new PerformanceService(app.prisma, auditService);
   // Runs of tasks with measurement on become performance records when they finish.

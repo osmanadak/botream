@@ -347,6 +347,8 @@ model Agent {
   status          String    @default("Offline") @db.VarChar(20) // Online, Offline, Busy, Error
   approvalStatus  String    @default("Approved") @db.VarChar(20) // Pending, Approved, Rejected
   lastHeartbeatAt DateTime?
+  /// Wired network cards reported at connect ([{ mac, broadcast }]), for Wake-on-LAN
+  wakeTargetsJson String?   @db.NVarChar(2000)
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -397,9 +399,17 @@ model Schedule {
   inputValuesJson       String?   @db.NVarChar(Max)
   isActive              Boolean   @default(true)
   missedExecutionPolicy String    @default("Skip") @db.VarChar(50)
+  /// A run that finds no free agent waits this long for one (0: skipped)
+  waitForAgentMinutes   Int       @default(0)
+  /// Wake offline target agents with Wake-on-LAN at run time
+  wakeAgents            Boolean   @default(false)
+  /// Since when a run waits for an agent; retryAt is its next attempt (claimed like nextRunAt)
+  waitingSince          DateTime?
+  retryAt               DateTime?
+  lastWakeAt            DateTime?
   nextRunAt             DateTime?
   lastRunAt             DateTime?
-  /// Outcome of the last trigger: Started, Skipped or Failed
+  /// Outcome of the last trigger: Started, Skipped, Failed or Waiting
   lastStatus            String?   @db.VarChar(20)
   lastMessage           String?   @db.NVarChar(500)
   createdById           Int

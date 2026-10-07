@@ -51,6 +51,7 @@ public static class AgentEvents
     public const string Resume = "task:resume";
     public const string Paused = "task:paused";
     public const string Control = "task:control";
+    public const string Wake = "agent:wake";
 }
 
 public sealed record RunningExecution(string ExecutionId, string TaskName, DateTimeOffset StartedAt);

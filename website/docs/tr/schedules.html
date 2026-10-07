@@ -68,6 +68,14 @@
 <td>Görevin girdileri için değerler; görev girdi bildiriyorsa gösterilir. Varsayılanı olmayan zorunlu girdiler doldurulmalıdır.</td>
 </tr>
 <tr>
+<td><strong>If no agent is free at the time</strong></td>
+<td><strong>Skip the run</strong> (varsayılan) veya bir ajan için <strong>Wait up to</strong> 15 dk … 24 sa. Bkz. <a href="#waiting-for-an-agent">Ajan beklemek</a>.</td>
+</tr>
+<tr>
+<td><strong>Wake the machine (Wake-on-LAN)</strong></td>
+<td>Zamanı geldiğinde çevrimdışıysa ajanın makinesini veya grubun çevrimdışı makinelerini uyandırır. <strong>Any available agent</strong> için kullanılamaz. Bkz. <a href="#waking-agent-machines">Ajan makinelerini uyandırmak</a>.</td>
+</tr>
+<tr>
 <td><strong>If a run is missed</strong></td>
 <td><strong>Skip it</strong> veya <strong>Run once when back (within 24 h)</strong>.</td>
 </tr>
@@ -136,7 +144,7 @@
 </thead>
 <tbody><tr>
 <td>Bir ajan</td>
-<td>O ajanda çalışır. Ajan çevrimdışı veya meşgulse çalıştırma atlanır.</td>
+<td>O ajanda çalışır. Ajan çevrimdışı veya meşgulse çalıştırma atlanır ya da onu bekler (aşağıya bakın).</td>
 </tr>
 <tr>
 <td>Bir ajan grubu</td>
@@ -148,6 +156,17 @@
 </tr>
 </tbody></table>
 </div><p>Gruplar yöneticiler tarafından <strong>Administration → Agents → Groups</strong> altında yönetilir; bkz. <a href="agents.html#agent-groups">Ajanlar</a>.</p>
+<h2 id="waiting-for-an-agent"><a class="anchor" href="#waiting-for-an-agent" aria-hidden="true">#</a>Ajan beklemek</h2>
+<p>Görevi çalıştıracak makine zamanlanan saatte açık, ajanı da bağlı olmalıdır. O anda çalıştırmayı alabilecek bir ajan yoksa (ajan çevrimdışı, meşgul veya onay bekliyor):</p>
+<ul>
+<li><strong>Skip the run</strong> seçiliyse çalıştırma atlanır ve zamanlama bir sonraki zamanında devam eder.</li>
+<li><strong>Wait up to …</strong> seçiliyse çalıştırma bekler. <strong>Last run</strong> alanında <strong>Waiting for an agent</strong> ve nedeni görünür. Sunucu 15 saniyede bir yeniden dener; bir ajan bağlandığında veya bir çalıştırmayı bitirdiğinde hemen dener. Böylece bir ajan çalıştırmayı alabildiği anda başlar. <strong>Last run</strong> o zaman örneğin <em>Run on Robot-1 after waiting 4 min</em> der.</li>
+<li>Süre içinde hiçbir ajan boşalmazsa çalıştırma <em>No agent became free within 30 min</em> ile atlanır.</li>
+</ul>
+<p>Bir zamanlama en fazla bir çalıştırmayı bekletir: bir çalıştırma hâlâ beklerken sonraki zamanı gelirse ikisi tek çalıştırma sayılır. Zamanlamayı kapatmak ya da görevini veya ajanını değiştirmek bekleyen çalıştırmayı düşürür. <strong>Run now</strong> hiçbir zaman beklemez; hemen başlar ya da neden başlayamadığını söyler.</p>
+<h2 id="waking-agent-machines"><a class="anchor" href="#waking-agent-machines" aria-hidden="true">#</a>Ajan makinelerini uyandırmak</h2>
+<p><strong>Wake the machine (Wake-on-LAN)</strong> açıkken sunucu, zamanlanan saatte çevrimdışı olan hedef makineleri uyandırır: seçilen ajanın makinesini veya seçilen grubun çevrimdışı makinelerini. Makineler uykuda, hazırda bekletmede veya kapalı olabilir. Çalıştırma beklerken Wake-on-LAN paketleri 5 dakikada bir yeniden gönderilir.</p>
+<p>Uyanan bir makinenin Windows&#39;u başlatması, oturum açması ve ajanını bağlaması birkaç dakika sürer; bu yüzden çalıştırmanın beklemesine izin verin: bu seçeneği açtığınızda bekleme <strong>Skip the run</strong> ise 30 dakikaya ayarlanır. Gözetimsiz robot makineleri oturumu kendileri açar; makinenin neye ihtiyaç duyduğu için bkz. <a href="install-agent.html#waking-machines-with-wake-on-lan">Ajan kurulumu</a>. Yöneticiler çevrimdışı bir ajanı <strong>Administration → Agents</strong> altından elle de uyandırabilir (satır menüsü → <strong>Wake (Wake-on-LAN)</strong>).</p>
 <h2 id="the-schedule-list"><a class="anchor" href="#the-schedule-list" aria-hidden="true">#</a>Zamanlama listesi</h2>
 <p><strong>Schedules</strong> sayfası her zamanlamayı şunlarla gösterir:</p>
 <ul>
@@ -155,7 +174,7 @@
 <li><strong>When</strong>: yinelemenin sözcüklerle ifadesi ve cron ifadesi.</li>
 <li><strong>Agent</strong>: ajan, grup (<em>(group)</em>) veya <em>Any available</em>.</li>
 <li><strong>Next run</strong>: örneğin <em>in 25 min</em> (tam zaman için üzerine gelin) veya zamanlama etkin değilken <strong>Paused</strong>.</li>
-<li><strong>Last run</strong>: <strong>Started</strong>, <strong>Skipped</strong> veya <strong>Failed</strong> ve ne zaman olduğu. Nedeni için üzerine gelin.</li>
+<li><strong>Last run</strong>: <strong>Started</strong>, <strong>Skipped</strong>, <strong>Failed</strong> veya <strong>Waiting for an agent</strong> ve ne zaman olduğu. Nedeni için üzerine gelin.</li>
 <li><strong>Active</strong>: zamanlamayı etkinleştirmek veya devre dışı bırakmak için bir anahtar.</li>
 </ul>
 <p>Bir zamanlamayı <strong>Run now</strong> (görevi, zamanlama etkin olmasa bile hemen başlatır), <strong>Edit</strong> veya <strong>Delete</strong> ile yönetmek için satır düğmelerini kullanın. Bir zamanlamayı silmek, görevi ve geçmiş çalıştırmaların kaydını korur.</p>
@@ -173,7 +192,11 @@
 </tr>
 <tr>
 <td><strong>Skipped</strong></td>
-<td>Çalıştırma başlamadı: boşta ajan yoktu, seçilen ajan çevrimdışı veya meşguldü ya da bu zamanlamanın önceki çalıştırması hâlâ sürüyordu. Zamanlama bir sonraki zamanında yeniden dener.</td>
+<td>Çalıştırma başlamadı: (bekleme ayarlıysa bekleme süresi içinde) boşta ajan yoktu, seçilen ajan çevrimdışı veya meşguldü ya da bu zamanlamanın önceki çalıştırması hâlâ sürüyordu. Zamanlama bir sonraki zamanında yeniden dener.</td>
+</tr>
+<tr>
+<td><strong>Waiting for an agent</strong></td>
+<td>Zamanında çalıştırmayı alabilecek ajan yoktu; <strong>If no agent is free at the time</strong> ayarına göre bekliyor.</td>
 </tr>
 <tr>
 <td><strong>Failed</strong></td>
@@ -222,7 +245,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-07</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-scheduling-works">Zamanlama nasıl çalışır</a></li><li class="d2"><a href="#create-a-schedule">Zamanlama oluşturma</a></li><li class="d3"><a href="#recurrence-options">Yineleme seçenekleri</a></li><li class="d3"><a href="#choosing-where-it-runs">Nerede çalışacağını seçme</a></li><li class="d2"><a href="#the-schedule-list">Zamanlama listesi</a></li><li class="d3"><a href="#last-run-results">Son çalıştırma sonuçları</a></li><li class="d2"><a href="#missed-runs">Kaçırılan çalıştırmalar</a></li><li class="d2"><a href="#when-the-scheduler-is-not-working">Zamanlayıcı çalışmadığında</a></li><li class="d2"><a href="#email-on-failure">Hata durumunda e-posta</a></li><li class="d2"><a href="#who-can-use-schedules">Zamanlamaları kimler kullanabilir</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-scheduling-works">Zamanlama nasıl çalışır</a></li><li class="d2"><a href="#create-a-schedule">Zamanlama oluşturma</a></li><li class="d3"><a href="#recurrence-options">Yineleme seçenekleri</a></li><li class="d3"><a href="#choosing-where-it-runs">Nerede çalışacağını seçme</a></li><li class="d2"><a href="#waiting-for-an-agent">Ajan beklemek</a></li><li class="d2"><a href="#waking-agent-machines">Ajan makinelerini uyandırmak</a></li><li class="d2"><a href="#the-schedule-list">Zamanlama listesi</a></li><li class="d3"><a href="#last-run-results">Son çalıştırma sonuçları</a></li><li class="d2"><a href="#missed-runs">Kaçırılan çalıştırmalar</a></li><li class="d2"><a href="#when-the-scheduler-is-not-working">Zamanlayıcı çalışmadığında</a></li><li class="d2"><a href="#email-on-failure">Hata durumunda e-posta</a></li><li class="d2"><a href="#who-can-use-schedules">Zamanlamaları kimler kullanabilir</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

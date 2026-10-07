@@ -124,6 +124,30 @@ Open **Settings** from the tray icon. The settings belong to the machine, so a s
 
 Under **Administration → Agents → Groups** you can group agents, for example "Finance robots". A [schedule](schedules.html) that targets a group runs on the first free, online member. See [Agents](agents.html).
 
+## Keep robot machines available
+
+A schedule runs only on a machine that is switched on, awake and signed in, with its agent connected. On an unattended robot machine the agent keeps the machine from sleeping and the screen from locking while it runs, signs in again by itself after a restart (Windows updates, power cuts), and moves a closed Remote Desktop session back to the console. What it cannot do is start a machine that is switched off or asleep. For that:
+
+- Keep robot machines on around the clock if you can (virtual machines are the simplest), and set the power plan to never sleep or hibernate.
+- On physical machines, turn on the firmware (BIOS/UEFI) setting that starts the machine when power returns.
+- If a group policy locks idle sessions, exempt the robot account from it: a locked desktop cannot be automated.
+- Or let schedules [wait for an agent](schedules.html#waiting-for-an-agent) and [wake the machine](schedules.html#waking-agent-machines) with Wake-on-LAN.
+
+## Waking machines with Wake-on-LAN
+
+Each agent reports its wired network cards (MAC address and network) when it connects. The server can then wake the machine: from a [schedule](schedules.html#waking-agent-machines), or by hand under **Administration → Agents** (row menu → **Wake (Wake-on-LAN)**, for offline agents). The packets go out from the server, and through up to two online agents of the same network, because routers seldom pass them between networks.
+
+What the machine needs:
+
+| Where | Setting |
+|---|---|
+| Firmware (BIOS/UEFI) | *Wake on LAN* or *Power on by PCI-E* enabled. To wake a machine that is switched off, also *Deep sleep* (or *ErP*) disabled. |
+| Network card (Device Manager → the card → **Power Management** and **Advanced**) | **Allow this device to wake the computer** and **Only allow a magic packet to wake the computer** ticked; **Wake on Magic Packet** enabled. |
+| Windows | Fast startup off (Control Panel → Power Options → *Choose what the power buttons do*), so a shut-down machine stays wakeable. |
+| Network | A wired connection. Wi-Fi cards and virtual machines are not reported (virtual machines are started from their host instead). |
+
+When woken, the machine starts Windows; an unattended robot machine signs in by itself and its agent connects a few minutes later. A workstation without automatic sign-in waits at the sign-in screen, so its agent does not connect until someone signs in.
+
 ## Updates
 
 Installed agents update themselves when the server offers a newer agent installer and no task is running. See [Upgrade, back up and uninstall](upgrade-backup.html#update-agents).

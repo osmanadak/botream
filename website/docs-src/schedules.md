@@ -22,6 +22,8 @@ Open **Schedules** and click **New schedule**. Fill in:
 | **Runs on** | **Any available agent**, an agent group (under **Agent groups**), or one agent (under **Agents**). Agents that are offline or not approved are marked. |
 | **When** | The recurrence, built with the options below. |
 | **INPUTS** | Values for the task's inputs, shown when the task declares any. Required inputs without a default must be filled in. |
+| **If no agent is free at the time** | **Skip the run** (default), or **Wait up to** 15 min … 24 h for an agent. See [Waiting for an agent](#waiting-for-an-agent). |
+| **Wake the machine (Wake-on-LAN)** | Wakes the agent's machine, or the offline machines of the group, when they are offline at the time. Not available for **Any available agent**. See [Waking agent machines](#waking-agent-machines). |
 | **If a run is missed** | **Skip it** or **Run once when back (within 24 h)**. |
 | **Active** | Whether the schedule fires. |
 
@@ -49,11 +51,27 @@ A custom expression has five fields: *minute hour day-of-month month day-of-week
 
 | Runs on | Behaviour |
 |---------|-----------|
-| An agent | Runs on that agent. If it is offline or busy, the run is skipped. |
+| An agent | Runs on that agent. If it is offline or busy, the run is skipped, or waits for it (see below). |
 | An agent group | Runs on the first free, online and approved member of the group. |
 | **Any available agent** | Runs on the first free, online and approved agent. |
 
 Groups are managed by administrators under **Administration → Agents → Groups**; see [Agents](agents.html#agent-groups).
+
+## Waiting for an agent
+
+The machine that runs a task must be switched on, and its agent connected, at the scheduled time. If no agent can take the run then (the agent is offline, busy, or waits for approval):
+
+- With **Skip the run**, the run is skipped and the schedule continues at its next time.
+- With **Wait up to …**, the run waits. **Last run** shows **Waiting for an agent** and the reason. The server tries again every 15 seconds, and at once when an agent connects or finishes a run, so the run starts as soon as an agent can take it. **Last run** then says, for example, *Run on Robot-1 after waiting 4 min*.
+- If no agent becomes free in time, the run is skipped with *No agent became free within 30 min*.
+
+A schedule waits for at most one run: when its next time comes while a run still waits, they count as one run. Switching the schedule off, or changing its task or agent, drops the waiting run. **Run now** never waits; it starts at once or reports why it could not.
+
+## Waking agent machines
+
+With **Wake the machine (Wake-on-LAN)** on, the server wakes the target machines when they are offline at the scheduled time: the chosen agent's machine, or the offline machines of the chosen group. They can be asleep, hibernating or switched off. Wake-on-LAN packets are sent again every 5 minutes while the run waits.
+
+A woken machine needs a few minutes to start Windows, sign in and connect its agent, so let the run wait: switching this on sets the wait to 30 minutes if it was **Skip the run**. Unattended robot machines sign in by themselves; see [Install an agent](install-agent.html#waking-machines-with-wake-on-lan) for what the machine needs. Administrators can also wake an offline agent by hand from **Administration → Agents** (row menu → **Wake (Wake-on-LAN)**).
 
 ## The schedule list
 
@@ -63,7 +81,7 @@ The **Schedules** page shows each schedule with:
 - **When**: the recurrence in words and its cron expression.
 - **Agent**: the agent, the group (*(group)*) or *Any available*.
 - **Next run**: for example *in 25 min* (hover for the exact time), or **Paused** when the schedule is inactive.
-- **Last run**: **Started**, **Skipped** or **Failed**, and when. Hover it for the reason.
+- **Last run**: **Started**, **Skipped**, **Failed** or **Waiting for an agent**, and when. Hover it for the reason.
 - **Active**: a switch to enable or disable the schedule.
 
 Use the row buttons to **Run now** (start the task immediately, even when the schedule is inactive), **Edit** or **Delete** a schedule. Deleting a schedule keeps the task and the history of past runs.
@@ -73,7 +91,8 @@ Use the row buttons to **Run now** (start the task immediately, even when the sc
 | Result | Meaning |
 |--------|---------|
 | **Started** | The run started; follow it under **Executions**. Runs started by a schedule show the schedule's name under **Started by**. |
-| **Skipped** | The run did not start: no free agent was available, the chosen agent was offline or busy, or the previous run of this schedule was still going. The schedule tries again at its next time. |
+| **Skipped** | The run did not start: no free agent was available (within the wait, if one is set), the chosen agent was offline or busy, or the previous run of this schedule was still going. The schedule tries again at its next time. |
+| **Waiting for an agent** | No agent could take the run at its time; it waits, as set under **If no agent is free at the time**. |
 | **Failed** | The run could not be started, for example because the task was deleted. |
 
 **Last run** tells you whether the run started, not how it ended. To see whether the task itself succeeded, open it in [Executions](running-tasks.html#execution-history).

@@ -92,6 +92,12 @@ export const adminService = {
     return adminAgentDtoSchema.parse(data);
   },
 
+  /** Wake-on-LAN for an offline agent's machine: `relays` online agents of its network passed it on. */
+  async wakeAgent(id: number): Promise<{ sent: boolean; relays: number }> {
+    const { data } = await httpClient.post<{ sent: boolean; relays: number }>(`/admin/agents/${id}/wake`);
+    return data;
+  },
+
   async agentGroups(): Promise<AgentGroupDto[]> {
     const { data } = await httpClient.get<unknown>('/agent-groups');
     return agentGroupListSchema.parse(data);

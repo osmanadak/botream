@@ -66,6 +66,8 @@ export const AUDIT_ACTIONS = {
   agentReject: 'AGENT_REJECT',
   agentActivate: 'AGENT_ACTIVATE',
   agentDeactivate: 'AGENT_DEACTIVATE',
+  /** An administrator woke an agent machine (Wake-on-LAN). */
+  agentWake: 'AGENT_WAKE',
   agentGroupCreate: 'AGENT_GROUP_CREATE',
   agentGroupUpdate: 'AGENT_GROUP_UPDATE',
   agentGroupDelete: 'AGENT_GROUP_DELETE',

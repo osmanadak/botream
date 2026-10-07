@@ -74,6 +74,7 @@ export function useAgentMutations() {
       mutationFn: ({ id, request }: { id: number; request: UpdateAgentRequest }) => adminService.updateAgent(id, request),
       onSuccess: invalidate,
     }),
+    wake: useMutation({ mutationFn: (id: number) => adminService.wakeAgent(id) }),
   };
 }
 

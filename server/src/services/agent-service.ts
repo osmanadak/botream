@@ -7,6 +7,7 @@ import {
   type AgentInstallationCheckResponse,
   type AgentStatus,
   type UpdateAgentRequest,
+  wakeTargetsOf,
 } from '@task1/shared';
 import type { Agent, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
@@ -14,8 +15,20 @@ import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditAction, type AuditService } from './audit-service.js';
 import type { SettingsService } from './settings-service.js';
+import type { WakeService } from './wake-service.js';
 
 type CurrentExecution = AgentDto['currentExecution'];
+
+function wakeTargetsJson(reported: unknown): string | null {
+  const targets = wakeTargetsOf(reported);
+  return targets.length > 0 ? JSON.stringify(targets) : null;
+}
+
+export interface AgentWakeResult {
+  /** True when packets were sent; the machine connects once it has started (a few minutes). */
+  sent: boolean;
+  relays: number;
+}
 
 function toDto(agent: Agent, connected: boolean, current: CurrentExecution = null): AgentDto {
   return {
@@ -30,6 +43,7 @@ function toDto(agent: Agent, connected: boolean, current: CurrentExecution = nul
     lastHeartbeatAt: agent.lastHeartbeatAt?.toISOString() ?? null,
     approvalStatus: agent.approvalStatus as AgentApprovalStatus,
     currentExecution: connected ? current : null,
+    canWake: agent.wakeTargetsJson !== null,
   };
 }
 
@@ -40,13 +54,37 @@ export class AgentService {
     private readonly hub: RealtimeHub,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
+    private readonly wakeService: WakeService,
   ) {}
 
   private readonly approvalListeners: ((agentId: number) => void)[] = [];
+  private readonly availableListeners: ((agentId: number) => void)[] = [];
 
   /** Called after an administrator approves an agent (e.g. to send it the triggers it watches). */
   onApproved(listener: (agentId: number) => void): void {
     this.approvalListeners.push(listener);
+  }
+
+  /** Called when an agent may take a run: it connected, finished a run or was approved. */
+  onAvailable(listener: (agentId: number) => void): void {
+    this.availableListeners.push(listener);
+  }
+
+  notifyAvailable(agentId: number): void {
+    for (const listener of this.availableListeners) listener(agentId);
+  }
+
+  /** Wakes an offline agent's machine with Wake-on-LAN (an administrator's Wake button). */
+  async wake(id: number, actor: AuthUser, ipAddress: string): Promise<AgentWakeResult> {
+    const agent = await this.prisma.agent.findFirst({ where: { id, isActive: true } });
+    if (!agent) throw AppError.notFound('Agent not found');
+    if (this.hub.isAgentConnected(id)) throw AppError.conflict(`Agent '${agent.name}' is online`);
+    if (agent.wakeTargetsJson === null) {
+      throw AppError.conflict(`Agent '${agent.name}' has not reported its network cards: it does so when it connects (needs a wired network card and a current agent)`);
+    }
+    const result = await this.wakeService.wake([id]);
+    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.agentWake, entityType: 'Agent', entityId: id, details: { name: agent.name, relays: result.relays }, ipAddress });
+    return { sent: result.agents.length > 0, relays: result.relays };
   }
 
   async list(): Promise<AgentDto[]> {
@@ -89,6 +127,8 @@ export class AgentService {
       agentVersion: handshake.agentVersion ?? null,
       status: 'Online',
       lastHeartbeatAt: new Date(),
+      // Older agents report no cards: what an earlier connection reported stays.
+      ...(handshake.wake !== undefined ? { wakeTargetsJson: wakeTargetsJson(handshake.wake) } : {}),
     };
     return this.prisma.agent.upsert({
       where: { machineKey: handshake.machineKey },
@@ -168,7 +208,10 @@ export class AgentService {
     if (input.approvalStatus === 'Rejected' || input.isActive === false) this.hub.disconnectAgent(id);
     else if (input.approvalStatus !== undefined && input.approvalStatus !== agent.approvalStatus) {
       this.hub.emitToAgent(id, AGENT_EVENTS.approval, { status: input.approvalStatus });
-      if (input.approvalStatus === 'Approved') for (const listener of this.approvalListeners) listener(id);
+      if (input.approvalStatus === 'Approved') {
+        for (const listener of this.approvalListeners) listener(id);
+        this.notifyAvailable(id);
+      }
     }
     this.hub.notifyAgentsChanged();
 

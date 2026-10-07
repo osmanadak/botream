@@ -8,6 +8,7 @@ import {
   MoreOutlined,
   PlayCircleOutlined,
   PlusOutlined,
+  PoweroffOutlined,
   StopOutlined,
 } from '@ant-design/icons';
 import type { AdminAgentDto, AgentApprovalStatus, AgentGroupDto, SaveAgentGroupRequest } from '@task1/shared';
@@ -29,7 +30,7 @@ const APPROVAL_TAG: Record<AgentApprovalStatus, { color: string; label: string }
 function AgentsTab() {
   const { message, modal } = App.useApp();
   const { data: agents = [], isPending } = useAdminAgents();
-  const { update } = useAgentMutations();
+  const { update, wake } = useAgentMutations();
   const latest = useAgentInstaller().data?.version;
   const pendingCount = agents.filter((agent) => agent.isActive && agent.approvalStatus === 'Pending').length;
 
@@ -57,7 +58,30 @@ function AgentsTab() {
           : change(agent, { isActive: false }, `${agent.name} was deactivated`),
     });
 
+  const wakeUp = async (agent: AdminAgentDto) => {
+    try {
+      const result = await wake.mutateAsync(agent.id);
+      message.success(
+        `Wake-on-LAN sent to ${agent.name}${result.relays > 0 ? ` (also through ${result.relays} agent${result.relays === 1 ? '' : 's'} of its network)` : ''}. It connects once Windows has started.`,
+      );
+    } catch (error) {
+      message.error(getErrorMessage(error));
+    }
+  };
+
   const actions = (agent: AdminAgentDto): MenuProps['items'] => [
+    ...(agent.isActive && agent.status === 'Offline'
+      ? [
+          {
+            key: 'wake',
+            icon: <PoweroffOutlined />,
+            label: agent.canWake ? 'Wake (Wake-on-LAN)' : <Tooltip title="The agent has not reported a wired network card yet">Wake (Wake-on-LAN)</Tooltip>,
+            disabled: !agent.canWake,
+            onClick: () => void wakeUp(agent),
+          },
+          { type: 'divider' as const },
+        ]
+      : []),
     ...(agent.approvalStatus !== 'Approved'
       ? [{ key: 'approve', icon: <CheckOutlined />, label: 'Approve', onClick: () => void change(agent, { approvalStatus: 'Approved' }, `${agent.name} was approved`) }]
       : []),

@@ -22,6 +22,8 @@ Zamanlamalar Robira veritabanında tutulur ve sunucunun kendisi tarafından teti
 | **Runs on** | **Any available agent**, bir ajan grubu (**Agent groups** altında) veya tek bir ajan (**Agents** altında). Çevrimdışı veya onaylanmamış ajanlar işaretlenir. |
 | **When** | Aşağıdaki seçeneklerle oluşturulan yineleme. |
 | **INPUTS** | Görevin girdileri için değerler; görev girdi bildiriyorsa gösterilir. Varsayılanı olmayan zorunlu girdiler doldurulmalıdır. |
+| **If no agent is free at the time** | **Skip the run** (varsayılan) veya bir ajan için **Wait up to** 15 dk … 24 sa. Bkz. [Ajan beklemek](#waiting-for-an-agent). |
+| **Wake the machine (Wake-on-LAN)** | Zamanı geldiğinde çevrimdışıysa ajanın makinesini veya grubun çevrimdışı makinelerini uyandırır. **Any available agent** için kullanılamaz. Bkz. [Ajan makinelerini uyandırmak](#waking-agent-machines). |
 | **If a run is missed** | **Skip it** veya **Run once when back (within 24 h)**. |
 | **Active** | Zamanlamanın tetiklenip tetiklenmediği. |
 
@@ -49,11 +51,27 @@ Zamanlamalar Robira veritabanında tutulur ve sunucunun kendisi tarafından teti
 
 | Çalıştığı yer | Davranış |
 |---------|-----------|
-| Bir ajan | O ajanda çalışır. Ajan çevrimdışı veya meşgulse çalıştırma atlanır. |
+| Bir ajan | O ajanda çalışır. Ajan çevrimdışı veya meşgulse çalıştırma atlanır ya da onu bekler (aşağıya bakın). |
 | Bir ajan grubu | Grubun ilk boştaki, çevrimiçi ve onaylı üyesinde çalışır. |
 | **Any available agent** | İlk boştaki, çevrimiçi ve onaylı ajanda çalışır. |
 
 Gruplar yöneticiler tarafından **Administration → Agents → Groups** altında yönetilir; bkz. [Ajanlar](agents.html#agent-groups).
+
+## Ajan beklemek {#waiting-for-an-agent}
+
+Görevi çalıştıracak makine zamanlanan saatte açık, ajanı da bağlı olmalıdır. O anda çalıştırmayı alabilecek bir ajan yoksa (ajan çevrimdışı, meşgul veya onay bekliyor):
+
+- **Skip the run** seçiliyse çalıştırma atlanır ve zamanlama bir sonraki zamanında devam eder.
+- **Wait up to …** seçiliyse çalıştırma bekler. **Last run** alanında **Waiting for an agent** ve nedeni görünür. Sunucu 15 saniyede bir yeniden dener; bir ajan bağlandığında veya bir çalıştırmayı bitirdiğinde hemen dener. Böylece bir ajan çalıştırmayı alabildiği anda başlar. **Last run** o zaman örneğin *Run on Robot-1 after waiting 4 min* der.
+- Süre içinde hiçbir ajan boşalmazsa çalıştırma *No agent became free within 30 min* ile atlanır.
+
+Bir zamanlama en fazla bir çalıştırmayı bekletir: bir çalıştırma hâlâ beklerken sonraki zamanı gelirse ikisi tek çalıştırma sayılır. Zamanlamayı kapatmak ya da görevini veya ajanını değiştirmek bekleyen çalıştırmayı düşürür. **Run now** hiçbir zaman beklemez; hemen başlar ya da neden başlayamadığını söyler.
+
+## Ajan makinelerini uyandırmak {#waking-agent-machines}
+
+**Wake the machine (Wake-on-LAN)** açıkken sunucu, zamanlanan saatte çevrimdışı olan hedef makineleri uyandırır: seçilen ajanın makinesini veya seçilen grubun çevrimdışı makinelerini. Makineler uykuda, hazırda bekletmede veya kapalı olabilir. Çalıştırma beklerken Wake-on-LAN paketleri 5 dakikada bir yeniden gönderilir.
+
+Uyanan bir makinenin Windows'u başlatması, oturum açması ve ajanını bağlaması birkaç dakika sürer; bu yüzden çalıştırmanın beklemesine izin verin: bu seçeneği açtığınızda bekleme **Skip the run** ise 30 dakikaya ayarlanır. Gözetimsiz robot makineleri oturumu kendileri açar; makinenin neye ihtiyaç duyduğu için bkz. [Ajan kurulumu](install-agent.html#waking-machines-with-wake-on-lan). Yöneticiler çevrimdışı bir ajanı **Administration → Agents** altından elle de uyandırabilir (satır menüsü → **Wake (Wake-on-LAN)**).
 
 ## Zamanlama listesi {#the-schedule-list}
 
@@ -63,7 +81,7 @@ Gruplar yöneticiler tarafından **Administration → Agents → Groups** altın
 - **When**: yinelemenin sözcüklerle ifadesi ve cron ifadesi.
 - **Agent**: ajan, grup (*(group)*) veya *Any available*.
 - **Next run**: örneğin *in 25 min* (tam zaman için üzerine gelin) veya zamanlama etkin değilken **Paused**.
-- **Last run**: **Started**, **Skipped** veya **Failed** ve ne zaman olduğu. Nedeni için üzerine gelin.
+- **Last run**: **Started**, **Skipped**, **Failed** veya **Waiting for an agent** ve ne zaman olduğu. Nedeni için üzerine gelin.
 - **Active**: zamanlamayı etkinleştirmek veya devre dışı bırakmak için bir anahtar.
 
 Bir zamanlamayı **Run now** (görevi, zamanlama etkin olmasa bile hemen başlatır), **Edit** veya **Delete** ile yönetmek için satır düğmelerini kullanın. Bir zamanlamayı silmek, görevi ve geçmiş çalıştırmaların kaydını korur.
@@ -73,7 +91,8 @@ Bir zamanlamayı **Run now** (görevi, zamanlama etkin olmasa bile hemen başlat
 | Sonuç | Anlamı |
 |--------|---------|
 | **Started** | Çalıştırma başladı; **Executions** altında takip edin. Bir zamanlama tarafından başlatılan çalıştırmalar **Started by** altında zamanlamanın adını gösterir. |
-| **Skipped** | Çalıştırma başlamadı: boşta ajan yoktu, seçilen ajan çevrimdışı veya meşguldü ya da bu zamanlamanın önceki çalıştırması hâlâ sürüyordu. Zamanlama bir sonraki zamanında yeniden dener. |
+| **Skipped** | Çalıştırma başlamadı: (bekleme ayarlıysa bekleme süresi içinde) boşta ajan yoktu, seçilen ajan çevrimdışı veya meşguldü ya da bu zamanlamanın önceki çalıştırması hâlâ sürüyordu. Zamanlama bir sonraki zamanında yeniden dener. |
+| **Waiting for an agent** | Zamanında çalıştırmayı alabilecek ajan yoktu; **If no agent is free at the time** ayarına göre bekliyor. |
 | **Failed** | Çalıştırma başlatılamadı; örneğin görev silindiği için. |
 
 **Last run**, çalıştırmanın nasıl bittiğini değil, başlayıp başlamadığını söyler. Görevin kendisinin başarılı olup olmadığını görmek için onu [Executions](running-tasks.html#execution-history) bölümünde açın.

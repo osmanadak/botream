@@ -68,6 +68,14 @@
 <td>Values for the task&#39;s inputs, shown when the task declares any. Required inputs without a default must be filled in.</td>
 </tr>
 <tr>
+<td><strong>If no agent is free at the time</strong></td>
+<td><strong>Skip the run</strong> (default), or <strong>Wait up to</strong> 15 min … 24 h for an agent. See <a href="#waiting-for-an-agent">Waiting for an agent</a>.</td>
+</tr>
+<tr>
+<td><strong>Wake the machine (Wake-on-LAN)</strong></td>
+<td>Wakes the agent&#39;s machine, or the offline machines of the group, when they are offline at the time. Not available for <strong>Any available agent</strong>. See <a href="#waking-agent-machines">Waking agent machines</a>.</td>
+</tr>
+<tr>
 <td><strong>If a run is missed</strong></td>
 <td><strong>Skip it</strong> or <strong>Run once when back (within 24 h)</strong>.</td>
 </tr>
@@ -136,7 +144,7 @@
 </thead>
 <tbody><tr>
 <td>An agent</td>
-<td>Runs on that agent. If it is offline or busy, the run is skipped.</td>
+<td>Runs on that agent. If it is offline or busy, the run is skipped, or waits for it (see below).</td>
 </tr>
 <tr>
 <td>An agent group</td>
@@ -148,6 +156,17 @@
 </tr>
 </tbody></table>
 </div><p>Groups are managed by administrators under <strong>Administration → Agents → Groups</strong>; see <a href="agents.html#agent-groups">Agents</a>.</p>
+<h2 id="waiting-for-an-agent"><a class="anchor" href="#waiting-for-an-agent" aria-hidden="true">#</a>Waiting for an agent</h2>
+<p>The machine that runs a task must be switched on, and its agent connected, at the scheduled time. If no agent can take the run then (the agent is offline, busy, or waits for approval):</p>
+<ul>
+<li>With <strong>Skip the run</strong>, the run is skipped and the schedule continues at its next time.</li>
+<li>With <strong>Wait up to …</strong>, the run waits. <strong>Last run</strong> shows <strong>Waiting for an agent</strong> and the reason. The server tries again every 15 seconds, and at once when an agent connects or finishes a run, so the run starts as soon as an agent can take it. <strong>Last run</strong> then says, for example, <em>Run on Robot-1 after waiting 4 min</em>.</li>
+<li>If no agent becomes free in time, the run is skipped with <em>No agent became free within 30 min</em>.</li>
+</ul>
+<p>A schedule waits for at most one run: when its next time comes while a run still waits, they count as one run. Switching the schedule off, or changing its task or agent, drops the waiting run. <strong>Run now</strong> never waits; it starts at once or reports why it could not.</p>
+<h2 id="waking-agent-machines"><a class="anchor" href="#waking-agent-machines" aria-hidden="true">#</a>Waking agent machines</h2>
+<p>With <strong>Wake the machine (Wake-on-LAN)</strong> on, the server wakes the target machines when they are offline at the scheduled time: the chosen agent&#39;s machine, or the offline machines of the chosen group. They can be asleep, hibernating or switched off. Wake-on-LAN packets are sent again every 5 minutes while the run waits.</p>
+<p>A woken machine needs a few minutes to start Windows, sign in and connect its agent, so let the run wait: switching this on sets the wait to 30 minutes if it was <strong>Skip the run</strong>. Unattended robot machines sign in by themselves; see <a href="install-agent.html#waking-machines-with-wake-on-lan">Install an agent</a> for what the machine needs. Administrators can also wake an offline agent by hand from <strong>Administration → Agents</strong> (row menu → <strong>Wake (Wake-on-LAN)</strong>).</p>
 <h2 id="the-schedule-list"><a class="anchor" href="#the-schedule-list" aria-hidden="true">#</a>The schedule list</h2>
 <p>The <strong>Schedules</strong> page shows each schedule with:</p>
 <ul>
@@ -155,7 +174,7 @@
 <li><strong>When</strong>: the recurrence in words and its cron expression.</li>
 <li><strong>Agent</strong>: the agent, the group (<em>(group)</em>) or <em>Any available</em>.</li>
 <li><strong>Next run</strong>: for example <em>in 25 min</em> (hover for the exact time), or <strong>Paused</strong> when the schedule is inactive.</li>
-<li><strong>Last run</strong>: <strong>Started</strong>, <strong>Skipped</strong> or <strong>Failed</strong>, and when. Hover it for the reason.</li>
+<li><strong>Last run</strong>: <strong>Started</strong>, <strong>Skipped</strong>, <strong>Failed</strong> or <strong>Waiting for an agent</strong>, and when. Hover it for the reason.</li>
 <li><strong>Active</strong>: a switch to enable or disable the schedule.</li>
 </ul>
 <p>Use the row buttons to <strong>Run now</strong> (start the task immediately, even when the schedule is inactive), <strong>Edit</strong> or <strong>Delete</strong> a schedule. Deleting a schedule keeps the task and the history of past runs.</p>
@@ -173,7 +192,11 @@
 </tr>
 <tr>
 <td><strong>Skipped</strong></td>
-<td>The run did not start: no free agent was available, the chosen agent was offline or busy, or the previous run of this schedule was still going. The schedule tries again at its next time.</td>
+<td>The run did not start: no free agent was available (within the wait, if one is set), the chosen agent was offline or busy, or the previous run of this schedule was still going. The schedule tries again at its next time.</td>
+</tr>
+<tr>
+<td><strong>Waiting for an agent</strong></td>
+<td>No agent could take the run at its time; it waits, as set under <strong>If no agent is free at the time</strong>.</td>
 </tr>
 <tr>
 <td><strong>Failed</strong></td>
@@ -222,7 +245,7 @@
     </nav>
     <footer class="footer">Robira 0.1.0 · Generated 2026-10-07</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-scheduling-works">How scheduling works</a></li><li class="d2"><a href="#create-a-schedule">Create a schedule</a></li><li class="d3"><a href="#recurrence-options">Recurrence options</a></li><li class="d3"><a href="#choosing-where-it-runs">Choosing where it runs</a></li><li class="d2"><a href="#the-schedule-list">The schedule list</a></li><li class="d3"><a href="#last-run-results">Last run results</a></li><li class="d2"><a href="#missed-runs">Missed runs</a></li><li class="d2"><a href="#when-the-scheduler-is-not-working">When the scheduler is not working</a></li><li class="d2"><a href="#email-on-failure">Email on failure</a></li><li class="d2"><a href="#who-can-use-schedules">Who can use schedules</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-scheduling-works">How scheduling works</a></li><li class="d2"><a href="#create-a-schedule">Create a schedule</a></li><li class="d3"><a href="#recurrence-options">Recurrence options</a></li><li class="d3"><a href="#choosing-where-it-runs">Choosing where it runs</a></li><li class="d2"><a href="#waiting-for-an-agent">Waiting for an agent</a></li><li class="d2"><a href="#waking-agent-machines">Waking agent machines</a></li><li class="d2"><a href="#the-schedule-list">The schedule list</a></li><li class="d3"><a href="#last-run-results">Last run results</a></li><li class="d2"><a href="#missed-runs">Missed runs</a></li><li class="d2"><a href="#when-the-scheduler-is-not-working">When the scheduler is not working</a></li><li class="d2"><a href="#email-on-failure">Email on failure</a></li><li class="d2"><a href="#who-can-use-schedules">Who can use schedules</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

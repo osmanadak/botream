@@ -134,6 +134,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
     hub.notifyAgentsChanged();
     // Unapproved agents stay connected (so administrators see them) and are told why no task comes.
     socket.emit(AGENT_EVENTS.approval, { status: socket.data.approvalStatus as string });
+    if (socket.data.approvalStatus === 'Approved') agentService.notifyAvailable(agentId);
 
     /** Validates an agent message and runs its handler; bad messages are logged, never thrown. */
     const on = <T>(event: string, schema: ZodType<T>, handler: (payload: T) => Promise<void>) => {

@@ -14,7 +14,7 @@ import {
 import { requireUser } from '../plugins/auth.js';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import type { AgentGroupService } from '../services/agent-group-service.js';
-import type { AgentService } from '../services/agent-service.js';
+import type { AgentService, AgentWakeResult } from '../services/agent-service.js';
 import { AgentInstallerHashes, checkInstallerUpload, findAgentInstaller, saveAgentInstaller } from '../services/agent-installer.js';
 import type { SettingsService } from '../services/settings-service.js';
 import { secretsMatch } from '../utils/crypto.js';
@@ -120,6 +120,12 @@ export const agentRoutes: FastifyPluginAsync<AgentRoutesOptions> = async (app, {
     const { id } = parseOrThrow(idParamsSchema, request.params);
     const body = parseOrThrow(updateAgentRequestSchema, request.body);
     return agentService.update(id, body, requireUser(request), request.ip);
+  });
+
+  /** Wake-on-LAN for an offline agent's machine. */
+  app.post('/admin/agents/:id/wake', adminOnly, async (request): Promise<AgentWakeResult> => {
+    const { id } = parseOrThrow(idParamsSchema, request.params);
+    return agentService.wake(id, requireUser(request), request.ip);
   });
 
   app.get('/agent-groups', { preHandler: app.requireRole('Admin', 'Developer', 'Runner') }, async (): Promise<AgentGroupDto[]> => agentGroupService.list());
