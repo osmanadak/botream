@@ -120,6 +120,24 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'DELETE /api/business-units/{id}': { summary: 'Delete a business unit', description: 'A unit with tasks or records is deactivated instead, so history keeps its labels.', params: id, status: 204, roles: ADMIN },
   'GET /api/performance': { summary: 'Performance report', description: 'Robot time against human time per task, business unit, robot, day or month, with the records of the period (last 30 days by default).', query: shared.performanceQuerySchema, response: shared.performanceReportSchema, roles: ADMIN },
   'GET /api/performance/export': { summary: 'Performance report as Excel', description: 'A workbook with a summary sheet and every record of the period.', query: shared.performanceQuerySchema, roles: ADMIN },
+  // Human tasks (the Inbox)
+  'GET /api/human-tasks': {
+    summary: 'Human tasks of the Inbox',
+    description: 'Open tasks (`view=open`, default) or the latest completed, cancelled and expired ones (`view=done`) the signed-in user may see: those naming their user name or role, or nobody.',
+    query: z.object({ view: z.enum(['open', 'done']).optional() }),
+    response: shared.humanTaskListSchema,
+    roles: 'Everyone',
+  },
+  'GET /api/human-tasks/{id}': { summary: 'Get a human task', params: id, response: shared.humanTaskDtoSchema, roles: 'Everyone' },
+  'GET /api/human-tasks/{id}/attachment': { summary: 'The file shown next to a human task', params: id, roles: 'Everyone' },
+  'POST /api/human-tasks/{id}/complete': {
+    summary: 'Complete a human task',
+    description: 'The button pressed (`outcome`) and the form values; read-only fields keep their values. The run waiting for it goes on (audited).',
+    params: id,
+    body: shared.completeHumanTaskRequestSchema,
+    response: shared.humanTaskDtoSchema,
+    roles: 'Everyone',
+  },
   // Work queues
   'GET /api/queues': { summary: 'List work queues', description: 'With the number of items per status.', response: shared.workQueueListSchema, roles: RUNNERS },
   'POST /api/queues': { summary: 'Create a work queue', body: shared.createWorkQueueRequestSchema, response: shared.workQueueDtoSchema, status: 201, roles: EDITORS },
@@ -243,6 +261,7 @@ const TAGS: Record<string, string> = {
   dashboard: 'Executions',
   schedules: 'Schedules',
   queues: 'Queues',
+  'human-tasks': 'Inbox',
   'business-units': 'Performance',
   performance: 'Performance',
   healings: 'Self-healing',

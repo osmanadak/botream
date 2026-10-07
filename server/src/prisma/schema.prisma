@@ -62,6 +62,7 @@ model User {
   pulledTasks       Task[]            @relation("TaskPuller")
   localTaskCopies   TaskLocalCopy[]   @relation("TaskLocalCopyOwner")
   updatedGlobals    GlobalValue[]     @relation("GlobalValueUpdater")
+  completedHuman    HumanTask[]       @relation("HumanTaskCompleter")
 
   @@index([roleId])
 }
@@ -461,6 +462,7 @@ model Execution {
   healings    HealingEvent[]
   elementChecks ElementCheck[]
   testRuns    TaskTestRun[]
+  humanTasks  HumanTask[]
 
   @@index([taskId])
   @@index([taskVersionId])
@@ -786,4 +788,40 @@ model TaskTestRun {
   @@index([testId, startedById])
   @@index([executionId])
   @@index([startedById])
+}
+
+/// A form a running task asks a person to complete in the Inbox (humantask).
+model HumanTask {
+  id             Int       @id @default(autoincrement())
+  title          String    @db.NVarChar(200)
+  description    String?   @db.NVarChar(4000)
+  /// [{ name, type, options?, required, readonly }]
+  fieldsJson     String    @db.NVarChar(Max)
+  /// The values the task started the form with; the completed values go to resultJson
+  valuesJson     String    @db.NVarChar(Max)
+  outcomesJson   String    @db.NVarChar(1200)
+  /// User names and role names; null: anyone with the Inbox
+  assigneesJson  String?   @db.NVarChar(2000)
+  /// Open, Completed, Cancelled or Expired
+  status         String    @default("Open") @db.VarChar(20)
+  outcome        String?   @db.NVarChar(100)
+  resultJson     String?   @db.NVarChar(Max)
+  attachmentName String?   @db.NVarChar(260)
+  attachmentType String?   @db.VarChar(100)
+  attachmentData Bytes?    @db.VarBinary(Max)
+  /// humantask --action:ask: the task goes away when its run ends without it
+  cancelWithRun  Boolean   @default(false)
+  executionId    BigInt?
+  taskName       String    @db.NVarChar(200)
+  createdAt      DateTime  @default(now())
+  dueAt          DateTime?
+  completedAt    DateTime?
+  completedById  Int?
+
+  execution   Execution? @relation(fields: [executionId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  completedBy User?      @relation("HumanTaskCompleter", fields: [completedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([status])
+  @@index([executionId])
+  @@index([completedById])
 }

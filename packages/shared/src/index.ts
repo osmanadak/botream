@@ -10,6 +10,7 @@ export * from './schemas/setup-schemas.js';
 export * from './schemas/vault-schemas.js';
 export * from './schemas/schedule-schemas.js';
 export * from './schemas/queue-schemas.js';
+export * from './schemas/human-task-schemas.js';
 export * from './schemas/global-value-schemas.js';
 export * from './schemas/trigger-schemas.js';
 export * from './schemas/test-schemas.js';

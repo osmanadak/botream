@@ -31,6 +31,8 @@ import {
   desktopCaptureResultPayloadSchema,
   regionCaptureResultPayloadSchema,
   TRIGGER_EVENTS,
+  HUMAN_TASK_EVENTS,
+  humanTaskRequestPayloadSchema,
   triggerFirePayloadSchema,
   triggerProblemPayloadSchema,
 } from '@task1/shared';
@@ -45,6 +47,7 @@ import type { SelectorHealthService } from '../services/selector-health-service.
 import type { AiCommandService } from '../services/ai-command-service.js';
 import type { QueueService } from '../services/queue-service.js';
 import type { TriggerService } from '../services/trigger-service.js';
+import type { HumanTaskService } from '../services/human-task-service.js';
 import type { VaultService } from '../services/vault-service.js';
 import { secretsMatch } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
@@ -66,6 +69,7 @@ export interface SocketOptions {
   selectorHealthService: SelectorHealthService;
   aiCommandService: AiCommandService;
   triggerService: TriggerService;
+  humanTaskService: HumanTaskService;
   auditService: AuditService;
 }
 
@@ -80,7 +84,8 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
   const io = new Server(app.server, {
     cors: { origin: options.corsOrigins, credentials: true },
     // Log batches and task payloads can be larger than the 1 MB default.
-    maxHttpBufferSize: 10 * 1024 * 1024,
+    // A human task's file (10 MB) travels base64 encoded.
+    maxHttpBufferSize: 16 * 1024 * 1024,
   });
   const agents = io.of(AGENT_NAMESPACE);
   const monitor = io.of(MONITOR_NAMESPACE);
@@ -95,7 +100,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
 }
 
 function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
-  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService, healingService, selectorHealthService, aiCommandService, triggerService } = options;
+  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService, healingService, selectorHealthService, aiCommandService, triggerService, humanTaskService } = options;
 
   agents.use((socket, next) => {
     void (async () => {
@@ -203,6 +208,17 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       queueService.handleAgentRequest(agentId, parsed.data).then(
         (result) => ack({ ok: true, ...(result as object) }),
         (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The queue operation failed' }),
+      );
+    });
+
+    // humantask: create a task for the Inbox, read or cancel it (the agent polls while it waits).
+    socket.on(HUMAN_TASK_EVENTS.request, (raw: unknown, ack?: (reply: unknown) => void) => {
+      if (!ack) return;
+      const parsed = humanTaskRequestPayloadSchema.safeParse(raw);
+      if (!parsed.success) return ack({ ok: false, reason: `Invalid human task request: ${parsed.error.issues[0]?.message ?? 'unknown problem'}` });
+      humanTaskService.handleAgentRequest(agentId, parsed.data).then(
+        (result) => ack({ ok: true, ...result }),
+        (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The human task request failed' }),
       );
     });
 

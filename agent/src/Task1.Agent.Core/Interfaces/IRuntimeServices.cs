@@ -76,6 +76,56 @@ public interface ITaskControlClient
     Task<int> ControlAsync(TaskControlAction action, string task, string? message, CancellationToken cancellationToken);
 }
 
+/// <summary>A file shown next to a human task's form.</summary>
+public sealed record HumanTaskFile(string Name, string ContentType, byte[] Data);
+
+/// <summary>
+/// What <c>humantask --action:ask/create</c> asks for: the form (the --fields text with --required
+/// and --readonly, parsed by the server), its starting values, buttons and who may complete it.
+/// </summary>
+public sealed record HumanTaskRequest(
+    string Title,
+    string? Description,
+    string Fields,
+    string? Required,
+    string? ReadOnly,
+    object? Values,
+    IReadOnlyList<string> Outcomes,
+    IReadOnlyList<string> Assignees,
+    double TimeoutMinutes,
+    HumanTaskFile? File,
+    bool CancelWithRun);
+
+/// <summary>A field of a human task's form: its name and type (text, multiline, number, date, boolean, choice).</summary>
+public sealed record HumanTaskFieldInfo(string Name, string Type);
+
+/// <summary>
+/// A human task as the server has it: Status is Open, Completed, Cancelled or Expired; once
+/// completed, <see cref="Values"/> holds what the person entered (dates as yyyy-MM-dd text).
+/// </summary>
+public sealed record HumanTaskState(
+    int Id,
+    string Title,
+    string Status,
+    string? Outcome,
+    string? CompletedBy,
+    DateTimeOffset? CompletedAt,
+    IReadOnlyList<HumanTaskFieldInfo> Fields,
+    IReadOnlyDictionary<string, object?>? Values);
+
+/// <summary>
+/// Human tasks in the Inbox of the web app (<c>humantask</c>). The host asks the server; refusals
+/// (bad form, no such task) come back as <see cref="InvalidOperationException"/>. Not registered: no server.
+/// </summary>
+public interface IHumanTaskClient
+{
+    Task<HumanTaskState> CreateAsync(HumanTaskRequest request, CancellationToken cancellationToken);
+
+    Task<HumanTaskState> GetAsync(int id, CancellationToken cancellationToken);
+
+    Task<HumanTaskState> CancelAsync(int id, CancellationToken cancellationToken);
+}
+
 /// <summary>Resolver over a fixed set of tasks (a run bundle, tests).</summary>
 public sealed class InMemoryTaskResolver(IEnumerable<ResolvedTask> tasks) : ITaskResolver
 {

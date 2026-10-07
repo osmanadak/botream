@@ -40,6 +40,9 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   "folder": [
     "folder --action:create --path:\"C:\\NewFolder\"\nfolder --action:copy --source:\"C:\\Source\" --destination:\"D:\\Backup\\Source\"\nfolder --action:move --source:\"C:\\Source\" --destination:\"D:\\Archive\\Source\"\nfolder --action:rename --path:\"C:\\OldName\" --newname:\"NewName\"\nfolder --action:delete --path:\"C:\\TempFolder\" --force:true\nfolder --action:exists --path:\"C:\\Reports\" --output:folderExists\nfolder --action:getinfo --path:\"C:\\Reports\" --output:folderInfo\nfolder --action:listfiles --path:\"C:\\Reports\" --filter:\"*.pdf\" --subfolder:false --output:fileList\nfolder --action:listfolders --path:\"C:\\Projects\" --output:folderList\nfolder --action:empty --path:\"C:\\Temp\"",
   ],
+  "humantask": [
+    "humantask --action:ask --title:\"Check invoice $invoice.InvoiceNo$\" --fields:\"InvoiceNo, Total:number, Date:date, Category:choice(Office|Travel|IT)\" --values:$invoice$ --readonly:InvoiceNo --required:\"Total, Category\" --outcomes:\"Approve, Reject\" --assignee:\"User\" --file:$pdf$ --timeout:1440 --output:review\nhumantask --action:create --title:\"Confirm the address\" --fields:\"Street, City, Note:multiline\" --output:taskId\nhumantask --action:wait --id:$taskId$ --timeout:60 --output:answer\nhumantask --action:get --id:$taskId$ --output:state\nhumantask --action:cancel --id:$taskId$",
+  ],
   "if": [
     "if --condition:$status$=\"active\"\n    log --message:\"Status is active\"\nelseif --condition:$status$=\"pending\"\n    log --message:\"Status is pending\"\nelse\n    log --message:\"Unknown status\"\nendif",
   ],

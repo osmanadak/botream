@@ -58,6 +58,8 @@ export const MONITOR_EVENTS = {
   debug: 'execution:debug',
   /** Client → server: control a debug run (ack: { ok, message? }). */
   debugCommand: 'execution:debug:command',
+  /** Server → client: a human task was created, completed or went away (refresh the Inbox). */
+  humanTasks: 'humantasks:changed',
 } as const;
 
 // ─── Agents ───────────────────────────────────────────────────────────

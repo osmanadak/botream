@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Button, Dropdown, Layout, Menu, Spin, type MenuProps } from 'antd';
+import { Badge, Button, Dropdown, Layout, Menu, Spin, type MenuProps } from 'antd';
 import {
   AppstoreOutlined,
   BookOutlined,
@@ -12,6 +12,7 @@ import {
   GlobalOutlined,
   HeartOutlined,
   IdcardOutlined,
+  InboxOutlined,
   DownOutlined,
   HistoryOutlined,
   MedicineBoxOutlined,
@@ -25,6 +26,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons';
 import type { RoleName } from '@task1/shared';
+import { useHumanTasks } from '@/hooks/useHumanTasks';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
@@ -51,6 +53,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Workspace',
     items: [
       { path: '/dashboard', label: 'Dashboard', icon: <AppstoreOutlined /> },
+      { path: '/inbox', label: 'Inbox', icon: <InboxOutlined /> },
       { path: '/tasks', label: 'Tasks', icon: <ThunderboltOutlined />, roles: ['Admin', 'Developer'] },
       { path: '/executions', label: 'Executions', icon: <HistoryOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
         { path: '/selector-health', label: 'Selector health', icon: <MedicineBoxOutlined />, roles: ['Admin', 'Developer'] },
@@ -82,6 +85,8 @@ export function AppLayout() {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const hasRole = useAuthStore((state) => state.hasRole);
+  // What waits for the signed-in user in the Inbox.
+  const openTasks = useHumanTasks('open').data?.filter((task) => task.canComplete).length ?? 0;
 
   // The task editor uses the full width; give it room by collapsing the sidebar.
   const isFullBleed = /^\/tasks\/\d+/.test(location.pathname);
@@ -99,7 +104,19 @@ export function AppLayout() {
     label: collapsed ? null : group.label.toUpperCase(),
     children: group.items
       .filter((item) => !item.roles || hasRole(...item.roles))
-      .map((item) => ({ key: item.path, icon: item.icon, label: item.label })),
+      .map((item) => ({
+        key: item.path,
+        icon: item.icon,
+        label:
+          item.path === '/inbox' && openTasks > 0 ? (
+            <span className="flex items-center justify-between gap-2">
+              {item.label}
+              <Badge count={openTasks} size="small" color={palette.primary} />
+            </span>
+          ) : (
+            item.label
+          ),
+      })),
   })).filter((group) => group.children.length > 0);
 
   const userMenu: MenuProps['items'] = [

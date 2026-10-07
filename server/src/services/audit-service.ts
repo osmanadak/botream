@@ -68,6 +68,8 @@ export const AUDIT_ACTIONS = {
   agentDeactivate: 'AGENT_DEACTIVATE',
   /** An administrator woke an agent machine (Wake-on-LAN). */
   agentWake: 'AGENT_WAKE',
+  /** Someone completed a human task in the Inbox. */
+  humanTaskComplete: 'HUMAN_TASK_COMPLETE',
   agentGroupCreate: 'AGENT_GROUP_CREATE',
   agentGroupUpdate: 'AGENT_GROUP_UPDATE',
   agentGroupDelete: 'AGENT_GROUP_DELETE',

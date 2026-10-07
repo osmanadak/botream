@@ -58,6 +58,8 @@ import { QueueService } from './services/queue-service.js';
 import { GlobalValueService } from './services/global-value-service.js';
 import { TriggerService } from './services/trigger-service.js';
 import { WakeService, type WakeSender } from './services/wake-service.js';
+import { HumanTaskService } from './services/human-task-service.js';
+import { humanTaskRoutes } from './routes/human-tasks.js';
 import { TaskTestService } from './services/task-test-service.js';
 import { DirectoryService, type DirectoryConnect } from './services/directory-service.js';
 import { VaultService } from './services/vault-service.js';
@@ -200,6 +202,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   // Runs of tasks with measurement on become performance records when they finish.
   executionService.onFinished((execution) => void performanceService.recordRun(execution).catch((error: unknown) => app.log.error({ err: error }, 'Recording run performance failed')));
   await app.register(performanceRoutes, { prefix: '/api', performanceService });
+  const humanTaskService = new HumanTaskService(app.prisma, hub, auditService);
+  // Tasks a run asked for and waited on go away when the run ends.
+  executionService.onFinished((execution) => void humanTaskService.onExecutionFinished(execution.id).catch((error: unknown) => app.log.error({ err: error }, 'Closing the human tasks of a run failed')));
+  await app.register(humanTaskRoutes, { prefix: '/api', humanTaskService });
   const queueService = new QueueService(app.prisma, auditService);
   // Items a run was processing when it ended go back to their queue.
   executionService.onFinished((execution) => void queueService.releaseItems(execution.id).catch((error: unknown) => app.log.error({ err: error }, 'Releasing work items failed')));
@@ -239,6 +245,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       selectorHealthService,
       aiCommandService,
       triggerService,
+      humanTaskService,
       auditService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');

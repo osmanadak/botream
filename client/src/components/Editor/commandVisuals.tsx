@@ -52,6 +52,7 @@ import {
   BugOutlined,
   ForkOutlined,
   RobotOutlined,
+  SolutionOutlined,
 } from '@ant-design/icons';
 import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@task1/shared';
 
@@ -107,6 +108,7 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   pausetask: <PauseCircleOutlined />,
   resumetask: <CaretRightOutlined />,
   queue: <OrderedListOutlined />,
+  humantask: <SolutionOutlined />,
   browser: <ChromeOutlined />,
   capture: <AimOutlined />,
   wait: <FieldTimeOutlined />,
@@ -144,6 +146,7 @@ const LABELS: Partial<Record<CommandName | ClauseName, string>> = {
   stoptask: 'Stop task',
   pausetask: 'Pause task',
   resumetask: 'Resume task',
+  humantask: 'Human task',
   restapi: 'REST API',
   ai: 'AI',
   json: 'JSON',

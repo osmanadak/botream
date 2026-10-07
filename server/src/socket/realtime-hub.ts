@@ -97,6 +97,11 @@ export class RealtimeHub {
     this.monitorNamespace?.emit(MONITOR_EVENTS.agents);
   }
 
+  /** A human task was created, completed or went away (the Inbox and its count refresh). */
+  notifyHumanTasksChanged(): void {
+    this.monitorNamespace?.emit(MONITOR_EVENTS.humanTasks);
+  }
+
   get attached(): boolean {
     return this.agentsNamespace !== null;
   }

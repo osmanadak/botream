@@ -37,6 +37,7 @@ export const COMMAND_NAMES = [
   'pausetask',
   'resumetask',
   'queue',
+  'humantask',
   // Web
   'browser',
   'capture',
@@ -302,6 +303,23 @@ const SUBFOLDER = optional('subfolder', 'boolean', { default: 'false', descripti
 const DB_SESSION = required('session', 'string', { session: 'database', description: 'Session name given when connecting' });
 /** A work queue created under Queues in the web UI. */
 const QUEUE_NAME = required('queue', 'string', { description: 'Name of the work queue (Queues page)', picker: 'queue' });
+
+/** humantask --action:ask/create: the form and who it is for. */
+const HUMAN_TASK_FORM = [
+  required('title', 'string', { description: 'What the person is asked, e.g. "Check invoice $invoice.InvoiceNo$"', primary: true }),
+  required('fields', 'string', {
+    description: 'The form: Name[:type], comma separated; types text (default), multiline, number, date, boolean, choice(A|B|C). E.g. "InvoiceNo, Total:number, Date:date, Status:choice(Open|Closed)"',
+  }),
+  optional('values', 'value', { description: 'Values to start with: a record ($invoice$) or {"Total": 120}' }),
+  optional('required', 'string', { description: 'Fields that must be filled in, comma separated' }),
+  optional('readonly', 'string', { description: 'Fields shown but not changeable, comma separated' }),
+  optional('outcomes', 'string', { default: 'Done', description: 'The buttons, comma separated, e.g. "Approve, Reject"; the one pressed is $result.Outcome$' }),
+  optional('assignee', 'string', { description: 'Who may complete it: user names and roles (Admin, Developer, Runner, User), comma separated; anyone with the Inbox when empty' }),
+  optional('description', 'string', { description: 'Instructions shown above the form' }),
+  optional('file', 'string', { pathType: 'file', description: 'A file on the agent machine shown next to the form: PDF, picture or text (up to 10 MB)' }),
+];
+const HUMAN_TASK_WAIT = optional('timeout', 'number', { default: '0', description: 'Minutes to wait; then the command fails (the task of ask expires). 0 waits without limit' });
+const HUMAN_TASK_ID = required('id', 'number', { description: 'The task id from humantask --action:create', primary: true });
 const WORK_ITEM = required('item', 'variable', { description: 'The work item taken with queue --action:next or the loop variable of loop --type:queue' });
 const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs, e.g. id=$id$,status=active' });
 
@@ -774,6 +792,38 @@ const definitions: readonly CommandDefinition[] = [
           ],
         },
         count: { params: [QUEUE_NAME, oneOf('status', ['new', 'inprogress', 'completed', 'failed'], { description: 'All items when empty' }), OUTPUT_REQUIRED] },
+      },
+    },
+  },
+  {
+    name: 'humantask',
+    category: 'Flow Control',
+    kind: 'simple',
+    description:
+      'Asks a person in the Inbox of the web app: a form to check, correct or fill in (e.g. an invoice the ai command read, next to its PDF) and buttons such as Approve and Reject. ' +
+      'The result record has the fields, Outcome (the button pressed), CompletedBy, CompletedAt, TaskId and TaskStatus.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ask: {
+          description: 'Creates the task and waits until someone completes it; --output receives the result record.',
+          params: [...HUMAN_TASK_FORM, HUMAN_TASK_WAIT, required('output', 'identifier', { description: 'Record: the fields, Outcome, CompletedBy, CompletedAt, TaskId, TaskStatus' })],
+        },
+        create: {
+          description: 'Creates the task and goes on at once; --output receives its id, for wait or get later.',
+          params: [...HUMAN_TASK_FORM, optional('timeout', 'number', { default: '0', description: 'Minutes after which the task expires; 0: it stays until completed' }), OUTPUT_REQUIRED],
+        },
+        wait: {
+          description: 'Waits until the task is completed (or cancelled, or expired); --output receives the result record.',
+          params: [HUMAN_TASK_ID, HUMAN_TASK_WAIT, required('output', 'identifier', { description: 'Record: the fields, Outcome, CompletedBy, CompletedAt, TaskId, TaskStatus' })],
+        },
+        get: {
+          description: 'Reads the task now without waiting: TaskStatus is Open, Completed, Cancelled or Expired.',
+          params: [HUMAN_TASK_ID, OUTPUT_REQUIRED],
+        },
+        cancel: { description: 'Takes an open task out of the Inbox.', params: [HUMAN_TASK_ID] },
       },
     },
   },

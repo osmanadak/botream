@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store/authStore';
 const SetupPage = lazy(() => import('@/pages/SetupPage'));
 
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
+const InboxPage = lazy(() => import('@/pages/InboxPage'));
 const UsersPage = lazy(() => import('@/pages/UsersPage'));
 const RolesPage = lazy(() => import('@/pages/admin/RolesPage'));
 const AgentsPage = lazy(() => import('@/pages/admin/AgentsPage'));
@@ -74,6 +75,7 @@ export default function App() {
             }
           >
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/inbox" element={<InboxPage />} />
             <Route
               path="/executions"
               element={

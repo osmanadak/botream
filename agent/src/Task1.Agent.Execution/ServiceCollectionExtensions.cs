@@ -54,6 +54,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor>(provider => new StopTaskExecutor(provider.GetService<ITaskControlClient>()));
         services.AddSingleton<ICommandExecutor>(provider => new PauseTaskExecutor(provider.GetService<ITaskControlClient>()));
         services.AddSingleton<ICommandExecutor>(provider => new ResumeTaskExecutor(provider.GetService<ITaskControlClient>()));
+        // humantask: forms in the web app's Inbox, through the server (IHumanTaskClient).
+        services.AddSingleton<ICommandExecutor>(provider => new HumanTaskExecutor(provider.GetService<IHumanTaskClient>()));
         // Work queues live on the server; hosts with a connection register IWorkQueueClient.
         services.AddSingleton<ICommandExecutor>(provider => new QueueExecutor(provider.GetService<IWorkQueueClient>()));
 

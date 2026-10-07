@@ -32,6 +32,7 @@ export async function createTestApp(options: BuildAppOptions = {}, env: Record<s
 export async function resetData(app: FastifyInstance): Promise<void> {
   const { prisma } = app;
   await prisma.vault.deleteMany(); // cascades credentials and grants
+  await prisma.humanTask.deleteMany();
   await prisma.taskTestRun.deleteMany();
   await prisma.execution.deleteMany(); // cascades logs
   await prisma.schedule.deleteMany();
