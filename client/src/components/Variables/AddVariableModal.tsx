@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Form, Input, Modal, Segmented, Select } from 'antd';
 import {
   checkTypedValue,
-  humanizeIdentifier,
   IDENTIFIER_PATTERN,
   referenceTo,
   type Command,
@@ -13,37 +12,39 @@ import {
 } from '@task1/shared';
 import { editorActions, newId } from '@/components/Editor/editorActions';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
+import { t } from '@/i18n';
 import { OpenWindowSelect } from './OpenWindowSelect';
 import { EDITABLE_TYPES, TypedValueInput } from './values/TypedValueInput';
+import { variableTypeLabel } from './values/valueModel';
 import { nextNumberedName } from './variableNames';
 
 /** Variable types by what they are for, with a short explanation in the type list. */
 const TYPE_GROUPS: readonly { label: string; types: readonly { type: VariableType; description: string }[] }[] = [
   {
-    label: 'Values',
+    label: t('Values'),
     types: [
-      { type: 'string', description: 'Text' },
-      { type: 'number', description: 'Whole or decimal number' },
-      { type: 'boolean', description: 'true or false' },
-      { type: 'datetime', description: 'Date and time' },
+      { type: 'string', description: t('Text') },
+      { type: 'number', description: t('Whole or decimal number') },
+      { type: 'boolean', description: t('true or false') },
+      { type: 'datetime', description: t('Date and time') },
     ],
   },
   {
-    label: 'Collections',
+    label: t('Collections'),
     types: [
-      { type: 'list', description: 'Ordered items' },
-      { type: 'dictionary', description: 'Key → value pairs' },
-      { type: 'record', description: 'One row of named fields' },
-      { type: 'datatable', description: 'Rows and columns' },
+      { type: 'list', description: t('Ordered items') },
+      { type: 'dictionary', description: t('Key → value pairs') },
+      { type: 'record', description: t('One row of named fields') },
+      { type: 'datatable', description: t('Rows and columns') },
     ],
   },
   {
-    label: 'Automation',
+    label: t('Automation'),
     types: [
-      { type: 'window', description: 'Desktop window (title / path)' },
-      { type: 'browser', description: 'Browser page' },
-      { type: 'file', description: 'File path' },
-      { type: 'credential', description: 'Username / password from a vault' },
+      { type: 'window', description: t('Desktop window (title / path)') },
+      { type: 'browser', description: t('Browser page') },
+      { type: 'file', description: t('File path') },
+      { type: 'credential', description: t('Username / password from a vault') },
     ],
   },
 ];
@@ -55,12 +56,12 @@ const TYPE_OPTIONS = TYPE_GROUPS.map((group) => ({
     value: type,
     label: (
       <span className="flex items-baseline justify-between gap-3">
-        <span>{humanizeIdentifier(type)}</span>
+        <span>{variableTypeLabel(type)}</span>
         <span style={{ color: '#98a2b3', fontSize: 12 }}>{description}</span>
       </span>
     ),
     // Shown in the closed select.
-    display: humanizeIdentifier(type),
+    display: variableTypeLabel(type),
   })),
 }));
 
@@ -120,19 +121,19 @@ const MANAGED_PARAMS = ['name', 'type', 'value', 'default', 'path', 'title', 'va
 
 /** Under the value field: what is used when it stays empty. */
 const VALUE_HELP: Partial<Record<VariableType | 'untyped', string>> = {
-  string: 'Empty text when not set.',
-  number: 'Numbers only; 0 when not set.',
-  boolean: 'false when not set.',
-  list: 'Starts empty when no item is added.',
-  dictionary: 'Starts empty when no key is added.',
-  record: 'Starts empty when no field is added.',
-  datatable: 'Columns with a type each, and optional starting rows.',
+  string: t('Empty text when not set.'),
+  number: t('Numbers only; 0 when not set.'),
+  boolean: t('false when not set.'),
+  list: t('Starts empty when no item is added.'),
+  dictionary: t('Starts empty when no key is added.'),
+  record: t('Starts empty when no field is added.'),
+  datatable: t('Columns with a type each, and optional starting rows.'),
 };
 
 const KIND_HELP: Record<DeclarationKind, string> = {
-  set: 'A variable used inside this task.',
-  input: 'A value passed in when the task runs (or from runtask).',
-  output: 'A value this task returns to its caller.',
+  set: t('A variable used inside this task.'),
+  input: t('A value passed in when the task runs (or from runtask).'),
+  output: t('A value this task returns to its caller.'),
 };
 
 /** Creates a variable by inserting the matching `set` / `input` / `output` command at the top of the task. */
@@ -217,14 +218,14 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
   };
 
   const isSet = kind === 'set';
-  const valueLabel = kind === 'input' ? 'Default value' : 'Initial value';
+  const valueLabel = kind === 'input' ? t('Default value') : t('Initial value');
 
   return (
     <Modal
       open={open}
-      title={editing ? `Edit ${referenceTo(editing.variable.name)}` : lockedType === 'window' ? 'New window variable' : 'Add variable'}
+      title={editing ? t('Edit {variable}', { variable: referenceTo(editing.variable.name) }) : lockedType === 'window' ? t('New window variable') : t('Add variable')}
       width={560}
-      okText={editing ? 'Save' : 'Add'}
+      okText={editing ? t('Save') : t('Add')}
       onOk={() => form.submit()}
       onCancel={onClose}
       destroyOnHidden
@@ -241,32 +242,32 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
           <Segmented<DeclarationKind>
             block
             options={[
-              { value: 'set', label: 'Variable' },
-              { value: 'input', label: 'Input' },
-              { value: 'output', label: 'Output' },
+              { value: 'set', label: t('Variable') },
+              { value: 'input', label: t('Input') },
+              { value: 'output', label: t('Output') },
             ]}
           />
         </Form.Item>
         {!renameOnly && isSet && type === 'window' && (
-          <Form.Item label="Window" extra="Choose one of the windows open on the agent machine; path and title are filled in from it.">
+          <Form.Item label={t('Window')} extra={t('Choose one of the windows open on the agent machine; path and title are filled in from it.')}>
             <OpenWindowSelect onPick={pickWindow} />
           </Form.Item>
         )}
         <div className="flex gap-3">
           <Form.Item
             name="name"
-            label="Name"
+            label={t('Name')}
             className="flex-1"
-            extra={editing ? 'A new name is applied everywhere the variable is used.' : undefined}
+            extra={editing ? t('A new name is applied everywhere the variable is used.') : undefined}
             rules={[
-              { required: true, message: 'Enter a name' },
-              { pattern: IDENTIFIER_PATTERN, message: 'Letters, digits and _ only; cannot start with a digit' },
+              { required: true, message: t('Enter a name') },
+              { pattern: IDENTIFIER_PATTERN, message: t('Letters, digits and _ only; cannot start with a digit') },
               {
                 validator: (_, value: string | undefined) =>
                   value &&
                   value.trim().toLowerCase() !== editing?.variable.name.toLowerCase() &&
                   existing.some((variable) => variable.name.toLowerCase() === value.trim().toLowerCase())
-                    ? Promise.reject(new Error(`${referenceTo(value.trim())} already exists`))
+                    ? Promise.reject(new Error(t('{variable} already exists', { variable: referenceTo(value.trim()) })))
                     : Promise.resolve(),
               },
             ]}
@@ -279,11 +280,11 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
               style={{ fontFamily: "'Cascadia Code', Consolas, monospace" }}
             />
           </Form.Item>
-          <Form.Item name="type" label="Type" className="w-48" hidden={renameOnly} rules={[{ required: typeRequired && !renameOnly }]}>
+          <Form.Item name="type" label={t('Type')} className="w-48" hidden={renameOnly} rules={[{ required: typeRequired && !renameOnly }]}>
             <Select
               disabled={lockedType !== undefined}
               allowClear={!typeRequired}
-              placeholder="Keep type"
+              placeholder={t('Keep type')}
               options={TYPE_OPTIONS}
               optionLabelProp="display"
               popupMatchSelectWidth={320}
@@ -296,47 +297,55 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
           <>
             <Form.Item
               name="title"
-              label="Window title"
-              extra="Wildcards allowed, e.g. *Notepad* matches whatever document is open"
+              label={t('Window title')}
+              extra={t('Wildcards allowed, e.g. *Notepad* matches whatever document is open')}
               rules={[
                 {
                   validator: () =>
                     form.getFieldValue('title')?.trim() || form.getFieldValue('path')?.trim()
                       ? Promise.resolve()
-                      : Promise.reject(new Error('Choose a window, or enter a title or path')),
+                      : Promise.reject(new Error(t('Choose a window, or enter a title or path'))),
                 },
               ]}
             >
               <Input placeholder="*Notepad*" />
             </Form.Item>
-            <Form.Item name="path" label="Application path" extra="Wildcards allowed, e.g. C:\Program Files\*\EXCEL.EXE">
+            <Form.Item name="path" label={t('Application path')} extra={t('Wildcards allowed, e.g. {example}', { example: 'C:\\Program Files\\*\\EXCEL.EXE' })}>
               <Input placeholder="C:\Windows\notepad.exe" />
             </Form.Item>
           </>
         )}
         {!renameOnly && isSet && type === 'credential' && (
           <div className="flex gap-3">
-            <Form.Item name="vault" label="Vault" className="flex-1" rules={[{ required: true, message: 'Choose the vault' }]}>
+            <Form.Item name="vault" label={t('Vault')} className="flex-1" rules={[{ required: true, message: t('Choose the vault') }]}>
               <Select
                 showSearch
-                placeholder={vaults === undefined ? 'Loading vaults…' : vaults.length === 0 ? 'No vaults yet' : 'Choose a vault'}
+                placeholder={vaults === undefined ? t('Loading vaults…') : vaults.length === 0 ? t('No vaults yet') : t('Choose a vault')}
                 options={(vaults ?? []).map((vault) => ({ value: vault.name, label: vault.name }))}
                 optionFilterProp="value"
-                notFoundContent="No vault with that name"
+                notFoundContent={t('No vault with that name')}
                 onChange={() => form.setFieldValue('credential', undefined)}
               />
             </Form.Item>
-            <Form.Item name="credential" label="Credential" className="flex-1" rules={[{ required: true, message: 'Choose the credential' }]}>
+            <Form.Item name="credential" label={t('Credential')} className="flex-1" rules={[{ required: true, message: t('Choose the credential') }]}>
               <Select
                 showSearch
-                placeholder={!chosenVault ? 'Choose the vault first' : vaultCredentials === undefined ? 'Loading…' : vaultCredentials.length === 0 ? 'The vault is empty' : 'Choose a credential'}
+                placeholder={
+                  !chosenVault
+                    ? t('Choose the vault first')
+                    : vaultCredentials === undefined
+                      ? t('Loading…')
+                      : vaultCredentials.length === 0
+                        ? t('The vault is empty')
+                        : t('Choose a credential')
+                }
                 disabled={!chosenVault}
                 options={(vaultCredentials ?? []).map((credential) => ({
                   value: credential.name,
                   label: credential.username ? `${credential.name} (${credential.username})` : credential.name,
                 }))}
                 optionFilterProp="label"
-                notFoundContent="No credential with that name"
+                notFoundContent={t('No credential with that name')}
               />
             </Form.Item>
           </div>
@@ -360,7 +369,7 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
             {type && EDITABLE_TYPES.includes(type) ? (
               <ValueField type={type} variables={existing} />
             ) : (
-              <Input.TextArea autoSize={{ minRows: 1, maxRows: 6 }} placeholder={type === 'string' || !type ? 'Optional; may contain $variables$' : 'Optional'} />
+              <Input.TextArea autoSize={{ minRows: 1, maxRows: 6 }} placeholder={type === 'string' || !type ? t('Optional; may contain $variables$') : t('Optional')} />
             )}
           </Form.Item>
         )}

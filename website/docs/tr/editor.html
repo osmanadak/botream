@@ -180,7 +180,9 @@
 <p>Bir web veya masaüstü elementi üzerinde işlem yapan komutlarda bir <strong>Object properties</strong> tablosu bulunur: elementi yakaladığınızda alınan, elementin işaretlendiği ekran görüntüsü ve elementten okunan tüm özellikler. Element, işaretli özelliklerle bulunur; bunların tümü eşleşmelidir.</p>
 <ul>
 <li>Özellikleri işaretleyin veya işareti kaldırın; üstteki seçici bunlardan yeniden oluşturulur.</li>
+<li>Her değerin nasıl karşılaştırılacağını <strong>Operator</strong> sütunundan seçin: <strong>Equals</strong>, <strong>Not equal to</strong>, <strong>Contains</strong>, <strong>Starts with</strong>, <strong>Ends with</strong> veya <strong>Wildcard</strong>. DOM XPath, control type ve index her zaman Equals&#39;tır.</li>
 <li><code>*</code> karakterini joker olarak kullanın (<code>Invoice*</code>, <code>*total*</code>); <code>$variables$</code> da çalışır.</li>
+<li>Elementin sahip olması gereken en az bir özelliği işaretleyin: tek başına Not equal to yalnızca ne olmadığını söyler.</li>
 <li>Web elementleri için başka bir öznitelik adı (örneğin <code>data-id</code>) yazın ve <strong>Add</strong> düğmesine tıklayın.</li>
 <li>Seçiciyi elle düzenlerseniz tablo artık kullanılmaz; <strong>Use properties</strong> seçiciyi tablodan yeniden oluşturur.</li>
 </ul>

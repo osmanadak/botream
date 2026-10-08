@@ -1,0 +1,10 @@
+{
+  "extensionName": {
+    "message": "Botream Element Capture",
+    "description": "The extension's name in Chrome and the toolbar button's default tooltip."
+  },
+  "extensionDescription": {
+    "message": "Picks web elements and sends their selectors to the Botream RPA editor through the local Botream Agent.",
+    "description": "The extension's description in Chrome's extension list and the Web Store."
+  }
+}

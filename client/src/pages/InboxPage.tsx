@@ -5,15 +5,16 @@ import dayjs, { type Dayjs } from 'dayjs';
 import type { HumanTaskDto, HumanTaskField, HumanTaskStatus } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { useCompleteHumanTask, useHumanTaskAttachment, useHumanTasks } from '@/hooks/useHumanTasks';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
 
 const STATUS_TAG: Record<HumanTaskStatus, { color: string; label: string }> = {
-  Open: { color: 'processing', label: 'Open' },
-  Completed: { color: 'success', label: 'Completed' },
-  Cancelled: { color: 'default', label: 'Cancelled' },
-  Expired: { color: 'warning', label: 'Expired' },
+  Open: { color: 'processing', label: t('Open') },
+  Completed: { color: 'success', label: t('Completed') },
+  Cancelled: { color: 'default', label: t('Cancelled') },
+  Expired: { color: 'warning', label: t('Expired') },
 };
 
 /** Buttons that turn something down look like it. */
@@ -63,8 +64,8 @@ function Attachment({ task }: { task: HumanTaskDto }) {
   }, [blob, type]);
 
   if (!task.attachment) return null;
-  if (error) return <Alert type="error" showIcon message={getErrorMessage(error, 'The file could not be loaded')} />;
-  if (isPending || !url) return <div style={{ color: palette.textMuted }}>Loading {task.attachment.name}…</div>;
+  if (error) return <Alert type="error" showIcon message={getErrorMessage(error, t('The file could not be loaded'))} />;
+  if (isPending || !url) return <div style={{ color: palette.textMuted }}>{t('Loading {name}…', { name: task.attachment.name })}</div>;
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -72,7 +73,7 @@ function Attachment({ task }: { task: HumanTaskDto }) {
           <PaperClipOutlined /> {task.attachment.name}
         </span>
         <Button size="small" icon={<DownloadOutlined />} href={url} download={task.attachment.name}>
-          Download
+          {t('Download')}
         </Button>
       </div>
       {type === 'application/pdf' ? (
@@ -86,7 +87,7 @@ function Attachment({ task }: { task: HumanTaskDto }) {
           {text ?? ''}
         </pre>
       ) : (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="This file cannot be shown here: download it to open it." />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('This file cannot be shown here: download it to open it.')} />
       )}
     </div>
   );
@@ -110,7 +111,7 @@ function TaskDrawer({ task, onClose }: { task: HumanTaskDto | null; onClose: () 
       message.success(`${task.title}: ${outcome}`);
       onClose();
     } catch (error) {
-      message.error(getErrorMessage(error, 'The task could not be completed'));
+      message.error(getErrorMessage(error, t('The task could not be completed')));
     } finally {
       setPressed(null);
     }
@@ -134,8 +135,8 @@ function TaskDrawer({ task, onClose }: { task: HumanTaskDto | null; onClose: () 
             label={field.name}
             valuePropName={field.type === 'boolean' ? 'checked' : 'value'}
             required={editable && field.required && !field.readonly && field.type !== 'boolean'}
-            rules={editable && field.required && !field.readonly && field.type !== 'boolean' ? [{ required: true, message: `${field.name} is required` }] : []}
-            tooltip={field.readonly && editable ? 'Filled in by the task; it cannot be changed' : undefined}
+            rules={editable && field.required && !field.readonly && field.type !== 'boolean' ? [{ required: true, message: t('{name} is required', { name: field.name }) }] : []}
+            tooltip={field.readonly && editable ? t('Filled in by the task; it cannot be changed') : undefined}
           >
             <FieldInput field={field} disabled={!editable || field.readonly} />
           </Form.Item>
@@ -143,14 +144,14 @@ function TaskDrawer({ task, onClose }: { task: HumanTaskDto | null; onClose: () 
       </Form>
       {!editable && (
         <Descriptions size="small" column={1} bordered className="mt-2">
-          <Descriptions.Item label="Status">
+          <Descriptions.Item label={t('Status')}>
             <Tag color={STATUS_TAG[task.status].color} bordered={false}>
               {STATUS_TAG[task.status].label}
             </Tag>
           </Descriptions.Item>
-          {task.outcome && <Descriptions.Item label="Outcome">{task.outcome}</Descriptions.Item>}
-          {task.completedBy && <Descriptions.Item label="Completed by">{task.completedBy}</Descriptions.Item>}
-          {task.completedAt && <Descriptions.Item label="When">{formatDateTime(task.completedAt)}</Descriptions.Item>}
+          {task.outcome && <Descriptions.Item label={t('Outcome')}>{task.outcome}</Descriptions.Item>}
+          {task.completedBy && <Descriptions.Item label={t('Completed by')}>{task.completedBy}</Descriptions.Item>}
+          {task.completedAt && <Descriptions.Item label={t('When')}>{formatDateTime(task.completedAt)}</Descriptions.Item>}
         </Descriptions>
       )}
     </div>
@@ -165,8 +166,8 @@ function TaskDrawer({ task, onClose }: { task: HumanTaskDto | null; onClose: () 
         <div className="min-w-0">
           <div className="truncate">{task.title}</div>
           <div style={{ fontWeight: 400, fontSize: 12.5, color: palette.textMuted }}>
-            From {task.taskName} · {formatRelativeTime(task.createdAt)}
-            {task.dueAt && task.status === 'Open' ? ` · due ${formatRelativeTime(task.dueAt)}` : ''}
+            {t('From {task}', { task: task.taskName })} · {formatRelativeTime(task.createdAt)}
+            {task.dueAt && task.status === 'Open' ? ` · ${t('due {time}', { time: formatRelativeTime(task.dueAt) })}` : ''}
           </div>
         </div>
       }
@@ -213,7 +214,7 @@ export default function InboxPage() {
 
   const columns: TableProps<HumanTaskDto>['columns'] = [
     {
-      title: 'Task',
+      title: t('Task'),
       key: 'title',
       render: (_, task) => (
         <div className="min-w-0">
@@ -225,16 +226,16 @@ export default function InboxPage() {
               </Tooltip>
             )}
           </div>
-          <div style={{ color: palette.textMuted, fontSize: 12 }}>From {task.taskName}</div>
+          <div style={{ color: palette.textMuted, fontSize: 12 }}>{t('From {task}', { task: task.taskName })}</div>
         </div>
       ),
     },
     {
-      title: 'For',
+      title: t('For'),
       key: 'assignees',
       render: (_, task) =>
         task.assignees.length === 0 ? (
-          <span style={{ color: palette.textMuted }}>Anyone</span>
+          <span style={{ color: palette.textMuted }}>{t('Anyone')}</span>
         ) : (
           <div className="flex flex-wrap gap-1">
             {task.assignees.map((assignee) => (
@@ -247,12 +248,12 @@ export default function InboxPage() {
     },
     view === 'open'
       ? {
-          title: 'Waiting since',
+          title: t('Waiting since'),
           key: 'created',
           render: (_, task) => <Tooltip title={formatDateTime(task.createdAt)}>{formatRelativeTime(task.createdAt)}</Tooltip>,
         }
       : {
-          title: 'Result',
+          title: t('Result'),
           key: 'result',
           render: (_, task) => (
             <span className="inline-flex flex-wrap items-center gap-2">
@@ -269,7 +270,7 @@ export default function InboxPage() {
     ...(view === 'open'
       ? [
           {
-            title: 'Due',
+            title: t('Due'),
             key: 'due',
             render: (_: unknown, task: HumanTaskDto) =>
               task.dueAt ? (
@@ -277,7 +278,7 @@ export default function InboxPage() {
                   <span style={{ color: new Date(task.dueAt).getTime() - Date.now() < 60 * 60_000 ? palette.danger : palette.text }}>{formatRelativeTime(task.dueAt)}</span>
                 </Tooltip>
               ) : (
-                <span style={{ color: palette.textSubtle }}>No limit</span>
+                <span style={{ color: palette.textSubtle }}>{t('No limit')}</span>
               ),
           },
         ]
@@ -286,14 +287,14 @@ export default function InboxPage() {
 
   return (
     <div>
-      <PageHeader title="Inbox" description="Forms that running tasks ask people to check, complete or approve. The task goes on with what you enter and the button you press." />
+      <PageHeader title={t('Inbox')} description={t('Forms that running tasks ask people to check, complete or approve. The task goes on with what you enter and the button you press.')} />
       <Card styles={{ body: { paddingTop: 4 } }}>
         <Tabs
           activeKey={view}
           onChange={(key) => setView(key as 'open' | 'done')}
           items={[
-            { key: 'open', label: 'Open' },
-            { key: 'done', label: 'Done' },
+            { key: 'open', label: t('Open') },
+            { key: 'done', label: t('Done') },
           ]}
         />
         <Table
@@ -307,7 +308,7 @@ export default function InboxPage() {
             emptyText: (
               <Empty
                 image={view === 'open' ? <CheckCircleOutlined style={{ fontSize: 40, color: palette.success }} /> : <InboxOutlined style={{ fontSize: 40, color: palette.textSubtle }} />}
-                description={view === 'open' ? 'Nothing is waiting for you' : 'No completed tasks yet'}
+                description={view === 'open' ? t('Nothing is waiting for you') : t('No completed tasks yet')}
               />
             ),
           }}

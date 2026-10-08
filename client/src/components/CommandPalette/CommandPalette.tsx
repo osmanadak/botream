@@ -13,6 +13,7 @@ import {
 } from '@task1/shared';
 import { ClauseIconTile, CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
+import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 
@@ -50,13 +51,16 @@ const SECTIONS: Partial<Record<CommandName, readonly ClauseName[]>> = {
 };
 
 const SECTION_HELP: Record<ClauseName, string> = {
-  elseif:
+  elseif: t(
     'Adds an else if section to the selected If block (or drag it onto one): checked when the conditions above did not match.',
-  else: 'Adds an else section to the selected If block (or drag it onto one): runs when no condition matched.',
-  catch:
+  ),
+  else: t('Adds an else section to the selected If block (or drag it onto one): runs when no condition matched.'),
+  catch: t(
     'Adds a catch section to the selected Try block (or drag it onto one): runs when a command in the try section fails.',
-  finally:
+  ),
+  finally: t(
     'Adds a finally section to the selected Try block (or drag it onto one): always runs at the end, error or not.',
+  ),
 };
 
 function SectionItem({ clause }: { clause: ClauseName }) {
@@ -191,7 +195,7 @@ export function CommandPalette() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-          placeholder="Search commands"
+          placeholder={t('Search commands')}
         />
       </div>
       <div className="flex flex-1 flex-col gap-1.5 overflow-auto px-3 pt-2 pb-4">
@@ -233,7 +237,7 @@ export function CommandPalette() {
             className="px-3 py-8 text-center"
             style={{ color: palette.textSubtle, fontSize: 13 }}
           >
-            No commands match “{query}”
+            {t('No commands match “{query}”', { query })}
           </div>
         )}
       </div>

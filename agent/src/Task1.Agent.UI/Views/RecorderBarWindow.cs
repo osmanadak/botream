@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
+using Task1.Agent.UI.Localization;
 
 namespace Task1.Agent.UI.Views;
 
@@ -32,9 +33,9 @@ internal sealed class RecorderBarWindow : Window
 
         var dot = new Ellipse { Width = 10, Height = 10, Fill = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
         dot.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(600)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
-        var title = new TextBlock { Text = "Recording", Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        var title = new TextBlock { Text = Loc.T("Recording"), Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, FontSize = 13, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
 
-        var stopText = new TextBlock { Text = "Stop", Foreground = new SolidColorBrush(BarRed), FontWeight = FontWeights.SemiBold, FontSize = 12 };
+        var stopText = new TextBlock { Text = Loc.T("Stop"), Foreground = new SolidColorBrush(BarRed), FontWeight = FontWeights.SemiBold, FontSize = 12 };
         var stop = new Border
         {
             Background = Brushes.White,
@@ -75,7 +76,12 @@ internal sealed class RecorderBarWindow : Window
 
     public void Update(int count, string? last)
     {
-        _count.Text = count > 0 ? $"· {count} step{(count == 1 ? string.Empty : "s")}" : string.Empty;
+        _count.Text = count switch
+        {
+            <= 0 => string.Empty,
+            1 => "· " + Loc.T("1 step"),
+            _ => "· " + Loc.T("{count} steps", ("count", count)),
+        };
         if (last is not null) _last.Text = "· " + last;
     }
 

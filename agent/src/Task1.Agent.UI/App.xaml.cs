@@ -1,7 +1,9 @@
 using System.Windows;
+using System.Windows.Markup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Task1.Agent.Hosting;
+using Task1.Agent.UI.Localization;
 using Task1.Agent.UI.Services;
 using Task1.Agent.UI.ViewModels;
 using Task1.Agent.UI.Views;
@@ -26,6 +28,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var mode = AgentUiMode.FromArgs(e.Args, out var hostArgs);
+        UseLanguage();
 
         // Same indigo accent as the web app.
         Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(System.Windows.Media.Color.FromRgb(0x4F, 0x46, 0xE5), Wpf.Ui.Appearance.ApplicationTheme.Light);
@@ -97,6 +100,18 @@ public partial class App : Application
             // Whatever failed while stopping, the process must not stay behind without its tray icon.
             Shutdown();
         }
+    }
+
+    /// <summary>
+    /// The user's language for every text and window of the tray app, before the first one is created.
+    /// WPF formats bound values with the same culture; the process culture (which tasks use) is untouched.
+    /// </summary>
+    private static void UseLanguage()
+    {
+        Loc.Use(LanguagePreference.ForCurrentUser().Load());
+        var language = XmlLanguage.GetLanguage(Loc.Culture.IetfLanguageTag);
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(language));
+        FrameworkContentElement.LanguageProperty.OverrideMetadata(typeof(FrameworkContentElement), new FrameworkPropertyMetadata(language));
     }
 
     private static IHost BuildHost(AgentUiMode mode, string[] hostArgs)

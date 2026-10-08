@@ -33,6 +33,7 @@ import { ElementPropertiesEditor } from './ElementPropertiesEditor';
 import { HealingSuggestionCard } from './HealingSuggestionCard';
 import { ParamField, paramLabel } from './ParamField';
 import { RunTaskMappings } from './RunTaskMappings';
+import { t } from '@/i18n';
 
 interface FieldProblem {
   message: string;
@@ -110,15 +111,15 @@ function CommandHelp({ type, activeVariant }: { type: CommandName; activeVariant
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Tooltip title="Documentation of this command">
-        <Button type="text" size="small" shape="circle" icon={<QuestionCircleOutlined />} aria-label={`Help for ${commandLabel(type)}`} onClick={() => setOpen(true)} />
+      <Tooltip title={t('Documentation of this command')}>
+        <Button type="text" size="small" shape="circle" icon={<QuestionCircleOutlined />} aria-label={t('Help for {command}', { command: commandLabel(type) })} onClick={() => setOpen(true)} />
       </Tooltip>
       <Modal
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
         width={820}
-        title={`${commandLabel(type)} · documentation`}
+        title={t('{command} · documentation', { command: commandLabel(type) })}
         styles={{ body: { maxHeight: '70vh', overflowY: 'auto', paddingRight: 8 } }}
         destroyOnHidden
       >
@@ -213,7 +214,7 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
     <Form layout="vertical" className="px-5 pt-4" requiredMark>
       {missingCount > 0 && (
         <div className="mb-4 rounded-lg px-3 py-2" style={{ background: '#fffaeb', color: '#b54708', fontSize: 13 }}>
-          {toComplete.length > 0 ? toComplete.join(' ') : 'Fill in the required fields (*) to complete this block.'}
+          {toComplete.length > 0 ? toComplete.join(' ') : t('Fill in the required fields (*) to complete this block.')}
         </div>
       )}
       {general.map((message) => (
@@ -233,7 +234,7 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
             showSearch
             value={discriminatorValue}
             allowClear={!discriminator.required}
-            placeholder={discriminator.required ? 'Select…' : (discriminator.omittedLabel ?? 'Default')}
+            placeholder={discriminator.required ? t('Select…') : (discriminator.omittedLabel ?? t('Default'))}
             options={variantNames.map((name) => ({ value: name, label: humanizeIdentifier(name) }))}
             onChange={(value: string | undefined) => changeVariant(value)}
           />
@@ -256,7 +257,7 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
           items={[
             {
               key: 'optional',
-              label: <span style={{ fontWeight: 500, color: palette.textMuted }}>Optional settings ({optional.length})</span>,
+              label: <span style={{ fontWeight: 500, color: palette.textMuted }}>{t('Optional settings ({count})', { count: optional.length })}</span>,
               children: <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />,
             },
           ]}
@@ -281,7 +282,7 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
       {(command.type === 'if' || command.type === 'try') && (
         <div className="px-5 pb-2">
           <div className="mb-2" style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13 }}>
-            Sections
+            {t('Sections')}
           </div>
           <div className="flex flex-wrap gap-2">
             {(command.type === 'if' ? (['elseif', 'else'] as const) : (['catch', 'finally'] as const)).map((clause) => {
@@ -295,22 +296,22 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
           </div>
           <div className="mt-1.5" style={{ color: palette.textSubtle, fontSize: 12 }}>
             {command.type === 'if'
-              ? 'Else if is checked when the conditions above did not match; else runs when none matched.'
-              : 'Catch runs when a command in the try section fails; finally always runs at the end.'}
+              ? t('Else if is checked when the conditions above did not match; else runs when none matched.')
+              : t('Catch runs when a command in the try section fails; finally always runs at the end.')}
           </div>
         </div>
       )}
       <div className="flex flex-wrap gap-2 px-5 pt-2 pb-6">
         <Button icon={<CopyOutlined />} onClick={() => editorActions.duplicate(command.id)}>
-          Duplicate
+          {t('Duplicate')}
         </Button>
         <Tooltip title="Ctrl+/">
           <Button icon={command.disabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={editorActions.toggleDisabledSelection}>
-            {command.disabled ? 'Enable' : 'Disable'}
+            {command.disabled ? t('Enable') : t('Disable')}
           </Button>
         </Tooltip>
         <Button danger icon={<DeleteOutlined />} onClick={() => editorActions.remove(command.id)}>
-          Delete
+          {t('Delete')}
         </Button>
       </div>
     </>
@@ -333,7 +334,7 @@ function ClauseProperties({ clause, diagnostics, variables }: NodePropertiesProp
       {!definition.required && (
         <div className="px-5 pt-2 pb-6">
           <Button danger icon={<DeleteOutlined />} onClick={() => editorActions.remove(clause.id)}>
-            Remove {commandLabel(clause.type).toLowerCase()}
+            {t('Remove {clause}', { clause: commandLabel(clause.type).toLowerCase() })}
           </Button>
         </div>
       )}
@@ -351,12 +352,16 @@ function MultiSelectionPanel({ commands, selectedIds }: { commands: Command[]; s
     if (!text) return;
     await navigator.clipboard.writeText(text);
     if (cut) editorActions.removeSelection();
-    message.success(`${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'} ${cut ? 'cut' : 'copied'}`);
+    message.success(
+      blocks.length === 1
+        ? cut ? t('1 block cut') : t('1 block copied')
+        : cut ? t('{count} blocks cut', { count: blocks.length }) : t('{count} blocks copied', { count: blocks.length }),
+    );
   };
 
   return (
     <>
-      <PanelHeader title={`${blocks.length} blocks selected`} description="Nested blocks move and copy together with their parent." />
+      <PanelHeader title={t('{count} blocks selected', { count: blocks.length })} description={t('Nested blocks move and copy together with their parent.')} />
       <ul className="m-0 max-h-72 list-none overflow-auto px-5 pt-4">
         {blocks.map((block) => (
           <li key={block.id} className="mb-2 flex min-w-0 items-center gap-2.5">
@@ -370,25 +375,25 @@ function MultiSelectionPanel({ commands, selectedIds }: { commands: Command[]; s
       </ul>
       <div className="grid grid-cols-2 gap-2 px-5 pt-3">
         <Button icon={<CopyOutlined />} onClick={() => void copy(false)}>
-          Copy
+          {t('Copy')}
         </Button>
         <Button icon={<ScissorOutlined />} onClick={() => void copy(true)}>
-          Cut
+          {t('Cut')}
         </Button>
         <Button icon={<BlockOutlined />} onClick={editorActions.duplicateSelection}>
-          Duplicate
+          {t('Duplicate')}
         </Button>
         <Button danger icon={<DeleteOutlined />} onClick={editorActions.removeSelection}>
-          Delete
+          {t('Delete')}
         </Button>
         <Button className="col-span-2" icon={allDisabled ? <EyeOutlined /> : <EyeInvisibleOutlined />} onClick={editorActions.toggleDisabledSelection}>
-          {allDisabled ? 'Enable' : 'Disable'}
+          {allDisabled ? t('Enable') : t('Disable')}
         </Button>
       </div>
       <div className="px-5 pt-4 pb-6" style={{ color: palette.textSubtle, fontSize: 12, lineHeight: 1.7 }}>
-        Ctrl+click to add or remove · Shift+click to select a range · Ctrl+A to select all
+        {t('Ctrl+click to add or remove · Shift+click to select a range · Ctrl+A to select all')}
         <br />
-        Ctrl+C / Ctrl+X / Ctrl+V · Del · Ctrl+D · Ctrl+/ to disable · drag to move together
+        {t('Ctrl+C / Ctrl+X / Ctrl+V · Del · Ctrl+D · Ctrl+/ to disable · drag to move together')}
       </div>
     </>
   );
@@ -420,7 +425,7 @@ export function PropertiesPanel() {
       <div className="flex h-full items-center justify-center px-6">
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={<span style={{ color: palette.textMuted }}>Select a block to edit its properties</span>}
+          description={<span style={{ color: palette.textMuted }}>{t('Select a block to edit its properties')}</span>}
         />
       </div>
     );

@@ -5,6 +5,7 @@
  */
 import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBackground, RecordedStep, RecorderFlushReply } from '../shared/protocol';
 import { EDITOR_MARKER } from '../shared/protocol';
+import { t } from '../shared/i18n';
 import { editsField, keyText } from './keys';
 import { webPropertiesToXPath } from '../../../packages/shared/src/dsl/element-properties';
 import { buildProperties } from './properties';
@@ -38,7 +39,11 @@ class Picker {
 
   constructor() {
     const root = this.host.attachShadow({ mode: 'closed' });
-    root.innerHTML = `<style>${STYLE}</style><div class="banner">Botream: click an element to capture it<span>Esc to cancel</span></div><div class="box"></div><div class="label"></div>`;
+    root.innerHTML = `<style>${STYLE}</style><div class="banner"></div><div class="box"></div><div class="label"></div>`;
+    // Set as text, not markup.
+    const banner = root.querySelector('.banner')!;
+    banner.textContent = t('Botream: click an element to capture it');
+    banner.appendChild(document.createElement('span')).textContent = t('Esc to cancel');
     this.box = root.querySelector('.box')!;
     this.label = root.querySelector('.label')!;
   }
@@ -211,7 +216,9 @@ class Recorder {
     const root = this.host.attachShadow({ mode: 'closed' });
     root.innerHTML =
       `<style>${RECORDER_STYLE}</style><div class="hover"></div><div class="hover-label"></div><div class="flash"></div><div class="flash-label"></div>` +
-      `<div class="bar"><span class="dot"></span>Recording<span class="count"></span><span class="last"></span><button type="button">Stop</button></div>`;
+      `<div class="bar"><span class="dot"></span><span class="title"></span><span class="count"></span><span class="last"></span><button type="button"></button></div>`;
+    root.querySelector('.title')!.textContent = t('Recording');
+    root.querySelector('button')!.textContent = t('Stop');
     this.hover = root.querySelector('.hover')!;
     this.hoverLabel = root.querySelector('.hover-label')!;
     this.flash = root.querySelector('.flash')!;
@@ -288,7 +295,7 @@ class Recorder {
   }
 
   private render(): void {
-    this.count.textContent = this.steps > 0 ? `· ${this.steps} step${this.steps === 1 ? '' : 's'}` : '';
+    this.count.textContent = this.steps === 0 ? '' : this.steps === 1 ? t('· 1 step') : t('· {count} steps', { count: this.steps });
   }
 
   private record(step: RecordedStep, element: Element | null, what: string): void {
@@ -305,7 +312,7 @@ class Recorder {
     const field = this.dirtyField;
     if (field) this.recordText(field);
     const keys = this.keysStep();
-    if (keys) this.record(keys, null, `Pressed ${keys.keys}`);
+    if (keys) this.record(keys, null, t('Pressed {keys}', { keys: keys.keys }));
   }
 
   // ─── What the mouse is over ─────────────────────────────────────────
@@ -372,11 +379,11 @@ class Recorder {
     if (this.lastClick?.element === target && now - this.lastClick.at < DOUBLE_CLICK_MS && event.detail >= 2) {
       // The service worker replaces the click just recorded with the double click.
       this.lastClick = null;
-      this.record({ action: 'doubleclick', element: capture(target) }, target, `Double-clicked ${nameOf(target)}`);
+      this.record({ action: 'doubleclick', element: capture(target) }, target, t('Double-clicked {name}', { name: nameOf(target) }));
       return;
     }
     this.lastClick = { element: target, at: now };
-    this.record({ action: 'click', element: capture(target) }, target, `Clicked ${nameOf(target)}`);
+    this.record({ action: 'click', element: capture(target) }, target, t('Clicked {name}', { name: nameOf(target) }));
   };
 
   private readonly onContextMenu = (event: MouseEvent) => {
@@ -384,7 +391,7 @@ class Recorder {
     if (!element) return;
     const target = clickable(element);
     this.flushPending();
-    this.record({ action: 'rightclick', element: capture(target) }, target, `Right-clicked ${nameOf(target)}`);
+    this.record({ action: 'rightclick', element: capture(target) }, target, t('Right-clicked {name}', { name: nameOf(target) }));
   };
 
   // ─── Fields ──────────────────────────────────────────────────────────
@@ -403,10 +410,10 @@ class Recorder {
       this.flushPending();
       const option = target.selectedOptions[0];
       const text = (option?.text ?? target.value).trim().slice(0, 4000);
-      this.record({ action: 'select', element: capture(target), value: text }, target, `Chose “${text.slice(0, 40)}”`);
+      this.record({ action: 'select', element: capture(target), value: text }, target, t('Chose “{text}”', { text: text.slice(0, 40) }));
     } else if (isToggle(target)) {
       this.flushPending();
-      this.record({ action: target.checked ? 'check' : 'uncheck', element: capture(target) }, target, `${target.checked ? 'Checked' : 'Unchecked'} ${nameOf(target)}`);
+      this.record({ action: target.checked ? 'check' : 'uncheck', element: capture(target) }, target, t(target.checked ? 'Checked {name}' : 'Unchecked {name}', { name: nameOf(target) }));
     } else if (isTextField(target)) {
       this.recordText(target);
     }
@@ -422,11 +429,13 @@ class Recorder {
 
   private recordText(field: HTMLInputElement | HTMLTextAreaElement): void {
     const keys = this.keysStep();
-    if (keys) this.record(keys, null, `Pressed ${keys.keys}`);
+    if (keys) this.record(keys, null, t('Pressed {keys}', { keys: keys.keys }));
     const step = this.textStep(field);
     if (!step) return;
     const secret = step.secret === true;
-    this.record(step, field, secret ? `Password typed into ${nameOf(field)} (not recorded)` : `Typed “${(step.value ?? '').slice(0, 30)}” into ${nameOf(field)}`);
+    this.record(step, field, secret
+        ? t('Password typed into {name} (not recorded)', { name: nameOf(field) })
+        : t('Typed “{text}” into {name}', { text: (step.value ?? '').slice(0, 30), name: nameOf(field) }));
   }
 
   // ─── Keys ────────────────────────────────────────────────────────────
@@ -463,10 +472,10 @@ class Recorder {
       // Enter submits the form: the text typed so far first, then the submit.
       this.recordText(element);
       if (press.key === 'Enter' && !press.ctrlKey && !press.altKey && !press.shiftKey && element instanceof HTMLInputElement) {
-        this.record({ action: 'submit', element: capture(element) }, element, `Pressed Enter in ${nameOf(element)}`);
+        this.record({ action: 'submit', element: capture(element) }, element, t('Pressed Enter in {name}', { name: nameOf(element) }));
         return;
       }
-      this.record({ action: 'keys', element: capture(element), keys: text }, element, `Pressed ${text}`);
+      this.record({ action: 'keys', element: capture(element), keys: text }, element, t('Pressed {keys}', { keys: text }));
       return;
     }
 
@@ -476,13 +485,13 @@ class Recorder {
     if (dirty) this.recordText(dirty);
     if (this.pendingKeys && this.pendingKeys.element !== target) {
       const keys = this.keysStep();
-      if (keys) this.record(keys, null, `Pressed ${keys.keys}`);
+      if (keys) this.record(keys, null, t('Pressed {keys}', { keys: keys.keys }));
     }
     this.pendingKeys = { element: target, keys: (this.pendingKeys?.keys ?? '') + text };
     // Named keys and shortcuts end the run: they usually do something (move, open, close).
     if (text.startsWith('[') && !text.startsWith('[[')) {
       const keys = this.keysStep();
-      if (keys) this.record(keys, target, `Pressed ${keys.keys}`);
+      if (keys) this.record(keys, target, t('Pressed {keys}', { keys: keys.keys }));
     }
   };
 
@@ -526,7 +535,10 @@ class Recorder {
     const amount = step.amount ?? 0;
     this.steps++;
     this.render();
-    const what = `Scrolled ${amount > 0 ? 'up' : 'down'} ${Math.abs(amount)}${target ? ` in ${nameOf(target)}` : ''}`;
+    const values = { amount: Math.abs(amount), name: target ? nameOf(target) : '' };
+    const what = target
+      ? t(amount > 0 ? 'Scrolled up {amount} in {name}' : 'Scrolled down {amount} in {name}', values)
+      : t(amount > 0 ? 'Scrolled up {amount}' : 'Scrolled down {amount}', values);
     this.last.textContent = `· ${what}`;
     if (target) this.showFlash(target, what);
     send({ type: 'recorder:step', step });

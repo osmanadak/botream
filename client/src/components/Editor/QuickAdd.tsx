@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { App, Input, Modal, type InputRef } from 'antd';
 import { EnterOutlined, SearchOutlined } from '@ant-design/icons';
 import { create } from 'zustand';
+import { getLocale, t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { ClauseIconTile, CommandIconTile } from './commandVisuals';
@@ -125,7 +126,7 @@ export function QuickAdd() {
           size="large"
           variant="borderless"
           prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-          placeholder="What should the task do? e.g. excel read, click, send email, loop"
+          placeholder={t('What should the task do? e.g. excel read, click, send email, loop')}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -148,7 +149,7 @@ export function QuickAdd() {
       <div ref={list} className="overflow-auto py-1" style={{ maxHeight: 420 }} role="listbox">
         {!query.trim() && results.length > 0 && (
           <div className="px-4 pt-1 pb-1" style={{ fontSize: 11.5, fontWeight: 600, color: palette.textSubtle, letterSpacing: 0.3 }}>
-            {recent.length > 0 ? 'RECENT AND FREQUENT' : 'FREQUENT'}
+            {(recent.length > 0 ? t('Recent and frequent') : t('Frequent')).toLocaleUpperCase(getLocale())}
           </div>
         )}
         {results.map((entry, index) => (
@@ -174,15 +175,15 @@ export function QuickAdd() {
         ))}
         {results.length === 0 && (
           <div className="px-4 py-8 text-center" style={{ color: palette.textSubtle }}>
-            Nothing matches “{query}”. Try another word, e.g. read, write, click, send.
+            {t('Nothing matches “{query}”. Try another word, e.g. read, write, click, send.', { query })}
           </div>
         )}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2" style={{ borderTop: `1px solid ${palette.border}`, color: palette.textSubtle, fontSize: 12 }}>
-        <span>↑ ↓ choose</span>
-        <span>Enter add after the selected block</span>
-        <span>Ctrl+Enter add and keep adding</span>
-        <span>Esc close</span>
+        <span>↑ ↓ {t('choose')}</span>
+        <span>Enter {t('add after the selected block')}</span>
+        <span>Ctrl+Enter {t('add and keep adding')}</span>
+        <span>Esc {t('close')}</span>
       </div>
     </Modal>
   );

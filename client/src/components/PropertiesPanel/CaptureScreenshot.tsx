@@ -3,6 +3,7 @@ import { Modal, Skeleton, Tooltip } from 'antd';
 import { ExpandOutlined, PictureOutlined } from '@ant-design/icons';
 import type { CaptureImageDto } from '@task1/shared';
 import { useCaptureImage } from '@/hooks/useCaptureImage';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 const MARK = '#e5484d';
@@ -13,7 +14,7 @@ function MarkedImage({ url, info, maxHeight }: { url: string; info: CaptureImage
   const hasMark = highlight.width > 0 && highlight.height > 0;
   return (
     <div className="relative inline-block max-w-full overflow-hidden" style={{ lineHeight: 0 }}>
-      <img src={url} alt="Screenshot taken when the element was captured" style={{ maxWidth: '100%', maxHeight, display: 'block' }} />
+      <img src={url} alt={t('Screenshot taken when the element was captured')} style={{ maxWidth: '100%', maxHeight, display: 'block' }} />
       {hasMark && (
         <div
           className="pointer-events-none absolute"
@@ -50,7 +51,7 @@ function ZoomedImage({ url, info }: { url: string; info: CaptureImageDto }) {
     <div className="relative w-full overflow-hidden" style={{ aspectRatio: `${cropWidth} / ${cropHeight}`, maxHeight: 220 }}>
       <img
         src={url}
-        alt="Screenshot taken when the element was captured"
+        alt={t('Screenshot taken when the element was captured')}
         className="absolute max-w-none"
         style={{ width: percent(width, cropWidth), left: `-${percent(cropX, cropWidth)}`, top: `-${percent(cropY, cropHeight)}` }}
       />
@@ -86,24 +87,24 @@ export function CaptureScreenshot({ imageId }: { imageId: string | undefined }) 
         className="flex items-center gap-2 rounded-lg px-3 py-2"
         style={{ border: `1px dashed ${palette.border}`, color: palette.textSubtle, fontSize: 12 }}
       >
-        <PictureOutlined /> No screenshot: capture the element to see it here
+        <PictureOutlined /> {t('No screenshot: capture the element to see it here')}
       </div>
     );
   }
   if (isLoading) return <Skeleton.Image active style={{ width: '100%', height: 140 }} />;
   if (isError || !info || !url) {
-    return <div style={{ color: palette.textSubtle, fontSize: 12 }}>The screenshot is no longer available.</div>;
+    return <div style={{ color: palette.textSubtle, fontSize: 12 }}>{t('The screenshot is no longer available.')}</div>;
   }
 
   return (
     <>
-      <Tooltip title="Click to enlarge">
+      <Tooltip title={t('Click to enlarge')}>
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="group relative block w-full cursor-zoom-in overflow-hidden rounded-lg border-0 p-0 text-center"
           style={{ background: '#f2f4f7', outline: `1px solid ${palette.border}` }}
-          aria-label="Enlarge screenshot"
+          aria-label={t('Enlarge screenshot')}
         >
           <ZoomedImage url={url} info={info} />
           <ExpandOutlined
@@ -112,7 +113,7 @@ export function CaptureScreenshot({ imageId }: { imageId: string | undefined }) 
           />
         </button>
       </Tooltip>
-      <Modal open={open} onCancel={() => setOpen(false)} footer={null} width="min(1400px, 94vw)" title="Captured element" centered>
+      <Modal open={open} onCancel={() => setOpen(false)} footer={null} width="min(1400px, 94vw)" title={t('Captured element')} centered>
         <div className="text-center" style={{ background: '#f2f4f7' }}>
           <MarkedImage url={url} info={info} maxHeight="78vh" />
         </div>

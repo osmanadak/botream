@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/Common/PageHeader';
 import { QueueFormModal } from '@/components/Queues/QueueFormModal';
 import { WorkItemsDrawer } from '@/components/Queues/WorkItemsDrawer';
 import { useQueueMutations, useQueues } from '@/hooks/useQueues';
+import { t } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -23,14 +24,14 @@ export default function QueuesPage() {
 
   const confirmDelete = (queue: WorkQueueDto) =>
     modal.confirm({
-      title: `Delete ${queue.name}?`,
-      content: 'Every item in the queue is deleted with it. Tasks that use the queue will fail until it exists again.',
-      okText: 'Delete',
+      title: t('Delete {name}?', { name: queue.name }),
+      content: t('Every item in the queue is deleted with it. Tasks that use the queue will fail until it exists again.'),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await remove.mutateAsync(queue.id);
-          message.success(`${queue.name} deleted`);
+          message.success(t('{name} deleted', { name: queue.name }));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -39,7 +40,7 @@ export default function QueuesPage() {
 
   const columns: TableProps<WorkQueueDto>['columns'] = [
     {
-      title: 'Queue',
+      title: t('Queue'),
       key: 'name',
       render: (_, queue) => (
         <div className="min-w-0">
@@ -49,20 +50,20 @@ export default function QueuesPage() {
       ),
     },
     {
-      title: 'Items',
+      title: t('Items'),
       key: 'counts',
       render: (_, queue) => (
         <Space size={4} wrap>
-          <Tag color="blue">{queue.counts.New} new</Tag>
-          {queue.counts.InProgress > 0 && <Tag color="processing">{queue.counts.InProgress} in progress</Tag>}
-          <Tag color="success">{queue.counts.Completed} completed</Tag>
-          <Tag color={queue.counts.Failed > 0 ? 'error' : undefined}>{queue.counts.Failed} failed</Tag>
+          <Tag color="blue">{t('{count} new', { count: queue.counts.New })}</Tag>
+          {queue.counts.InProgress > 0 && <Tag color="processing">{t('{count} in progress', { count: queue.counts.InProgress })}</Tag>}
+          <Tag color="success">{t('{count} completed', { count: queue.counts.Completed })}</Tag>
+          <Tag color={queue.counts.Failed > 0 ? 'error' : undefined}>{t('{count} failed', { count: queue.counts.Failed })}</Tag>
         </Space>
       ),
     },
-    { title: 'Retries', dataIndex: 'maxRetries', width: 90 },
+    { title: t('Retries'), dataIndex: 'maxRetries', width: 90 },
     {
-      title: 'Changed',
+      title: t('Changed'),
       key: 'updated',
       width: 150,
       render: (_, queue) => <span style={{ color: palette.textMuted }}>{formatRelativeTime(queue.updatedAt)}</span>,
@@ -73,16 +74,16 @@ export default function QueuesPage() {
       width: 150,
       render: (_, queue) => (
         <Space size={0}>
-          <Tooltip title="Items">
-            <Button type="text" icon={<UnorderedListOutlined />} onClick={() => setOpenQueueId(queue.id)} aria-label="Items" />
+          <Tooltip title={t('Items')}>
+            <Button type="text" icon={<UnorderedListOutlined />} onClick={() => setOpenQueueId(queue.id)} aria-label={t('Items')} />
           </Tooltip>
           {canManage && (
             <>
-              <Tooltip title="Edit">
-                <Button type="text" icon={<EditOutlined />} onClick={() => setForm({ open: true, queue })} aria-label="Edit" />
+              <Tooltip title={t('Edit')}>
+                <Button type="text" icon={<EditOutlined />} onClick={() => setForm({ open: true, queue })} aria-label={t('Edit')} />
               </Tooltip>
-              <Tooltip title="Delete">
-                <Button type="text" danger icon={<DeleteOutlined />} onClick={() => confirmDelete(queue)} aria-label="Delete" />
+              <Tooltip title={t('Delete')}>
+                <Button type="text" danger icon={<DeleteOutlined />} onClick={() => confirmDelete(queue)} aria-label={t('Delete')} />
               </Tooltip>
             </>
           )}
@@ -94,12 +95,12 @@ export default function QueuesPage() {
   return (
     <div>
       <PageHeader
-        title="Queues"
-        description="Work items (invoices, orders…) that one task adds and others process one at a time, with retries. Tasks use queue --action:next or loop --type:queue."
+        title={t('Queues')}
+        description={t('Work items (invoices, orders…) that one task adds and others process one at a time, with retries. Tasks use queue --action:next or loop --type:queue.')}
         actions={
           canManage ? (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ open: true, queue: null })}>
-              New queue
+              {t('New queue')}
             </Button>
           ) : null
         }
@@ -116,7 +117,7 @@ export default function QueuesPage() {
             emptyText: (
               <Empty
                 image={<OrderedListOutlined style={{ fontSize: 44, color: palette.textSubtle }} />}
-                description="No queues yet. Create one, then add items from a task (queue --action:add) or here."
+                description={t('No queues yet. Create one, then add items from a task (queue --action:add) or here.')}
               />
             ),
           }}

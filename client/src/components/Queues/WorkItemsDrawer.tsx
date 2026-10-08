@@ -7,9 +7,10 @@ import { useQueueMutations, useWorkItems } from '@/hooks/useQueues';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime } from '@/utils/format';
+import { t } from '@/i18n';
 
 const STATUS_COLORS: Record<WorkItemStatus, string> = { New: 'blue', InProgress: 'processing', Completed: 'success', Failed: 'error' };
-const STATUS_LABELS: Record<WorkItemStatus, string> = { New: 'New', InProgress: 'In progress', Completed: 'Completed', Failed: 'Failed' };
+const STATUS_LABELS: Record<WorkItemStatus, string> = { New: t('New'), InProgress: t('In progress'), Completed: t('Completed'), Failed: t('Failed') };
 
 function preview(value: unknown): string {
   const text = typeof value === 'string' ? value : JSON.stringify(value);
@@ -40,13 +41,19 @@ function AddItemsModal({ queue, open, onClose }: { queue: WorkQueueDto; open: bo
     try {
       items = parseItems(text);
     } catch {
-      setError('This is not valid JSON');
+      setError(t('This is not valid JSON'));
       return;
     }
     try {
       const results = await addItems.mutateAsync({ id: queue.id, items });
       const added = results.filter((result) => result.added).length;
-      message.success(`${added} item${added === 1 ? '' : 's'} added${added < results.length ? `, ${results.length - added} already in the queue (same reference)` : ''}`);
+      message.success(
+        added < results.length
+          ? t('{added} added, {skipped} already in the queue (same reference)', { added, skipped: results.length - added })
+          : added === 1
+            ? t('1 item added')
+            : t('{count} items added', { count: added }),
+      );
       setText('');
       setError(null);
       onClose();
@@ -56,10 +63,10 @@ function AddItemsModal({ queue, open, onClose }: { queue: WorkQueueDto; open: bo
   };
 
   return (
-    <Modal open={open} title={`Add items to ${queue.name}`} okText="Add" onOk={() => void submit()} onCancel={onClose} confirmLoading={addItems.isPending} width={620} destroyOnHidden>
+    <Modal open={open} title={t('Add items to {queue}', { queue: queue.name })} okText={t('Add')} onOk={() => void submit()} onCancel={onClose} confirmLoading={addItems.isPending} width={620} destroyOnHidden>
       <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
-        JSON: one item, or a list. An item is the data itself (<code>{'{"invoiceNo": "A-17", "total": 120}'}</code>) or{' '}
-        <code>{'{"data": {...}, "reference": "A-17", "priority": 5}'}</code>. Tasks read it as <code>$item.Data.invoiceNo$</code>.
+        {t('JSON: one item, or a list. An item is the data itself')} (<code>{'{"invoiceNo": "A-17", "total": 120}'}</code>) {t('or')}{' '}
+        <code>{'{"data": {...}, "reference": "A-17", "priority": 5}'}</code>. {t('Tasks read it as')} <code>$item.Data.invoiceNo$</code>.
       </Typography.Paragraph>
       <Input.TextArea
         rows={10}
@@ -96,7 +103,7 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
   const retry = async (item: WorkItemDto) => {
     try {
       await retryItem.mutateAsync({ id: item.queueId, itemId: item.id });
-      message.success('The item is back in the queue');
+      message.success(t('The item is back in the queue'));
     } catch (error) {
       message.error(getErrorMessage(error));
     }
@@ -104,9 +111,9 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
 
   const confirmRemove = (item: WorkItemDto) =>
     modal.confirm({
-      title: 'Delete this item?',
-      content: item.reference ? `Item ${item.reference} is removed from the queue.` : 'The item is removed from the queue.',
-      okText: 'Delete',
+      title: t('Delete this item?'),
+      content: item.reference ? t('Item {reference} is removed from the queue.', { reference: item.reference }) : t('The item is removed from the queue.'),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
@@ -119,21 +126,22 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
 
   const columns: TableProps<WorkItemDto>['columns'] = [
     {
-      title: 'Item',
+      title: t('Item'),
       key: 'item',
       width: 220,
       render: (_, item) => (
         <div className="min-w-0">
           <div style={{ fontWeight: 550, color: palette.textStrong }}>{item.reference ?? `#${item.id}`}</div>
           <div style={{ color: palette.textMuted, fontSize: 12 }}>
-            Added {formatDateTime(item.createdAt)}
-            {item.createdBy ? ` by ${item.createdBy}` : ''}
+            {item.createdBy
+              ? t('Added {time} by {user}', { time: formatDateTime(item.createdAt), user: item.createdBy })
+              : t('Added {time}', { time: formatDateTime(item.createdAt) })}
           </div>
         </div>
       ),
     },
     {
-      title: 'Status',
+      title: t('Status'),
       key: 'status',
       width: 150,
       render: (_, item) => (
@@ -141,13 +149,13 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
           <Tag color={STATUS_COLORS[item.status]} style={{ marginInlineEnd: 0 }}>
             {STATUS_LABELS[item.status]}
           </Tag>
-          {item.attempt > 1 && <div style={{ color: palette.textMuted, fontSize: 12, marginTop: 2 }}>Attempt {item.attempt}</div>}
-          {item.priority !== 0 && <div style={{ color: palette.textMuted, fontSize: 12 }}>Priority {item.priority}</div>}
+          {item.attempt > 1 && <div style={{ color: palette.textMuted, fontSize: 12, marginTop: 2 }}>{t('Attempt {number}', { number: item.attempt })}</div>}
+          {item.priority !== 0 && <div style={{ color: palette.textMuted, fontSize: 12 }}>{t('Priority {number}', { number: item.priority })}</div>}
         </div>
       ),
     },
     {
-      title: 'Data',
+      title: t('Data'),
       key: 'data',
       render: (_, item) => (
         <Tooltip title={<pre style={{ margin: 0, maxHeight: 320, overflow: 'auto', fontSize: 12 }}>{JSON.stringify(item.data, null, 2)}</pre>} overlayStyle={{ maxWidth: 520 }}>
@@ -156,7 +164,7 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
       ),
     },
     {
-      title: 'Outcome',
+      title: t('Outcome'),
       key: 'outcome',
       width: 260,
       render: (_, item) =>
@@ -166,7 +174,7 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
           <code style={{ fontSize: 12, color: palette.textMuted }}>{preview(item.result)}</code>
         ) : item.executionId ? (
           <Link to={`/executions/${item.executionId}`} style={{ fontSize: 12.5 }}>
-            Execution #{item.executionId}
+            {t('Execution #{id}', { id: item.executionId })}
           </Link>
         ) : (
           <span style={{ color: palette.textSubtle }}>–</span>
@@ -181,13 +189,13 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
             render: (_: unknown, item: WorkItemDto) => (
               <Space size={0}>
                 {item.status === 'Failed' && (
-                  <Tooltip title="Back to the queue">
-                    <Button type="text" size="small" icon={<RedoOutlined />} onClick={() => void retry(item)} aria-label="Retry" />
+                  <Tooltip title={t('Back to the queue')}>
+                    <Button type="text" size="small" icon={<RedoOutlined />} onClick={() => void retry(item)} aria-label={t('Retry')} />
                   </Tooltip>
                 )}
                 {item.status !== 'InProgress' && (
-                  <Tooltip title="Delete">
-                    <Button type="text" size="small" danger icon={<DeleteOutlined />} onClick={() => confirmRemove(item)} aria-label="Delete" />
+                  <Tooltip title={t('Delete')}>
+                    <Button type="text" size="small" danger icon={<DeleteOutlined />} onClick={() => confirmRemove(item)} aria-label={t('Delete')} />
                   </Tooltip>
                 )}
               </Space>
@@ -202,11 +210,11 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
       open={queue !== null}
       onClose={onClose}
       width="min(1100px, 95vw)"
-      title={queue ? `${queue.name} · items` : ''}
+      title={queue ? t('{queue} · items', { queue: queue.name }) : ''}
       extra={
         canManage && queue ? (
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-            Add items
+            {t('Add items')}
           </Button>
         ) : null
       }
@@ -219,13 +227,13 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
             setPage(1);
           }}
           options={[
-            { value: 'all', label: 'All' },
+            { value: 'all', label: t('All') },
             ...WORK_ITEM_STATUSES.map((value) => ({ value, label: `${STATUS_LABELS[value]}${queue ? ` (${queue.counts[value]})` : ''}` })),
           ]}
         />
         <Input.Search
           allowClear
-          placeholder="Reference"
+          placeholder={t('Reference')}
           className="max-w-xs"
           onSearch={(value) => {
             setSearch(value.trim());
@@ -239,7 +247,7 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
         columns={columns}
         dataSource={data?.items ?? []}
         loading={isPending}
-        pagination={{ current: page, pageSize: 50, total: data?.total ?? 0, onChange: setPage, showSizeChanger: false, showTotal: (total) => `${total} items` }}
+        pagination={{ current: page, pageSize: 50, total: data?.total ?? 0, onChange: setPage, showSizeChanger: false, showTotal: (total) => (total === 1 ? t('1 item') : t('{count} items', { count: total })) }}
       />
       {queue && <AddItemsModal queue={queue} open={adding} onClose={() => setAdding(false)} />}
     </Drawer>

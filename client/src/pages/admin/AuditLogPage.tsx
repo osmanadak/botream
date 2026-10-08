@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/Common/PageHeader';
 import { useAuditFacets, useAuditLogs } from '@/hooks/useAdmin';
 import { palette } from '@/theme/themeConfig';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
+import { t } from '@/i18n';
 
 const PAGE_SIZE = 50;
 
@@ -59,7 +60,7 @@ export default function AuditLogPage() {
 
   const columns: TableProps<AuditLogDto>['columns'] = [
     {
-      title: 'When',
+      title: t('When'),
       dataIndex: 'timestamp',
       width: 150,
       render: (value: string) => (
@@ -69,7 +70,7 @@ export default function AuditLogPage() {
       ),
     },
     {
-      title: 'Action',
+      title: t('Action'),
       dataIndex: 'action',
       width: 250,
       render: (value: string) => (
@@ -79,13 +80,13 @@ export default function AuditLogPage() {
       ),
     },
     {
-      title: 'User',
+      title: t('User'),
       dataIndex: 'username',
       width: 140,
-      render: (value: string | null) => value ?? <span style={{ color: palette.textSubtle }}>system</span>,
+      render: (value: string | null) => value ?? <span style={{ color: palette.textSubtle }}>{t('system')}</span>,
     },
     {
-      title: 'Target',
+      title: t('Target'),
       key: 'target',
       render: (_, entry) => (
         <span>
@@ -95,7 +96,7 @@ export default function AuditLogPage() {
       ),
     },
     {
-      title: 'Summary',
+      title: t('Summary'),
       dataIndex: 'details',
       ellipsis: true,
       render: (details: Record<string, unknown> | null) =>
@@ -108,20 +109,20 @@ export default function AuditLogPage() {
           </span>
         ) : null,
     },
-    { title: 'IP address', dataIndex: 'ipAddress', width: 140, render: (value: string | null) => <span style={{ color: palette.textMuted }}>{value ?? '–'}</span> },
+    { title: t('IP address'), dataIndex: 'ipAddress', width: 140, render: (value: string | null) => <span style={{ color: palette.textMuted }}>{value ?? '–'}</span> },
   ];
 
   const resetPage = () => setPage(1);
 
   return (
     <div>
-      <PageHeader title="Audit log" description="Security-relevant actions: sign-ins, changes, credential use and administration." />
+      <PageHeader title={t('Audit log')} description={t('Security-relevant actions: sign-ins, changes, credential use and administration.')} />
       <Card styles={{ body: { padding: 0 } }}>
         <div className="flex flex-wrap items-center gap-2 px-4 py-3" style={{ borderBottom: `1px solid ${palette.border}` }}>
           <Input
             allowClear
             prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-            placeholder="Search id, details or IP"
+            placeholder={t('Search id, details or IP')}
             style={{ width: 240 }}
             onChange={(event) => {
               setSearch(event.target.value.trim());
@@ -131,7 +132,7 @@ export default function AuditLogPage() {
           <Select
             allowClear
             showSearch
-            placeholder="Any action"
+            placeholder={t('Any action')}
             style={{ width: 230 }}
             value={action}
             onChange={(value) => {
@@ -142,7 +143,7 @@ export default function AuditLogPage() {
           />
           <Select
             allowClear
-            placeholder="Any target"
+            placeholder={t('Any target')}
             style={{ width: 170 }}
             value={entityType}
             onChange={(value) => {
@@ -176,7 +177,7 @@ export default function AuditLogPage() {
             total: data?.total ?? 0,
             showSizeChanger: true,
             pageSizeOptions: [20, 50, 100, 200],
-            showTotal: (total) => `${total} entries`,
+            showTotal: (total) => (total === 1 ? t('1 entry') : t('{count} entries', { count: total })),
             onChange: (next, size) => {
               setPage(size !== pageSize ? 1 : next);
               setPageSize(size);

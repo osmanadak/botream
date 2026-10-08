@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Spin } from 'antd';
 import { LoadingOutlined, RobotOutlined } from '@ant-design/icons';
 import { collectVariables, serializeDsl, type Command, type RefineRecordingResponse } from '@task1/shared';
+import { t } from '@/i18n';
 import { aiService } from '@/services/aiService';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
@@ -31,7 +32,7 @@ function Elapsed({ since }: { since: number }) {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
-  return <>{Math.round((now - since) / 1000)} s</>;
+  return <>{t('{seconds} s', { seconds: Math.round((now - since) / 1000) })}</>;
 }
 
 /**
@@ -57,7 +58,7 @@ export function RecordingReview({ recorded, description, goal, refineAtOnce, onI
       onComparing?.(true);
     } catch (error) {
       if (controller.signal.aborted) return;
-      setStage({ name: 'error', message: getErrorMessage(error, 'The AI model could not refine the recording') });
+      setStage({ name: 'error', message: getErrorMessage(error, t('The AI model could not refine the recording')) });
     }
   };
 
@@ -70,7 +71,7 @@ export function RecordingReview({ recorded, description, goal, refineAtOnce, onI
 
   const insertRecorded = (
     <Button onClick={onInsertRecorded} disabled={recorded.length === 0}>
-      Insert as recorded
+      {t('Insert as recorded')}
     </Button>
   );
 
@@ -80,13 +81,15 @@ export function RecordingReview({ recorded, description, goal, refineAtOnce, onI
         <>
           <div style={{ color: palette.textStrong, fontWeight: 600 }}>{description}</div>
           <div style={{ color: palette.textMuted, fontSize: 13 }}>
-            Insert the {recorded.length} commands as they were recorded, or let AI turn them into a clean task first: steps with names, typed values as
-            inputs, repeated steps as a loop, waits after page changes. Elements stay exactly as recorded, and you compare both versions before choosing.
+            {t(
+              'Insert the {count} commands as they were recorded, or let AI turn them into a clean task first: steps with names, typed values as inputs, repeated steps as a loop, waits after page changes. Elements stay exactly as recorded, and you compare both versions before choosing.',
+              { count: recorded.length },
+            )}
           </div>
           <div className="flex justify-end gap-2">
             {insertRecorded}
             <Button type="primary" icon={<RobotOutlined />} disabled={recorded.length === 0} onClick={() => void refine()}>
-              Improve with AI
+              {t('Improve with AI')}
             </Button>
           </div>
         </>
@@ -95,7 +98,7 @@ export function RecordingReview({ recorded, description, goal, refineAtOnce, onI
         <div className="flex flex-col items-center gap-3 py-6 text-center">
           <Spin indicator={<LoadingOutlined style={{ fontSize: 26 }} spin />} />
           <div style={{ color: palette.textStrong, fontWeight: 600 }}>
-            The AI model is refining {recorded.length} commands… <Elapsed since={stage.started} />
+            {t('The AI model is refining {count} commands…', { count: recorded.length })} <Elapsed since={stage.started} />
           </div>
           <div className="flex gap-2">
             <Button
@@ -104,7 +107,7 @@ export function RecordingReview({ recorded, description, goal, refineAtOnce, onI
                 setStage({ name: 'summary' });
               }}
             >
-              Cancel
+              {t('Cancel')}
             </Button>
             {insertRecorded}
           </div>
@@ -115,15 +118,15 @@ export function RecordingReview({ recorded, description, goal, refineAtOnce, onI
           <Alert type="warning" showIcon message={stage.message} />
           <div className="flex justify-end gap-2">
             {insertRecorded}
-            <Button onClick={() => void refine()}>Try again</Button>
+            <Button onClick={() => void refine()}>{t('Try again')}</Button>
           </div>
         </>
       )}
       {stage.name === 'compare' && (
         <>
           <div className="flex justify-between" style={{ color: palette.textMuted, fontSize: 12.5 }}>
-            <span>As recorded</span>
-            <span>Refined by {stage.result.model}</span>
+            <span>{t('As recorded')}</span>
+            <span>{t('Refined by {model}', { model: stage.result.model })}</span>
           </div>
           <DslDiffView original={recordedCode} modified={stage.result.code} height="52vh" />
           {stage.result.changes.length > 0 && (
@@ -137,7 +140,7 @@ export function RecordingReview({ recorded, description, goal, refineAtOnce, onI
             <Alert
               type="warning"
               showIcon
-              message="The refined version cannot be used as it is"
+              message={t('The refined version cannot be used as it is')}
               description={
                 <ul className="m-0 pl-4">
                   {stage.result.problems.slice(0, 8).map((problem) => (
@@ -148,10 +151,10 @@ export function RecordingReview({ recorded, description, goal, refineAtOnce, onI
             />
           )}
           <div className="flex justify-end gap-2">
-            <Button onClick={() => void refine()}>Refine again</Button>
+            <Button onClick={() => void refine()}>{t('Refine again')}</Button>
             {insertRecorded}
             <Button type="primary" disabled={stage.result.problems.length > 0} onClick={() => onInsertRefined(stage.result.code)}>
-              Use the AI version
+              {t('Use the AI version')}
             </Button>
           </div>
         </>

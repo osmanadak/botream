@@ -59,6 +59,8 @@ Click the extension's icon in the browser toolbar (pin it first if it is hidden 
 
 While it cannot reach the agent, the extension's icon shows a red `!`.
 
+The extension's texts (the popup, the capture banner and the recording bar in the page) follow the browser's language: Turkish when Chrome or Edge runs in Turkish, English otherwise.
+
 ## Capture an element
 
 1. Open the page you want to automate in a Chrome tab.

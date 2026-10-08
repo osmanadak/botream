@@ -29,13 +29,20 @@ import {
   type RecordedWindow,
   type TreeLocation,
 } from '@task1/shared';
+import { t } from '@/i18n';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
 import { ancestorsOf, buildRows, type DropPosition } from './blockRows';
 
 /** The block each section belongs to. */
 export const CLAUSE_OWNERS: Record<ClauseName, 'if' | 'try'> = { elseif: 'if', else: 'if', catch: 'try', finally: 'try' };
-const CLAUSE_TEXT: Record<ClauseName, string> = { elseif: 'an else if', else: 'an else', catch: 'a catch', finally: 'a finally' };
+/** Why a section cannot be added: no block of its kind around the selection, or the block already has it. */
+const CLAUSE_PROBLEMS: Record<ClauseName, { noBlock: string; alreadyThere: string }> = {
+  elseif: { noBlock: t('Select an If block first: an else if is added to it'), alreadyThere: '' },
+  else: { noBlock: t('Select an If block first: an else is added to it'), alreadyThere: t('This if block already has an else') },
+  catch: { noBlock: t('Select a Try block first: a catch is added to it'), alreadyThere: t('This try block already has a catch') },
+  finally: { noBlock: t('Select a Try block first: a finally is added to it'), alreadyThere: t('This try block already has a finally') },
+};
 
 let idCounter = 0;
 export function newId(): string {
@@ -325,15 +332,15 @@ export const editorActions = {
   addClauseNear(nodeId: string | null, type: ClauseName): string | null {
     const { commands } = useEditorStore.getState();
     const owner = CLAUSE_OWNERS[type];
-    const label = CLAUSE_TEXT[type];
+    const problems = CLAUSE_PROBLEMS[type];
     const chain = nodeId ? [...ancestorsOf(commands, nodeId), nodeId] : [];
     const blockId = chain.reverse().find((id) => {
       const found = findNode(commands, id);
       return found !== null && !found.isClause && (found.node as Command).type === owner;
     });
-    if (!blockId) return `Select an ${owner === 'if' ? 'If' : 'Try'} block first: ${label} is added to it`;
+    if (!blockId) return problems.noBlock;
     const block = findNode(commands, blockId)!.node as Command;
-    if (type !== 'elseif' && block.branches?.some((clause) => clause.type === type)) return `This ${owner} block already has ${label}`;
+    if (type !== 'elseif' && block.branches?.some((clause) => clause.type === type)) return problems.alreadyThere;
     editorActions.addClause(blockId, type);
     return null;
   },

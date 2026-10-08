@@ -1,6 +1,7 @@
 import { Button, Input } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { formatDictionaryLiteral, parseDictionaryLiteral, type JsonScalar } from '@task1/shared';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { KindSelect, ScalarInput } from './ScalarInput';
 import { useSyncedValue } from './useSyncedValue';
@@ -30,12 +31,30 @@ interface DictionaryValueEditorProps {
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   /** "Key" for dictionaries, "Field" for records. */
-  keyLabel?: string;
+  keyLabel?: 'Key' | 'Field';
 }
+
+const KEY_TEXTS = {
+  Key: {
+    label: t('Key'),
+    numbered: (number: number) => t('Key {number}', { number }),
+    none: t('No keys yet'),
+    twice: t('This key is used twice; the last one wins'),
+    add: t('Add key'),
+  },
+  Field: {
+    label: t('Field'),
+    numbered: (number: number) => t('Field {number}', { number }),
+    none: t('No fields yet'),
+    twice: t('This field is used twice; the last one wins'),
+    add: t('Add field'),
+  },
+} as const;
 
 /** Key/value pairs; keys are unique (case-insensitive, as the agent reads them). */
 export function DictionaryValueEditor({ value, onChange, keyLabel = 'Key' }: DictionaryValueEditorProps) {
   const [entries, setEntries] = useSyncedValue(value, parse, serialize, onChange);
+  const texts = KEY_TEXTS[keyLabel];
   const counts = new Map<string, number>();
   for (const entry of entries) counts.set(entry.key.trim().toLowerCase(), (counts.get(entry.key.trim().toLowerCase()) ?? 0) + 1);
 
@@ -43,7 +62,7 @@ export function DictionaryValueEditor({ value, onChange, keyLabel = 'Key' }: Dic
 
   return (
     <div className="flex flex-col gap-1.5">
-      {entries.length === 0 && <div style={{ color: palette.textSubtle, fontSize: 13 }}>No {keyLabel.toLowerCase()}s yet</div>}
+      {entries.length === 0 && <div style={{ color: palette.textSubtle, fontSize: 13 }}>{texts.none}</div>}
       {entries.map((entry, index) => {
         const duplicate = entry.key.trim() !== '' && (counts.get(entry.key.trim().toLowerCase()) ?? 0) > 1;
         return (
@@ -51,24 +70,24 @@ export function DictionaryValueEditor({ value, onChange, keyLabel = 'Key' }: Dic
             <Input
               size="small"
               className="min-w-0 flex-1"
-              aria-label={`${keyLabel} ${index + 1}`}
-              placeholder={keyLabel}
+              aria-label={texts.numbered(index + 1)}
+              placeholder={texts.label}
               status={duplicate ? 'error' : undefined}
-              title={duplicate ? `This ${keyLabel.toLowerCase()} is used twice; the last one wins` : undefined}
+              title={duplicate ? texts.twice : undefined}
               value={entry.key}
               onChange={(event) => change(index, { key: event.target.value })}
               style={{ fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 12 }}
             />
-            <KindSelect size="small" label={`Type of ${entry.key || `value ${index + 1}`}`} kind={entry.kind} onChange={(kind) => change(index, { kind, value: coerce(entry.value, kind) })} />
+            <KindSelect size="small" label={entry.key ? t('Type of {name}', { name: entry.key }) : t('Type of value {number}', { number: index + 1 })} kind={entry.kind} onChange={(kind) => change(index, { kind, value: coerce(entry.value, kind) })} />
             <div className="min-w-0 flex-1">
-              <ScalarInput size="small" label={`Value of ${entry.key || `row ${index + 1}`}`} kind={entry.kind} value={entry.value} onChange={(next) => change(index, { value: next })} />
+              <ScalarInput size="small" label={entry.key ? t('Value of {name}', { name: entry.key }) : t('Value of row {number}', { number: index + 1 })} kind={entry.kind} value={entry.value} onChange={(next) => change(index, { value: next })} />
             </div>
-            <Button size="small" type="text" icon={<DeleteOutlined />} aria-label={`Remove ${entry.key || `row ${index + 1}`}`} onClick={() => setEntries(entries.filter((_, i) => i !== index))} />
+            <Button size="small" type="text" icon={<DeleteOutlined />} aria-label={entry.key ? t('Remove {name}', { name: entry.key }) : t('Remove row {number}', { number: index + 1 })} onClick={() => setEntries(entries.filter((_, i) => i !== index))} />
           </div>
         );
       })}
       <Button size="small" type="dashed" icon={<PlusOutlined />} className="self-start" onClick={() => setEntries([...entries, { id: rowId(), key: '', kind: 'text', value: '' }])}>
-        Add {keyLabel.toLowerCase()}
+        {texts.add}
       </Button>
     </div>
   );

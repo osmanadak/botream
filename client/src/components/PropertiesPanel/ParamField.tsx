@@ -5,6 +5,7 @@ import { collectSessions, findNode, formatDesktopLocator, humanizeIdentifier, is
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { useBusinessUnits } from '@/hooks/usePerformance';
+import { t } from '@/i18n';
 import { useQueues } from '@/hooks/useQueues';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { captureService } from '@/services/captureService';
@@ -75,16 +76,16 @@ const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace", fontSize
 /** "Insert key" menu for `keys` params; item keys are the bracket contents. */
 const keyItems = (keys: string[]) => keys.map((key) => ({ key, label: `[${key}]` }));
 const KEY_MENU: MenuProps['items'] = [
-  { type: 'group', label: 'Common', children: keyItems(['ENTER', 'TAB', 'ESC', 'SPACE', 'BACKSPACE', 'DELETE']) },
-  { type: 'group', label: 'Navigation', children: keyItems(['UP', 'DOWN', 'LEFT', 'RIGHT', 'HOME', 'END', 'PAGEUP', 'PAGEDOWN']) },
+  { type: 'group', label: t('Common'), children: keyItems(['ENTER', 'TAB', 'ESC', 'SPACE', 'BACKSPACE', 'DELETE']) },
+  { type: 'group', label: t('Navigation'), children: keyItems(['UP', 'DOWN', 'LEFT', 'RIGHT', 'HOME', 'END', 'PAGEUP', 'PAGEDOWN']) },
   {
     key: 'function-keys',
-    label: 'Function keys',
+    label: t('Function keys'),
     children: keyItems(Array.from({ length: 12 }, (_, index) => `F${index + 1}`)),
   },
   {
     key: 'shortcuts',
-    label: 'Shortcuts',
+    label: t('Shortcuts'),
     children: keyItems(['CTRL+A', 'CTRL+C', 'CTRL+V', 'CTRL+X', 'CTRL+Z', 'CTRL+S', 'ALT+TAB', 'ALT+F4', 'SHIFT+TAB']),
   },
 ];
@@ -189,7 +190,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const selection = useRef<{ start: number; end: number } | null>(null);
   const set = (next: string | undefined) => onChange(next === undefined || next === '' ? undefined : next);
 
-  const placeholder = definition.default !== undefined ? `Default: ${definition.default}` : PLACEHOLDERS[definition.kind];
+  const placeholder = definition.default !== undefined ? t('Default: {value}', { value: definition.default }) : PLACEHOLDERS[definition.kind];
   const acceptsVariables = definition.kind !== 'enum';
 
   const rememberSelection = (event: SyntheticEvent<TextElement>) => {
@@ -219,10 +220,10 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   };
 
   const variableButton = acceptsVariables ? (
-    <Tooltip title="Insert variable (F2)">
+    <Tooltip title={t('Insert variable (F2)')}>
       <button
         type="button"
-        aria-label="Insert variable"
+        aria-label={t('Insert variable')}
         onClick={() => setPickerOpen(true)}
         className="cursor-pointer rounded border-0 bg-transparent px-1 hover:bg-gray-100"
         style={{ color: palette.textSubtle, fontFamily: MONOSPACE.fontFamily, fontSize: 12 }}
@@ -266,7 +267,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         <Select
           value={value}
           allowClear={!definition.required}
-          placeholder={placeholder ?? 'Select…'}
+          placeholder={placeholder ?? t('Select…')}
           options={definition.values?.map((option) => ({ value: option, label: humanizeIdentifier(option) }))}
           onChange={(next: string | undefined) => set(next)}
         />
@@ -293,9 +294,9 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
               onChange={(next) => set(next ?? undefined)}
             />
             {definition.picker === 'screenPoint' && (
-              <Tooltip title="Pick: click the point on the agent's screen (fills both coordinates)">
+              <Tooltip title={t('Pick: click the point on the agent\'s screen (fills both coordinates)')}>
                 <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
-                  Pick
+                  {t('Pick')}
                 </Button>
               </Tooltip>
             )}
@@ -306,8 +307,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             {...textProps}
             style={{ ...MONOSPACE, color: isVariableReference(value) ? '#b45309' : undefined }}
             suffix={
-              <Tooltip title="Enter a number instead">
-                <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear" onClick={() => set(undefined)} />
+              <Tooltip title={t('Enter a number instead')}>
+                <Button size="small" type="text" icon={<CloseOutlined />} aria-label={t('Clear')} onClick={() => set(undefined)} />
               </Tooltip>
             }
           />
@@ -323,8 +324,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             style={{ ...MONOSPACE, color: isVariableReference(value) ? '#b45309' : undefined }}
             onChange={(event) => set(event.target.value)}
             suffix={
-              <Tooltip title="Choose true or false instead">
-                <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear" onClick={() => set(undefined)} />
+              <Tooltip title={t('Choose true or false instead')}>
+                <Button size="small" type="text" icon={<CloseOutlined />} aria-label={t('Clear')} onClick={() => set(undefined)} />
               </Tooltip>
             }
           />
@@ -344,9 +345,9 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
               value={value ?? ''}
               onChange={(event) => set(event.target.value as string)}
               options={[
-                ...(definition.required ? [] : [{ value: '', label: definition.default !== undefined ? `Default (${definition.default})` : 'Not set' }]),
-                { value: 'true', label: 'True' },
-                { value: 'false', label: 'False' },
+                ...(definition.required ? [] : [{ value: '', label: definition.default !== undefined ? t('Default ({value})', { value: definition.default }) : t('Not set') }]),
+                { value: 'true', label: t('True') },
+                { value: 'false', label: t('False') },
               ]}
             />
             {variableButton}
@@ -362,7 +363,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             placement="bottomRight"
             menu={{ items: KEY_MENU, onClick: ({ key }) => insertAtCursor(`[${key}]`) }}
           >
-            <Button>Insert key</Button>
+            <Button>{t('Insert key')}</Button>
           </Dropdown>
         </Space.Compact>
       );
@@ -401,7 +402,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             value={value}
             allowClear
             className="w-full"
-            placeholder={placeholder ?? 'Choose or type…'}
+            placeholder={placeholder ?? t('Choose or type…')}
             popupMatchSelectWidth={false}
             options={suggestions.map((suggestion) => ({
               value: suggestion.value,
@@ -427,7 +428,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           <AutoComplete
             value={value}
             options={vaultOptions}
-            placeholder={definition.picker === 'vault' ? 'Vault name' : chosenVault ? 'Credential name' : 'Choose the vault first'}
+            placeholder={definition.picker === 'vault' ? t('Vault name') : chosenVault ? t('Credential name') : t('Choose the vault first')}
             onChange={(next: string) => set(next)}
             filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
           />
@@ -435,22 +436,22 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           <AutoComplete
             value={value}
             options={sessionOptions}
-            placeholder={sessionOptions[0]?.value ?? 'Session name'}
+            placeholder={sessionOptions[0]?.value ?? t('Session name')}
             onChange={(next: string) => set(next)}
           />
         ) : definition.picker === 'businessUnit' ? (
           <AutoComplete
             value={value}
             options={(businessUnits ?? []).map((unit) => ({ value: unit.name }))}
-            placeholder="The task's business unit"
+            placeholder={t("The task's business unit")}
             onChange={(next: string) => set(next)}
             filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
           />
         ) : definition.picker === 'queue' ? (
           <AutoComplete
             value={value}
-            options={(queues ?? []).map((queue) => ({ value: queue.name, label: `${queue.name}  ·  ${queue.counts.New} new` }))}
-            placeholder={queues && queues.length > 0 ? 'Queue name' : 'No queues yet - create one on the Queues page'}
+            options={(queues ?? []).map((queue) => ({ value: queue.name, label: t('{queue}  ·  {count} new', { queue: queue.name, count: queue.counts.New }) }))}
+            placeholder={queues && queues.length > 0 ? t('Queue name') : t('No queues yet - create one on the Queues page')}
             onChange={(next: string) => set(next)}
             filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
           />
@@ -462,14 +463,14 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
                 allowClear
                 className="w-full"
                 style={MONOSPACE}
-                placeholder={definition.picker === 'screenRegion' ? 'Whole screen' : '$window1$'}
+                placeholder={definition.picker === 'screenRegion' ? t('Whole screen') : '$window1$'}
                 options={windowVariables.map((variable) => ({ value: referenceTo(variable.name) }))}
-                notFoundContent="No window variables yet - use New"
+                notFoundContent={t('No window variables yet - use New')}
                 onChange={(next: string) => set(next)}
               />
-              <Tooltip title="Create a window variable from one of the windows open on the agent machine">
+              <Tooltip title={t('Create a window variable from one of the windows open on the agent machine')}>
                 <Button icon={<AppstoreOutlined />} onClick={() => setNewWindowOpen(true)}>
-                  New
+                  {t('New')}
                 </Button>
               </Tooltip>
             </Space.Compact>
@@ -478,36 +479,36 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         ) : definition.picker === 'window' ? (
           <Space.Compact className="w-full">
             {input}
-            <Tooltip title="Choose from the windows open on the agent machine (fills Title and Path)">
+            <Tooltip title={t('Choose from the windows open on the agent machine (fills Title and Path)')}>
               <Button icon={<AppstoreOutlined />} onClick={() => setWindowPickerOpen(true)}>
-                Choose
+                {t('Choose')}
               </Button>
             </Tooltip>
           </Space.Compact>
         ) : definition.picker === 'desktopElement' ? (
           <Space.Compact className="w-full">
             {input}
-            <Tooltip title="Click the element on the desktop to capture how to find it">
+            <Tooltip title={t('Click the element on the desktop to capture how to find it')}>
               <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
-                Capture
+                {t('Capture')}
               </Button>
             </Tooltip>
           </Space.Compact>
         ) : definition.picker === 'webElement' ? (
           <Space.Compact className="w-full">
             {input}
-            <Tooltip title="Click the element in Chrome to capture its selector">
+            <Tooltip title={t('Click the element in Chrome to capture its selector')}>
               <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
-                Capture
+                {t('Capture')}
               </Button>
             </Tooltip>
           </Space.Compact>
         ) : definition.picker === 'sapElement' ? (
           <Space.Compact className="w-full">
             {input}
-            <Tooltip title="Click the field, button or table in an open SAP window to fill in its id">
+            <Tooltip title={t('Click the field, button or table in an open SAP window to fill in its id')}>
               <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
-                Capture
+                {t('Capture')}
               </Button>
             </Tooltip>
           </Space.Compact>
@@ -515,9 +516,9 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           <div className="flex flex-col gap-1.5">
             <Space.Compact className="w-full">
               {input}
-              <Tooltip title="Drag a rectangle around the button, icon or logo on the agent's screen; its picture is kept with the task">
+              <Tooltip title={t('Drag a rectangle around the button, icon or logo on the agent\'s screen; its picture is kept with the task')}>
                 <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
-                  Capture
+                  {t('Capture')}
                 </Button>
               </Tooltip>
             </Space.Compact>
@@ -526,9 +527,9 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         ) : definition.picker === 'webAnchor' || definition.picker === 'desktopAnchor' ? (
           <Space.Compact className="w-full">
             {input}
-            <Tooltip title="Click a nearby element that does not change (a label, a heading) to use it as the anchor">
+            <Tooltip title={t('Click a nearby element that does not change (a label, a heading) to use it as the anchor')}>
               <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
-                Capture
+                {t('Capture')}
               </Button>
             </Tooltip>
           </Space.Compact>
@@ -536,22 +537,30 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           <Space.Compact className="w-full">
             {input}
             <Button icon={<ThunderboltOutlined />} onClick={() => setTaskPickerOpen(true)}>
-              Choose task
+              {t('Choose task')}
             </Button>
           </Space.Compact>
         ) : definition.pathType ? (
           <div>
             <Space.Compact className="w-full">
               {input}
-              <Tooltip title={browsing ? 'Choose in the Windows dialog that opened on the agent machine' : definition.newFile ? 'Choose the folder and file name to save to' : `Choose a ${definition.pathType}`}>
+              <Tooltip title={
+                  browsing
+                    ? t('Choose in the Windows dialog that opened on the agent machine')
+                    : definition.newFile
+                      ? t('Choose the folder and file name to save to')
+                      : definition.pathType === 'folder'
+                        ? t('Choose a folder')
+                        : t('Choose a file')
+                }>
                 <Button icon={<FolderOpenOutlined />} loading={browsing} onClick={() => void browse()}>
-                  Browse
+                  {t('Browse')}
                 </Button>
               </Tooltip>
             </Space.Compact>
             {browsing && (
               <Button type="link" size="small" className="px-0" onClick={() => browseInPage()}>
-                The dialog is on the agent machine; browse its disk here instead
+                {t('The dialog is on the agent machine; browse its disk here instead')}
               </Button>
             )}
           </div>
@@ -613,7 +622,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           window={captureWindow}
           onPick={(element) => {
             const added = applyDesktopCapture(element);
-            if (added) message.info(`Added ${added} for ${element.window.title || element.window.processName}`);
+            if (added) message.info(t('Added {what} for {window}', { what: added, window: element.window.title || element.window.processName }));
           }}
           onClose={() => setCaptureOpen(false)}
         />
@@ -645,7 +654,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           window={captureWindow}
           onPick={(region) => {
             const added = applyRegionCapture(region);
-            if (added) message.info(`Added ${added} for ${region.window?.title || region.window?.processName}`);
+            if (added) message.info(t('Added {what} for {window}', { what: added, window: region.window?.title || region.window?.processName }));
           }}
           onClose={() => setCaptureOpen(false)}
         />
@@ -659,7 +668,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             if (region.sapElement) {
               set(region.sapElement.id);
               message.info(`${region.sapElement.type}${region.sapElement.text ? ` "${region.sapElement.text}"` : ''}`);
-            } else message.error('The agent did not find a SAP component there');
+            } else message.error(t('The agent did not find a SAP component there'));
           }}
           onClose={() => setCaptureOpen(false)}
         />
@@ -672,7 +681,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           window={captureWindow}
           onPick={(region) => {
             if (region.imageId) set(region.imageId);
-            else message.error('The agent did not send a picture of the area (update the agent)');
+            else message.error(t('The agent did not send a picture of the area (update the agent)'));
           }}
           onClose={() => setCaptureOpen(false)}
         />
@@ -687,7 +696,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             // The param and its partner: --x/--y, or --tox/--toy for the end of a drag.
             const names: [string, string] = definition.name === 'tox' ? ['tox', 'toy'] : ['x', 'y'];
             const added = applyPointCapture(region, names);
-            if (added) message.info(`Added ${added} for ${region.window?.title || region.window?.processName}`);
+            if (added) message.info(t('Added {what} for {window}', { what: added, window: region.window?.title || region.window?.processName }));
           }}
           onClose={() => setCaptureOpen(false)}
         />

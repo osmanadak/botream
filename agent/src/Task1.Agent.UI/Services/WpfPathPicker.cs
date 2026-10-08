@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 using Task1.Agent.Hosting;
+using Task1.Agent.UI.Localization;
 
 namespace Task1.Agent.UI.Services;
 
@@ -52,16 +53,16 @@ public sealed class WpfPathPicker : IPathPicker
         var (folder, name) = StartAt(request);
         if (request.Folder)
         {
-            var dialog = new OpenFolderDialog { Title = "Choose a folder" };
+            var dialog = new OpenFolderDialog { Title = Loc.T("Choose a folder") };
             if (folder is not null) dialog.InitialDirectory = folder;
             return dialog.ShowDialog(owner) == true ? dialog.FolderName : null;
         }
 
         FileDialog fileDialog = request.NewFile
             // The file is written when the task runs: nothing is created or replaced now.
-            ? new SaveFileDialog { Title = "Choose where to save the file", OverwritePrompt = false }
-            : new OpenFileDialog { Title = "Choose a file" };
-        fileDialog.Filter = "All files (*.*)|*.*";
+            ? new SaveFileDialog { Title = Loc.T("Choose where to save the file"), OverwritePrompt = false }
+            : new OpenFileDialog { Title = Loc.T("Choose a file") };
+        fileDialog.Filter = Loc.T("All files") + " (*.*)|*.*";
         if (folder is not null) fileDialog.InitialDirectory = folder;
         if (name is not null) fileDialog.FileName = name;
         return fileDialog.ShowDialog(owner) == true ? fileDialog.FileName : null;

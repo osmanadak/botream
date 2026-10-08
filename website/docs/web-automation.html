@@ -125,7 +125,7 @@
 <blockquote class="callout note"><p><strong>Note:</strong> Captures from older agents or extensions come without object properties. The dialog then lists the selectors it found, marked <strong>Recommended</strong> or <strong>Not unique</strong>; choose one and click <strong>Use selected</strong>.</p>
 </blockquote>
 <h2 id="object-properties"><a class="anchor" href="#object-properties" aria-hidden="true">#</a>Object properties</h2>
-<p>The <strong>Object properties</strong> table lists everything read from the element at capture time, each with a checkbox. The element is found by the <strong>checked</strong> properties: every one must match.</p>
+<p>The <strong>Object properties</strong> table lists everything read from the element at capture time, each with a checkbox and an operator. Above it, <strong>Object type</strong> says what the element is (Text box, Button, Check box, Drop-down list, Link, Table cell…). The element is found by the <strong>checked</strong> properties: every one must match by its operator.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -167,7 +167,8 @@
 </tr>
 </tbody></table>
 </div><ul>
-<li><strong>Wildcards:</strong> <code>*</code> in a value matches anything: <code>Invoice*</code>, <code>*total*</code>, <code>*.pdf</code>.</li>
+<li><strong>Operators:</strong> <strong>Equals</strong> (the default), <strong>Not equal to</strong>, <strong>Contains</strong>, <strong>Starts with</strong>, <strong>Ends with</strong> and <strong>Wildcard</strong>. Inner text <em>Starts with</em> <code>Invoice</code> finds &quot;Invoice 2026-10-06&quot;; HTML class <em>Not equal to</em> <code>disabled</code> skips a disabled copy. DOM XPath and Index are always Equals.</li>
+<li><strong>Wildcards:</strong> <code>*</code> in a value matches anything: <code>Invoice*</code>, <code>*total*</code>, <code>*.pdf</code>. Typing a <code>*</code> switches the operator to Wildcard.</li>
 <li><strong>Variables:</strong> <code>$variables$</code> work in values, for example an inner text of <code>$customerName$</code>.</li>
 <li><strong>More attributes:</strong> type a name in <strong>Another attribute, e.g. data-id</strong> and click <strong>Add</strong>.</li>
 <li><strong>Default choice:</strong> the capture checks the tag and the identifying properties (a stable id, name or test id first), adds more while the element is not unique, and uses the index only as a last step.</li>

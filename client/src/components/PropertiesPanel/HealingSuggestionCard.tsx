@@ -3,6 +3,7 @@ import { MedicineBoxOutlined } from '@ant-design/icons';
 import { applyHealedProperties, parseElementProperties, propertyLabel, type Command, type HealingSuggestion } from '@task1/shared';
 import { editorActions } from '@/components/Editor/editorActions';
 import { useResolveHealing } from '@/hooks/useHealings';
+import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { propertiesPatch } from './elementProperties';
@@ -25,12 +26,14 @@ export function HealingSuggestionCard({ command, suggestion }: { command: Comman
   const gate = suggestion.properties[kind === 'web' ? 'tag' : 'controltype'] ?? 'element';
   const label = TELLING[kind].map((name) => [name, suggestion.properties[name]] as const).find(([, value]) => value);
   const percent = Math.floor(suggestion.score * 100);
+  const runs = suggestion.count === 1 ? t('in a run') : t('in {count} runs', { count: suggestion.count });
+  const last = new Date(suggestion.lastAt).toLocaleString(getLocale());
 
   const done = (applied: boolean) =>
     resolve.mutate(
       { commandId: command.id, applied },
       {
-        onSuccess: () => void message.success(applied ? 'Suggestion applied. Save the task to keep it.' : 'Suggestion dismissed'),
+        onSuccess: () => void message.success(applied ? t('Suggestion applied. Save the task to keep it.') : t('Suggestion dismissed')),
         onError: (error) => void message.error(getErrorMessage(error)),
       },
     );
@@ -53,33 +56,36 @@ export function HealingSuggestionCard({ command, suggestion }: { command: Comman
         <MedicineBoxOutlined style={{ marginTop: 3 }} />
         {suggestion.used ? (
           <span>
-            <b>Self-healed</b> in {suggestion.count === 1 ? 'a run' : `${suggestion.count} runs`} (last {new Date(suggestion.lastAt).toLocaleString()}): the element was not
-            found, so a {percent} % similar one was used.
+            <b>{t('Self-healed')}</b>{' '}
+            {t('{runs} (last {date}): the element was not found, so a {percent} % similar one was used.', { runs, date: last, percent })}
           </span>
         ) : (
           <span>
-            <b>Not found</b> in {suggestion.count === 1 ? 'a run' : `${suggestion.count} runs`} (last {new Date(suggestion.lastAt).toLocaleString()}). Self-healing found a{' '}
-            {percent} % similar element but did not use it (the task only suggests, or the click cannot be undone), so the step failed.
+            <b>{t('Not found')}</b>{' '}
+            {t(
+              '{runs} (last {date}). Self-healing found a {percent} % similar element but did not use it (the task only suggests, or the click cannot be undone), so the step failed.',
+              { runs, date: last, percent },
+            )}
           </span>
         )}
       </div>
       <div className="truncate" style={{ fontSize: 12.5, color: palette.textStrong }} title={suggestion.healed}>
-        Used: <code>{gate}</code>
+        {t('Used:')} <code>{gate}</code>
         {label && (
           <>
             {' '}
-            {propertyLabel(kind, label[0]).toLowerCase()} <code>{label[1]}</code>
+            {t(propertyLabel(kind, label[0])).toLocaleLowerCase(getLocale())} <code>{label[1]}</code>
           </>
         )}
       </div>
       <div className="flex gap-2">
-        <Tooltip title="Put the properties of the element used into the table, so the task finds it directly">
+        <Tooltip title={t('Put the properties of the element used into the table, so the task finds it directly')}>
           <Button size="small" type="primary" loading={resolve.isPending} onClick={apply}>
-            Apply
+            {t('Apply')}
           </Button>
         </Tooltip>
         <Button size="small" disabled={resolve.isPending} onClick={() => done(false)}>
-          Dismiss
+          {t('Dismiss')}
         </Button>
       </div>
     </div>

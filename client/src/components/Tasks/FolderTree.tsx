@@ -14,6 +14,7 @@ import {
 import type { FolderDto } from '@task1/shared';
 import { useFolderMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
+import { getLocale, t } from '@/i18n';
 import { getErrorMessage } from '@/utils/apiError';
 import { NameDialog, type NameDialogConfig } from './NameDialog';
 
@@ -38,8 +39,10 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
 
   const createFolder = (parentFolderId: number | null) =>
     setDialog({
-      title: parentFolderId ? `New folder in ${folders.find((folder) => folder.id === parentFolderId)?.name ?? 'folder'}` : 'New folder',
-      okText: 'Create',
+      title: parentFolderId
+        ? t('New folder in {name}', { name: folders.find((folder) => folder.id === parentFolderId)?.name ?? t('folder') })
+        : t('New folder'),
+      okText: t('Create'),
       onSubmit: async (name) => {
         const folder = await create.mutateAsync({ name, parentFolderId });
         if (parentFolderId) setCollapsed((current) => new Set([...current].filter((id) => id !== parentFolderId)));
@@ -49,8 +52,8 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
 
   const renameFolder = (folder: FolderDto) =>
     setDialog({
-      title: 'Rename folder',
-      okText: 'Rename',
+      title: t('Rename folder'),
+      okText: t('Rename'),
       initialValue: folder.name,
       onSubmit: async (name) => {
         await update.mutateAsync({ id: folder.id, request: { name } });
@@ -59,8 +62,8 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
 
   const deleteFolder = (folder: FolderDto) =>
     modal.confirm({
-      title: `Delete “${folder.name}”?`,
-      okText: 'Delete',
+      title: t('Delete “{name}”?', { name: folder.name }),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
@@ -76,15 +79,15 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
     const isEmpty = folder.taskCount === 0 && folder.subFolderCount === 0;
     return {
       items: [
-        { key: 'sub', icon: <FolderAddOutlined />, label: 'New subfolder', onClick: () => createFolder(folder.id) },
-        { key: 'rename', icon: <EditOutlined />, label: 'Rename', onClick: () => renameFolder(folder) },
+        { key: 'sub', icon: <FolderAddOutlined />, label: t('New subfolder'), onClick: () => createFolder(folder.id) },
+        { key: 'rename', icon: <EditOutlined />, label: t('Rename'), onClick: () => renameFolder(folder) },
         { type: 'divider' },
         {
           key: 'delete',
           icon: <DeleteOutlined />,
           danger: true,
           disabled: !isEmpty,
-          label: isEmpty ? 'Delete' : <Tooltip title="Move or delete its tasks and subfolders first">Delete (not empty)</Tooltip>,
+          label: isEmpty ? t('Delete') : <Tooltip title={t('Move or delete its tasks and subfolders first')}>{t('Delete (not empty)')}</Tooltip>,
           onClick: () => deleteFolder(folder),
         },
       ],
@@ -137,12 +140,12 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
                 <span className="group-hover:hidden" style={{ color: palette.textSubtle, fontSize: 12, fontWeight: 400 }}>
                   {folder.taskCount || ''}
                 </span>
-                <Tooltip title="New subfolder">
+                <Tooltip title={t('New subfolder')}>
                   <Button
                     size="small"
                     type="text"
                     icon={<FolderAddOutlined />}
-                    aria-label={`New subfolder in ${folder.name}`}
+                    aria-label={t('New subfolder in {name}', { name: folder.name })}
                     className="hidden group-hover:inline-flex"
                     onClick={(event) => {
                       event.stopPropagation();
@@ -155,7 +158,7 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
                     size="small"
                     type="text"
                     icon={<MoreOutlined />}
-                    aria-label={`Actions for ${folder.name}`}
+                    aria-label={t('Actions for {name}', { name: folder.name })}
                     className="hidden group-hover:inline-flex"
                     onClick={(event) => event.stopPropagation()}
                   />
@@ -178,20 +181,20 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
         style={rowStyle(selected === 'all')}
       >
         <AppstoreOutlined />
-        <span className="flex-1">All tasks</span>
+        <span className="flex-1">{t('All tasks')}</span>
         <span style={{ color: palette.textSubtle, fontSize: 12, fontWeight: 400 }}>{totalTasks ?? ''}</span>
       </div>
 
       <div className="mt-4 mb-1 flex items-center justify-between px-2">
-        <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', color: palette.textSubtle }}>FOLDERS</span>
-        <Tooltip title={selectedFolder ? `New folder in ${selectedFolder.name}` : 'New folder'}>
+        <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', color: palette.textSubtle }}>{t('Folders').toLocaleUpperCase(getLocale())}</span>
+        <Tooltip title={selectedFolder ? t('New folder in {name}', { name: selectedFolder.name }) : t('New folder')}>
           <Button
             size="small"
             type="text"
             icon={<FolderAddOutlined />}
             // Inside the selected folder, so folders can be nested to any depth.
             onClick={() => createFolder(selectedFolder?.id ?? null)}
-            aria-label="New folder"
+            aria-label={t('New folder')}
           />
         </Tooltip>
       </div>
@@ -205,7 +208,7 @@ export function FolderTree({ folders, totalTasks, selected, onSelect }: FolderTr
           className="mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-3"
           style={{ border: `1px dashed #d0d5dd`, background: 'transparent', color: palette.textMuted, fontSize: 13 }}
         >
-          <FolderAddOutlined /> Create your first folder
+          <FolderAddOutlined /> {t('Create your first folder')}
         </button>
       )}
 

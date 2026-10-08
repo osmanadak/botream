@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminService } from '@/services/adminService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
+import { t } from '@/i18n';
 
 const CODE_STYLE = { background: '#f8f9fb', fontFamily: "'Cascadia Code', Consolas, monospace", wordBreak: 'break-all' } as const;
 
@@ -75,7 +76,7 @@ export function InstallAgentButton() {
     try {
       setToken(await adminService.agentRegistrationToken());
     } catch (error) {
-      message.error(getErrorMessage(error, 'The token could not be loaded'));
+      message.error(getErrorMessage(error, t('The token could not be loaded')));
     } finally {
       setLoadingToken(false);
     }
@@ -89,16 +90,17 @@ export function InstallAgentButton() {
   return (
     <>
       <Button type="primary" icon={<CloudDownloadOutlined />} onClick={() => setOpen(true)}>
-        Install an agent
+        {t('Install an agent')}
       </Button>
-      <Modal open={open} title="Install an agent" footer={null} onCancel={close} width={660} destroyOnHidden>
+      <Modal open={open} title={t('Install an agent')} footer={null} onCancel={close} width={660} destroyOnHidden>
         <div className="flex flex-col gap-5 pt-2">
           <p style={{ color: palette.textMuted, margin: 0 }}>
-            The agent runs tasks on a Windows machine. It installs as a service that starts with Windows, and connects to this server. Installed
-            agents update themselves to the installer offered here (Settings → Agents).
+            {t(
+              'The agent runs tasks on a Windows machine. It installs as a service that starts with Windows, and connects to this server. Installed agents update themselves to the installer offered here (Settings → Agents).',
+            )}
           </p>
 
-          <Section number={1} title="Download the installer">
+          <Section number={1} title={t('Download the installer')}>
             <div className="flex flex-wrap items-center gap-2">
               {installer.data ? (
                 <Button icon={<DownloadOutlined />} href={installer.data.url} download={installer.data.fileName}>
@@ -106,7 +108,11 @@ export function InstallAgentButton() {
                 </Button>
               ) : (
                 <Typography.Text type="secondary">
-                  {installer.isLoading ? 'Looking for the installer…' : 'This server has no agent installer to offer. Build it with installer\\build-agent.ps1; the server installer then includes it.'}
+                  {installer.isLoading
+                    ? t('Looking for the installer…')
+                    : t('This server has no agent installer to offer. Build it with {script}; the server installer then includes it.', {
+                        script: 'installer\\build-agent.ps1',
+                      })}
                 </Typography.Text>
               )}
               <Upload
@@ -120,29 +126,37 @@ export function InstallAgentButton() {
                       setUploading(false);
                       onSuccess?.(uploaded);
                       void queryClient.invalidateQueries({ queryKey: ['admin', 'agent-installer'] });
-                      message.success(uploaded ? `${uploaded.fileName} is now offered; agents with auto-update install it when idle` : 'Uploaded');
+                      message.success(
+                        uploaded
+                          ? t('{file} is now offered; agents with auto-update install it when idle', { file: uploaded.fileName })
+                          : t('Uploaded'),
+                      );
                     },
                     (error: unknown) => {
                       setUploading(false);
                       onError?.(error as Error);
-                      message.error(getErrorMessage(error, 'The installer could not be uploaded'));
+                      message.error(getErrorMessage(error, t('The installer could not be uploaded')));
                     },
                   );
                 }}
               >
-                <Tooltip title="Upload a newer Botream-Agent-x.y.z.msi: installed agents update themselves to it (Settings → Agents → auto-update)">
+                <Tooltip
+                  title={t('Upload a newer {file}: installed agents update themselves to it (Settings → Agents → auto-update)', {
+                    file: 'Botream-Agent-x.y.z.msi',
+                  })}
+                >
                   <Button icon={<UploadOutlined />} loading={uploading}>
-                    Upload a newer version
+                    {t('Upload a newer version')}
                   </Button>
                 </Tooltip>
               </Upload>
             </div>
           </Section>
 
-          <Section number={2} title="Run it on the machine and enter">
+          <Section number={2} title={t('Run it on the machine and enter')}>
             <div className="flex flex-col gap-2">
               <div>
-                <Typography.Text type="secondary">Server address</Typography.Text>
+                <Typography.Text type="secondary">{t('Server address')}</Typography.Text>
                 <Typography.Paragraph copyable={{ text: serverUrl }} className="rounded-lg px-3 py-1" style={{ ...CODE_STYLE, marginBottom: 0 }}>
                   {serverUrl}
                 </Typography.Paragraph>
@@ -151,16 +165,16 @@ export function InstallAgentButton() {
                     className="mt-2"
                     type="warning"
                     showIcon
-                    message="Other machines cannot reach “localhost”: use this server's name or IP address instead, with the same port."
+                    message={t("Other machines cannot reach “localhost”: use this server's name or IP address instead, with the same port.")}
                   />
                 )}
               </div>
               <div>
-                <Typography.Text type="secondary">Registration token</Typography.Text>
+                <Typography.Text type="secondary">{t('Registration token')}</Typography.Text>
                 {token === undefined ? (
                   <div>
                     <Button size="small" icon={<KeyOutlined />} loading={loadingToken} onClick={() => void showToken()}>
-                      Show token
+                      {t('Show token')}
                     </Button>
                   </div>
                 ) : token ? (
@@ -169,33 +183,37 @@ export function InstallAgentButton() {
                   </Typography.Paragraph>
                 ) : (
                   <Typography.Paragraph type="danger" style={{ marginBottom: 0 }}>
-                    No token is configured on the server, so agents cannot connect.
+                    {t('No token is configured on the server, so agents cannot connect.')}
                   </Typography.Paragraph>
                 )}
               </div>
               <Typography.Text type="secondary">
-                The wizard also asks for the agent name and whether the machine is a workstation (the agent runs while someone is signed in) or an
-                unattended robot (Windows signs in automatically with the account you enter).
+                {t(
+                  'The wizard also asks for the agent name and whether the machine is a workstation (the agent runs while someone is signed in) or an unattended robot (Windows signs in automatically with the account you enter).',
+                )}
               </Typography.Text>
             </div>
           </Section>
 
-          <Section number={3} title="Or install silently (software deployment)">
+          <Section number={3} title={t('Or install silently (software deployment)')}>
             <Segmented
               size="small"
               className="mb-2"
               value={mode}
               onChange={(value) => setMode(value as 'workstation' | 'robot')}
               options={[
-                { label: 'Workstation', value: 'workstation' },
-                { label: 'Unattended robot', value: 'robot' },
+                { label: t('Workstation'), value: 'workstation' },
+                { label: t('Unattended robot'), value: 'robot' },
               ]}
             />
             <Typography.Paragraph copyable={{ text: command }} className="rounded-lg px-3 py-2" style={{ ...CODE_STYLE, marginBottom: 4 }}>
               {command}
             </Typography.Paragraph>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Run it from an elevated prompt. Optional: AGENTNAME=… (default: the computer name), EXTENSION=0 to skip the browser extension.
+              {t('Run it from an elevated prompt. Optional: {name} (default: the computer name), {extension} to skip the browser extension.', {
+                name: 'AGENTNAME=…',
+                extension: 'EXTENSION=0',
+              })}
             </Typography.Text>
           </Section>
         </div>

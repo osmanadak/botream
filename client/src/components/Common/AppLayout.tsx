@@ -4,6 +4,7 @@ import { Badge, Button, Dropdown, Layout, Menu, Spin, type MenuProps } from 'ant
 import {
   AppstoreOutlined,
   BookOutlined,
+  CheckOutlined,
   ClockCircleOutlined,
   LineChartOutlined,
   OrderedListOutlined,
@@ -24,8 +25,10 @@ import {
   SettingOutlined,
   TeamOutlined,
   ThunderboltOutlined,
+  TranslationOutlined,
 } from '@ant-design/icons';
 import type { RoleName } from '@task1/shared';
+import { getLanguage, getLocale, LANGUAGES, setLanguage, t } from '@/i18n';
 import { useHumanTasks } from '@/hooks/useHumanTasks';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
@@ -50,31 +53,31 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Workspace',
+    label: t('Workspace'),
     items: [
-      { path: '/dashboard', label: 'Dashboard', icon: <AppstoreOutlined /> },
-      { path: '/inbox', label: 'Inbox', icon: <InboxOutlined /> },
-      { path: '/tasks', label: 'Tasks', icon: <ThunderboltOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/executions', label: 'Executions', icon: <HistoryOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
-        { path: '/selector-health', label: 'Selector health', icon: <MedicineBoxOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/schedules', label: 'Schedules', icon: <ClockCircleOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/triggers', label: 'Triggers', icon: <NotificationOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/queues', label: 'Queues', icon: <OrderedListOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
-      { path: '/global-values', label: 'Global values', icon: <GlobalOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/vaults', label: 'Vaults', icon: <SafetyCertificateOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
-      { path: '/help/commands', label: 'Command reference', icon: <BookOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
+      { path: '/dashboard', label: t('Dashboard'), icon: <AppstoreOutlined /> },
+      { path: '/inbox', label: t('Inbox'), icon: <InboxOutlined /> },
+      { path: '/tasks', label: t('Tasks'), icon: <ThunderboltOutlined />, roles: ['Admin', 'Developer'] },
+      { path: '/executions', label: t('Executions'), icon: <HistoryOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
+        { path: '/selector-health', label: t('Selector health'), icon: <MedicineBoxOutlined />, roles: ['Admin', 'Developer'] },
+      { path: '/schedules', label: t('Schedules'), icon: <ClockCircleOutlined />, roles: ['Admin', 'Developer'] },
+      { path: '/triggers', label: t('Triggers'), icon: <NotificationOutlined />, roles: ['Admin', 'Developer'] },
+      { path: '/queues', label: t('Queues'), icon: <OrderedListOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
+      { path: '/global-values', label: t('Global values'), icon: <GlobalOutlined />, roles: ['Admin', 'Developer'] },
+      { path: '/vaults', label: t('Vaults'), icon: <SafetyCertificateOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
+      { path: '/help/commands', label: t('Command reference'), icon: <BookOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
     ],
   },
   {
-    label: 'Administration',
+    label: t('Administration'),
     items: [
-      { path: '/admin/users', label: 'Users', icon: <TeamOutlined />, roles: ['Admin'] },
-      { path: '/admin/roles', label: 'Roles', icon: <IdcardOutlined />, roles: ['Admin'] },
-      { path: '/admin/agents', label: 'Agents', icon: <DesktopOutlined />, roles: ['Admin'] },
-      { path: '/admin/settings', label: 'Settings', icon: <SettingOutlined />, roles: ['Admin'] },
-      { path: '/admin/performance', label: 'Performance', icon: <LineChartOutlined />, roles: ['Admin'] },
-      { path: '/admin/audit', label: 'Audit log', icon: <FileSearchOutlined />, roles: ['Admin'] },
-      { path: '/admin/health', label: 'System health', icon: <HeartOutlined />, roles: ['Admin'] },
+      { path: '/admin/users', label: t('Users'), icon: <TeamOutlined />, roles: ['Admin'] },
+      { path: '/admin/roles', label: t('Roles'), icon: <IdcardOutlined />, roles: ['Admin'] },
+      { path: '/admin/agents', label: t('Agents'), icon: <DesktopOutlined />, roles: ['Admin'] },
+      { path: '/admin/settings', label: t('Settings'), icon: <SettingOutlined />, roles: ['Admin'] },
+      { path: '/admin/performance', label: t('Performance'), icon: <LineChartOutlined />, roles: ['Admin'] },
+      { path: '/admin/audit', label: t('Audit log'), icon: <FileSearchOutlined />, roles: ['Admin'] },
+      { path: '/admin/health', label: t('System health'), icon: <HeartOutlined />, roles: ['Admin'] },
     ],
   },
 ];
@@ -101,7 +104,7 @@ export function AppLayout() {
   const menuItems: MenuProps['items'] = NAV_GROUPS.map((group) => ({
     type: 'group' as const,
     key: group.label,
-    label: collapsed ? null : group.label.toUpperCase(),
+    label: collapsed ? null : group.label.toLocaleUpperCase(getLocale()),
     children: group.items
       .filter((item) => !item.roles || hasRole(...item.roles))
       .map((item) => ({
@@ -121,9 +124,21 @@ export function AppLayout() {
 
   const userMenu: MenuProps['items'] = [
     {
+      key: 'language',
+      icon: <TranslationOutlined />,
+      label: t('Language'),
+      children: LANGUAGES.map((language) => ({
+        key: `language-${language.value}`,
+        label: language.label,
+        icon: language.value === getLanguage() ? <CheckOutlined /> : <span style={{ display: 'inline-block', width: 14 }} />,
+        onClick: () => setLanguage(language.value),
+      })),
+    },
+    { type: 'divider' },
+    {
       key: 'logout',
       icon: <LogoutOutlined />,
-      label: 'Sign out',
+      label: t('Sign out'),
       onClick: async () => {
         await authService.logout();
         navigate('/login', { replace: true });
@@ -157,7 +172,7 @@ export function AppLayout() {
         <Header className="flex items-center justify-between" style={{ borderBottom: `1px solid ${palette.border}` }}>
           <Button
             type="text"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? t('Expand sidebar') : t('Collapse sidebar')}
             icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
             onClick={() => setCollapsed((value) => !value)}
             style={{ color: palette.textMuted }}
@@ -184,7 +199,7 @@ export function AppLayout() {
               </div>
             }
           >
-            <ErrorBoundary key={location.pathname} area="page">
+            <ErrorBoundary key={location.pathname} area={t('page')}>
               {isFullBleed ? (
                 <Outlet />
               ) : (

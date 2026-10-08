@@ -3,6 +3,7 @@ import { Alert, Button, Empty, Input, Modal, Select, Spin, Tooltip } from 'antd'
 import { ArrowUpOutlined, DatabaseOutlined, FileOutlined, FolderFilled, FolderOutlined, HddOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { DirectoryListing, FileEntry } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
+import { getLocale, t } from '@/i18n';
 import { captureService } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
@@ -107,7 +108,7 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
           setState({ name: 'choose-agent' });
           return;
         }
-        const message = getErrorMessage(error, 'Could not list the folder');
+        const message = getErrorMessage(error, t('Could not list the folder'));
         setState({ name: 'error', message, offline: /no agent is online|offline|not approved|did not respond/i.test(message) });
       },
     );
@@ -116,7 +117,6 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
     };
   }, [open, agentId, folder, pathType, reload]);
 
-  const noun = pathType === 'file' ? 'file' : 'folder';
   const listing = state.name === 'loaded' ? state.listing : null;
   const goTo = (next: string) => {
     setFolder(next);
@@ -141,7 +141,13 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
   return (
     <Modal
       open={open}
-      title={saving ? 'Choose where to save the file on the agent machine' : `Choose a ${noun} on the agent machine`}
+      title={
+        saving
+          ? t('Choose where to save the file on the agent machine')
+          : pathType === 'file'
+            ? t('Choose a file on the agent machine')
+            : t('Choose a folder on the agent machine')
+      }
       width={680}
       onCancel={onClose}
       destroyOnHidden
@@ -155,21 +161,21 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
             onPressEnter={() => choose(path)}
           />
           {pathType === 'folder' && listing?.path && (
-            <Button onClick={() => choose(listing.path!)}>Use current folder</Button>
+            <Button onClick={() => choose(listing.path!)}>{t('Use current folder')}</Button>
           )}
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="primary" disabled={path.trim() === ''} onClick={() => choose(path)}>
-            Use this path
+            {t('Use this path')}
           </Button>
         </div>
       }
     >
       {state.name === 'choose-agent' ? (
         <div className="py-2">
-          <div style={{ color: palette.textMuted, marginBottom: 8 }}>Several agents are online. Choose the one whose disk you want to browse:</div>
+          <div style={{ color: palette.textMuted, marginBottom: 8 }}>{t('Several agents are online. Choose the one whose disk you want to browse:')}</div>
           <Select
             className="w-full"
-            placeholder="Agent"
+            placeholder={t('Agent')}
             value={agentId}
             onChange={setAgentId}
             options={online.map((agent) => ({ value: agent.id, label: `${agent.name}${agent.machineName ? ` (${agent.machineName})` : ''}` }))}
@@ -178,25 +184,25 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
       ) : (
         <>
           <div className="mb-3 flex items-center gap-2">
-            <Tooltip title="Drives">
-              <Button icon={<DatabaseOutlined />} aria-label="Drives" onClick={() => goTo('')} />
+            <Tooltip title={t('Drives')}>
+              <Button icon={<DatabaseOutlined />} aria-label={t('Drives')} onClick={() => goTo('')} />
             </Tooltip>
-            <Tooltip title="Up one folder">
+            <Tooltip title={t('Up one folder')}>
               <Button
                 icon={<ArrowUpOutlined />}
-                aria-label="Up one folder"
+                aria-label={t('Up one folder')}
                 disabled={!listing?.path}
                 onClick={() => goTo(listing?.parent ?? '')}
               />
             </Tooltip>
             <Input
               value={folderInput}
-              placeholder="Drives"
+              placeholder={t('Drives')}
               onChange={(event) => setFolderInput(event.target.value)}
               onPressEnter={() => goTo(folderInput.trim())}
             />
-            <Tooltip title="Refresh">
-              <Button icon={<ReloadOutlined />} aria-label="Refresh" onClick={() => setReload((value) => value + 1)} disabled={state.name === 'loading'} />
+            <Tooltip title={t('Refresh')}>
+              <Button icon={<ReloadOutlined />} aria-label={t('Refresh')} onClick={() => setReload((value) => value + 1)} disabled={state.name === 'loading'} />
             </Tooltip>
           </div>
           {state.name === 'error' && (
@@ -205,11 +211,11 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
               showIcon
               className="mb-3"
               message={state.message}
-              description={state.offline ? `Enter the ${noun} path below instead.` : undefined}
+              description={state.offline ? (pathType === 'file' ? t('Enter the file path below instead.') : t('Enter the folder path below instead.')) : undefined}
               action={
                 !state.offline && folder ? (
                   <Button size="small" onClick={() => goTo('')}>
-                    Show drives
+                    {t('Show drives')}
                   </Button>
                 ) : undefined
               }
@@ -223,7 +229,7 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
           {listing && (
             <div className="-mx-1 h-80 overflow-y-auto rounded-lg border border-solid" style={{ borderColor: palette.border }}>
               {listing.entries.length === 0 ? (
-                <Empty className="py-12" image={Empty.PRESENTED_IMAGE_SIMPLE} description={pathType === 'folder' ? 'No subfolders' : 'This folder is empty'} />
+                <Empty className="py-12" image={Empty.PRESENTED_IMAGE_SIMPLE} description={pathType === 'folder' ? t('No subfolders') : t('This folder is empty')} />
               ) : (
                 listing.entries.map((entry) => {
                   const selected = entry.path === path.trim();
@@ -246,7 +252,7 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
                       )}
                       {entry.modified && (
                         <span className="w-32 text-right" style={{ color: palette.textSubtle, fontSize: 12 }}>
-                          {new Date(entry.modified).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
+                          {new Date(entry.modified).toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' })}
                         </span>
                       )}
                     </button>
@@ -257,18 +263,18 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
           )}
           {listing?.truncated && (
             <div className="mt-2" style={{ color: palette.textMuted, fontSize: 12 }}>
-              Only the first entries are shown. Type the path if yours is not listed.
+              {t('Only the first entries are shown. Type the path if yours is not listed.')}
             </div>
           )}
           {saving && (
             <div className="mt-3 flex items-center gap-2">
               <span className="shrink-0" style={{ color: palette.textMuted }}>
-                File name
+                {t('File name')}
               </span>
               <Input
                 value={fileName}
-                placeholder="New file name, e.g. report.png"
-                aria-label="File name"
+                placeholder={t('New file name, e.g. report.png')}
+                aria-label={t('File name')}
                 onChange={(event) => setFileName(event.target.value)}
                 onPressEnter={() => choose(path)}
               />
@@ -276,8 +282,10 @@ export function PathBrowserModal({ open, pathType, newFile = false, initialPath,
           )}
           <div className="mt-2" style={{ color: palette.textSubtle, fontSize: 12 }}>
             {saving
-              ? 'Open the folder and type a file name; the file is created when the task runs. Click an existing file to replace it.'
-              : `Double-click a folder to open it${pathType === 'file' ? ', or a file to use it' : ''}.`}
+              ? t('Open the folder and type a file name; the file is created when the task runs. Click an existing file to replace it.')
+              : pathType === 'file'
+                ? t('Double-click a folder to open it, or a file to use it.')
+                : t('Double-click a folder to open it.')}
           </div>
         </>
       )}

@@ -17,6 +17,7 @@ import { SelectorHealthCard } from '@/components/Dashboard/SelectorHealthCard';
 import type { TrendPoint } from '@/components/Dashboard/TrendChart';
 import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { useAgents, useDashboardStats, useExecutionList, useLiveExecutionUpdates } from '@/hooks/useExecutions';
+import { getLocale, t } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { formatDuration, formatRelativeTime } from '@/utils/format';
@@ -50,7 +51,7 @@ function useNow(): number {
 
 function AgentCards({ agents }: { agents: AgentDto[] }) {
   const now = useNow();
-  if (agents.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No agents registered yet" />;
+  if (agents.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No agents registered yet')} />;
   return (
     <div className="flex flex-col gap-2">
       {agents.map((agent) => (
@@ -64,13 +65,13 @@ function AgentCards({ agents }: { agents: AgentDto[] }) {
             <div className="truncate" style={{ fontSize: 12.5, color: palette.textMuted }}>
               {agent.currentExecution ? (
                 <Link to={`/executions/${agent.currentExecution.id}`}>
-                  Running {agent.currentExecution.taskName}
+                  {t('Running {task}', { task: agent.currentExecution.taskName })}
                   {agent.currentExecution.startedAt && ` · ${formatDuration(now - new Date(agent.currentExecution.startedAt).getTime())}`}
                 </Link>
               ) : agent.status === 'Offline' ? (
-                agent.lastHeartbeatAt ? `Offline · last seen ${formatRelativeTime(agent.lastHeartbeatAt)}` : 'Offline'
+                agent.lastHeartbeatAt ? t('Offline · last seen {time}', { time: formatRelativeTime(agent.lastHeartbeatAt) }) : t('Offline')
               ) : (
-                'Idle, ready for tasks'
+                t('Idle, ready for tasks')
               )}
             </div>
           </div>
@@ -89,9 +90,9 @@ export default function DashboardPage() {
   if (!canMonitor) {
     return (
       <div>
-        <PageHeader title={`Welcome${user ? `, ${user.username}` : ''}`} description="Your account has no access to task runs yet." />
+        <PageHeader title={user ? t('Welcome, {name}', { name: user.username }) : t('Welcome')} description={t('Your account has no access to task runs yet.')} />
         <Card>
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Ask an administrator for the Runner role to see and start tasks." />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Ask an administrator for the Runner role to see and start tasks.')} />
         </Card>
       </div>
     );
@@ -112,7 +113,7 @@ function MonitoringDashboard() {
   const chartData = useMemo(
     () =>
       (stats?.daily ?? []).flatMap((day): RunsChartPoint[] => {
-        const label = new Date(`${day.date}T12:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' });
+        const label = new Date(`${day.date}T12:00:00`).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' });
         return [
           { date: label, status: 'Completed', runs: day.completed },
           { date: label, status: 'Failed', runs: day.failed },
@@ -127,7 +128,7 @@ function MonitoringDashboard() {
       (stats?.daily ?? []).map((day): TrendPoint => {
         const finished = day.completed + day.failed + day.cancelled;
         return {
-          date: new Date(`${day.date}T12:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' }),
+          date: new Date(`${day.date}T12:00:00`).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' }),
           successRate: finished > 0 ? Math.round((day.completed / finished) * 100) : null,
           averageSeconds: day.averageDurationMs === null || day.averageDurationMs === undefined ? null : Math.round(day.averageDurationMs / 100) / 10,
         };
@@ -136,11 +137,11 @@ function MonitoringDashboard() {
   );
 
   const recentColumns: TableProps<ExecutionDto>['columns'] = [
-    { title: 'Task', dataIndex: 'taskName', ellipsis: true, render: (name: string) => <span style={{ fontWeight: 550, color: palette.textStrong }}>{name}</span> },
-    { title: 'Status', dataIndex: 'status', width: 120, render: (status: ExecutionDto['status'], execution: ExecutionDto) => <ExecutionStatusTag status={status} paused={execution.paused} /> },
-    { title: 'Agent', dataIndex: 'agentName', ellipsis: true },
+    { title: t('Task'), dataIndex: 'taskName', ellipsis: true, render: (name: string) => <span style={{ fontWeight: 550, color: palette.textStrong }}>{name}</span> },
+    { title: t('Status'), dataIndex: 'status', width: 120, render: (status: ExecutionDto['status'], execution: ExecutionDto) => <ExecutionStatusTag status={status} paused={execution.paused} /> },
+    { title: t('Agent'), dataIndex: 'agentName', ellipsis: true },
     {
-      title: 'When',
+      title: t('When'),
       key: 'when',
       width: 120,
       render: (_, execution) => <span style={{ color: palette.textMuted }}>{formatRelativeTime(execution.startedAt ?? execution.createdAt)}</span>,
@@ -150,16 +151,16 @@ function MonitoringDashboard() {
   return (
     <div>
       <PageHeader
-        title={`Welcome back${user ? `, ${user.username}` : ''}`}
-        description="What your robots are doing, updated live."
+        title={user ? t('Welcome back, {name}', { name: user.username }) : t('Welcome back')}
+        description={t('What your robots are doing, updated live.')}
         actions={
           <Segmented<number>
             value={days}
             onChange={setDays}
             options={[
-              { value: 7, label: '7 days' },
-              { value: 14, label: '14 days' },
-              { value: 30, label: '30 days' },
+              { value: 7, label: t('{count} days', { count: 7 }) },
+              { value: 14, label: t('{count} days', { count: 14 }) },
+              { value: 30, label: t('{count} days', { count: 30 }) },
             ]}
           />
         }
@@ -175,43 +176,43 @@ function MonitoringDashboard() {
         ) : (
           <>
             <StatCard
-              label="Running now"
+              label={t('Running now')}
               icon={<PlayCircleOutlined />}
               value={stats.running}
-              hint={stats.pending > 0 ? `${stats.pending} waiting for an agent` : 'No runs waiting'}
+              hint={stats.pending > 0 ? t('{count} waiting for an agent', { count: stats.pending }) : t('No runs waiting')}
             />
             <StatCard
-              label="Last 24 hours"
+              label={t('Last 24 hours')}
               icon={<DashboardOutlined />}
               value={stats.last24h.total}
-              hint={`${stats.last24h.completed} completed · ${stats.last24h.failed} failed`}
+              hint={t('{completed} completed · {failed} failed', { completed: stats.last24h.completed, failed: stats.last24h.failed })}
             />
             <StatCard
-              label={`Success rate (${days} days)`}
+              label={t('Success rate ({days} days)', { days })}
               icon={<CheckCircleOutlined />}
               tone={palette.success}
               value={stats.successRate === null ? '–' : `${Math.round(stats.successRate * 100)}%`}
-              hint={`${totalRuns} finished runs`}
+              hint={totalRuns === 1 ? t('1 finished run') : t('{count} finished runs', { count: totalRuns })}
             />
             <StatCard
-              label="Average run time"
+              label={t('Average run time')}
               icon={<FieldTimeOutlined />}
               tone="#0891b2"
               value={stats.averageDurationMs === null ? '–' : formatDuration(stats.averageDurationMs)}
-              hint="Of completed runs"
+              hint={t('Of completed runs')}
             />
             <StatCard
-              label="Agents online"
+              label={t('Agents online')}
               icon={<DesktopOutlined />}
               tone={stats.agents.online + stats.agents.busy > 0 ? palette.success : palette.textSubtle}
               value={`${stats.agents.online + stats.agents.busy} / ${stats.agents.total}`}
               hint={
                 stats.schedules.nextRunAt ? (
-                  <Tooltip title={new Date(stats.schedules.nextRunAt).toLocaleString()}>
-                    <ClockCircleOutlined /> Next schedule {formatRelativeTime(stats.schedules.nextRunAt)}
+                  <Tooltip title={new Date(stats.schedules.nextRunAt).toLocaleString(getLocale())}>
+                    <ClockCircleOutlined /> {t('Next schedule {time}', { time: formatRelativeTime(stats.schedules.nextRunAt) })}
                   </Tooltip>
                 ) : (
-                  `${stats.agents.busy} busy`
+                  t('{count} busy', { count: stats.agents.busy })
                 )
               }
             />
@@ -220,27 +221,27 @@ function MonitoringDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card title="Runs per day" className="xl:col-span-2" styles={{ body: { paddingTop: 8 } }}>
+        <Card title={t('Runs per day')} className="xl:col-span-2" styles={{ body: { paddingTop: 8 } }}>
           {totalRuns === 0 ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`No finished runs in the last ${days} days`} style={{ padding: '60px 0' }} />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No finished runs in the last {days} days', { days })} style={{ padding: '60px 0' }} />
           ) : (
             <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
               <RunsChart data={chartData} />
             </Suspense>
           )}
         </Card>
-        <Card title="Agents" extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>live</span>}>
+        <Card title={t('Agents')} extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>{t('live')}</span>}>
           <AgentCards agents={agents} />
         </Card>
 
         <Card
-          title="Trend"
+          title={t('Trend')}
           className="xl:col-span-3"
-          extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>success rate and average duration per day</span>}
+          extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>{t('success rate and average duration per day')}</span>}
           styles={{ body: { paddingTop: 8 } }}
         >
           {totalRuns === 0 ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`No finished runs in the last ${days} days`} style={{ padding: '60px 0' }} />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No finished runs in the last {days} days', { days })} style={{ padding: '60px 0' }} />
           ) : (
             <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} />}>
               <TrendChart data={trendData} />
@@ -249,9 +250,9 @@ function MonitoringDashboard() {
         </Card>
 
         <Card
-          title="Recent runs"
+          title={t('Recent runs')}
           className="xl:col-span-2"
-          extra={<Link to="/executions">View all</Link>}
+          extra={<Link to="/executions">{t('View all')}</Link>}
           styles={{ body: { padding: 0 } }}
         >
           <Table<ExecutionDto>
@@ -261,12 +262,12 @@ function MonitoringDashboard() {
             dataSource={recent?.items ?? []}
             pagination={false}
             onRow={(execution) => ({ onClick: () => navigate(`/executions/${execution.id}`), style: { cursor: 'pointer' } })}
-            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No runs yet" /> }}
+            locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No runs yet')} /> }}
           />
         </Card>
-        <Card title="Most failures" extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>{days} days</span>}>
+        <Card title={t('Most failures')} extra={<span style={{ color: palette.textSubtle, fontSize: 12 }}>{t('{count} days', { count: days })}</span>}>
           {!stats || stats.topFailures.length === 0 ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No failed runs" />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No failed runs')} />
           ) : (
             <div className="flex flex-col gap-2">
               {stats.topFailures.map((entry) => (

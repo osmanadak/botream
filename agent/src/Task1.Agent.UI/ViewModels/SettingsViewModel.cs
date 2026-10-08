@@ -1,14 +1,17 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Task1.Agent.Hosting;
+using Task1.Agent.UI.Localization;
 using Task1.Agent.UI.Services;
 
 namespace Task1.Agent.UI.ViewModels;
 
 /// <summary>
-/// Server URL, agent name, registration token and auto-start. Saving reconnects. An installed
+/// Server URL, agent name, registration token and auto-start (saving reconnects), and the
+/// tray app's language (stored per user when chosen). An installed
 /// agent's settings belong to the machine: standard users see them and can ask for elevation.
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject
@@ -16,6 +19,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly AgentConnection _connection;
     private readonly AgentSettingsStore _store;
     private readonly AgentUiMode _mode;
+    private readonly LanguagePreference _languagePreference = LanguagePreference.ForCurrentUser();
 
     public SettingsViewModel(AgentConnection connection, AgentSettingsStore store, AgentUiMode mode)
     {
@@ -29,6 +33,44 @@ public sealed partial class SettingsViewModel : ObservableObject
         _startWithWindows = settings.StartWithWindows;
         HasStoredToken = settings.RegistrationToken.Length > 0;
         Unattended = settings.Unattended;
+        _language = _languagePreference.Load();
+    }
+
+    /// <summary>One entry of the language list.</summary>
+    public sealed record LanguageOption(UiLanguage Value, string Label);
+
+    /// <summary>Language names are shown in their own language, so a user can always find theirs.</summary>
+    public IReadOnlyList<LanguageOption> Languages { get; } =
+    [
+        new(UiLanguage.Automatic, Loc.T("Automatic (Windows language)")),
+        new(UiLanguage.English, "English"),
+        new(UiLanguage.Turkish, "Türkçe"),
+    ];
+
+    /// <summary>
+    /// The language is the signed-in user's own choice, so anyone may change it, also where the
+    /// connection settings belong to the machine. The elevated editor (perhaps another account) does not show it.
+    /// </summary>
+    public bool ShowLanguage => !_mode.EditSettings;
+
+    /// <summary>The tray app's language; stored as soon as it is chosen, used from the next start.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LanguageChanged))]
+    private UiLanguage _language;
+
+    /// <summary>True when the choice means another language than the one shown now (the restart hint).</summary>
+    public bool LanguageChanged => Loc.Resolve(Language, CultureInfo.CurrentUICulture) != Loc.Language;
+
+    partial void OnLanguageChanged(UiLanguage value)
+    {
+        try
+        {
+            _languagePreference.Save(value);
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Error = Loc.T("The language could not be saved: {reason}", ("reason", exception.Message));
+        }
     }
 
     /// <summary>Raised after a successful save, or once the elevated editor took over, so the window can close.</summary>
@@ -37,11 +79,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>The token is never shown again; an empty box keeps the stored one.</summary>
     public bool HasStoredToken { get; }
 
-    public string TokenPlaceholder => HasStoredToken ? "Saved (leave empty to keep it)" : "Paste the server's AGENT_REGISTRATION_TOKEN";
+    public string TokenPlaceholder => HasStoredToken ? Loc.T("Saved (leave empty to keep it)") : Loc.T("Paste the server's AGENT_REGISTRATION_TOKEN");
 
     public string TokenHint => _mode.Machine
-        ? "Ask your administrator. It is stored encrypted on this machine."
-        : "Ask your administrator. It is stored encrypted for your Windows account.";
+        ? Loc.T("Ask your administrator. It is stored encrypted on this machine.")
+        : Loc.T("Ask your administrator. It is stored encrypted for your Windows account.");
 
     public bool CanEdit => _mode.CanEditSettings;
 
@@ -55,8 +97,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool Unattended { get; }
 
     public string MachineNote => Unattended
-        ? "These settings apply to every user of this machine. It is set up as an unattended robot: Windows signs in automatically and the agent is always kept running."
-        : "These settings apply to every user of this machine. The Botream Agent service starts the agent when someone signs in.";
+        ? Loc.T("These settings apply to every user of this machine. It is set up as an unattended robot: Windows signs in automatically and the agent is always kept running.")
+        : Loc.T("These settings apply to every user of this machine. The Botream Agent service starts the agent when someone signs in.");
 
     [ObservableProperty]
     private string _serverUrl;
@@ -79,17 +121,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         var url = ServerUrl.Trim();
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            Error = "Enter the server address, e.g. http://rpa-server:3000";
+            Error = Loc.T("Enter the server address, e.g. {example}", ("example", "http://rpa-server:3000"));
             return;
         }
         if (string.IsNullOrWhiteSpace(AgentName) || AgentName.Trim().Length > 100)
         {
-            Error = "Enter an agent name (at most 100 characters)";
+            Error = Loc.T("Enter an agent name (at most 100 characters)");
             return;
         }
         if (!HasStoredToken && string.IsNullOrWhiteSpace(NewToken))
         {
-            Error = "Enter the registration token";
+            Error = Loc.T("Enter the registration token");
             return;
         }
 
@@ -115,7 +157,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (UnauthorizedAccessException)
         {
-            Error = "Only an administrator can change this machine's settings.";
+            Error = Loc.T("Only an administrator can change this machine's settings.");
             return;
         }
         CloseRequested?.Invoke();

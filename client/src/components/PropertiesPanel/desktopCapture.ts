@@ -13,6 +13,7 @@ import {
 } from '@task1/shared';
 import { insertDeclaration, newId } from '@/components/Editor/editorActions';
 import { nextNumberedName } from '@/components/Variables/variableNames';
+import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { propertiesPatch } from './elementProperties';
 
@@ -179,7 +180,7 @@ function windowVariableFor(
     type: 'set',
     params: { name, type: 'window', ...(program ? { path: program } : { title: window.title }) },
   };
-  return { name, commands: insertDeclaration(commands, declaration), added: `window variable ${referenceTo(name)}` };
+  return { name, commands: insertDeclaration(commands, declaration), added: t('window variable {name}', { name: referenceTo(name) }) };
 }
 
 /**

@@ -1,6 +1,7 @@
 import { Button, Tooltip } from 'antd';
 import { BorderOutlined } from '@ant-design/icons';
 import { findNode, updateParams } from '@task1/shared';
+import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 
@@ -15,7 +16,7 @@ export function RegionSummary({ onMark }: { onMark: () => void }) {
   const params = useEditorStore((state) => (state.selectedId ? findNode(state.commands, state.selectedId)?.node.params : undefined));
   if (!params || !selectedId) return null;
 
-  const whole = params.window ? 'window' : 'screen';
+  const ofWindow = Boolean(params.window);
   const hasArea = Boolean(params.width && params.height);
   const clear = () => {
     const { commands, setCommands } = useEditorStore.getState();
@@ -32,22 +33,26 @@ export function RegionSummary({ onMark }: { onMark: () => void }) {
             <b>
               {params.width} × {params.height}
             </b>{' '}
-            px at {params.x ?? 0}, {params.y ?? 0} of the {whole}
+            {ofWindow
+              ? t('px at {x}, {y} of the window', { x: params.x ?? 0, y: params.y ?? 0 })
+              : t('px at {x}, {y} of the screen', { x: params.x ?? 0, y: params.y ?? 0 })}
           </>
+        ) : ofWindow ? (
+          t('Watching the whole window')
         ) : (
-          <>Watching the whole {whole}</>
+          t('Watching the whole screen')
         )}
       </span>
       {hasArea && (
-        <Tooltip title={`Watch the whole ${whole} again`}>
+        <Tooltip title={ofWindow ? t('Watch the whole window again') : t('Watch the whole screen again')}>
           <Button size="small" type="text" onClick={clear}>
-            Clear
+            {t('Clear')}
           </Button>
         </Tooltip>
       )}
-      <Tooltip title="Drag a rectangle on the agent's screen around the part that changes">
+      <Tooltip title={t("Drag a rectangle on the agent's screen around the part that changes")}>
         <Button size="small" type="primary" ghost icon={<BorderOutlined />} onClick={onMark}>
-          Mark area
+          {t('Mark area')}
         </Button>
       </Tooltip>
     </div>

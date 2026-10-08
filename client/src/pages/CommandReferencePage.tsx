@@ -5,6 +5,7 @@ import { COMMAND_CATEGORIES, COMMAND_DEFINITIONS, humanizeIdentifier, type Comma
 import { CommandDoc } from '@/components/CommandDocs/CommandDoc';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { commandLabel } from '@/components/Editor/commandVisuals';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 /** Every word of a command's text that a search can hit: name, label, description, actions, params. */
@@ -33,12 +34,12 @@ export default function CommandReferencePage() {
   return (
     <div>
       <PageHeader
-        title="Command reference"
-        description="Every command of the task language with its actions and parameters, as the editor and the validator know them. Variables are written $name$, record fields $record.Field$."
-        actions={<Input.Search allowClear placeholder="Search commands, actions, parameters…" style={{ width: 340 }} onChange={(event) => setSearch(event.target.value)} />}
+        title={t('Command reference')}
+        description={t('Every command of the task language with its actions and parameters, as the editor and the validator know them. Variables are written $name$, record fields $record.Field$.')}
+        actions={<Input.Search allowClear placeholder={t('Search commands, actions, parameters…')} style={{ width: 340 }} onChange={(event) => setSearch(event.target.value)} />}
       />
       {groups.length === 0 ? (
-        <Empty image={<BookOutlined style={{ fontSize: 44, color: palette.textSubtle }} />} description={`Nothing matches "${search}"`} />
+        <Empty image={<BookOutlined style={{ fontSize: 44, color: palette.textSubtle }} />} description={t('Nothing matches "{search}"', { search })} />
       ) : (
         <div className="flex gap-6">
           <div className="min-w-0 flex-1">

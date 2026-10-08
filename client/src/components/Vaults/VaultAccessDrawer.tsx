@@ -6,6 +6,7 @@ import { useRoles, useUsers } from '@/hooks/useUsers';
 import { useVaultMutations, useVaultPermissions } from '@/hooks/useVaults';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
+import { t } from '@/i18n';
 
 interface Grant {
   key: string;
@@ -48,13 +49,13 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
   const options = useMemo(
     () => [
       {
-        label: 'Roles',
+        label: t('Roles'),
         options: roles
           .filter((role) => role.name !== 'Admin')
           .map((role) => ({ value: `role:${role.id}`, label: <span><TeamOutlined /> {role.name}</span> })),
       },
       {
-        label: 'Users',
+        label: t('Users'),
         options: (users?.items ?? [])
           .filter((user) => user.isActive && user.role !== 'Admin')
           .map((user) => ({ value: `user:${user.id}`, label: <span><UserOutlined /> {user.username}</span> })),
@@ -89,10 +90,10 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
           }),
         },
       });
-      message.success('Access saved');
+      message.success(t('Access saved'));
       onClose();
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not save the access'));
+      message.error(getErrorMessage(error, t('Could not save the access')));
     }
   };
 
@@ -101,16 +102,17 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
       open={open}
       onClose={onClose}
       width={520}
-      title={vault ? `Access to ${vault.name}` : 'Access'}
+      title={vault ? t('Access to {name}', { name: vault.name }) : t('Access')}
       extra={
         <Button type="primary" loading={replacePermissions.isPending} onClick={() => void save()}>
-          Save
+          {t('Save')}
         </Button>
       }
     >
       <p style={{ color: palette.textMuted, marginTop: 0 }}>
-        Tasks started by these roles and users may read the credentials of this vault. Admins and developers can use every vault without a grant;
-        only admins add, change and delete credentials. Nobody can view a stored password.
+        {t(
+          'Tasks started by these roles and users may read the credentials of this vault. Admins and developers can use every vault without a grant; only admins add, change and delete credentials. Nobody can view a stored password.',
+        )}
       </p>
       {isPending ? (
         <div className="flex justify-center py-8">
@@ -118,13 +120,13 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
         </div>
       ) : (
         <>
-          {grants.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Only admins and developers can use this vault" />}
+          {grants.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Only admins and developers can use this vault')} />}
           <div className="flex flex-col gap-2">
             {grants.map((grant) => (
               <div key={grant.key} className="flex items-center gap-3 rounded-lg px-3 py-2" style={{ border: `1px solid ${palette.border}` }}>
                 <Select
                   className="min-w-0 flex-1"
-                  placeholder="Role or user"
+                  placeholder={t('Role or user')}
                   value={grant.principal}
                   onChange={(principal: string) => change(grant.key, { principal })}
                   options={options.map((group) => ({
@@ -135,9 +137,9 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
                   optionFilterProp="value"
                 />
                 <Checkbox checked={grant.canRead} onChange={(event) => change(grant.key, { canRead: event.target.checked })}>
-                  Use
+                  {t('Use')}
                 </Checkbox>
-                <Tooltip title="Remove">
+                <Tooltip title={t('Remove')}>
                   <Button
                     type="text"
                     icon={<DeleteOutlined />}
@@ -152,7 +154,7 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
             className="mt-3"
             onClick={() => setGrants((current) => [...current, { key: `g${nextKey++}`, canRead: true, canWrite: false }])}
           >
-            Add role or user
+            {t('Add role or user')}
           </Button>
         </>
       )}

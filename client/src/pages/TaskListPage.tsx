@@ -21,6 +21,7 @@ import { TaskFormModal } from '@/components/Tasks/TaskFormModal';
 import { folderPath } from '@/components/Tasks/folderPath';
 import { useWorkspaceActions } from '@/components/Tasks/useWorkspaceActions';
 import { useFolders, useTaskList, useTaskMutations } from '@/hooks/useTasks';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
@@ -28,7 +29,8 @@ import { formatDateTime, formatRelativeTime } from '@/utils/format';
 /** A row of the main table: the selected folder's subfolders come first, then its tasks. */
 type Row = { kind: 'folder'; key: string; folder: FolderDto } | { kind: 'task'; key: string; task: TaskSummaryDto };
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const taskCountText = (count: number) => (count === 1 ? t('1 task') : t('{count} tasks', { count }));
+const folderCountText = (count: number) => (count === 1 ? t('1 folder') : t('{count} folders', { count }));
 
 const pill = (text: string, background = '#f2f4f7', color: string = palette.text) => (
   <span className="whitespace-nowrap rounded-full px-2 py-0.5" style={{ background, color, fontSize: 12, fontWeight: 500 }}>
@@ -43,19 +45,19 @@ function LocalStatus({ task }: { task: TaskSummaryDto }) {
   if (local.kind === 'clone') {
     const outdated = task.versionNumber !== null && local.baseVersionNumber !== task.versionNumber;
     return (
-      <Tooltip title={outdated ? `Version ${task.versionNumber} has been pushed since` : 'A read-only copy of a public version'}>
+      <Tooltip title={outdated ? t('Version {version} has been pushed since', { version: task.versionNumber }) : t('A read-only copy of a public version')}>
         <span className="inline-flex items-center gap-1.5">
-          {pill(`Clone of v${local.baseVersionNumber}`)}
-          {outdated && pill('Outdated', '#fff7e6', palette.warning)}
+          {pill(t('Clone of v{version}', { version: local.baseVersionNumber }))}
+          {outdated && pill(t('Outdated'), '#fff7e6', palette.warning)}
         </span>
       </Tooltip>
     );
   }
-  if (task.versionNumber === null) return pill('New · never pushed', '#eef4ff', '#3538cd');
+  if (task.versionNumber === null) return pill(t('New · never pushed'), '#eef4ff', '#3538cd');
   return (
     <span className="inline-flex items-center gap-1.5">
-      {pill(`Pulled from v${local.baseVersionNumber}`, '#eef4ff', '#3538cd')}
-      {local.modified && pill('Modified', '#fff7e6', palette.warning)}
+      {pill(t('Pulled from v{version}', { version: local.baseVersionNumber }), '#eef4ff', '#3538cd')}
+      {local.modified && pill(t('Modified'), '#fff7e6', palette.warning)}
     </span>
   );
 }
@@ -115,14 +117,14 @@ export default function TaskListPage() {
 
   const confirmDelete = (task: TaskSummaryDto) =>
     modal.confirm({
-      title: `Delete “${task.name}”?`,
-      content: 'The task, all of its versions and every local copy of it will be permanently deleted.',
-      okText: 'Delete',
+      title: t('Delete “{name}”?', { name: task.name }),
+      content: t('The task, all of its versions and every local copy of it will be permanently deleted.'),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await remove.mutateAsync(task.id);
-          message.success('Task deleted');
+          message.success(t('Task deleted'));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -135,16 +137,16 @@ export default function TaskListPage() {
     return [
       ...workspaceItems,
       ...(workspaceItems.length > 0 ? [{ type: 'divider' as const }] : []),
-      { key: 'details', icon: <EditOutlined />, label: 'Edit details', onClick: () => setForm({ open: true, task }) },
+      { key: 'details', icon: <EditOutlined />, label: t('Edit details'), onClick: () => setForm({ open: true, task }) },
       // A task never pushed is removed by cancelling its pull.
-      ...(neverPushed ? [] : [{ key: 'delete', icon: <DeleteOutlined />, label: 'Delete', danger: true, onClick: () => confirmDelete(task) }]),
+      ...(neverPushed ? [] : [{ key: 'delete', icon: <DeleteOutlined />, label: t('Delete'), danger: true, onClick: () => confirmDelete(task) }]),
     ];
   };
 
   const muted = (text: string) => <span style={{ color: palette.textSubtle }}>{text}</span>;
 
   const nameColumn: NonNullable<TableProps<Row>['columns']>[number] = {
-    title: 'Name',
+    title: t('Name'),
     key: 'name',
     render: (_, row) =>
       row.kind === 'folder' ? (
@@ -153,7 +155,7 @@ export default function TaskListPage() {
           <div className="min-w-0">
             <div style={{ fontWeight: 600, color: palette.textStrong }}>{row.folder.name}</div>
             <div style={{ color: palette.textMuted, fontSize: 13 }}>
-              {[plural(row.folder.taskCount, 'task'), row.folder.subFolderCount > 0 ? plural(row.folder.subFolderCount, 'folder') : null]
+              {[taskCountText(row.folder.taskCount), row.folder.subFolderCount > 0 ? folderCountText(row.folder.subFolderCount) : null]
                 .filter(Boolean)
                 .join(' · ')}
             </div>
@@ -163,18 +165,18 @@ export default function TaskListPage() {
         <div className="min-w-0 leading-tight">
           <div style={{ fontWeight: 600, color: palette.textStrong }}>{row.task.name}</div>
           <div className="truncate" style={{ color: palette.textMuted, fontSize: 13, maxWidth: 520 }}>
-            {row.task.description || muted('No description')}
+            {row.task.description || muted(t('No description'))}
           </div>
         </div>
       ),
   };
 
   const folderColumn: NonNullable<TableProps<Row>['columns']>[number] = {
-    title: 'Folder',
+    title: t('Folder'),
     key: 'folder',
     width: 200,
     render: (_, row) => {
-      if (row.kind === 'folder') return muted('Folder');
+      if (row.kind === 'folder') return muted(t('Folder'));
       const path = folderPath(folders, row.task.folderId);
       return path ? (
         <span className="inline-flex items-center gap-1.5" style={{ color: palette.textMuted }}>
@@ -191,39 +193,39 @@ export default function TaskListPage() {
     folderColumn,
     workspace === 'public'
       ? {
-          title: 'Version',
+          title: t('Version'),
           key: 'version',
           width: 100,
           render: (_, row) => (row.kind === 'folder' || !row.task.versionNumber ? null : pill(`v${row.task.versionNumber}`)),
         }
       : {
-          title: 'Status',
+          title: t('Status'),
           key: 'status',
           width: 230,
           render: (_, row) => (row.kind === 'folder' ? null : <LocalStatus task={row.task} />),
         },
     workspace === 'public'
       ? {
-          title: 'Pulled by',
+          title: t('Pulled by'),
           key: 'pulled',
           width: 150,
           render: (_, row) =>
             row.kind === 'folder' ? null : row.task.pulledBy ? (
               <Tag icon={<LockOutlined />} color={row.task.local?.kind === 'pull' ? 'blue' : 'orange'} bordered={false}>
-                {row.task.local?.kind === 'pull' ? 'You' : row.task.pulledBy}
+                {row.task.local?.kind === 'pull' ? t('You') : row.task.pulledBy}
               </Tag>
             ) : (
               muted('—')
             ),
         }
       : {
-          title: 'Public',
+          title: t('Public'),
           key: 'public',
           width: 90,
           render: (_, row) => (row.kind === 'folder' ? null : row.task.versionNumber ? pill(`v${row.task.versionNumber}`) : muted('—')),
         },
     {
-      title: 'Updated',
+      title: t('Updated'),
       key: 'updated',
       width: 140,
       render: (_, row) => {
@@ -244,7 +246,7 @@ export default function TaskListPage() {
         row.kind === 'folder' ? null : (
           <span onClick={(event) => event.stopPropagation()}>
             <Dropdown menu={{ items: rowActions(row.task) }} trigger={['click']} placement="bottomRight">
-              <Button type="text" icon={<MoreOutlined />} aria-label={`Actions for ${row.task.name}`} />
+              <Button type="text" icon={<MoreOutlined />} aria-label={t('Actions for {name}', { name: row.task.name })} />
             </Dropdown>
           </span>
         ),
@@ -253,22 +255,22 @@ export default function TaskListPage() {
 
   const taskCount = tasks?.length ?? 0;
   const emptyText = search
-    ? 'Nothing matches your search'
+    ? t('Nothing matches your search')
     : workspace === 'local'
-      ? 'Nothing here yet. Create a task, or pull or clone one from Public.'
-      : 'No public tasks here. Tasks become public when they are pushed.';
+      ? t('Nothing here yet. Create a task, or pull or clone one from Public.')
+      : t('No public tasks here. Tasks become public when they are pushed.');
   return (
     <>
       <PageHeader
-        title="Tasks"
+        title={t('Tasks')}
         description={
           workspace === 'local'
-            ? 'Your local workspace: tasks you pulled or cloned, and new ones you have not pushed yet.'
-            : 'Pushed versions: what schedules and runs use. Pull a task to change it.'
+            ? t('Your local workspace: tasks you pulled or cloned, and new ones you have not pushed yet.')
+            : t('Pushed versions: what schedules and runs use. Pull a task to change it.')
         }
         actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ open: true, task: null })}>
-            New task
+            {t('New task')}
           </Button>
         }
       />
@@ -277,8 +279,8 @@ export default function TaskListPage() {
         value={workspace}
         onChange={(value) => navigateTo({ workspace: value })}
         options={[
-          { value: 'local', label: 'Local', icon: <LaptopOutlined /> },
-          { value: 'public', label: 'Public', icon: <CloudOutlined /> },
+          { value: 'local', label: t('Local'), icon: <LaptopOutlined /> },
+          { value: 'public', label: t('Public'), icon: <CloudOutlined /> },
         ]}
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
@@ -292,7 +294,7 @@ export default function TaskListPage() {
                 {
                   title: (
                     <a onClick={() => setFolder('all')}>
-                      <AppstoreOutlined /> All tasks
+                      <AppstoreOutlined /> {t('All tasks')}
                     </a>
                   ),
                 },
@@ -306,12 +308,12 @@ export default function TaskListPage() {
             <Input
               allowClear
               prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-              placeholder={folder === 'all' ? 'Search tasks' : 'Search in this folder'}
+              placeholder={folder === 'all' ? t('Search tasks') : t('Search in this folder')}
               className="max-w-sm"
               onChange={(event) => setSearch(event.target.value.trim())}
             />
             <span style={{ color: palette.textMuted, fontSize: 13 }}>
-              {tasks ? [subfolders.length > 0 ? plural(subfolders.length, 'folder') : null, plural(taskCount, 'task')].filter(Boolean).join(' · ') : ''}
+              {tasks ? [subfolders.length > 0 ? folderCountText(subfolders.length) : null, taskCountText(taskCount)].filter(Boolean).join(' · ') : ''}
             </span>
           </div>
           <Table<Row>

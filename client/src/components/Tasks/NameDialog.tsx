@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Input, Modal } from 'antd';
+import { t } from '@/i18n';
 import { getErrorMessage } from '@/utils/apiError';
 
 export interface NameDialogConfig {
@@ -28,7 +29,7 @@ export function NameDialog({ config, onClose }: NameDialogProps) {
   const submit = async () => {
     if (!config) return;
     const name = value.trim();
-    if (!name) return setError('Name is required');
+    if (!name) return setError(t('Name is required'));
     setSaving(true);
     try {
       await config.onSubmit(name);
@@ -55,7 +56,7 @@ export function NameDialog({ config, onClose }: NameDialogProps) {
         autoFocus
         className="mt-2"
         value={value}
-        placeholder="Name"
+        placeholder={t('Name')}
         status={error ? 'error' : undefined}
         onChange={(event) => {
           setValue(event.target.value);

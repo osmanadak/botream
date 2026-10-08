@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Hosting;
+using Task1.Agent.UI.Localization;
 
 namespace Task1.Agent.UI.ViewModels;
 
@@ -40,7 +41,7 @@ public sealed partial class ExecutionProgressViewModel : ObservableObject, IDisp
     private string _taskName = string.Empty;
 
     [ObservableProperty]
-    private string _command = "Starting…";
+    private string _command = Loc.T("Starting…");
 
     [ObservableProperty]
     private string _lineText = string.Empty;
@@ -49,7 +50,7 @@ public sealed partial class ExecutionProgressViewModel : ObservableObject, IDisp
     private double _percent;
 
     [ObservableProperty]
-    private string _elapsed = "0.0 s";
+    private string _elapsed = Format(TimeSpan.Zero);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PauseLabel))]
@@ -63,12 +64,13 @@ public sealed partial class ExecutionProgressViewModel : ObservableObject, IDisp
     private bool _isFinished;
 
     [ObservableProperty]
-    private string _statusText = "Running";
+    private string _statusText = Loc.T("Running");
 
     [ObservableProperty]
     private Brush _statusBrush = Running;
 
-    public string PauseLabel => IsPaused ? "Run" : "Pause";
+    /// <summary>"Run" continues a paused run.</summary>
+    public string PauseLabel => IsPaused ? Loc.T("Run") : Loc.T("Pause");
 
     [RelayCommand]
     private void TogglePause()
@@ -90,11 +92,12 @@ public sealed partial class ExecutionProgressViewModel : ObservableObject, IDisp
             _startedAt = progress.StartedAt;
             TaskName = progress.TaskName;
             Command = progress.Command;
-            LineText = progress.Line > 0 ? $"Line {progress.Line} of {progress.TotalLines}" : $"{progress.TotalLines} lines";
+            LineText = progress.Line > 0 ? Loc.T("Line {line} of {total}", ("line", progress.Line), ("total", progress.TotalLines))
+                : Loc.T("{total} lines", ("total", progress.TotalLines));
             Percent = Math.Clamp(100.0 * progress.Line / progress.TotalLines, 0, 100);
             IsPaused = progress.IsPaused;
             PauseMessage = progress.IsPaused ? progress.PauseMessage ?? string.Empty : string.Empty;
-            StatusText = IsPaused ? "Paused" : "Running";
+            StatusText = IsPaused ? Loc.T("Paused") : Loc.T("Running");
             StatusBrush = IsPaused ? Paused : Running;
             Elapsed = Format(DateTimeOffset.Now - _startedAt);
             return;
@@ -110,17 +113,19 @@ public sealed partial class ExecutionProgressViewModel : ObservableObject, IDisp
         Elapsed = Format(finished.Duration);
         (StatusText, StatusBrush) = finished.Status switch
         {
-            ExecutionStatus.Completed => ("Completed", Success),
-            ExecutionStatus.Cancelled => ("Stopped", Paused),
-            _ => ("Failed", Failure),
+            ExecutionStatus.Completed => (Loc.T("Completed"), Success),
+            ExecutionStatus.Cancelled => (Loc.T("Stopped"), Paused),
+            _ => (Loc.T("Failed"), Failure),
         };
         if (finished.Status == ExecutionStatus.Completed) Percent = 100;
-        Command = finished.Error ?? (finished.Status == ExecutionStatus.Completed ? "All commands finished" : "The task was stopped");
+        Command = finished.Error ?? (finished.Status == ExecutionStatus.Completed ? Loc.T("All commands finished") : Loc.T("The task was stopped"));
         Finished?.Invoke();
     }
 
     private static string Format(TimeSpan duration) =>
-        duration.TotalSeconds < 60 ? $"{duration.TotalSeconds:0.0} s" : $"{(int)duration.TotalMinutes}:{duration.Seconds:00} min";
+        duration.TotalSeconds < 60
+            ? Loc.T("{seconds} s", ("seconds", duration.TotalSeconds.ToString("0.0", Loc.Culture)))
+            : Loc.T("{minutes}:{seconds} min", ("minutes", (int)duration.TotalMinutes), ("seconds", duration.Seconds.ToString("00", Loc.Culture)));
 
     private static SolidColorBrush Frozen(byte r, byte g, byte b)
     {

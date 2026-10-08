@@ -5,6 +5,7 @@ import type { FolderDto, HealingPolicy, TaskSummaryDto } from '@task1/shared';
 import { useBusinessUnits } from '@/hooks/usePerformance';
 import { useTaskMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
+import { t } from '@/i18n';
 import { getErrorMessage } from '@/utils/apiError';
 import { folderPath } from './folderPath';
 
@@ -20,10 +21,10 @@ interface TaskFormValues {
 }
 
 const HEALING_OPTIONS: { value: HealingPolicy | 'default'; label: string }[] = [
-  { value: 'default', label: 'As in the settings' },
-  { value: 'auto', label: 'Use the most similar element' },
-  { value: 'suggest', label: 'Only suggest it (the step fails)' },
-  { value: 'off', label: 'Off' },
+  { value: 'default', label: t('As in the settings') },
+  { value: 'auto', label: t('Use the most similar element') },
+  { value: 'suggest', label: t('Only suggest it (the step fails)') },
+  { value: 'off', label: t('Off') },
 ];
 
 interface TaskFormModalProps {
@@ -96,7 +97,7 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
             healingPolicy: values.healingPolicy === 'default' ? null : values.healingPolicy,
           },
         });
-        message.success('Task updated');
+        message.success(t('Task updated'));
         onClose();
       } else {
         const created = await create.mutateAsync(request);
@@ -110,8 +111,8 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
   return (
     <Modal
       open={open}
-      title={task ? 'Task details' : 'New task'}
-      okText={task ? 'Save' : 'Create and open'}
+      title={task ? t('Task details') : t('New task')}
+      okText={task ? t('Save') : t('Create and open')}
       onOk={() => form.submit()}
       onCancel={onClose}
       confirmLoading={create.isPending || update.isPending}
@@ -120,58 +121,58 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
       <Form form={form} layout="vertical" onFinish={submit} requiredMark={false} className="pt-2">
         <Form.Item
           name="name"
-          label="Name"
+          label={t('Name')}
           rules={[
-            { required: true, whitespace: true, message: 'Give the task a name' },
+            { required: true, whitespace: true, message: t('Give the task a name') },
             { max: 255 },
-            { pattern: /^[^\\/:*?"<>|]+$/, message: 'Cannot contain \\ / : * ? " < > |' },
+            { pattern: /^[^\\/:*?"<>|]+$/, message: t('Cannot contain {characters}', { characters: '\\ / : * ? " < > |' }) },
           ]}
         >
-          <Input autoFocus placeholder="e.g. Daily invoice import" />
+          <Input autoFocus placeholder={t('e.g. Daily invoice import')} />
         </Form.Item>
-        <Form.Item name="description" label="Description" rules={[{ max: 1000 }]}>
-          <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} placeholder="What does this automation do?" />
+        <Form.Item name="description" label={t('Description')} rules={[{ max: 1000 }]}>
+          <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} placeholder={t('What does this automation do?')} />
         </Form.Item>
         {task ? (
           // Editing: the folder can change (moves the task), and the performance figures are set here.
           <>
-            <Form.Item name="folderId" label="Folder">
-              <TreeSelect allowClear treeDefaultExpandAll placeholder="No folder" treeData={folderOptions(folders, null)} />
+            <Form.Item name="folderId" label={t('Folder')}>
+              <TreeSelect allowClear treeDefaultExpandAll placeholder={t('No folder')} treeData={folderOptions(folders, null)} />
             </Form.Item>
             <Divider orientation="left" plain style={{ margin: '8px 0 12px' }}>
-              <span style={{ color: palette.textMuted, fontSize: 13 }}>Performance</span>
+              <span style={{ color: palette.textMuted, fontSize: 13 }}>{t('Performance')}</span>
             </Divider>
-            <Form.Item name="businessUnitId" label="Business unit" extra="The department the task works for; its runs and measured loops are reported under it.">
+            <Form.Item name="businessUnitId" label={t('Business unit')} extra={t('The department the task works for; its runs and measured loops are reported under it.')}>
               <Select
                 allowClear
-                placeholder="None"
+                placeholder={t('None')}
                 options={businessUnits.map((unit) => ({ value: unit.id, label: unit.name }))}
-                notFoundContent="No business units yet (Administration → Performance)"
+                notFoundContent={t('No business units yet (Administration → Performance)')}
               />
             </Form.Item>
-            <Form.Item name="measurePerformance" label="Measure every run" valuePropName="checked" style={{ marginBottom: 8 }}>
+            <Form.Item name="measurePerformance" label={t('Measure every run')} valuePropName="checked" style={{ marginBottom: 8 }}>
               <Switch />
             </Form.Item>
             {measure && (
               <div className="grid grid-cols-2 gap-3">
-                <Form.Item name="unitCount" label="Units per run" rules={[{ required: true, message: 'How many transactions one run handles' }]} extra="Business transactions one run handles">
+                <Form.Item name="unitCount" label={t('Units per run')} rules={[{ required: true, message: t('How many transactions one run handles') }]} extra={t('Business transactions one run handles')}>
                   <InputNumber min={1} max={1_000_000} className="w-full" />
                 </Form.Item>
-                <Form.Item name="humanSeconds" label="Human seconds per unit" extra="How long a person needs for one unit">
-                  <InputNumber min={0} className="w-full" placeholder="e.g. 180" />
+                <Form.Item name="humanSeconds" label={t('Human seconds per unit')} extra={t('How long a person needs for one unit')}>
+                  <InputNumber min={0} className="w-full" placeholder={t('e.g. {example}', { example: 180 })} />
                 </Form.Item>
               </div>
             )}
             <div style={{ color: palette.textSubtle, fontSize: 12 }}>
-              Loops inside the task can measure their rounds on their own: <code>loop --measure:true --unitcount --humanseconds</code>.
+              {t('Loops inside the task can measure their rounds on their own:')} <code>loop --measure:true --unitcount --humanseconds</code>.
             </div>
             <Divider orientation="left" plain style={{ margin: '16px 0 12px' }}>
-              <span style={{ color: palette.textMuted, fontSize: 13 }}>Self-healing</span>
+              <span style={{ color: palette.textMuted, fontSize: 13 }}>{t('Self-healing')}</span>
             </Divider>
             <Form.Item
               name="healingPolicy"
-              label="When an element is not found"
-              extra="Suggest only suits tasks whose clicks must never go to a wrong element: runs fail as before, and the editor shows the element self-healing would have used. Tasks called through runtask follow their own setting."
+              label={t('When an element is not found')}
+              extra={t('Suggest only suits tasks whose clicks must never go to a wrong element: runs fail as before, and the editor shows the element self-healing would have used. Tasks called through runtask follow their own setting.')}
             >
               <Select options={HEALING_OPTIONS} />
             </Form.Item>
@@ -182,10 +183,10 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
             <FolderOutlined />
             {folderPath(folders, defaultFolderId) ? (
               <span>
-                Created in <strong style={{ color: palette.textStrong }}>{folderPath(folders, defaultFolderId)}</strong>
+                {t('Created in')} <strong style={{ color: palette.textStrong }}>{folderPath(folders, defaultFolderId)}</strong>
               </span>
             ) : (
-              <span>Created without a folder (select a folder on the left to create it there)</span>
+              <span>{t('Created without a folder (select a folder on the left to create it there)')}</span>
             )}
           </div>
         )}

@@ -3,6 +3,7 @@ import { Alert, App, Button, Modal, Radio, Select, Spin, Tag, Tooltip } from 'an
 import { AimOutlined, BorderOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons';
 import type { CaptureKind, CaptureWindow, CapturedDesktopElement, CapturedRegion, CapturedWebElement } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
+import { t } from '@/i18n';
 import { captureService, type CapturedElements } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
@@ -23,38 +24,44 @@ interface LocatorOption {
 
 const TEXTS: Record<CaptureKind, { title: string; icon: ReactNode; instruction: string; hint: string; requirement: string }> = {
   web: {
-    title: 'Capture web element',
+    title: t('Capture web element'),
     icon: <ChromeOutlined />,
-    instruction: 'Switch to Chrome and click the element',
-    hint: 'Open the page in another tab or window. Elements are highlighted as you move the mouse; press Esc in the page to cancel.',
-    requirement: 'The Botream Agent must run on this computer and the Botream Element Capture extension must be installed in Chrome.',
+    instruction: t('Switch to Chrome and click the element'),
+    hint: t('Open the page in another tab or window. Elements are highlighted as you move the mouse; press Esc in the page to cancel.'),
+    requirement: t('The Botream Agent must run on this computer and the Botream Element Capture extension must be installed in Chrome.'),
   },
   desktop: {
-    title: 'Capture desktop element',
+    title: t('Capture desktop element'),
     icon: <DesktopOutlined />,
-    instruction: 'Switch to the application and click the element',
-    hint: 'Elements are highlighted as you move the mouse. The click is not passed to the application. Esc or a right-click cancels.',
-    requirement: 'The Botream Agent tray app must run on this computer.',
+    instruction: t('Switch to the application and click the element'),
+    hint: t('Elements are highlighted as you move the mouse. The click is not passed to the application. Esc or a right-click cancels.'),
+    requirement: t('The Botream Agent tray app must run on this computer.'),
   },
   region: {
-    title: 'Mark the area to watch',
+    title: t('Mark the area to watch'),
     icon: <BorderOutlined />,
-    instruction: 'Drag a rectangle around the area on the screen',
-    hint: 'The screen is dimmed; hold the left mouse button and drag over the part that changes (a status text, a progress area...). Esc or a right-click cancels.',
-    requirement: 'The Botream Agent tray app must run on this computer.',
+    instruction: t('Drag a rectangle around the area on the screen'),
+    hint: t('The screen is dimmed; hold the left mouse button and drag over the part that changes (a status text, a progress area...). Esc or a right-click cancels.'),
+    requirement: t('The Botream Agent tray app must run on this computer.'),
   },
 };
 
 function describeRegion(region: CapturedRegion): string {
-  const where = region.window ? `in ${region.window.title || region.window.processName}` : 'on the screen';
-  if (region.width === 1 && region.height === 1) return `the point ${region.x}, ${region.y} ${where}`;
-  return `a ${region.width} × ${region.height} area ${where}`;
+  const window = region.window ? region.window.title || region.window.processName : undefined;
+  if (region.width === 1 && region.height === 1) {
+    return window !== undefined
+      ? t('the point {x}, {y} in {window}', { x: region.x, y: region.y, window })
+      : t('the point {x}, {y} on the screen', { x: region.x, y: region.y });
+  }
+  return window !== undefined
+    ? t('a {width} × {height} area in {window}', { width: region.width, height: region.height, window })
+    : t('a {width} × {height} area on the screen', { width: region.width, height: region.height });
 }
 
 const DESKTOP_LABELS: Record<CapturedDesktopElement['by'], string> = {
   automationid: 'AutomationId',
-  name: 'Name',
-  classname: 'Class name',
+  name: t('Name'),
+  classname: t('Class name'),
   xpath: 'XPath',
 };
 
@@ -65,7 +72,10 @@ function describe(kind: CaptureKind, element: CapturedElements[CaptureKind]): st
     return `<${tagName}>${text ? ` "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"` : ''}`;
   }
   const { controlType, name, window } = element as CapturedDesktopElement;
-  return `${controlType}${name ? ` "${name.length > 40 ? `${name.slice(0, 40)}…` : name}"` : ''} in ${window.title || window.processName}`;
+  return t('{element} in {window}', {
+    element: `${controlType}${name ? ` "${name.length > 40 ? `${name.slice(0, 40)}…` : name}"` : ''}`,
+    window: window.title || window.processName,
+  });
 }
 
 /** The locators the user can choose from; empty when the agent/extension sent only one. */
@@ -111,27 +121,27 @@ interface ElementCaptureModalProps<K extends CaptureKind> {
 }
 
 const PICTURE_TEXTS: (typeof TEXTS)['region'] = {
-  title: 'Capture the picture',
+  title: t('Capture the picture'),
   icon: <PictureOutlined />,
-  instruction: 'Drag a rectangle around the picture on the screen',
-  hint: 'The screen is dimmed; drag around the button, icon or logo the task should find (just the thing itself, little background). Esc or a right-click cancels.',
-  requirement: 'The Botream Agent tray app must run on this computer.',
+  instruction: t('Drag a rectangle around the picture on the screen'),
+  hint: t('The screen is dimmed; drag around the button, icon or logo the task should find (just the thing itself, little background). Esc or a right-click cancels.'),
+  requirement: t('The Botream Agent tray app must run on this computer.'),
 };
 
 const SAP_TEXTS: (typeof TEXTS)['region'] = {
-  title: 'Capture the SAP component',
+  title: t('Capture the SAP component'),
   icon: <AimOutlined />,
-  instruction: 'Click the field, button or table in the SAP window',
-  hint: 'The screen is dimmed; click the component in an open SAP GUI window. Its scripting id is filled in. SAP GUI scripting must be switched on. Esc or a right-click cancels.',
-  requirement: 'The Botream Agent tray app and SAP GUI must run on this computer.',
+  instruction: t('Click the field, button or table in the SAP window'),
+  hint: t('The screen is dimmed; click the component in an open SAP GUI window. Its scripting id is filled in. SAP GUI scripting must be switched on. Esc or a right-click cancels.'),
+  requirement: t('The Botream Agent tray app and SAP GUI must run on this computer.'),
 };
 
 const POINT_TEXTS: (typeof TEXTS)['region'] = {
-  title: 'Pick the point on the screen',
+  title: t('Pick the point on the screen'),
   icon: <AimOutlined />,
-  instruction: 'Click the point on the screen',
-  hint: 'The screen is dimmed; click where the mouse action should happen. With a --window the position is counted from that window. Esc or a right-click cancels.',
-  requirement: 'The Botream Agent tray app must run on this computer.',
+  instruction: t('Click the point on the screen'),
+  hint: t('The screen is dimmed; click where the mouse action should happen. With a --window the position is counted from that window. Esc or a right-click cancels.'),
+  requirement: t('The Botream Agent tray app must run on this computer.'),
 };
 
 /**
@@ -156,7 +166,7 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
     (element: CapturedElements[K]) => {
       const { onPick, onClose } = callbacks.current;
       onPick(element);
-      message.success(`Captured ${describe(kind, element)}`);
+      message.success(t('Captured {element}', { element: describe(kind, element) }));
       onClose();
     },
     [kind, message],
@@ -182,16 +192,16 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
             finish(outcome.element);
           }
         } else if (outcome.status === 'cancelled') {
-          message.info(outcome.message ?? 'Capture cancelled');
+          message.info(outcome.message ?? t('Capture cancelled'));
           callbacks.current.onClose();
         } else {
-          setStage({ name: 'error', message: outcome.message ?? 'The capture failed' });
+          setStage({ name: 'error', message: outcome.message ?? t('The capture failed') });
         }
       } catch (error) {
         if (controller.signal.aborted) return;
         const apiError = toApiError(error);
         if (apiError?.statusCode === 409 && apiError.message.startsWith('Several agents are online')) setStage({ name: 'choose-agent' });
-        else setStage({ name: 'error', message: getErrorMessage(error, 'The capture could not start') });
+        else setStage({ name: 'error', message: getErrorMessage(error, t('The capture could not start')) });
       }
     },
     [kind, message, finish],
@@ -213,28 +223,28 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
   const footer =
     stage.name === 'choose-agent' ? (
       <>
-        <Button onClick={cancel}>Cancel</Button>
+        <Button onClick={cancel}>{t('Cancel')}</Button>
         <Button type="primary" disabled={agentId === undefined} onClick={() => void start(agentId)}>
-          Start capture
+          {t('Start capture')}
         </Button>
       </>
     ) : stage.name === 'error' ? (
       <>
-        <Button onClick={cancel}>Close</Button>
+        <Button onClick={cancel}>{t('Close')}</Button>
         <Button type="primary" onClick={() => void start(agentId)}>
-          Try again
+          {t('Try again')}
         </Button>
       </>
     ) : stage.name === 'choose-locator' ? (
       <>
-        <Button onClick={() => void start(agentId)}>Capture again</Button>
+        <Button onClick={() => void start(agentId)}>{t('Capture again')}</Button>
         <Button type="primary" onClick={() => finish(withLocator(kind, stage.element, chosen))}>
-          Use selected
+          {t('Use selected')}
         </Button>
       </>
     ) : (
       <Button danger onClick={cancel}>
-        Cancel
+        {t('Cancel')}
       </Button>
     );
 
@@ -262,10 +272,10 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
       )}
       {stage.name === 'choose-agent' && (
         <div className="py-2">
-          <div style={{ color: palette.textMuted, marginBottom: 8 }}>Several agents are online. Choose the one on this computer:</div>
+          <div style={{ color: palette.textMuted, marginBottom: 8 }}>{t('Several agents are online. Choose the one on this computer:')}</div>
           <Select
             className="w-full"
-            placeholder="Agent"
+            placeholder={t('Agent')}
             loading={agentsLoading}
             value={agentId}
             onChange={setAgentId}
@@ -276,7 +286,7 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
       {stage.name === 'choose-locator' && (
         <div className="py-1">
           <div style={{ color: palette.textMuted, marginBottom: 12 }}>
-            Captured {describe(kind, stage.element)}. Choose how the task finds it:
+            {t('Captured {element}. Choose how the task finds it:', { element: describe(kind, stage.element) })}
           </div>
           <Radio.Group className="flex w-full flex-col gap-1" value={chosen} onChange={(event) => setChosen(event.target.value as string)}>
             {stage.options.map((option, index) => (
@@ -295,8 +305,8 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
                       {option.value}
                     </code>
                   </Tooltip>
-                  {index === 0 && <Tag color="blue">Recommended</Tag>}
-                  {!option.unique && <Tag color="warning">Not unique</Tag>}
+                  {index === 0 && <Tag color="blue">{t('Recommended')}</Tag>}
+                  {!option.unique && <Tag color="warning">{t('Not unique')}</Tag>}
                 </div>
               </Radio>
             ))}

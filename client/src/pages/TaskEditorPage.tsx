@@ -13,6 +13,7 @@ import { IdeLayout } from '@/components/Editor/IdeLayout';
 import { VersionHistoryDrawer } from '@/components/Editor/VersionHistoryDrawer';
 import { useWorkspaceActions } from '@/components/Tasks/useWorkspaceActions';
 import { useTask, useTaskMutations } from '@/hooks/useTasks';
+import { t } from '@/i18n';
 import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
 import { selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore, type RunRequest } from '@/store/runRequestStore';
@@ -87,11 +88,11 @@ export default function TaskEditorPage() {
     try {
       const saved = await saveDraft.mutateAsync({ id: taskId, commands });
       useEditorStore.getState().markSaved(saved);
-      message.success('Saved to your local copy');
+      message.success(t('Saved to your local copy'));
     } catch (err) {
       const apiError = toApiError(err);
-      if (apiError?.statusCode === 409) modal.warning({ title: 'Cannot save', content: apiError.message });
-      else message.error(getErrorMessage(err, 'Save failed'));
+      if (apiError?.statusCode === 409) modal.warning({ title: t('Cannot save'), content: apiError.message });
+      else message.error(getErrorMessage(err, t('Save failed')));
     }
   }, [taskId, saveDraft, message, modal]);
 
@@ -104,7 +105,7 @@ export default function TaskEditorPage() {
         if (state.readOnly || !selectIsDirty(state) || saveDraft.isPending) return;
         const problems = state.codeHasSyntaxErrors ? 1 : validateCommands(state.commands).length;
         if (problems > 0) {
-          message.warning(`Complete or fix ${problems} ${problems === 1 ? 'item' : 'items'} before saving.`);
+          message.warning(problems === 1 ? t('Complete or fix 1 item before saving.') : t('Complete or fix {count} items before saving.', { count: problems }));
           return;
         }
         void save();
@@ -119,8 +120,8 @@ export default function TaskEditorPage() {
   useEffect(() => {
     if (!runRequest) return;
     useRunRequestStore.getState().clear();
-    if (debugSession) message.warning('A debug run is active: continue or stop it first');
-    else if (selectIsDirty(useEditorStore.getState())) message.warning('Save your changes first: agents run the saved local copy');
+    if (debugSession) message.warning(t('A debug run is active: continue or stop it first'));
+    else if (selectIsDirty(useEditorStore.getState())) message.warning(t('Save your changes first: agents run the saved local copy'));
     else setRunOpen(runRequest);
   }, [runRequest, debugSession, message]);
 
@@ -133,9 +134,9 @@ export default function TaskEditorPage() {
     const target = query ? `/tasks?${query}` : '/tasks';
     if (!selectIsDirty(useEditorStore.getState())) return navigate(target);
     modal.confirm({
-      title: 'Leave without saving?',
-      content: 'Your unsaved changes will be lost.',
-      okText: 'Leave',
+      title: t('Leave without saving?'),
+      content: t('Your unsaved changes will be lost.'),
+      okText: t('Leave'),
       okButtonProps: { danger: true },
       onOk: () => navigate(target),
     });
@@ -146,12 +147,12 @@ export default function TaskEditorPage() {
     return (
       <Result
         status={notFound ? '404' : 'error'}
-        title={notFound ? 'Task not found' : 'Could not load the task'}
+        title={notFound ? t('Task not found') : t('Could not load the task')}
         subTitle={getErrorMessage(error)}
         extra={
           <Space>
-            {requested === 'local' && <Button onClick={() => openIn('public')}>Open the public version</Button>}
-            <Button onClick={() => navigate('/tasks')}>Back to tasks</Button>
+            {requested === 'local' && <Button onClick={() => openIn('public')}>{t('Open the public version')}</Button>}
+            <Button onClick={() => navigate('/tasks')}>{t('Back to tasks')}</Button>
           </Space>
         }
       />
@@ -170,7 +171,7 @@ export default function TaskEditorPage() {
   const menu = actions.menuItems(task, task.workspace).filter((item) => item && 'key' in item && item.key !== 'push' && item.key !== 'pull');
   const more = menu.length > 0 && (
     <Dropdown menu={{ items: menu }} trigger={['click']} placement="bottomRight">
-      <Button icon={<DownOutlined />} aria-label="More workspace actions" />
+      <Button icon={<DownOutlined />} aria-label={t('More workspace actions')} />
     </Dropdown>
   );
 
@@ -179,18 +180,18 @@ export default function TaskEditorPage() {
     const nothingToPush = task.versionNumber !== null && !task.local?.modified;
     workspaceActions = (
       <Space.Compact>
-        <Tooltip title={nothingToPush ? 'Nothing to push: your local copy is the same as the public version' : 'Publish your local copy as the next public version'}>
+        <Tooltip title={nothingToPush ? t('Nothing to push: your local copy is the same as the public version') : t('Publish your local copy as the next public version')}>
           <Button
             color="gold"
             variant="solid"
             icon={<CloudUploadOutlined />}
             disabled={nothingToPush}
             onClick={() => {
-              if (selectIsDirty(useEditorStore.getState())) message.warning('Save your changes first: the saved local copy is pushed');
+              if (selectIsDirty(useEditorStore.getState())) message.warning(t('Save your changes first: the saved local copy is pushed'));
               else actions.push(task);
             }}
           >
-            Push
+            {t('Push')}
           </Button>
         </Tooltip>
         {more}
@@ -200,7 +201,7 @@ export default function TaskEditorPage() {
     workspaceActions = (
       <Space.Compact>
         <Button type="primary" icon={<LaptopOutlined />} onClick={() => openIn('local')}>
-          Open local copy
+          {t('Open local copy')}
         </Button>
         {more}
       </Space.Compact>
@@ -209,9 +210,9 @@ export default function TaskEditorPage() {
     const lockedBy = task.pulledBy && !pulledByMe ? task.pulledBy : null;
     workspaceActions = (
       <Space.Compact>
-        <Tooltip title={lockedBy ? `Pulled by ${lockedBy}: you can clone it meanwhile` : 'Copy to your local workspace to change it (locks it for others)'}>
+        <Tooltip title={lockedBy ? t('Pulled by {user}: you can clone it meanwhile', { user: lockedBy }) : t('Copy to your local workspace to change it (locks it for others)')}>
           <Button type="primary" icon={<CloudDownloadOutlined />} disabled={lockedBy !== null} onClick={() => void actions.pull(task)}>
-            Pull
+            {t('Pull')}
           </Button>
         </Tooltip>
         {more}
@@ -220,7 +221,7 @@ export default function TaskEditorPage() {
   }
 
   // Compare: the local copy in the editor against a version, else two versions.
-  const editorSide = task.workspace === 'local' ? { label: pulledByMe ? 'Your local copy (editor)' : 'Your local clone', text: useEditorStore.getState().code } : undefined;
+  const editorSide = task.workspace === 'local' ? { label: pulledByMe ? t('Your local copy (editor)') : t('Your local clone'), text: useEditorStore.getState().code } : undefined;
   const openCompare = (versionNumber?: number) => {
     if (versionNumber === undefined) setCompare({});
     else if (editorSide) setCompare({ left: versionNumber, right: 'editor' });
@@ -246,7 +247,7 @@ export default function TaskEditorPage() {
       </div>
       {debugSession && (
         <div className="shrink-0" style={{ height: DEBUG_PANEL_HEIGHT }}>
-          <ErrorBoundary area="debugger" compact>
+          <ErrorBoundary area={t('debugger')} compact>
             <DebugPanel executionId={debugSession.executionId} onClose={closeDebug} />
           </ErrorBoundary>
         </div>

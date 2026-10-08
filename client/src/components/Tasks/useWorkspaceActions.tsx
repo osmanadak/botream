@@ -13,6 +13,7 @@ import {
 import type { TaskDetailDto, TaskSummaryDto } from '@task1/shared';
 import { useTaskMutations } from '@/hooks/useTasks';
 import { useAuthStore } from '@/store/authStore';
+import { t } from '@/i18n';
 import { getErrorMessage } from '@/utils/apiError';
 import { PullTaskModal } from './PullTaskModal';
 import { PushTaskModal } from './PushTaskModal';
@@ -42,7 +43,7 @@ export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
   const pull = async (task: Task) => {
     try {
       const pulled = await mutations.pull.mutateAsync({ id: task.id });
-      message.success(`'${task.name}' pulled to your local workspace`);
+      message.success(t("'{name}' pulled to your local workspace", { name: task.name }));
       callbacks.onLocal?.(pulled);
     } catch (error) {
       fail(error);
@@ -52,7 +53,12 @@ export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
   const clone = async (task: Task) => {
     try {
       const cloned = await mutations.clone.mutateAsync(task.id);
-      message.success(`Version ${cloned.local?.baseVersionNumber ?? cloned.versionNumber} of '${task.name}' cloned to your local workspace (read-only)`);
+      message.success(
+        t("Version {version} of '{name}' cloned to your local workspace (read-only)", {
+          version: cloned.local?.baseVersionNumber ?? cloned.versionNumber,
+          name: task.name,
+        }),
+      );
       callbacks.onLocal?.(cloned);
     } catch (error) {
       fail(error);
@@ -62,19 +68,19 @@ export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
   const cancelPull = (task: Task) => {
     const neverPushed = task.versionNumber === null;
     modal.confirm({
-      title: neverPushed ? `Delete “${task.name}”?` : `Cancel the pull of “${task.name}”?`,
+      title: neverPushed ? t('Delete “{name}”?', { name: task.name }) : t('Cancel the pull of “{name}”?', { name: task.name }),
       content: neverPushed
-        ? 'This task was never pushed: it exists only in your local workspace and will be deleted.'
+        ? t('This task was never pushed: it exists only in your local workspace and will be deleted.')
         : task.local?.modified
-          ? 'Your local changes are discarded and the task is unlocked for others.'
-          : 'The task is unlocked for others.',
-      okText: neverPushed ? 'Delete' : 'Cancel pull',
+          ? t('Your local changes are discarded and the task is unlocked for others.')
+          : t('The task is unlocked for others.'),
+      okText: neverPushed ? t('Delete') : t('Cancel pull'),
       okButtonProps: { danger: true },
-      cancelText: 'Keep',
+      cancelText: t('Keep'),
       onOk: async () => {
         try {
           await mutations.cancelPull.mutateAsync(task.id);
-          message.success(neverPushed ? 'Task deleted' : 'Pull cancelled');
+          message.success(neverPushed ? t('Task deleted') : t('Pull cancelled'));
           callbacks.onLocalGone?.(task, neverPushed);
         } catch (error) {
           fail(error);
@@ -86,7 +92,7 @@ export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
   const removeClone = async (task: Task) => {
     try {
       await mutations.removeClone.mutateAsync(task.id);
-      message.success('Clone removed from your local workspace');
+      message.success(t('Clone removed from your local workspace'));
       callbacks.onLocalGone?.(task, false);
     } catch (error) {
       fail(error);
@@ -95,14 +101,16 @@ export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
 
   const releaseLock = (task: Task) =>
     modal.confirm({
-      title: `Release the lock on “${task.name}”?`,
-      content: `${task.pulledBy ?? 'The user'} loses the local changes they have not pushed. The task can then be pulled by anyone.`,
-      okText: 'Release lock',
+      title: t('Release the lock on “{name}”?', { name: task.name }),
+      content: task.pulledBy
+        ? t('{user} loses the local changes they have not pushed. The task can then be pulled by anyone.', { user: task.pulledBy })
+        : t('The user loses the local changes they have not pushed. The task can then be pulled by anyone.'),
+      okText: t('Release lock'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await mutations.releaseLock.mutateAsync(task.id);
-          message.success('Lock released');
+          message.success(t('Lock released'));
         } catch (error) {
           fail(error);
         }
@@ -111,7 +119,7 @@ export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
 
   const pulledByMe = (task: Task) => task.local?.kind === 'pull';
   const lockedByOther = (task: Task) => task.pulledBy !== null && !pulledByMe(task);
-  const lockReason = (task: Task) => (lockedByOther(task) ? `Pulled by ${task.pulledBy}` : undefined);
+  const lockReason = (task: Task) => (lockedByOther(task) ? t('Pulled by {user}', { user: task.pulledBy }) : undefined);
 
   /** Menu entries for the task in a workspace view. */
   const menuItems = (task: Task, workspace: 'public' | 'local'): NonNullable<MenuProps['items']> => {
@@ -119,26 +127,26 @@ export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
     if (pulledByMe(task)) {
       const nothingToPush = task.versionNumber !== null && !task.local?.modified;
       items.push(
-        { key: 'push', icon: <CloudUploadOutlined />, label: nothingToPush ? 'Push (no changes)' : 'Push…', disabled: nothingToPush, onClick: () => setPushing(task) },
-        { key: 'cancel-pull', icon: <RollbackOutlined />, label: task.versionNumber === null ? 'Delete (never pushed)' : 'Cancel pull', danger: true, onClick: () => cancelPull(task) },
+        { key: 'push', icon: <CloudUploadOutlined />, label: nothingToPush ? t('Push (no changes)') : t('Push…'), disabled: nothingToPush, onClick: () => setPushing(task) },
+        { key: 'cancel-pull', icon: <RollbackOutlined />, label: task.versionNumber === null ? t('Delete (never pushed)') : t('Cancel pull'), danger: true, onClick: () => cancelPull(task) },
       );
     } else if (task.versionNumber !== null) {
       items.push(
-        { key: 'pull', icon: <CloudDownloadOutlined />, label: lockReason(task) ? `Pull (${lockReason(task)})` : 'Pull', disabled: lockedByOther(task), onClick: () => void pull(task) },
-        { key: 'pull-advanced', icon: <ApartmentOutlined />, label: 'Pull with dependencies…', disabled: lockedByOther(task), onClick: () => setPullingAdvanced(task) },
+        { key: 'pull', icon: <CloudDownloadOutlined />, label: lockReason(task) ? t('Pull ({reason})', { reason: lockReason(task) }) : t('Pull'), disabled: lockedByOther(task), onClick: () => void pull(task) },
+        { key: 'pull-advanced', icon: <ApartmentOutlined />, label: t('Pull with dependencies…'), disabled: lockedByOther(task), onClick: () => setPullingAdvanced(task) },
       );
       if (task.local?.kind === 'clone') {
         const outdated = task.local.baseVersionNumber !== task.versionNumber;
         items.push(
-          { key: 'clone', icon: <SyncOutlined />, label: outdated ? `Update clone to v${task.versionNumber}` : 'Clone is up to date', disabled: !outdated, onClick: () => void clone(task) },
-          { key: 'remove-clone', icon: <DeleteOutlined />, label: 'Remove clone', onClick: () => void removeClone(task) },
+          { key: 'clone', icon: <SyncOutlined />, label: outdated ? t('Update clone to v{version}', { version: task.versionNumber }) : t('Clone is up to date'), disabled: !outdated, onClick: () => void clone(task) },
+          { key: 'remove-clone', icon: <DeleteOutlined />, label: t('Remove clone'), onClick: () => void removeClone(task) },
         );
       } else {
-        items.push({ key: 'clone', icon: <CopyOutlined />, label: 'Clone (read-only copy)', onClick: () => void clone(task) });
+        items.push({ key: 'clone', icon: <CopyOutlined />, label: t('Clone (read-only copy)'), onClick: () => void clone(task) });
       }
     }
     if (workspace === 'public' && isAdmin && lockedByOther(task) && task.versionNumber !== null) {
-      items.push({ type: 'divider' }, { key: 'release', icon: <UnlockOutlined />, label: `Release lock of ${task.pulledBy}`, danger: true, onClick: () => releaseLock(task) });
+      items.push({ type: 'divider' }, { key: 'release', icon: <UnlockOutlined />, label: t('Release lock of {user}', { user: task.pulledBy }), danger: true, onClick: () => releaseLock(task) });
     }
     return items;
   };

@@ -17,14 +17,17 @@ import { useAdminAgents, useAgentGroupMutations, useAgentGroups, useAgentMutatio
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
+import { t } from '@/i18n';
 import { InstallAgentButton, isOlderVersion, useAgentInstaller } from './InstallAgentButton';
 
 const STATUS_DOT: Record<AdminAgentDto['status'], string> = { Online: palette.success, Busy: palette.warning, Offline: '#d0d5dd', Error: palette.danger };
 
+const STATUS_LABEL: Record<AdminAgentDto['status'], string> = { Online: t('Online'), Busy: t('Busy'), Offline: t('Offline'), Error: t('Error') };
+
 const APPROVAL_TAG: Record<AgentApprovalStatus, { color: string; label: string }> = {
-  Approved: { color: 'success', label: 'Approved' },
-  Pending: { color: 'warning', label: 'Waiting for approval' },
-  Rejected: { color: 'error', label: 'Rejected' },
+  Approved: { color: 'success', label: t('Approved') },
+  Pending: { color: 'warning', label: t('Waiting for approval') },
+  Rejected: { color: 'error', label: t('Rejected') },
 };
 
 function AgentsTab() {
@@ -45,24 +48,31 @@ function AgentsTab() {
 
   const confirm = (agent: AdminAgentDto, kind: 'reject' | 'deactivate') =>
     modal.confirm({
-      title: kind === 'reject' ? `Reject ${agent.name}?` : `Deactivate ${agent.name}?`,
+      title: kind === 'reject' ? t('Reject {name}?', { name: agent.name }) : t('Deactivate {name}?', { name: agent.name }),
       content:
         kind === 'reject'
-          ? 'The agent is disconnected at once and may not connect again. A task it is running fails.'
-          : 'The agent is disconnected at once and no longer runs tasks. You can activate it again later.',
-      okText: kind === 'reject' ? 'Reject' : 'Deactivate',
+          ? t('The agent is disconnected at once and may not connect again. A task it is running fails.')
+          : t('The agent is disconnected at once and no longer runs tasks. You can activate it again later.'),
+      okText: kind === 'reject' ? t('Reject') : t('Deactivate'),
       okButtonProps: { danger: true },
       onOk: () =>
         kind === 'reject'
-          ? change(agent, { approvalStatus: 'Rejected' }, `${agent.name} was rejected`)
-          : change(agent, { isActive: false }, `${agent.name} was deactivated`),
+          ? change(agent, { approvalStatus: 'Rejected' }, t('{name} was rejected', { name: agent.name }))
+          : change(agent, { isActive: false }, t('{name} was deactivated', { name: agent.name })),
     });
 
   const wakeUp = async (agent: AdminAgentDto) => {
     try {
       const result = await wake.mutateAsync(agent.id);
       message.success(
-        `Wake-on-LAN sent to ${agent.name}${result.relays > 0 ? ` (also through ${result.relays} agent${result.relays === 1 ? '' : 's'} of its network)` : ''}. It connects once Windows has started.`,
+        result.relays === 0
+          ? t('Wake-on-LAN sent to {name}. It connects once Windows has started.', { name: agent.name })
+          : result.relays === 1
+            ? t('Wake-on-LAN sent to {name} (also through 1 agent of its network). It connects once Windows has started.', { name: agent.name })
+            : t('Wake-on-LAN sent to {name} (also through {count} agents of its network). It connects once Windows has started.', {
+                name: agent.name,
+                count: result.relays,
+              }),
       );
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -75,7 +85,7 @@ function AgentsTab() {
           {
             key: 'wake',
             icon: <PoweroffOutlined />,
-            label: agent.canWake ? 'Wake (Wake-on-LAN)' : <Tooltip title="The agent has not reported a wired network card yet">Wake (Wake-on-LAN)</Tooltip>,
+            label: agent.canWake ? t('Wake (Wake-on-LAN)') : <Tooltip title={t('The agent has not reported a wired network card yet')}>{t('Wake (Wake-on-LAN)')}</Tooltip>,
             disabled: !agent.canWake,
             onClick: () => void wakeUp(agent),
           },
@@ -83,24 +93,24 @@ function AgentsTab() {
         ]
       : []),
     ...(agent.approvalStatus !== 'Approved'
-      ? [{ key: 'approve', icon: <CheckOutlined />, label: 'Approve', onClick: () => void change(agent, { approvalStatus: 'Approved' }, `${agent.name} was approved`) }]
+      ? [{ key: 'approve', icon: <CheckOutlined />, label: t('Approve'), onClick: () => void change(agent, { approvalStatus: 'Approved' }, t('{name} was approved', { name: agent.name })) }]
       : []),
     ...(agent.approvalStatus !== 'Rejected'
-      ? [{ key: 'reject', icon: <CloseOutlined />, label: 'Reject', danger: true, onClick: () => confirm(agent, 'reject') }]
+      ? [{ key: 'reject', icon: <CloseOutlined />, label: t('Reject'), danger: true, onClick: () => confirm(agent, 'reject') }]
       : []),
     { type: 'divider' as const },
     agent.isActive
-      ? { key: 'deactivate', icon: <StopOutlined />, label: 'Deactivate', danger: true, onClick: () => confirm(agent, 'deactivate') }
-      : { key: 'activate', icon: <PlayCircleOutlined />, label: 'Activate', onClick: () => void change(agent, { isActive: true }, `${agent.name} was activated`) },
+      ? { key: 'deactivate', icon: <StopOutlined />, label: t('Deactivate'), danger: true, onClick: () => confirm(agent, 'deactivate') }
+      : { key: 'activate', icon: <PlayCircleOutlined />, label: t('Activate'), onClick: () => void change(agent, { isActive: true }, t('{name} was activated', { name: agent.name })) },
   ];
 
   const columns: TableProps<AdminAgentDto>['columns'] = [
     {
-      title: 'Agent',
+      title: t('Agent'),
       key: 'agent',
       render: (_, agent) => (
         <div className="flex items-center gap-3">
-          <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STATUS_DOT[agent.status] }} title={agent.status} />
+          <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STATUS_DOT[agent.status] }} title={STATUS_LABEL[agent.status]} />
           <div className="min-w-0 leading-tight">
             <div style={{ fontWeight: 600, color: agent.isActive ? palette.textStrong : palette.textSubtle }}>{agent.name}</div>
             <div style={{ color: palette.textMuted, fontSize: 12.5 }}>
@@ -111,28 +121,28 @@ function AgentsTab() {
       ),
     },
     {
-      title: 'Status',
+      title: t('Status'),
       key: 'status',
       width: 190,
       render: (_, agent) =>
         !agent.isActive ? (
-          <Tag>Deactivated</Tag>
+          <Tag>{t('Deactivated')}</Tag>
         ) : agent.approvalStatus !== 'Approved' ? (
           <Tag color={APPROVAL_TAG[agent.approvalStatus].color}>{APPROVAL_TAG[agent.approvalStatus].label}</Tag>
         ) : agent.currentExecution ? (
-          <span style={{ color: palette.warning }}>Running {agent.currentExecution.taskName}</span>
+          <span style={{ color: palette.warning }}>{t('Running {task}', { task: agent.currentExecution.taskName })}</span>
         ) : (
-          <span style={{ color: agent.status === 'Offline' ? palette.textSubtle : palette.text }}>{agent.status === 'Offline' ? 'Offline' : 'Idle'}</span>
+          <span style={{ color: agent.status === 'Offline' ? palette.textSubtle : palette.text }}>{agent.status === 'Offline' ? t('Offline') : t('Idle')}</span>
         ),
     },
     {
-      title: 'Groups',
+      title: t('Groups'),
       dataIndex: 'groups',
       render: (groups: AdminAgentDto['groups']) =>
         groups.length === 0 ? <span style={{ color: palette.textSubtle }}>–</span> : groups.map((group) => <Tag key={group.id}>{group.name}</Tag>),
     },
     {
-      title: 'Version',
+      title: t('Version'),
       key: 'version',
       width: 210,
       render: (_, agent) => (
@@ -141,23 +151,23 @@ function AgentsTab() {
             <span style={{ color: palette.textMuted }}>{agent.agentVersion ?? '–'}</span>
           </Tooltip>
           {latest && agent.agentVersion && isOlderVersion(agent.agentVersion, latest) && (
-            <Tooltip title={`This server offers ${latest}. Installed agents update themselves while idle, unless automatic updates are off in Settings.`}>
+            <Tooltip title={t('This server offers {version}. Installed agents update themselves while idle, unless automatic updates are off in Settings.', { version: latest })}>
               <Tag color="processing" style={{ marginInlineEnd: 0 }}>
-                Update to {latest}
+                {t('Update to {version}', { version: latest })}
               </Tag>
             </Tooltip>
           )}
         </span>
       ),
     },
-    { title: 'Runs', dataIndex: 'executionCount', width: 80, align: 'right' },
+    { title: t('Runs'), dataIndex: 'executionCount', width: 80, align: 'right' },
     {
-      title: 'Last seen',
+      title: t('Last seen'),
       key: 'seen',
       width: 140,
       render: (_, agent) =>
         agent.status !== 'Offline' ? (
-          <span style={{ color: palette.success }}>Now</span>
+          <span style={{ color: palette.success }}>{t('Now')}</span>
         ) : agent.lastHeartbeatAt ? (
           <Tooltip title={formatDateTime(agent.lastHeartbeatAt)}>
             <span style={{ color: palette.textMuted }}>{formatRelativeTime(agent.lastHeartbeatAt)}</span>
@@ -173,12 +183,12 @@ function AgentsTab() {
       render: (_, agent) => (
         <div className="flex items-center justify-end gap-1">
           {agent.isActive && agent.approvalStatus === 'Pending' && (
-            <Button size="small" type="primary" icon={<CheckOutlined />} onClick={() => void change(agent, { approvalStatus: 'Approved' }, `${agent.name} was approved`)}>
-              Approve
+            <Button size="small" type="primary" icon={<CheckOutlined />} onClick={() => void change(agent, { approvalStatus: 'Approved' }, t('{name} was approved', { name: agent.name }))}>
+              {t('Approve')}
             </Button>
           )}
           <Dropdown menu={{ items: actions(agent) }} trigger={['click']} placement="bottomRight">
-            <Button type="text" icon={<MoreOutlined />} aria-label={`Actions for ${agent.name}`} />
+            <Button type="text" icon={<MoreOutlined />} aria-label={t('Actions for {name}', { name: agent.name })} />
           </Dropdown>
         </div>
       ),
@@ -189,7 +199,9 @@ function AgentsTab() {
     <Card styles={{ body: { padding: 0 } }}>
       {pendingCount > 0 && (
         <div className="px-5 py-3" style={{ background: '#fffaeb', color: '#b54708', borderBottom: `1px solid ${palette.border}`, fontSize: 13.5 }}>
-          {pendingCount} {pendingCount === 1 ? 'agent is' : 'agents are'} waiting for approval. Until approved, no task runs on them.
+          {pendingCount === 1
+            ? t('1 agent is waiting for approval. Until approved, no task runs on them.')
+            : t('{count} agents are waiting for approval. Until approved, no task runs on them.', { count: pendingCount })}
         </div>
       )}
       <Table<AdminAgentDto>
@@ -199,7 +211,7 @@ function AgentsTab() {
         loading={isPending}
         pagination={false}
         rowClassName={(agent) => (agent.isActive ? '' : 'opacity-60')}
-        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No agent has connected yet" /> }}
+        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No agent has connected yet')} /> }}
       />
     </Card>
   );
@@ -215,7 +227,7 @@ function GroupModal({ open, group, onClose }: { open: boolean; group: AgentGroup
     try {
       if (group) await update.mutateAsync({ id: group.id, request: values });
       else await create.mutateAsync(values);
-      message.success(group ? 'Group saved' : 'Group created');
+      message.success(group ? t('Group saved') : t('Group created'));
       onClose();
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -224,10 +236,10 @@ function GroupModal({ open, group, onClose }: { open: boolean; group: AgentGroup
 
   return (
     <Modal
-      title={group ? `Edit ${group.name}` : 'New agent group'}
+      title={group ? t('Edit {name}', { name: group.name }) : t('New agent group')}
       open={open}
       onCancel={onClose}
-      okText={group ? 'Save' : 'Create'}
+      okText={group ? t('Save') : t('Create')}
       okButtonProps={{ loading: create.isPending || update.isPending }}
       onOk={() => form.submit()}
       destroyOnHidden
@@ -239,16 +251,16 @@ function GroupModal({ open, group, onClose }: { open: boolean; group: AgentGroup
         initialValues={{ name: group?.name ?? '', description: group?.description ?? '', agentIds: group?.agents.map((agent) => agent.id) ?? [] }}
         onFinish={(values) => void submit(values)}
       >
-        <Form.Item name="name" label="Name" rules={[{ required: true, whitespace: true, message: 'Enter a name' }]}>
-          <Input maxLength={100} placeholder="Finance robots" autoFocus />
+        <Form.Item name="name" label={t('Name')} rules={[{ required: true, whitespace: true, message: t('Enter a name') }]}>
+          <Input maxLength={100} placeholder={t('Finance robots')} autoFocus />
         </Form.Item>
-        <Form.Item name="description" label="Description">
-          <Input.TextArea maxLength={500} rows={2} placeholder="What these agents are for" />
+        <Form.Item name="description" label={t('Description')}>
+          <Input.TextArea maxLength={500} rows={2} placeholder={t('What these agents are for')} />
         </Form.Item>
-        <Form.Item name="agentIds" label="Agents" extra="A schedule that targets this group runs on the first free, online member.">
+        <Form.Item name="agentIds" label={t('Agents')} extra={t('A schedule that targets this group runs on the first free, online member.')}>
           <Select
             mode="multiple"
-            placeholder="Choose agents"
+            placeholder={t('Choose agents')}
             optionFilterProp="label"
             options={agents.map((agent) => ({
               value: agent.id,
@@ -270,14 +282,14 @@ function GroupsTab() {
 
   const confirmDelete = (group: AgentGroupDto) =>
     modal.confirm({
-      title: `Delete ${group.name}?`,
-      content: 'The agents stay; only the group is removed.',
-      okText: 'Delete',
+      title: t('Delete {name}?', { name: group.name }),
+      content: t('The agents stay; only the group is removed.'),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await remove.mutateAsync(group.id);
-          message.success('Group deleted');
+          message.success(t('Group deleted'));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -286,7 +298,7 @@ function GroupsTab() {
 
   const columns: TableProps<AgentGroupDto>['columns'] = [
     {
-      title: 'Group',
+      title: t('Group'),
       key: 'group',
       render: (_, group) => (
         <div className="leading-tight">
@@ -296,24 +308,24 @@ function GroupsTab() {
       ),
     },
     {
-      title: 'Agents',
+      title: t('Agents'),
       dataIndex: 'agents',
       render: (agents: AgentGroupDto['agents']) =>
-        agents.length === 0 ? <span style={{ color: palette.textSubtle }}>No agents</span> : agents.map((agent) => <Tag key={agent.id}>{agent.name}</Tag>),
+        agents.length === 0 ? <span style={{ color: palette.textSubtle }}>{t('No agents')}</span> : agents.map((agent) => <Tag key={agent.id}>{agent.name}</Tag>),
     },
-    { title: 'Schedules', dataIndex: 'scheduleCount', width: 110, align: 'right' },
-    { title: 'Created by', dataIndex: 'createdBy', width: 140 },
+    { title: t('Schedules'), dataIndex: 'scheduleCount', width: 110, align: 'right' },
+    { title: t('Created by'), dataIndex: 'createdBy', width: 140 },
     {
       key: 'actions',
       width: 96,
       align: 'right',
       render: (_, group) => (
         <div className="flex justify-end gap-1">
-          <Tooltip title="Edit">
-            <Button type="text" icon={<EditOutlined />} onClick={() => setEditing({ open: true, group })} aria-label={`Edit ${group.name}`} />
+          <Tooltip title={t('Edit')}>
+            <Button type="text" icon={<EditOutlined />} onClick={() => setEditing({ open: true, group })} aria-label={t('Edit {name}', { name: group.name })} />
           </Tooltip>
-          <Tooltip title={group.scheduleCount > 0 ? 'Schedules still run on this group' : 'Delete'}>
-            <Button type="text" danger icon={<DeleteOutlined />} disabled={group.scheduleCount > 0} onClick={() => confirmDelete(group)} aria-label={`Delete ${group.name}`} />
+          <Tooltip title={group.scheduleCount > 0 ? t('Schedules still run on this group') : t('Delete')}>
+            <Button type="text" danger icon={<DeleteOutlined />} disabled={group.scheduleCount > 0} onClick={() => confirmDelete(group)} aria-label={t('Delete {name}', { name: group.name })} />
           </Tooltip>
         </div>
       ),
@@ -323,10 +335,10 @@ function GroupsTab() {
   return (
     <Card
       styles={{ body: { padding: 0 } }}
-      title={<span style={{ fontWeight: 500, fontSize: 13.5, color: palette.textMuted }}>Groups let a schedule run on whichever of several agents is free.</span>}
+      title={<span style={{ fontWeight: 500, fontSize: 13.5, color: palette.textMuted }}>{t('Groups let a schedule run on whichever of several agents is free.')}</span>}
       extra={
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ open: true, group: null })}>
-          New group
+          {t('New group')}
         </Button>
       }
     >
@@ -337,7 +349,7 @@ function GroupsTab() {
         loading={isPending}
         pagination={false}
         onRow={(group) => ({ onDoubleClick: () => setEditing({ open: true, group }) })}
-        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No groups yet" /> }}
+        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No groups yet')} /> }}
       />
       <GroupModal open={editing.open} group={editing.group} onClose={() => setEditing({ open: false, group: null })} />
     </Card>
@@ -350,8 +362,8 @@ export default function AgentsPage() {
   return (
     <div>
       <PageHeader
-        title="Agents"
-        description="The machines that run tasks: approve new ones, retire old ones and group them."
+        title={t('Agents')}
+        description={t('The machines that run tasks: approve new ones, retire old ones and group them.')}
         actions={<InstallAgentButton />}
       />
       <Tabs
@@ -360,12 +372,12 @@ export default function AgentsPage() {
             key: 'agents',
             label: (
               <span className="inline-flex items-center gap-2">
-                Agents <Badge count={pending} size="small" />
+                {t('Agents')} <Badge count={pending} size="small" />
               </span>
             ),
             children: <AgentsTab />,
           },
-          { key: 'groups', label: 'Groups', children: <GroupsTab /> },
+          { key: 'groups', label: t('Groups'), children: <GroupsTab /> },
         ]}
       />
     </div>

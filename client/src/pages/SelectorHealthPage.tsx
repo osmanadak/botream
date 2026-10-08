@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/Common/PageHeader';
 import { commandLabel } from '@/components/Editor/commandVisuals';
 import { SelectorStatusTag, similarity } from '@/components/SelectorHealth/selectorStatus';
 import { useSelectorHealthReport } from '@/hooks/useSelectorHealth';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatRelativeTime } from '@/utils/format';
@@ -15,6 +16,14 @@ import { formatRelativeTime } from '@/utils/format';
  * how much the element still looks like the captured one: selectors that drift show up here
  * before they break. Measured during the normal runs; nothing extra is run.
  */
+const STATUS_LABEL: Record<SelectorStatus, string> = {
+  Broken: t('Broken'),
+  Healed: t('Healed'),
+  Fallback: t('Fallback'),
+  Drifting: t('Drifting'),
+  Healthy: t('Healthy'),
+};
+
 export default function SelectorHealthPage() {
   const navigate = useNavigate();
   const [days, setDays] = useState(7);
@@ -24,22 +33,22 @@ export default function SelectorHealthPage() {
   const items = useMemo(() => (report?.items ?? []).filter((item) => statuses.length === 0 || statuses.includes(item.status)), [report, statuses]);
 
   const columns: TableProps<SelectorHealthItem>['columns'] = [
-    { title: 'Status', dataIndex: 'status', width: 110, render: (status: SelectorStatus) => <SelectorStatusTag status={status} /> },
+    { title: t('Status'), dataIndex: 'status', width: 110, render: (status: SelectorStatus) => <SelectorStatusTag status={status} /> },
     {
-      title: 'Task',
+      title: t('Task'),
       key: 'task',
       width: 220,
       ellipsis: true,
       render: (_, item) =>
         item.taskId === null ? (
-          <span style={{ color: palette.textSubtle }}>Not in any task now</span>
+          <span style={{ color: palette.textSubtle }}>{t('Not in any task now')}</span>
         ) : (
           <span style={{ fontWeight: 550, color: palette.textStrong }}>{item.taskName}</span>
         ),
     },
-    { title: 'Line', dataIndex: 'line', width: 70, render: (line: number | null) => line ?? '–' },
+    { title: t('Line'), dataIndex: 'line', width: 70, render: (line: number | null) => line ?? '–' },
     {
-      title: 'Command',
+      title: t('Command'),
       key: 'command',
       ellipsis: true,
       render: (_, item) => (
@@ -53,8 +62,8 @@ export default function SelectorHealthPage() {
     },
     {
       title: (
-        <Tooltip title="How much the element in the latest run looked like the captured one (lowest of the period below). Visible text and values are not compared.">
-          Similarity
+        <Tooltip title={t('How much the element in the latest run looked like the captured one (lowest of the period below). Visible text and values are not compared.')}>
+          {t('Similarity')}
         </Tooltip>
       ),
       key: 'score',
@@ -62,13 +71,13 @@ export default function SelectorHealthPage() {
       render: (_, item) => (
         <div className="flex flex-col leading-tight">
           <span style={{ fontWeight: 600 }}>{similarity(item.lastScore)}</span>
-          {item.minScore !== null && item.minScore !== item.lastScore && <span style={{ color: palette.textSubtle, fontSize: 12 }}>lowest {similarity(item.minScore)}</span>}
+          {item.minScore !== null && item.minScore !== item.lastScore && <span style={{ color: palette.textSubtle, fontSize: 12 }}>{t('lowest {value}', { value: similarity(item.minScore) })}</span>}
         </div>
       ),
     },
-    { title: 'Runs', dataIndex: 'runs', width: 70 },
+    { title: t('Runs'), dataIndex: 'runs', width: 70 },
     {
-      title: 'Last run',
+      title: t('Last run'),
       key: 'last',
       width: 130,
       render: (_, item) => (
@@ -83,16 +92,16 @@ export default function SelectorHealthPage() {
   return (
     <div>
       <PageHeader
-        title="Selector health"
-        description="How the element commands of recent runs found their elements. Drifting selectors still work but their element changed: re-capture them before they break."
+        title={t('Selector health')}
+        description={t('How the element commands of recent runs found their elements. Drifting selectors still work but their element changed: re-capture them before they break.')}
         actions={
           <Segmented<number>
             value={days}
             onChange={setDays}
             options={[
-              { value: 1, label: '24 hours' },
-              { value: 7, label: '7 days' },
-              { value: 30, label: '30 days' },
+              { value: 1, label: t('24 hours') },
+              { value: 7, label: t('{count} days', { count: 7 }) },
+              { value: 30, label: t('{count} days', { count: 30 }) },
             ]}
           />
         }
@@ -101,8 +110,9 @@ export default function SelectorHealthPage() {
       {summary && summary.checked > 0 && (
         <div className="mb-4 flex flex-wrap gap-2" style={{ color: palette.textMuted, fontSize: 13 }}>
           <span>
-            {summary.checked} element commands ran · {summary.healedSteps} steps healed · {summary.fallbackSteps} found by fallbacks ·{' '}
-            <b style={{ color: palette.success }}>{summary.preventedFailures} failures prevented</b>
+            {t('{count} element commands ran', { count: summary.checked })} · {t('{count} steps healed', { count: summary.healedSteps })} ·{' '}
+            {t('{count} found by fallbacks', { count: summary.fallbackSteps })} ·{' '}
+            <b style={{ color: palette.success }}>{t('{count} failures prevented', { count: summary.preventedFailures })}</b>
           </span>
         </div>
       )}
@@ -111,13 +121,13 @@ export default function SelectorHealthPage() {
           <Select<SelectorStatus[]>
             mode="multiple"
             allowClear
-            placeholder="All statuses"
+            placeholder={t('All statuses')}
             style={{ minWidth: 260 }}
             value={statuses}
             onChange={setStatuses}
-            options={SELECTOR_STATUSES.map((status) => ({ value: status, label: `${status} (${summary?.statuses[status] ?? 0})` }))}
+            options={SELECTOR_STATUSES.map((status) => ({ value: status, label: `${STATUS_LABEL[status]} (${summary?.statuses[status] ?? 0})` }))}
           />
-          <span style={{ color: palette.textSubtle, fontSize: 12.5 }}>Click a row to open the command in the editor.</span>
+          <span style={{ color: palette.textSubtle, fontSize: 12.5 }}>{t('Click a row to open the command in the editor.')}</span>
         </div>
         <Table<SelectorHealthItem>
           rowKey="commandId"
@@ -134,7 +144,7 @@ export default function SelectorHealthPage() {
             emptyText: (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No element commands with captured properties ran in this period. Commands captured with the Capture button or the recorder are measured."
+                description={t('No element commands with captured properties ran in this period. Commands captured with the Capture button or the recorder are measured.')}
               />
             ),
           }}

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button, Result } from 'antd';
+import { t } from '@/i18n';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -29,7 +30,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   override render() {
     if (!this.state.error) return this.props.children;
-    const title = `Something went wrong${this.props.area ? ` in the ${this.props.area}` : ''}`;
+    const title = this.props.area ? t('Something went wrong in the {area}', { area: this.props.area }) : t('Something went wrong');
     return (
       <div className="flex h-full items-center justify-center p-6">
         <Result
@@ -38,7 +39,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           subTitle={this.state.error.message}
           extra={
             <Button type="primary" onClick={this.reset}>
-              Try again
+              {t('Try again')}
             </Button>
           }
         />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Card, Empty, Skeleton, Tooltip } from 'antd';
 import { useSelectorHealthSummary } from '@/hooks/useSelectorHealth';
 import { palette } from '@/theme/themeConfig';
+import { t } from '@/i18n';
 
 function Figure({ label, value, hint, tone }: { label: string; value: number; hint: ReactNode; tone: string }) {
   return (
@@ -23,22 +24,22 @@ export function SelectorHealthCard({ days, showReport }: { days: number; showRep
   const { data: summary, isPending } = useSelectorHealthSummary(days);
   return (
     <Card
-      title="Selector health"
+      title={t('Selector health')}
       className="xl:col-span-3"
-      extra={showReport ? <Link to="/selector-health">View report</Link> : <span style={{ color: palette.textSubtle, fontSize: 12 }}>{days} days</span>}
+      extra={showReport ? <Link to="/selector-health">{t('View report')}</Link> : <span style={{ color: palette.textSubtle, fontSize: 12 }}>{t('{count} days', { count: days })}</span>}
     >
       {isPending || !summary ? (
         <Skeleton active paragraph={{ rows: 1 }} />
       ) : summary.checked === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`No captured elements were used in the last ${days} days`} />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No captured elements were used in the last {count} days', { count: days })} />
       ) : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <Figure label="Steps healed" value={summary.healedSteps} tone="#c4320a" hint="Element steps where self-healing used a similar element" />
-          <Figure label="Saved by fallbacks" value={summary.fallbackSteps} tone="#b54708" hint="Element steps a fallback locator found" />
-          <Figure label="Failures prevented" value={summary.preventedFailures} tone={palette.success} hint="Runs that completed only because an element was healed or found by a fallback" />
-          <Figure label="Drifting" value={summary.statuses.Drifting} tone="#1570ef" hint="Selectors whose element changed since the capture: re-capture them before they break" />
-          <Figure label="Broken" value={summary.statuses.Broken} tone={palette.danger} hint="Selectors whose element was not found in their latest run" />
-          <Figure label="Healthy" value={summary.statuses.Healthy} tone={palette.success} hint={`Of ${summary.checked} element commands that ran`} />
+          <Figure label={t('Steps healed')} value={summary.healedSteps} tone="#c4320a" hint={t('Element steps where self-healing used a similar element')} />
+          <Figure label={t('Saved by fallbacks')} value={summary.fallbackSteps} tone="#b54708" hint={t('Element steps a fallback locator found')} />
+          <Figure label={t('Failures prevented')} value={summary.preventedFailures} tone={palette.success} hint={t('Runs that completed only because an element was healed or found by a fallback')} />
+          <Figure label={t('Drifting')} value={summary.statuses.Drifting} tone="#1570ef" hint={t('Selectors whose element changed since the capture: re-capture them before they break')} />
+          <Figure label={t('Broken')} value={summary.statuses.Broken} tone={palette.danger} hint={t('Selectors whose element was not found in their latest run')} />
+          <Figure label={t('Healthy')} value={summary.statuses.Healthy} tone={palette.success} hint={t('Of {count} element commands that ran', { count: summary.checked })} />
         </div>
       )}
     </Card>

@@ -17,18 +17,19 @@ import { useSettings, useSettingsMutations } from '@/hooks/useAdmin';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatRelativeTime } from '@/utils/format';
+import { t } from '@/i18n';
 
 type Value = boolean | number | string;
 
 const CATEGORY_DESCRIPTIONS: Record<SettingCategory, string> = {
-  'Directory (LDAP)': 'Sign-in with Active Directory or LDAP accounts, and which groups get which role.',
-  Agents: 'Which machines may run tasks.',
-  Executions: 'How much execution history is kept.',
-  'Self-healing': 'What robots do when an element is not found by its selector.',
-  Notifications: 'Who hears about problems.',
-  'Mail (SMTP)': 'The mail server used for notification emails.',
-  AI: 'The language model behind the AI Task Generator and the failure analysis.',
-  Audit: 'How long security-relevant actions are kept.',
+  'Directory (LDAP)': t('Sign-in with Active Directory or LDAP accounts, and which groups get which role.'),
+  Agents: t('Which machines may run tasks.'),
+  Executions: t('How much execution history is kept.'),
+  'Self-healing': t('What robots do when an element is not found by its selector.'),
+  Notifications: t('Who hears about problems.'),
+  'Mail (SMTP)': t('The mail server used for notification emails.'),
+  AI: t('The language model behind the AI Task Generator and the failure analysis.'),
+  Audit: t('How long security-relevant actions are kept.'),
 };
 
 function definition(key: SettingKey): SettingDefinition {
@@ -43,7 +44,7 @@ function SecretInput({ setting, value, onChange }: { setting: SettingDto; value:
       <Input.Password
         value={clearing ? '' : (value ?? '')}
         onChange={(event) => onChange(event.target.value === '' ? undefined : event.target.value)}
-        placeholder={clearing ? 'Will be removed on save' : setting.hasValue ? '•••••••• (stored, type to replace)' : 'Not set'}
+        placeholder={clearing ? t('Will be removed on save') : setting.hasValue ? t('•••••••• (stored, type to replace)') : t('Not set')}
         autoComplete="new-password"
         style={{ maxWidth: 360 }}
         disabled={clearing}
@@ -51,11 +52,11 @@ function SecretInput({ setting, value, onChange }: { setting: SettingDto; value:
       {setting.hasValue &&
         (clearing ? (
           <Button icon={<UndoOutlined />} onClick={() => onChange(undefined)}>
-            Keep
+            {t('Keep')}
           </Button>
         ) : (
           <Button icon={<DeleteOutlined />} onClick={() => onChange('')}>
-            Clear
+            {t('Clear')}
           </Button>
         ))}
     </div>
@@ -75,7 +76,7 @@ function SettingField({ setting, value, onChange }: { setting: SettingDto; value
           max={def.max}
           precision={0}
           onChange={(next) => onChange(next ?? def.min)}
-          addonAfter={'unit' in def ? def.unit : undefined}
+          addonAfter={'unit' in def && def.unit ? t(def.unit) : undefined}
           style={{ width: 200 }}
         />
       );
@@ -86,7 +87,7 @@ function SettingField({ setting, value, onChange }: { setting: SettingDto; value
         <Input
           value={typeof value === 'string' ? value : ''}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={'placeholder' in def ? def.placeholder : undefined}
+          placeholder={'placeholder' in def && def.placeholder ? t(def.placeholder) : undefined}
           maxLength={def.maxLength}
           style={{ maxWidth: 480 }}
         />
@@ -136,10 +137,10 @@ export default function SettingsPage() {
     const found: Partial<Record<SettingKey, string>> = {};
     for (const [key, value] of Object.entries(changes) as [SettingKey, Value][]) {
       const result = settingValueSchema(definition(key)).safeParse(value);
-      if (!result.success) found[key] = result.error.issues[0]?.message ?? 'Invalid value';
+      if (!result.success) found[key] = t(result.error.issues[0]?.message ?? 'Invalid value');
     }
     const audit = changes['audit.retentionDays'];
-    if (typeof audit === 'number' && audit > 0 && audit < 30) found['audit.retentionDays'] = 'At least 30 days, or 0 to keep forever';
+    if (typeof audit === 'number' && audit > 0 && audit < 30) found['audit.retentionDays'] = t('At least 30 days, or 0 to keep forever');
     return found;
   }, [changes]);
   const dirty = Object.keys(changes).length > 0;
@@ -148,19 +149,19 @@ export default function SettingsPage() {
   const submit = async () => {
     try {
       await save.mutateAsync(changes as Record<string, Value>);
-      message.success('Settings saved');
+      message.success(t('Settings saved'));
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not save the settings'));
+      message.error(getErrorMessage(error, t('Could not save the settings')));
     }
   };
 
   const sendTest = async ({ to }: { to: string }) => {
     try {
       await testEmail.mutateAsync(to);
-      message.success(`Test email sent to ${to}`);
+      message.success(t('Test email sent to {address}', { address: to }));
       setTestOpen(false);
     } catch (error) {
-      message.error(getErrorMessage(error, 'The test email could not be sent'));
+      message.error(getErrorMessage(error, t('The test email could not be sent')));
     }
   };
 
@@ -168,22 +169,28 @@ export default function SettingsPage() {
     try {
       setDirectoryResult(await testDirectory.mutateAsync({ username, password }));
     } catch (error) {
-      message.error(getErrorMessage(error, 'The test failed'));
+      message.error(getErrorMessage(error, t('The test failed')));
     }
   };
 
   const cleanup = () =>
     modal.confirm({
-      title: 'Delete old records now?',
-      content: 'Executions, their logs and audit entries older than the saved retention periods are deleted. This cannot be undone.',
-      okText: 'Delete old records',
+      title: t('Delete old records now?'),
+      content: t('Executions, their logs and audit entries older than the saved retention periods are deleted. This cannot be undone.'),
+      okText: t('Delete old records'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           const result = await runRetention.mutateAsync();
-          message.success(`Deleted ${result.executionsDeleted} executions, ${result.logsDeleted} log lines and ${result.auditEntriesDeleted} audit entries`);
+          message.success(
+            t('Deleted {executions} executions, {logs} log lines and {audits} audit entries', {
+              executions: result.executionsDeleted,
+              logs: result.logsDeleted,
+              audits: result.auditEntriesDeleted,
+            }),
+          );
         } catch (error) {
-          message.error(getErrorMessage(error, 'The cleanup failed'));
+          message.error(getErrorMessage(error, t('The cleanup failed')));
         }
       },
     });
@@ -199,17 +206,17 @@ export default function SettingsPage() {
         }}
         disabled={dirty}
       >
-        Test sign-in
+        {t('Test sign-in')}
       </Button>
     ),
     'Mail (SMTP)': (
       <Button size="small" icon={<MailOutlined />} onClick={() => setTestOpen(true)} disabled={dirty}>
-        Send test email
+        {t('Send test email')}
       </Button>
     ),
     Executions: (
       <Button size="small" onClick={cleanup} disabled={dirty}>
-        Clean up now
+        {t('Clean up now')}
       </Button>
     ),
   };
@@ -217,17 +224,17 @@ export default function SettingsPage() {
   return (
     <div className="pb-8">
       <PageHeader
-        title="Settings"
-        description="Platform-wide configuration. Changes apply immediately after saving."
+        title={t('Settings')}
+        description={t('Platform-wide configuration. Changes apply immediately after saving.')}
         actions={
           <div className="flex items-center gap-2">
             {dirty && (
               <Button icon={<UndoOutlined />} onClick={() => setValues(Object.fromEntries((settings ?? []).filter((s) => s.value !== null).map((s) => [s.key, s.value])))}>
-                Discard
+                {t('Discard')}
               </Button>
             )}
             <Button type="primary" icon={<SaveOutlined />} disabled={!dirty || !valid} loading={save.isPending} onClick={() => void submit()}>
-              Save changes
+              {t('Save changes')}
             </Button>
           </div>
         }
@@ -262,8 +269,8 @@ export default function SettingsPage() {
                   <RightOutlined style={{ fontSize: 12, color: palette.textMuted, transition: 'transform .2s', transform: isOpen ? 'rotate(90deg)' : undefined }} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      {category}
-                      {unsaved > 0 && <Tag color={invalid ? 'error' : 'processing'}>{unsaved} unsaved</Tag>}
+                      {t(category)}
+                      {unsaved > 0 && <Tag color={invalid ? 'error' : 'processing'}>{t('{count} unsaved', { count: unsaved })}</Tag>}
                     </div>
                     <div style={{ fontWeight: 400, fontSize: 13, color: palette.textMuted, whiteSpace: 'normal' }}>{CATEGORY_DESCRIPTIONS[category]}</div>
                   </div>
@@ -285,13 +292,15 @@ export default function SettingsPage() {
                     >
                       <div>
                         <div className="flex items-center gap-2" style={{ fontWeight: 550, color: palette.textStrong }}>
-                          {def.label}
-                          {key in changes && <Tag color="processing">Unsaved</Tag>}
+                          {t(def.label)}
+                          {key in changes && <Tag color="processing">{t('Unsaved')}</Tag>}
                         </div>
-                        <div style={{ color: palette.textMuted, fontSize: 13, marginTop: 2 }}>{def.description}</div>
+                        <div style={{ color: palette.textMuted, fontSize: 13, marginTop: 2 }}>{t(def.description)}</div>
                         {setting.updatedBy && (
                           <div style={{ color: palette.textSubtle, fontSize: 12, marginTop: 4 }}>
-                            Changed {setting.updatedAt ? formatRelativeTime(setting.updatedAt) : ''} by {setting.updatedBy}
+                            {setting.updatedAt
+                              ? t('Changed {time} by {user}', { time: formatRelativeTime(setting.updatedAt), user: setting.updatedBy })
+                              : t('Changed by {user}', { user: setting.updatedBy })}
                           </div>
                         )}
                       </div>
@@ -321,22 +330,24 @@ export default function SettingsPage() {
       )}
 
       <Modal
-        title="Test directory sign-in"
+        title={t('Test directory sign-in')}
         open={directoryOpen}
         onCancel={() => setDirectoryOpen(false)}
-        okText="Test"
+        okText={t('Test')}
         okButtonProps={{ loading: testDirectory.isPending, icon: <LoginOutlined /> }}
         onOk={() => directoryForm.submit()}
         destroyOnHidden
         width={560}
       >
-        <p style={{ color: palette.textMuted }}>Signs in to the directory with the saved settings and shows what Botream would do. No account is created, the password is not kept.</p>
+        <p style={{ color: palette.textMuted }}>
+          {t('Signs in to the directory with the saved settings and shows what Botream would do. No account is created, the password is not kept.')}
+        </p>
         <Form form={directoryForm} layout="vertical" onFinish={(form) => void tryDirectory(form)} preserve={false}>
           <div className="flex gap-3">
-            <Form.Item name="username" label="User name" className="flex-1" rules={[{ required: true, message: 'Enter a user name' }]}>
-              <Input placeholder="ali or COMPANY\ali" autoFocus autoComplete="off" />
+            <Form.Item name="username" label={t('User name')} className="flex-1" rules={[{ required: true, message: t('Enter a user name') }]}>
+              <Input placeholder={t('{example1} or {example2}', { example1: 'ali', example2: 'COMPANY\\ali' })} autoFocus autoComplete="off" />
             </Form.Item>
-            <Form.Item name="password" label="Password" className="flex-1" rules={[{ required: true, message: 'Enter the password' }]}>
+            <Form.Item name="password" label={t('Password')} className="flex-1" rules={[{ required: true, message: t('Enter the password') }]}>
               <Input.Password autoComplete="new-password" />
             </Form.Item>
           </div>
@@ -346,11 +357,11 @@ export default function SettingsPage() {
             <Alert type={directoryResult.ok ? 'success' : directoryResult.user ? 'warning' : 'error'} showIcon message={directoryResult.message} />
             {directoryResult.user && (
               <Descriptions size="small" column={1} bordered>
-                <Descriptions.Item label="Account">{directoryResult.user.dn}</Descriptions.Item>
-                <Descriptions.Item label="Name">{[directoryResult.user.firstName, directoryResult.user.lastName].filter(Boolean).join(' ') || '–'}</Descriptions.Item>
-                <Descriptions.Item label="Email">{directoryResult.user.email ?? '–'}</Descriptions.Item>
-                <Descriptions.Item label="Role">{directoryResult.user.role ?? 'None (cannot sign in)'}</Descriptions.Item>
-                <Descriptions.Item label="Groups">
+                <Descriptions.Item label={t('Account')}>{directoryResult.user.dn}</Descriptions.Item>
+                <Descriptions.Item label={t('Name')}>{[directoryResult.user.firstName, directoryResult.user.lastName].filter(Boolean).join(' ') || '–'}</Descriptions.Item>
+                <Descriptions.Item label={t('Email')}>{directoryResult.user.email ?? '–'}</Descriptions.Item>
+                <Descriptions.Item label={t('Role')}>{directoryResult.user.role ?? t('None (cannot sign in)')}</Descriptions.Item>
+                <Descriptions.Item label={t('Groups')}>
                   {directoryResult.user.groups.length === 0 ? '–' : (
                     <div className="flex max-h-40 flex-col overflow-auto" style={{ fontSize: 12 }}>
                       {directoryResult.user.groups.map((group) => (
@@ -366,17 +377,17 @@ export default function SettingsPage() {
       </Modal>
 
       <Modal
-        title="Send a test email"
+        title={t('Send a test email')}
         open={testOpen}
         onCancel={() => setTestOpen(false)}
-        okText="Send"
+        okText={t('Send')}
         okButtonProps={{ loading: testEmail.isPending, icon: <MailOutlined /> }}
         onOk={() => testForm.submit()}
         destroyOnHidden
       >
-        <p style={{ color: palette.textMuted }}>Uses the saved mail settings. Save your changes first.</p>
+        <p style={{ color: palette.textMuted }}>{t('Uses the saved mail settings. Save your changes first.')}</p>
         <Form form={testForm} layout="vertical" onFinish={(form) => void sendTest(form)} preserve={false}>
-          <Form.Item name="to" label="Recipient" rules={[{ required: true, type: 'email', message: 'Enter a valid email address' }]}>
+          <Form.Item name="to" label={t('Recipient')} rules={[{ required: true, type: 'email', message: t('Enter a valid email address') }]}>
             <Input placeholder="you@company.com" autoFocus />
           </Form.Item>
         </Form>

@@ -2,6 +2,7 @@ import { Alert, Button, Select, Space, Tooltip } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
 import type { OpenWindow } from '@task1/shared';
 import { useOpenWindows } from '@/hooks/useOpenWindows';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 interface OpenWindowSelectProps {
@@ -20,7 +21,7 @@ export function OpenWindowSelect({ onPick }: OpenWindowSelectProps) {
       {state.name === 'choose-agent' && (
         <Select
           className="w-full"
-          placeholder="Several agents are online - choose the agent machine"
+          placeholder={t('Several agents are online - choose the agent machine')}
           value={agentId}
           onChange={setAgentId}
           options={agents.map((agent) => ({ value: agent.id, label: `${agent.name}${agent.machineName ? ` (${agent.machineName})` : ''}` }))}
@@ -32,9 +33,9 @@ export function OpenWindowSelect({ onPick }: OpenWindowSelectProps) {
           className="w-full"
           loading={state.name === 'loading'}
           disabled={state.name !== 'loaded'}
-          placeholder={state.name === 'loaded' ? 'Choose an open window' : state.name === 'loading' ? 'Loading open windows…' : 'No window list'}
+          placeholder={state.name === 'loaded' ? t('Choose an open window') : state.name === 'loading' ? t('Loading open windows…') : t('No window list')}
           optionFilterProp="search"
-          notFoundContent="No matching windows"
+          notFoundContent={t('No matching windows')}
           onChange={(key) => {
             const window = windows.find((candidate) => windowKey(candidate) === key);
             if (window) onPick(window);
@@ -43,7 +44,7 @@ export function OpenWindowSelect({ onPick }: OpenWindowSelectProps) {
             value: windowKey(window),
             label: window.title,
             search: `${window.title} ${window.processName}`,
-            detail: window.path ?? (window.processName || 'Store app (matched by title)'),
+            detail: window.path ?? (window.processName || t('Store app (matched by title)')),
           }))}
           optionRender={(option) => (
             <div className="flex min-w-0 flex-col py-0.5 leading-tight">
@@ -56,8 +57,8 @@ export function OpenWindowSelect({ onPick }: OpenWindowSelectProps) {
             </div>
           )}
         />
-        <Tooltip title="Refresh the window list">
-          <Button icon={<ReloadOutlined />} aria-label="Refresh the window list" onClick={refresh} disabled={state.name === 'loading'} />
+        <Tooltip title={t('Refresh the window list')}>
+          <Button icon={<ReloadOutlined />} aria-label={t('Refresh the window list')} onClick={refresh} disabled={state.name === 'loading'} />
         </Tooltip>
       </Space.Compact>
       {state.name === 'error' && <Alert type="warning" showIcon message={state.message} />}

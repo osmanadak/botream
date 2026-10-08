@@ -3,6 +3,7 @@ import Editor from '@monaco-editor/react';
 import { Button, Modal, Tooltip } from 'antd';
 import { ExpandOutlined } from '@ant-design/icons';
 import { DSL_THEME, setupMonaco } from '@/components/Editor/monaco/setupMonaco';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 setupMonaco();
@@ -47,11 +48,11 @@ export function ScriptEditor(props: ScriptEditorProps) {
   return (
     <div className="relative overflow-hidden rounded-md" style={{ border: `1px solid ${palette.border}` }}>
       <ScriptMonaco {...props} height={220} />
-      <Tooltip title="Open a larger editor">
+      <Tooltip title={t('Open a larger editor')}>
         <Button
           size="small"
           type="text"
-          aria-label="Open a larger editor"
+          aria-label={t('Open a larger editor')}
           icon={<ExpandOutlined />}
           className="absolute top-1 right-3"
           onClick={() => setExpanded(true)}
@@ -61,7 +62,7 @@ export function ScriptEditor(props: ScriptEditorProps) {
         open={expanded}
         title="JavaScript"
         width="min(1100px, 92vw)"
-        footer={<Button type="primary" onClick={() => setExpanded(false)}>Done</Button>}
+        footer={<Button type="primary" onClick={() => setExpanded(false)}>{t('Done')}</Button>}
         onCancel={() => setExpanded(false)}
         destroyOnHidden
       >

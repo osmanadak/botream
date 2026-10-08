@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Empty, Modal, Select, Spin } from 'antd';
 import { SwapOutlined } from '@ant-design/icons';
 import { useTaskVersions } from '@/hooks/useTasks';
+import { t } from '@/i18n';
 import { taskService } from '@/services/taskService';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -59,7 +60,7 @@ export function CompareVersionsModal({ taskId, open, onClose, editor, initial }:
     ...(editor ? [{ value: 'editor' as CompareSide, label: editor.label }] : []),
     ...versions.map((version) => ({
       value: version.versionNumber as CompareSide,
-      label: `Version ${version.versionNumber} · ${version.createdBy}${version.notes ? ` · ${version.notes}` : ''}`,
+      label: `${t('Version {version}', { version: version.versionNumber })} · ${version.createdBy}${version.notes ? ` · ${version.notes}` : ''}`,
     })),
   ];
   const same = left !== undefined && left === right;
@@ -67,13 +68,13 @@ export function CompareVersionsModal({ taskId, open, onClose, editor, initial }:
   const error = leftText.error ?? rightText.error;
 
   return (
-    <Modal open={open} onCancel={onClose} footer={null} title="Compare versions" width="min(1400px, 94vw)" destroyOnHidden>
+    <Modal open={open} onCancel={onClose} footer={null} title={t('Compare versions')} width="min(1400px, 94vw)" destroyOnHidden>
       <div className="mb-3 flex items-center gap-3">
-        <Select<CompareSide> className="min-w-0 flex-1" value={left} onChange={setLeft} options={options} placeholder="Older" loading={isPending} />
+        <Select<CompareSide> className="min-w-0 flex-1" value={left} onChange={setLeft} options={options} placeholder={t('Older')} loading={isPending} />
         <button
           type="button"
-          aria-label="Swap sides"
-          title="Swap sides"
+          aria-label={t('Swap sides')}
+          title={t('Swap sides')}
           className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent hover:bg-gray-100"
           onClick={() => {
             setLeft(right);
@@ -82,12 +83,12 @@ export function CompareVersionsModal({ taskId, open, onClose, editor, initial }:
         >
           <SwapOutlined style={{ color: palette.textMuted }} />
         </button>
-        <Select<CompareSide> className="min-w-0 flex-1" value={right} onChange={setRight} options={options} placeholder="Newer" loading={isPending} />
+        <Select<CompareSide> className="min-w-0 flex-1" value={right} onChange={setRight} options={options} placeholder={t('Newer')} loading={isPending} />
       </div>
       {error ? <Alert type="error" showIcon message={getErrorMessage(error)} className="mb-3" /> : null}
-      {identical && <Alert type="success" showIcon message="No differences" className="mb-3" />}
+      {identical && <Alert type="success" showIcon message={t('No differences')} className="mb-3" />}
       {!isPending && options.length < 2 ? (
-        <Empty description="There is nothing to compare yet: the task has fewer than two versions" />
+        <Empty description={t('There is nothing to compare yet: the task has fewer than two versions')} />
       ) : (
         <div style={{ height: '68vh', border: `1px solid ${palette.border}`, borderRadius: 8, overflow: 'hidden' }}>
           {leftText.loading || rightText.loading ? (

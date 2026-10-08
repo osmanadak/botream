@@ -4,6 +4,7 @@ import { LockOutlined } from '@ant-design/icons';
 import type { CredentialDto } from '@task1/shared';
 import { useVaultMutations } from '@/hooks/useVaults';
 import { getErrorMessage } from '@/utils/apiError';
+import { t } from '@/i18n';
 
 interface CredentialFormModalProps {
   open: boolean;
@@ -38,58 +39,58 @@ export function CredentialFormModal({ open, vaultId, credential, onClose }: Cred
     try {
       if (credential) {
         await updateCredential.mutateAsync({ id: credential.id, request: { ...common, ...(values.password ? { password: values.password } : {}) } });
-        message.success('Credential saved');
+        message.success(t('Credential saved'));
       } else {
         await createCredential.mutateAsync({ vaultId, request: { ...common, password: values.password ?? '' } });
-        message.success(`Credential ${common.name} created`);
+        message.success(t('Credential {name} created', { name: common.name }));
       }
       onClose();
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not save the credential'));
+      message.error(getErrorMessage(error, t('Could not save the credential')));
     }
   };
 
   return (
     <Modal
-      title={credential ? 'Edit credential' : 'New credential'}
+      title={credential ? t('Edit credential') : t('New credential')}
       open={open}
       onCancel={onClose}
       onOk={() => void submit()}
-      okText={credential ? 'Save' : 'Create'}
+      okText={credential ? t('Save') : t('Create')}
       okButtonProps={{ loading: createCredential.isPending || updateCredential.isPending }}
       destroyOnHidden
     >
       <Form form={form} layout="vertical" requiredMark="optional" className="pt-2" autoComplete="off">
         <Form.Item
           name="name"
-          label="Name"
-          extra="Tasks refer to the credential by this name."
-          rules={[{ required: true, whitespace: true, message: 'Enter a name' }, { max: 100 }, { pattern: /^[^"`]+$/, message: 'Quotes and backticks are not allowed' }]}
+          label={t('Name')}
+          extra={t('Tasks refer to the credential by this name.')}
+          rules={[{ required: true, whitespace: true, message: t('Enter a name') }, { max: 100 }, { pattern: /^[^"`]+$/, message: t('Quotes and backticks are not allowed') }]}
         >
-          <Input placeholder="e.g. ERP Bot" autoFocus />
+          <Input placeholder={t('e.g. {example}', { example: 'ERP Bot' })} autoFocus />
         </Form.Item>
-        <Form.Item name="username" label="Username" rules={[{ max: 255 }]}>
-          <Input placeholder="e.g. erp.bot" autoComplete="off" />
+        <Form.Item name="username" label={t('Username')} rules={[{ max: 255 }]}>
+          <Input placeholder={t('e.g. {example}', { example: 'erp.bot' })} autoComplete="off" />
         </Form.Item>
         <Form.Item
           name="password"
-          label="Password"
-          rules={credential ? [{ max: 500 }] : [{ required: true, message: 'Enter the password' }, { max: 500 }]}
+          label={t('Password')}
+          rules={credential ? [{ max: 500 }] : [{ required: true, message: t('Enter the password') }, { max: 500 }]}
         >
           <Input.Password
             prefix={<LockOutlined />}
-            placeholder={credential ? 'Leave empty to keep the current password' : 'Password'}
+            placeholder={credential ? t('Leave empty to keep the current password') : t('Password')}
             autoComplete="new-password"
           />
         </Form.Item>
-        <Form.Item name="description" label="Description" rules={[{ max: 500 }]}>
+        <Form.Item name="description" label={t('Description')} rules={[{ max: 500 }]}>
           <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} />
         </Form.Item>
       </Form>
       <Alert
         type="info"
         showIcon
-        message="Passwords are encrypted and can never be viewed again, only replaced. Agents receive them only while running a task that uses them."
+        message={t('Passwords are encrypted and can never be viewed again, only replaced. Agents receive them only while running a task that uses them.')}
       />
     </Modal>
   );

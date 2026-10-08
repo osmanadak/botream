@@ -7,6 +7,7 @@ import { ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { FailureDetails } from '@/components/Executions/FailureDetails';
 import { LogViewer } from '@/components/Executions/LogViewer';
 import { useExecutionMonitor, useExecutionMutations } from '@/hooks/useExecutions';
+import { t } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -18,7 +19,7 @@ function formatValue(value: unknown): string {
 
 function ValueList({ values }: { values: Record<string, unknown> }) {
   const entries = Object.entries(values);
-  if (entries.length === 0) return <span style={{ color: palette.textSubtle }}>None</span>;
+  if (entries.length === 0) return <span style={{ color: palette.textSubtle }}>{t('None')}</span>;
   return (
     <div className="flex flex-col gap-0.5">
       {entries.map(([name, value]) => (
@@ -40,7 +41,7 @@ function useDuration(execution: ExecutionDto | null, finished: boolean): string 
   }, [finished]);
   if (!execution) return '–';
   if (execution.durationMs !== null) return formatDuration(execution.durationMs);
-  if (!execution.startedAt) return 'Not started';
+  if (!execution.startedAt) return t('Not started');
   return formatDuration(now - new Date(execution.startedAt).getTime());
 }
 
@@ -54,7 +55,7 @@ export default function ExecutionDetailPage() {
   const duration = useDuration(execution, finished);
 
   if (notFound) {
-    return <Result status="404" title="Execution not found" extra={<Button onClick={() => navigate('/executions')}>Back to executions</Button>} />;
+    return <Result status="404" title={t('Execution not found')} extra={<Button onClick={() => navigate('/executions')}>{t('Back to executions')}</Button>} />;
   }
   if (!execution) {
     return (
@@ -67,9 +68,9 @@ export default function ExecutionDetailPage() {
   const stop = async () => {
     try {
       await cancel.mutateAsync(execution.id);
-      message.info('Stopping the task…');
+      message.info(t('Stopping the task…'));
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not stop the task'));
+      message.error(getErrorMessage(error, t('Could not stop the task')));
     }
   };
 
@@ -78,15 +79,15 @@ export default function ExecutionDetailPage() {
       if (execution.paused) await resume.mutateAsync(execution.id);
       else await pause.mutateAsync(execution.id);
     } catch (error) {
-      message.error(getErrorMessage(error, execution.paused ? 'Could not resume the task' : 'Could not pause the task'));
+      message.error(getErrorMessage(error, execution.paused ? t('Could not resume the task') : t('Could not pause the task')));
     }
   };
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Tooltip title="Back to executions">
-          <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => navigate('/executions')} aria-label="Back to executions" />
+        <Tooltip title={t('Back to executions')}>
+          <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => navigate('/executions')} aria-label={t('Back to executions')} />
         </Tooltip>
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -96,7 +97,7 @@ export default function ExecutionDetailPage() {
             <ExecutionStatusTag status={execution.status} paused={execution.paused} />
           </div>
           <div style={{ color: palette.textMuted, fontSize: 13 }}>
-            Execution #{execution.id} · {versionLabel(execution)}
+            {t('Execution #{id}', { id: execution.id })} · {versionLabel(execution)}
           </div>
         </div>
         {!finished && (
@@ -108,11 +109,11 @@ export default function ExecutionDetailPage() {
                 loading={pause.isPending || resume.isPending}
                 onClick={() => void togglePause()}
               >
-                {execution.paused ? 'Resume' : 'Pause'}
+                {execution.paused ? t('Resume') : t('Pause')}
               </Button>
             )}
             <Button danger icon={<StopOutlined />} loading={cancel.isPending} onClick={() => void stop()}>
-              Stop
+              {t('Stop')}
             </Button>
           </div>
         )}
@@ -122,11 +123,11 @@ export default function ExecutionDetailPage() {
         <Alert
           type="warning"
           showIcon
-          message="The run is paused"
+          message={t('The run is paused')}
           description={
             <>
               {execution.pauseMessage && <div style={{ whiteSpace: 'pre-wrap' }}>{execution.pauseMessage}</div>}
-              <div style={{ color: palette.textMuted }}>It goes on when you click Resume here or Run in the progress window on {execution.agentName}.</div>
+              <div style={{ color: palette.textMuted }}>{t('It goes on when you click Resume here or Run in the progress window on {agent}.', { agent: execution.agentName })}</div>
             </>
           }
         />
@@ -134,10 +135,10 @@ export default function ExecutionDetailPage() {
 
       <Card styles={{ body: { padding: '14px 20px' } }}>
         <Descriptions size="small" column={{ xs: 1, md: 2, xl: 4 }} colon={false}>
-          <Descriptions.Item label="Agent">{execution.agentName}</Descriptions.Item>
-          <Descriptions.Item label="Started">{execution.startedAt ? formatDateTime(execution.startedAt) : 'Waiting for the agent'}</Descriptions.Item>
-          <Descriptions.Item label="Duration">{duration}</Descriptions.Item>
-          <Descriptions.Item label="Started by">
+          <Descriptions.Item label={t('Agent')}>{execution.agentName}</Descriptions.Item>
+          <Descriptions.Item label={t('Started')}>{execution.startedAt ? formatDateTime(execution.startedAt) : t('Waiting for the agent')}</Descriptions.Item>
+          <Descriptions.Item label={t('Duration')}>{duration}</Descriptions.Item>
+          <Descriptions.Item label={t('Started by')}>
             {execution.scheduleName ? (
               <span>
                 <ClockCircleOutlined style={{ color: palette.textSubtle }} /> {execution.scheduleName}
@@ -150,11 +151,11 @@ export default function ExecutionDetailPage() {
               execution.triggeredBy ?? '–'
             )}
           </Descriptions.Item>
-          <Descriptions.Item label="Inputs">
+          <Descriptions.Item label={t('Inputs')}>
             <ValueList values={execution.inputs} />
           </Descriptions.Item>
           {execution.outputs && (
-            <Descriptions.Item label="Outputs">
+            <Descriptions.Item label={t('Outputs')}>
               <ValueList values={execution.outputs} />
             </Descriptions.Item>
           )}

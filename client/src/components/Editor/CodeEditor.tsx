@@ -3,6 +3,7 @@ import Editor, { type OnMount } from '@monaco-editor/react';
 import type * as Monaco from 'monaco-editor';
 import { analyzeDsl, findNode, serializeDsl, withCanonicalLineNumbers, type Command } from '@task1/shared';
 import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
+import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { DSL_LANGUAGE_ID, DSL_THEME, registerVariableHotkey, setupMonaco } from './monaco/setupMonaco';
 
@@ -69,7 +70,7 @@ export function CodeEditor() {
       .filter((line): line is number => line !== undefined)
       .map((line) => ({
         range: new monaco.Range(line, 1, line, 1),
-        options: { glyphMarginClassName: 'task1-breakpoint', glyphMarginHoverMessage: { value: 'Breakpoint (F9 to remove)' } },
+        options: { glyphMarginClassName: 'task1-breakpoint', glyphMarginHoverMessage: { value: t('Breakpoint (F9 to remove)') } },
       }));
     if (stoppedLine !== undefined) {
       items.push({
@@ -118,7 +119,7 @@ export function CodeEditor() {
     registerVariableHotkey(editor);
     editor.addAction({
       id: 'task1.toggleBreakpoint',
-      label: 'Toggle breakpoint',
+      label: t('Toggle breakpoint'),
       keybindings: [monaco.KeyCode.F9],
       run: (current) => {
         const position = current.getPosition();
@@ -153,7 +154,7 @@ export function CodeEditor() {
       wrapperProps={{ className: 'task1-code-editor' }}
       options={{
         readOnly,
-        readOnlyMessage: { value: 'Read-only: pull the task to change it' },
+        readOnlyMessage: { value: t('Read-only: pull the task to change it') },
         fontFamily: "'Cascadia Code', 'JetBrains Mono', Consolas, monospace",
         fontSize: 13,
         lineHeight: 22,

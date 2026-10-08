@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Input, Modal, Popover, Space, Table, Tooltip, type TableColumnsType } from 'antd';
 import { DeleteOutlined, InsertRowBelowOutlined, InsertRowRightOutlined, SnippetsOutlined } from '@ant-design/icons';
 import { formatDataTableLiteral, parseDataTableLiteral, type JsonScalar } from '@task1/shared';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { KindSelect, ScalarInput } from './ScalarInput';
-import { coerce, columnKind, rowId, type ScalarKind } from './valueModel';
+import { coerce, columnKind, countColumns, countRows, rowId, type ScalarKind } from './valueModel';
 
 interface Column {
   id: string;
@@ -40,10 +41,10 @@ function serialize(state: TableState): string | undefined {
 /** Problems that prevent saving the table. */
 function problemsOf(columns: readonly Column[]): string[] {
   const problems: string[] = [];
-  if (columns.some((column) => column.name.trim() === '')) problems.push('Every column needs a name.');
+  if (columns.some((column) => column.name.trim() === '')) problems.push(t('Every column needs a name.'));
   const names = columns.map((column) => column.name.trim().toLowerCase()).filter(Boolean);
   const duplicates = [...new Set(names.filter((name, index) => names.indexOf(name) !== index))];
-  if (duplicates.length > 0) problems.push(`Column names must be unique: ${duplicates.join(', ')}.`);
+  if (duplicates.length > 0) problems.push(t('Column names must be unique: {names}.', { names: duplicates.join(', ') }));
   return problems;
 }
 
@@ -137,23 +138,23 @@ export function DataTableEditorModal({ open, value, onSave, onClose }: DataTable
             <div className="flex items-center gap-1">
               <Input
                 size="small"
-                aria-label={`Name of column ${columnIndex + 1}`}
+                aria-label={t('Name of column {number}', { number: columnIndex + 1 })}
                 value={column.name}
                 status={column.name.trim() === '' ? 'error' : undefined}
                 onChange={(event) => setColumn(columnIndex, { name: event.target.value })}
                 style={{ fontWeight: 600 }}
               />
-              <Tooltip title="Remove column">
-                <Button size="small" type="text" icon={<DeleteOutlined />} aria-label={`Remove column ${column.name}`} onClick={() => removeColumn(columnIndex)} />
+              <Tooltip title={t('Remove column')}>
+                <Button size="small" type="text" icon={<DeleteOutlined />} aria-label={t('Remove column {name}', { name: column.name })} onClick={() => removeColumn(columnIndex)} />
               </Tooltip>
             </div>
-            <KindSelect size="small" label={`Type of column ${column.name}`} kind={column.kind} onChange={(kind) => setColumn(columnIndex, { kind })} />
+            <KindSelect size="small" label={t('Type of column {name}', { name: column.name })} kind={column.kind} onChange={(kind) => setColumn(columnIndex, { kind })} />
           </div>
         ),
         render: (_: unknown, row: Row, rowIndex: number) => (
           <ScalarInput
             size="small"
-            label={`${column.name}, row ${rowIndex}`}
+            label={t('{column}, row {number}', { column: column.name, number: rowIndex })}
             kind={column.kind}
             value={row.cells[columnIndex] ?? null}
             placeholder={column.kind === 'text' ? '' : undefined}
@@ -170,7 +171,7 @@ export function DataTableEditorModal({ open, value, onSave, onClose }: DataTable
             size="small"
             type="text"
             icon={<DeleteOutlined />}
-            aria-label="Remove row"
+            aria-label={t('Remove row')}
             onClick={() => setState({ columns, rows: rows.filter((existing) => existing.id !== row.id) })}
           />
         ),
@@ -191,9 +192,9 @@ export function DataTableEditorModal({ open, value, onSave, onClose }: DataTable
   return (
     <Modal
       open={open}
-      title="Data table"
+      title={t('Data table')}
       width={Math.min(1000, window.innerWidth - 48)}
-      okText="Save"
+      okText={t('Save')}
       okButtonProps={{ disabled: problems.length > 0 }}
       onOk={() => {
         onSave(serialize(state));
@@ -204,21 +205,21 @@ export function DataTableEditorModal({ open, value, onSave, onClose }: DataTable
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Button icon={<InsertRowRightOutlined />} onClick={addColumn}>
-          Add column
+          {t('Add column')}
         </Button>
         <Button icon={<InsertRowBelowOutlined />} onClick={addRow} disabled={columns.length === 0}>
-          Add row
+          {t('Add row')}
         </Button>
         <Popover
           open={pasteOpen}
           onOpenChange={setPasteOpen}
           trigger="click"
           placement="bottomLeft"
-          title="Paste from Excel"
+          title={t('Paste from Excel')}
           content={
             <div style={{ width: 380 }}>
               <div className="mb-2" style={{ color: palette.textMuted, fontSize: 12 }}>
-                Copy cells in Excel (first row = column names) and paste them here. This replaces the table.
+                {t('Copy cells in Excel (first row = column names) and paste them here. This replaces the table.')}
               </div>
               <Input.TextArea
                 autoFocus
@@ -230,25 +231,25 @@ export function DataTableEditorModal({ open, value, onSave, onClose }: DataTable
               />
               <Space className="mt-2 flex justify-end">
                 <Button size="small" onClick={() => setPasteOpen(false)}>
-                  Cancel
+                  {t('Cancel')}
                 </Button>
                 <Button size="small" type="primary" disabled={pasted.trim() === ''} onClick={applyPaste}>
-                  Use this data
+                  {t('Use this data')}
                 </Button>
               </Space>
             </div>
           }
         >
-          <Button icon={<SnippetsOutlined />}>Paste from Excel</Button>
+          <Button icon={<SnippetsOutlined />}>{t('Paste from Excel')}</Button>
         </Popover>
         <span className="ml-auto" style={{ color: palette.textSubtle, fontSize: 12 }}>
-          {rows.length} {rows.length === 1 ? 'row' : 'rows'} · {columns.length} {columns.length === 1 ? 'column' : 'columns'}
+          {countRows(rows.length)} · {countColumns(columns.length)}
         </span>
       </div>
       {problems.length > 0 && <Alert className="mb-3" type="error" showIcon message={problems.join(' ')} />}
       {columns.length === 0 ? (
         <div className="rounded-lg px-4 py-10 text-center" style={{ border: `1px dashed ${palette.border}`, color: palette.textMuted }}>
-          No columns yet. Add a column, or paste cells from Excel.
+          {t('No columns yet. Add a column, or paste cells from Excel.')}
         </div>
       ) : (
         <Table<Row>
@@ -259,7 +260,7 @@ export function DataTableEditorModal({ open, value, onSave, onClose }: DataTable
           dataSource={rows}
           columns={tableColumns}
           scroll={{ x: 'max-content', y: 420 }}
-          locale={{ emptyText: 'No rows: the table starts empty with these columns' }}
+          locale={{ emptyText: t('No rows: the table starts empty with these columns') }}
         />
       )}
     </Modal>

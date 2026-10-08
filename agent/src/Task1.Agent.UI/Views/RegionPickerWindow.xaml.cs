@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Task1.Agent.Hosting;
+using Task1.Agent.UI.Localization;
 
 namespace Task1.Agent.UI.Views;
 
@@ -32,7 +33,7 @@ public partial class RegionPickerWindow : Window
     {
         InitializeComponent();
         _point = point;
-        if (point) InstructionText.Text = "Botream: click the point for the mouse action";
+        if (point) InstructionText.Text = Loc.T("Botream: click the point for the mouse action");
         _keyboardProc = OnKeyboard; // kept alive while the hook exists
         MouseLeftButtonDown += OnMouseDown;
         MouseMove += OnMouseMove;

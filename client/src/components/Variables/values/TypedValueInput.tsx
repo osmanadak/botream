@@ -12,6 +12,7 @@ import {
   type VariableType,
 } from '@task1/shared';
 import { VariablePickerModal } from '@/components/PropertiesPanel/VariablePickerModal';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { DataTableEditorModal } from './DataTableEditorModal';
 import { DictionaryValueEditor } from './DictionaryValueEditor';
@@ -71,8 +72,8 @@ export function TypedValueInput({ type, value, onChange, variables, allowVariabl
   const problem = value === undefined ? null : checkTypedValue(type, value);
 
   const variableButton = (
-    <Tooltip title="Use the value of another variable">
-      <Button size="small" type="text" onClick={() => setPickerOpen(true)} style={{ ...MONOSPACE, color: palette.textSubtle }} aria-label="Use a variable">
+    <Tooltip title={t('Use the value of another variable')}>
+      <Button size="small" type="text" onClick={() => setPickerOpen(true)} style={{ ...MONOSPACE, color: palette.textSubtle }} aria-label={t('Use a variable')}>
         $
       </Button>
     </Tooltip>
@@ -86,8 +87,8 @@ export function TypedValueInput({ type, value, onChange, variables, allowVariabl
         value={trimmed}
         style={{ ...MONOSPACE, color: '#b45309' }}
         suffix={
-          <Tooltip title="Enter a value instead">
-            <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear variable" onClick={() => onChange(undefined)} />
+          <Tooltip title={t('Enter a value instead')}>
+            <Button size="small" type="text" icon={<CloseOutlined />} aria-label={t('Clear variable')} onClick={() => onChange(undefined)} />
           </Tooltip>
         }
       />
@@ -124,8 +125,8 @@ export function TypedValueInput({ type, value, onChange, variables, allowVariabl
             value={trimmed === 'true' ? 'true' : trimmed === 'false' ? 'false' : undefined}
             onChange={(event) => onChange(event.target.value as string)}
             options={[
-              { value: 'true', label: 'True' },
-              { value: 'false', label: 'False' },
+              { value: 'true', label: t('True') },
+              { value: 'false', label: t('False') },
             ]}
           />
         );
@@ -139,8 +140,8 @@ export function TypedValueInput({ type, value, onChange, variables, allowVariabl
               value={isNow ? 'now' : 'fixed'}
               onChange={(event) => onChange(event.target.value === 'now' ? 'now' : dayjs().startOf('minute').format(DATETIME_FORMAT))}
               options={[
-                { value: 'now', label: 'When the command runs (now)' },
-                { value: 'fixed', label: 'A fixed date and time' },
+                { value: 'now', label: t('When the command runs (now)') },
+                { value: 'fixed', label: t('A fixed date and time') },
               ]}
             />
             {!isNow && (
@@ -167,9 +168,9 @@ export function TypedValueInput({ type, value, onChange, variables, allowVariabl
         editor = (
           <div className="flex items-center gap-2">
             <Button icon={<TableOutlined />} onClick={() => setTableOpen(true)}>
-              {trimmed ? 'Edit table' : 'Create table'}
+              {trimmed ? t('Edit table') : t('Create table')}
             </Button>
-            <span style={{ color: palette.textMuted, fontSize: 13 }}>{describeValue('datatable', value) ?? 'Empty table'}</span>
+            <span style={{ color: palette.textMuted, fontSize: 13 }}>{describeValue('datatable', value) ?? t('Empty table')}</span>
           </div>
         );
         break;
@@ -194,10 +195,10 @@ export function TypedValueInput({ type, value, onChange, variables, allowVariabl
             disabled={textMode && !fitsEditor(type, value)}
             onClick={() => setAsText(!textMode)}
           >
-            {textMode ? 'Use the editor' : 'Edit as JSON'}
+            {textMode ? t('Use the editor') : t('Edit as JSON')}
           </Button>
           {textMode && !fitsEditor(type, value) && problem === null && (
-            <span style={{ color: palette.textSubtle, fontSize: 12 }}>Nested values can only be edited as JSON</span>
+            <span style={{ color: palette.textSubtle, fontSize: 12 }}>{t('Nested values can only be edited as JSON')}</span>
           )}
         </div>
       )}

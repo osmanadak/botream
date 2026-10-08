@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AutoComplete, Button, Empty, Input, InputNumber, Modal, Radio, type InputRef } from 'antd';
 import { PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
-import { humanizeIdentifier, referenceTo, variableParts, type DeclaredVariable, type VariableShape } from '@task1/shared';
+import { referenceTo, variableParts, type DeclaredVariable, type VariableShape } from '@task1/shared';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
+import { variableTypeLabel } from '@/components/Variables/values/valueModel';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace" };
@@ -13,24 +15,24 @@ type Part = 'whole' | 'item' | 'key' | 'cell' | 'row' | 'count' | 'length';
 
 const PART_OPTIONS: Record<VariableShape, { value: Part; label: string }[]> = {
   list: [
-    { value: 'whole', label: 'The whole list' },
-    { value: 'item', label: 'One item' },
-    { value: 'count', label: 'Number of items' },
+    { value: 'whole', label: t('The whole list') },
+    { value: 'item', label: t('One item') },
+    { value: 'count', label: t('Number of items') },
   ],
   keyed: [
-    { value: 'whole', label: 'The whole value' },
-    { value: 'key', label: 'One key / field' },
-    { value: 'count', label: 'Number of keys' },
+    { value: 'whole', label: t('The whole value') },
+    { value: 'key', label: t('One key / field') },
+    { value: 'count', label: t('Number of keys') },
   ],
   table: [
-    { value: 'whole', label: 'The whole table' },
-    { value: 'cell', label: 'One cell' },
-    { value: 'row', label: 'One row (record)' },
-    { value: 'count', label: 'Number of rows' },
+    { value: 'whole', label: t('The whole table') },
+    { value: 'cell', label: t('One cell') },
+    { value: 'row', label: t('One row (record)') },
+    { value: 'count', label: t('Number of rows') },
   ],
   text: [
-    { value: 'whole', label: 'The text' },
-    { value: 'length', label: 'Its length' },
+    { value: 'whole', label: t('The text') },
+    { value: 'length', label: t('Its length') },
   ],
   value: [],
 };
@@ -141,14 +143,14 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
   const reference = chosen ? buildReference(chosen.name, part, index, key.trim()) : null;
 
   return (
-    <Modal open={open} onCancel={onClose} footer={null} title="Insert variable" width={chosen ? 720 : 440} destroyOnHidden>
+    <Modal open={open} onCancel={onClose} footer={null} title={t('Insert variable')} width={chosen ? 720 : 440} destroyOnHidden>
       <div className="flex gap-4">
         <div className="min-w-0 flex-1" style={{ maxWidth: chosen ? 320 : undefined }}>
           <Input
             ref={searchRef}
             value={query}
             prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-            placeholder="Search variables"
+            placeholder={t('Search variables')}
             onChange={(event) => {
               setQuery(event.target.value);
               setActive(0);
@@ -156,7 +158,7 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
             onKeyDown={handleKeyDown}
           />
           <div className="mt-3 max-h-80 overflow-auto" role="listbox">
-            {filtered.length === 0 && !newName && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No matching variables" />}
+            {filtered.length === 0 && !newName && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No matching variables')} />}
             {filtered.length === 0 && newName && (
               <button
                 type="button"
@@ -164,7 +166,7 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
                 className="flex w-full cursor-pointer items-center gap-2 rounded-md border-0 px-3 py-2 text-left"
                 style={{ background: palette.primarySoft, color: palette.primary }}
               >
-                <PlusOutlined /> Create <span style={{ ...MONOSPACE, fontWeight: 500 }}>{referenceTo(newName)}</span>
+                <PlusOutlined /> {t('Create')} <span style={{ ...MONOSPACE, fontWeight: 500 }}>{referenceTo(newName)}</span>
               </button>
             )}
             {filtered.map((variable, position) => {
@@ -184,7 +186,7 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
                 >
                   <span style={{ ...MONOSPACE, color: '#b45309', fontWeight: 500 }}>{referenceTo(variable.name)}</span>
                   <span className="flex items-center gap-2" style={{ color: palette.textSubtle, fontSize: 12 }}>
-                    {[variable.type ? humanizeIdentifier(variable.type) : undefined, variable.source].filter(Boolean).join(' · ')}
+                    {[variable.type ? variableTypeLabel(variable.type) : undefined, variable.source].filter(Boolean).join(' · ')}
                     {details && <RightOutlined style={{ fontSize: 10 }} />}
                   </span>
                 </button>
@@ -192,9 +194,9 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
             })}
           </div>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <span style={{ color: palette.textSubtle, fontSize: 12 }}>↑ ↓ to navigate · Enter to insert · → for items and keys</span>
+            <span style={{ color: palette.textSubtle, fontSize: 12 }}>{t('↑ ↓ to navigate · Enter to insert · → for items and keys')}</span>
             <Button size="small" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
-              New variable
+              {t('New variable')}
             </Button>
           </div>
         </div>
@@ -202,23 +204,23 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
         {chosen && parts && (
           <div className="flex-1 rounded-lg p-4" style={{ background: '#f9fafb', border: `1px solid ${palette.border}` }}>
             <div className="mb-3" style={{ fontWeight: 600, color: palette.textStrong }}>
-              Insert from <span style={{ ...MONOSPACE, color: '#b45309' }}>{referenceTo(chosen.name)}</span>
+              {t('Insert from')} <span style={{ ...MONOSPACE, color: '#b45309' }}>{referenceTo(chosen.name)}</span>
             </div>
             <Radio.Group className="flex flex-col gap-1.5" value={part} onChange={(event) => setPart(event.target.value as Part)} options={PART_OPTIONS[parts.shape]} />
 
             {(part === 'item' || part === 'row' || part === 'cell') && (
               <div className="mt-3">
                 <div className="mb-1" style={{ color: palette.textMuted, fontSize: 12 }}>
-                  {part === 'item' ? 'Item' : 'Row'} number (0 = first)
+                  {part === 'item' ? t('Item number (0 = first)') : t('Row number (0 = first)')}
                 </div>
-                <InputNumber<number> min={0} precision={0} className="w-full" value={index} onChange={(next) => setIndex(next)} aria-label="Index" />
+                <InputNumber<number> min={0} precision={0} className="w-full" value={index} onChange={(next) => setIndex(next)} aria-label={t('Index')} />
               </div>
             )}
             {(part === 'key' || part === 'cell') && (
               <div className="mt-3">
                 <div className="mb-1" style={{ color: palette.textMuted, fontSize: 12 }}>
-                  {part === 'cell' ? 'Column' : chosen.type === 'dictionary' ? 'Key' : 'Field'}
-                  {parts.keys.length === 0 && ' (type its name)'}
+                  {part === 'cell' ? t('Column') : chosen.type === 'dictionary' ? t('Key') : t('Field')}
+                  {parts.keys.length === 0 && ` ${t('(type its name)')}`}
                 </div>
                 <AutoComplete
                   className="w-full"
@@ -227,12 +229,12 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
                   options={parts.keys.map((name) => ({ value: name }))}
                   filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
                   status={key.trim() && !FIELD_NAME.test(key.trim()) ? 'error' : undefined}
-                  placeholder={part === 'cell' ? 'Name' : 'e.g. Total'}
-                  aria-label={part === 'cell' ? 'Column' : 'Key'}
+                  placeholder={part === 'cell' ? t('Name') : t('e.g. Total')}
+                  aria-label={part === 'cell' ? t('Column') : t('Key')}
                 />
                 {key.trim() && !FIELD_NAME.test(key.trim()) && (
                   <div className="mt-1" style={{ color: palette.danger, fontSize: 12 }}>
-                    Only letters, digits and _ can follow the dot (no spaces).
+                    {t('Only letters, digits and _ can follow the dot (no spaces).')}
                   </div>
                 )}
               </div>
@@ -243,7 +245,7 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
                 {reference ?? '…'}
               </code>
               <Button type="primary" disabled={!reference} onClick={() => reference && pick(chosen, reference)}>
-                Insert
+                {t('Insert')}
               </Button>
             </div>
           </div>

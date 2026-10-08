@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { App, Button, Spin } from 'antd';
 import { CaretRightOutlined, LoadingOutlined, PauseCircleOutlined, StopOutlined } from '@ant-design/icons';
 import { useExecutionMonitor, useExecutionMutations } from '@/hooks/useExecutions';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { useElapsed, useFinishedNotice } from './executionNotices';
@@ -30,7 +31,7 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
     try {
       await cancel.mutateAsync(executionId);
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not stop the task'));
+      message.error(getErrorMessage(error, t('Could not stop the task')));
     }
   };
 
@@ -38,7 +39,7 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
     try {
       await resume.mutateAsync(executionId);
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not resume the task'));
+      message.error(getErrorMessage(error, t('Could not resume the task')));
     }
   };
 
@@ -48,7 +49,7 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
     <div
       role="alertdialog"
       aria-live="polite"
-      aria-label="Task is running"
+      aria-label={t('Task is running')}
       className="fixed inset-0 flex items-center justify-center"
       style={{ zIndex: 1100, background: 'rgba(247, 248, 250, 0.55)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
     >
@@ -63,22 +64,26 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
         )}
         <div>
           <div style={{ fontWeight: 650, fontSize: 16, color: palette.textStrong }}>
-            {waiting ? 'Starting the task…' : paused ? `${execution.taskName} is paused` : `Running ${execution.taskName}`}
+            {waiting
+              ? t('Starting the task…')
+              : paused
+                ? t('{task} is paused', { task: execution.taskName })
+                : t('Running {task}', { task: execution.taskName })}
           </div>
           {paused && execution.pauseMessage && <div style={{ color: palette.text, fontSize: 13, marginTop: 6, whiteSpace: 'pre-wrap' }}>{execution.pauseMessage}</div>}
           <div style={{ color: palette.textMuted, fontSize: 13, marginTop: 4 }}>
-            {execution ? `on ${execution.agentName}` : 'Contacting the agent'}
+            {execution ? t('on {agent}', { agent: execution.agentName }) : t('Contacting the agent')}
             {elapsed && ` · ${elapsed}`}
           </div>
         </div>
         <div className="mt-1 flex gap-2">
           {paused && (
             <Button type="primary" icon={<CaretRightOutlined />} loading={resume.isPending} onClick={() => void requestResume()}>
-              Resume
+              {t('Resume')}
             </Button>
           )}
           <Button danger icon={<StopOutlined />} loading={cancel.isPending} onClick={() => void requestCancel()}>
-            Cancel
+            {t('Cancel')}
           </Button>
         </div>
         <Button
@@ -89,7 +94,7 @@ export function ExecutionOverlay({ executionId, onClose }: ExecutionOverlayProps
             navigate(`/executions/${executionId}`);
           }}
         >
-          Watch the live log
+          {t('Watch the live log')}
         </Button>
       </div>
     </div>

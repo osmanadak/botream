@@ -7,15 +7,28 @@ import { useAgents } from '@/hooks/useExecutions';
 import { useTaskInterface, useTaskList } from '@/hooks/useTasks';
 import { useTriggerMutations } from '@/hooks/useTriggers';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
+import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 
 export const TRIGGER_TYPE_VIEW: Record<TriggerType, { label: string; icon: ReactNode; description: string }> = {
-  file: { label: 'File', icon: <FolderOpenOutlined />, description: 'A file appears in a folder on the agent machine' },
-  mail: { label: 'Mail', icon: <MailOutlined />, description: 'A mail arrives in a mailbox (checked by the agent)' },
-  webhook: { label: 'Webhook', icon: <ApiOutlined />, description: 'Another system calls the trigger’s web address' },
-  hotkey: { label: 'Hotkey', icon: <ThunderboltOutlined />, description: 'Someone presses a key combination on the agent machine' },
+  file: { label: t('File'), icon: <FolderOpenOutlined />, description: t('A file appears in a folder on the agent machine') },
+  mail: { label: t('Mail'), icon: <MailOutlined />, description: t('A mail arrives in a mailbox (checked by the agent)') },
+  webhook: { label: t('Webhook'), icon: <ApiOutlined />, description: t('Another system calls the trigger’s web address') },
+  hotkey: { label: t('Hotkey'), icon: <ThunderboltOutlined />, description: t('Someone presses a key combination on the agent machine') },
 };
+
+/** A translated sentence with its `{input}` placeholder shown as code. */
+function withCode(sentence: string, code: string): ReactNode {
+  const [before, after = ''] = sentence.split('{input}');
+  return (
+    <>
+      {before}
+      <code>{code}</code>
+      {after}
+    </>
+  );
+}
 
 /** Webhook target select values: 'any', 'agent:<id>' or 'group:<id>'. */
 const ANY_AGENT = 'any';
@@ -38,7 +51,7 @@ function HotkeyInput({ value, onChange }: { value?: string; onChange?: (value: s
     const parts = [event.ctrlKey && 'Ctrl', event.altKey && 'Alt', event.shiftKey && 'Shift', event.metaKey && 'Win', key].filter(Boolean);
     onChange?.(parts.join('+'));
   };
-  return <Input value={value} onKeyDown={record} onChange={(event) => onChange?.(event.target.value)} placeholder="Press the keys, e.g. Ctrl+Shift+F9" style={{ maxWidth: 260 }} />;
+  return <Input value={value} onKeyDown={record} onChange={(event) => onChange?.(event.target.value)} placeholder={t('Press the keys, e.g. {example}', { example: 'Ctrl+Shift+F9' })} style={{ maxWidth: 260 }} />;
 }
 
 interface TriggerFormModalProps {
@@ -96,36 +109,41 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
     try {
       if (trigger) {
         await update.mutateAsync({ id: trigger.id, request });
-        message.success('Trigger saved');
+        message.success(t('Trigger saved'));
       } else {
         const created = await create.mutateAsync({ ...request, type });
-        message.success(`Trigger ${request.name} created`);
+        message.success(t('Trigger {name} created', { name: request.name }));
         if (created.webhookToken) onToken(created);
       }
       onClose();
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not save the trigger'));
+      message.error(getErrorMessage(error, t('Could not save the trigger')));
     }
   };
 
   const agentOptions = agents.map((agent) => ({
     value: `agent:${agent.id}`,
-    label: `${agent.name}${agent.approvalStatus !== 'Approved' ? ' (not approved)' : agent.status === 'Offline' ? ' (offline)' : ''}`,
+    label:
+      agent.approvalStatus !== 'Approved'
+        ? t('{name} (not approved)', { name: agent.name })
+        : agent.status === 'Offline'
+          ? t('{name} (offline)', { name: agent.name })
+          : agent.name,
   }));
 
   return (
     <Modal
-      title={trigger ? 'Edit trigger' : 'New trigger'}
+      title={trigger ? t('Edit trigger') : t('New trigger')}
       open={open}
       onCancel={onClose}
       onOk={() => void submit()}
-      okText={trigger ? 'Save' : 'Create'}
+      okText={trigger ? t('Save') : t('Create')}
       okButtonProps={{ loading: create.isPending || update.isPending }}
       width={680}
       destroyOnHidden
     >
       <Form form={form} layout="vertical" requiredMark="optional" className="pt-2">
-        <Form.Item label="Starts when" required>
+        <Form.Item label={t('Starts when')} required>
           <Radio.Group
             value={type}
             onChange={(event) => {
@@ -150,22 +168,22 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
             ))}
           </Radio.Group>
         </Form.Item>
-        <Form.Item name="name" label="Name" rules={[{ required: true, whitespace: true, message: 'Enter a name' }, { max: 100 }]}>
-          <Input placeholder="e.g. New invoices" />
+        <Form.Item name="name" label={t('Name')} rules={[{ required: true, whitespace: true, message: t('Enter a name') }, { max: 100 }]}>
+          <Input placeholder={t('e.g. New invoices')} />
         </Form.Item>
         <div className="grid grid-cols-2 gap-x-4">
-          <Form.Item name="taskId" label="Task" rules={[{ required: true, message: 'Choose a task' }]}>
+          <Form.Item name="taskId" label={t('Task')} rules={[{ required: true, message: t('Choose a task') }]}>
             <Select
               showSearch
               optionFilterProp="label"
-              placeholder="Task to run"
-              options={tasks.map((task) => ({ value: task.id, label: task.name, disabled: task.versionNumber === null, title: task.versionNumber === null ? 'Push the task first: triggers run its public version' : undefined }))}
+              placeholder={t('Task to run')}
+              options={tasks.map((task) => ({ value: task.id, label: task.name, disabled: task.versionNumber === null, title: task.versionNumber === null ? t('Push the task first: triggers run its public version') : undefined }))}
             />
           </Form.Item>
           <Form.Item
             name="agent"
-            label={watched ? 'Agent (watches and runs)' : 'Runs on'}
-            rules={watched ? [{ validator: (_, value: string) => (value?.startsWith('agent:') ? Promise.resolve() : Promise.reject(new Error('Choose the agent'))) }] : []}
+            label={watched ? t('Agent (watches and runs)') : t('Runs on')}
+            rules={watched ? [{ validator: (_, value: string) => (value?.startsWith('agent:') ? Promise.resolve() : Promise.reject(new Error(t('Choose the agent')))) }] : []}
           >
             <Select
               showSearch
@@ -174,9 +192,9 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
                 watched
                   ? agentOptions
                   : [
-                      { value: ANY_AGENT, label: 'Any available agent' },
-                      ...(groups.length > 0 ? [{ label: 'Agent groups', options: groups.map((group) => ({ value: `group:${group.id}`, label: `${group.name} (${group.agents.length} agents)` })) }] : []),
-                      { label: 'Agents', options: agentOptions },
+                      { value: ANY_AGENT, label: t('Any available agent') },
+                      ...(groups.length > 0 ? [{ label: t('Agent groups'), options: groups.map((group) => ({ value: `group:${group.id}`, label: t('{name} ({count} agents)', { name: group.name, count: group.agents.length }) })) }] : []),
+                      { label: t('Agents'), options: agentOptions },
                     ]
               }
             />
@@ -185,17 +203,17 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
 
         {type === 'file' && (
           <>
-            <Form.Item name={['config', 'folder']} label="Folder" rules={[{ required: true, message: 'Enter the folder to watch' }]} extra="On the agent machine, or a share it can reach (\\server\share\in). %USERPROFILE% and other variables work.">
+            <Form.Item name={['config', 'folder']} label={t('Folder')} rules={[{ required: true, message: t('Enter the folder to watch') }]} extra={t('On the agent machine, or a share it can reach ({example}). {variable} and other variables work.', { example: '\\\\server\\share\\in', variable: '%USERPROFILE%' })}>
               <Input placeholder="C:\Invoices\In" />
             </Form.Item>
             <div className="grid grid-cols-3 gap-x-4">
-              <Form.Item name={['config', 'filter']} label="Files">
+              <Form.Item name={['config', 'filter']} label={t('Files')}>
                 <Input placeholder="*.pdf" />
               </Form.Item>
-              <Form.Item name={['config', 'event']} label="When a file is">
-                <Select options={[{ value: 'created', label: 'Created' }, { value: 'changed', label: 'Changed' }, { value: 'deleted', label: 'Deleted' }]} />
+              <Form.Item name={['config', 'event']} label={t('When a file is')}>
+                <Select options={[{ value: 'created', label: t('Created') }, { value: 'changed', label: t('Changed') }, { value: 'deleted', label: t('Deleted') }]} />
               </Form.Item>
-              <Form.Item name={['config', 'subfolders']} label="Subfolders too" valuePropName="checked">
+              <Form.Item name={['config', 'subfolders']} label={t('Subfolders too')} valuePropName="checked">
                 <Switch />
               </Form.Item>
             </div>
@@ -205,63 +223,63 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
         {type === 'mail' && (
           <>
             <div className="grid grid-cols-[1fr_110px_150px] gap-x-4">
-              <Form.Item name={['config', 'server']} label="IMAP server" rules={[{ required: true, message: 'Enter the IMAP server' }]}>
+              <Form.Item name={['config', 'server']} label={t('IMAP server')} rules={[{ required: true, message: t('Enter the IMAP server') }]}>
                 <Input placeholder="outlook.office365.com" />
               </Form.Item>
-              <Form.Item name={['config', 'port']} label="Port">
+              <Form.Item name={['config', 'port']} label={t('Port')}>
                 <InputNumber min={1} max={65535} className="w-full" />
               </Form.Item>
-              <Form.Item name={['config', 'security']} label="Security">
-                <Select options={[{ value: 'ssl', label: 'SSL/TLS' }, { value: 'starttls', label: 'STARTTLS' }, { value: 'none', label: 'None' }]} />
+              <Form.Item name={['config', 'security']} label={t('Security')}>
+                <Select options={[{ value: 'ssl', label: 'SSL/TLS' }, { value: 'starttls', label: 'STARTTLS' }, { value: 'none', label: t('None') }]} />
               </Form.Item>
             </div>
-            <Form.Item name={['config', 'authType']} label="Sign-in">
+            <Form.Item name={['config', 'authType']} label={t('Sign-in')}>
               <Radio.Group
                 options={[
-                  { value: 'password', label: 'User name and password' },
-                  { value: 'oauth2', label: 'Microsoft 365 (OAuth, app registration)' },
+                  { value: 'password', label: t('User name and password') },
+                  { value: 'oauth2', label: t('Microsoft 365 (OAuth, app registration)') },
                 ]}
               />
             </Form.Item>
             {authType === 'oauth2' && (
               <div className="grid grid-cols-2 gap-x-4">
-                <Form.Item name={['config', 'tenant']} label="Tenant" rules={[{ required: true, message: 'Enter the tenant' }]}>
+                <Form.Item name={['config', 'tenant']} label={t('Tenant')} rules={[{ required: true, message: t('Enter the tenant') }]}>
                   <Input placeholder="contoso.onmicrosoft.com" />
                 </Form.Item>
-                <Form.Item name={['config', 'mailbox']} label="Mailbox" rules={[{ required: true, message: 'Enter the mailbox address' }]}>
+                <Form.Item name={['config', 'mailbox']} label={t('Mailbox')} rules={[{ required: true, message: t('Enter the mailbox address') }]}>
                   <Input placeholder="orders@contoso.com" />
                 </Form.Item>
               </div>
             )}
             <div className="grid grid-cols-2 gap-x-4">
-              <Form.Item name={['config', 'vault']} label="Vault" rules={[{ required: true, message: 'Choose the vault' }]}>
+              <Form.Item name={['config', 'vault']} label={t('Vault')} rules={[{ required: true, message: t('Choose the vault') }]}>
                 <Select showSearch options={vaults.map((vault) => ({ value: vault.name, label: vault.name }))} onChange={() => form.setFieldValue(['config', 'credential'], undefined)} />
               </Form.Item>
               <Form.Item
                 name={['config', 'credential']}
-                label="Credential"
-                rules={[{ required: true, message: 'Choose the credential' }]}
-                extra={authType === 'oauth2' ? 'User name: the application (client) id; password: the client secret.' : undefined}
+                label={t('Credential')}
+                rules={[{ required: true, message: t('Choose the credential') }]}
+                extra={authType === 'oauth2' ? t('User name: the application (client) id; password: the client secret.') : undefined}
               >
                 <Select showSearch options={credentials.map((credential) => ({ value: credential.name, label: credential.name }))} />
               </Form.Item>
             </div>
             <div className="grid grid-cols-2 gap-x-4">
-              <Form.Item name={['config', 'fromContains']} label="From contains">
+              <Form.Item name={['config', 'fromContains']} label={t('From contains')}>
                 <Input placeholder="@supplier.com" />
               </Form.Item>
-              <Form.Item name={['config', 'subjectContains']} label="Subject contains">
-                <Input placeholder="Invoice" />
+              <Form.Item name={['config', 'subjectContains']} label={t('Subject contains')}>
+                <Input placeholder={t('Invoice')} />
               </Form.Item>
-              <Form.Item name={['config', 'folder']} label="Mail folder">
+              <Form.Item name={['config', 'folder']} label={t('Mail folder')}>
                 <Input placeholder="INBOX" />
               </Form.Item>
-              <Form.Item name={['config', 'intervalSeconds']} label="Check every (seconds)">
+              <Form.Item name={['config', 'intervalSeconds']} label={t('Check every (seconds)')}>
                 <InputNumber min={15} max={3600} className="w-full" />
               </Form.Item>
             </div>
             <div style={{ color: palette.textMuted, fontSize: 12, marginTop: -8, marginBottom: 12 }}>
-              Unread mails that match start the task one by one and are marked as read.
+              {t('Unread mails that match start the task one by one and are marked as read.')}
             </div>
           </>
         )}
@@ -269,18 +287,18 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
         {type === 'hotkey' && (
           <Form.Item
             name={['config', 'keys']}
-            label="Key combination"
+            label={t('Key combination')}
             rules={[
-              { required: true, message: 'Press a key combination' },
+              { required: true, message: t('Press a key combination') },
               {
                 validator: (_, value: string | undefined) => {
                   if (!value) return Promise.resolve();
                   const parsed = parseHotkey(value);
-                  return 'error' in parsed ? Promise.reject(new Error(parsed.error)) : Promise.resolve();
+                  return 'error' in parsed ? Promise.reject(new Error(t(parsed.error))) : Promise.resolve();
                 },
               },
             ]}
-            extra="Works while someone is signed in on the agent machine and the Botream Agent tray app runs."
+            extra={t('Works while someone is signed in on the agent machine and the Botream Agent tray app runs.')}
           >
             <HotkeyInput />
           </Form.Item>
@@ -288,21 +306,22 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
 
         {type === 'webhook' && (
           <div style={{ color: palette.textMuted, fontSize: 13, marginBottom: 16 }}>
-            The trigger gets a web address and a token when it is created. Other systems call it with <code>POST</code>; the request body reaches the task as
-            <code> $trigger.Body$</code>.
+            {t('The trigger gets a web address and a token when it is created.')} {t('Other systems call it with')} <code>POST</code>;{' '}
+            {t('the request body reaches the task as')} <code>$trigger.Body$</code>.
           </div>
         )}
 
         {taskInterface && !declaresTrigger && (
           <div className="mb-4 rounded-lg px-3 py-2" style={{ background: '#fffbeb', border: '1px solid #fde68a', fontSize: 13, color: '#92400e' }}>
-            The task has no <code>trigger</code> input, so it will not see the event’s details. Add <code>input --name:trigger --type:record --required:false</code> to use them.
+            {withCode(t('The task has no {input} input, so it will not see the event’s details.'), 'trigger')} {t('Add this line to use them:')}{' '}
+            <code>input --name:trigger --type:record --required:false</code>
           </div>
         )}
 
         {taskInterface && taskInterface.inputs.some((input) => input.name !== TRIGGER_INPUT) && (
           <>
             <div className="mb-2" style={{ fontSize: 12, fontWeight: 600, color: palette.textMuted, letterSpacing: 0.3 }}>
-              INPUTS
+              {t('Inputs').toLocaleUpperCase(getLocale())}
             </div>
             <div className="grid grid-cols-2 gap-x-4">
               {taskInterface.inputs
@@ -319,7 +338,7 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
                         </Tag>
                       </span>
                     }
-                    rules={input.isRequired && input.defaultValue === null ? [{ required: true, message: `${input.name} is required` }] : []}
+                    rules={input.isRequired && input.defaultValue === null ? [{ required: true, message: t('{name} is required', { name: input.name }) }] : []}
                   >
                     <Input placeholder={input.defaultValue ?? undefined} />
                   </Form.Item>
@@ -328,7 +347,7 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
           </>
         )}
 
-        <Form.Item name="isActive" label="Active" valuePropName="checked" className="mb-0">
+        <Form.Item name="isActive" label={t('Active')} valuePropName="checked" className="mb-0">
           <Switch />
         </Form.Item>
       </Form>

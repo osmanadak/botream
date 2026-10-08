@@ -3,6 +3,7 @@ import { App, Form, Input, InputNumber, Modal } from 'antd';
 import type { WorkQueueDto } from '@task1/shared';
 import { useQueueMutations } from '@/hooks/useQueues';
 import { getErrorMessage } from '@/utils/apiError';
+import { t } from '@/i18n';
 
 interface Values {
   name: string;
@@ -33,7 +34,7 @@ export function QueueFormModal({ open, queue, onClose }: QueueFormModalProps) {
     try {
       if (queue) await update.mutateAsync({ id: queue.id, request: values });
       else await create.mutateAsync(values);
-      message.success(queue ? `${values.name} saved` : `${values.name} created`);
+      message.success(queue ? t('{name} saved', { name: values.name }) : t('{name} created', { name: values.name }));
       onClose();
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -43,25 +44,25 @@ export function QueueFormModal({ open, queue, onClose }: QueueFormModalProps) {
   return (
     <Modal
       open={open}
-      title={queue ? 'Edit queue' : 'New queue'}
-      okText={queue ? 'Save' : 'Create'}
+      title={queue ? t('Edit queue') : t('New queue')}
+      okText={queue ? t('Save') : t('Create')}
       onOk={() => void submit()}
       onCancel={onClose}
       confirmLoading={create.isPending || update.isPending}
       destroyOnHidden
     >
       <Form form={form} layout="vertical" className="mt-4">
-        <Form.Item name="name" label="Name" rules={[{ required: true, message: 'Give the queue a name' }, { max: 100 }]} extra="Tasks refer to the queue by this name (queue --queue:Invoices).">
+        <Form.Item name="name" label={t('Name')} rules={[{ required: true, message: t('Give the queue a name') }, { max: 100 }]} extra={t('Tasks refer to the queue by this name ({example}).', { example: 'queue --queue:Invoices' })}>
           <Input placeholder="Invoices" autoFocus />
         </Form.Item>
-        <Form.Item name="description" label="Description" rules={[{ max: 500 }]}>
-          <Input.TextArea rows={2} placeholder="What the items are and which task processes them" />
+        <Form.Item name="description" label={t('Description')} rules={[{ max: 500 }]}>
+          <Input.TextArea rows={2} placeholder={t('What the items are and which task processes them')} />
         </Form.Item>
         <Form.Item
           name="maxRetries"
-          label="Retries"
+          label={t('Retries')}
           rules={[{ required: true }]}
-          extra="How many times a failed item goes back to the queue before it stays failed (0: never)."
+          extra={t('How many times a failed item goes back to the queue before it stays failed (0: never).')}
         >
           <InputNumber min={0} max={100} className="w-32" />
         </Form.Item>

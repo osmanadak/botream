@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/Common/PageHeader';
 import { GlobalValueFormModal } from '@/components/GlobalValues/GlobalValueFormModal';
 import { describeValue } from '@/components/Variables/values/valueModel';
 import { useGlobalValueMutations, useGlobalValues } from '@/hooks/useGlobalValues';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatRelativeTime } from '@/utils/format';
@@ -14,7 +15,7 @@ const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace", fontSize
 
 /** The value as one short line: text as it is, collections summarized. */
 function preview(global: GlobalValueDto): string {
-  if (global.type === 'string') return global.value === '' ? '(empty)' : global.value;
+  if (global.type === 'string') return global.value === '' ? t('(empty)') : global.value;
   return describeValue(global.type, global.value) ?? global.value;
 }
 
@@ -32,14 +33,14 @@ export default function GlobalValuesPage() {
 
   const confirmDelete = (global: GlobalValueDto) =>
     modal.confirm({
-      title: `Delete ${global.name}?`,
-      content: `Tasks that read $Global.${global.name}$ will fail until it exists again.`,
-      okText: 'Delete',
+      title: t('Delete {name}?', { name: global.name }),
+      content: t('Tasks that read {variable} will fail until it exists again.', { variable: `$Global.${global.name}$` }),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await remove.mutateAsync(global.id);
-          message.success(`${global.name} deleted`);
+          message.success(t('{name} deleted', { name: global.name }));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -48,7 +49,7 @@ export default function GlobalValuesPage() {
 
   const columns: TableProps<GlobalValueDto>['columns'] = [
     {
-      title: 'Name',
+      title: t('Name'),
       key: 'name',
       render: (_, global) => (
         <div className="min-w-0">
@@ -57,9 +58,9 @@ export default function GlobalValuesPage() {
         </div>
       ),
     },
-    { title: 'Type', dataIndex: 'type', width: 120, render: (type: string) => <Tag bordered={false}>{humanizeIdentifier(type)}</Tag> },
+    { title: t('Type'), dataIndex: 'type', width: 120, render: (type: string) => <Tag bordered={false}>{humanizeIdentifier(type)}</Tag> },
     {
-      title: 'Value',
+      title: t('Value'),
       key: 'value',
       render: (_, global) => (
         <Tooltip title={global.value.length > 60 ? <span style={{ whiteSpace: 'pre-wrap' }}>{global.value.slice(0, 2000)}</span> : undefined}>
@@ -70,7 +71,7 @@ export default function GlobalValuesPage() {
       ),
     },
     {
-      title: 'Changed',
+      title: t('Changed'),
       key: 'updated',
       width: 170,
       render: (_, global) => (
@@ -86,11 +87,11 @@ export default function GlobalValuesPage() {
       width: 100,
       render: (_, global) => (
         <Space size={0}>
-          <Tooltip title="Edit">
-            <Button type="text" icon={<EditOutlined />} onClick={() => setForm({ open: true, global })} aria-label="Edit" />
+          <Tooltip title={t('Edit')}>
+            <Button type="text" icon={<EditOutlined />} onClick={() => setForm({ open: true, global })} aria-label={t('Edit')} />
           </Tooltip>
-          <Tooltip title="Delete">
-            <Button type="text" danger icon={<DeleteOutlined />} onClick={() => confirmDelete(global)} aria-label="Delete" />
+          <Tooltip title={t('Delete')}>
+            <Button type="text" danger icon={<DeleteOutlined />} onClick={() => confirmDelete(global)} aria-label={t('Delete')} />
           </Tooltip>
         </Space>
       ),
@@ -100,16 +101,16 @@ export default function GlobalValuesPage() {
   return (
     <div>
       <PageHeader
-        title="Global values"
-        description="Values every task reads as $Global.Name$ — folders, addresses, limits, lists — kept in one place, so changing them needs no task edits. Runs get the values of the moment they start. Keep passwords in vaults."
+        title={t('Global values')}
+        description={t('Values every task reads as $Global.Name$ — folders, addresses, limits, lists — kept in one place, so changing them needs no task edits. Runs get the values of the moment they start. Keep passwords in vaults.')}
         actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ open: true, global: null })}>
-            New global value
+            {t('New global value')}
           </Button>
         }
       />
       <div className="mb-3">
-        <Input allowClear prefix={<SearchOutlined />} placeholder="Search" value={search} onChange={(event) => setSearch(event.target.value)} className="max-w-xs" />
+        <Input allowClear prefix={<SearchOutlined />} placeholder={t('Search')} value={search} onChange={(event) => setSearch(event.target.value)} className="max-w-xs" />
       </div>
       <Card styles={{ body: { padding: 0 } }}>
         <Table<GlobalValueDto>
@@ -123,7 +124,7 @@ export default function GlobalValuesPage() {
             emptyText: (
               <Empty
                 image={<GlobalOutlined style={{ fontSize: 44, color: palette.textSubtle }} />}
-                description="No global values yet. Create one, then use it in any task as $Global.Name$."
+                description={t('No global values yet. Create one, then use it in any task as $Global.Name$.')}
               />
             ),
           }}

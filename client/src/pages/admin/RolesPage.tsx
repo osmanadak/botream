@@ -8,6 +8,7 @@ import { useRoleMutations } from '@/hooks/useAdmin';
 import { useRoles } from '@/hooks/useUsers';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
+import { t } from '@/i18n';
 
 function DescriptionModal({ role, onClose }: { role: RoleDto | null; onClose: () => void }) {
   const { message } = App.useApp();
@@ -16,17 +17,17 @@ function DescriptionModal({ role, onClose }: { role: RoleDto | null; onClose: ()
 
   return (
     <Modal
-      title={role ? `Describe the ${role.name} role` : ''}
+      title={role ? t('Describe the {role} role', { role: role.name }) : ''}
       open={role !== null}
       onCancel={onClose}
       afterOpenChange={(open) => open && setDescription(role?.description ?? '')}
-      okText="Save"
+      okText={t('Save')}
       okButtonProps={{ loading: update.isPending }}
       onOk={async () => {
         if (!role) return;
         try {
           await update.mutateAsync({ id: role.id, description: description.trim() || null });
-          message.success('Description saved');
+          message.success(t('Description saved'));
           onClose();
         } catch (error) {
           message.error(getErrorMessage(error));
@@ -45,7 +46,7 @@ export default function RolesPage() {
 
   return (
     <div>
-      <PageHeader title="Roles & permissions" description="Every user has one role. Roles are built in; assign them on the Users page." />
+      <PageHeader title={t('Roles & permissions')} description={t('Every user has one role. Roles are built in; assign them on the Users page.')} />
       {isPending || !roles ? (
         <Card>
           <Skeleton active />
@@ -57,27 +58,27 @@ export default function RolesPage() {
               <Card key={role.id} styles={{ body: { padding: 18 } }}>
                 <div className="flex items-start justify-between">
                   <RoleBadge role={role.name} />
-                  <Tooltip title="Edit description">
-                    <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setEditing(role)} aria-label={`Edit ${role.name}`} />
+                  <Tooltip title={t('Edit description')}>
+                    <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setEditing(role)} aria-label={t('Edit {name}', { name: role.name })} />
                   </Tooltip>
                 </div>
                 <div style={{ marginTop: 10, fontSize: 22, fontWeight: 650, color: palette.textStrong }}>
-                  {role.userCount} <span style={{ fontSize: 13, fontWeight: 400, color: palette.textMuted }}>active {role.userCount === 1 ? 'user' : 'users'}</span>
+                  {role.userCount} <span style={{ fontSize: 13, fontWeight: 400, color: palette.textMuted }}>{role.userCount === 1 ? t('active user') : t('active users')}</span>
                 </div>
                 <div style={{ marginTop: 4, minHeight: 20, color: role.description ? palette.textMuted : palette.textSubtle, fontSize: 13 }}>
-                  {role.description ?? 'No description'}
+                  {role.description ?? t('No description')}
                 </div>
               </Card>
             ))}
           </div>
 
-          <Card title="What each role can do" styles={{ body: { padding: 0 } }}>
+          <Card title={t('What each role can do')} styles={{ body: { padding: 0 } }}>
             <div className="overflow-x-auto">
               <table className="w-full" style={{ borderCollapse: 'collapse', fontSize: 14 }}>
                 <thead>
                   <tr style={{ background: '#fafbfc', color: palette.textMuted }}>
                     <th className="px-5 py-3 text-left" style={{ fontWeight: 500 }}>
-                      Capability
+                      {t('Capability')}
                     </th>
                     {roles.map((role) => (
                       <th key={role.id} className="w-32 px-3 py-3 text-center" style={{ fontWeight: 500 }}>
@@ -91,20 +92,20 @@ export default function RolesPage() {
                     <Fragment key={area}>
                       <tr>
                         <td colSpan={roles.length + 1} className="px-5 pb-1 pt-4" style={{ fontSize: 11, fontWeight: 600, letterSpacing: 0.4, color: palette.textSubtle, textTransform: 'uppercase' }}>
-                          {area}
+                          {t(area)}
                         </td>
                       </tr>
                       {ROLE_CAPABILITIES.filter((entry) => entry.area === area).map((entry) => (
                         <tr key={entry.capability} style={{ borderTop: `1px solid ${palette.border}` }}>
                           <td className="px-5 py-2.5" style={{ color: palette.text }}>
-                            {entry.capability}
+                            {t(entry.capability)}
                           </td>
                           {roles.map((role) => (
                             <td key={role.id} className="px-3 py-2.5 text-center">
                               {entry.roles.includes(role.name) ? (
-                                <CheckOutlined style={{ color: ROLE_STYLES[role.name].color }} aria-label="Allowed" />
+                                <CheckOutlined style={{ color: ROLE_STYLES[role.name].color }} aria-label={t('Allowed')} />
                               ) : (
-                                <MinusOutlined style={{ color: '#d0d5dd' }} aria-label="Not allowed" />
+                                <MinusOutlined style={{ color: '#d0d5dd' }} aria-label={t('Not allowed')} />
                               )}
                             </td>
                           ))}

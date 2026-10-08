@@ -4,6 +4,7 @@ import { GLOBAL_VALUE_TYPES, humanizeIdentifier, type GlobalValueDto, type Globa
 import { TypedValueInput } from '@/components/Variables/values/TypedValueInput';
 import { useGlobalValueMutations } from '@/hooks/useGlobalValues';
 import { getErrorMessage } from '@/utils/apiError';
+import { t } from '@/i18n';
 
 interface Values {
   name: string;
@@ -52,7 +53,7 @@ export function GlobalValueFormModal({ open, global, onClose }: GlobalValueFormM
     try {
       if (global) await update.mutateAsync({ id: global.id, request });
       else await create.mutateAsync(request);
-      message.success(global ? `${request.name} saved` : `${request.name} created`);
+      message.success(global ? t('{name} saved', { name: request.name }) : t('{name} created', { name: request.name }));
       onClose();
     } catch (error) {
       message.error(getErrorMessage(error));
@@ -63,8 +64,8 @@ export function GlobalValueFormModal({ open, global, onClose }: GlobalValueFormM
   return (
     <Modal
       open={open}
-      title={global ? 'Edit global value' : 'New global value'}
-      okText={global ? 'Save' : 'Create'}
+      title={global ? t('Edit global value') : t('New global value')}
+      okText={global ? t('Save') : t('Create')}
       onOk={() => void submit()}
       onCancel={onClose}
       confirmLoading={create.isPending || update.isPending}
@@ -74,34 +75,34 @@ export function GlobalValueFormModal({ open, global, onClose }: GlobalValueFormM
       <Form form={form} layout="vertical" className="mt-4">
         <Form.Item
           name="name"
-          label="Name"
+          label={t('Name')}
           rules={[
-            { required: true, message: 'Give the value a name' },
+            { required: true, message: t('Give the value a name') },
             { max: 100 },
-            { pattern: NAME_PATTERN, message: 'Letters, digits and underscores, not starting with a digit' },
+            { pattern: NAME_PATTERN, message: t('Letters, digits and underscores, not starting with a digit') },
           ]}
           extra={
             <>
-              Tasks read it as <code>{reference}</code>.{global && ' Renaming it breaks the tasks that use the old name.'}
+              {t('Tasks read it as')} <code>{reference}</code>.{global && ` ${t('Renaming it breaks the tasks that use the old name.')}`}
             </>
           }
         >
           <Input placeholder="InvoiceFolder" autoFocus />
         </Form.Item>
-        <Form.Item name="type" label="Type" rules={[{ required: true }]}>
+        <Form.Item name="type" label={t('Type')} rules={[{ required: true }]}>
           <Select
             options={GLOBAL_VALUE_TYPES.map((value) => ({ value, label: humanizeIdentifier(value) }))}
             onChange={(next: GlobalValueType) => form.setFieldValue('value', EMPTY_VALUE[next])}
             className="w-48"
           />
         </Form.Item>
-        <Form.Item label="Value" required={type !== 'string'}>
+        <Form.Item label={t('Value')} required={type !== 'string'}>
           <Form.Item name="value" noStyle>
             <ValueField type={type} />
           </Form.Item>
         </Form.Item>
-        <Form.Item name="description" label="Description" rules={[{ max: 500 }]}>
-          <Input.TextArea rows={2} placeholder="What it is for and which tasks use it" />
+        <Form.Item name="description" label={t('Description')} rules={[{ max: 500 }]}>
+          <Input.TextArea rows={2} placeholder={t('What it is for and which tasks use it')} />
         </Form.Item>
       </Form>
     </Modal>

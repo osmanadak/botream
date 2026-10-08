@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
 using Task1.Agent.Automation.Desktop;
 using Task1.Agent.Hosting;
+using Task1.Agent.UI.Localization;
 using Task1.Agent.UI.Views;
 using AutomationElement = FlaUI.Core.AutomationElements.AutomationElement;
 
@@ -93,7 +94,7 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
         {
             if (Interlocked.Exchange(ref _stopRequested, 1) == 0) StopRequested?.Invoke();
         };
-        _bar.Update(0, "click and type in your programs");
+        _bar.Update(0, Loc.T("click and type in your programs"));
         _bar.Show();
         _timeline.Recorded += step => _dispatcher.BeginInvoke(() => _bar?.Update(_timeline.Count, Describe(step)));
 
@@ -146,21 +147,25 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
         _bar = null;
     }
 
+    /// <summary>The bar's line about a recorded step (the step itself is not translated).</summary>
     private static string Describe(DesktopRecordedStep step) => step.Action switch
     {
-        "keys" when step.Secret => $"Password typed in {step.Window.Title} (not recorded)",
-        "keys" => $"Typed {Shorten(step.Keys ?? string.Empty, 40)} in {Shorten(step.Window.Title, 30)}",
-        "doubleclick" => $"Double-clicked {ElementName(step)}",
-        "scroll" => $"Scrolled {(step.Mouse?.Amount >= 0 ? "up" : "down")} {Math.Abs(step.Mouse?.Amount ?? 0):0.##} in {Shorten(step.Window.Title, 30)}",
-        "drag" => $"Dragged in {Shorten(step.Window.Title, 30)}",
-        "rightclick" => $"Right-clicked {ElementName(step)}",
-        _ => $"Clicked {ElementName(step)}",
+        "keys" when step.Secret => Loc.T("Password typed in {window} (not recorded)", ("window", step.Window.Title)),
+        "keys" => Loc.T("Typed {keys} in {window}", ("keys", Shorten(step.Keys ?? string.Empty, 40)), ("window", Shorten(step.Window.Title, 30))),
+        "doubleclick" => Loc.T("Double-clicked {element}", ("element", ElementName(step))),
+        "scroll" => Loc.T(
+            step.Mouse?.Amount >= 0 ? "Scrolled up {amount} in {window}" : "Scrolled down {amount} in {window}",
+            ("amount", Math.Abs(step.Mouse?.Amount ?? 0).ToString("0.##", Loc.Culture)),
+            ("window", Shorten(step.Window.Title, 30))),
+        "drag" => Loc.T("Dragged in {window}", ("window", Shorten(step.Window.Title, 30))),
+        "rightclick" => Loc.T("Right-clicked {element}", ("element", ElementName(step))),
+        _ => Loc.T("Clicked {element}", ("element", ElementName(step))),
     };
 
     private static string ElementName(DesktopRecordedStep step) =>
         step.DesktopElement is Dictionary<string, object?> element
             ? $"{element.GetValueOrDefault("controlType")} {(element.GetValueOrDefault("name") is string { Length: > 0 } name ? $"“{Shorten(name, 30)}”" : string.Empty)}".Trim()
-            : "an element";
+            : Loc.T("an element");
 
     private static string Shorten(string value, int length) => value.Length <= length ? value : value[..(length - 1)] + "…";
 
@@ -217,7 +222,8 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
                 var window = new RecordedWindow(inspected.Window.Title, inspected.Window.Path, inspected.Window.ProcessName);
                 _timeline.AddClick(click.At, click.X, click.Y, click.Button, window, ElementPayload(inspected));
                 _lastClickWindow = new WindowBounds(inspected.WindowBounds.X, inspected.WindowBounds.Y, inspected.WindowBounds.Width, inspected.WindowBounds.Height);
-                var label = $"{(click.Button == "right" ? "Right-clicked" : "Clicked")} {inspected.ControlType}{(inspected.Name.Length > 0 ? $" “{Shorten(inspected.Name, 30)}”" : string.Empty)}";
+                var clicked = $"{inspected.ControlType}{(inspected.Name.Length > 0 ? $" “{Shorten(inspected.Name, 30)}”" : string.Empty)}";
+                var label = Loc.T(click.Button == "right" ? "Right-clicked {element}" : "Clicked {element}", ("element", clicked));
                 _dispatcher?.BeginInvoke(() => _overlay?.Flash(inspected.Bounds, label));
                 break;
             }

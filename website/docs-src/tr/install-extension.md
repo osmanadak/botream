@@ -59,6 +59,8 @@ Tarayıcı araç çubuğunda eklentinin simgesine tıklayın (yapboz parçası m
 
 Eklenti ajana ulaşamadığı sürece simgesinde kırmızı bir `!` görünür.
 
+Eklentinin metinleri (açılır pencere, sayfadaki yakalama başlığı ve kayıt çubuğu) tarayıcının dilini izler: Chrome veya Edge Türkçe çalışıyorsa Türkçe, aksi halde İngilizce görünür. Türkçe tarayıcıda yukarıdaki durumlar **Botream Ajanına bağlı**, **Botream Ajanı çalışmıyor** (**Yeniden dene** ile) ve **Yakalanıyor** olarak gösterilir.
+
 ## Bir element yakalayın {#capture-an-element}
 
 1. Otomatikleştirmek istediğiniz sayfayı bir Chrome sekmesinde açın.

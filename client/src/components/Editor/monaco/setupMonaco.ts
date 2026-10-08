@@ -1,6 +1,7 @@
 import { loader } from '@monaco-editor/react';
 import * as monaco from './monacoCore';
 import { useGlobalValueNames } from '@/hooks/useGlobalValues';
+import { t } from '@/i18n';
 // monaco-editor ≥0.55 maps `monaco-editor/*` to `esm/vs/*.js`.
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import {
@@ -316,7 +317,7 @@ function keySuggestions(position: monaco.Position, linePrefix: string): monaco.l
 export function registerVariableHotkey(editor: monaco.editor.IStandaloneCodeEditor): void {
   editor.addAction({
     id: 'task1.insertVariable',
-    label: 'Insert variable',
+    label: t('Insert variable'),
     keybindings: [monaco.KeyCode.F2],
     run: (target) => {
       const position = target.getPosition();

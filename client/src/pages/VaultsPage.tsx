@@ -16,14 +16,15 @@ import { CredentialFormModal } from '@/components/Vaults/CredentialFormModal';
 import { VaultAccessDrawer } from '@/components/Vaults/VaultAccessDrawer';
 import { VaultFormModal } from '@/components/Vaults/VaultFormModal';
 import { useVaultCredentials, useVaultMutations, useVaults } from '@/hooks/useVaults';
+import { t } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatRelativeTime } from '@/utils/format';
 
 function AccessTag({ vault }: { vault: VaultDto }) {
-  if (vault.access.canWrite) return <Tag bordered={false} color="purple">Manage</Tag>;
-  return <Tag bordered={false}>Use</Tag>;
+  if (vault.access.canWrite) return <Tag bordered={false} color="purple">{t('Manage')}</Tag>;
+  return <Tag bordered={false}>{t('Use')}</Tag>;
 }
 
 /** The DSL line that reads a credential into a variable. */
@@ -51,14 +52,14 @@ export default function VaultsPage() {
 
   const confirmDeleteVault = (vault: VaultDto) =>
     modal.confirm({
-      title: `Delete ${vault.name}?`,
-      content: `Its ${vault.credentialCount} credential(s) are deleted too. Tasks that use them will fail.`,
-      okText: 'Delete',
+      title: t('Delete {name}?', { name: vault.name }),
+      content: t('Its {count} credential(s) are deleted too. Tasks that use them will fail.', { count: vault.credentialCount }),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await remove.mutateAsync(vault.id);
-          message.success(`${vault.name} deleted`);
+          message.success(t('{name} deleted', { name: vault.name }));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -67,14 +68,14 @@ export default function VaultsPage() {
 
   const confirmDeleteCredential = (credential: CredentialDto) =>
     modal.confirm({
-      title: `Delete ${credential.name}?`,
-      content: 'Tasks that use this credential will fail.',
-      okText: 'Delete',
+      title: t('Delete {name}?', { name: credential.name }),
+      content: t('Tasks that use this credential will fail.'),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await removeCredential.mutateAsync(credential.id);
-          message.success(`${credential.name} deleted`);
+          message.success(t('{name} deleted', { name: credential.name }));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -84,12 +85,12 @@ export default function VaultsPage() {
   const copyUsage = (credential: CredentialDto) => {
     if (!selected) return;
     void navigator.clipboard.writeText(usageLine(selected.name, credential.name));
-    message.success('DSL line copied');
+    message.success(t('DSL line copied'));
   };
 
   const columns: TableProps<CredentialDto>['columns'] = [
     {
-      title: 'Name',
+      title: t('Name'),
       dataIndex: 'name',
       render: (name: string, credential) => (
         <div className="min-w-0">
@@ -98,9 +99,9 @@ export default function VaultsPage() {
         </div>
       ),
     },
-    { title: 'Username', dataIndex: 'username', render: (username: string | null) => username ?? <span style={{ color: palette.textSubtle }}>–</span> },
+    { title: t('Username'), dataIndex: 'username', render: (username: string | null) => username ?? <span style={{ color: palette.textSubtle }}>–</span> },
     {
-      title: 'Password',
+      title: t('Password'),
       key: 'password',
       width: 120,
       render: () => (
@@ -109,14 +110,14 @@ export default function VaultsPage() {
         </span>
       ),
     },
-    { title: 'Updated', dataIndex: 'updatedAt', width: 130, render: (value: string) => <span style={{ color: palette.textMuted }}>{formatRelativeTime(value)}</span> },
+    { title: t('Updated'), dataIndex: 'updatedAt', width: 130, render: (value: string) => <span style={{ color: palette.textMuted }}>{formatRelativeTime(value)}</span> },
     {
       key: 'actions',
       width: 96,
       align: 'right',
       render: (_, credential) => (
         <div className="flex justify-end gap-1">
-          <Tooltip title="Copy the DSL line that uses it">
+          <Tooltip title={t('Copy the DSL line that uses it')}>
             <Button type="text" icon={<CopyOutlined />} onClick={() => copyUsage(credential)} />
           </Tooltip>
           {selected?.access.canWrite && (
@@ -124,8 +125,8 @@ export default function VaultsPage() {
               trigger={['click']}
               menu={{
                 items: [
-                  { key: 'edit', icon: <EditOutlined />, label: 'Edit or replace password', onClick: () => setCredentialForm({ open: true, credential }) },
-                  { key: 'delete', icon: <DeleteOutlined />, label: 'Delete', danger: true, onClick: () => confirmDeleteCredential(credential) },
+                  { key: 'edit', icon: <EditOutlined />, label: t('Edit or replace password'), onClick: () => setCredentialForm({ open: true, credential }) },
+                  { key: 'delete', icon: <DeleteOutlined />, label: t('Delete'), danger: true, onClick: () => confirmDeleteCredential(credential) },
                 ],
               }}
             >
@@ -140,12 +141,12 @@ export default function VaultsPage() {
   return (
     <div>
       <PageHeader
-        title="Vaults"
-        description="Credentials for your tasks. Passwords are encrypted and never shown; agents receive them only while running a task."
+        title={t('Vaults')}
+        description={t('Credentials for your tasks. Passwords are encrypted and never shown; agents receive them only while running a task.')}
         actions={
           isAdmin && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setVaultForm({ open: true, vault: null })}>
-              New vault
+              {t('New vault')}
             </Button>
           )
         }
@@ -159,11 +160,11 @@ export default function VaultsPage() {
         <Card>
           <Empty
             image={<SafetyCertificateOutlined style={{ fontSize: 48, color: palette.textSubtle }} />}
-            description={isAdmin ? 'No vaults yet. Create one to store credentials.' : 'No vaults you can use yet. Admins create vaults and grant access.'}
+            description={isAdmin ? t('No vaults yet. Create one to store credentials.') : t('No vaults you can use yet. Admins create vaults and grant access.')}
           >
             {isAdmin && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setVaultForm({ open: true, vault: null })}>
-                New vault
+                {t('New vault')}
               </Button>
             )}
           </Empty>
@@ -187,7 +188,7 @@ export default function VaultsPage() {
                       {vault.name}
                     </span>
                     <span style={{ color: palette.textMuted, fontSize: 12 }}>
-                      {vault.credentialCount} credential{vault.credentialCount === 1 ? '' : 's'}
+                      {vault.credentialCount === 1 ? t('1 credential') : t('{count} credentials', { count: vault.credentialCount })}
                     </span>
                   </span>
                 </button>
@@ -212,24 +213,24 @@ export default function VaultsPage() {
                 <div className="flex gap-2">
                   {selected.access.canWrite && (
                     <Button type="primary" icon={<PlusOutlined />} onClick={() => setCredentialForm({ open: true, credential: null })}>
-                      New credential
+                      {t('New credential')}
                     </Button>
                   )}
                   {isAdmin && (
                     <>
                       <Button icon={<TeamOutlined />} onClick={() => setAccessVault(selected)}>
-                        Access
+                        {t('Access')}
                       </Button>
                       <Dropdown
                         trigger={['click']}
                         menu={{
                           items: [
-                            { key: 'edit', icon: <EditOutlined />, label: 'Rename or describe', onClick: () => setVaultForm({ open: true, vault: selected }) },
-                            { key: 'delete', icon: <DeleteOutlined />, label: 'Delete vault', danger: true, onClick: () => confirmDeleteVault(selected) },
+                            { key: 'edit', icon: <EditOutlined />, label: t('Rename or describe'), onClick: () => setVaultForm({ open: true, vault: selected }) },
+                            { key: 'delete', icon: <DeleteOutlined />, label: t('Delete vault'), danger: true, onClick: () => confirmDeleteVault(selected) },
                           ],
                         }}
                       >
-                        <Button icon={<MoreOutlined />} aria-label="More vault actions" />
+                        <Button icon={<MoreOutlined />} aria-label={t('More vault actions')} />
                       </Dropdown>
                     </>
                   )}
@@ -241,7 +242,7 @@ export default function VaultsPage() {
                 dataSource={credentials ?? []}
                 loading={credentialsLoading && !credentials}
                 pagination={false}
-                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No credentials in this vault" /> }}
+                locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No credentials in this vault')} /> }}
               />
             </Card>
           )}

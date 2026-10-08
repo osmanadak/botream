@@ -19,6 +19,7 @@ import {
   VideoCameraOutlined,
 } from '@ant-design/icons';
 import { analyzeDsl, validateCommands, type DslDiagnostic, type TaskDetailDto } from '@task1/shared';
+import { t } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { selectCanRedo, selectCanUndo, selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
@@ -82,7 +83,7 @@ function ProblemList({ problems, onPick }: { problems: DslDiagnostic[]; onPick: 
             )}
             <span style={{ color: palette.text, fontSize: 13 }}>
               {problem.message}
-              {problem.line > 0 && <span style={{ color: palette.textSubtle }}> · line {problem.line}</span>}
+              {problem.line > 0 && <span style={{ color: palette.textSubtle }}> · {t('line {line}', { line: problem.line })}</span>}
             </span>
           </button>
         </li>
@@ -102,21 +103,25 @@ function WorkspaceTags({ task }: { task: TaskDetailDto }) {
   if (!local) {
     return (
       <>
-        {tag(`Public · v${task.versionNumber ?? '?'}`, undefined, <CloudOutlined />)}
-        {task.pulledBy && tag(`Pulled by ${task.pulledBy}`, 'orange', <LockOutlined />)}
-        {tag('Read-only')}
+        {tag(t('Public · v{version}', { version: task.versionNumber ?? '?' }), undefined, <CloudOutlined />)}
+        {task.pulledBy && tag(t('Pulled by {user}', { user: task.pulledBy }), 'orange', <LockOutlined />)}
+        {tag(t('Read-only'))}
       </>
     );
   }
   if (local.kind === 'clone') {
     return (
       <>
-        {tag(`Local clone of v${local.baseVersionNumber}`, 'blue', <LaptopOutlined />)}
-        {tag('Read-only')}
+        {tag(t('Local clone of v{version}', { version: local.baseVersionNumber }), 'blue', <LaptopOutlined />)}
+        {tag(t('Read-only'))}
       </>
     );
   }
-  return tag(local.baseVersionNumber ? `Local · pulled from v${local.baseVersionNumber}` : 'Local · never pushed', 'blue', <LaptopOutlined />);
+  return tag(
+    local.baseVersionNumber ? t('Local · pulled from v{version}', { version: local.baseVersionNumber }) : t('Local · never pushed'),
+    'blue',
+    <LaptopOutlined />,
+  );
 }
 
 export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onCompare, workspaceActions, onRun, onDebug, debugging }: EditorToolbarProps) {
@@ -154,22 +159,22 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
   const problemColor = onlyIncomplete ? palette.warning : palette.danger;
   const canSave = isDirty && blocking.length === 0 && !saving;
   const saveBlockedReason =
-    blocking.length > 0 ? 'Fix the problems before saving' : !isDirty ? 'No unsaved changes' : undefined;
+    blocking.length > 0 ? t('Fix the problems before saving') : !isDirty ? t('No unsaved changes') : undefined;
   // Agents run the saved local copy (or the public version), so running unsaved edits would be misleading.
   const runBlockedReason = debugging
-    ? 'A debug run is active: continue or stop it first'
+    ? t('A debug run is active: continue or stop it first')
     : isDirty
-      ? 'Save your changes first: agents run the saved local copy'
+      ? t('Save your changes first: agents run the saved local copy')
       : undefined;
-  const runHint = task.workspace === 'local' ? 'Runs your local copy' : `Runs public version ${task.versionNumber ?? ''}`;
+  const runHint = task.workspace === 'local' ? t('Runs your local copy') : t('Runs public version {version}', { version: task.versionNumber ?? '' });
 
   return (
     <div
       className="flex h-14 shrink-0 items-center gap-3 px-4"
       style={{ background: palette.surface, borderBottom: `1px solid ${palette.border}` }}
     >
-      <Tooltip title="Back to tasks">
-        <Button type="text" icon={<ArrowLeftOutlined />} onClick={onBack} aria-label="Back to tasks" />
+      <Tooltip title={t('Back to tasks')}>
+        <Button type="text" icon={<ArrowLeftOutlined />} onClick={onBack} aria-label={t('Back to tasks')} />
       </Tooltip>
       <div className="min-w-0">
         <div className="flex items-center gap-2">
@@ -178,12 +183,12 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
           </span>
           <WorkspaceTags task={task} />
           {task.workspace === 'local' && task.local?.kind === 'pull' && task.local.modified && !isDirty && (
-            <span style={{ color: palette.textMuted, fontSize: 12 }}>Not pushed</span>
+            <span style={{ color: palette.textMuted, fontSize: 12 }}>{t('Not pushed')}</span>
           )}
           {isDirty && (
             <span className="inline-flex items-center gap-1.5" style={{ color: palette.warning, fontSize: 12 }}>
               <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: palette.warning }} />
-              Unsaved changes
+              {t('Unsaved changes')}
             </span>
           )}
         </div>
@@ -196,39 +201,39 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
             onOpenChange={setProblemsOpen}
             trigger="click"
             placement="bottomRight"
-            title={onlyIncomplete ? 'Fields to complete' : `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`}
+            title={onlyIncomplete ? t('Fields to complete') : problems.length === 1 ? t('1 problem') : t('{count} problems', { count: problems.length })}
             content={<ProblemList problems={problems} onPick={pickProblem} />}
           >
             <Button type="text">
               <Badge count={problems.length} size="small" color={problemColor} offset={[6, -2]}>
-                <span style={{ color: problemColor }}>{onlyIncomplete ? 'To complete' : 'Problems'}</span>
+                <span style={{ color: problemColor }}>{onlyIncomplete ? t('To complete') : t('Problems')}</span>
               </Badge>
             </Button>
           </Popover>
         ) : (
           <span className="inline-flex items-center gap-1.5 px-2" style={{ color: palette.success, fontSize: 13 }}>
-            <CheckCircleFilled /> No problems
+            <CheckCircleFilled /> {t('No problems')}
           </span>
         )}
         {!readOnly && (
         <Space.Compact>
-          <Tooltip title="Undo (Ctrl+Z)">
-            <Button icon={<UndoOutlined />} aria-label="Undo" disabled={!canUndo} onClick={() => useEditorStore.getState().undo()} />
+          <Tooltip title={t('Undo (Ctrl+Z)')}>
+            <Button icon={<UndoOutlined />} aria-label={t('Undo')} disabled={!canUndo} onClick={() => useEditorStore.getState().undo()} />
           </Tooltip>
-          <Tooltip title="Redo (Ctrl+Y)">
-            <Button icon={<RedoOutlined />} aria-label="Redo" disabled={!canRedo} onClick={() => useEditorStore.getState().redo()} />
+          <Tooltip title={t('Redo (Ctrl+Y)')}>
+            <Button icon={<RedoOutlined />} aria-label={t('Redo')} disabled={!canRedo} onClick={() => useEditorStore.getState().redo()} />
           </Tooltip>
         </Space.Compact>
         )}
         {!readOnly && (
           <Space.Compact>
-            <Tooltip title="Record what you do in Chrome and in Windows programs, and add it as commands">
+            <Tooltip title={t('Record what you do in Chrome and in Windows programs, and add it as commands')}>
               <Button icon={<VideoCameraOutlined />} onClick={() => setRecorderOpen(true)}>
-                Record
+                {t('Record')}
               </Button>
             </Tooltip>
             <Button icon={<ThunderboltOutlined />} onClick={() => setAiOpen(true)}>
-              AI Task Generator
+              {t('AI Task Generator')}
             </Button>
           </Space.Compact>
         )}
@@ -236,30 +241,30 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
         <WebRecorderModal open={recorderOpen} onClose={() => setRecorderOpen(false)} />
         <Space.Compact>
           <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>
-            History
+            {t('History')}
           </Button>
-          <Tooltip title="Compare versions, or your local copy with a version">
-            <Button icon={<DiffOutlined />} onClick={onCompare} aria-label="Compare versions" />
+          <Tooltip title={t('Compare versions, or your local copy with a version')}>
+            <Button icon={<DiffOutlined />} onClick={onCompare} aria-label={t('Compare versions')} />
           </Tooltip>
         </Space.Compact>
         <Space.Compact>
           <Tooltip title={runBlockedReason ?? runHint}>
             <Button color="green" variant="solid" icon={<CaretRightFilled />} disabled={runBlockedReason !== undefined} onClick={onRun}>
-              Run
+              {t('Run')}
             </Button>
           </Tooltip>
           {canDebug && (
-            <Tooltip title={runBlockedReason ?? 'Run with the debugger: stop at breakpoints (F9), step, look at variables'}>
+            <Tooltip title={runBlockedReason ?? t('Run with the debugger: stop at breakpoints (F9), step, look at variables')}>
               <Button icon={<BugOutlined />} disabled={runBlockedReason !== undefined} onClick={onDebug}>
-                Debug
+                {t('Debug')}
               </Button>
             </Tooltip>
           )}
         </Space.Compact>
         {!readOnly && (
-          <Tooltip title={saveBlockedReason ?? 'Save to your local copy (Ctrl+S). Push to publish it.'}>
+          <Tooltip title={saveBlockedReason ?? t('Save to your local copy (Ctrl+S). Push to publish it.')}>
             <Button color="blue" variant="solid" icon={<SaveOutlined />} loading={saving} disabled={!canSave} onClick={onSave}>
-              Save
+              {t('Save')}
             </Button>
           </Tooltip>
         )}

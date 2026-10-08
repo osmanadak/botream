@@ -17,6 +17,7 @@ import type {
   RecorderFlushReply,
 } from '../shared/protocol';
 import { AGENT_URL } from '../shared/protocol';
+import { t } from '../shared/i18n';
 import { chooseTargetTab } from './targetTab';
 
 interface ActiveCapture {
@@ -336,15 +337,17 @@ chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackg
 async function updateIndicator(): Promise<void> {
   const recording = capture?.recording;
   await chrome.action.setBadgeBackgroundColor({ color: recording ? '#dc2626' : capture ? '#42525f' : '#dc2626' });
-  await chrome.action.setBadgeText({ text: recording ? `REC${recording.steps.length > 0 ? ` ${recording.steps.length}` : ''}` : capture ? 'PICK' : connected ? '' : '!' });
+  await chrome.action.setBadgeText({ text: recording ? `REC${recording.steps.length > 0 ? ` ${recording.steps.length}` : ''}` : capture ? t('PICK') : connected ? '' : '!' });
   await chrome.action.setTitle({
     title: recording
-      ? `Botream: recording (${recording.steps.length} steps)`
+      ? recording.steps.length === 1
+        ? t('Botream: recording (1 step)')
+        : t('Botream: recording ({count} steps)', { count: recording.steps.length })
       : capture
-        ? 'Botream: click an element to capture it'
+        ? t('Botream: click an element to capture it')
         : connected
-          ? 'Botream Element Capture: connected to the agent'
-          : 'Botream Element Capture: agent not running',
+          ? t('Botream Element Capture: connected to the agent')
+          : t('Botream Element Capture: agent not running'),
   });
 }
 

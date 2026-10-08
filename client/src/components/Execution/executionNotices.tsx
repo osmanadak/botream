@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { App } from 'antd';
 import type { ExecutionDto } from '@task1/shared';
+import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 export function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms} ms`;
+  if (ms < 1000) return t('{ms} ms', { ms });
   const seconds = ms / 1000;
-  return seconds < 60 ? `${seconds.toFixed(1)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
+  return seconds < 60
+    ? t('{seconds} s', { seconds: seconds.toLocaleString(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })
+    : t('{minutes} min {seconds} s', { minutes: Math.floor(seconds / 60), seconds: Math.round(seconds % 60) });
 }
 
 function formatValue(value: unknown): string {
@@ -32,11 +35,13 @@ export function useFinishedNotice(execution: ExecutionDto | null, finished: bool
   useEffect(() => {
     if (!execution || !finished || reported.current === execution.id) return;
     reported.current = execution.id;
-    const duration = execution.durationMs === null ? '' : ` in ${formatDuration(execution.durationMs)}`;
+    const duration = execution.durationMs === null ? null : formatDuration(execution.durationMs);
     if (execution.status === 'Completed') {
       const outputs = Object.entries(execution.outputs ?? {});
       notification.success({
-        message: `${execution.taskName} completed${duration}`,
+        message: duration
+          ? t('{task} completed in {duration}', { task: execution.taskName, duration })
+          : t('{task} completed', { task: execution.taskName }),
         description:
           outputs.length > 0 ? (
             <div className="flex flex-col gap-0.5">
@@ -50,10 +55,12 @@ export function useFinishedNotice(execution: ExecutionDto | null, finished: bool
         placement: 'bottomRight',
       });
     } else if (execution.status === 'Cancelled') {
-      message.warning(`${execution.taskName} was stopped`);
+      message.warning(t('{task} was stopped', { task: execution.taskName }));
     } else {
       notification.error({
-        message: `${execution.taskName} failed${duration}`,
+        message: duration
+          ? t('{task} failed in {duration}', { task: execution.taskName, duration })
+          : t('{task} failed', { task: execution.taskName }),
         description: execution.errorMessage,
         placement: 'bottomRight',
         duration: 0,

@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "Botream Element Capture"
+  },
+  "extensionDescription": {
+    "message": "Web elementlerini seçer ve seçicilerini yerel Botream Ajanı üzerinden Botream RPA düzenleyicisine gönderir."
+  }
+}

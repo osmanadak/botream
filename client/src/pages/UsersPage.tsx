@@ -7,6 +7,7 @@ import { UserAvatar } from '@/components/Common/UserAvatar';
 import { RoleBadge } from '@/components/Users/RoleBadge';
 import { UserFormModal } from '@/components/Users/UserFormModal';
 import { useUserMutations, useUsers } from '@/hooks/useUsers';
+import { t } from '@/i18n';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -21,7 +22,7 @@ function StatusIndicator({ active }: { active: boolean }) {
         className="inline-block h-2 w-2 rounded-full"
         style={{ background: active ? palette.success : '#d0d5dd' }}
       />
-      {active ? 'Active' : 'Inactive'}
+      {active ? t('Active') : t('Inactive')}
     </span>
   );
 }
@@ -39,14 +40,14 @@ export default function UsersPage() {
 
   const confirmDeactivate = (user: UserDto) => {
     Modal.confirm({
-      title: `Deactivate ${user.username}?`,
-      content: 'They will be signed out immediately and will no longer be able to log in. You can reactivate them later.',
-      okText: 'Deactivate',
+      title: t('Deactivate {name}?', { name: user.username }),
+      content: t('They will be signed out immediately and will no longer be able to log in. You can reactivate them later.'),
+      okText: t('Deactivate'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await deactivate.mutateAsync(user.id);
-          message.success(`${user.username} has been deactivated`);
+          message.success(t('{name} has been deactivated', { name: user.username }));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -55,11 +56,11 @@ export default function UsersPage() {
   };
 
   const rowActions = (user: UserDto): MenuProps['items'] => [
-    { key: 'edit', icon: <EditOutlined />, label: 'Edit', onClick: () => setModal({ open: true, user }) },
+    { key: 'edit', icon: <EditOutlined />, label: t('Edit'), onClick: () => setModal({ open: true, user }) },
     {
       key: 'deactivate',
       icon: <StopOutlined />,
-      label: 'Deactivate',
+      label: t('Deactivate'),
       danger: true,
       disabled: !user.isActive || user.id === currentUserId,
       onClick: () => confirmDeactivate(user),
@@ -68,7 +69,7 @@ export default function UsersPage() {
 
   const columns: TableProps<UserDto>['columns'] = [
     {
-      title: 'User',
+      title: t('User'),
       key: 'user',
       render: (_, user) => {
         const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ');
@@ -79,12 +80,12 @@ export default function UsersPage() {
               <div style={{ fontWeight: 600, color: palette.textStrong }}>
                 {fullName || user.username}
                 {user.id === currentUserId && (
-                  <span style={{ marginLeft: 8, color: palette.textSubtle, fontWeight: 400, fontSize: 12 }}>(you)</span>
+                  <span style={{ marginLeft: 8, color: palette.textSubtle, fontWeight: 400, fontSize: 12 }}>{t('(you)')}</span>
                 )}
                 {user.authSource === 'directory' && (
-                  <Tooltip title="Signs in with the directory (Active Directory / LDAP) password; the role follows the directory groups">
+                  <Tooltip title={t('Signs in with the directory (Active Directory / LDAP) password; the role follows the directory groups')}>
                     <Tag bordered={false} color="blue" style={{ marginLeft: 8, fontWeight: 500 }}>
-                      Directory
+                      {t('Directory')}
                     </Tag>
                   </Tooltip>
                 )}
@@ -98,10 +99,10 @@ export default function UsersPage() {
         );
       },
     },
-    { title: 'Role', dataIndex: 'role', width: 140, render: (role: RoleName) => <RoleBadge role={role} /> },
-    { title: 'Status', dataIndex: 'isActive', width: 130, render: (active: boolean) => <StatusIndicator active={active} /> },
+    { title: t('Role'), dataIndex: 'role', width: 140, render: (role: RoleName) => <RoleBadge role={role} /> },
+    { title: t('Status'), dataIndex: 'isActive', width: 130, render: (active: boolean) => <StatusIndicator active={active} /> },
     {
-      title: 'Last login',
+      title: t('Last login'),
       dataIndex: 'lastLoginAt',
       width: 170,
       render: (value: string | null) =>
@@ -110,7 +111,7 @@ export default function UsersPage() {
             <span style={{ color: palette.textMuted }}>{formatRelativeTime(value)}</span>
           </Tooltip>
         ) : (
-          <span style={{ color: palette.textSubtle }}>Never</span>
+          <span style={{ color: palette.textSubtle }}>{t('Never')}</span>
         ),
     },
     {
@@ -119,7 +120,7 @@ export default function UsersPage() {
       align: 'right',
       render: (_, user) => (
         <Dropdown menu={{ items: rowActions(user) }} trigger={['click']} placement="bottomRight">
-          <Button type="text" icon={<MoreOutlined />} aria-label={`Actions for ${user.username}`} />
+          <Button type="text" icon={<MoreOutlined />} aria-label={t('Actions for {name}', { name: user.username })} />
         </Dropdown>
       ),
     },
@@ -128,11 +129,11 @@ export default function UsersPage() {
   return (
     <>
       <PageHeader
-        title="Users"
-        description="Manage who can access Botream and what they are allowed to do."
+        title={t('Users')}
+        description={t('Manage who can access Botream and what they are allowed to do.')}
         actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setModal({ open: true, user: null })}>
-            Add user
+            {t('Add user')}
           </Button>
         }
       />
@@ -142,7 +143,7 @@ export default function UsersPage() {
           <Input
             allowClear
             prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-            placeholder="Search by name, username or email"
+            placeholder={t('Search by name, username or email')}
             className="max-w-sm"
             onChange={(event) => {
               setSearch(event.target.value.trim());
@@ -150,7 +151,7 @@ export default function UsersPage() {
             }}
           />
           <span style={{ color: palette.textMuted, fontSize: 13 }}>
-            {data ? `${data.total} ${data.total === 1 ? 'user' : 'users'}` : ''}
+            {data ? (data.total === 1 ? t('1 user') : t('{count} users', { count: data.total })) : ''}
           </span>
         </div>
         <Table<UserDto>
@@ -158,7 +159,7 @@ export default function UsersPage() {
           columns={columns}
           dataSource={data?.items}
           loading={isFetching}
-          locale={{ emptyText: search ? 'No users match your search' : 'No users yet' }}
+          locale={{ emptyText: search ? t('No users match your search') : t('No users yet') }}
           onRow={(user) => ({ onDoubleClick: () => setModal({ open: true, user }) })}
           pagination={{
             current: page,

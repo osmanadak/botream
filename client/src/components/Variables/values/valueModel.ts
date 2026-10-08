@@ -6,14 +6,37 @@ import {
   type JsonScalar,
   type VariableType,
 } from '@task1/shared';
+import { getLanguage, t } from '@/i18n';
+
+/** Display names of the variable types (the values stay the DSL's: string, datatable…). */
+const TYPE_LABELS: Readonly<Record<VariableType, string>> = {
+  string: t('String'),
+  number: t('Number'),
+  boolean: t('Boolean'),
+  window: t('Window'),
+  browser: t('Browser'),
+  list: t('List'),
+  dictionary: t('Dictionary'),
+  datatable: t('Data table'),
+  datetime: t('Date time'),
+  file: t('File'),
+  // "Record" alone is the recorder's button (Kaydet), so the type name has its own entry.
+  record: getLanguage() === 'en' ? 'Record' : t('Record (variable type)'),
+  credential: t('Credential'),
+};
+
+/** The name a variable type is shown with: "Data table" for datatable. */
+export function variableTypeLabel(type: VariableType): string {
+  return TYPE_LABELS[type] ?? type;
+}
 
 /** What a list item, dictionary value or table cell holds. */
 export type ScalarKind = 'text' | 'number' | 'boolean';
 
 export const SCALAR_KINDS: readonly { value: ScalarKind; label: string }[] = [
-  { value: 'text', label: 'Text' },
-  { value: 'number', label: 'Number' },
-  { value: 'boolean', label: 'Boolean' },
+  { value: 'text', label: t('Text') },
+  { value: 'number', label: t('Number') },
+  { value: 'boolean', label: t('Boolean') },
 ];
 
 let nextId = 0;
@@ -55,25 +78,31 @@ export function allScalars(values: readonly unknown[]): values is JsonScalar[] {
   return values.every(isScalar);
 }
 
+/** "1 row" / "3 rows". */
+export const countRows = (count: number): string => (count === 1 ? t('1 row') : t('{count} rows', { count }));
+
+/** "1 column" / "3 columns". */
+export const countColumns = (count: number): string => (count === 1 ? t('1 column') : t('{count} columns', { count }));
+
 /** Short description of a typed value for lists and tooltips, e.g. "3 items", "2 rows × 3 columns". */
 export function describeValue(type: VariableType | undefined, value: string | undefined): string | undefined {
   const trimmed = value?.trim();
   if (!trimmed) return undefined;
   if (isVariableReference(trimmed)) return `= ${trimmed}`;
-  const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
   switch (type) {
     case 'list': {
       const items = parseListLiteral(trimmed);
-      return items ? plural(items.length, 'item') : undefined;
+      return items ? (items.length === 1 ? t('1 item') : t('{count} items', { count: items.length })) : undefined;
     }
     case 'dictionary':
     case 'record': {
       const entries = parseDictionaryLiteral(trimmed);
-      return entries ? plural(Object.keys(entries).length, 'key') : undefined;
+      const count = entries ? Object.keys(entries).length : 0;
+      return entries ? (count === 1 ? t('1 key') : t('{count} keys', { count })) : undefined;
     }
     case 'datatable': {
       const table = parseDataTableLiteral(trimmed);
-      return table ? `${plural(table.rows.length, 'row')} × ${plural(table.columns.length, 'column')}` : undefined;
+      return table ? `${countRows(table.rows.length)} × ${countColumns(table.columns.length)}` : undefined;
     }
     default:
       return trimmed.length > 40 ? `${trimmed.slice(0, 40)}…` : trimmed;

@@ -125,7 +125,7 @@
 <blockquote class="callout note"><p><strong>Not:</strong> Eski ajanlardan veya eklentilerden gelen yakalamalar nesne özellikleri içermez. Bu durumda iletişim kutusu bulduğu seçicileri <strong>Recommended</strong> veya <strong>Not unique</strong> olarak işaretleyip listeler; birini seçin ve <strong>Use selected</strong> düğmesine tıklayın.</p>
 </blockquote>
 <h2 id="object-properties"><a class="anchor" href="#object-properties" aria-hidden="true">#</a>Nesne özellikleri</h2>
-<p><strong>Object properties</strong> tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusuyla birlikte listeler. Element, <strong>işaretli</strong> özelliklere göre bulunur: her biri eşleşmelidir.</p>
+<p><strong>Object properties</strong> tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusu ve bir operatörle birlikte listeler. Tablonun üstündeki <strong>Object type</strong>, elementin ne olduğunu gösterir (Text box, Button, Check box, Drop-down list, Link, Table cell…). Element, <strong>işaretli</strong> özelliklere göre bulunur: her biri kendi operatörüyle eşleşmelidir.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -167,7 +167,8 @@
 </tr>
 </tbody></table>
 </div><ul>
-<li><strong>Joker karakterler:</strong> bir değerdeki <code>*</code> her şeyle eşleşir: <code>Invoice*</code>, <code>*total*</code>, <code>*.pdf</code>.</li>
+<li><strong>Operatörler:</strong> <strong>Equals</strong> (varsayılan), <strong>Not equal to</strong>, <strong>Contains</strong>, <strong>Starts with</strong>, <strong>Ends with</strong> ve <strong>Wildcard</strong>. <em>Starts with</em> <code>Invoice</code> olan bir inner text &quot;Invoice 2026-10-06&quot; ile eşleşir; <em>Not equal to</em> <code>disabled</code> olan bir HTML class, butonun devre dışı kopyasını atlar. DOM XPath ve Index her zaman Equals ile karşılaştırılır.</li>
+<li><strong>Joker karakterler:</strong> bir değerdeki <code>*</code> her şeyle eşleşir: <code>Invoice*</code>, <code>*total*</code>, <code>*.pdf</code>. Bir <code>*</code> yazmak operatörü Wildcard yapar.</li>
 <li><strong>Değişkenler:</strong> değerlerde <code>$variables$</code> kullanılabilir; örneğin <code>$customerName$</code> şeklinde bir inner text.</li>
 <li><strong>Daha fazla öznitelik:</strong> <strong>Another attribute, e.g. data-id</strong> alanına bir ad yazın ve <strong>Add</strong> düğmesine tıklayın.</li>
 <li><strong>Varsayılan seçim:</strong> yakalama işlemi etiketi ve tanımlayıcı özellikleri (önce kararlı bir id, name veya test id) işaretler, element benzersiz olmadığı sürece başka özellikler ekler ve index&#39;i yalnızca son adım olarak kullanır.</li>

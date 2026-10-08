@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using CommunityToolkit.Mvvm.Input;
 using H.NotifyIcon;
 using Task1.Agent.Hosting;
+using Task1.Agent.UI.Localization;
 
 namespace Task1.Agent.UI.Services;
 
@@ -26,12 +27,12 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
             {
                 _statusItem,
                 new Separator(),
-                Item("Open dashboard", () => windows.ShowDashboard()),
-                Item("View logs", () => windows.ShowDashboard(logsTab: true)),
-                Item("Settings", windows.ShowSettings),
-                Item("Reconnect", () => _ = Task.Run(connection.StartAsync)),
+                Item(Loc.T("Open dashboard"), () => windows.ShowDashboard()),
+                Item(Loc.T("View logs"), () => windows.ShowDashboard(logsTab: true)),
+                Item(Loc.T("Settings"), windows.ShowSettings),
+                Item(Loc.T("Reconnect"), () => _ = Task.Run(connection.StartAsync)),
                 new Separator(),
-                Item("Exit", () => _ = ((App)Application.Current).ExitAsync()),
+                Item(Loc.T("Exit"), () => _ = ((App)Application.Current).ExitAsync()),
             },
         };
         _icon = new TaskbarIcon
@@ -72,7 +73,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
             var status = Describe();
             _icon.Icon = StatusIcons.For(connection.State);
             // Windows cuts tray tooltips at 127 characters.
-            var tooltip = $"Botream Agent · {status}";
+            var tooltip = $"{Loc.T("Botream Agent")} · {status}";
             _icon.ToolTipText = tooltip.Length > 127 ? tooltip[..126] + "…" : tooltip;
             _statusItem!.Header = status;
             NotifyRefusal();
@@ -86,7 +87,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
         {
             if (_notifiedApproval) return;
             _notifiedApproval = true;
-            _icon?.ShowNotification("Botream Agent is waiting for approval", "An administrator has to approve this agent under Administration → Agents before it runs tasks.");
+            _icon?.ShowNotification(Loc.T("Botream Agent is waiting for approval"), Loc.T("An administrator has to approve this agent under Administration → Agents before it runs tasks."));
             return;
         }
         if (connection.State == ConnectionState.Connected) _notifiedApproval = false;
@@ -98,7 +99,8 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
         }
         if (reason == _notifiedRefusal) return;
         _notifiedRefusal = reason;
-        _icon?.ShowNotification("Botream Agent cannot connect", $"{reason}. {ReconnectPolicy.AdviceFor(reason)}");
+        // The reason comes from the server; the advice is one of the agent's own texts.
+        _icon?.ShowNotification(Loc.T("Botream Agent cannot connect"), $"{reason}. {Loc.T(ReconnectPolicy.AdviceFor(reason))}");
     }
 
     private string Describe()
@@ -106,13 +108,13 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
         var running = host.Current;
         return connection.State switch
         {
-            ConnectionState.Connected when running is not null => $"Running {running.TaskName}",
-            ConnectionState.Connected => "Connected",
-            ConnectionState.AwaitingApproval => "Waiting for administrator approval",
-            ConnectionState.Connecting => connection.FailedAttempts > 0 ? "Reconnecting…" : "Connecting…",
-            ConnectionState.Disconnected => "Disconnected, retrying",
-            ConnectionState.Refused => $"Refused: {connection.LastError}",
-            _ => "Not configured",
+            ConnectionState.Connected when running is not null => Loc.T("Running {task}", ("task", running.TaskName)),
+            ConnectionState.Connected => Loc.T("Connected"),
+            ConnectionState.AwaitingApproval => Loc.T("Waiting for administrator approval"),
+            ConnectionState.Connecting => connection.FailedAttempts > 0 ? Loc.T("Reconnecting…") : Loc.T("Connecting…"),
+            ConnectionState.Disconnected => Loc.T("Disconnected, retrying"),
+            ConnectionState.Refused => Loc.T("Refused: {reason}", ("reason", connection.LastError)),
+            _ => Loc.T("Not configured"),
         };
     }
 }

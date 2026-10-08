@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react';
-import { humanizeIdentifier, referenceTo, variableParts, type DeclaredVariable } from '@task1/shared';
+import { referenceTo, variableParts, type DeclaredVariable } from '@task1/shared';
+import { variableTypeLabel } from '@/components/Variables/values/valueModel';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
@@ -48,7 +50,7 @@ function suggestionsFor(typed: string, variables: readonly DeclaredVariable[]): 
       key: variable.name,
       reference: referenceTo(variable.name),
       label: referenceTo(variable.name),
-      detail: [variable.type ? humanizeIdentifier(variable.type) : undefined, variable.source].filter(Boolean).join(' · '),
+      detail: [variable.type ? variableTypeLabel(variable.type) : undefined, variable.source].filter(Boolean).join(' · '),
     }));
 }
 
@@ -135,7 +137,7 @@ export function useVariableCompletion({ value = '', variables, onChange, enabled
   const popup = open && (
         <div
           role="listbox"
-          aria-label="Variables"
+          aria-label={t('Variables')}
           className="absolute right-0 left-0 z-[1100] mt-1 max-h-60 overflow-auto rounded-lg py-1"
           style={{ background: palette.surface, boxShadow: '0 12px 28px rgba(16,24,40,0.16)', border: `1px solid ${palette.border}` }}
           // Keeps the focus (and the caret) in the field.
@@ -156,7 +158,7 @@ export function useVariableCompletion({ value = '', variables, onChange, enabled
             </div>
           ))}
           <div className="px-3 pt-1 pb-0.5" style={{ color: palette.textSubtle, fontSize: 11, borderTop: `1px solid ${palette.border}` }}>
-            Enter or Tab to insert · Esc to close · F2 for list items and keys
+            {t('Enter or Tab to insert · Esc to close · F2 for list items and keys')}
           </div>
         </div>
   );

@@ -4,6 +4,7 @@ import { LoadingOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { describeRecording, findNode, referenceTo, referencedName, type Command, type RecordedWindow } from '@task1/shared';
 import { captureWindowFor, existingWindowVariable } from '@/components/PropertiesPanel/desktopCapture';
 import { useAgents } from '@/hooks/useExecutions';
+import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { captureService } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
@@ -100,23 +101,23 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
           const targets = selectedTargets();
           const recorded = editorActions.recordedCommands(result.steps, (window) => windowVariableFor(window, targets.window), targets.browser);
           if (recorded.length === 0) {
-            message.info('Nothing was recorded');
+            message.info(t('Nothing was recorded'));
             onCloseRef.current();
           } else {
             // Insert as recorded, or refine with AI first.
             setStage({ name: 'review', recorded, description: describeRecording(result.steps) });
           }
         } else if (result.status === 'cancelled') {
-          message.info(result.message ?? 'Recording cancelled');
+          message.info(result.message ?? t('Recording cancelled'));
           onCloseRef.current();
         } else {
-          setStage({ name: 'error', message: result.message ?? 'The recording failed' });
+          setStage({ name: 'error', message: result.message ?? t('The recording failed') });
         }
       } catch (error) {
         if (controller.signal.aborted) return;
         const apiError = toApiError(error);
         if (apiError?.statusCode === 409 && apiError.message.startsWith('Several agents are online')) setStage({ name: 'choose-agent' });
-        else setStage({ name: 'error', message: getErrorMessage(error, 'The recording could not start') });
+        else setStage({ name: 'error', message: getErrorMessage(error, t('The recording could not start')) });
       }
     },
     [message],
@@ -138,9 +139,9 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
     setStopping(true);
     try {
       // The pending start request answers with the steps; nothing else to do here.
-      if (!(await captureService.finishRecording(agentId))) message.warning('No recording is running');
+      if (!(await captureService.finishRecording(agentId))) message.warning(t('No recording is running'));
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not stop the recording'));
+      message.error(getErrorMessage(error, t('Could not stop the recording')));
       setStopping(false);
     }
   };
@@ -148,23 +149,23 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
   const footer =
     stage.name === 'review' ? null : stage.name === 'choose-agent' ? (
       <>
-        <Button onClick={cancel}>Cancel</Button>
+        <Button onClick={cancel}>{t('Cancel')}</Button>
         <Button type="primary" disabled={agentId === undefined} onClick={() => void start(agentId)}>
-          Start recording
+          {t('Start recording')}
         </Button>
       </>
     ) : stage.name === 'error' ? (
       <>
-        <Button onClick={cancel}>Close</Button>
+        <Button onClick={cancel}>{t('Close')}</Button>
         <Button type="primary" onClick={() => void start(agentId)}>
-          Try again
+          {t('Try again')}
         </Button>
       </>
     ) : (
       <>
-        <Button onClick={cancel}>Discard</Button>
+        <Button onClick={cancel}>{t('Discard')}</Button>
         <Button type="primary" danger loading={stopping} onClick={() => void stop()}>
-          Stop and add the steps
+          {t('Stop and add the steps')}
         </Button>
       </>
     );
@@ -175,7 +176,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
       onCancel={cancel}
       title={
         <span className="flex items-center gap-2">
-          <VideoCameraOutlined style={{ color: palette.danger }} /> Record
+          <VideoCameraOutlined style={{ color: palette.danger }} /> {t('Record')}
         </span>
       }
       footer={footer}
@@ -186,30 +187,33 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
       {stage.name === 'recording' && (
         <div className="flex flex-col items-center gap-3 py-6 text-center">
           <Spin indicator={<LoadingOutlined style={{ fontSize: 28, color: palette.danger }} spin />} />
-          <div style={{ fontWeight: 600, color: palette.textStrong, fontSize: 15 }}>Recording: do the steps in Chrome or in your Windows programs</div>
+          <div style={{ fontWeight: 600, color: palette.textStrong, fontSize: 15 }}>{t('Recording: do the steps in Chrome or in your Windows programs')}</div>
           <div style={{ color: palette.textMuted, fontSize: 13, maxWidth: 400 }}>
-            Clicks, text, choices, keys and shortcuts, and the pages you open are noted. A dashed red frame shows the element under the mouse and each
-            recorded step flashes green; the red bar shows the last step. Passwords are not recorded. When you are done, click <b>Stop</b> in a bar or
-            here; the steps are added after the selected block and use its browser or window variable when it has one (otherwise the recording
-            declares its own).
+            {t(
+              'Clicks, text, choices, keys and shortcuts, and the pages you open are noted. A dashed red frame shows the element under the mouse and each recorded step flashes green; the red bar shows the last step. Passwords are not recorded.',
+            )}{' '}
+            {t('When you are done, click')} <b>{t('Stop')}</b>{' '}
+            {t(
+              'in a bar or here; the steps are added after the selected block and use its browser or window variable when it has one (otherwise the recording declares its own).',
+            )}
           </div>
         </div>
       )}
       {stage.name === 'review' && (
         <RecordingReview
           recorded={stage.recorded}
-          description={`Recorded: ${stage.description}`}
+          description={t('Recorded: {description}', { description: stage.description })}
           onComparing={setComparing}
           onInsertRecorded={() => {
             const added = editorActions.insertAfterSelection(stage.recorded);
-            message.success(`Added ${added} commands`);
+            message.success(t('Added {count} commands', { count: added }));
             onCloseRef.current();
           }}
           onInsertRefined={(code) => {
             const added = editorActions.insertRefinedCode(code);
-            if (added === null) message.error('The refined code is not valid DSL');
+            if (added === null) message.error(t('The refined code is not valid DSL'));
             else {
-              message.success(`Added ${added} commands, refined by AI`);
+              message.success(t('Added {count} commands, refined by AI', { count: added }));
               onCloseRef.current();
             }
           }}
@@ -217,10 +221,10 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
       )}
       {stage.name === 'choose-agent' && (
         <div className="py-2">
-          <div style={{ color: palette.textMuted, marginBottom: 8 }}>Several agents are online. Choose the one on this computer:</div>
+          <div style={{ color: palette.textMuted, marginBottom: 8 }}>{t('Several agents are online. Choose the one on this computer:')}</div>
           <Select
             className="w-full"
-            placeholder="Agent"
+            placeholder={t('Agent')}
             loading={agentsLoading}
             value={agentId}
             onChange={setAgentId}
@@ -233,7 +237,9 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
           type="warning"
           showIcon
           message={stage.message}
-          description="The Botream Agent tray app must run on this computer. To record in Chrome, the Botream Element Capture extension must be installed there too."
+          description={t(
+            'The Botream Agent tray app must run on this computer. To record in Chrome, the Botream Element Capture extension must be installed there too.',
+          )}
           className="my-2"
         />
       )}

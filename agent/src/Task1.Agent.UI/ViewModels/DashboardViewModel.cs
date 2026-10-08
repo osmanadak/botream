@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Hosting;
+using Task1.Agent.UI.Localization;
 using Task1.Agent.UI.Services;
 
 namespace Task1.Agent.UI.ViewModels;
@@ -124,22 +125,24 @@ public sealed partial class DashboardViewModel : ObservableObject
         var retry = RetryText(_connection.NextRetryAt);
         (StatusText, StatusBrush) = state switch
         {
-            ConnectionState.Connected => ("Connected", Success),
-            ConnectionState.AwaitingApproval => ("Waiting for approval", Warning),
-            ConnectionState.Connecting when _connection.FailedAttempts > 0 => ($"Reconnecting… (attempt {_connection.FailedAttempts + 1})", Warning),
-            ConnectionState.Connecting => ("Connecting…", Warning),
-            ConnectionState.Disconnected => (retry is null ? "Disconnected" : $"Disconnected · retrying {retry}", Danger),
-            ConnectionState.Refused => ("Refused by the server", Danger),
-            _ => ("Not configured", Muted),
+            ConnectionState.Connected => (Loc.T("Connected"), Success),
+            ConnectionState.AwaitingApproval => (Loc.T("Waiting for approval"), Warning),
+            ConnectionState.Connecting when _connection.FailedAttempts > 0 => (Loc.T("Reconnecting… (attempt {attempt})", ("attempt", _connection.FailedAttempts + 1)), Warning),
+            ConnectionState.Connecting => (Loc.T("Connecting…"), Warning),
+            ConnectionState.Disconnected => (retry is null ? Loc.T("Disconnected") : Loc.T("Disconnected · retrying {when}", ("when", retry)), Danger),
+            ConnectionState.Refused => (Loc.T("Refused by the server"), Danger),
+            _ => (Loc.T("Not configured"), Muted),
         };
         StatusDetail = state switch
         {
-            ConnectionState.Connected => $"Ready to run tasks from {settings.ServerUrl}",
+            ConnectionState.Connected => Loc.T("Ready to run tasks from {server}", ("server", settings.ServerUrl)),
             ConnectionState.AwaitingApproval =>
-                $"Connected to {settings.ServerUrl}, but an administrator has to approve this agent (Administration → Agents in the web app) before it runs tasks.",
+                Loc.T("Connected to {server}, but an administrator has to approve this agent (Administration → Agents in the web app) before it runs tasks.", ("server", settings.ServerUrl)),
             ConnectionState.Refused when _connection.LastError is { } reason =>
-                $"{reason}. {ReconnectPolicy.AdviceFor(reason)}{(retry is null ? string.Empty : $" Trying again {retry}.")}",
-            _ => _connection.LastError,
+                // The reason comes from the server; the advice is one of the agent's own texts.
+                $"{reason}. {Loc.T(ReconnectPolicy.AdviceFor(reason))}{(retry is null ? string.Empty : " " + Loc.T("Trying again {when}.", ("when", retry)))}",
+            // Mostly from the server or the network; the agent's own static texts have translations.
+            _ => _connection.LastError is { } error ? Loc.T(error) : null,
         };
         if (_connection.NextRetryAt is not null) _retryTimer.Start();
         else _retryTimer.Stop();
@@ -149,7 +152,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     {
         if (at is not { } when) return null;
         var seconds = (int)Math.Ceiling((when - DateTimeOffset.Now).TotalSeconds);
-        return seconds <= 0 ? "now" : $"in {seconds} s";
+        return seconds <= 0 ? Loc.T("now") : Loc.T("in {seconds} s", ("seconds", seconds));
     }
 
     private void RefreshExecutions()
@@ -168,7 +171,7 @@ public sealed partial class DashboardViewModel : ObservableObject
                 ExecutionStatus.Cancelled => Warning,
                 _ => Danger,
             };
-            Recent.Add(new RecentExecutionItem(run.TaskName, run.StartedAt.ToString("HH:mm:ss"), FormatDuration(run.Duration), run.Status.ToString(), brush, run.Error));
+            Recent.Add(new RecentExecutionItem(run.TaskName, run.StartedAt.ToString("HH:mm:ss", Loc.Culture), FormatDuration(run.Duration), run.Status.ToString(), brush, run.Error));
         }
         OnPropertyChanged(nameof(HasRecent));
     }
@@ -183,7 +186,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     }
 
     private static LogItem ToItem(AgentActivity entry) => new(
-        entry.Timestamp.ToString("HH:mm:ss"),
+        entry.Timestamp.ToString("HH:mm:ss", Loc.Culture),
         entry.Level.ToString(),
         entry.Message,
         entry.Level switch
@@ -195,7 +198,9 @@ public sealed partial class DashboardViewModel : ObservableObject
         });
 
     private static string FormatDuration(TimeSpan duration) =>
-        duration.TotalSeconds < 60 ? $"{duration.TotalSeconds:0.0} s" : $"{(int)duration.TotalMinutes} min {duration.Seconds} s";
+        duration.TotalSeconds < 60
+            ? Loc.T("{seconds} s", ("seconds", duration.TotalSeconds.ToString("0.0", Loc.Culture)))
+            : Loc.T("{minutes} min {seconds} s", ("minutes", (int)duration.TotalMinutes), ("seconds", duration.Seconds));
 
     private static string FindIpAddress() =>
         NetworkInterface.GetAllNetworkInterfaces()

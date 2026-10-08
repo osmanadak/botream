@@ -18,6 +18,7 @@ import { CommandPalette } from '@/components/CommandPalette/CommandPalette';
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
 import { PropertiesPanel } from '@/components/PropertiesPanel/PropertiesPanel';
 import { VariablesPanel } from '@/components/Variables/VariablesPanel';
+import { getLocale, t } from '@/i18n';
 import { useEditorStore, type EditorMode } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { BlocksEditor, ROOT_END_DROP_ID } from './BlocksEditor';
@@ -71,7 +72,7 @@ function DragPreview({ active, commands }: { active: DragSource; commands: reado
       <span style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13 }}>{commandLabel(type)}</span>
       {count > 1 && (
         <span className="rounded-full px-2" style={{ background: palette.primary, color: '#fff', fontSize: 11, fontWeight: 600 }}>
-          +{count - 1} more
+          {t('+{count} more', { count: count - 1 })}
         </span>
       )}
     </div>
@@ -163,11 +164,11 @@ export function IdeLayout() {
   const center = useMemo(
     () =>
       mode === 'blocks' ? (
-        <ErrorBoundary key="blocks" area="blocks editor" compact>
+        <ErrorBoundary key="blocks" area={t('blocks editor')} compact>
           <BlocksEditor />
         </ErrorBoundary>
       ) : (
-        <ErrorBoundary key="code" area="code editor" compact>
+        <ErrorBoundary key="code" area={t('code editor')} compact>
           <Suspense fallback={<div className="flex h-full items-center justify-center"><Spin /></div>}>
             <CodeEditor />
           </Suspense>
@@ -203,17 +204,17 @@ export function IdeLayout() {
                     boxShadow: leftTab === tab ? `inset 0 -2px 0 ${palette.primary}` : undefined,
                   }}
                 >
-                  {tab.toUpperCase()}
+                  {(tab === 'commands' ? t('Commands') : t('Variables')).toLocaleUpperCase(getLocale())}
                 </button>
               ))}
             </div>
             <div className="min-h-0 flex-1">
-              <ErrorBoundary key={leftTab} area={leftTab === 'commands' ? 'command palette' : 'variables panel'} compact>
+              <ErrorBoundary key={leftTab} area={leftTab === 'commands' ? t('command palette') : t('variables panel')} compact>
                 {leftTab === 'commands' ? (
                   readOnly ? (
                     <div className="flex flex-col items-center gap-2 px-6 py-10 text-center" style={{ color: palette.textMuted, fontSize: 13 }}>
                       <LockOutlined style={{ fontSize: 20, color: palette.textSubtle }} />
-                      Read-only. Pull the task to add or change commands.
+                      {t('Read-only. Pull the task to add or change commands.')}
                     </div>
                   ) : (
                     <CommandPalette />
@@ -240,21 +241,21 @@ export function IdeLayout() {
                 value={mode}
                 onChange={setMode}
                 options={[
-                  { value: 'blocks', label: 'Blocks', icon: <AppstoreOutlined /> },
-                  { value: 'code', label: 'Code', icon: <CodeOutlined /> },
+                  { value: 'blocks', label: t('Blocks'), icon: <AppstoreOutlined /> },
+                  { value: 'code', label: t('Code'), icon: <CodeOutlined /> },
                 ]}
               />
               <span className="flex items-center gap-2" style={{ color: palette.textSubtle, fontSize: 12 }}>
                 {!readOnly && mode === 'blocks' && (
                   <Button size="small" icon={<PlusOutlined />} onClick={() => useQuickAdd.getState().setOpen(true)}>
-                    Add command <span style={{ color: palette.textSubtle, marginLeft: 4 }}>Ctrl+K</span>
+                    {t('Add command')} <span style={{ color: palette.textSubtle, marginLeft: 4 }}>Ctrl+K</span>
                   </Button>
                 )}
                 {readOnly
-                  ? 'Read-only · F9 breakpoint'
+                  ? t('Read-only · F9 breakpoint')
                   : mode === 'blocks'
-                  ? 'Del to delete · Ctrl+D to duplicate · Ctrl+/ to disable · F9 breakpoint'
-                  : 'Ctrl+Space for suggestions · F2 to insert a variable · F9 breakpoint'}
+                  ? t('Del to delete · Ctrl+D to duplicate · Ctrl+/ to disable · F9 breakpoint')
+                  : t('Ctrl+Space for suggestions · F2 to insert a variable · F9 breakpoint')}
               </span>
             </div>
             <div className="min-h-0 flex-1">{center}</div>
@@ -263,9 +264,9 @@ export function IdeLayout() {
         <ResizeHandle />
         <Panel defaultSize={340} minSize={280} maxSize={520} style={{ background: palette.surface }}>
           <div className="flex h-full flex-col">
-            <PanelTitle>PROPERTIES</PanelTitle>
+            <PanelTitle>{t('Properties').toLocaleUpperCase(getLocale())}</PanelTitle>
             <div className="min-h-0 flex-1">
-              <ErrorBoundary area="properties panel" compact>
+              <ErrorBoundary area={t('properties panel')} compact>
                 <ConfigProvider componentDisabled={readOnly}>
                   <PropertiesPanel />
                 </ConfigProvider>

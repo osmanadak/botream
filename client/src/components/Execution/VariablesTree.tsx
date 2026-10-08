@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Empty, Tree, type TreeDataNode } from 'antd';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 export const MONOSPACE = "'Cascadia Code', Consolas, monospace";
@@ -37,7 +38,7 @@ function variableNodes(entries: [string, unknown][], path: string): TreeDataNode
 }
 
 /** A task's variables as a tree (records and lists open), as the debugger and the failure page show them. */
-export function VariablesTree({ variables, emptyText = 'No variables yet' }: { variables: Record<string, unknown>; emptyText?: string }) {
+export function VariablesTree({ variables, emptyText = t('No variables yet') }: { variables: Record<string, unknown>; emptyText?: string }) {
   const treeData = useMemo(() => variableNodes(Object.entries(variables), ''), [variables]);
   if (treeData.length === 0) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />;
   return <Tree treeData={treeData} selectable={false} blockNode className="px-2 py-1" />;

@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { Alert, App, Button, Card, Dropdown, Empty, Switch, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { CaretRightFilled, ClockCircleOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined } from '@ant-design/icons';
-import { describeCron, type ScheduleDto } from '@task1/shared';
+import type { ScheduleDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { ScheduleFormModal } from '@/components/Schedules/ScheduleFormModal';
 import { useScheduleMutations, useSchedulerStatus, useSchedules } from '@/hooks/useSchedules';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
+import { describeSchedule } from '@/utils/schedule';
 
 const LAST_STATUS: Record<NonNullable<ScheduleDto['lastStatus']>, { color: string; label: string }> = {
-  Started: { color: 'success', label: 'Started' },
-  Skipped: { color: 'warning', label: 'Skipped' },
-  Failed: { color: 'error', label: 'Failed' },
-  Waiting: { color: 'processing', label: 'Waiting for an agent' },
+  Started: { color: 'success', label: t('Started') },
+  Skipped: { color: 'warning', label: t('Skipped') },
+  Failed: { color: 'error', label: t('Failed') },
+  Waiting: { color: 'processing', label: t('Waiting for an agent') },
 };
 
 /** "in 5 minutes" / "5 minutes ago" for future and past times. */
@@ -21,10 +23,10 @@ function relative(iso: string): string {
   const diff = new Date(iso).getTime() - Date.now();
   if (diff <= 0) return formatRelativeTime(iso);
   const minutes = Math.round(diff / 60_000);
-  if (minutes < 1) return 'in less than a minute';
-  if (minutes < 60) return `in ${minutes} min`;
+  if (minutes < 1) return t('in less than a minute');
+  if (minutes < 60) return t('in {count} min', { count: minutes });
   const hours = Math.round(minutes / 60);
-  return hours < 48 ? `in ${hours} h` : `in ${Math.round(hours / 24)} days`;
+  return hours < 48 ? t('in {count} h', { count: hours }) : t('in {count} days', { count: Math.round(hours / 24) });
 }
 
 export default function SchedulesPage() {
@@ -45,7 +47,7 @@ export default function SchedulesPage() {
   const run = async (schedule: ScheduleDto) => {
     try {
       await runNow.mutateAsync(schedule.id);
-      message.info(`${schedule.name} was triggered`);
+      message.info(t('{name} was triggered', { name: schedule.name }));
     } catch (error) {
       message.error(getErrorMessage(error));
     }
@@ -53,14 +55,14 @@ export default function SchedulesPage() {
 
   const confirmDelete = (schedule: ScheduleDto) =>
     modal.confirm({
-      title: `Delete ${schedule.name}?`,
-      content: 'The task stays; only this schedule is removed. Past runs keep their history.',
-      okText: 'Delete',
+      title: t('Delete {name}?', { name: schedule.name }),
+      content: t('The task stays; only this schedule is removed. Past runs keep their history.'),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await remove.mutateAsync(schedule.id);
-          message.success(`${schedule.name} deleted`);
+          message.success(t('{name} deleted', { name: schedule.name }));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -69,43 +71,43 @@ export default function SchedulesPage() {
 
   const columns: TableProps<ScheduleDto>['columns'] = [
     {
-      title: 'Schedule',
+      title: t('Schedule'),
       key: 'name',
       render: (_, schedule) => (
         <div className="min-w-0">
           <div style={{ fontWeight: 550, color: palette.textStrong }}>{schedule.name}</div>
-          <div style={{ color: palette.textMuted, fontSize: 12 }}>Runs {schedule.taskName}</div>
+          <div style={{ color: palette.textMuted, fontSize: 12 }}>{t('Runs {task}', { task: schedule.taskName })}</div>
         </div>
       ),
     },
     {
-      title: 'When',
+      title: t('When'),
       key: 'cron',
       render: (_, schedule) => (
         <div>
-          <div style={{ color: palette.text }}>{describeCron(schedule.cronExpression)}</div>
+          <div style={{ color: palette.text }}>{describeSchedule(schedule.cronExpression)}</div>
           <code style={{ color: palette.textSubtle, fontSize: 12 }}>{schedule.cronExpression}</code>
         </div>
       ),
     },
     {
-      title: 'Agent',
+      title: t('Agent'),
       key: 'agent',
       render: (_, schedule) =>
-        schedule.agentName ?? (schedule.agentGroupName ? `${schedule.agentGroupName} (group)` : <span style={{ color: palette.textMuted }}>Any available</span>),
+        schedule.agentName ?? (schedule.agentGroupName ? t('{name} (group)', { name: schedule.agentGroupName }) : <span style={{ color: palette.textMuted }}>{t('Any available')}</span>),
     },
     {
-      title: 'Next run',
+      title: t('Next run'),
       key: 'next',
       render: (_, schedule) =>
         schedule.nextRunAt ? (
           <Tooltip title={formatDateTime(schedule.nextRunAt)}>{relative(schedule.nextRunAt)}</Tooltip>
         ) : (
-          <span style={{ color: palette.textSubtle }}>Paused</span>
+          <span style={{ color: palette.textSubtle }}>{t('Paused')}</span>
         ),
     },
     {
-      title: 'Last run',
+      title: t('Last run'),
       key: 'last',
       render: (_, schedule) =>
         schedule.lastRunAt && schedule.lastStatus ? (
@@ -115,16 +117,16 @@ export default function SchedulesPage() {
                 {LAST_STATUS[schedule.lastStatus].label}
               </Tag>
               <span style={{ color: palette.textMuted, fontSize: 12 }}>
-                {schedule.lastStatus === 'Waiting' && schedule.waitingSince ? `since ${formatRelativeTime(schedule.waitingSince)}` : formatRelativeTime(schedule.lastRunAt)}
+                {schedule.lastStatus === 'Waiting' && schedule.waitingSince ? t('since {time}', { time: formatRelativeTime(schedule.waitingSince) }) : formatRelativeTime(schedule.lastRunAt)}
               </span>
             </span>
           </Tooltip>
         ) : (
-          <span style={{ color: palette.textSubtle }}>Never</span>
+          <span style={{ color: palette.textSubtle }}>{t('Never')}</span>
         ),
     },
     {
-      title: 'Active',
+      title: t('Active'),
       key: 'active',
       width: 80,
       render: (_, schedule) => <Switch size="small" checked={schedule.isActive} onChange={(checked) => void toggle(schedule, checked)} />,
@@ -135,15 +137,15 @@ export default function SchedulesPage() {
       align: 'right',
       render: (_, schedule) => (
         <div className="flex justify-end gap-1">
-          <Tooltip title="Run now">
+          <Tooltip title={t('Run now')}>
             <Button type="text" icon={<CaretRightFilled />} onClick={() => void run(schedule)} />
           </Tooltip>
           <Dropdown
             trigger={['click']}
             menu={{
               items: [
-                { key: 'edit', icon: <EditOutlined />, label: 'Edit', onClick: () => setForm({ open: true, schedule }) },
-                { key: 'delete', icon: <DeleteOutlined />, label: 'Delete', danger: true, onClick: () => confirmDelete(schedule) },
+                { key: 'edit', icon: <EditOutlined />, label: t('Edit'), onClick: () => setForm({ open: true, schedule }) },
+                { key: 'delete', icon: <DeleteOutlined />, label: t('Delete'), danger: true, onClick: () => confirmDelete(schedule) },
               ],
             }}
           >
@@ -157,11 +159,11 @@ export default function SchedulesPage() {
   return (
     <div>
       <PageHeader
-        title="Schedules"
-        description="Run tasks automatically at set times. Times use the server's time zone."
+        title={t('Schedules')}
+        description={t("Run tasks automatically at set times. Times use the server's time zone.")}
         actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ open: true, schedule: null })}>
-            New schedule
+            {t('New schedule')}
           </Button>
         }
       />
@@ -170,8 +172,8 @@ export default function SchedulesPage() {
           type="warning"
           showIcon
           className="mb-4"
-          message="The scheduler is not working"
-          description="Schedules are saved but do not run right now, usually because the server cannot reach its database. They resume automatically; see Administration → System health for details."
+          message={t('The scheduler is not working')}
+          description={t('Schedules are saved but do not run right now, usually because the server cannot reach its database. They resume automatically; see Administration → System health for details.')}
         />
       )}
       <Card styles={{ body: { padding: 0 } }}>
@@ -185,7 +187,7 @@ export default function SchedulesPage() {
             emptyText: (
               <Empty
                 image={<ClockCircleOutlined style={{ fontSize: 44, color: palette.textSubtle }} />}
-                description="No schedules yet. Create one to run a task automatically."
+                description={t('No schedules yet. Create one to run a task automatically.')}
               />
             ),
           }}

@@ -22,6 +22,7 @@ import {
 import { canRemoveClause, canRunFrom, COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
 import { runSelectionNow } from '@/components/Execution/runNow';
 import { useHealedCommands } from '@/hooks/useHealings';
+import { t } from '@/i18n';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore } from '@/store/runRequestStore';
@@ -70,10 +71,10 @@ interface CommandBlockProps {
 /** Fold/unfold arrow of a block command, in the gutter left of its card. */
 function FoldToggle({ id, depth, collapsed }: { id: string; depth: number; collapsed: boolean }) {
   return (
-    <Tooltip title={collapsed ? 'Expand' : 'Collapse'} mouseEnterDelay={0.5}>
+    <Tooltip title={collapsed ? t('Expand') : t('Collapse')} mouseEnterDelay={0.5}>
       <button
         type="button"
-        aria-label={collapsed ? 'Expand block' : 'Collapse block'}
+        aria-label={collapsed ? t('Expand block') : t('Collapse block')}
         aria-expanded={!collapsed}
         onClick={(event) => {
           event.stopPropagation();
@@ -134,10 +135,10 @@ const BREAKPOINT_COLOR = '#e5484d';
 /** The debugger breakpoint of a block: a red dot at the start of the card (a faint ring on hover when unset). */
 function BreakpointDot({ active, onToggle }: { active: boolean; onToggle: () => void }) {
   return (
-    <Tooltip title={active ? 'Remove breakpoint (F9)' : 'Add breakpoint (F9): a debug run stops before this block'} mouseEnterDelay={0.5}>
+    <Tooltip title={active ? t('Remove breakpoint (F9)') : t('Add breakpoint (F9): a debug run stops before this block')} mouseEnterDelay={0.5}>
       <button
         type="button"
-        aria-label={active ? 'Remove breakpoint' : 'Add breakpoint'}
+        aria-label={active ? t('Remove breakpoint') : t('Add breakpoint')}
         aria-pressed={active}
         onClick={(event) => {
           event.stopPropagation();
@@ -213,7 +214,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
             fontSize: 13,
           }}
         >
-          Drop commands here
+          {t('Drop commands here')}
         </div>
       </div>
     );
@@ -227,7 +228,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
         {target && <DropIndicator depth={dropDepth(row, target)} position={target} />}
         <div className="flex h-6 items-center gap-2 pl-3" style={{ color: palette.textSubtle, fontSize: 12 }}>
           <span className="inline-block h-px w-3" style={{ background: '#d0d5dd' }} />
-          End {commandLabel(row.block.type).toLowerCase()}
+          {t('End {command}', { command: commandLabel(row.block.type).toLowerCase() })}
           {(row.block.type === 'if' || row.block.type === 'try') && (
             <span className="ml-2 flex gap-1">
               {(row.block.type === 'if' ? (['elseif', 'else'] as const) : (['catch', 'finally'] as const))
@@ -285,7 +286,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
             <Button
               size="small"
               type="text"
-              aria-label={`Remove ${row.clause.type}`}
+              aria-label={t('Remove {clause}', { clause: row.clause.type })}
               icon={<DeleteOutlined />}
               className="ml-auto opacity-0 group-hover:opacity-100"
               onClick={(event) => {
@@ -307,7 +308,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
 
   // Menu actions apply to the whole selection when this block is part of it, otherwise to this block alone.
   const inMultiSelection = selected && selectionSize > 1;
-  const countLabel = (verb: string) => (inMultiSelection ? `${verb} ${selectionSize} blocks` : verb);
+  const countLabel = (verb: string) => (inMultiSelection ? t('{action} {count} blocks', { action: verb, count: selectionSize }) : verb);
   const withSelection = (action: () => void) => {
     if (!inMultiSelection) useEditorStore.getState().select(command.id);
     action();
@@ -315,19 +316,19 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
 
   // Run from here: only main-level commands (not inside if, loop or try).
   const runnable = canRunFrom(useEditorStore.getState().commands, command.id);
-  const notRunnable = 'Only for commands on the main level (not inside if, loop or try)';
+  const notRunnable = t('Only for commands on the main level (not inside if, loop or try)');
   const menuItems: MenuProps['items'] = [
     {
       key: 'run-from',
       icon: <CaretRightFilled />,
-      label: runnable ? 'Run from here' : <span title={notRunnable}>Run from here (main level only)</span>,
+      label: runnable ? t('Run from here') : <span title={notRunnable}>{t('Run from here (main level only)')}</span>,
       disabled: !runnable,
       onClick: () => useRunRequestStore.getState().ask({ mode: 'run', startAt: command.id }),
     },
     {
       key: 'debug-from',
       icon: <BugOutlined />,
-      label: runnable ? 'Debug from here' : <span title={notRunnable}>Debug from here (main level only)</span>,
+      label: runnable ? t('Debug from here') : <span title={notRunnable}>{t('Debug from here (main level only)')}</span>,
       disabled: !runnable,
       onClick: () => useRunRequestStore.getState().ask({ mode: 'debug', startAt: command.id }),
     },
@@ -335,8 +336,8 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
       key: 'run-to',
       icon: <VerticalAlignBottomOutlined />,
       label: (
-        <span title="Debugs the task and stops before this block: then try blocks with Run this block now">
-          Run to here <span style={{ color: palette.textSubtle }}>Ctrl+F10</span>
+        <span title={t('Debugs the task and stops before this block: then try blocks with Run this block now')}>
+          {t('Run to here')} <span style={{ color: palette.textSubtle }}>Ctrl+F10</span>
         </span>
       ),
       onClick: () => useRunRequestStore.getState().ask({ mode: 'debug', stopAt: command.id }),
@@ -346,25 +347,35 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
       icon: <ThunderboltOutlined />,
       disabled: !debugStopped,
       label: (
-        <span title={debugStopped ? 'Runs it in the stopped debug run, as it is now (saved or not); the run stays stopped' : 'Needs a debug run stopped at a breakpoint (Run to here)'}>
-          {countLabel('Run this block now')} <span style={{ color: palette.textSubtle }}>Ctrl+Shift+Enter</span>
+        <span
+          title={
+            debugStopped
+              ? t('Runs it in the stopped debug run, as it is now (saved or not); the run stays stopped')
+              : t('Needs a debug run stopped at a breakpoint (Run to here)')
+          }
+        >
+          {countLabel(t('Run this block now'))} <span style={{ color: palette.textSubtle }}>Ctrl+Shift+Enter</span>
         </span>
       ),
       onClick: () =>
         withSelection(() => {
           void runSelectionNow().then((outcome) =>
-            outcome.ok ? message.success(`Ran ${outcome.count} block${outcome.count === 1 ? '' : 's'}; the run is still stopped`) : message.warning(outcome.message),
+            outcome.ok
+              ? message.success(
+                  outcome.count === 1 ? t('Ran 1 block; the run is still stopped') : t('Ran {count} blocks; the run is still stopped', { count: outcome.count }),
+                )
+              : message.warning(outcome.message),
           );
         }),
     },
     { type: 'divider' as const },
     ...(command.type === 'if'
       ? [
-          { key: 'elseif', icon: <PlusOutlined />, label: 'Add else if', onClick: () => editorActions.addClause(command.id, 'elseif') },
+          { key: 'elseif', icon: <PlusOutlined />, label: t('Add {clause}', { clause: 'else if' }), onClick: () => editorActions.addClause(command.id, 'elseif') },
           {
             key: 'else',
             icon: <PlusOutlined />,
-            label: 'Add else',
+            label: t('Add {clause}', { clause: 'else' }),
             disabled: command.branches?.some((clause) => clause.type === 'else'),
             onClick: () => editorActions.addClause(command.id, 'else'),
           },
@@ -376,7 +387,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
           ...(['catch', 'finally'] as const).map((clause) => ({
             key: clause,
             icon: <PlusOutlined />,
-            label: `Add ${clause}`,
+            label: t('Add {clause}', { clause }),
             disabled: command.branches?.some((branch) => branch.type === clause),
             onClick: () => editorActions.addClause(command.id, clause),
           })),
@@ -386,18 +397,18 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
     {
       key: 'breakpoint',
       icon: <BugOutlined />,
-      label: countLabel(hasBreakpoint ? 'Remove breakpoint' : 'Add breakpoint'),
+      label: countLabel(hasBreakpoint ? t('Remove breakpoint') : t('Add breakpoint')),
       extra: 'F9',
       onClick: () => withSelection(editorActions.toggleBreakpointSelection),
     },
     { type: 'divider' as const },
-    { key: 'copy', icon: <CopyOutlined />, label: countLabel('Copy'), extra: 'Ctrl+C', onClick: () => withSelection(() => void copyToClipboard(false)) },
-    { key: 'cut', icon: <ScissorOutlined />, label: countLabel('Cut'), extra: 'Ctrl+X', onClick: () => withSelection(() => void copyToClipboard(true)) },
-    { key: 'duplicate', icon: <BlockOutlined />, label: countLabel('Duplicate'), extra: 'Ctrl+D', onClick: () => withSelection(editorActions.duplicateSelection) },
+    { key: 'copy', icon: <CopyOutlined />, label: countLabel(t('Copy')), extra: 'Ctrl+C', onClick: () => withSelection(() => void copyToClipboard(false)) },
+    { key: 'cut', icon: <ScissorOutlined />, label: countLabel(t('Cut')), extra: 'Ctrl+X', onClick: () => withSelection(() => void copyToClipboard(true)) },
+    { key: 'duplicate', icon: <BlockOutlined />, label: countLabel(t('Duplicate')), extra: 'Ctrl+D', onClick: () => withSelection(editorActions.duplicateSelection) },
     {
       key: 'disable',
       icon: (inMultiSelection ? selectionAllDisabled : command.disabled) ? <EyeOutlined /> : <EyeInvisibleOutlined />,
-      label: countLabel((inMultiSelection ? selectionAllDisabled : command.disabled) ? 'Enable' : 'Disable'),
+      label: countLabel((inMultiSelection ? selectionAllDisabled : command.disabled) ? t('Enable') : t('Disable')),
       extra: 'Ctrl+/',
       onClick: () => withSelection(editorActions.toggleDisabledSelection),
     },
@@ -405,7 +416,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
     {
       key: 'delete',
       icon: <DeleteOutlined />,
-      label: countLabel('Delete'),
+      label: countLabel(t('Delete')),
       extra: 'Del',
       danger: true,
       onClick: () => withSelection(editorActions.removeSelection),
@@ -453,13 +464,13 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
       </span>
       {row.kind === 'command' && row.collapsed && (
         <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#f3effe', color: '#6d28d9', fontSize: 11, fontWeight: 600 }}>
-          {row.hiddenCount} {row.hiddenCount === 1 ? 'command' : 'commands'}
+          {row.hiddenCount === 1 ? t('1 command') : t('{count} commands', { count: row.hiddenCount })}
         </span>
       )}
       {hiddenIssues > 0 && (
-        <Tooltip title="Problems inside this folded block">
+        <Tooltip title={t('Problems inside this folded block')}>
           <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#fef3f2', color: palette.danger, fontSize: 11, fontWeight: 600 }}>
-            {hiddenIssues} inside
+            {t('{count} inside', { count: hiddenIssues })}
           </span>
         </Tooltip>
       )}
@@ -473,26 +484,28 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
             fontWeight: 600,
           }}
         >
-          <CaretRightFilled /> {stoppedHere === 'error' ? 'Failed here' : 'Stopped here'}
+          <CaretRightFilled /> {stoppedHere === 'error' ? t('Failed here') : t('Stopped here')}
         </span>
       )}
       {healed && (
-        <Tooltip title="Self-healed during a run: the element was not found and a similar one was used. Select the block to apply or dismiss the suggestion.">
+        <Tooltip
+          title={t('Self-healed during a run: the element was not found and a similar one was used. Select the block to apply or dismiss the suggestion.')}
+        >
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5" style={{ background: '#fffaeb', color: '#b54708', fontSize: 11, fontWeight: 600 }}>
-            <MedicineBoxOutlined /> Healed
+            <MedicineBoxOutlined /> {t('Healed')}
           </span>
         </Tooltip>
       )}
       {command.disabled ? (
         <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#f2f4f7', color: palette.textMuted, fontSize: 11, fontWeight: 600 }}>
-          Disabled
+          {t('Disabled')}
         </span>
       ) : isIncomplete ? (
         <span
           className="shrink-0 rounded-full px-2 py-0.5"
           style={{ background: '#fffaeb', color: '#b54708', fontSize: 11, fontWeight: 600 }}
         >
-          {diagnostics.every((diagnostic) => diagnostic.severity === 'warning') ? 'Check' : 'Needs setup'}
+          {diagnostics.every((diagnostic) => diagnostic.severity === 'warning') ? t('Check') : t('Needs setup')}
         </span>
       ) : (
         hasErrors && (
@@ -500,7 +513,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
             className="shrink-0 rounded-full px-2 py-0.5"
             style={{ background: '#fef3f2', color: palette.danger, fontSize: 11, fontWeight: 600 }}
           >
-            {diagnostics.length} {diagnostics.length === 1 ? 'issue' : 'issues'}
+            {diagnostics.length === 1 ? t('1 issue') : t('{count} issues', { count: diagnostics.length })}
           </span>
         )
       )}
@@ -513,7 +526,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
         <Button
           size="small"
           type="text"
-          aria-label={`More actions for ${command.type}`}
+          aria-label={t('More actions for {command}', { command: command.type })}
           icon={<MoreOutlined />}
           className="shrink-0 opacity-0 group-hover:opacity-100"
           onClick={(event) => event.stopPropagation()}

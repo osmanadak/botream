@@ -3,6 +3,7 @@ import { Alert, Button, Empty, Input, Modal, Select, Spin } from 'antd';
 import { AppstoreOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import type { OpenWindow } from '@task1/shared';
 import { useOpenWindows } from '@/hooks/useOpenWindows';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 interface WindowPickerModalProps {
@@ -32,12 +33,12 @@ export function WindowPickerModal({ open, onPick, onClose }: WindowPickerModalPr
       onCancel={onClose}
       title={
         <span className="flex items-center gap-2">
-          <AppstoreOutlined style={{ color: palette.primary }} /> Choose a window
+          <AppstoreOutlined style={{ color: palette.primary }} /> {t('Choose a window')}
         </span>
       }
       footer={
         <Button icon={<ReloadOutlined />} onClick={refresh} disabled={state.name === 'loading'}>
-          Refresh
+          {t('Refresh')}
         </Button>
       }
       width={560}
@@ -45,10 +46,10 @@ export function WindowPickerModal({ open, onPick, onClose }: WindowPickerModalPr
     >
       {state.name === 'choose-agent' && (
         <div className="py-2">
-          <div style={{ color: palette.textMuted, marginBottom: 8 }}>Several agents are online. Choose the one whose windows you want to see:</div>
+          <div style={{ color: palette.textMuted, marginBottom: 8 }}>{t('Several agents are online. Choose the one whose windows you want to see:')}</div>
           <Select
             className="w-full"
-            placeholder="Agent"
+            placeholder={t('Agent')}
             value={agentId}
             onChange={setAgentId}
             options={agents.map((agent) => ({ value: agent.id, label: `${agent.name}${agent.machineName ? ` (${agent.machineName})` : ''}` }))}
@@ -67,13 +68,13 @@ export function WindowPickerModal({ open, onPick, onClose }: WindowPickerModalPr
             allowClear
             autoFocus
             prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-            placeholder="Search by title or program"
+            placeholder={t('Search by title or program')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="mb-3"
           />
           {filtered.length === 0 ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No matching windows" />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No matching windows')} />
           ) : (
             <div className="-mx-2 max-h-96 overflow-y-auto">
               {filtered.map((window) => (
@@ -90,7 +91,7 @@ export function WindowPickerModal({ open, onPick, onClose }: WindowPickerModalPr
                     {window.title}
                   </span>
                   <span className="w-full truncate" style={{ color: palette.textMuted, fontSize: 12 }}>
-                    {window.path ? window.path : window.processName || 'Store app (matched by title)'}
+                    {window.path ? window.path : window.processName || t('Store app (matched by title)')}
                   </span>
                 </button>
               ))}

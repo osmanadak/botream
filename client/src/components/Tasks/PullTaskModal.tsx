@@ -4,6 +4,7 @@ import { LockOutlined } from '@ant-design/icons';
 import type { DependencyMode, TaskDependencyDto, TaskDetailDto, TaskSummaryDto } from '@task1/shared';
 import { useTaskDependencies, useTaskMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
+import { t } from '@/i18n';
 import { getErrorMessage } from '@/utils/apiError';
 
 interface PullTaskModalProps {
@@ -39,48 +40,54 @@ export function PullTaskModal({ task, onClose, onPulled }: PullTaskModalProps) {
       const request = { dependencies: Object.entries(modes).map(([taskId, mode]) => ({ taskId: Number(taskId), mode })) };
       const pulled = await pull.mutateAsync({ id: task.id, request });
       const extra = request.dependencies.filter((dependency) => dependency.mode !== 'skip').length;
-      message.success(`'${task.name}' pulled${extra > 0 ? ` with ${extra} ${extra === 1 ? 'dependency' : 'dependencies'}` : ''}`);
+      message.success(
+        extra === 0
+          ? t("'{name}' pulled", { name: task.name })
+          : extra === 1
+            ? t("'{name}' pulled with 1 dependency", { name: task.name })
+            : t("'{name}' pulled with {count} dependencies", { name: task.name, count: extra }),
+      );
       onClose();
       onPulled?.(pulled);
     } catch (err) {
-      message.error(getErrorMessage(err, 'Pull failed'));
+      message.error(getErrorMessage(err, t('Pull failed')));
     }
   };
 
   const columns: TableProps<TaskDependencyDto>['columns'] = [
     {
-      title: 'Task',
+      title: t('Task'),
       key: 'task',
       render: (_, dependency) => (
         <div className="leading-tight">
           <div style={{ fontWeight: 600, color: palette.textStrong }}>{dependency.name}</div>
           <div style={{ color: palette.textMuted, fontSize: 12 }}>
             {dependency.path !== dependency.name ? `${dependency.path} · ` : ''}
-            {dependency.direct ? 'called directly' : 'called through another task'}
+            {dependency.direct ? t('called directly') : t('called through another task')}
           </div>
         </div>
       ),
     },
-    { title: 'Version', key: 'version', width: 80, render: (_, dependency) => (dependency.versionNumber ? `v${dependency.versionNumber}` : '—') },
+    { title: t('Version'), key: 'version', width: 80, render: (_, dependency) => (dependency.versionNumber ? `v${dependency.versionNumber}` : '—') },
     {
-      title: 'Status',
+      title: t('Status'),
       key: 'status',
       width: 170,
       render: (_, dependency) =>
         dependency.local?.kind === 'pull' ? (
-          <Tag color="blue">Pulled by you</Tag>
+          <Tag color="blue">{t('Pulled by you')}</Tag>
         ) : dependency.pulledBy ? (
           <Tag icon={<LockOutlined />} color="orange">
-            Pulled by {dependency.pulledBy}
+            {t('Pulled by {user}', { user: dependency.pulledBy })}
           </Tag>
         ) : dependency.local?.kind === 'clone' ? (
-          <Tag>Cloned v{dependency.local.baseVersionNumber}</Tag>
+          <Tag>{t('Cloned v{version}', { version: dependency.local.baseVersionNumber })}</Tag>
         ) : (
-          <span style={{ color: palette.textSubtle }}>Available</span>
+          <span style={{ color: palette.textSubtle }}>{t('Available')}</span>
         ),
     },
     {
-      title: 'Action',
+      title: t('Action'),
       key: 'mode',
       width: 130,
       render: (_, dependency) => (
@@ -91,9 +98,9 @@ export function PullTaskModal({ task, onClose, onPulled }: PullTaskModalProps) {
           disabled={dependency.local?.kind === 'pull'}
           onChange={(mode) => setModes((current) => ({ ...current, [dependency.taskId]: mode }))}
           options={[
-            { value: 'pull', label: 'Pull', disabled: dependency.pulledBy !== null },
-            { value: 'clone', label: 'Clone' },
-            { value: 'skip', label: 'Skip' },
+            { value: 'pull', label: t('Pull'), disabled: dependency.pulledBy !== null },
+            { value: 'clone', label: t('Clone') },
+            { value: 'skip', label: t('Skip') },
           ]}
         />
       ),
@@ -103,8 +110,8 @@ export function PullTaskModal({ task, onClose, onPulled }: PullTaskModalProps) {
   return (
     <Modal
       open={task !== null}
-      title={`Pull “${task?.name ?? ''}” with dependencies`}
-      okText="Pull"
+      title={t('Pull “{name}” with dependencies', { name: task?.name ?? '' })}
+      okText={t('Pull')}
       onOk={() => void submit()}
       okButtonProps={{ disabled: isFetching || isError }}
       confirmLoading={pull.isPending}
@@ -113,7 +120,7 @@ export function PullTaskModal({ task, onClose, onPulled }: PullTaskModalProps) {
       destroyOnHidden
     >
       <p style={{ color: palette.textMuted, marginTop: 0 }}>
-        Pull a called task to change it too (it is locked for others), clone it to run your local copy as it is, or skip it: local runs then use its public version.
+        {t('Pull a called task to change it too (it is locked for others), clone it to run your local copy as it is, or skip it: local runs then use its public version.')}
       </p>
       {isError && <Alert type="error" showIcon message={getErrorMessage(error)} className="mb-3" />}
       <Table<TaskDependencyDto>
@@ -124,7 +131,7 @@ export function PullTaskModal({ task, onClose, onPulled }: PullTaskModalProps) {
         loading={isFetching}
         pagination={false}
         scroll={{ y: 360 }}
-        locale={{ emptyText: 'This task calls no other tasks' }}
+        locale={{ emptyText: t('This task calls no other tasks') }}
       />
     </Modal>
   );

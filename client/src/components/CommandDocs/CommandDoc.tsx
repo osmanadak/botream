@@ -9,20 +9,21 @@ import {
 } from '@task1/shared';
 import { commandIcon, commandLabel } from '@/components/Editor/commandVisuals';
 import { COMMAND_EXAMPLES } from '@/generated/commandExamples';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 const MONOSPACE = "'Cascadia Code', Consolas, monospace";
 
 const KIND_TEXT: Record<ParamDefinition['kind'], string> = {
-  string: 'text',
-  number: 'number',
+  string: t('text'),
+  number: t('number'),
   boolean: 'true / false',
-  enum: 'one of',
-  identifier: 'variable name',
+  enum: t('one of'),
+  identifier: t('variable name'),
   variable: '$variable$',
-  expression: 'condition',
-  value: 'value or $variable$',
-  keys: 'keys',
+  expression: t('condition'),
+  value: t('value or $variable$'),
+  keys: t('keys'),
 };
 
 function ParamRow({ param }: { param: ParamDefinition }) {
@@ -38,7 +39,7 @@ function ParamRow({ param }: { param: ParamDefinition }) {
             color="red"
             style={{ marginInlineStart: 6, marginInlineEnd: 0, fontSize: 11, lineHeight: '16px' }}
           >
-            required
+            {t('required')}
           </Tag>
         ) : null}
       </td>
@@ -53,7 +54,7 @@ function ParamRow({ param }: { param: ParamDefinition }) {
       >
         {param.kind === 'enum' && param.values ? param.values.join(' | ') : KIND_TEXT[param.kind]}
         {param.default !== undefined && (
-          <div style={{ color: palette.textSubtle }}>default {param.default}</div>
+          <div style={{ color: palette.textSubtle }}>{t('default {value}', { value: String(param.default) })}</div>
         )}
       </td>
       <td style={{ verticalAlign: 'top', padding: '3px 0', color: palette.text, fontSize: 13 }}>
@@ -66,7 +67,7 @@ function ParamRow({ param }: { param: ParamDefinition }) {
 function ParamTable({ params }: { params: readonly ParamDefinition[] }) {
   const shown = params.filter((param) => !param.hidden);
   if (shown.length === 0)
-    return <span style={{ color: palette.textSubtle, fontSize: 13 }}>No parameters</span>;
+    return <span style={{ color: palette.textSubtle, fontSize: 13 }}>{t('No parameters')}</span>;
   return (
     <table style={{ borderCollapse: 'collapse', width: '100%' }}>
       <tbody>
@@ -84,7 +85,7 @@ function ClauseBlock({ clause }: { clause: ClauseDefinition }) {
       <div style={{ fontWeight: 600, color: palette.textStrong }}>
         <code style={{ fontFamily: MONOSPACE }}>{clause.name}</code>{' '}
         <span style={{ color: palette.textMuted, fontWeight: 400 }}>
-          {clause.repeatable ? '(may repeat)' : ''}
+          {clause.repeatable ? t('(may repeat)') : ''}
         </span>
       </div>
       <ParamTable params={clause.params} />
@@ -110,7 +111,7 @@ function Examples({
     new RegExp(`${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`).test(line);
   return (
     <div className="mt-3">
-      <div style={{ fontWeight: 600, color: palette.textStrong, marginBottom: 4 }}>Examples</div>
+      <div style={{ fontWeight: 600, color: palette.textStrong, marginBottom: 4 }}>{t('Examples')}</div>
       <div className="flex flex-col gap-2">
         {examples.map((example) => (
           <pre
@@ -172,7 +173,7 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
           {commandLabel(definition.name)}
         </span>
         <code style={{ fontFamily: MONOSPACE, color: palette.textMuted }}>{definition.name}</code>
-        {definition.kind === 'block' && <Tag>block · end{definition.name}</Tag>}
+        {definition.kind === 'block' && <Tag>{t('block · {end}', { end: `end${definition.name}` })}</Tag>}
       </div>
       <Typography.Paragraph style={{ margin: '6px 0 10px', color: palette.text }}>
         {definition.description}
@@ -181,7 +182,7 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
         <div className="mb-2">
           {variants.length > 0 && (
             <div style={{ fontWeight: 600, color: palette.textStrong, marginBottom: 4 }}>
-              For every {discriminator!.param}
+              {t('For every {param}', { param: discriminator!.param })}
             </div>
           )}
           <ParamTable params={definition.params} />
@@ -193,7 +194,9 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
             --{discriminator!.param}{' '}
             {discriminator!.required
               ? ''
-              : `(optional${discriminator!.omittedLabel ? `, default: ${discriminator!.omittedLabel}` : ''})`}
+              : discriminator!.omittedLabel
+                ? t('(optional, default: {value})', { value: discriminator!.omittedLabel })
+                : t('(optional)')}
           </div>
           <div className="flex flex-col gap-2">
             {variants.map(([action, variant]) => {
@@ -222,7 +225,7 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
                     </span>
                     {isActive && (
                       <Tag color="processing" style={{ marginInlineEnd: 0 }}>
-                        used here
+                        {t('used here')}
                       </Tag>
                     )}
                     {variant.description && (
@@ -244,7 +247,7 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
       )}
       {definition.allowsExtraParams && (
         <div style={{ color: palette.textMuted, fontSize: 12.5, marginTop: 8 }}>
-          Other --name:value parameters are accepted.
+          {t('Other --name:value parameters are accepted.')}
         </div>
       )}
       {definition.clauses?.map((clause) => (

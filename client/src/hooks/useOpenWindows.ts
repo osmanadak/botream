@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { OpenWindow } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
+import { t } from '@/i18n';
 import { captureService } from '@/services/captureService';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
 
@@ -36,7 +37,7 @@ export function useOpenWindows(enabled: boolean): OpenWindows {
         if (!active) return;
         const apiError = toApiError(error);
         if (apiError?.statusCode === 409 && apiError.message.startsWith('Several agents are online')) setState({ name: 'choose-agent' });
-        else setState({ name: 'error', message: getErrorMessage(error, 'Could not list the windows') });
+        else setState({ name: 'error', message: getErrorMessage(error, t('Could not list the windows')) });
       },
     );
     return () => {

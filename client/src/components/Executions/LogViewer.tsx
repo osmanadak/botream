@@ -3,6 +3,7 @@ import { Button, Empty, Input, Segmented, Tooltip } from 'antd';
 import { SearchOutlined, VerticalAlignBottomOutlined } from '@ant-design/icons';
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
 import type { ExecutionLogDto } from '@task1/shared';
+import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 type LevelFilter = 'all' | 'Info' | 'Warning' | 'Error' | 'Debug';
@@ -33,7 +34,7 @@ function LogRow({ log }: { log: ExecutionLogDto }) {
       style={{ fontFamily: MONOSPACE, fontSize: 12.5, lineHeight: '20px', background: log.level === 'Error' ? '#fff7f7' : undefined }}
     >
       <span className="shrink-0" style={{ color: palette.textSubtle }}>
-        {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+        {new Date(log.timestamp).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
       </span>
       <span className="shrink-0 rounded px-1 text-center" style={{ color: style.color, background: style.background, fontSize: 11, width: 34, height: 18, lineHeight: '18px', marginTop: 1 }}>
         {style.badge}
@@ -82,23 +83,23 @@ export function LogViewer({ logs, live, height }: LogViewerProps) {
           value={level}
           onChange={setLevel}
           options={[
-            { value: 'all', label: `All ${logs.length}` },
-            { value: 'Info', label: 'Info +' },
-            { value: 'Warning', label: `Warnings ${counts.Warning + counts.Error}` },
-            { value: 'Error', label: `Errors ${counts.Error}` },
-            { value: 'Debug', label: 'Debug' },
+            { value: 'all', label: t('All {count}', { count: logs.length }) },
+            { value: 'Info', label: t('Info +') },
+            { value: 'Warning', label: t('Warnings {count}', { count: counts.Warning + counts.Error }) },
+            { value: 'Error', label: t('Errors {count}', { count: counts.Error }) },
+            { value: 'Debug', label: t('Debug') },
           ]}
         />
         <Input
           size="small"
           allowClear
           prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-          placeholder="Search in log"
+          placeholder={t('Search in log')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           style={{ width: 220 }}
         />
-        <Tooltip title={following ? 'Following new lines' : 'Jump to the latest line and follow'}>
+        <Tooltip title={following ? t('Following new lines') : t('Jump to the latest line and follow')}>
           <Button
             size="small"
             className="ml-auto"
@@ -110,7 +111,7 @@ export function LogViewer({ logs, live, height }: LogViewerProps) {
               list.current?.scrollToIndex({ index: 'LAST', behavior: 'smooth' });
             }}
           >
-            {live ? 'Follow' : 'Latest'}
+            {live ? t('Follow') : t('Latest')}
           </Button>
         </Tooltip>
       </div>
@@ -119,7 +120,7 @@ export function LogViewer({ logs, live, height }: LogViewerProps) {
         {visible.length === 0 ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={logs.length === 0 ? (live ? 'Waiting for log lines…' : 'No log lines') : 'No lines match the filter'}
+            description={logs.length === 0 ? (live ? t('Waiting for log lines…') : t('No log lines')) : t('No lines match the filter')}
             className="m-0 pt-12"
           />
         ) : (

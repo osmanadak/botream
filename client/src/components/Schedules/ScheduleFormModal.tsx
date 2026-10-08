@@ -5,6 +5,7 @@ import { useAgentGroups } from '@/hooks/useAdmin';
 import { useAgents } from '@/hooks/useExecutions';
 import { useScheduleMutations } from '@/hooks/useSchedules';
 import { useTaskInterface, useTaskList } from '@/hooks/useTasks';
+import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { CronBuilder } from './CronBuilder';
@@ -16,9 +17,9 @@ const ANY_AGENT = 'any';
 const WAIT_CHOICES = [0, 15, 30, 60, 120, 240, 480, 1440];
 
 function formatWait(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return t('{minutes} min', { minutes });
   const hours = Math.floor(minutes / 60);
-  return minutes % 60 === 0 ? `${hours} h` : `${hours} h ${minutes % 60} min`;
+  return minutes % 60 === 0 ? t('{hours} h', { hours }) : t('{hours} h {minutes} min', { hours, minutes: minutes % 60 });
 }
 
 function targetOf(value: string): { agentId: number | null; agentGroupId: number | null } {
@@ -69,7 +70,9 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
   const unwakeable = targets.filter((candidate) => !candidate.canWake).map((candidate) => candidate.name);
   const wakeWarning =
     unwakeable.length > 0
-      ? `${unwakeable.join(', ')} ${unwakeable.length === 1 ? 'has' : 'have'} not reported a wired network card yet, so ${unwakeable.length === 1 ? 'it' : 'they'} cannot be woken. Agents report their cards each time they connect.`
+      ? unwakeable.length === 1
+        ? t('{agents} has not reported a wired network card yet, so it cannot be woken. Agents report their cards each time they connect.', { agents: unwakeable[0] })
+        : t('{agents} have not reported a wired network card yet, so they cannot be woken. Agents report their cards each time they connect.', { agents: unwakeable.join(', ') })
       : null;
 
   useEffect(() => {
@@ -109,71 +112,76 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
     try {
       if (schedule) await update.mutateAsync({ id: schedule.id, request });
       else await create.mutateAsync(request);
-      message.success(schedule ? 'Schedule saved' : `Schedule ${request.name} created`);
+      message.success(schedule ? t('Schedule saved') : t('Schedule {name} created', { name: request.name }));
       onClose();
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not save the schedule'));
+      message.error(getErrorMessage(error, t('Could not save the schedule')));
     }
   };
 
   return (
     <Modal
-      title={schedule ? 'Edit schedule' : 'New schedule'}
+      title={schedule ? t('Edit schedule') : t('New schedule')}
       open={open}
       onCancel={onClose}
       onOk={() => void submit()}
-      okText={schedule ? 'Save' : 'Create'}
+      okText={schedule ? t('Save') : t('Create')}
       okButtonProps={{ loading: create.isPending || update.isPending }}
       width={620}
       destroyOnHidden
     >
       <Form form={form} layout="vertical" requiredMark="optional" className="pt-2">
-        <Form.Item name="name" label="Name" rules={[{ required: true, whitespace: true, message: 'Enter a name' }, { max: 100 }]}>
-          <Input placeholder="e.g. Morning invoice import" autoFocus />
+        <Form.Item name="name" label={t('Name')} rules={[{ required: true, whitespace: true, message: t('Enter a name') }, { max: 100 }]}>
+          <Input placeholder={t('e.g. Morning invoice import')} autoFocus />
         </Form.Item>
         <div className="grid grid-cols-2 gap-x-4">
-          <Form.Item name="taskId" label="Task" rules={[{ required: true, message: 'Choose a task' }]}>
+          <Form.Item name="taskId" label={t('Task')} rules={[{ required: true, message: t('Choose a task') }]}>
             <Select
               showSearch
               optionFilterProp="label"
-              placeholder="Task to run"
+              placeholder={t('Task to run')}
               options={tasks.map((task) => ({
                 value: task.id,
                 label: task.name,
                 disabled: task.versionNumber === null,
-                title: task.versionNumber === null ? 'Push the task before scheduling it: schedules run its public version' : undefined,
+                title: task.versionNumber === null ? t('Push the task before scheduling it: schedules run its public version') : undefined,
               }))}
             />
           </Form.Item>
-          <Form.Item name="agent" label="Runs on">
+          <Form.Item name="agent" label={t('Runs on')}>
             <Select
               showSearch
               optionFilterProp="label"
               onChange={(value: string) => value === ANY_AGENT && form.setFieldValue('wakeAgents', false)}
               options={[
-                { value: ANY_AGENT, label: 'Any available agent' },
+                { value: ANY_AGENT, label: t('Any available agent') },
                 ...(groups.length > 0
-                  ? [{ label: 'Agent groups', options: groups.map((group) => ({ value: `group:${group.id}`, label: `${group.name} (${group.agents.length} agents)` })) }]
+                  ? [{ label: t('Agent groups'), options: groups.map((group) => ({ value: `group:${group.id}`, label: t('{name} ({count} agents)', { name: group.name, count: group.agents.length }) })) }]
                   : []),
                 {
-                  label: 'Agents',
+                  label: t('Agents'),
                   options: agents.map((agent) => ({
                     value: `agent:${agent.id}`,
-                    label: `${agent.name}${agent.approvalStatus !== 'Approved' ? ' (not approved)' : agent.status === 'Offline' ? ' (offline)' : ''}`,
+                    label:
+                      agent.approvalStatus !== 'Approved'
+                        ? t('{name} (not approved)', { name: agent.name })
+                        : agent.status === 'Offline'
+                          ? t('{name} (offline)', { name: agent.name })
+                          : agent.name,
                   })),
                 },
               ]}
             />
           </Form.Item>
         </div>
-        <Form.Item name="cronExpression" label="When" rules={[{ required: true, message: 'Choose when to run' }]}>
+        <Form.Item name="cronExpression" label={t('When')} rules={[{ required: true, message: t('Choose when to run') }]}>
           <CronBuilder />
         </Form.Item>
 
         {taskInterface && taskInterface.inputs.length > 0 && (
           <>
             <div className="mb-2" style={{ fontSize: 12, fontWeight: 600, color: palette.textMuted, letterSpacing: 0.3 }}>
-              INPUTS
+              {t('Inputs').toLocaleUpperCase(getLocale())}
             </div>
             <div className="grid grid-cols-2 gap-x-4">
               {taskInterface.inputs.map((input) => (
@@ -188,7 +196,7 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
                       </Tag>
                     </span>
                   }
-                  rules={input.isRequired && input.defaultValue === null ? [{ required: true, message: `${input.name} is required` }] : []}
+                  rules={input.isRequired && input.defaultValue === null ? [{ required: true, message: t('{name} is required', { name: input.name }) }] : []}
                 >
                   <Input placeholder={input.defaultValue ?? undefined} />
                 </Form.Item>
@@ -198,19 +206,19 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
         )}
 
         <div className="grid grid-cols-2 gap-x-4">
-          <Form.Item name="waitForAgentMinutes" label="If no agent is free at the time">
+          <Form.Item name="waitForAgentMinutes" label={t('If no agent is free at the time')}>
             <Select
               options={[...new Set([...WAIT_CHOICES, waitForAgentMinutes ?? 0])]
                 .sort((a, b) => a - b)
-                .map((minutes) => ({ value: minutes, label: minutes === 0 ? 'Skip the run' : `Wait up to ${formatWait(minutes)}` }))}
+                .map((minutes) => ({ value: minutes, label: minutes === 0 ? t('Skip the run') : t('Wait up to {duration}', { duration: formatWait(minutes) }) }))}
               onChange={(minutes: number) => minutes === 0 && form.setFieldValue('wakeAgents', false)}
             />
           </Form.Item>
           <Form.Item
             name="wakeAgents"
-            label="Wake the machine (Wake-on-LAN)"
+            label={t('Wake the machine (Wake-on-LAN)')}
             valuePropName="checked"
-            tooltip="When the agent is offline at the time, its machine is woken from sleep or switched on. It connects once Windows has started and signed in, so let the run wait a few minutes."
+            tooltip={t('When the agent is offline at the time, its machine is woken from sleep or switched on. It connects once Windows has started and signed in, so let the run wait a few minutes.')}
           >
             <Switch
               disabled={agent === ANY_AGENT}
@@ -225,17 +233,17 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
         )}
         <Form.Item
           name="missedExecutionPolicy"
-          label="If a run is missed"
-          extra="A run is missed when the server was not running at the scheduled time."
+          label={t('If a run is missed')}
+          extra={t('A run is missed when the server was not running at the scheduled time.')}
         >
           <Radio.Group
             options={[
-              { value: 'Skip', label: 'Skip it' },
-              { value: 'RunOnce', label: 'Run once when back (within 24 h)' },
+              { value: 'Skip', label: t('Skip it') },
+              { value: 'RunOnce', label: t('Run once when back (within 24 h)') },
             ]}
           />
         </Form.Item>
-        <Form.Item name="isActive" label="Active" valuePropName="checked" className="mb-0">
+        <Form.Item name="isActive" label={t('Active')} valuePropName="checked" className="mb-0">
           <Switch />
         </Form.Item>
       </Form>

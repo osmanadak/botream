@@ -195,6 +195,10 @@
 <p>Bir alanın metnini değiştirir (eski adı: type).</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
 </div>
+<div class="variant"><h5 id="capture-appendtext"><code>--action:appendtext</code></h5>
+<p>Bir alanda zaten bulunan metnin sonuna metin ekler.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
 <div class="variant"><h5 id="capture-scroll"><code>--action:scroll</code></h5>
 <p>Fare tekerleğini element üzerinde çevirir: sayfa içinde kayan listeler, paneller ve tablolar için.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--amount</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Tekerlek adımları: pozitif yukarı, negatif aşağı kaydırır (bir adım yaklaşık 100 piksel)</td></tr></tbody></table></div>
@@ -204,10 +208,16 @@
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--keys</code> <span class="req">zorunlu</span></td><td>tuşlar</td><td></td><td>Metin ve köşeli parantez içinde özel tuşlar, ör. [TAB], [ESC], [CTRL+A], [DOWN][ENTER]. Düz bir [ için [[ kullanın</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="capture-select"><code>--action:select</code></h5>
+<p>Açılır listedeki bir seçeneği değerine veya metnine göre seçer.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
 </div>
+<div class="variant"><h5 id="capture-selectindex"><code>--action:selectindex</code></h5>
+<p>Açılır listede belirli bir sıradaki seçeneği seçer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Seçeneğin sırası: 1 = ilk</td></tr></tbody></table></div>
+</div>
 <div class="variant"><h5 id="capture-getproperty"><code>--action:getproperty</code></h5>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--property</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>value, text, innerhtml, outerhtml veya herhangi bir öznitelik</td></tr>
+<p>Elementin bir özelliğini, bir durumunu (visible, enabled, checked), seçili seçeneğini veya konumunu okur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--property</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>value, text, visible, checked, selectedtext, x, … veya herhangi bir öznitelik</td></tr>
 <tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="capture-setproperty"><code>--action:setproperty</code></h5>
@@ -246,6 +256,9 @@
 <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//input[@name='email']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;user@test.com&quot;</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//h1&quot;</span> <span class="tok-param">--property:</span>text <span class="tok-param">--output:</span>pageTitle
 <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>select <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//select[@id='country']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;Turkey&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>selectindex <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//select[@id='country']&quot;</span> <span class="tok-param">--index:</span>2
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>appendtext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#note&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot; (urgent)&quot;</span>
+<span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#agree&quot;</span> <span class="tok-param">--property:</span>checked <span class="tok-param">--output:</span>agreed
 <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>hasError
 <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--frame:</span><span class="tok-str">&quot;#payment&quot;</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#pay&quot;</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>upload <span class="tok-param">--dompath:</span><span class="tok-str">&quot;input[type=file]&quot;</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\a.pdf, C:\b.pdf&quot;</span>

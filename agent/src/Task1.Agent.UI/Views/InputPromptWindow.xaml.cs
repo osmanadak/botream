@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
 using Task1.Agent.Core.Interfaces;
+using Task1.Agent.UI.Localization;
 using Task1.Agent.UI.Services;
 
 namespace Task1.Agent.UI.Views;
@@ -87,14 +88,14 @@ public partial class InputPromptWindow : Window
             if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.CurrentCulture, out var number)
                 && !decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out number))
             {
-                ShowError("Enter a number.");
+                ShowError(Loc.T("Enter a number."));
                 return;
             }
             value = number.ToString(CultureInfo.InvariantCulture);
         }
         if (_request.Kind is PromptKind.File or PromptKind.Folder && value.Length == 0)
         {
-            ShowError(_request.Kind == PromptKind.File ? "Choose a file." : "Choose a folder.");
+            ShowError(_request.Kind == PromptKind.File ? Loc.T("Choose a file.") : Loc.T("Choose a folder."));
             return;
         }
         Answer = value;

@@ -3,6 +3,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { Alert, App, Button } from 'antd';
 import { AppstoreAddOutlined } from '@ant-design/icons';
 import { validateCommands, type DslDiagnostic } from '@task1/shared';
+import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore } from '@/store/runRequestStore';
 import { palette } from '@/theme/themeConfig';
@@ -31,12 +32,12 @@ function RootEndZone({ empty }: { empty: boolean }) {
         }}
       >
         <AppstoreAddOutlined style={{ fontSize: 28, color: palette.primary }} />
-        <div style={{ marginTop: 12, fontWeight: 600, color: palette.textStrong }}>Start building your task</div>
+        <div style={{ marginTop: 12, fontWeight: 600, color: palette.textStrong }}>{t('Start building your task')}</div>
         <div style={{ marginTop: 4, color: palette.textMuted, maxWidth: 360 }}>
-          Drag a command from the left panel, or click one to add it here.
+          {t('Drag a command from the left panel, or click one to add it here.')}
         </div>
         <Button className="mt-4" onClick={() => editorActions.add('comment')}>
-          Add a comment
+          {t('Add a comment')}
         </Button>
       </div>
     );
@@ -139,7 +140,7 @@ export function BlocksEditor() {
     const text = event.clipboardData.getData('text/plain');
     if (!text.trim()) return;
     event.preventDefault();
-    if (!editorActions.pasteText(text)) message.warning('The clipboard does not contain Botream commands.');
+    if (!editorActions.pasteText(text)) message.warning(t('The clipboard does not contain Botream commands.'));
   };
 
   return (
@@ -155,10 +156,10 @@ export function BlocksEditor() {
           type="warning"
           showIcon
           banner
-          message="The code has syntax errors, so blocks show the last valid version."
+          message={t('The code has syntax errors, so blocks show the last valid version.')}
           action={
             <Button size="small" type="link" onClick={() => setMode('code')}>
-              Fix in code
+              {t('Fix in code')}
             </Button>
           }
         />

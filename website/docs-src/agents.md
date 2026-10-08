@@ -63,6 +63,8 @@ The **Settings** window has three fields:
 
 Click **Save and connect**. On a machine where the agent is installed as a service, these are machine settings: click **Change as administrator** to edit them. The running tray app picks up the change without a restart.
 
+Below the fields, **Language** sets the language of the tray app (its menu, windows, progress panel, dialogs and recorder bar): **Automatic (Windows language)** shows Turkish on a Turkish Windows and English otherwise, or choose **English** or **Türkçe**. The choice belongs to the signed-in Windows user, so every user can change it, also on a machine with machine settings. It is saved right away and used the next time the tray app starts: choose **Exit** in the tray menu and start **Botream Agent** again. Log lines, and the reasons the server gives, stay in English.
+
 ## Watching a run on the machine
 
 Whoever looks at the agent's screen can follow a run:

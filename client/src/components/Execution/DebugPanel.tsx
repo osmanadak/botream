@@ -16,6 +16,7 @@ import { useExecutionMonitor, useExecutionMutations } from '@/hooks/useExecution
 import { debugService } from '@/services/debugService';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
+import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { commandLabel } from '@/components/Editor/commandVisuals';
@@ -27,10 +28,10 @@ import { MONOSPACE, VariablesTree } from './VariablesTree';
 const LOG_TAIL = 300;
 
 const REASONS: Record<NonNullable<DebugState['reason']>, string> = {
-  breakpoint: 'Breakpoint',
-  step: 'Step',
-  pause: 'Paused',
-  error: 'Error',
+  breakpoint: t('Breakpoint'),
+  step: t('Step'),
+  pause: t('Paused'),
+  error: t('Error'),
 };
 
 const LEVEL_COLORS: Record<ExecutionLogDto['level'], string> = {
@@ -46,7 +47,7 @@ function VariablesView({ state }: { state: DebugState | null }) {
   if (!state) {
     return (
       <div className="flex h-full items-center justify-center px-4 text-center" style={{ color: palette.textSubtle, fontSize: 13 }}>
-        Variables are shown when the run stops at a breakpoint, a step or an error.
+        {t('Variables are shown when the run stops at a breakpoint, a step or an error.')}
       </div>
     );
   }
@@ -66,7 +67,7 @@ function LogView({ logs }: { logs: ExecutionLogDto[] }) {
     <div className="px-3 py-2" style={{ fontFamily: MONOSPACE, fontSize: 12, lineHeight: '19px' }}>
       {tail.map((log) => (
         <div key={log.id} className="flex gap-2">
-          <span style={{ color: palette.textSubtle, flexShrink: 0 }}>{new Date(log.timestamp).toLocaleTimeString()}</span>
+          <span style={{ color: palette.textSubtle, flexShrink: 0 }}>{new Date(log.timestamp).toLocaleTimeString(getLocale())}</span>
           {log.lineNumber !== null && <span style={{ color: palette.textSubtle, flexShrink: 0 }}>L{log.lineNumber}</span>}
           <span style={{ color: LEVEL_COLORS[log.level], whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{log.message}</span>
         </div>
@@ -133,7 +134,7 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
       setSending(true);
       const reply = await debugService.send({ executionId, action });
       setSending(false);
-      if (!reply.ok) message.warning(reply.message ?? 'The debugger did not accept the command');
+      if (!reply.ok) message.warning(reply.message ?? t('The debugger did not accept the command'));
     },
     [executionId, message],
   );
@@ -141,7 +142,7 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
     try {
       await cancel.mutateAsync(executionId);
     } catch (error) {
-      message.error(getErrorMessage(error, 'Could not stop the task'));
+      message.error(getErrorMessage(error, t('Could not stop the task')));
     }
   }, [cancel, executionId, message]);
 
@@ -149,7 +150,11 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
     setSending(true);
     const outcome = await runSelectionNow();
     setSending(false);
-    if (outcome.ok) message.success(`Ran ${outcome.count} block${outcome.count === 1 ? '' : 's'}; the run is still stopped`);
+    if (outcome.ok) message.success(
+        outcome.count === 1
+          ? t('Ran 1 block; the run is still stopped')
+          : t('Ran {count} blocks; the run is still stopped', { count: outcome.count }),
+      );
     else message.warning(outcome.message);
   }, [message]);
 
@@ -180,7 +185,7 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
   const starting = !execution || execution.status === 'Pending';
   const location = debugState
     ? [
-        debugState.line ? `line ${debugState.line}` : null,
+        debugState.line ? t('line {line}', { line: debugState.line }) : null,
         debugState.commandType && isCommandName(debugState.commandType) ? commandLabel(debugState.commandType) : debugState.commandType,
       ].filter(Boolean).join(' · ')
     : '';
@@ -189,36 +194,38 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
     <div className="flex h-full flex-col" style={{ background: palette.surface, borderTop: `1px solid ${palette.border}` }}>
       <div className="flex h-10 shrink-0 items-center gap-3 px-3" style={{ borderBottom: `1px solid ${palette.border}` }}>
         <span className="inline-flex items-center gap-1.5" style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.05em', color: palette.textSubtle }}>
-          <BugOutlined /> DEBUG
+          <BugOutlined /> {t('Debug').toLocaleUpperCase(getLocale())}
         </span>
         <Space size={2}>
-          <ToolButton title="Continue" shortcut="F5" icon={<CaretRightOutlined />} onClick={() => void run('continue')} disabled={!paused || sending} />
-          <ToolButton title="Pause" shortcut="F6" icon={<PauseOutlined />} onClick={() => void run('pause')} disabled={paused || starting || sending} />
-          <ToolButton title="Step over" shortcut="F10" icon={<ArrowRightOutlined />} onClick={() => void run('stepOver')} disabled={!paused || sending} />
-          <ToolButton title="Step into" shortcut="F11" icon={<ArrowDownOutlined />} onClick={() => void run('stepInto')} disabled={!paused || sending} />
-          <ToolButton title="Step out" shortcut="Shift+F11" icon={<ArrowUpOutlined />} onClick={() => void run('stepOut')} disabled={!paused || sending} />
-          <ToolButton title="Stop" shortcut="Shift+F5" icon={<StopOutlined />} onClick={() => void stop()} disabled={cancel.isPending} danger />
+          <ToolButton title={t('Continue')} shortcut="F5" icon={<CaretRightOutlined />} onClick={() => void run('continue')} disabled={!paused || sending} />
+          <ToolButton title={t('Pause')} shortcut="F6" icon={<PauseOutlined />} onClick={() => void run('pause')} disabled={paused || starting || sending} />
+          <ToolButton title={t('Step over')} shortcut="F10" icon={<ArrowRightOutlined />} onClick={() => void run('stepOver')} disabled={!paused || sending} />
+          <ToolButton title={t('Step into')} shortcut="F11" icon={<ArrowDownOutlined />} onClick={() => void run('stepInto')} disabled={!paused || sending} />
+          <ToolButton title={t('Step out')} shortcut="Shift+F11" icon={<ArrowUpOutlined />} onClick={() => void run('stepOut')} disabled={!paused || sending} />
+          <ToolButton title={t('Stop')} shortcut="Shift+F5" icon={<StopOutlined />} onClick={() => void stop()} disabled={cancel.isPending} danger />
         </Space>
-        <Tooltip title="Runs the selected blocks, as they are now, in the stopped run (with its browsers and variables); the run stays stopped. Ctrl+Shift+Enter">
+        <Tooltip title={t('Runs the selected blocks, as they are now, in the stopped run (with its browsers and variables); the run stays stopped. {shortcut}', { shortcut: 'Ctrl+Shift+Enter' })}>
           <Button size="small" icon={<ThunderboltOutlined />} onClick={() => void runNow()} disabled={!paused || sending || !hasSelection}>
-            Run selected now
+            {t('Run selected now')}
           </Button>
         </Tooltip>
         <div className="flex min-w-0 items-center gap-2" style={{ fontSize: 13 }}>
           {starting ? (
             <span style={{ color: palette.textMuted }}>
-              <Spin indicator={<LoadingOutlined spin />} size="small" /> Starting on the agent…
+              <Spin indicator={<LoadingOutlined spin />} size="small" /> {t('Starting on the agent…')}
             </span>
           ) : paused ? (
             <>
               <Tag color={debugState.reason === 'error' ? 'error' : 'warning'} bordered={false} style={{ marginInlineEnd: 0 }}>
-                {debugState.reason ? REASONS[debugState.reason] : 'Paused'}
+                {debugState.reason ? REASONS[debugState.reason] : t('Paused')}
               </Tag>
-              <span className="truncate" style={{ color: palette.text }}>Stopped before {location || 'the next command'}</span>
+              <span className="truncate" style={{ color: palette.text }}>
+                {location ? t('Stopped before {location}', { location }) : t('Stopped before the next command')}
+              </span>
             </>
           ) : (
             <span style={{ color: palette.textMuted }}>
-              <Spin indicator={<LoadingOutlined spin />} size="small" /> Running on {execution.agentName}…
+              <Spin indicator={<LoadingOutlined spin />} size="small" /> {t('Running on {agent}…', { agent: execution.agentName })}
             </span>
           )}
         </div>
@@ -232,19 +239,19 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
           banner
           showIcon
           message={debugState.error}
-          description="No catch handles this error. Look at the variables, then Continue to let the run fail (or Stop)."
+          description={t('No catch handles this error. Look at the variables, then Continue to let the run fail (or Stop).')}
         />
       )}
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 overflow-auto" style={{ borderRight: `1px solid ${palette.border}` }}>
           <div className="sticky top-0 z-10 px-3 py-1" style={{ background: palette.surface, fontSize: 11, fontWeight: 600, color: palette.textSubtle }}>
-            VARIABLES
+            {t('Variables').toLocaleUpperCase(getLocale())}
           </div>
           <VariablesView state={debugState} />
         </div>
         <div className="min-w-0 flex-1 overflow-auto">
           <div className="sticky top-0 z-10 px-3 py-1" style={{ background: palette.surface, fontSize: 11, fontWeight: 600, color: palette.textSubtle }}>
-            LOG
+            {t('Log').toLocaleUpperCase(getLocale())}
           </div>
           <LogView logs={logs} />
         </div>

@@ -177,10 +177,12 @@
 <li>Fields that point at something offer a button: <strong>Capture</strong> (a web or desktop element, or an anchor), <strong>Choose</strong> (an open window), <strong>New</strong> (a window variable), <strong>Browse</strong> (a file or folder on the agent machine), <strong>Choose task</strong> (for <strong>Run task</strong>).</li>
 </ul>
 <h3 id="object-properties"><a class="anchor" href="#object-properties" aria-hidden="true">#</a>Object properties</h3>
-<p>Commands that act on a web or desktop element have an <strong>Object properties</strong> table: the screenshot taken when you captured the element, with the element marked, and every property read from it. The element is found by the checked properties, all of which must match.</p>
+<p>Commands that act on a web or desktop element have an <strong>Object properties</strong> table: the screenshot taken when you captured the element, with the element marked, its <strong>Object type</strong> (Text box, Button, Check box, Drop-down list, Link…) and technology, and every property read from it. The element is found by the checked properties, all of which must match.</p>
 <ul>
 <li>Check or uncheck properties; the selector above is rebuilt from them.</li>
-<li>Use <code>*</code> as a wildcard (<code>Invoice*</code>, <code>*total*</code>); <code>$variables$</code> work too.</li>
+<li>Choose how each value is compared in the <strong>Operator</strong> column: <strong>Equals</strong>, <strong>Not equal to</strong>, <strong>Contains</strong>, <strong>Starts with</strong>, <strong>Ends with</strong> or <strong>Wildcard</strong>. For example, Inner text <em>Contains</em> <code>Total</code> finds &quot;Total amount&quot; and &quot;Grand total&quot;; Class <em>Not equal to</em> <code>disabled</code> skips a disabled copy of the button. The DOM XPath, control type and index are always compared as Equals.</li>
+<li>A <code>*</code> typed in a value makes it a wildcard (<code>Invoice*</code>, <code>*total*</code>); <code>$variables$</code> work too.</li>
+<li>Check at least one property the element must have: Not equal to alone only says what it is not.</li>
 <li>For web elements, type another attribute name (such as <code>data-id</code>) and click <strong>Add</strong>.</li>
 <li>If you edit the selector by hand, the table is no longer used; <strong>Use properties</strong> rebuilds the selector from the table.</li>
 </ul>

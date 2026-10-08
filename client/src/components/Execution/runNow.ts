@@ -1,4 +1,5 @@
 import { topLevelSelection } from '@task1/shared';
+import { t } from '@/i18n';
 import { debugService } from '@/services/debugService';
 import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
@@ -18,10 +19,10 @@ export function canRunSelectionNow(): boolean {
  */
 export async function runSelectionNow(): Promise<RunNowOutcome> {
   const { session, paused } = useDebugStore.getState();
-  if (!session || !paused) return { ok: false, message: 'Stop a debug run at a breakpoint first (Run to here: Ctrl+F10)' };
+  if (!session || !paused) return { ok: false, message: t('Stop a debug run at a breakpoint first (Run to here: {shortcut})', { shortcut: 'Ctrl+F10' }) };
   const { commands, selectedIds } = useEditorStore.getState();
   const blocks = topLevelSelection(commands, selectedIds).filter((command) => !command.disabled);
-  if (blocks.length === 0) return { ok: false, message: 'Select the blocks to run' };
+  if (blocks.length === 0) return { ok: false, message: t('Select the blocks to run') };
   const reply = await debugService.send({ executionId: session.executionId, run: { commands: blocks } });
-  return reply.ok ? { ok: true, count: blocks.length } : { ok: false, message: reply.message ?? 'The blocks did not run' };
+  return reply.ok ? { ok: true, count: blocks.length } : { ok: false, message: reply.message ?? t('The blocks did not run') };
 }

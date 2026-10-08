@@ -4,6 +4,8 @@ import { CheckCircleFilled, DatabaseOutlined, LoadingOutlined, UserOutlined } fr
 import type { CompleteSetupResponse, DatabaseCheck, DatabaseConnectionInput, PreparedDatabase } from '@task1/shared';
 import { BrandMark } from '@/components/Common/BrandMark';
 import { setupService } from '@/services/setupService';
+import { LanguageSelect } from '@/components/Common/LanguageSelect';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 
@@ -74,7 +76,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
     setupService
       .testPreparedDatabase()
       .then(setPreparedCheck)
-      .catch((caught: unknown) => setError(getErrorMessage(caught, 'The prepared connection could not be tested')))
+      .catch((caught: unknown) => setError(getErrorMessage(caught, t('The prepared connection could not be tested'))))
       .finally(() => setTesting(false));
   }, [fromThisMachine, usePrepared, preparedCheck]);
 
@@ -84,8 +86,8 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
         <Card>
           <Result
             status="info"
-            title="Botream is not set up yet"
-            subTitle={`For security, the first-run setup only works in a browser on the server itself. Open http://localhost:${window.location.port || '80'} there.`}
+            title={t('Botream is not set up yet')}
+            subTitle={t('For security, the first-run setup only works in a browser on the server itself. Open {url} there.', { url: `http://localhost:${window.location.port || '80'}` })}
           />
         </Card>
       </Shell>
@@ -108,7 +110,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
       setCheck(outcome);
       setCheckedWith(outcome.ok ? fingerprint(values) : null);
     } catch (caught) {
-      setError(getErrorMessage(caught, 'The connection could not be tested'));
+      setError(getErrorMessage(caught, t('The connection could not be tested')));
     } finally {
       setTesting(false);
     }
@@ -131,7 +133,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
       );
       setStep(2);
     } catch (caught) {
-      setError(getErrorMessage(caught, 'Setup failed'));
+      setError(getErrorMessage(caught, t('Setup failed')));
     } finally {
       setFinishing(false);
     }
@@ -144,42 +146,42 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
         current={step}
         className="mb-6"
         items={[
-          { title: 'Database', icon: <DatabaseOutlined /> },
-          { title: 'Administrator', icon: <UserOutlined /> },
-          { title: 'Done', icon: <CheckCircleFilled /> },
+          { title: t('Database'), icon: <DatabaseOutlined /> },
+          { title: t('Administrator'), icon: <UserOutlined /> },
+          { title: t('Done'), icon: <CheckCircleFilled /> },
         ]}
       />
       {error && <Alert type="error" showIcon message={error} className="mb-4" closable onClose={() => setError(null)} />}
 
       {step === 0 && usePrepared && preparedDatabase && (
         <Card>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Database</h1>
-          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>The installer already connected Botream to SQL Server.</p>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>{t('Database')}</h1>
+          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>{t('The installer already connected Botream to SQL Server.')}</p>
           <Descriptions
             column={1}
             size="small"
             bordered
             className="mb-4"
             items={[
-              { key: 'server', label: 'Server', children: `${preparedDatabase.host}:${preparedDatabase.port}` },
-              { key: 'database', label: 'Database', children: preparedDatabase.database },
-              { key: 'login', label: 'SQL login', children: preparedDatabase.username },
+              { key: 'server', label: t('Server'), children: `${preparedDatabase.host}:${preparedDatabase.port}` },
+              { key: 'database', label: t('Database'), children: preparedDatabase.database },
+              { key: 'login', label: t('SQL login'), children: preparedDatabase.username },
             ]}
           />
-          {testing && !preparedCheck && <Alert type="info" showIcon icon={<LoadingOutlined />} className="mb-4" message="Checking the connection…" />}
+          {testing && !preparedCheck && <Alert type="info" showIcon icon={<LoadingOutlined />} className="mb-4" message={t('Checking the connection…')} />}
           {preparedCheck && <DatabaseCheckAlert check={preparedCheck} />}
           <div className="flex items-center justify-between gap-2">
             <Button type="link" className="px-0" onClick={() => setUsePrepared(false)}>
-              Use a different SQL Server
+              {t('Use a different SQL Server')}
             </Button>
             <div className="flex gap-2">
               {preparedCheck && !preparedCheck.ok && (
                 <Button onClick={() => setPreparedCheck(null)} loading={testing}>
-                  Try again
+                  {t('Try again')}
                 </Button>
               )}
               <Button type="primary" disabled={!checkIsCurrent} onClick={() => setStep(1)}>
-                Next
+                {t('Next')}
               </Button>
             </div>
           </div>
@@ -188,33 +190,33 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
 
       <div hidden={step !== 0 || usePrepared}>
         <Card>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Connect to SQL Server</h1>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>{t('Connect to SQL Server')}</h1>
           <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>
-            Botream keeps everything in one SQL Server database. It is created if it does not exist yet.
+            {t('Botream keeps everything in one SQL Server database. It is created if it does not exist yet.')}
           </p>
           {/* Named forms: both have a password field, and ids must stay unique on the page. */}
           <Form form={connectionForm} name="connection" layout="vertical" requiredMark={false} initialValues={DEFAULT_CONNECTION}>
             <div className="flex gap-3">
-              <Form.Item name="host" label="Server" className="flex-1" rules={[{ required: true, message: 'Enter the SQL Server host' }]} extra="Host name or IP; for a named instance use its TCP port">
+              <Form.Item name="host" label={t('Server')} className="flex-1" rules={[{ required: true, message: t('Enter the SQL Server host') }]} extra={t('Host name or IP; for a named instance use its TCP port')}>
                 <Input placeholder="localhost" autoFocus />
               </Form.Item>
-              <Form.Item name="port" label="Port" className="w-28" rules={[{ required: true }]}>
+              <Form.Item name="port" label={t('Port')} className="w-28" rules={[{ required: true }]}>
                 <InputNumber min={1} max={65535} className="w-full" />
               </Form.Item>
             </div>
-            <Form.Item name="database" label="Database" rules={[{ required: true, message: 'Enter a database name' }, { pattern: /^[A-Za-z_][A-Za-z0-9_]*$/, message: 'Letters, digits and _ only' }]}>
+            <Form.Item name="database" label={t('Database')} rules={[{ required: true, message: t('Enter a database name') }, { pattern: /^[A-Za-z_][A-Za-z0-9_]*$/, message: t('Letters, digits and _ only') }]}>
               <Input placeholder="Botream" />
             </Form.Item>
             <div className="flex gap-3">
-              <Form.Item name="username" label="SQL login" className="flex-1" rules={[{ required: true, message: 'Enter the login' }]}>
+              <Form.Item name="username" label={t('SQL login')} className="flex-1" rules={[{ required: true, message: t('Enter the login') }]}>
                 <Input autoComplete="off" />
               </Form.Item>
-              <Form.Item name="password" label="Password" className="flex-1" rules={[{ required: true, message: 'Enter the password' }]}>
+              <Form.Item name="password" label={t('Password')} className="flex-1" rules={[{ required: true, message: t('Enter the password') }]}>
                 <Input.Password autoComplete="new-password" />
               </Form.Item>
             </div>
             <Form.Item name="trustServerCertificate" valuePropName="checked" className="mb-4">
-              <Checkbox>Trust the server certificate (usual for SQL Server on the company network)</Checkbox>
+              <Checkbox>{t('Trust the server certificate (usual for SQL Server on the company network)')}</Checkbox>
             </Form.Item>
           </Form>
 
@@ -222,10 +224,10 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
 
           <div className="flex justify-between gap-2">
             <Button onClick={() => void testConnection()} loading={testing}>
-              Test connection
+              {t('Test connection')}
             </Button>
             <Button type="primary" disabled={!checkIsCurrent} onClick={() => setStep(1)}>
-              Next
+              {t('Next')}
             </Button>
           </div>
         </Card>
@@ -233,19 +235,19 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
 
       <div hidden={step !== 1}>
         <Card>
-          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>Administrator</h1>
-          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>The first account, with full access. More users are added later under Administration → Users.</p>
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 650, color: palette.textStrong }}>{t('Administrator')}</h1>
+          <p style={{ margin: '6px 0 22px', color: palette.textMuted }}>{t('The first account, with full access. More users are added later under Administration → Users.')}</p>
 
           {existingUsers && (
             <div className="mb-5">
               <Checkbox checked={keepUsers} onChange={(event) => setKeepUsers(event.target.checked)}>
-                Keep the existing accounts (sign in with an existing administrator)
+                {t('Keep the existing accounts (sign in with an existing administrator)')}
               </Checkbox>
               <div className="mt-3">
-                <div style={{ fontSize: 13, color: palette.textMuted, marginBottom: 4 }}>Encryption key of the previous installation (optional)</div>
-                <Input.Password value={encryptionKey} onChange={(event) => setEncryptionKey(event.target.value)} placeholder="44 characters, ends with =" />
+                <div style={{ fontSize: 13, color: palette.textMuted, marginBottom: 4 }}>{t('Encryption key of the previous installation (optional)')}</div>
+                <Input.Password value={encryptionKey} onChange={(event) => setEncryptionKey(event.target.value)} placeholder={t('44 characters, ends with =')} />
                 <div style={{ fontSize: 12, color: palette.textSubtle, marginTop: 4 }}>
-                  Without it, stored passwords (vaults, mail, AI key) cannot be read and must be entered again.
+                  {t('Without it, stored passwords (vaults, mail, AI key) cannot be read and must be entered again.')}
                 </div>
               </div>
             </div>
@@ -253,26 +255,26 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
 
           <Form form={adminForm} name="admin" layout="vertical" requiredMark={false} initialValues={{ username: 'admin' }} disabled={existingUsers && keepUsers}>
             <div className="flex gap-3">
-              <Form.Item name="username" label="Username" className="flex-1" rules={[{ required: true, min: 3, message: 'At least 3 characters' }, { pattern: /^[A-Za-z0-9._-]+$/, message: 'Letters, digits, . _ - only' }]}>
+              <Form.Item name="username" label={t('Username')} className="flex-1" rules={[{ required: true, min: 3, message: t('At least 3 characters') }, { pattern: /^[A-Za-z0-9._-]+$/, message: t('Letters, digits, . _ - only') }]}>
                 <Input autoComplete="off" />
               </Form.Item>
-              <Form.Item name="email" label="Email" className="flex-1" rules={[{ required: true, type: 'email', message: 'Enter a valid email address' }]}>
+              <Form.Item name="email" label={t('Email')} className="flex-1" rules={[{ required: true, type: 'email', message: t('Enter a valid email address') }]}>
                 <Input autoComplete="off" />
               </Form.Item>
             </div>
             <div className="flex gap-3">
-              <Form.Item name="password" label="Password" className="flex-1" rules={[{ required: true, min: 8, message: 'At least 8 characters' }]}>
+              <Form.Item name="password" label={t('Password')} className="flex-1" rules={[{ required: true, min: 8, message: t('At least 8 characters') }]}>
                 <Input.Password autoComplete="new-password" />
               </Form.Item>
               <Form.Item
                 name="confirm"
-                label="Repeat password"
+                label={t('Repeat password')}
                 className="flex-1"
                 dependencies={['password']}
                 rules={[
-                  { required: true, message: 'Repeat the password' },
+                  { required: true, message: t('Repeat the password') },
                   ({ getFieldValue }) => ({
-                    validator: (_, value: string) => (value === getFieldValue('password') ? Promise.resolve() : Promise.reject(new Error('The passwords differ'))),
+                    validator: (_, value: string) => (value === getFieldValue('password') ? Promise.resolve() : Promise.reject(new Error(t('The passwords differ')))),
                   }),
                 ]}
               >
@@ -283,10 +285,10 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
 
           <div className="flex justify-between gap-2">
             <Button onClick={() => setStep(0)} disabled={finishing}>
-              Back
+              {t('Back')}
             </Button>
             <Button type="primary" onClick={() => void finish()} loading={finishing}>
-              {finishing ? 'Setting up the database…' : 'Finish setup'}
+              {finishing ? t('Setting up the database…') : t('Finish setup')}
             </Button>
           </div>
         </Card>
@@ -294,19 +296,19 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
 
       {step === 2 && result && (
         <Card>
-          <Result status="success" title="Botream is ready" subTitle="Note down the two keys below; they are not shown again." className="pb-2" />
+          <Result status="success" title={t('Botream is ready')} subTitle={t('Note down the two keys below; they are not shown again.')} className="pb-2" />
           <div className="flex flex-col gap-4">
             <KeyField
-              label="Agent registration token"
+              label={t('Agent registration token')}
               value={result.agentRegistrationToken}
-              help="Enter it when installing an agent on a client machine (it is also under Administration → Agents)."
+              help={t('Enter it when installing an agent on a client machine (it is also under Administration → Agents).')}
             />
             <KeyField
-              label="Encryption key"
+              label={t('Encryption key')}
               value={result.encryptionKey}
-              help="Keep a copy somewhere safe: a reinstall needs it to read stored passwords."
+              help={t('Keep a copy somewhere safe: a reinstall needs it to read stored passwords.')}
             />
-            <div style={{ fontSize: 12, color: palette.textSubtle }}>Settings saved to {result.configPath}</div>
+            <div style={{ fontSize: 12, color: palette.textSubtle }}>{t('Settings saved to {path}', { path: result.configPath })}</div>
           </div>
           <Button
             type="primary"
@@ -320,7 +322,7 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
               void openBotream();
             }}
           >
-            {opening ? 'Starting Botream…' : 'Open Botream'}
+            {opening ? t('Starting Botream…') : t('Open Botream')}
           </Button>
         </Card>
       )}
@@ -330,19 +332,21 @@ export default function SetupPage({ fromThisMachine, preparedDatabase }: { fromT
 
 /** What the connection test found: the database to create, fill or keep, or why it failed. */
 function DatabaseCheckAlert({ check }: { check: DatabaseCheck }) {
-  if (!check.ok) return <Alert type="error" showIcon className="mb-4" message="Cannot connect" description={check.message} />;
+  if (!check.ok) return <Alert type="error" showIcon className="mb-4" message={t('Cannot connect')} description={check.message} />;
   return (
     <Alert
       type={check.hasTask1Data ? 'warning' : 'success'}
       showIcon
       className="mb-4"
-      message={`Connected to SQL Server ${check.serverVersion}`}
+      message={t('Connected to SQL Server {version}', { version: check.serverVersion })}
       description={
         !check.databaseExists
-          ? 'The database does not exist yet; setup creates it.'
+          ? t('The database does not exist yet; setup creates it.')
           : check.hasTask1Data
-            ? `This database already holds Botream data (${check.userCount} ${check.userCount === 1 ? 'user' : 'users'}). It is updated and kept.`
-            : 'The database exists and is empty; setup creates the tables.'
+            ? check.userCount === 1
+              ? t('This database already holds Botream data (1 user). It is updated and kept.')
+              : t('This database already holds Botream data ({count} users). It is updated and kept.', { count: check.userCount })
+            : t('The database exists and is empty; setup creates the tables.')
       }
     />
   );
@@ -362,11 +366,14 @@ function KeyField({ label, value, help }: { label: string; value: string; help: 
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-full flex-col items-center px-4 py-10" style={{ background: palette.pageBg }}>
+    <div className="relative flex min-h-full flex-col items-center px-4 py-10" style={{ background: palette.pageBg }}>
+      <div className="absolute right-4 top-4">
+        <LanguageSelect />
+      </div>
       <div className="w-full max-w-[560px]">
         <div className="mb-6 flex flex-col items-center gap-2">
           <BrandMark size={40} />
-          <div style={{ color: palette.textMuted }}>First-time setup</div>
+          <div style={{ color: palette.textMuted }}>{t('First-time setup')}</div>
         </div>
         {children}
       </div>

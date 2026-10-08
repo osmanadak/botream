@@ -1,12 +1,13 @@
 import { Tag, Tooltip } from 'antd';
 import type { SelectorStatus } from '@task1/shared';
+import { t } from '@/i18n';
 
 const STATUS: Record<SelectorStatus, { color: string; label: string; hint: string }> = {
-  Broken: { color: 'red', label: 'Broken', hint: 'The element was not found: the step failed.' },
-  Healed: { color: 'orange', label: 'Healed', hint: 'Self-healing used a similar element. Apply the suggestion in the editor.' },
-  Fallback: { color: 'gold', label: 'Fallback', hint: 'Found by a fallback locator only. Re-capture the element.' },
-  Drifting: { color: 'blue', label: 'Drifting', hint: 'Found, but the element changed since it was captured. Re-capture it before the selector breaks.' },
-  Healthy: { color: 'green', label: 'Healthy', hint: 'Found by its own locator, as captured.' },
+  Broken: { color: 'red', label: t('Broken'), hint: t('The element was not found: the step failed.') },
+  Healed: { color: 'orange', label: t('Healed'), hint: t('Self-healing used a similar element. Apply the suggestion in the editor.') },
+  Fallback: { color: 'gold', label: t('Fallback'), hint: t('Found by a fallback locator only. Re-capture the element.') },
+  Drifting: { color: 'blue', label: t('Drifting'), hint: t('Found, but the element changed since it was captured. Re-capture it before the selector breaks.') },
+  Healthy: { color: 'green', label: t('Healthy'), hint: t('Found by its own locator, as captured.') },
 };
 
 export function SelectorStatusTag({ status }: { status: SelectorStatus }) {

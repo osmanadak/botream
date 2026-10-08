@@ -6,6 +6,7 @@ import { EXECUTION_STATUSES, type ExecutionDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { EXECUTION_STATUS_VIEW, ExecutionStatusTag } from '@/components/Executions/ExecutionStatusTag';
 import { useAgents, useExecutionList, useLiveExecutionUpdates } from '@/hooks/useExecutions';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { formatDateTime, formatDuration, formatRelativeTime, versionLabel } from '@/utils/format';
 
@@ -30,7 +31,7 @@ export default function ExecutionHistoryPage() {
 
   const columns: TableProps<ExecutionDto>['columns'] = [
     {
-      title: 'Task',
+      title: t('Task'),
       key: 'task',
       render: (_, execution) => (
         <div className="min-w-0">
@@ -41,10 +42,10 @@ export default function ExecutionHistoryPage() {
         </div>
       ),
     },
-    { title: 'Status', dataIndex: 'status', width: 130, render: (value: ExecutionDto['status'], execution: ExecutionDto) => <ExecutionStatusTag status={value} paused={execution.paused} /> },
-    { title: 'Agent', dataIndex: 'agentName' },
+    { title: t('Status'), dataIndex: 'status', width: 130, render: (value: ExecutionDto['status'], execution: ExecutionDto) => <ExecutionStatusTag status={value} paused={execution.paused} /> },
+    { title: t('Agent'), dataIndex: 'agentName' },
     {
-      title: 'Started',
+      title: t('Started'),
       key: 'started',
       width: 150,
       render: (_, execution) => {
@@ -57,14 +58,14 @@ export default function ExecutionHistoryPage() {
       },
     },
     {
-      title: 'Duration',
+      title: t('Duration'),
       dataIndex: 'durationMs',
       width: 110,
       render: (value: number | null, execution) =>
-        value !== null ? formatDuration(value) : <span style={{ color: palette.textSubtle }}>{execution.status === 'Running' ? 'running…' : '–'}</span>,
+        value !== null ? formatDuration(value) : <span style={{ color: palette.textSubtle }}>{execution.status === 'Running' ? t('running…') : '–'}</span>,
     },
     {
-      title: 'Started by',
+      title: t('Started by'),
       key: 'by',
       render: (_, execution) =>
         execution.scheduleName ? (
@@ -82,7 +83,7 @@ export default function ExecutionHistoryPage() {
         ),
     },
     {
-      title: 'Error',
+      title: t('Error'),
       dataIndex: 'errorMessage',
       ellipsis: { showTitle: false },
       render: (value: string | null) =>
@@ -96,13 +97,13 @@ export default function ExecutionHistoryPage() {
 
   return (
     <div>
-      <PageHeader title="Executions" description="Every task run, newest first. Open one to see its live log." />
+      <PageHeader title={t('Executions')} description={t('Every task run, newest first. Open one to see its live log.')} />
       <Card styles={{ body: { padding: 0 } }}>
         <div className="flex flex-wrap items-center gap-2 px-4 py-3" style={{ borderBottom: `1px solid ${palette.border}` }}>
           <Input
             allowClear
             prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-            placeholder="Search tasks"
+            placeholder={t('Search tasks')}
             style={{ width: 240 }}
             onChange={(event) => {
               setSearch(event.target.value.trim());
@@ -111,7 +112,7 @@ export default function ExecutionHistoryPage() {
           />
           <Select
             allowClear
-            placeholder="Any status"
+            placeholder={t('Any status')}
             style={{ width: 160 }}
             value={status}
             onChange={(value) => {
@@ -122,7 +123,7 @@ export default function ExecutionHistoryPage() {
           />
           <Select
             allowClear
-            placeholder="Any agent"
+            placeholder={t('Any agent')}
             style={{ width: 180 }}
             value={agentId}
             onChange={(value) => {
@@ -143,7 +144,7 @@ export default function ExecutionHistoryPage() {
             pageSize,
             total: data?.total ?? 0,
             showSizeChanger: true,
-            showTotal: (total) => `${total} runs`,
+            showTotal: (total) => (total === 1 ? t('1 run') : t('{count} runs', { count: total })),
             onChange: (next, size) => {
               setPage(size !== pageSize ? 1 : next);
               setPageSize(size);

@@ -6,24 +6,37 @@ import type { TriggerDto, TriggerWithToken } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { TRIGGER_TYPE_VIEW, TriggerFormModal } from '@/components/Triggers/TriggerFormModal';
 import { useTriggerMutations, useTriggers } from '@/hooks/useTriggers';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatRelativeTime } from '@/utils/format';
 
 const LAST_STATUS: Record<NonNullable<TriggerDto['lastStatus']>, { color: string; label: string }> = {
-  Started: { color: 'success', label: 'Started' },
-  Queued: { color: 'processing', label: 'Waiting for an agent' },
-  Failed: { color: 'error', label: 'Problem' },
+  Started: { color: 'success', label: t('Started') },
+  Queued: { color: 'processing', label: t('Waiting for an agent') },
+  Failed: { color: 'error', label: t('Problem') },
 };
 
 /** What the trigger listens to, in one line. */
 function describe(trigger: TriggerDto): string {
   const config = trigger.config as Record<string, string | number | boolean | undefined>;
   switch (trigger.type) {
-    case 'file':
-      return `${String(config.filter ?? '*.*')} ${config.event === 'changed' ? 'changed' : config.event === 'deleted' ? 'deleted' : 'created'} in ${String(config.folder ?? '')}${config.subfolders ? ' (and subfolders)' : ''}`;
+    case 'file': {
+      const values = { filter: String(config.filter ?? '*.*'), folder: String(config.folder ?? '') };
+      const text =
+        config.event === 'changed'
+          ? t('{filter} changed in {folder}', values)
+          : config.event === 'deleted'
+            ? t('{filter} deleted in {folder}', values)
+            : t('{filter} created in {folder}', values);
+      return `${text}${config.subfolders ? ` ${t('(and subfolders)')}` : ''}`;
+    }
     case 'mail':
-      return [`${String(config.folder ?? 'INBOX')} on ${String(config.server ?? '')}`, config.fromContains && `from *${String(config.fromContains)}*`, config.subjectContains && `subject *${String(config.subjectContains)}*`]
+      return [
+        t('{folder} on {server}', { folder: String(config.folder ?? 'INBOX'), server: String(config.server ?? '') }),
+        config.fromContains && t('from *{text}*', { text: String(config.fromContains) }),
+        config.subjectContains && t('subject *{text}*', { text: String(config.subjectContains) }),
+      ]
         .filter(Boolean)
         .join(', ');
     case 'hotkey':
@@ -50,14 +63,14 @@ export default function TriggersPage() {
 
   const confirmDelete = (trigger: TriggerDto) =>
     modal.confirm({
-      title: `Delete ${trigger.name}?`,
-      content: 'The task stays; only this trigger is removed. Past runs keep their history.',
-      okText: 'Delete',
+      title: t('Delete {name}?', { name: trigger.name }),
+      content: t('The task stays; only this trigger is removed. Past runs keep their history.'),
+      okText: t('Delete'),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
           await remove.mutateAsync(trigger.id);
-          message.success(`${trigger.name} deleted`);
+          message.success(t('{name} deleted', { name: trigger.name }));
         } catch (error) {
           message.error(getErrorMessage(error));
         }
@@ -66,9 +79,9 @@ export default function TriggersPage() {
 
   const confirmRenew = (trigger: TriggerDto) =>
     modal.confirm({
-      title: 'Create a new token?',
-      content: 'The current token stops working at once: the systems that call this webhook need the new one.',
-      okText: 'New token',
+      title: t('Create a new token?'),
+      content: t('The current token stops working at once: the systems that call this webhook need the new one.'),
+      okText: t('New token'),
       onOk: async () => {
         try {
           setToken(await renewToken.mutateAsync(trigger.id));
@@ -80,17 +93,17 @@ export default function TriggersPage() {
 
   const columns: TableProps<TriggerDto>['columns'] = [
     {
-      title: 'Trigger',
+      title: t('Trigger'),
       key: 'name',
       render: (_, trigger) => (
         <div className="min-w-0">
           <div style={{ fontWeight: 550, color: palette.textStrong }}>{trigger.name}</div>
-          <div style={{ color: palette.textMuted, fontSize: 12 }}>Runs {trigger.taskName}</div>
+          <div style={{ color: palette.textMuted, fontSize: 12 }}>{t('Runs {task}', { task: trigger.taskName })}</div>
         </div>
       ),
     },
     {
-      title: 'When',
+      title: t('When'),
       key: 'when',
       render: (_, trigger) => (
         <div className="flex min-w-0 items-start gap-2">
@@ -104,12 +117,12 @@ export default function TriggersPage() {
       ),
     },
     {
-      title: 'Agent',
+      title: t('Agent'),
       key: 'agent',
-      render: (_, trigger) => trigger.agentName ?? (trigger.agentGroupName ? `${trigger.agentGroupName} (group)` : <span style={{ color: palette.textMuted }}>Any available</span>),
+      render: (_, trigger) => trigger.agentName ?? (trigger.agentGroupName ? t('{name} (group)', { name: trigger.agentGroupName }) : <span style={{ color: palette.textMuted }}>{t('Any available')}</span>),
     },
     {
-      title: 'Last event',
+      title: t('Last event'),
       key: 'last',
       render: (_, trigger) =>
         trigger.lastStatus ? (
@@ -128,12 +141,12 @@ export default function TriggersPage() {
             </span>
           </Tooltip>
         ) : (
-          <span style={{ color: palette.textSubtle }}>Never</span>
+          <span style={{ color: palette.textSubtle }}>{t('Never')}</span>
         ),
     },
-    { title: 'Runs', dataIndex: 'fireCount', width: 70 },
+    { title: t('Runs'), dataIndex: 'fireCount', width: 70 },
     {
-      title: 'Active',
+      title: t('Active'),
       key: 'active',
       width: 80,
       render: (_, trigger) => <Switch size="small" checked={trigger.isActive} onChange={(checked) => void toggle(trigger, checked)} />,
@@ -147,13 +160,13 @@ export default function TriggersPage() {
           trigger={['click']}
           menu={{
             items: [
-              { key: 'edit', icon: <EditOutlined />, label: 'Edit', onClick: () => setForm({ open: true, trigger }) },
-              ...(trigger.type === 'webhook' ? [{ key: 'token', icon: <KeyOutlined />, label: 'New token', onClick: () => confirmRenew(trigger) }] : []),
-              { key: 'delete', icon: <DeleteOutlined />, label: 'Delete', danger: true, onClick: () => confirmDelete(trigger) },
+              { key: 'edit', icon: <EditOutlined />, label: t('Edit'), onClick: () => setForm({ open: true, trigger }) },
+              ...(trigger.type === 'webhook' ? [{ key: 'token', icon: <KeyOutlined />, label: t('New token'), onClick: () => confirmRenew(trigger) }] : []),
+              { key: 'delete', icon: <DeleteOutlined />, label: t('Delete'), danger: true, onClick: () => confirmDelete(trigger) },
             ],
           }}
         >
-          <Button type="text" icon={<MoreOutlined />} aria-label={`Actions for ${trigger.name}`} />
+          <Button type="text" icon={<MoreOutlined />} aria-label={t('Actions for {name}', { name: trigger.name })} />
         </Dropdown>
       ),
     },
@@ -163,11 +176,11 @@ export default function TriggersPage() {
   return (
     <div>
       <PageHeader
-        title="Triggers"
-        description="Start tasks when something happens: a file arrives, a mail comes in, another system calls a web address, or someone presses a key combination. The event’s details reach the task as its trigger input."
+        title={t('Triggers')}
+        description={t('Start tasks when something happens: a file arrives, a mail comes in, another system calls a web address, or someone presses a key combination. The event’s details reach the task as its trigger input.')}
         actions={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({ open: true, trigger: null })}>
-            New trigger
+            {t('New trigger')}
           </Button>
         }
       />
@@ -183,30 +196,30 @@ export default function TriggersPage() {
             emptyText: (
               <Empty
                 image={<NotificationOutlined style={{ fontSize: 44, color: palette.textSubtle }} />}
-                description="No triggers yet. Create one to start a task when a file, a mail or a call arrives."
+                description={t('No triggers yet. Create one to start a task when a file, a mail or a call arrives.')}
               />
             ),
           }}
         />
       </Card>
       <TriggerFormModal open={form.open} trigger={form.trigger} onClose={() => setForm({ open: false, trigger: null })} onToken={setToken} />
-      <Modal title="Webhook address and token" open={token !== null} onCancel={() => setToken(null)} footer={<Button onClick={() => setToken(null)}>Done</Button>} width={640}>
-        <Alert type="warning" showIcon className="mb-4" message="Copy the token now: it is not shown again. A new one can be created at any time." />
+      <Modal title={t('Webhook address and token')} open={token !== null} onCancel={() => setToken(null)} footer={<Button onClick={() => setToken(null)}>{t('Done')}</Button>} width={640}>
+        <Alert type="warning" showIcon className="mb-4" message={t('Copy the token now: it is not shown again. A new one can be created at any time.')} />
         <div className="flex flex-col gap-3">
           <div>
-            <div style={{ color: palette.textMuted, fontSize: 12 }}>Address</div>
+            <div style={{ color: palette.textMuted, fontSize: 12 }}>{t('Address')}</div>
             <Typography.Text copyable code>
               {hookUrl}
             </Typography.Text>
           </div>
           <div>
-            <div style={{ color: palette.textMuted, fontSize: 12 }}>Token (header X-Botream-Token, or ?token=)</div>
+            <div style={{ color: palette.textMuted, fontSize: 12 }}>{t('Token (header X-Botream-Token, or ?token=)')}</div>
             <Typography.Text copyable code>
               {token?.webhookToken ?? ''}
             </Typography.Text>
           </div>
           <div>
-            <div style={{ color: palette.textMuted, fontSize: 12 }}>Example</div>
+            <div style={{ color: palette.textMuted, fontSize: 12 }}>{t('Example')}</div>
             <Typography.Paragraph copyable code style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>
               {`curl -X POST "${hookUrl}" -H "X-Botream-Token: ${token?.webhookToken ?? ''}" -H "Content-Type: application/json" -d "{\\"orderNo\\": \\"A-17\\"}"`}
             </Typography.Paragraph>

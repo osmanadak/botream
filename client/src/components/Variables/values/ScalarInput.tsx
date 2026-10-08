@@ -1,5 +1,6 @@
 import { Input, InputNumber, Select } from 'antd';
 import type { JsonScalar } from '@task1/shared';
+import { t } from '@/i18n';
 import { SCALAR_KINDS, type ScalarKind } from './valueModel';
 
 interface ScalarInputProps {
@@ -47,7 +48,7 @@ export function ScalarInput({ kind, value, onChange, placeholder, size = 'middle
         <Input
           size={size}
           aria-label={label}
-          placeholder={placeholder ?? 'Text'}
+          placeholder={placeholder ?? t('Text')}
           value={value === null ? '' : String(value)}
           onChange={(event) => onChange(event.target.value)}
         />

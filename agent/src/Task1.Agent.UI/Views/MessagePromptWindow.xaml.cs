@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Task1.Agent.Core.Interfaces;
+using Task1.Agent.UI.Localization;
 using Task1.Agent.UI.Services;
 using Wpf.Ui.Controls;
 
@@ -27,10 +28,10 @@ public partial class MessagePromptWindow : Window
 
         (string Label, string Choice)[] choices = buttons switch
         {
-            MessageButtons.YesNo => [("Yes", "yes"), ("No", "no")],
-            MessageButtons.OkCancel => [("OK", "ok"), ("Cancel", "cancel")],
-            MessageButtons.YesNoCancel => [("Yes", "yes"), ("No", "no"), ("Cancel", "cancel")],
-            _ => [("OK", "ok")],
+            MessageButtons.YesNo => [(Loc.T("Yes"), "yes"), (Loc.T("No"), "no")],
+            MessageButtons.OkCancel => [(Loc.T("OK"), "ok"), (Loc.T("Cancel"), "cancel")],
+            MessageButtons.YesNoCancel => [(Loc.T("Yes"), "yes"), (Loc.T("No"), "no"), (Loc.T("Cancel"), "cancel")],
+            _ => [(Loc.T("OK"), "ok")],
         };
         _dismissChoice = choices.Select(c => c.Choice).FirstOrDefault(c => c == "cancel")
             ?? choices.Select(c => c.Choice).FirstOrDefault(c => c == "no")
@@ -81,7 +82,7 @@ public partial class MessagePromptWindow : Window
                 Choose("timeout");
                 return;
             }
-            CountdownText.Text = left == 1 ? "Closes in 1 second" : $"Closes in {left} seconds";
+            CountdownText.Text = left == 1 ? Loc.T("Closes in 1 second") : Loc.T("Closes in {seconds} seconds", ("seconds", left));
         }
         Tick();
         _countdown = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal, (_, _) => Tick(), Dispatcher);

@@ -63,6 +63,8 @@ Gösterge panelinin **Logs** sekmesi, ajanın başladığından beri yaptıklar�
 
 **Save and connect**'e tıklayın. Ajanın Windows hizmeti olarak kurulduğu bir makinede bunlar makine ayarlarıdır: düzenlemek için **Change as administrator**'a tıklayın. Çalışan tepsi uygulaması değişikliği yeniden başlatma gerektirmeden algılar.
 
+Alanların altındaki **Language** (Türkçe arayüzde **Dil**), tepsi uygulamasının dilini belirler (menüsü, pencereleri, ilerleme paneli, iletişim kutuları ve kayıt çubuğu): **Automatic (Windows language)** (**Otomatik (Windows dili)**) Türkçe bir Windows'ta Türkçe, diğerlerinde İngilizce gösterir; isterseniz **English** veya **Türkçe** seçin. Bu seçim oturum açmış Windows kullanıcısına aittir; bu nedenle makine ayarlarının kullanıldığı bir makinede de her kullanıcı kendi dilini değiştirebilir. Seçim hemen kaydedilir ve tepsi uygulaması bir sonraki başlatılışında kullanılır: tepsi menüsünden **Exit** (**Çıkış**) öğesini seçin ve **Botream Agent**'ı yeniden başlatın. Günlük satırları ve sunucunun bildirdiği nedenler İngilizce kalır.
+
 ## Bir çalıştırmayı makinede izleme {#watching-a-run-on-the-machine}
 
 Ajanın ekranına bakan herkes bir çalıştırmayı takip edebilir:

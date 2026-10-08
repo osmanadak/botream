@@ -89,7 +89,7 @@
 <h3 id="how-similarity-works"><a class="anchor" href="#how-similarity-works" aria-hidden="true">#</a>How similarity works</h3>
 <ul>
 <li><strong>Candidates</strong> are the visible elements of the same HTML tag in the page or frame, or the elements of the same control type in the window. A button is only ever replaced by a button.</li>
-<li><strong>Each property is compared</strong> with the captured value: an exact or wildcard match counts fully, labels and texts count by how many words and characters they share, classes by the class names they share.</li>
+<li><strong>Each property is compared</strong> with the captured value: an exact or wildcard match (Contains, Starts with and Ends with count as wildcards; Not equal to values are left out) counts fully, labels and texts count by how many words and characters they share, classes by the class names they share.</li>
 <li><strong>Identifying properties weigh most:</strong> id, name and test ids (web), AutomationId and Name (desktop). Then the text, aria-label and placeholder; less for title, link, type, role and class; least for the value.</li>
 <li><strong>Position is ignored:</strong> the DOM XPath and the index are left out, because a moved element is exactly what healing should find.</li>
 <li>The result is a score from 0 to 100 %.</li>
@@ -245,7 +245,7 @@
 <ul>
 <li><strong>Capture, don&#39;t type.</strong> Captured commands carry object properties, which give you automatic fallbacks, self-healing and selector health. Hand-written selectors get none of these.</li>
 <li><strong>Check what the element is, not only where it is.</strong> Prefer test ids, ids, names, labels and AutomationIds. A web capture checks the <strong>DOM XPath</strong> together with them: the run finds exactly the captured element, and when the layout changes the fallbacks (the same properties without the path) find it again. Leave <strong>Index</strong> unchecked whenever another property makes the element unique. Desktop captures skip values that look generated or contain a time when choosing what to check.</li>
-<li><strong>Use wildcards for changing parts.</strong> <code>Invoice*</code> instead of <code>Invoice 2026-10-06</code>, <code>*total*</code> instead of a full sentence.</li>
+<li><strong>Use operators or wildcards for changing parts.</strong> Inner text <em>Starts with</em> <code>Invoice</code> (or <code>Invoice*</code>) instead of <code>Invoice 2026-10-06</code>, <em>Contains</em> <code>total</code> instead of a full sentence.</li>
 <li><strong>Use variables for data-driven elements.</strong> An inner text of <code>$customerName$</code> finds the row for the current customer.</li>
 <li><strong>Anchor anonymous fields</strong> to their labels instead of counting them with an index.</li>
 <li><strong>Watch the warnings.</strong> A fallback or healing warning in the log, a <strong>Healed</strong> badge or a <strong>Drifting</strong> status means the application changed. Re-capture or apply the suggestion while the task still works.</li>

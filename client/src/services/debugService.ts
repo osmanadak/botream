@@ -1,4 +1,5 @@
 import { MONITOR_EVENTS, type DebugCommand } from '@task1/shared';
+import { t } from '@/i18n';
 import { getMonitorSocket } from './monitorSocket';
 
 export interface DebugReply {
@@ -12,7 +13,7 @@ export const debugService = {
     try {
       return (await getMonitorSocket().timeout(15_000).emitWithAck(MONITOR_EVENTS.debugCommand, command)) as DebugReply;
     } catch {
-      return { ok: false, message: 'No answer from the server; check the connection' };
+      return { ok: false, message: t('No answer from the server; check the connection') };
     }
   },
 };

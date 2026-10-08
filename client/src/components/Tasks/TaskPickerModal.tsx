@@ -3,6 +3,7 @@ import { Empty, Input, Modal, Skeleton } from 'antd';
 import { FolderOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { taskReferenceFor, type TaskSummaryDto } from '@task1/shared';
 import { useFolders, useTaskList } from '@/hooks/useTasks';
+import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 interface TaskPickerModalProps {
@@ -43,18 +44,18 @@ export function TaskPickerModal({ open, excludeTaskId, onPick, onClose }: TaskPi
   }, [tasks, query, excludeTaskId]);
 
   return (
-    <Modal open={open} title="Choose a task to run" footer={null} onCancel={onClose} width={520} destroyOnHidden>
+    <Modal open={open} title={t('Choose a task to run')} footer={null} onCancel={onClose} width={520} destroyOnHidden>
       <Input
         autoFocus
         allowClear
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-        placeholder="Search tasks"
+        placeholder={t('Search tasks')}
       />
       <div className="mt-3 max-h-96 overflow-auto">
         {isPending && <Skeleton active />}
-        {!isPending && visible.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No tasks found" />}
+        {!isPending && visible.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No tasks found')} />}
         {visible.map((task) => (
           <button
             key={task.id}
@@ -71,7 +72,7 @@ export function TaskPickerModal({ open, excludeTaskId, onPick, onClose }: TaskPi
                 {task.name}
               </span>
               <span className="block truncate" style={{ color: palette.textMuted, fontSize: 13 }}>
-                {task.description || 'No description'}
+                {task.description || t('No description')}
               </span>
             </span>
             {task.folderId !== null && (

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Button, Empty, Input, Tooltip } from 'antd';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
-import { findNode, humanizeIdentifier, referenceTo, type Command, type DeclaredVariable } from '@task1/shared';
+import { findNode, referenceTo, type Command, type DeclaredVariable } from '@task1/shared';
 import { useTaskVariables } from '@/hooks/useGlobalValues';
+import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { AddVariableModal } from './AddVariableModal';
-import { describeValue } from './values/valueModel';
+import { describeValue, variableTypeLabel } from './values/valueModel';
 
 const SOURCE_LABELS: Record<string, string> = {
   set: 'Variable',
@@ -22,7 +23,7 @@ function sourceLabel(variable: DeclaredVariable): string {
 function VariableRow({ variable, onClick, onDoubleClick }: { variable: DeclaredVariable; onClick?: () => void; onDoubleClick?: () => void }) {
   const preview = describeValue(variable.type, variable.initialValue);
   return (
-    <Tooltip title={onClick ? 'Click to show where it is declared, double-click to edit' : undefined} placement="right" mouseEnterDelay={0.5}>
+    <Tooltip title={onClick ? t('Click to show where it is declared, double-click to edit') : undefined} placement="right" mouseEnterDelay={0.5}>
       <button
         type="button"
         disabled={!onClick}
@@ -42,7 +43,7 @@ function VariableRow({ variable, onClick, onDoubleClick }: { variable: DeclaredV
         </span>
         {variable.type && (
           <span className="shrink-0 rounded px-1.5" style={{ background: '#f2f4f7', color: palette.textMuted, fontSize: 11 }}>
-            {humanizeIdentifier(variable.type)}
+            {variableTypeLabel(variable.type)}
           </span>
         )}
       </button>
@@ -90,7 +91,13 @@ export function VariablesPanel() {
     setEditing({ variable, declaration: isDeclaration ? (node as Command) : undefined });
   };
 
-  const groupTitle: Record<string, string> = { Input: 'INPUTS', Output: 'OUTPUTS', Variable: 'VARIABLES', Other: 'FROM COMMANDS', 'Built-in': 'BUILT-IN' };
+  const groupTitle: Record<string, string> = {
+    Input: t('INPUTS'),
+    Output: t('OUTPUTS'),
+    Variable: t('VARIABLES'),
+    Other: t('FROM COMMANDS'),
+    'Built-in': t('BUILT-IN'),
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -100,10 +107,10 @@ export function VariablesPanel() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           prefix={<SearchOutlined style={{ color: palette.textSubtle }} />}
-          placeholder="Search variables"
+          placeholder={t('Search variables')}
         />
-        <Tooltip title="Add variable">
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)} aria-label="Add variable" />
+        <Tooltip title={t('Add variable')}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)} aria-label={t('Add variable')} />
         </Tooltip>
       </div>
       <div className="flex-1 overflow-auto px-2 pb-4">
@@ -126,10 +133,10 @@ export function VariablesPanel() {
           <Empty
             className="mt-8"
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={<span style={{ color: palette.textMuted, fontSize: 13 }}>No variables yet</span>}
+            description={<span style={{ color: palette.textMuted, fontSize: 13 }}>{t('No variables yet')}</span>}
           >
             <Button icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-              Add variable
+              {t('Add variable')}
             </Button>
           </Empty>
         )}

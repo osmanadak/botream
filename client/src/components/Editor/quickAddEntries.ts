@@ -1,4 +1,5 @@
 import { CLAUSE_NAMES, COMMAND_DEFINITIONS, COMMAND_NAMES, humanizeIdentifier, type ClauseName, type CommandName, type CommandParams } from '@task1/shared';
+import { t } from '@/i18n';
 import { commandLabel } from './commandVisuals';
 import { CLAUSE_OWNERS } from './editorActions';
 
@@ -92,8 +93,8 @@ export function quickAddEntries(): QuickAddEntry[] {
     const owner = CLAUSE_OWNERS[clause];
     entries.push({
       key: `clause:${clause}`,
-      label: `${commandLabel(clause)} (section of ${commandLabel(owner)})`,
-      detail: `Adds ${commandLabel(clause).toLowerCase()} to the selected ${commandLabel(owner)} block`,
+      label: t('{clause} (section of {block})', { clause: commandLabel(clause), block: commandLabel(owner) }),
+      detail: t('Adds {clause} to the selected {block} block', { clause: commandLabel(clause).toLowerCase(), block: commandLabel(owner) }),
       type: owner,
       clause,
       haystack: fold(`${clause} ${commandLabel(clause)} ${owner} section`),

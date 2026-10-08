@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Checkbox, Input, InputNumber, Select, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { cronError, describeCron, nextRunTimes } from '@task1/shared';
+import { cronError, nextRunTimes } from '@task1/shared';
+import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
+import { describeSchedule, weekdayName } from '@/utils/schedule';
 
 type Mode = 'minutes' | 'hourly' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
 
@@ -17,24 +19,16 @@ interface Parts {
 }
 
 const MODES: { value: Mode; label: string }[] = [
-  { value: 'minutes', label: 'Every few minutes' },
-  { value: 'hourly', label: 'Every hour' },
-  { value: 'daily', label: 'Every day' },
-  { value: 'weekdays', label: 'Weekdays (Mon–Fri)' },
-  { value: 'weekly', label: 'Certain days of the week' },
-  { value: 'monthly', label: 'Once a month' },
-  { value: 'custom', label: 'Custom (cron expression)' },
+  { value: 'minutes', label: t('Every few minutes') },
+  { value: 'hourly', label: t('Every hour') },
+  { value: 'daily', label: t('Every day') },
+  { value: 'weekdays', label: t('Weekdays ({first}–{last})', { first: weekdayName(1, 'short'), last: weekdayName(5, 'short') }) },
+  { value: 'weekly', label: t('Certain days of the week') },
+  { value: 'monthly', label: t('Once a month') },
+  { value: 'custom', label: t('Custom (cron expression)') },
 ];
 
-const WEEK_DAYS = [
-  { value: 1, label: 'Mon' },
-  { value: 2, label: 'Tue' },
-  { value: 3, label: 'Wed' },
-  { value: 4, label: 'Thu' },
-  { value: 5, label: 'Fri' },
-  { value: 6, label: 'Sat' },
-  { value: 0, label: 'Sun' },
-];
+const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0].map((value) => ({ value, label: weekdayName(value, 'short') }));
 
 const DEFAULTS: Parts = { mode: 'daily', every: 15, minute: 0, time: dayjs().hour(8).minute(0), days: [1], dayOfMonth: 1, custom: '0 8 * * *' };
 
@@ -111,18 +105,18 @@ export function CronBuilder({ value, onChange }: CronBuilderProps) {
         <Select<Mode> value={parts.mode} onChange={(mode) => update({ mode })} options={MODES} style={{ width: 230 }} />
         {parts.mode === 'minutes' && (
           <>
-            <span style={{ color: palette.textMuted }}>every</span>
+            <span style={{ color: palette.textMuted }}>{t('every')}</span>
             <Select<number>
               value={parts.every}
               onChange={(every) => update({ every })}
-              options={[1, 2, 5, 10, 15, 20, 30].map((minutes) => ({ value: minutes, label: `${minutes} min` }))}
+              options={[1, 2, 5, 10, 15, 20, 30].map((minutes) => ({ value: minutes, label: t('{minutes} min', { minutes }) }))}
               style={{ width: 100 }}
             />
           </>
         )}
         {parts.mode === 'hourly' && (
           <>
-            <span style={{ color: palette.textMuted }}>at minute</span>
+            <span style={{ color: palette.textMuted }}>{t('at minute')}</span>
             <InputNumber min={0} max={59} value={parts.minute} onChange={(minute) => update({ minute: minute ?? 0 })} style={{ width: 80 }} />
           </>
         )}
@@ -130,11 +124,11 @@ export function CronBuilder({ value, onChange }: CronBuilderProps) {
           <>
             {parts.mode === 'monthly' && (
               <>
-                <span style={{ color: palette.textMuted }}>on day</span>
+                <span style={{ color: palette.textMuted }}>{t('on day')}</span>
                 <InputNumber min={1} max={31} value={parts.dayOfMonth} onChange={(day) => update({ dayOfMonth: day ?? 1 })} style={{ width: 72 }} />
               </>
             )}
-            <span style={{ color: palette.textMuted }}>at</span>
+            <span style={{ color: palette.textMuted }}>{t('at')}</span>
             <TimePicker value={parts.time} format="HH:mm" minuteStep={5} allowClear={false} needConfirm={false} onChange={(time) => time && update({ time })} />
           </>
         )}
@@ -146,7 +140,7 @@ export function CronBuilder({ value, onChange }: CronBuilderProps) {
         <Input
           value={parts.custom}
           onChange={(event) => update({ custom: event.target.value })}
-          placeholder="minute hour day-of-month month day-of-week, e.g. 0 8 * * 1-5"
+          placeholder={t('minute hour day-of-month month day-of-week, e.g. {example}', { example: '0 8 * * 1-5' })}
           style={{ fontFamily: "'Cascadia Code', Consolas, monospace" }}
           status={error ? 'error' : undefined}
         />
@@ -157,10 +151,10 @@ export function CronBuilder({ value, onChange }: CronBuilderProps) {
         ) : (
           <>
             <div style={{ color: palette.textStrong, fontWeight: 550 }}>
-              {describeCron(expression)} <code style={{ color: palette.textSubtle, fontWeight: 400, marginLeft: 6 }}>{expression}</code>
+              {describeSchedule(expression)} <code style={{ color: palette.textSubtle, fontWeight: 400, marginLeft: 6 }}>{expression}</code>
             </div>
             <div style={{ color: palette.textMuted, marginTop: 2 }}>
-              Next: {upcoming.map((run) => run.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })).join('  ·  ')}
+              {t('Next:')} {upcoming.map((run) => run.toLocaleString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })).join('  ·  ')}
             </div>
           </>
         )}

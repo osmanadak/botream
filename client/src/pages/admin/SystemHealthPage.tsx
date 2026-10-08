@@ -6,12 +6,13 @@ import { PageHeader } from '@/components/Common/PageHeader';
 import { useSystemHealth } from '@/hooks/useAdmin';
 import { palette } from '@/theme/themeConfig';
 import { formatDuration } from '@/utils/format';
+import { getLocale, t } from '@/i18n';
 
 const STATE_VIEW: Record<HealthState, { label: string; color: string; background: string }> = {
-  ok: { label: 'Healthy', color: '#067647', background: '#ecfdf3' },
-  degraded: { label: 'Degraded', color: '#b54708', background: '#fffaeb' },
-  down: { label: 'Down', color: '#b42318', background: '#fef3f2' },
-  disabled: { label: 'Disabled', color: '#475467', background: '#f2f4f7' },
+  ok: { label: t('Healthy'), color: '#067647', background: '#ecfdf3' },
+  degraded: { label: t('Degraded'), color: '#b54708', background: '#fffaeb' },
+  down: { label: t('Down'), color: '#b42318', background: '#fef3f2' },
+  disabled: { label: t('Disabled'), color: '#475467', background: '#f2f4f7' },
 };
 
 function StatePill({ state }: { state: HealthState }) {
@@ -50,8 +51,8 @@ function ComponentCard({ title, icon, health, children }: { title: string; icon:
         </div>
         <StatePill state={health.status} />
       </div>
-      <Row label="Response time">{health.latencyMs === null ? '–' : `${health.latencyMs} ms`}</Row>
-      {health.message && <Row label="Note">{health.message}</Row>}
+      <Row label={t('Response time')}>{health.latencyMs === null ? '–' : `${health.latencyMs} ms`}</Row>
+      {health.message && <Row label={t('Note')}>{health.message}</Row>}
       {children}
     </Card>
   );
@@ -63,12 +64,12 @@ export default function SystemHealthPage() {
   return (
     <div>
       <PageHeader
-        title="System health"
-        description="SQL Server, the scheduler and the API server process. Refreshes every 10 seconds."
+        title={t('System health')}
+        description={t('SQL Server, the scheduler and the API server process. Refreshes every 10 seconds.')}
         actions={
-          <Tooltip title={dataUpdatedAt ? `Checked ${new Date(dataUpdatedAt).toLocaleTimeString()}` : undefined}>
+          <Tooltip title={dataUpdatedAt ? t('Checked {time}', { time: new Date(dataUpdatedAt).toLocaleTimeString(getLocale()) }) : undefined}>
             <Button icon={<ReloadOutlined />} loading={isFetching} onClick={() => void refetch()}>
-              Check now
+              {t('Check now')}
             </Button>
           </Tooltip>
         }
@@ -82,49 +83,49 @@ export default function SystemHealthPage() {
           <Card className="mb-4" styles={{ body: { padding: '16px 20px' } }} style={{ background: STATE_VIEW[health.status].background, borderColor: 'transparent' }}>
             <div className="flex items-center gap-3">
               <span style={{ fontSize: 16, fontWeight: 650, color: STATE_VIEW[health.status].color }}>
-                {health.status === 'ok' ? 'All systems are working' : health.status === 'degraded' ? 'Some parts need attention' : 'The database is unreachable'}
+                {health.status === 'ok' ? t('All systems are working') : health.status === 'degraded' ? t('Some parts need attention') : t('The database is unreachable')}
               </span>
             </div>
             {health.status === 'degraded' && health.scheduler.status === 'down' && (
               <div style={{ color: STATE_VIEW.degraded.color, fontSize: 13, marginTop: 2 }}>
-                The scheduler is not working: schedules do not fire until it recovers. Everything else works.
+                {t('The scheduler is not working: schedules do not fire until it recovers. Everything else works.')}
               </div>
             )}
           </Card>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-4">
             <ComponentCard title="SQL Server" icon={<DatabaseOutlined />} health={health.database} />
-            <ComponentCard title="Scheduler" icon={<ThunderboltOutlined />} health={health.scheduler}>
-              <Row label="Active schedules">{health.scheduler.activeSchedules}</Row>
+            <ComponentCard title={t('Scheduler')} icon={<ThunderboltOutlined />} health={health.scheduler}>
+              <Row label={t('Active schedules')}>{health.scheduler.activeSchedules}</Row>
             </ComponentCard>
             <Card styles={{ body: { padding: 20 } }}>
               <div className="mb-3 flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: palette.primarySoft, color: palette.primary }}>
                   <ClusterOutlined />
                 </span>
-                <span style={{ fontWeight: 600, fontSize: 15, color: palette.textStrong }}>API server</span>
+                <span style={{ fontWeight: 600, fontSize: 15, color: palette.textStrong }}>{t('API server')}</span>
               </div>
-              <Row label="Uptime">{formatDuration(health.process.uptimeSeconds * 1000)}</Row>
+              <Row label={t('Uptime')}>{formatDuration(health.process.uptimeSeconds * 1000)}</Row>
               <Row label="Node.js">{health.process.nodeVersion}</Row>
-              <Row label="Platform">{health.process.platform}</Row>
-              <Row label="Process id">{health.process.pid}</Row>
+              <Row label={t('Platform')}>{health.process.platform}</Row>
+              <Row label={t('Process id')}>{health.process.pid}</Row>
             </Card>
             <Card styles={{ body: { padding: 20 } }}>
               <div className="mb-3 flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: palette.primarySoft, color: palette.primary }}>
                   <DesktopOutlined />
                 </span>
-                <span style={{ fontWeight: 600, fontSize: 15, color: palette.textStrong }}>Load & connections</span>
+                <span style={{ fontWeight: 600, fontSize: 15, color: palette.textStrong }}>{t('Load & connections')}</span>
               </div>
               <div className="py-2" style={{ borderTop: `1px solid ${palette.border}` }}>
                 <div className="flex justify-between" style={{ color: palette.textMuted }}>
-                  <span>CPU (one core)</span>
+                  <span>{t('CPU (one core)')}</span>
                   <span style={{ color: palette.textStrong }}>{health.process.cpuPercent}%</span>
                 </div>
                 <Progress percent={Math.min(100, health.process.cpuPercent)} showInfo={false} size="small" strokeColor={palette.primary} />
               </div>
               <div className="py-2" style={{ borderTop: `1px solid ${palette.border}` }}>
                 <div className="flex justify-between" style={{ color: palette.textMuted }}>
-                  <span>Heap</span>
+                  <span>{t('Heap')}</span>
                   <span style={{ color: palette.textStrong }}>
                     {formatBytes(health.process.memory.heapUsedBytes)} / {formatBytes(health.process.memory.heapTotalBytes)}
                   </span>
@@ -136,10 +137,10 @@ export default function SystemHealthPage() {
                   strokeColor={palette.primary}
                 />
               </div>
-              <Row label="Memory (RSS)">{formatBytes(health.process.memory.rssBytes)}</Row>
-              <Row label="Event loop delay">{health.process.eventLoopDelayMs} ms</Row>
-              <Row label="Agents connected">{health.realtime.connectedAgents}</Row>
-              <Row label="Browsers watching">{health.realtime.monitorClients}</Row>
+              <Row label={t('Memory (RSS)')}>{formatBytes(health.process.memory.rssBytes)}</Row>
+              <Row label={t('Event loop delay')}>{health.process.eventLoopDelayMs} ms</Row>
+              <Row label={t('Agents connected')}>{health.realtime.connectedAgents}</Row>
+              <Row label={t('Browsers watching')}>{health.realtime.monitorClients}</Row>
             </Card>
           </div>
         </>
