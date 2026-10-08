@@ -68,7 +68,7 @@ It works for `capture` and `desktop` element actions (not for `exists` and not f
 ### How similarity works
 
 - **Candidates** are the visible elements of the same HTML tag in the page or frame, or the elements of the same control type in the window. A button is only ever replaced by a button.
-- **Each property is compared** with the captured value: an exact or wildcard match counts fully, labels and texts count by how many words and characters they share, classes by the class names they share.
+- **Each property is compared** with the captured value: an exact or wildcard match (Contains, Starts with and Ends with count as wildcards; Not equal to values are left out) counts fully, labels and texts count by how many words and characters they share, classes by the class names they share.
 - **Identifying properties weigh most:** id, name and test ids (web), AutomationId and Name (desktop). Then the text, aria-label and placeholder; less for title, link, type, role and class; least for the value.
 - **Position is ignored:** the DOM XPath and the index are left out, because a moved element is exactly what healing should find.
 - The result is a score from 0 to 100 %.
@@ -169,7 +169,7 @@ Under [Notifications settings](settings.html#notifications), **Daily selector he
 
 - **Capture, don't type.** Captured commands carry object properties, which give you automatic fallbacks, self-healing and selector health. Hand-written selectors get none of these.
 - **Check what the element is, not only where it is.** Prefer test ids, ids, names, labels and AutomationIds. A web capture checks the **DOM XPath** together with them: the run finds exactly the captured element, and when the layout changes the fallbacks (the same properties without the path) find it again. Leave **Index** unchecked whenever another property makes the element unique. Desktop captures skip values that look generated or contain a time when choosing what to check.
-- **Use wildcards for changing parts.** `Invoice*` instead of `Invoice 2026-10-06`, `*total*` instead of a full sentence.
+- **Use operators or wildcards for changing parts.** Inner text *Starts with* `Invoice` (or `Invoice*`) instead of `Invoice 2026-10-06`, *Contains* `total` instead of a full sentence.
 - **Use variables for data-driven elements.** An inner text of `$customerName$` finds the row for the current customer.
 - **Anchor anonymous fields** to their labels instead of counting them with an index.
 - **Watch the warnings.** A fallback or healing warning in the log, a **Healed** badge or a **Drifting** status means the application changed. Re-capture or apply the suggestion while the task still works.

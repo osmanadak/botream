@@ -16,9 +16,42 @@ export interface ElementProperty {
   value: string;
   /** Checked: the element must have this value. */
   use: boolean;
+  /** How the value is compared; when missing, `wildcard` if the value has a `*`, otherwise `equals`. */
+  op?: MatchOperator;
 }
 
 export type ElementKind = 'web' | 'desktop';
+
+/** How a checked property's value is compared with the element's (the Operator column). */
+export const MATCH_OPERATORS = ['equals', 'notequal', 'contains', 'startswith', 'endswith', 'wildcard'] as const;
+export type MatchOperator = (typeof MATCH_OPERATORS)[number];
+
+export const MATCH_OPERATOR_LABELS: Readonly<Record<MatchOperator, string>> = {
+  equals: 'Equals',
+  notequal: 'Not equal to',
+  contains: 'Contains',
+  startswith: 'Starts with',
+  endswith: 'Ends with',
+  wildcard: 'Wildcard (*)',
+};
+
+function isMatchOperator(value: unknown): value is MatchOperator {
+  return typeof value === 'string' && (MATCH_OPERATORS as readonly string[]).includes(value);
+}
+
+/** The operator a property is compared with (see {@link ElementProperty.op}). */
+export function operatorOf(property: Pick<ElementProperty, 'value' | 'op'>): MatchOperator {
+  return property.op ?? (property.value.includes('*') ? 'wildcard' : 'equals');
+}
+
+/**
+ * Whether a property can be compared other than by Equals: the DOM path and the index are
+ * positions, and the control type is the step name of the desktop XPath.
+ */
+export function propertyTakesOperator(kind: ElementKind, name: string): boolean {
+  if (name === INDEX_PROPERTY) return false;
+  return kind === 'web' ? name !== 'path' : name !== 'controltype';
+}
 
 /** Position among all elements matching the other checked properties (1 = first). */
 export const INDEX_PROPERTY = 'index';
@@ -79,20 +112,86 @@ export function propertyHint(kind: ElementKind, name: string): string | undefine
   return undefined;
 }
 
+const DESKTOP_OBJECT_TYPES: Readonly<Record<string, string>> = {
+  edit: 'Text box',
+  document: 'Text area',
+  button: 'Button',
+  splitbutton: 'Button',
+  checkbox: 'Check box',
+  radiobutton: 'Radio button',
+  combobox: 'Drop-down list',
+  list: 'List',
+  listitem: 'List item',
+  tree: 'Tree',
+  treeitem: 'Tree item',
+  tab: 'Tab',
+  tabitem: 'Tab item',
+  table: 'Table',
+  datagrid: 'Table',
+  dataitem: 'Table row',
+  hyperlink: 'Link',
+  menuitem: 'Menu item',
+  text: 'Label',
+  image: 'Image',
+  window: 'Window',
+  pane: 'Pane',
+};
+
+/**
+ * What kind of object the element is, read from its properties (the Object type of Automation
+ * Anywhere): Text box, Button, Check box, Drop-down list, Link… Undefined when it cannot be told.
+ */
+export function elementObjectType(kind: ElementKind, properties: readonly ElementProperty[]): string | undefined {
+  const value = (name: string) => properties.find((property) => property.name === name)?.value.trim().toLowerCase() ?? '';
+  if (kind === 'desktop') {
+    const controlType = value('controltype');
+    return controlType ? (DESKTOP_OBJECT_TYPES[controlType] ?? properties.find((property) => property.name === 'controltype')!.value) : undefined;
+  }
+  const tag = value('tag');
+  const type = value('type');
+  const role = value('role');
+  if (tag === 'input') {
+    if (type === 'checkbox') return 'Check box';
+    if (type === 'radio') return 'Radio button';
+    if (['button', 'submit', 'reset', 'image'].includes(type)) return 'Button';
+    if (type === 'file') return 'File upload';
+    if (type === 'hidden') return 'Hidden field';
+    return 'Text box';
+  }
+  if (tag === 'textarea') return 'Text area';
+  if (tag === 'select') return 'Drop-down list';
+  if (tag === 'button' || role === 'button') return 'Button';
+  if (tag === 'a') return 'Link';
+  if (tag === 'img') return 'Image';
+  if (tag === 'table') return 'Table';
+  if (tag === 'tr') return 'Table row';
+  if (tag === 'td' || tag === 'th') return 'Table cell';
+  if (tag === 'label') return 'Label';
+  if (tag === 'iframe' || tag === 'frame') return 'Frame';
+  if (role === 'checkbox') return 'Check box';
+  if (role === 'combobox' || role === 'listbox') return 'Drop-down list';
+  if (role === 'link') return 'Link';
+  if (role === 'tab') return 'Tab';
+  if (role === 'menuitem') return 'Menu item';
+  if (role === 'textbox') return 'Text box';
+  return tag ? 'Element' : undefined;
+}
+
 // ─── The --properties param ───────────────────────────────────────────
 
 /**
  * `{"match": {"tag": "input", "id": "email"}, "other": {"class": "form-control"}}` — checked
- * properties under `match`, the rest under `other`.
+ * properties under `match`, the rest under `other`. Operators other than the one a value implies
+ * (see {@link operatorOf}) follow under `ops`: `"ops": {"text": "contains"}`.
  */
 export function formatElementProperties(properties: readonly ElementProperty[]): string | undefined {
   if (properties.length === 0) return undefined;
-  const group = (use: boolean) =>
-    `{${properties
-      .filter((property) => property.use === use)
-      .map((property) => `${JSON.stringify(property.name)}: ${JSON.stringify(property.value)}`)
-      .join(', ')}}`;
-  return `{"match": ${group(true)}, "other": ${group(false)}}`;
+  const entries = (list: readonly ElementProperty[], value: (property: ElementProperty) => string) =>
+    `{${list.map((property) => `${JSON.stringify(property.name)}: ${JSON.stringify(value(property))}`).join(', ')}}`;
+  const group = (use: boolean) => entries(properties.filter((property) => property.use === use), (property) => property.value);
+  const explicit = properties.filter((property) => property.op !== undefined && property.op !== operatorOf({ value: property.value }));
+  const ops = explicit.length > 0 ? `, "ops": ${entries(explicit, (property) => property.op!)}` : '';
+  return `{"match": ${group(true)}, "other": ${group(false)}${ops}}`;
 }
 
 /** The table of a `--properties` value in display order; empty when missing or invalid. */
@@ -109,8 +208,13 @@ export function parseElementProperties(kind: ElementKind, text: string | undefin
     typeof group === 'object' && group !== null && !Array.isArray(group)
       ? Object.entries(group).map(([name, value]) => ({ name, value: typeof value === 'string' ? value : String(value), use }))
       : [];
-  const record = parsed as { match?: unknown; other?: unknown };
-  return sortProperties(kind, [...read(record.match, true), ...read(record.other, false)]);
+  const record = parsed as { match?: unknown; other?: unknown; ops?: unknown };
+  const ops = typeof record.ops === 'object' && record.ops !== null && !Array.isArray(record.ops) ? (record.ops as Record<string, unknown>) : {};
+  const withOperator = (property: ElementProperty): ElementProperty => {
+    const op = ops[property.name];
+    return isMatchOperator(op) && propertyTakesOperator(kind, property.name) ? { ...property, op } : property;
+  };
+  return sortProperties(kind, [...read(record.match, true), ...read(record.other, false)].map(withOperator));
 }
 
 /** Known properties in their fixed order, then the others (e.g. web attributes) as they came. */
@@ -156,6 +260,25 @@ export function wildcardCondition(expression: string, pattern: string): string {
   return conditions.length > 0 ? conditions.join(' and ') : 'true()';
 }
 
+/** `expression` compared with `value` by `op` (XPath 1.0, so it runs in browsers and in FlaUI). */
+export function matchCondition(expression: string, value: string, op: MatchOperator): string {
+  const literal = xpathLiteral(value);
+  switch (op) {
+    case 'equals':
+      return `${expression}=${literal}`;
+    case 'notequal':
+      return `not(${expression}=${literal})`;
+    case 'contains':
+      return value === '' ? 'true()' : `contains(${expression}, ${literal})`;
+    case 'startswith':
+      return value === '' ? 'true()' : `starts-with(${expression}, ${literal})`;
+    case 'endswith':
+      return value === '' ? 'true()' : `substring(${expression}, string-length(${expression}) - ${value.length - 1})=${literal}`;
+    case 'wildcard':
+      return wildcardCondition(expression, value);
+  }
+}
+
 const checked = (properties: readonly ElementProperty[]) => properties.filter((property) => property.use && property.name.trim() !== '');
 
 function indexOf(properties: readonly ElementProperty[]): number | null {
@@ -175,21 +298,25 @@ export function webPropertiesToXPath(properties: readonly ElementProperty[]): st
   if (used.length === 0) return index === null ? null : `(//*)[${index}]`;
 
   const path = used.find((property) => property.name === 'path')?.value.trim();
-  const tag = used.find((property) => property.name === 'tag')?.value.trim().toLowerCase();
+  const tagProperty = used.find((property) => property.name === 'tag');
+  const tag = tagProperty?.value.trim().toLowerCase();
+  const tagExact = tagProperty !== undefined && operatorOf(tagProperty) === 'equals';
   // The tag is the base step, or already the path's last step (e.g. `/html/body/form/input[2]`).
-  const tagInBase = tag !== undefined && !tag.includes('*') && (!path || new RegExp(`/${tag.replace(/[^a-z0-9-]/g, '\\$&')}(\\[\\d+\\])?$`, 'i').test(path));
+  const tagInBase = tag !== undefined && tagExact && (!path || new RegExp(`/${tag.replace(/[^a-z0-9-]/g, '\\$&')}(\\[\\d+\\])?$`, 'i').test(path));
   const conditions: string[] = [];
-  for (const { name, value } of used) {
+  for (const property of used) {
+    const { name, value } = property;
+    const op = operatorOf(property);
     if (name === 'path' || (name === 'tag' && tagInBase)) continue;
     switch (name) {
       case 'tag':
-        conditions.push(wildcardCondition('local-name()', value.trim().toLowerCase()));
+        conditions.push(matchCondition('local-name()', value.trim().toLowerCase(), op));
         break;
       case 'text':
-        conditions.push(wildcardCondition('normalize-space(.)', value.replace(/\s+/g, ' ').trim()));
+        conditions.push(matchCondition('normalize-space(.)', value.replace(/\s+/g, ' ').trim(), op));
         break;
       case 'class':
-        if (value.includes('*')) conditions.push(wildcardCondition('@class', value));
+        if (op !== 'equals') conditions.push(matchCondition('@class', value, op));
         else
           for (const className of value.split(/\s+/).filter(Boolean)) {
             conditions.push(`contains(concat(" ", normalize-space(@class), " "), ${xpathLiteral(` ${className} `)})`);
@@ -197,10 +324,10 @@ export function webPropertiesToXPath(properties: readonly ElementProperty[]): st
         break;
       default:
         // Any other property is an attribute of that name.
-        conditions.push(value === '*' ? `@${name}` : wildcardCondition(`@${name}`, value));
+        conditions.push(value === '*' && op === 'wildcard' ? `@${name}` : matchCondition(`@${name}`, value, op));
     }
   }
-  const base = path || `//${tag && !tag.includes('*') ? tag : '*'}`;
+  const base = path || `//${tag && tagExact ? tag : '*'}`;
   const xpath = conditions.length > 0 ? `${base}[${conditions.join(' and ')}]` : base;
   return index === null ? xpath : `(${xpath})[${index}]`;
 }
@@ -229,13 +356,13 @@ export function desktopPropertiesToLocator(properties: readonly ElementProperty[
   if (used.length === 0) return index === null ? null : { by: 'xpath', target: `(//*)[${index}]` };
 
   const [only] = used;
-  if (used.length === 1 && index === null && only && ['automationid', 'name', 'classname'].includes(only.name) && !only.value.includes('*')) {
+  if (used.length === 1 && index === null && only && ['automationid', 'name', 'classname'].includes(only.name) && operatorOf(only) === 'equals') {
     return { by: only.name as DesktopLocator['by'], target: only.value };
   }
   const controlType = used.find((property) => property.name === 'controltype')?.value.trim();
   const conditions = used
     .filter((property) => DESKTOP_ATTRIBUTES[property.name])
-    .map((property) => wildcardCondition(`@${DESKTOP_ATTRIBUTES[property.name]}`, property.value));
+    .map((property) => matchCondition(`@${DESKTOP_ATTRIBUTES[property.name]}`, property.value, operatorOf(property)));
   const base = `//${controlType && /^[A-Za-z]+$/.test(controlType) ? controlType : '*'}`;
   const xpath = conditions.length > 0 ? `${base}[${conditions.join(' and ')}]` : base;
   return { by: 'xpath', target: index === null ? xpath : `(${xpath})[${index}]` };
@@ -268,6 +395,12 @@ export function applyHealedProperties(
       next.push({ ...property, use: false });
       continue;
     }
+    // What the element must not be stays as the author wrote it.
+    if (operatorOf(property) === 'notequal') {
+      next.push({ ...property });
+      values.delete(property.name);
+      continue;
+    }
     const value = values.get(property.name);
     if (value === undefined || value === '') continue;
     next.push({ name: property.name, value, use: property.use });
@@ -277,7 +410,7 @@ export function applyHealedProperties(
     if (value !== '') next.push({ name, value, use: false });
   }
 
-  if (!next.some((property) => property.use && property.name !== gate && property.name !== INDEX_PROPERTY)) {
+  if (!next.some((property) => property.use && property.name !== gate && property.name !== INDEX_PROPERTY && operatorOf(property) !== 'notequal')) {
     const identifying = kind === 'desktop' ? ['automationid', 'name', 'classname'].find((name) => next.some((property) => property.name === name)) : undefined;
     for (const property of next) {
       property.use = kind === 'web' ? property.name === 'path' : property.name === gate || property.name === identifying;
@@ -306,14 +439,21 @@ function stableValue(value: string): boolean {
   return true;
 }
 
-function propertyMap(properties: readonly ElementProperty[]): Map<string, string> {
-  const map = new Map<string, string>();
+/**
+ * The properties by name, for fallbacks that use one property alone. A value compared with
+ * Not equal to says what the element is not, so it cannot find the element by itself.
+ */
+function propertyMap(properties: readonly ElementProperty[]): Map<string, ElementProperty> {
+  const map = new Map<string, ElementProperty>();
   for (const property of properties) {
     const name = property.name.trim();
-    if (name && !map.has(name)) map.set(name, property.value);
+    if (name && !map.has(name) && operatorOf(property) !== 'notequal') map.set(name, property);
   }
   return map;
 }
+
+/** One property, checked, compared as in the table. */
+const alone = (property: ElementProperty): ElementProperty => ({ name: property.name, value: property.value, use: true, ...(property.op ? { op: property.op } : {}) });
 
 /**
  * Other ways to find a web element when its selector no longer matches, built from the whole
@@ -322,8 +462,9 @@ function propertyMap(properties: readonly ElementProperty[]): Map<string, string
  */
 export function webFallbackSelectors(properties: readonly ElementProperty[], primary?: string | null): string[] {
   const all = propertyMap(properties);
-  const tag = all.get('tag')?.trim().toLowerCase();
-  const tagProperty: ElementProperty[] = tag && !tag.includes('*') ? [{ name: 'tag', value: tag, use: true }] : [];
+  const tagEntry = all.get('tag');
+  const tag = tagEntry?.value.trim().toLowerCase();
+  const tagProperty: ElementProperty[] = tag && tagEntry && operatorOf(tagEntry) === 'equals' ? [{ name: 'tag', value: tag, use: true }] : [];
   const results: string[] = [];
   const add = (selector: string | null) => {
     if (selector && selector !== primary && !results.includes(selector)) results.push(selector);
@@ -339,10 +480,10 @@ export function webFallbackSelectors(properties: readonly ElementProperty[], pri
   }
   if (withoutIndex.length > 0) add(webPropertiesToXPath(withoutIndex));
   for (const name of WEB_IDENTIFYING) {
-    const value = all.get(name);
-    if (value === undefined || !stableValue(value)) continue;
-    if (name === 'text' && value.trim().length > 80) continue; // long texts change
-    add(webPropertiesToXPath([...tagProperty, { name, value, use: true }]));
+    const property = all.get(name);
+    if (property === undefined || !stableValue(property.value)) continue;
+    if (name === 'text' && property.value.trim().length > 80) continue; // long texts change
+    add(webPropertiesToXPath([...tagProperty, alone(property)]));
   }
   return results;
 }
@@ -353,7 +494,7 @@ export function webFallbackSelectors(properties: readonly ElementProperty[], pri
  */
 export function desktopFallbackLocators(properties: readonly ElementProperty[], primary?: DesktopLocator | null): DesktopLocator[] {
   const all = propertyMap(properties);
-  const controlType = all.get('controltype')?.trim();
+  const controlType = all.get('controltype')?.value.trim();
   const typeProperty: ElementProperty[] = controlType && /^[A-Za-z]+$/.test(controlType) ? [{ name: 'controltype', value: controlType, use: true }] : [];
   const results: DesktopLocator[] = [];
   const add = (locator: DesktopLocator | null) => {
@@ -365,10 +506,10 @@ export function desktopFallbackLocators(properties: readonly ElementProperty[], 
   const withoutIndex = properties.filter((property) => property.use && property.name !== INDEX_PROPERTY);
   if (withoutIndex.length > 0) add(desktopPropertiesToLocator(withoutIndex));
   for (const name of DESKTOP_IDENTIFYING) {
-    const value = all.get(name);
-    if (value === undefined || !stableValue(value)) continue;
-    if (typeProperty.length > 0) add(desktopPropertiesToLocator([...typeProperty, { name, value, use: true }]));
-    add(desktopPropertiesToLocator([{ name, value, use: true }]));
+    const property = all.get(name);
+    if (property === undefined || !stableValue(property.value)) continue;
+    if (typeProperty.length > 0) add(desktopPropertiesToLocator([...typeProperty, alone(property)]));
+    add(desktopPropertiesToLocator([alone(property)]));
   }
   return results;
 }

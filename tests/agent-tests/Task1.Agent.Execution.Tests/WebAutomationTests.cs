@@ -121,6 +121,42 @@ public sealed class WebAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Reads_states_lists_and_positions_appends_text_and_selects_by_index()
+    {
+        var page = Path.Combine(_folder, "states.html");
+        File.WriteAllText(page, """
+            <html><body style="margin:0">
+              <input id="note" value="Order" style="position:absolute;left:40px;top:20px;width:100px;height:30px;box-sizing:border-box" />
+              <select id="city"><option value="ist">Istanbul</option><option value="izm">Izmir</option><option value="ank">Ankara</option></select>
+              <input id="agree" type="checkbox" checked />
+              <button id="off" disabled>Off</button>
+              <div id="hidden" style="display:none">x</div>
+            </body></html>
+            """);
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            Cmd("capture", P("action", "appendtext"), P("dompath", "#note"), P("value", " 42")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#note"), P("property", "value"), P("output", "note")),
+            Cmd("capture", P("action", "selectindex"), P("dompath", "#city"), P("index", "3")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#city"), P("property", "selectedtext"), P("output", "selected")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#city"), P("property", "selectedindex"), P("output", "selectedIndex")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#city"), P("property", "itemcount"), P("output", "count")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#agree"), P("property", "checked"), P("output", "agree")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#off"), P("property", "enabled"), P("output", "enabled")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#hidden"), P("property", "visible"), P("output", "visible")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#note"), P("property", "x"), P("output", "x")),
+            Cmd("capture", P("action", "getproperty"), P("dompath", "#note"), P("property", "width"), P("output", "width")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, result.Error?.Message);
+        Assert.Equal("Order 42", context.GetVariable("note"));
+        Assert.Equal(("Ankara", "3", "3"), ((string?)context.GetVariable("selected"), (string?)context.GetVariable("selectedIndex"), (string?)context.GetVariable("count")));
+        Assert.Equal(("true", "false", "false"), ((string?)context.GetVariable("agree"), (string?)context.GetVariable("enabled"), (string?)context.GetVariable("visible")));
+        Assert.Equal(("40", "100"), ((string?)context.GetVariable("x"), (string?)context.GetVariable("width")));
+    }
+
+    [Fact]
     public async Task Turns_the_wheel_over_the_page_and_over_a_scrolling_panel()
     {
         var page = Path.Combine(_folder, "wheel.html");

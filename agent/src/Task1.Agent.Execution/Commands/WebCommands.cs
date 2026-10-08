@@ -280,6 +280,12 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             case "type": // the action's old name (tasks saved by older servers)
                 await web.TypeAsync(selector, command.Text(context, "value"), timeout, ct);
                 break;
+            case "appendtext":
+            {
+                var current = await web.GetPropertyAsync(selector, "value", timeout, ct) ?? string.Empty;
+                await web.TypeAsync(selector, current + command.Text(context, "value"), timeout, ct);
+                break;
+            }
             case "clear": await web.ClearAsync(selector, timeout, ct); break;
             case "sendkeys":
             {
@@ -296,6 +302,13 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
                 break;
             }
             case "select": await web.SelectAsync(selector, command.Text(context, "value"), timeout, ct); break;
+            case "selectindex":
+            {
+                var index = command.Number(context, "index");
+                if (index < 1 || index != decimal.Truncate(index)) throw new DslRuntimeException($"--index must be a whole number from 1, not {index}");
+                await Checked(SelectIndexAsync(web, selector, (int)index, timeout, ct));
+                break;
+            }
             case "check": await web.SetCheckedAsync(selector, true, timeout, ct); break;
             case "uncheck": await web.SetCheckedAsync(selector, false, timeout, ct); break;
             case "hover": await web.HoverAsync(selector, timeout, ct); break;
@@ -341,7 +354,7 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             }
             case "getproperty":
             case "getattribute":
-                Web.SetOutput(command, context, await web.GetPropertyAsync(selector, command.Text(context, "property"), timeout, ct), required: true);
+                Web.SetOutput(command, context, await Checked(web.GetPropertyAsync(selector, command.Text(context, "property"), timeout, ct)), required: true);
                 break;
             case "setproperty":
                 await web.SetPropertyAsync(selector, command.Text(context, "property"), command.Text(context, "value"), timeout, ct);
@@ -351,7 +364,13 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
         }
     }
 
-    /// <summary>Anchor problems the task author can fix (nothing on that side, no position) as plain task errors.</summary>
+    private static async Task<bool> SelectIndexAsync(IWebAutomation web, string selector, int index, TimeSpan timeout, CancellationToken ct)
+    {
+        await web.SelectIndexAsync(selector, index, timeout, ct);
+        return true;
+    }
+
+    /// <summary>Problems the task author can fix (nothing on the anchor's side, no such option) as plain task errors.</summary>
     private static async Task<T> Checked<T>(Task<T> resolve)
     {
         try

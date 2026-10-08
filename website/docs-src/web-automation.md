@@ -84,7 +84,7 @@ The capture fills **Selector** (`--dompath`), the **Object properties** table an
 
 ## Object properties
 
-The **Object properties** table lists everything read from the element at capture time, each with a checkbox. The element is found by the **checked** properties: every one must match.
+The **Object properties** table lists everything read from the element at capture time, each with a checkbox and an operator. Above it, **Object type** says what the element is (Text box, Button, Check box, Drop-down list, Link, Table cell…). The element is found by the **checked** properties: every one must match by its operator.
 
 | Property | What it compares |
 |---|---|
@@ -97,7 +97,8 @@ The **Object properties** table lists everything read from the element at captur
 | **DOM XPath** | The full position in the page. It breaks when the layout changes, so leave it unchecked unless nothing else works. |
 | **Index** | When several elements match the other checked properties, which one (1 = first on the page). |
 
-- **Wildcards:** `*` in a value matches anything: `Invoice*`, `*total*`, `*.pdf`.
+- **Operators:** **Equals** (the default), **Not equal to**, **Contains**, **Starts with**, **Ends with** and **Wildcard**. Inner text *Starts with* `Invoice` finds "Invoice 2026-10-06"; HTML class *Not equal to* `disabled` skips a disabled copy. DOM XPath and Index are always Equals.
+- **Wildcards:** `*` in a value matches anything: `Invoice*`, `*total*`, `*.pdf`. Typing a `*` switches the operator to Wildcard.
 - **Variables:** `$variables$` work in values, for example an inner text of `$customerName$`.
 - **More attributes:** type a name in **Another attribute, e.g. data-id** and click **Add**.
 - **Default choice:** the capture checks the tag and the identifying properties (a stable id, name or test id first), adds more while the element is not unique, and uses the index only as a last step.

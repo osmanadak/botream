@@ -106,7 +106,7 @@ Yakalama işlemi **By** ve **Target** alanlarını önerilen seçiciyle (benzers
 | **Help text** | Elementin yardım metni. |
 | **Index** | Diğer işaretli özelliklerle birden çok element eşleştiğinde hangisinin kullanılacağı (1 = penceredeki ilk element). |
 
-Web elementlerinde olduğu gibi, **işaretli** her özellik eşleşmelidir, `*` bir joker karakterdir, `$variables$` kullanılabilir ve **Target** her değişiklikte tablodan yeniden oluşturulur: tek bir tam AutomationId, Name veya sınıf adı doğrudan kullanılır, diğer her durum `//Button[starts-with(@Name, "Save")]` gibi bir XPath'e dönüşür. **Target** alanını elle düzenlemek onu tablodan ayırır; **Use properties** yeniden oluşturur. Çapalar, yedek seçiciler ve self-healing (kendi kendini onarma) için bkz. [Elementleri güvenilir şekilde bulma](finding-elements.html).
+Web elementlerinde olduğu gibi, **işaretli** her özellik kendi **Operator** değerine göre eşleşmelidir (Equals, Not equal to, Contains, Starts with, Ends with, Wildcard; control type her zaman Equals'tır), `*` bir joker karakterdir, `$variables$` kullanılabilir ve **Target** her değişiklikte tablodan yeniden oluşturulur: tek bir tam AutomationId, Name veya sınıf adı doğrudan kullanılır, diğer her durum `//Button[starts-with(@Name, "Save")]` gibi bir XPath'e dönüşür. **Target** alanını elle düzenlemek onu tablodan ayırır; **Use properties** yeniden oluşturur. Çapalar, yedek seçiciler ve self-healing (kendi kendini onarma) için bkz. [Elementleri güvenilir şekilde bulma](finding-elements.html).
 
 ## Tuş gönderme {#sending-keys}
 

@@ -84,7 +84,7 @@ Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tab
 
 ## Nesne özellikleri {#object-properties}
 
-**Object properties** tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusuyla birlikte listeler. Element, **işaretli** özelliklere göre bulunur: her biri eşleşmelidir.
+**Object properties** tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusu ve bir operatörle birlikte listeler. Tablonun üstündeki **Object type**, elementin ne olduğunu gösterir (Text box, Button, Check box, Drop-down list, Link, Table cell…). Element, **işaretli** özelliklere göre bulunur: her biri kendi operatörüyle eşleşmelidir.
 
 | Özellik | Neyi karşılaştırır |
 |---|---|
@@ -97,7 +97,8 @@ Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tab
 | **DOM XPath** | Sayfadaki tam konum. Düzen değiştiğinde bozulur; bu nedenle başka hiçbir şey işe yaramadıkça işaretlemeyin. |
 | **Index** | Diğer işaretli özelliklerle birden çok element eşleştiğinde hangisinin kullanılacağı (1 = sayfadaki ilk element). |
 
-- **Joker karakterler:** bir değerdeki `*` her şeyle eşleşir: `Invoice*`, `*total*`, `*.pdf`.
+- **Operatörler:** **Equals** (varsayılan), **Not equal to**, **Contains**, **Starts with**, **Ends with** ve **Wildcard**. *Starts with* `Invoice` olan bir inner text "Invoice 2026-10-06" ile eşleşir; *Not equal to* `disabled` olan bir HTML class, butonun devre dışı kopyasını atlar. DOM XPath ve Index her zaman Equals ile karşılaştırılır.
+- **Joker karakterler:** bir değerdeki `*` her şeyle eşleşir: `Invoice*`, `*total*`, `*.pdf`. Bir `*` yazmak operatörü Wildcard yapar.
 - **Değişkenler:** değerlerde `$variables$` kullanılabilir; örneğin `$customerName$` şeklinde bir inner text.
 - **Daha fazla öznitelik:** **Another attribute, e.g. data-id** alanına bir ad yazın ve **Add** düğmesine tıklayın.
 - **Varsayılan seçim:** yakalama işlemi etiketi ve tanımlayıcı özellikleri (önce kararlı bir id, name veya test id) işaretler, element benzersiz olmadığı sürece başka özellikler ekler ve index'i yalnızca son adım olarak kullanır.

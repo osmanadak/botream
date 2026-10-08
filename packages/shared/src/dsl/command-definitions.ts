@@ -139,6 +139,17 @@ const WEB_READABLE_PROPERTIES: readonly ParamSuggestion[] = [
   { value: 'value', description: 'Current value of an input, select or textarea' },
   { value: 'innerhtml', description: 'HTML inside the element' },
   { value: 'outerhtml', description: 'HTML of the element itself' },
+  { value: 'visible', description: 'true when the element is shown now (false when hidden or missing)' },
+  { value: 'enabled', description: 'true when the element can be used' },
+  { value: 'checked', description: 'true when a check box, radio button or switch is on' },
+  { value: 'selectedtext', description: 'Text of the selected option of a drop-down list' },
+  { value: 'selectedindex', description: 'Position of the selected option (1 = first, 0 = none)' },
+  { value: 'itemcount', description: 'Number of options of a drop-down list' },
+  { value: 'x', description: 'Left edge in pixels, in the visible part of the page' },
+  { value: 'y', description: 'Top edge in pixels, in the visible part of the page' },
+  { value: 'width', description: 'Width in pixels' },
+  { value: 'height', description: 'Height in pixels' },
+  { value: 'tag', description: 'HTML tag, e.g. input' },
   ...WEB_ATTRIBUTES,
 ];
 
@@ -161,6 +172,14 @@ const DESKTOP_PROPERTIES: readonly ParamSuggestion[] = [
   { value: 'isoffscreen', description: 'true when not visible on screen' },
   { value: 'ischecked', description: 'true when a check box or toggle is on' },
   { value: 'helptext', description: 'Help text' },
+  { value: 'isvisible', description: 'true when shown on screen' },
+  { value: 'selectedtext', description: 'Selected item(s) of a list or combo box' },
+  { value: 'frameworkid', description: 'UI technology: Win32, WinForm, WPF, DirectUI…' },
+  { value: 'processid', description: 'Id of the process the element belongs to' },
+  { value: 'x', description: 'Left edge in screen pixels' },
+  { value: 'y', description: 'Top edge in screen pixels' },
+  { value: 'width', description: 'Width in pixels' },
+  { value: 'height', description: 'Height in pixels' },
 ];
 
 /** window --action:getproperty (the window record, DesktopParams.ToRecord). */
@@ -919,6 +938,7 @@ const definitions: readonly CommandDefinition[] = [
       variants: {
         ...variantsWith(WEB_ELEMENT_SIMPLE_ACTIONS, []),
         settext: { description: 'Replaces the text of a field (formerly: type).', params: [required('value', 'string')] },
+        appendtext: { description: 'Adds text after what a field already holds.', params: [required('value', 'string')] },
         scroll: {
           description: 'Turns the mouse wheel over the element: for lists, panels and tables that scroll inside the page.',
           params: [WHEEL_AMOUNT],
@@ -927,10 +947,15 @@ const definitions: readonly CommandDefinition[] = [
           description: 'Focuses the element and presses keys there, as the keyboard would: text, special keys and shortcuts.',
           params: [required('keys', 'keys', { description: 'Text and special keys in brackets, e.g. [TAB], [ESC], [CTRL+A], [DOWN][ENTER]. Use [[ for a literal [' })],
         },
-        select: { params: [required('value', 'string')] },
+        select: { description: 'Selects an option of a drop-down list by its value or text.', params: [required('value', 'string')] },
+        selectindex: {
+          description: 'Selects the option of a drop-down list at a position.',
+          params: [required('index', 'number', { description: 'Position of the option: 1 = first' })],
+        },
         getproperty: {
+          description: 'Reads a property, a state (visible, enabled, checked), the selected option or the position of the element.',
           params: [
-            required('property', 'string', { description: 'value, text, innerhtml, outerhtml or any attribute', suggestions: WEB_READABLE_PROPERTIES }),
+            required('property', 'string', { description: 'value, text, visible, checked, selectedtext, x, … or any attribute', suggestions: WEB_READABLE_PROPERTIES }),
             OUTPUT_REQUIRED,
           ],
         },
@@ -1018,8 +1043,12 @@ const definitions: readonly CommandDefinition[] = [
       variants: {
         ...variantsWith(DESKTOP_ELEMENT_SIMPLE_ACTIONS, []),
         settext: { description: 'Replaces the text of a field (formerly: type).', params: [required('value', 'string')] },
+        appendtext: { description: 'Adds text after what a field already holds.', params: [required('value', 'string')] },
         select: { params: [required('value', 'string')] },
-        getproperty: { params: [required('property', 'string', { description: 'Element property', suggestions: DESKTOP_PROPERTIES }), OUTPUT_REQUIRED] },
+        getproperty: {
+          description: 'Reads a property, a state (enabled, checked, visible), the selected item or the position of the element.',
+          params: [required('property', 'string', { description: 'Element property', suggestions: DESKTOP_PROPERTIES }), OUTPUT_REQUIRED],
+        },
         setproperty: {
           params: [
             required('property', 'string', { description: 'Only value can be set', suggestions: [{ value: 'value', description: 'Text of an edit box' }] }),

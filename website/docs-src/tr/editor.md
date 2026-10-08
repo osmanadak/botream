@@ -133,7 +133,9 @@ Bir bloğu düzenlemek için seçin; **PROPERTIES** içinde düzenleyebilirsiniz
 Bir web veya masaüstü elementi üzerinde işlem yapan komutlarda bir **Object properties** tablosu bulunur: elementi yakaladığınızda alınan, elementin işaretlendiği ekran görüntüsü ve elementten okunan tüm özellikler. Element, işaretli özelliklerle bulunur; bunların tümü eşleşmelidir.
 
 - Özellikleri işaretleyin veya işareti kaldırın; üstteki seçici bunlardan yeniden oluşturulur.
+- Her değerin nasıl karşılaştırılacağını **Operator** sütunundan seçin: **Equals**, **Not equal to**, **Contains**, **Starts with**, **Ends with** veya **Wildcard**. DOM XPath, control type ve index her zaman Equals'tır.
 - `*` karakterini joker olarak kullanın (`Invoice*`, `*total*`); `$variables$` da çalışır.
+- Elementin sahip olması gereken en az bir özelliği işaretleyin: tek başına Not equal to yalnızca ne olmadığını söyler.
 - Web elementleri için başka bir öznitelik adı (örneğin `data-id`) yazın ve **Add** düğmesine tıklayın.
 - Seçiciyi elle düzenlerseniz tablo artık kullanılmaz; **Use properties** seçiciyi tablodan yeniden oluşturur.
 

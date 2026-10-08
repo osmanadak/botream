@@ -106,7 +106,7 @@ The capture fills **By** and **Target** with the recommended locator (a unique A
 | **Help text** | The element's help text. |
 | **Index** | When several elements match the other checked properties, which one (1 = first in the window). |
 
-As for web elements, every **checked** property must match, `*` is a wildcard, `$variables$` work, and **Target** is rebuilt from the table on every change: a single exact AutomationId, Name or class name is used directly, anything else becomes an XPath such as `//Button[starts-with(@Name, "Save")]`. Editing **Target** by hand detaches it from the table; **Use properties** rebuilds it. See [Finding elements reliably](finding-elements.html) for anchors, fallbacks and self-healing.
+As for web elements, every **checked** property must match by its **Operator** (Equals, Not equal to, Contains, Starts with, Ends with, Wildcard; the control type is always Equals), `*` is a wildcard, `$variables$` work, and **Target** is rebuilt from the table on every change: a single exact AutomationId, Name or class name is used directly, anything else becomes an XPath such as `//Button[starts-with(@Name, "Save")]`. Editing **Target** by hand detaches it from the table; **Use properties** rebuilds it. See [Finding elements reliably](finding-elements.html) for anchors, fallbacks and self-healing.
 
 ## Sending keys
 

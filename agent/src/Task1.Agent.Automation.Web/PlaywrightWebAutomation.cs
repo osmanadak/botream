@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Task1.Agent.Core.Interfaces;
@@ -249,6 +251,15 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
             new() { Timeout = Ms(timeout) });
         if (value is null) throw new InvalidOperationException($"Option '{option}' not found in {selector}");
         await element.SelectOptionAsync(new SelectOptionValue { Value = value }, new() { Timeout = Ms(timeout) });
+    }
+
+    public async Task SelectIndexAsync(string selector, int index, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var element = Find(selector);
+        await IndicateAsync(element, "Select", timeout);
+        var count = await element.EvaluateAsync<int>("select => select.options?.length ?? 0", null, new() { Timeout = Ms(timeout) });
+        if (index < 1 || index > count) throw new InvalidOperationException($"No option {index} in {selector}: it has {count} option(s)");
+        await element.SelectOptionAsync(new SelectOptionValue { Index = index - 1 }, new() { Timeout = Ms(timeout) });
     }
 
     public async Task SetCheckedAsync(string selector, bool isChecked, TimeSpan timeout, CancellationToken cancellationToken)
@@ -550,14 +561,52 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
     {
         var element = Find(selector);
         var options = new LocatorEvaluateOptions { Timeout = Ms(timeout) };
-        return property.ToLowerInvariant() switch
+        var name = property.ToLowerInvariant();
+        switch (name)
         {
-            "text" => await element.InnerTextAsync(new() { Timeout = Ms(timeout) }),
-            "value" => await element.EvaluateAsync<string?>("element => element.value ?? null", null, options),
-            "innerhtml" => await element.InnerHTMLAsync(new() { Timeout = Ms(timeout) }),
-            "outerhtml" => await element.EvaluateAsync<string>("element => element.outerHTML", null, options),
-            _ => await element.GetAttributeAsync(property, new() { Timeout = Ms(timeout) }),
-        };
+            case "text": return await element.InnerTextAsync(new() { Timeout = Ms(timeout) });
+            case "value": return await element.EvaluateAsync<string?>("element => element.value ?? null", null, options);
+            case "innerhtml": return await element.InnerHTMLAsync(new() { Timeout = Ms(timeout) });
+            case "outerhtml": return await element.EvaluateAsync<string>("element => element.outerHTML", null, options);
+            // States are read as they are now: a missing or hidden element is not visible (no waiting).
+            case "visible": return Flag(await element.IsVisibleAsync());
+            case "enabled": return Flag(await element.IsEnabledAsync(new() { Timeout = Ms(timeout) }));
+            case "checked":
+                return Flag(await element.EvaluateAsync<bool>(
+                    "element => typeof element.checked === 'boolean' ? element.checked : element.getAttribute('aria-checked') === 'true'", null, options));
+            case "tag": return await element.EvaluateAsync<string>("element => element.localName", null, options);
+            case "selectedtext":
+            case "selectedindex":
+            case "itemcount":
+            {
+                var list = await element.EvaluateAsync<JsonElement>(
+                    "element => element.options ? { count: element.options.length, index: element.selectedIndex, text: element.selectedIndex >= 0 ? element.options[element.selectedIndex].text.trim() : '' } : null",
+                    null,
+                    options);
+                if (list.ValueKind != JsonValueKind.Object) throw new InvalidOperationException($"{property} needs a drop-down list (select); {selector} is not one");
+                return name switch
+                {
+                    "itemcount" => list.GetProperty("count").GetInt32().ToString(CultureInfo.InvariantCulture),
+                    // 1 = first, 0 = nothing selected.
+                    "selectedindex" => (list.GetProperty("index").GetInt32() + 1).ToString(CultureInfo.InvariantCulture),
+                    _ => list.GetProperty("text").GetString(),
+                };
+            }
+            case "x":
+            case "y":
+            case "width":
+            case "height":
+            {
+                await element.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = Ms(timeout) });
+                var box = await element.BoundingBoxAsync(new() { Timeout = Ms(timeout) })
+                    ?? throw new InvalidOperationException($"{selector} is not shown, so it has no position");
+                var pixels = name switch { "x" => box.X, "y" => box.Y, "width" => box.Width, _ => box.Height };
+                return Math.Round(pixels).ToString(CultureInfo.InvariantCulture);
+            }
+            default: return await element.GetAttributeAsync(property, new() { Timeout = Ms(timeout) });
+        }
+
+        static string Flag(bool value) => value ? "true" : "false";
     }
 
     public Task SetPropertyAsync(string selector, string property, string value, TimeSpan timeout, CancellationToken cancellationToken) =>

@@ -130,10 +130,12 @@ Select a block to edit it in **PROPERTIES**. The header shows the command's name
 
 ### Object properties
 
-Commands that act on a web or desktop element have an **Object properties** table: the screenshot taken when you captured the element, with the element marked, and every property read from it. The element is found by the checked properties, all of which must match.
+Commands that act on a web or desktop element have an **Object properties** table: the screenshot taken when you captured the element, with the element marked, its **Object type** (Text box, Button, Check box, Drop-down list, Link…) and technology, and every property read from it. The element is found by the checked properties, all of which must match.
 
 - Check or uncheck properties; the selector above is rebuilt from them.
-- Use `*` as a wildcard (`Invoice*`, `*total*`); `$variables$` work too.
+- Choose how each value is compared in the **Operator** column: **Equals**, **Not equal to**, **Contains**, **Starts with**, **Ends with** or **Wildcard**. For example, Inner text *Contains* `Total` finds "Total amount" and "Grand total"; Class *Not equal to* `disabled` skips a disabled copy of the button. The DOM XPath, control type and index are always compared as Equals.
+- A `*` typed in a value makes it a wildcard (`Invoice*`, `*total*`); `$variables$` work too.
+- Check at least one property the element must have: Not equal to alone only says what it is not.
 - For web elements, type another attribute name (such as `data-id`) and click **Add**.
 - If you edit the selector by hand, the table is no longer used; **Use properties** rebuilds the selector from the table.
 

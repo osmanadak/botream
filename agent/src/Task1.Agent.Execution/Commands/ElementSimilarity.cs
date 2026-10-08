@@ -35,7 +35,9 @@ public static class ElementSimilarity
 
     /// <summary>
     /// The properties of a <c>--properties</c> value (checked and unchecked alike: all describe the
-    /// element), or an empty dictionary when it is missing or not valid.
+    /// element), or an empty dictionary when it is missing or not valid. A property's operator
+    /// (<c>"ops"</c>) becomes a wildcard pattern: Contains <c>*v*</c>, Starts with <c>v*</c>, Ends
+    /// with <c>*v</c>; a Not equal to value is left out, since it does not describe the element.
     /// </summary>
     public static IReadOnlyDictionary<string, string> ParseCaptured(string? json)
     {
@@ -44,13 +46,30 @@ public static class ElementSimilarity
         try
         {
             using var document = JsonDocument.Parse(json);
+            var ops = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (document.RootElement.TryGetProperty("ops", out var opValues) && opValues.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var op in opValues.EnumerateObject())
+                {
+                    if (op.Value.ValueKind == JsonValueKind.String) ops[op.Name] = op.Value.GetString()!;
+                }
+            }
             foreach (var group in new[] { "match", "other" })
             {
                 if (!document.RootElement.TryGetProperty(group, out var values) || values.ValueKind != JsonValueKind.Object) continue;
                 foreach (var property in values.EnumerateObject())
                 {
                     var value = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() : property.Value.ToString();
-                    if (!string.IsNullOrEmpty(value)) properties.TryAdd(property.Name, value);
+                    if (string.IsNullOrEmpty(value)) continue;
+                    var pattern = (ops.TryGetValue(property.Name, out var op) ? op : null) switch
+                    {
+                        "notequal" => null,
+                        "contains" => $"*{value}*",
+                        "startswith" => $"{value}*",
+                        "endswith" => $"*{value}",
+                        _ => value,
+                    };
+                    if (pattern is not null) properties.TryAdd(property.Name, pattern);
                 }
             }
         }
@@ -81,7 +100,7 @@ public static class ElementSimilarity
     private static double Score(string kind, IReadOnlyDictionary<string, string> captured, IReadOnlyDictionary<string, string> candidate, HashSet<string>? ignore)
     {
         var gate = GateProperty(kind);
-        if (captured.TryGetValue(gate, out var wanted) && (!Lookup(candidate, gate, out var actual) || !actual.Equals(wanted, StringComparison.OrdinalIgnoreCase))) return 0;
+        if (captured.TryGetValue(gate, out var wanted) && (!Lookup(candidate, gate, out var actual) || Similarity(gate, wanted, actual) < 1)) return 0;
 
         var weights = kind == "desktop" ? DesktopWeights : WebWeights;
         double total = 0, earned = 0;

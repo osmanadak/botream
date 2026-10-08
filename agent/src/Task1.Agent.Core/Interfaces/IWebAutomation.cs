@@ -82,6 +82,9 @@ public interface IWebAutomation : IAsyncDisposable
     /// <summary>Selects an option of a &lt;select&gt; by value or visible text.</summary>
     Task SelectAsync(string selector, string option, TimeSpan timeout, CancellationToken cancellationToken);
 
+    /// <summary>Selects the option of a &lt;select&gt; at <paramref name="index"/> (1 = first); throws <see cref="InvalidOperationException"/> when there is none.</summary>
+    Task SelectIndexAsync(string selector, int index, TimeSpan timeout, CancellationToken cancellationToken);
+
     Task SetCheckedAsync(string selector, bool isChecked, TimeSpan timeout, CancellationToken cancellationToken);
 
     Task HoverAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
@@ -146,7 +149,12 @@ public interface IWebAutomation : IAsyncDisposable
     /// </summary>
     Task<WebTable> GetTableAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
 
-    /// <summary><c>value</c>, <c>text</c>, <c>innerhtml</c>, <c>outerhtml</c>, or any HTML attribute.</summary>
+    /// <summary>
+    /// <c>value</c>, <c>text</c>, <c>innerhtml</c>, <c>outerhtml</c>, the states <c>visible</c>,
+    /// <c>enabled</c>, <c>checked</c>, a list's <c>selectedtext</c>, <c>selectedindex</c> (1 = first)
+    /// and <c>itemcount</c>, the position <c>x</c>, <c>y</c>, <c>width</c>, <c>height</c> (pixels in
+    /// the visible part of the page), <c>tag</c>, or any HTML attribute.
+    /// </summary>
     Task<string?> GetPropertyAsync(string selector, string property, TimeSpan timeout, CancellationToken cancellationToken);
 
     Task SetPropertyAsync(string selector, string property, string value, TimeSpan timeout, CancellationToken cancellationToken);

@@ -123,6 +123,17 @@ public class SelfHealingTests
     }
 
     [Fact]
+    public void Operators_become_wildcards_and_not_equal_values_are_left_out()
+    {
+        var captured = ElementSimilarity.ParseCaptured("""{"match":{"tag":"button","text":"Send","class":"disabled","title":"Order"},"other":{},"ops":{"text":"startswith","class":"notequal","title":"contains"}}""");
+
+        Assert.Equal("Send*", captured["text"]);
+        Assert.Equal("*Order*", captured["title"]);
+        Assert.False(captured.ContainsKey("class"));
+        Assert.Equal(1, ElementSimilarity.Score("web", captured, Props(("tag", "button"), ("text", "Send order"), ("title", "New order form"))));
+    }
+
+    [Fact]
     public void Percentages_are_rounded_down()
     {
         Assert.Equal("89 %", ElementHealing.Percent(0.8999));

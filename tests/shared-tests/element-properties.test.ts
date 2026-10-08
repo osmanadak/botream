@@ -3,6 +3,7 @@ import {
   applyHealedProperties,
   desktopFallbackLocators,
   desktopPropertiesToLocator,
+  elementObjectType,
   formatDesktopLocator,
   formatElementProperties,
   parseDsl,
@@ -25,6 +26,48 @@ describe('object properties', () => {
     expect(text).toBe('{"match": {"tag": "input", "id": "email"}, "other": {"class": "a b", "index": "1"}}');
     expect(parseElementProperties('web', text).map((property) => property.name)).toEqual(['tag', 'id', 'class', 'index']);
     expect(parseElementProperties('web', 'not json')).toEqual([]);
+  });
+
+  it('keeps operators that differ from the implied one under "ops"', () => {
+    const properties: ElementProperty[] = [p('tag', 'span'), { ...p('text', 'Total'), op: 'contains' }, { ...p('class', 'disabled'), op: 'notequal' }, { ...p('id', 'a*'), op: 'equals' }, { ...p('name', 'x'), op: 'equals' }];
+    const text = formatElementProperties(properties)!;
+    expect(text).toBe('{"match": {"tag": "span", "text": "Total", "class": "disabled", "id": "a*", "name": "x"}, "other": {}, "ops": {"text": "contains", "class": "notequal", "id": "equals"}}');
+    const parsed = parseElementProperties('web', text);
+    expect(parsed.find((property) => property.name === 'text')!.op).toBe('contains');
+    expect(parsed.find((property) => property.name === 'name')!.op).toBeUndefined();
+    // Positions take no operator.
+    expect(parseElementProperties('web', '{"match": {"path": "/html/body"}, "other": {}, "ops": {"path": "contains"}}')[0]!.op).toBeUndefined();
+  });
+
+  it('compiles each operator', () => {
+    expect(
+      webPropertiesToXPath([
+        p('tag', 'span'),
+        { ...p('text', 'Total'), op: 'contains' },
+        { ...p('class', 'disabled'), op: 'notequal' },
+        { ...p('id', 'a*'), op: 'equals' },
+        { ...p('title', 'Inv'), op: 'startswith' },
+        { ...p('href', '.pdf'), op: 'endswith' },
+      ]),
+    ).toBe(
+      '//span[contains(normalize-space(.), "Total") and not(@class="disabled") and @id="a*" and starts-with(@title, "Inv") and substring(@href, string-length(@href) - 3)=".pdf"]',
+    );
+    // A tag compared other than by Equals is a condition, not the step.
+    expect(webPropertiesToXPath([{ ...p('tag', 'h'), op: 'startswith' }, p('id', 'x')])).toBe('//*[starts-with(local-name(), "h") and @id="x"]');
+    expect(desktopPropertiesToLocator([{ ...p('name', 'Save'), op: 'contains' }])).toEqual({ by: 'xpath', target: '//*[contains(@Name, "Save")]' });
+  });
+
+  it('never builds a fallback from a Not equal to value', () => {
+    const fallbacks = webFallbackSelectors([p('tag', 'button'), { ...p('id', 'old'), op: 'notequal' }, { ...p('text', 'Sav'), op: 'startswith' }]);
+    expect(fallbacks.some((selector) => selector === '//button[@id="old"]')).toBe(false);
+    expect(fallbacks).toContain('//button[starts-with(normalize-space(.), "Sav")]');
+  });
+
+  it('tells the object type', () => {
+    expect(elementObjectType('web', [p('tag', 'input'), p('type', 'checkbox')])).toBe('Check box');
+    expect(elementObjectType('web', [p('tag', 'select')])).toBe('Drop-down list');
+    expect(elementObjectType('desktop', [p('controltype', 'Edit')])).toBe('Text box');
+    expect(elementObjectType('desktop', [p('name', 'x')])).toBeUndefined();
   });
 
   it('compiles checked web properties into one XPath', () => {

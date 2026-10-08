@@ -257,6 +257,12 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
             case "type": // the action's old name (tasks saved by older servers)
                 await desktop.ElementActionAsync(element, ElementAction.Type, command.Text(context, "value"), timeout, ct);
                 break;
+            case "appendtext":
+            {
+                var current = await desktop.GetElementPropertyAsync(element, "value", timeout, ct) ?? string.Empty;
+                await desktop.ElementActionAsync(element, ElementAction.Type, current + command.Text(context, "value"), timeout, ct);
+                break;
+            }
             case "clear": await desktop.ElementActionAsync(element, ElementAction.Clear, null, timeout, ct); break;
             case "select": await desktop.ElementActionAsync(element, ElementAction.Select, command.Text(context, "value"), timeout, ct); break;
             case "check": await desktop.ElementActionAsync(element, ElementAction.Check, null, timeout, ct); break;

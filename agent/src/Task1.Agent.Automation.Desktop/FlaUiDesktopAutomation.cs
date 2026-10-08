@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
@@ -278,8 +279,28 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
             "isoffscreen" => p.IsOffscreen.ValueOrDefault ? "true" : "false",
             "ischecked" => element.Patterns.Toggle.IsSupported && element.Patterns.Toggle.Pattern.ToggleState.Value == ToggleState.On ? "true" : "false",
             "helptext" => p.HelpText.ValueOrDefault,
+            "isvisible" => p.IsOffscreen.ValueOrDefault ? "false" : "true",
+            "frameworkid" => p.FrameworkId.ValueOrDefault,
+            "processid" => p.ProcessId.ValueOrDefault.ToString(CultureInfo.InvariantCulture),
+            "selectedtext" => SelectedText(element),
+            // Screen pixels.
+            "x" => p.BoundingRectangle.ValueOrDefault.X.ToString(CultureInfo.InvariantCulture),
+            "y" => p.BoundingRectangle.ValueOrDefault.Y.ToString(CultureInfo.InvariantCulture),
+            "width" => p.BoundingRectangle.ValueOrDefault.Width.ToString(CultureInfo.InvariantCulture),
+            "height" => p.BoundingRectangle.ValueOrDefault.Height.ToString(CultureInfo.InvariantCulture),
             _ => throw new ArgumentException($"Unknown desktop property '{property}'"),
         };
+    }
+
+    /// <summary>The names of a list's or combo box's selected items (comma separated), else the element's value.</summary>
+    private static string? SelectedText(AutomationElement element)
+    {
+        if (element.Patterns.Selection.IsSupported)
+        {
+            var selected = element.Patterns.Selection.Pattern.Selection.ValueOrDefault ?? [];
+            return string.Join(", ", selected.Select(item => item.Properties.Name.ValueOrDefault));
+        }
+        return element.Patterns.Value.IsSupported ? element.Patterns.Value.Pattern.Value.ValueOrDefault : null;
     }
 
     public async Task SetElementPropertyAsync(ElementQuery query, string property, string value, TimeSpan timeout, CancellationToken cancellationToken)

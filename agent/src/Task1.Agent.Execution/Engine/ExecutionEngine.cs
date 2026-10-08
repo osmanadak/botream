@@ -221,7 +221,7 @@ public sealed class ExecutionEngine
     /// </summary>
     private static readonly HashSet<string> OnceOnlyActions = new(StringComparer.OrdinalIgnoreCase)
     {
-        "click", "doubleclick", "rightclick", "submit", "sendkeys", "keys", "check", "uncheck", "select", "upload", "download", "drag", "press", "close", "transaction",
+        "click", "doubleclick", "rightclick", "submit", "sendkeys", "keys", "check", "uncheck", "select", "selectindex", "appendtext", "upload", "download", "drag", "press", "close", "transaction",
     };
 
     /// <summary>Problems that stop an action before it happens: the target was covered, gone for a moment or not reachable.</summary>
