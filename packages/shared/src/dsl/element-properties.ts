@@ -176,9 +176,11 @@ export function webPropertiesToXPath(properties: readonly ElementProperty[]): st
 
   const path = used.find((property) => property.name === 'path')?.value.trim();
   const tag = used.find((property) => property.name === 'tag')?.value.trim().toLowerCase();
+  // The tag is the base step, or already the path's last step (e.g. `/html/body/form/input[2]`).
+  const tagInBase = tag !== undefined && !tag.includes('*') && (!path || new RegExp(`/${tag.replace(/[^a-z0-9-]/g, '\\$&')}(\\[\\d+\\])?$`, 'i').test(path));
   const conditions: string[] = [];
   for (const { name, value } of used) {
-    if (name === 'path' || (name === 'tag' && !path && tag && !tag.includes('*'))) continue;
+    if (name === 'path' || (name === 'tag' && tagInBase)) continue;
     switch (name) {
       case 'tag':
         conditions.push(wildcardCondition('local-name()', value.trim().toLowerCase()));
@@ -328,6 +330,13 @@ export function webFallbackSelectors(properties: readonly ElementProperty[], pri
   };
 
   const withoutIndex = properties.filter((property) => property.use && property.name !== INDEX_PROPERTY && property.name !== 'path');
+  // With the DOM path checked, an unchecked index above 1 is the position among the matches of
+  // the other checked properties (as captured), tried before those properties alone.
+  const index = properties.find((property) => property.name === INDEX_PROPERTY);
+  const pathUsed = properties.some((property) => property.use && property.name === 'path');
+  if (pathUsed && index && !index.use && /^\d+$/.test(index.value.trim()) && Number(index.value) > 1 && withoutIndex.length > 0) {
+    add(webPropertiesToXPath([...withoutIndex, { ...index, use: true }]));
+  }
   if (withoutIndex.length > 0) add(webPropertiesToXPath(withoutIndex));
   for (const name of WEB_IDENTIFYING) {
     const value = all.get(name);

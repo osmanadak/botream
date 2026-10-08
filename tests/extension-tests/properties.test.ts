@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { webPropertiesToXPath, type ElementProperty } from '../../packages/shared/src/dsl/element-properties';
+import { webFallbackSelectors, webPropertiesToXPath, type ElementProperty } from '../../packages/shared/src/dsl/element-properties';
 import { buildProperties } from '../../extension/src/content/properties';
 
 function page(html: string): void {
@@ -28,7 +28,7 @@ describe('buildProperties', () => {
     page('<form><input id="email" name="email" type="text" class="form-control wide" placeholder="E-mail"></form>');
     const properties = buildProperties($('input'));
     expect(properties.map((property) => property.name)).toEqual(['tag', 'id', 'name', 'type', 'class', 'placeholder', 'path', 'index']);
-    expect(used(properties)).toEqual(['tag', 'id', 'name', 'type']);
+    expect(used(properties)).toEqual(['tag', 'id', 'name', 'type', 'path']);
     expect(find(properties)).toEqual([$('input')]);
   });
 
@@ -36,7 +36,7 @@ describe('buildProperties', () => {
     page('<div><button class="btn">Cancel</button><button class="btn primary">Save</button><button class="btn">Save</button></div>');
     const target = document.querySelectorAll('button')[1]!;
     const properties = buildProperties(target);
-    expect(used(properties)).toEqual(['tag', 'text', 'class']);
+    expect(used(properties)).toEqual(['tag', 'text', 'class', 'path']);
     expect(find(properties)).toEqual([target]);
   });
 
@@ -44,7 +44,10 @@ describe('buildProperties', () => {
     page('<ul><li><a href="#">Open</a></li><li><a href="#">Open</a></li></ul>');
     const target = document.querySelectorAll('a')[1]!;
     const properties = buildProperties(target);
-    expect(properties.find((property) => property.name === 'index')).toEqual({ name: 'index', value: '2', use: true });
+    // The DOM path finds it; the index stays as the position among the equal links (for the fallbacks).
+    expect(used(properties)).toEqual(['tag', 'text', 'href', 'path']);
+    expect(properties.find((property) => property.name === 'index')).toEqual({ name: 'index', value: '2', use: false });
+    expect(webFallbackSelectors(properties)[0]).toBe('(//a[normalize-space(.)="Open" and @href="#"])[2]');
     expect(find(properties)).toEqual([target]);
   });
 

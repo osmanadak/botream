@@ -28,7 +28,7 @@ desktop --action:click --window:$erp$ --by:automationid --target:"btnSave" --fal
 
 You do not have to write fallbacks for captured elements. When a run starts, Robira completes the list from the whole **Object properties** table:
 
-- First, the checked properties without the index, because a changed position is the most common break.
+- First, the checked properties without the index and the DOM XPath, because a changed position is the most common break. When the DOM XPath is checked, the captured position among those properties' matches (the unchecked index) is tried before them.
 - Then the element type with one identifying property each: test id, id, name, aria-label, placeholder, title, `for`, link, source, alt text, text or value for web; AutomationId, Name, help text or class name for desktop.
 
 Values that look generated (hex strings, GUIDs, framework counters, long digit runs) are skipped. Your stored task is not changed.
@@ -168,7 +168,7 @@ Under [Notifications settings](settings.html#notifications), **Daily selector he
 ## Best practices for stable selectors
 
 - **Capture, don't type.** Captured commands carry object properties, which give you automatic fallbacks, self-healing and selector health. Hand-written selectors get none of these.
-- **Check what the element is, not where it is.** Prefer test ids, ids, names, labels and AutomationIds. Leave **DOM XPath** and **Index** unchecked whenever another property makes the element unique.
+- **Check what the element is, not only where it is.** Prefer test ids, ids, names, labels and AutomationIds. A web capture checks the **DOM XPath** together with them: the run finds exactly the captured element, and when the layout changes the fallbacks (the same properties without the path) find it again. Leave **Index** unchecked whenever another property makes the element unique. Desktop captures skip values that look generated or contain a time when choosing what to check.
 - **Use wildcards for changing parts.** `Invoice*` instead of `Invoice 2026-10-06`, `*total*` instead of a full sentence.
 - **Use variables for data-driven elements.** An inner text of `$customerName$` finds the row for the current customer.
 - **Anchor anonymous fields** to their labels instead of counting them with an index.

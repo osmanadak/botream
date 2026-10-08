@@ -80,6 +80,13 @@ describe('fallback locators', () => {
     expect(webFallbackSelectors([], null)).toEqual([]);
   });
 
+  it('keeps the position among the other checked properties when the DOM path is checked', () => {
+    const table = [p('tag', 'a'), p('text', 'Open'), p('path', '/html/body/ul/li[2]/a'), p('index', '2', false)];
+    // The tag is already the path's last step.
+    expect(webPropertiesToXPath(table)).toBe('/html/body/ul/li[2]/a[normalize-space(.)="Open"]');
+    expect(webFallbackSelectors(table, webPropertiesToXPath(table))).toEqual(['(//a[normalize-space(.)="Open"])[2]', '//a[normalize-space(.)="Open"]']);
+  });
+
   it('derives desktop locators with and without the control type', () => {
     const table = [p('controltype', 'Button'), p('automationid', 'btnOk'), p('name', 'OK', false), p('classname', 'Button', false)];
     expect(desktopFallbackLocators(table, { by: 'xpath', target: '//Button[@AutomationId="btnOk"]' })).toEqual([

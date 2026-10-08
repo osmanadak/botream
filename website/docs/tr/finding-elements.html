@@ -53,7 +53,7 @@
 <h3 id="automatic-fallbacks"><a class="anchor" href="#automatic-fallbacks" aria-hidden="true">#</a>Otomatik yedek seçiciler</h3>
 <p>Yakalanan elementler için yedek seçici yazmanız gerekmez. Bir çalıştırma başladığında Robira, listeyi <strong>Object properties</strong> tablosunun tamamından tamamlar:</p>
 <ul>
-<li>Önce, index olmadan işaretli özellikler; çünkü konumun değişmesi en yaygın bozulma nedenidir.</li>
+<li>Önce, index ve DOM XPath olmadan işaretli özellikler; çünkü konumun değişmesi en yaygın bozulma nedenidir. DOM XPath işaretliyse, yakalanan elementin bu özelliklerin eşleşmeleri arasındaki sırası (işaretsiz index) onlardan önce denenir.</li>
 <li>Ardından element türü ile birer tanımlayıcı özellik: web için test id, id, name, aria-label, placeholder, title, <code>for</code>, bağlantı, kaynak, alt metin, metin veya değer; masaüstü için AutomationId, Name, yardım metni veya sınıf adı.</li>
 </ul>
 <p>Otomatik üretilmiş gibi görünen değerler (onaltılık dizeler, GUID&#39;ler, çatı sayaçları, uzun rakam dizileri) atlanır. Kayıtlı göreviniz değiştirilmez.</p>
@@ -248,7 +248,7 @@
 <h2 id="best-practices-for-stable-selectors"><a class="anchor" href="#best-practices-for-stable-selectors" aria-hidden="true">#</a>Kararlı seçiciler için en iyi uygulamalar</h2>
 <ul>
 <li><strong>Yazmayın, yakalayın.</strong> Yakalanan komutlar nesne özelliklerini taşır; bu da size otomatik yedek seçiciler, self-healing ve seçici sağlığı sağlar. Elle yazılan seçiciler bunların hiçbirinden yararlanamaz.</li>
-<li><strong>Elementin nerede olduğunu değil, ne olduğunu işaretleyin.</strong> Test id&#39;lerini, id&#39;leri, adları, etiketleri ve AutomationId&#39;leri tercih edin. Başka bir özellik elementi benzersiz kılıyorsa <strong>DOM XPath</strong> ve <strong>Index</strong> işaretlerini kaldırılmış bırakın.</li>
+<li><strong>Elementin yalnızca nerede olduğunu değil, ne olduğunu da işaretleyin.</strong> Test id&#39;lerini, id&#39;leri, adları, etiketleri ve AutomationId&#39;leri tercih edin. Web yakalaması <strong>DOM XPath</strong>&#39;i bunlarla birlikte işaretler: çalışma tam olarak yakalanan elementi bulur, sayfa düzeni değiştiğinde ise yedekler (yol olmadan aynı özellikler) onu yeniden bulur. Başka bir özellik elementi benzersiz kılıyorsa <strong>Index</strong> işaretini kaldırılmış bırakın. Masaüstü yakalaması neyin işaretleneceğini seçerken üretilmiş görünen ya da saat içeren değerleri atlar.</li>
 <li><strong>Değişen kısımlar için joker karakter kullanın.</strong> <code>Invoice 2026-10-06</code> yerine <code>Invoice*</code>, tam bir cümle yerine <code>*total*</code>.</li>
 <li><strong>Veriye bağlı elementler için değişken kullanın.</strong> <code>$customerName$</code> şeklinde bir inner text, geçerli müşterinin satırını bulur.</li>
 <li><strong>Adsız alanları</strong> bir index ile saymak yerine etiketlerine <strong>çapalayın</strong>.</li>
@@ -262,7 +262,7 @@
       <a class="prev" href="recorder.html"><span>Önceki</span>Kayıt</a>
       <a class="next" href="error-handling.html"><span>Sonraki</span>Hata yönetimi ve yeniden denemeler</a>
     </nav>
-    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-07</footer>
+    <footer class="footer">Robira 0.1.0 · Oluşturulma 2026-10-08</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-an-element-is-found">Bir element nasıl bulunur</a></li><li class="d2"><a href="#fallback-locators">Yedek seçiciler</a></li><li class="d3"><a href="#automatic-fallbacks">Otomatik yedek seçiciler</a></li><li class="d3"><a href="#what-happens-when-a-fallback-is-used">Bir yedek seçici kullanıldığında ne olur</a></li><li class="d2"><a href="#anchors">Çapalar</a></li><li class="d2"><a href="#self-healing">Self-healing</a></li><li class="d3"><a href="#how-similarity-works">Benzerlik nasıl hesaplanır</a></li><li class="d3"><a href="#what-you-see-in-the-run">Çalıştırmada ne görürsünüz</a></li><li class="d3"><a href="#settings">Ayarlar</a></li><li class="d3"><a href="#task-policy">Görev politikası</a></li><li class="d3"><a href="#clicks-that-cannot-be-undone">Geri alınamayan tıklamalar</a></li><li class="d3"><a href="#applying-a-suggestion-in-the-editor">Düzenleyicide bir öneriyi uygulama</a></li><li class="d2"><a href="#selector-health">Seçici sağlığı</a></li><li class="d3"><a href="#statuses">Durumlar</a></li><li class="d3"><a href="#the-selector-health-page">Selector health sayfası</a></li><li class="d3"><a href="#dashboard-card">Pano kartı</a></li><li class="d3"><a href="#daily-email">Günlük e-posta</a></li><li class="d2"><a href="#best-practices-for-stable-selectors">Kararlı seçiciler için en iyi uygulamalar</a></li></ul></aside>
 </div>

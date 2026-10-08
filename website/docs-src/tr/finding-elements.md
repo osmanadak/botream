@@ -28,7 +28,7 @@ desktop --action:click --window:$erp$ --by:automationid --target:"btnSave" --fal
 
 Yakalanan elementler için yedek seçici yazmanız gerekmez. Bir çalıştırma başladığında Robira, listeyi **Object properties** tablosunun tamamından tamamlar:
 
-- Önce, index olmadan işaretli özellikler; çünkü konumun değişmesi en yaygın bozulma nedenidir.
+- Önce, index ve DOM XPath olmadan işaretli özellikler; çünkü konumun değişmesi en yaygın bozulma nedenidir. DOM XPath işaretliyse, yakalanan elementin bu özelliklerin eşleşmeleri arasındaki sırası (işaretsiz index) onlardan önce denenir.
 - Ardından element türü ile birer tanımlayıcı özellik: web için test id, id, name, aria-label, placeholder, title, `for`, bağlantı, kaynak, alt metin, metin veya değer; masaüstü için AutomationId, Name, yardım metni veya sınıf adı.
 
 Otomatik üretilmiş gibi görünen değerler (onaltılık dizeler, GUID'ler, çatı sayaçları, uzun rakam dizileri) atlanır. Kayıtlı göreviniz değiştirilmez.
@@ -168,7 +168,7 @@ Panodaki **Selector health** kartı şunları gösterir:
 ## Kararlı seçiciler için en iyi uygulamalar {#best-practices-for-stable-selectors}
 
 - **Yazmayın, yakalayın.** Yakalanan komutlar nesne özelliklerini taşır; bu da size otomatik yedek seçiciler, self-healing ve seçici sağlığı sağlar. Elle yazılan seçiciler bunların hiçbirinden yararlanamaz.
-- **Elementin nerede olduğunu değil, ne olduğunu işaretleyin.** Test id'lerini, id'leri, adları, etiketleri ve AutomationId'leri tercih edin. Başka bir özellik elementi benzersiz kılıyorsa **DOM XPath** ve **Index** işaretlerini kaldırılmış bırakın.
+- **Elementin yalnızca nerede olduğunu değil, ne olduğunu da işaretleyin.** Test id'lerini, id'leri, adları, etiketleri ve AutomationId'leri tercih edin. Web yakalaması **DOM XPath**'i bunlarla birlikte işaretler: çalışma tam olarak yakalanan elementi bulur, sayfa düzeni değiştiğinde ise yedekler (yol olmadan aynı özellikler) onu yeniden bulur. Başka bir özellik elementi benzersiz kılıyorsa **Index** işaretini kaldırılmış bırakın. Masaüstü yakalaması neyin işaretleneceğini seçerken üretilmiş görünen ya da saat içeren değerleri atlar.
 - **Değişen kısımlar için joker karakter kullanın.** `Invoice 2026-10-06` yerine `Invoice*`, tam bir cümle yerine `*total*`.
 - **Veriye bağlı elementler için değişken kullanın.** `$customerName$` şeklinde bir inner text, geçerli müşterinin satırını bulur.
 - **Adsız alanları** bir index ile saymak yerine etiketlerine **çapalayın**.

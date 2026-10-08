@@ -123,7 +123,11 @@ public sealed class DesktopElementInspector : IDisposable
             ("helptext", helpText),
         };
         var use = new HashSet<string> { "controltype" };
-        var identifying = new[] { "automationid", "name", "classname" }.Where(property => values.First(value => value.Name == property).Value.Length > 0).ToList();
+        // Values that change between runs (generated ids, counters, times) come last.
+        var identifying = new[] { "automationid", "name", "classname" }
+            .Where(property => values.First(value => value.Name == property).Value.Length > 0)
+            .OrderBy(property => LooksGenerated(values.First(value => value.Name == property).Value))
+            .ToList();
         if (identifying.Count > 0) use.Add(identifying[0]);
 
         AutomationElement[] Matches()
@@ -141,6 +145,8 @@ public sealed class DesktopElementInspector : IDisposable
         var matches = Matches();
         foreach (var extra in identifying.Skip(1))
         {
+            // A changing value would make the locator fail next time; the index narrows down instead.
+            if (LooksGenerated(values.First(value => value.Name == extra).Value)) continue;
             if (matches.Length == 1 && matches[0].Equals(element)) break;
             use.Add(extra);
             var narrowed = Matches();
@@ -157,6 +163,16 @@ public sealed class DesktopElementInspector : IDisposable
             .ToList();
         properties.Add(new InspectedProperty("index", Math.Max(1, position).ToString(System.Globalization.CultureInfo.InvariantCulture), needsIndex));
         return properties;
+    }
+
+    /// <summary>
+    /// A value that will not be the same next time: GUIDs, hex blobs, framework counters, long
+    /// digit runs (as stableValue in @task1/shared) and times of day.
+    /// </summary>
+    internal static bool LooksGenerated(string value)
+    {
+        var trimmed = value.Trim();
+        return System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^[0-9a-fA-F]{12,}$|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-|\d{5,}|\b\d{1,2}:\d{2}(:\d{2})?\b");
     }
 
     /// <summary>Same XPath as desktopPropertiesToLocator in @task1/shared, for exact values.</summary>

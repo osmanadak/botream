@@ -80,6 +80,21 @@ export function buildProperties(element: Element): ElementProperty[] {
   // With an index that still does not work (e.g. the element is in a frame), the DOM path does.
   if (!findsOnlyThis()) {
     for (const property of properties) property.use = property.name === 'path';
+    return sortProperties('web', properties);
+  }
+  // The DOM path is checked too: the exact position, confirmed by the identifying properties. The
+  // index is kept unchecked as the position among those properties' matches, so the fallbacks
+  // (the same properties without the path) still find this element when the layout changes.
+  const path = properties.find((property) => property.name === 'path');
+  const index = properties[properties.length - 1];
+  if (path) {
+    const indexUsed = index.use;
+    path.use = true;
+    index.use = false;
+    if (!findsOnlyThis()) {
+      path.use = false;
+      index.use = indexUsed;
+    }
   }
   return sortProperties('web', properties);
 }
