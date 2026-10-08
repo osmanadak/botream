@@ -125,7 +125,7 @@ public sealed class AiCommandTests : IDisposable
         Assert.Contains(".docx files cannot be read by the model", unsupported.Error!.Message);
 
         var (offline, _, _) = await RunAsync([Cmd("ai", P("action", "ask"), P("prompt", "?"), P("output", "o"))], engine: CreateEngine(new AiExecutor()));
-        Assert.Contains("needs a connection to the Robira server", offline.Error!.Message);
+        Assert.Contains("needs a connection to the Botream server", offline.Error!.Message);
     }
 
     [Fact]

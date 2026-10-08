@@ -4,8 +4,8 @@ Kaydedici, tarayıcıda ve Windows programlarında yaptıklarınızı komutlara 
 
 ## Başlamadan önce {#before-you-start}
 
-- **Robira Agent tepsi uygulaması**, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır.
-- Tarayıcıda kayıt yapmak için **Robira Element Capture** eklentisinin o tarayıcıda kurulu olması gerekir (bkz. [Eklentiyi kurma](install-extension.html)).
+- **Botream Agent tepsi uygulaması**, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır.
+- Tarayıcıda kayıt yapmak için **Botream Element Capture** eklentisinin o tarayıcıda kurulu olması gerekir (bkz. [Eklentiyi kurma](install-extension.html)).
 - Masaüstü kaydı yalnızca tepsi uygulamasında çalışır ve ajan bir görev çalıştırırken çalışmaz.
 - Birden çok ajan çevrimiçiyse **Record** iletişim kutusu bu bilgisayardakini seçmenizi, ardından **Start recording** düğmesine tıklamanızı ister.
 
@@ -56,7 +56,7 @@ Masaüstü kaydedicisi fareyi ve klavyeyi engellemeden izler; program her tıkla
 
 Tuşlar, gönderildikleri pencerenin klavye düzeniyle kaydedilir; `@` ve `[` gibi AltGr karakterleri de dahildir.
 
-Masaüstünde kaydedilmeyenler: eklentinin zaten kaydettiği tarayıcılar, kaydı başlattığınız düzenleyici penceresi ve Robira Agent'ın kendisi.
+Masaüstünde kaydedilmeyenler: eklentinin zaten kaydettiği tarayıcılar, kaydı başlattığınız düzenleyici penceresi ve Botream Agent'ın kendisi.
 
 ## Parolalar {#passwords}
 
@@ -86,7 +86,7 @@ Adımlar zamana göre sıralanır ve seçili bloğun arkasına eklenir.
 - Yazılanlar `sendkeys --window:… --keys:…` olur.
 - Tekerlek dönüşleri ve sürükle-bırak işlemleri, pencerenin köşesinden piksel cinsinden `mouse --window:… --action:scroll` ve `mouse --window:… --action:drag` olur: pencere taşındığında onu takip ederler, ancak düzenindeki değişiklikleri takip etmezler.
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com/login" --output:page
 capture --browser:$page$ --action:settext --dompath:"//input[@id='email']" --value:"anna@example.com"
 comment --text:"Enter the password here: keep it in a vault and use a credential variable ($cred.Password$)"

@@ -228,7 +228,7 @@ public sealed partial class TaskExecutionContext
             && credential.TryGetValue("Kind", out var kind) && Equals(kind, "credential")
             && (name.Equals("Password", StringComparison.OrdinalIgnoreCase) || name.Equals("Username", StringComparison.OrdinalIgnoreCase)))
         {
-            throw new DslRuntimeException($"'{reference}': vault credentials need a connection to the Robira server");
+            throw new DslRuntimeException($"'{reference}': vault credentials need a connection to the Botream server");
         }
         // Lists, data tables and dictionaries (unless the dictionary has a key named Count).
         if (target is ICollection collection && name.Equals("Count", StringComparison.OrdinalIgnoreCase)) return (decimal)collection.Count;

@@ -86,7 +86,7 @@ public sealed class CredentialTests
             Cmd("set", P("name", "x"), P("type", "credential"), P("vault", "Production"), P("credential", "ERP Bot")),
             Cmd("log", P("message", "$x.Password$")),
         ], engine: EngineWith(null));
-        Assert.Contains("vault credentials need a connection to the Robira server", offline.Error!.Message);
+        Assert.Contains("vault credentials need a connection to the Botream server", offline.Error!.Message);
     }
 
     [Fact]

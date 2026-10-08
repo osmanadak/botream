@@ -4,8 +4,8 @@ The recorder turns what you do in the browser and in Windows programs into comma
 
 ## Before you start
 
-- The **Robira Agent tray app** must run on the computer you are working on.
-- To record in the browser, the **Robira Element Capture** extension must be installed there (see [Install the extension](install-extension.html)).
+- The **Botream Agent tray app** must run on the computer you are working on.
+- To record in the browser, the **Botream Element Capture** extension must be installed there (see [Install the extension](install-extension.html)).
 - Desktop recording runs only in the tray app, and not while the agent is running a task.
 - When several agents are online, the **Record** dialog asks you to choose the one on this computer, then **Start recording**.
 
@@ -56,7 +56,7 @@ The desktop recorder watches the mouse and keyboard without getting in their way
 
 Keys are recorded with the keyboard layout of the window they go to, including AltGr characters such as `@` and `[`.
 
-Not recorded on the desktop: the browsers the extension already records, the editor window you started from, and the Robira Agent itself.
+Not recorded on the desktop: the browsers the extension already records, the editor window you started from, and the Botream Agent itself.
 
 ## Passwords
 
@@ -86,7 +86,7 @@ The steps are ordered by time and inserted after the selected block.
 - Typing becomes `sendkeys --window:… --keys:…`.
 - Wheel turns and drags become `mouse --window:… --action:scroll` and `mouse --window:… --action:drag`, in pixels from the window's corner: they follow the window when it moves, but not changes to its layout.
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com/login" --output:page
 capture --browser:$page$ --action:settext --dompath:"//input[@id='email']" --value:"anna@example.com"
 comment --text:"Enter the password here: keep it in a vault and use a credential variable ($cred.Password$)"

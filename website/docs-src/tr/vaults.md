@@ -38,7 +38,7 @@ Bir erişim izni her zaman *kullanım* anlamına gelir: o rol veya kullanıcı t
 
 Bir kimlik bilgisini `set --type:credential` ile bir değişkene okuyun, ardından `Username` ve `Password` özelliklerini kullanın:
 
-```robira
+```botream
 set --name:erp --type:credential --vault:"Production" --credential:"ERP Bot"
 browser --action:open --url:"https://erp.example.com/login" --output:web
 capture --browser:$web$ --action:settext --dompath:"//input[@id='user']" --value:$erp.Username$

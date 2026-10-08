@@ -37,7 +37,7 @@ export const databaseCheckSchema = z.object({
   message: z.string().nullable(),
   serverVersion: z.string().nullable(),
   databaseExists: z.boolean(),
-  /** The database already holds Robira tables (reinstall or move). */
+  /** The database already holds Botream tables (reinstall or move). */
   hasTask1Data: z.boolean(),
   userCount: z.number().int(),
 });
@@ -58,7 +58,7 @@ export type PreparedDatabase = z.infer<typeof preparedDatabaseSchema>;
 export const completeSetupRequestSchema = z.object({
   /** Omitted: use the connection the installer prepared (see SetupStatus.preparedDatabase). */
   database: databaseConnectionSchema.optional(),
-  /** Omitted when the database already has Robira users to keep. */
+  /** Omitted when the database already has Botream users to keep. */
   admin: z
     .object({
       username: z.string().trim().min(3, 'At least 3 characters').max(50).regex(/^[A-Za-z0-9._-]+$/, 'Letters, digits, . _ - only'),

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Robira RPA Platform monorepo",
+  "description": "Botream RPA Platform monorepo",
   "packageManager": "pnpm@10.34.5",
   "engines": {
     "node": ">=22"

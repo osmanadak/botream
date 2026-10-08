@@ -26,7 +26,7 @@ internal sealed class RecorderOverlayWindow : Window
 
     public RecorderOverlayWindow()
     {
-        Title = "Robira Recording";
+        Title = "Botream Recording";
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;

@@ -1,6 +1,6 @@
 # Desktop automation
 
-Robira automates Windows programs through Windows UI Automation: you name a window with a window variable and work with its buttons, fields, lists and menus through the [desktop](cmd:desktop) command.
+Botream automates Windows programs through Windows UI Automation: you name a window with a window variable and work with its buttons, fields, lists and menus through the [desktop](cmd:desktop) command.
 
 ## Window variables
 
@@ -25,7 +25,7 @@ Use the program name rather than a full path where you can: the task then also w
 
 A variable from `window --action:open` or `window --action:attach` pins one specific window (its handle). This tells two windows of the same program apart, for example two documents of the same editor. Using such a variable after its window closed fails with "has been closed". A `set --type:window` variable stays a pattern and finds whichever matching window is open.
 
-```robira
+```botream
 window --action:open --path:"notepad.exe" --output:editor
 desktop --action:settext --window:$editor$ --by:classname --target:"Edit" --value:"Hello"
 window --action:close --window:$editor$
@@ -43,7 +43,7 @@ window --action:close --window:$editor$
 
 [window](cmd:window) also manages the window itself: `activate`, `close`, `maximize`, `minimize`, `restore`, `resize` (`--width --height`), `move` (`--x --y`), `exists`, `wait`, `getproperty` and `list`.
 
-```robira
+```botream
 window --action:wait --window:$erp$ --timeout:30
 window --action:maximize --window:$erp$
 window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
@@ -55,7 +55,7 @@ window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
 
 [desktop](cmd:desktop) finds an element in the window with `--by` and `--target` and acts on it:
 
-```robira
+```botream
 desktop --action:click --window:$erp$ --by:automationid --target:"btnSave"
 desktop --action:settext --window:$erp$ --by:name --target:"Customer" --value:$customer$
 desktop --action:getproperty --window:$erp$ --by:automationid --target:"statusBar" --property:value --output:statusText
@@ -93,7 +93,7 @@ Select a `desktop` command and click **Capture** next to **Target**. The **Captu
 
 The capture fills **By** and **Target** with the recommended locator (a unique AutomationId, then Name, then class name, else an XPath from the window), the **Object properties** table, and a screenshot of the window with the element framed in red.
 
-> **Note:** Desktop capture needs the Robira Agent tray app running on the computer you are working on.
+> **Note:** Desktop capture needs the Botream Agent tray app running on the computer you are working on.
 
 ### Object properties for desktop elements
 
@@ -112,7 +112,7 @@ As for web elements, every **checked** property must match, `*` is a wildcard, `
 
 [sendkeys](cmd:sendkeys) types text and special keys into a window:
 
-```robira
+```botream
 sendkeys --window:$erp$ --keys:"$orderNo$[TAB]$amount$[ENTER]"
 sendkeys --window:$erp$ --keys:"[CTRL+S]" --interval:50
 ```
@@ -125,7 +125,7 @@ sendkeys --window:$erp$ --keys:"[CTRL+S]" --interval:50
 
 [mouse](cmd:mouse) clicks, drags and scrolls at pixel positions, for programs whose elements cannot be captured (remote desktops, drawings, canvas views):
 
-```robira
+```botream
 mouse --action:click --window:$erp$ --x:120 --y:80
 mouse --action:drag --window:$erp$ --x:100 --y:200 --tox:400 --toy:200
 mouse --action:scroll --window:$erp$ --amount:-3 --x:300 --y:250
@@ -144,7 +144,7 @@ mouse --action:getposition --output:pos
 
 [screenshot](cmd:screenshot) saves a picture of the whole screen (all monitors), of a window, or of an area of either:
 
-```robira
+```botream
 screenshot --file:"C:\Shots\error-$orderNo$.png"
 screenshot --file:"C:\Shots\erp.jpg" --window:$erp$ --x:0 --y:40 --width:800 --height:500 --output:saved
 ```
@@ -155,7 +155,7 @@ The file extension picks the format: `.png`, `.jpg` or `.bmp`. The window is bro
 
 [ocr](cmd:ocr) reads text with Windows' built-in OCR, for applications whose elements cannot be captured (terminal emulators, Citrix or remote desktop sessions, scanned documents):
 
-```robira
+```botream
 ocr --action:read --window:$terminal$ --x:0 --y:60 --width:900 --height:400 --language:en --output:screenText
 ocr --action:find --window:$erp$ --text:"Total" --output:pos
 if --condition:"$pos.Found$ = true"
@@ -179,7 +179,7 @@ ocr --action:read --file:"C:\Scans\invoice.png" --output:scanText
 
 [image](cmd:image) finds a picture on the screen — a button, an icon, a logo — and clicks it or tells where it is. It works where nothing else can: Citrix and remote desktop sessions, canvas and game-like applications, anything drawn as pixels.
 
-```robira
+```botream
 image --action:click --image:4f1d2c3b-… --window:$citrix$
 image --action:find --image:"C:\Pictures\approve.png" --similarity:85 --output:pos
 if --condition:"$pos.Found$ = true"
@@ -205,7 +205,7 @@ image --action:waitvanish --image:4f1d2c3b-… --timeout:60
 
 [wait](cmd:wait) has desktop types too:
 
-```robira
+```botream
 wait --type:windowexists --window:$erp$
 wait --type:windownotexists --window:$progress$ --timeout:300
 wait --type:desktopelement --window:$erp$ --by:name --target:"Save"
@@ -229,7 +229,7 @@ When a wait's time is up, the task goes on with a warning (`--output` receives `
 
 [clipboard](cmd:clipboard) reads and writes the text on the Windows clipboard of the signed-in user:
 
-```robira
+```botream
 sendkeys --window:$erp$ --keys:"[CTRL+A][CTRL+C]"
 clipboard --action:gettext --output:copied
 clipboard --action:settext --text:$orderNo$
@@ -240,9 +240,9 @@ clipboard --action:clear
 
 ## Desktop automation needs a signed-in session
 
-Windows services run in Session 0, which has no desktop: they cannot see or click windows. That is why the Robira Agent runs tasks in its **tray app**, on the desktop of the signed-in user:
+Windows services run in Session 0, which has no desktop: they cannot see or click windows. That is why the Botream Agent runs tasks in its **tray app**, on the desktop of the signed-in user:
 
-- On installed machines, the `RobiraAgent` Windows service supervises the tray app: it starts it in the active user session and restarts it after a crash.
+- On installed machines, the `BotreamAgent` Windows service supervises the tray app: it starts it in the active user session and restarts it after a crash.
 - The machine must therefore have a user signed in, with the session unlocked, for desktop and visible-browser steps to work.
 - **Unattended robot machines** sign in to Windows automatically (auto-logon), keep the display on without a screen saver, and move a Remote Desktop session that was disconnected back to the console so it stays unlocked. See [Install agents](install-agent.html).
 - Element capture, the **Mark area** and **Pick** tools and the desktop recorder also run in the tray app, so they need it on the computer you are working on.

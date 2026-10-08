@@ -73,7 +73,7 @@ public sealed class MessageBoxExecutor(IUserPrompt? prompt = null) : ICommandExe
     {
         if (prompt is null)
         {
-            throw new CommandNotSupportedException("messagebox needs the Robira Agent tray app; the Windows service has no desktop to show dialogs on");
+            throw new CommandNotSupportedException("messagebox needs the Botream Agent tray app; the Windows service has no desktop to show dialogs on");
         }
         var buttons = command.Text(context, "buttons", "ok").ToLowerInvariant() switch
         {
@@ -116,7 +116,7 @@ public sealed class PromptExecutor(IUserPrompt? prompt = null) : ICommandExecuto
     {
         if (prompt is null)
         {
-            throw new CommandNotSupportedException("prompt needs the Robira Agent tray app; the Windows service has no desktop to show dialogs on");
+            throw new CommandNotSupportedException("prompt needs the Botream Agent tray app; the Windows service has no desktop to show dialogs on");
         }
         var output = command.Required("output");
         var typeName = command.Text(context, "type", "text");
@@ -129,7 +129,7 @@ public sealed class PromptExecutor(IUserPrompt? prompt = null) : ICommandExecuto
 
         var title = command.Text(context, "title", string.Empty).Trim();
         var request = new PromptRequest(
-            title.Length > 0 ? title : "Robira",
+            title.Length > 0 ? title : "Botream",
             command.Text(context, "message"),
             kind,
             command.Param("default") is null ? null : command.Text(context, "default"),

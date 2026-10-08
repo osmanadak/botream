@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Robira Agent installer (MSI). Installs the agent (service + tray app) into Program Files,
-  registers the "RobiraAgent" Windows service (LocalSystem, automatic start) and writes the
+  Botream Agent installer (MSI). Installs the agent (service + tray app) into Program Files,
+  registers the "BotreamAgent" Windows service (LocalSystem, automatic start) and writes the
   machine's agent settings. The wizard asks for the server address and registration token (with
   a connection test), the agent name and whether the machine is a workstation or an unattended
   robot (automatic Windows sign-in, account checked before installing).
 
-  Silent:  msiexec /i Robira-Agent.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token>
+  Silent:  msiexec /i Botream-Agent.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token>
            [AGENTNAME=<name>] [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
   Upgrades and repairs keep the saved settings; a new TOKEN or ROBOTPASSWORD replaces the saved one.
   Built by installer/build-agent.ps1 (it stages the files and passes StageDir, CaDll, ProductVersion,
@@ -16,22 +16,22 @@
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
-  <Package Name="Robira Agent"
-           Manufacturer="Robira"
+  <Package Name="Botream Agent"
+           Manufacturer="Botream"
            Version="$(var.ProductVersion)"
            UpgradeCode="4B7E0F2A-8C31-4D6E-9A57-1F3D2C6B8E90"
            Scope="perMachine"
            Compressed="yes">
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Robira Agent is already installed." />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Botream Agent is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- Wizard pictures with the logo (installer/scripts/make-wizard-images.ps1 draws them). -->
     <WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)..\assets\dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)..\assets\banner.bmp" />
 
-    <Icon Id="RobiraAgent.ico" SourceFile="$(var.StageDir)\Task1.Agent.UI.exe" />
-    <Property Id="ARPPRODUCTICON" Value="RobiraAgent.ico" />
+    <Icon Id="BotreamAgent.ico" SourceFile="$(var.StageDir)\Task1.Agent.UI.exe" />
+    <Property Id="ARPPRODUCTICON" Value="BotreamAgent.ico" />
     <!-- Running agents are stopped by StopAgentApps; no Restart Manager prompt for them. -->
     <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
 
@@ -46,7 +46,7 @@
 <?if $(var.ExtensionId) != "" ?>
     <Property Id="EXTENSIONID" Value="$(var.ExtensionId)" Secure="yes" />
 <?endif?>
-    <!-- Empty: the Robira server hosts the extension (<SERVER>/extension/update.xml); else the Chrome Web Store. -->
+    <!-- Empty: the Botream server hosts the extension (<SERVER>/extension/update.xml); else the Chrome Web Store. -->
 <?if $(var.ExtensionUpdateUrl) != "" ?>
     <Property Id="EXTENSIONUPDATEURL" Value="$(var.ExtensionUpdateUrl)" Secure="yes" />
 <?else?>
@@ -61,10 +61,10 @@
     <Property Id="ConfigureAutoLogon" Hidden="yes" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="Robira Agent" />
+      <Directory Id="INSTALLFOLDER" Name="Botream Agent" />
     </StandardDirectory>
 
-    <Feature Id="Agent" Title="Robira Agent" Level="1">
+    <Feature Id="Agent" Title="Botream Agent" Level="1">
       <ComponentGroupRef Id="AgentFiles" />
       <ComponentRef Id="ServiceHost" />
       <ComponentRef Id="TrayApp" />
@@ -115,7 +115,7 @@
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="RobotDlg" Order="3" Condition="NOT Installed AND MODE = &quot;robot&quot;" />
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="AgentDlg" Order="4" Condition="NOT Installed AND MODE &lt;&gt; &quot;robot&quot;" />
     </UI>
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="The Robira Agent service is running: the agent starts on the desktop of the signed-in user and connects to the server. On a robot machine, restart Windows to test the automatic sign-in." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="The Botream Agent service is running: the agent starts on the desktop of the signed-in user and connects to the server. On a robot machine, restart Windows to test the automatic sign-in." />
   </Package>
 
   <Fragment>
@@ -129,10 +129,10 @@
 
     <Component Id="ServiceHost" Directory="INSTALLFOLDER" Guid="7D1C4E90-2B6A-4F3D-8E15-9A0C3B7D5E21">
       <File Id="AgentServiceExe" Source="$(var.StageDir)\Task1.Agent.exe" KeyPath="yes" />
-      <ServiceInstall Id="RobiraAgentService"
-                      Name="RobiraAgent"
-                      DisplayName="Robira Agent"
-                      Description="Keeps the Robira agent running on the signed-in user's desktop and signs robot machines in."
+      <ServiceInstall Id="BotreamAgentService"
+                      Name="BotreamAgent"
+                      DisplayName="Botream Agent"
+                      Description="Keeps the Botream agent running on the signed-in user's desktop and signs robot machines in."
                       Type="ownProcess"
                       Start="auto"
                       ErrorControl="normal"
@@ -140,19 +140,19 @@
         <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
                             RestartServiceDelayInSeconds="10" ResetPeriodInDays="1" />
       </ServiceInstall>
-      <ServiceControl Id="RobiraAgentControl" Name="RobiraAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      <ServiceControl Id="BotreamAgentControl" Name="BotreamAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
     </Component>
 
     <Component Id="TrayApp" Directory="INSTALLFOLDER" Guid="E3A95B17-6C2D-4B8F-A0D4-58F1C92B7E36">
       <File Id="TrayExe" Source="$(var.StageDir)\Task1.Agent.UI.exe" KeyPath="yes">
-        <Shortcut Id="TrayShortcut" Directory="ProgramMenuFolder" Name="Robira Agent" Description="Status, logs and settings of the Robira agent"
+        <Shortcut Id="TrayShortcut" Directory="ProgramMenuFolder" Name="Botream Agent" Description="Status, logs and settings of the Botream agent"
                   WorkingDirectory="INSTALLFOLDER" Advertise="no" />
       </File>
     </Component>
 
     <!-- Read by the tray app: a copy started from here uses the machine's settings. -->
     <Component Id="InstallationKey" Directory="INSTALLFOLDER" Guid="5F2B8D63-1E4A-4C97-B306-D7E0A1C45B82">
-      <RegistryValue Root="HKLM" Key="SOFTWARE\Robira\Agent" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Botream\Agent" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
     </Component>
   </Fragment>
 
@@ -177,12 +177,12 @@
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
         <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
-        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Robira server" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Botream server" />
         <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="The agent connects to this server to receive tasks." />
 
         <Control Id="ServerLabel" Type="Text" X="20" Y="54" Width="320" Height="12" Text="&amp;Server address:" />
         <Control Id="ServerEdit" Type="Edit" X="20" Y="67" Width="330" Height="18" Property="SERVER" Text="{255}" />
-        <Control Id="ServerHint" Type="Text" X="20" Y="88" Width="330" Height="12" NoPrefix="yes" Text="The address of the Robira web app, for example http://rpa-server:3000" />
+        <Control Id="ServerHint" Type="Text" X="20" Y="88" Width="330" Height="12" NoPrefix="yes" Text="The address of the Botream web app, for example http://rpa-server:3000" />
 
         <Control Id="TokenLabel" Type="Text" X="20" Y="108" Width="320" Height="12" Text="Registration &amp;token:" />
         <Control Id="TokenEdit" Type="Edit" X="20" Y="121" Width="330" Height="18" Property="TOKEN" Password="yes" Text="{512}" />
@@ -217,7 +217,7 @@
         <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}This machine" />
-        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="How the agent appears in Robira and how it runs." />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="How the agent appears in Botream and how it runs." />
 
         <Control Id="NameLabel" Type="Text" X="20" Y="54" Width="320" Height="12" Text="Agent &amp;name:" />
         <Control Id="NameEdit" Type="Edit" X="20" Y="67" Width="200" Height="18" Property="AGENTNAME" Text="{100}" />
@@ -235,7 +235,7 @@
                  Text="Windows signs in by itself at every start and the agent always runs: for machines that run schedules." />
 
         <Control Id="Extension" Type="CheckBox" X="20" Y="190" Width="330" Height="14" Property="EXTENSION" CheckBoxValue="1"
-                 Text="Install the Robira &amp;extension in Chrome and Edge (needed to capture web elements)"
+                 Text="Install the Botream &amp;extension in Chrome and Edge (needed to capture web elements)"
                  HideCondition="NOT EXTENSIONID" ShowCondition="EXTENSIONID" />
       </Dialog>
 

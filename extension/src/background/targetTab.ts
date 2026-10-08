@@ -19,7 +19,7 @@ export const isPickable = (tab: TabInfo): boolean => /^(https?|file):/i.test(tab
 /**
  * The tab to show for a capture: the one at `url` (the command's --browser page; same address,
  * else the same site, most recently used first), else the most recently used tab that is not
- * the editor (nor another Robira page: the editor's site refuses the picker). Undefined when no
+ * the editor (nor another Botream page: the editor's site refuses the picker). Undefined when no
  * tab can show the picker.
  */
 export function chooseTargetTab<T extends TabInfo>(tabs: readonly T[], editorTabId: number | undefined, url: string | null): T | undefined {

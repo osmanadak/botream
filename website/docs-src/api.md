@@ -1,12 +1,12 @@
 # REST API
 
-Everything the web app does goes through the Robira Server's REST API, so you can start runs, read results and manage queues from your own scripts and systems. This page shows how to sign in, call the API and find the full reference.
+Everything the web app does goes through the Botream Server's REST API, so you can start runs, read results and manage queues from your own scripts and systems. This page shows how to sign in, call the API and find the full reference.
 
 ## Base address
 
 The API lives under `/api` on the same address and port as the web app, for example `http://rpa-server:3000/api`. Requests and responses use JSON.
 
-> **Warning:** Access tokens and passwords travel in every request. Publish Robira behind HTTPS when clients reach it over networks you do not trust.
+> **Warning:** Access tokens and passwords travel in every request. Publish Botream behind HTTPS when clients reach it over networks you do not trust.
 
 ## Authentication
 
@@ -47,12 +47,12 @@ With curl, keep the cookie in a file:
 
 ```bash
 # Sign in and store the refresh cookie
-curl -c robira.cookies -X POST http://rpa-server:3000/api/auth/login \
+curl -c botream.cookies -X POST http://rpa-server:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"api-runner","password":"<password>"}'
 
 # Later: a new access token (and a new cookie)
-curl -b robira.cookies -c robira.cookies -X POST http://rpa-server:3000/api/auth/refresh
+curl -b botream.cookies -c botream.cookies -X POST http://rpa-server:3000/api/auth/refresh
 ```
 
 > **Note:** Sign-in attempts are rate limited (by default 10 per minute, `LOGIN_RATE_LIMIT_PER_MINUTE`). A script should sign in once and reuse the access token until it expires, not sign in for every call.
@@ -94,7 +94,7 @@ The server can publish an OpenAPI 3.1 description of the API with a Swagger UI:
 | Swagger UI | `http://<server>:<port>/api/docs` |
 | OpenAPI document (JSON) | `http://<server>:<port>/api/docs/json` |
 
-The documentation is on by default except in production. An installed Robira Server runs in production mode, so turn it on yourself: add `"API_DOCS": "true"` to `C:\ProgramData\Robira\Server\server.json` (or set the `API_DOCS=true` environment variable for the service) and restart the **RobiraServer** service. Each route in the Swagger UI shows its request and response schemas and a **Roles:** line with the roles allowed to call it; routes without that line accept any signed-in user. Click **Authorize** and paste an access token to try calls from the page.
+The documentation is on by default except in production. An installed Botream Server runs in production mode, so turn it on yourself: add `"API_DOCS": "true"` to `C:\ProgramData\Botream\Server\server.json` (or set the `API_DOCS=true` environment variable for the service) and restart the **BotreamServer** service. Each route in the Swagger UI shows its request and response schemas and a **Roles:** line with the roles allowed to call it; routes without that line accept any signed-in user. Click **Authorize** and paste an access token to try calls from the page.
 
 ## Endpoint groups
 

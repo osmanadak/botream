@@ -1,10 +1,10 @@
 # Kullanıcılar ve roller
 
-Robira'da oturum açan her kişinin tam olarak bir role sahip bir kullanıcı hesabı vardır; rol, kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini belirler.
+Botream'de oturum açan her kişinin tam olarak bir role sahip bir kullanıcı hesabı vardır; rol, kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini belirler.
 
 ## Roller {#roles}
 
-Robira'nın dört yerleşik rolü vardır. Rol ekleyemez veya rollerin yetkilerini değiştiremezsiniz; her kullanıcıya bir rol atarsınız.
+Botream'in dört yerleşik rolü vardır. Rol ekleyemez veya rollerin yetkilerini değiştiremezsiniz; her kullanıcıya bir rol atarsınız.
 
 | Rol | Tipik kullanıcı | Kısaca |
 |------|--------------|----------|
@@ -82,7 +82,7 @@ Satırın menüsünde **Deactivate**'i seçin. Kullanıcının oturumu hemen kap
 
 ## Dizin ile oturum açma (Active Directory / LDAP) {#directory-sign-in}
 
-Kullanıcılar, Robira'nın tuttuğu bir parola yerine Active Directory (veya başka bir LDAP dizini) kullanıcı adı ve parolalarıyla oturum açabilir. Bunu **Administration → Settings → Directory (LDAP)** altında ayarlayın:
+Kullanıcılar, Botream'in tuttuğu bir parola yerine Active Directory (veya başka bir LDAP dizini) kullanıcı adı ve parolalarıyla oturum açabilir. Bunu **Administration → Settings → Directory (LDAP)** altında ayarlayın:
 
 | Ayar | Örnek | Notlar |
 |---|---|---|
@@ -90,13 +90,13 @@ Kullanıcılar, Robira'nın tuttuğu bir parola yerine Active Directory (veya ba
 | **Directory server** | `ldaps://dc01.company.local:636` | `ldaps://` (şifreli) önerilir. Boşlukla ayrılmış birden fazla sunucu: biri çalışmazsa sonraki denenir. |
 | **Search base** | `DC=company,DC=local` | Kullanıcıların arandığı yer. |
 | **Sign-in domain** | `company.local` | Active Directory: `ali`, `ali@company.local` olarak oturum açar. |
-| **Lookup account** ve parolası | `CN=svc-robira,OU=Service,DC=company,DC=local` | Active Directory'de isteğe bağlı; diğer dizinler için gereklidir. |
+| **Lookup account** ve parolası | `CN=svc-botream,OU=Service,DC=company,DC=local` | Active Directory'de isteğe bağlı; diğer dizinler için gereklidir. |
 | **User name attribute** | `sAMAccountName` | Diğer dizinlerin çoğunda `uid`. |
-| **Admin / Developer / Runner / User groups** | `Robira Admins` | Virgülle ayrılmış grup adları veya noktalı virgülle ayrılmış tam DN'ler. **User groups** içinde `*`, her dizin kullanıcısının User olarak girmesine izin verir. |
+| **Admin / Developer / Runner / User groups** | `Botream Admins` | Virgülle ayrılmış grup adları veya noktalı virgülle ayrılmış tam DN'ler. **User groups** içinde `*`, her dizin kullanıcısının User olarak girmesine izin verir. |
 
-- Kullanıcılar `ali`, `COMPANY\ali` veya `ali@company.local` olarak oturum açar. Parolayı dizin denetler; Robira onu asla saklamaz.
-- İlk oturum açma Robira hesabını oluşturur (ad ve e-posta dizinden gelir). Her oturum açmada rol, gruplardan yeniden belirlenir: kişinin bulunduğu grupların en yüksek rolü (Active Directory'de iç içe gruplar dahil). Hiçbir grupta olmayan biri oturum açamaz.
-- **Users** sayfasında dizin hesapları **Directory** etiketi taşır. Parolaları ve rolleri Robira'da değiştirilemez; **Deactivate** onları dışarıda tutar.
+- Kullanıcılar `ali`, `COMPANY\ali` veya `ali@company.local` olarak oturum açar. Parolayı dizin denetler; Botream onu asla saklamaz.
+- İlk oturum açma Botream hesabını oluşturur (ad ve e-posta dizinden gelir). Her oturum açmada rol, gruplardan yeniden belirlenir: kişinin bulunduğu grupların en yüksek rolü (Active Directory'de iç içe gruplar dahil). Hiçbir grupta olmayan biri oturum açamaz.
+- **Users** sayfasında dizin hesapları **Directory** etiketi taşır. Parolaları ve rolleri Botream'de değiştirilemez; **Deactivate** onları dışarıda tutar.
 - Yerel bir hesap, aynı adlı bir dizin hesabı tarafından asla ele geçirilmez.
 - Ayar kartındaki **Test sign-in**, kayıtlı ayarlarla bir hesabı dener ve hiçbir şey oluşturmadan gruplarını ve alacağı rolü gösterir.
 
@@ -115,9 +115,9 @@ Parolalar yalnızca bcrypt özetleri olarak saklanır; yöneticiler dahil hiç k
 
 - Kullanıcı adınız ve parolanızla oturum açın. Başarısız bir oturum açma denemesi, kullanıcı adının var olup olmadığını belirtmez.
 - Oturum açma denemeleri dakika başına sınırlandırılır (varsayılan olarak 10); böylece parolalar hızlıca tahmin edilemez.
-- Oturum açtıktan sonra tarayıcı kısa ömürlü bir erişim belirteci (varsayılan olarak 15 dakika) ve bunu arka planda yenileyen bir yenileme çerezi (varsayılan olarak 7 gün) tutar. Robira'yı kullandığınız sürece, sekmeler arasında da oturumunuz açık kalır.
+- Oturum açtıktan sonra tarayıcı kısa ömürlü bir erişim belirteci (varsayılan olarak 15 dakika) ve bunu arka planda yenileyen bir yenileme çerezi (varsayılan olarak 7 gün) tutar. Botream'i kullandığınız sürece, sekmeler arasında da oturumunuz açık kalır.
 - Kullanıcı menüsündeki (sağ üst) **Sign out** oturumu sonlandırır.
-- Daha önce kullanılmış bir yenileme belirteci yeniden sunulursa Robira onu çalınmış kabul eder: o kullanıcının tüm oturumlarını sonlandırır ve olayı denetim kaydına işler.
+- Daha önce kullanılmış bir yenileme belirteci yeniden sunulursa Botream onu çalınmış kabul eder: o kullanıcının tüm oturumlarını sonlandırır ve olayı denetim kaydına işler.
 
 Belirteç ömürleri ve oturum açma hız sınırı, sunucunun yapılandırma dosyasının bir parçasıdır; bkz. [Sunucuyu kurma](install-server.html).
 

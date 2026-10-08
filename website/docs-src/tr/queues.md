@@ -10,7 +10,7 @@ Bir iş kuyruğu, bir görevin veya bir kişinin eklediği ve bir ya da daha faz
 - Bir işçi görev öğeleri tek tek alır. Birkaç ajan aynı kuyruk üzerinde aynı anda çalışabilir; bir öğe hiçbir zaman iki çalıştırmaya verilmez.
 - Öğeler **önceliğe** göre (en yüksek önce), ardından geliş sırasına göre alınır.
 
-Kuyruklar Robira veritabanında saklanır; ek bir bileşen gerekmez.
+Kuyruklar Botream veritabanında saklanır; ek bir bileşen gerekmez.
 
 ### Öğe durumları {#item-statuses}
 
@@ -41,7 +41,7 @@ Liste her kuyruğu öğe sayılarıyla (**new**, **in progress**, **completed**,
 
 `queue --action:add` kullanın. `--output` yeni öğenin kimliğini alır.
 
-```robira
+```botream
 loop --type:datatable --table:$invoices$ --variable:invoice
     queue --action:add --queue:Invoices --data:$invoice$ --reference:$invoice.No$ --priority:1 --output:itemId
 endloop
@@ -55,7 +55,7 @@ endloop
 
 Çoğu işçi görev `loop --type:queue` kullanır. Kuyrukta yeni öğe kalmayana kadar her turda bir öğe alır:
 
-```robira
+```botream
 loop --type:queue --queue:Invoices --variable:item
     log --message:"Invoice $item.Data.InvoiceNo$ (attempt $item.Attempt$)"
     runtask --name:"BookInvoice" --invoice:$item.Data$
@@ -93,7 +93,7 @@ Döngü değişkeni bir kayıttır:
 
 Döngü yerine öğeleri kendiniz alıp kapatabilirsiniz:
 
-```robira
+```botream
 queue --action:next --queue:Invoices --output:item
 if --type:boolean --value:$item.Found$ --is:false
     log --message:"Nothing to do"
@@ -111,12 +111,12 @@ endif
 - `--retry` olmadan `fail` kesindir: iş kararları için kullanın (fatura geçersiz). `--retry:true` ile öğe, kuyruğun yeniden deneme hakkı kaldığı sürece kuyruğa geri döner; teknik hatalar için kullanın.
 - Bir öğeyi yalnızca onu alan çalıştırma tamamlayabilir veya başarısız yapabilir.
 
-```robira
+```botream
 queue --action:count --queue:Invoices --status:new --output:pending
 log --message:"$pending$ invoices are waiting"
 ```
 
-> **Not:** queue komutu sunucuya ihtiyaç duyar: ajan her eylem için Robira Server'a sorar ve sunucu ajanın o çalıştırmayı yürüttüğünü denetler.
+> **Not:** queue komutu sunucuya ihtiyaç duyar: ajan her eylem için Botream Server'a sorar ve sunucu ajanın o çalıştırmayı yürüttüğünü denetler.
 
 ## Yeniden denemeler {#retries}
 

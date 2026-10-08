@@ -235,7 +235,7 @@ function reportText(summary: SelectorHealthSummary, items: readonly SelectorHeal
     ),
     '',
     'Broken: not found. Healed: a similar element was used (apply the suggestion in the editor). Fallback: found by a fallback locator (re-capture it). Drifting: found, but the element changed since it was captured.',
-    'Robira → Selector health shows the details.',
+    'Botream → Selector health shows the details.',
   ]
     .filter((line): line is string => line !== null)
     .join('\n');

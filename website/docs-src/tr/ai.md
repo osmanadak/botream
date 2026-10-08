@@ -1,12 +1,12 @@
 # AI özellikleri
 
-Robira, sizin için görev yazmak, bir web uygulamasını keşfedip elementlerini yakalamak, kayıtları temizlemek, çalışan bir görev içinde belgeleri okumak ve bir çalıştırmanın neden başarısız olduğunu açıklamak için büyük bir dil modeli kullanabilir. Bunların tümü, bir yöneticinin tüm platform için bir kez ayarladığı tek bir modeli kullanır.
+Botream, sizin için görev yazmak, bir web uygulamasını keşfedip elementlerini yakalamak, kayıtları temizlemek, çalışan bir görev içinde belgeleri okumak ve bir çalıştırmanın neden başarısız olduğunu açıklamak için büyük bir dil modeli kullanabilir. Bunların tümü, bir yöneticinin tüm platform için bir kez ayarladığı tek bir modeli kullanır.
 
 ## Bir model ayarlama {#setting-up-a-model}
 
 AI özellikleri, bir yönetici **Administration → Settings** altındaki **AI** kartına bir model girene kadar kapalı kalır. Tam başvuru için bkz. [AI ayarları](settings.html#ai).
 
-Robira, **OpenAI uyumlu bir chat completions API'si** sunan herhangi bir hizmetle konuşur: OpenAI veya NVIDIA build gibi bir bulut sağlayıcısı ya da kendi ağınızdaki bir model sunucusu. Tüm çağrıları Robira Server'ın kendisi yapar; ajanlar ve tarayıcılar modelle hiçbir zaman iletişim kurmaz ve anahtarı hiçbir zaman görmez.
+Botream, **OpenAI uyumlu bir chat completions API'si** sunan herhangi bir hizmetle konuşur: OpenAI veya NVIDIA build gibi bir bulut sağlayıcısı ya da kendi ağınızdaki bir model sunucusu. Tüm çağrıları Botream Server'ın kendisi yapar; ajanlar ve tarayıcılar modelle hiçbir zaman iletişim kurmaz ve anahtarı hiçbir zaman görmez.
 
 | Ayar | Ne girilir | Varsayılan |
 |---|---|---|
@@ -22,7 +22,7 @@ Robira, **OpenAI uyumlu bir chat completions API'si** sunan herhangi bir hizmetl
 
 ### Şirket içi (on-premise) modeller {#on-premise-models}
 
-Tüm verileri ağınızın içinde tutmak için Robira Server'ın erişebildiği bir makinede OpenAI uyumlu bir API sunan bir model sunucusu çalıştırın ve adresini **API base URL** olarak girin. Robira, istekleri anahtarı bearer token olarak kullanarak `<API base URL>/chat/completions` adresine gönderir.
+Tüm verileri ağınızın içinde tutmak için Botream Server'ın erişebildiği bir makinede OpenAI uyumlu bir API sunan bir model sunucusu çalıştırın ve adresini **API base URL** olarak girin. Botream, istekleri anahtarı bearer token olarak kullanarak `<API base URL>/chat/completions` adresine gönderir.
 
 > **Not:** **API key** alanı, kendi model sunucunuz anahtarları denetlemese bile zorunludur. Bu durumda herhangi bir yer tutucu değer girin.
 
@@ -34,7 +34,7 @@ Tüm verileri ağınızın içinde tutmak için Robira Server'ın erişebildiği
 
 ## Gizlilik: ne nereye gönderilir {#privacy-what-is-sent-where}
 
-Modelle yalnızca Robira Server konuşur ve yalnızca aşağıdaki özellikler için. Her çağrı, içerik olmadan, model ve ilgili boyutlarla birlikte denetim kaydına (**Administration → Audit log**) yazılır.
+Modelle yalnızca Botream Server konuşur ve yalnızca aşağıdaki özellikler için. Her çağrı, içerik olmadan, model ve ilgili boyutlarla birlikte denetim kaydına (**Administration → Audit log**) yazılır.
 
 | Özellik | Modelin aldığı | Denetim eylemi |
 |---|---|---|
@@ -59,7 +59,7 @@ Model, komutları açıklamanızdan yazar.
 3. **Append to the task** (yeni komutlar eklenir ve görevin zaten sahip olduğu değişkenleri kullanabilir) veya **Replace the task** seçeneğini seçin.
 4. **Generate** düğmesine tıklayın (veya Ctrl+Enter tuşlarına basın).
 
-Robira, üretilen kodu denetler. Modelin ilk yanıtında hatalar varsa Robira ondan bunları bir kez düzeltmesini ister. Geçerli kod hemen tek bir geri alma adımı olarak eklenir (Ctrl+Z önceki durumu geri yükler). Sorunlar sürerse iletişim kutusu bunları listeler ve **Insert into code anyway** düğmesine tıklayabilirsiniz; kod, hatalı satırlar işaretlenmiş olarak kod sekmesine eklenir.
+Botream, üretilen kodu denetler. Modelin ilk yanıtında hatalar varsa Botream ondan bunları bir kez düzeltmesini ister. Geçerli kod hemen tek bir geri alma adımı olarak eklenir (Ctrl+Z önceki durumu geri yükler). Sorunlar sürerse iletişim kutusu bunları listeler ve **Insert into code anyway** düğmesine tıklayabilirsiniz; kod, hatalı satırlar işaretlenmiş olarak kod sekmesine eklenir.
 
 Bu modda model uygulamanızı hiç görmemiştir; bu nedenle bilemeyeceği elementler yer tutucu seçiciler alır. Bunları **Capture** düğmesiyle değiştirin veya bunun yerine **Explore in a browser** modunu kullanın.
 
@@ -71,7 +71,7 @@ Bu modda model, bir ajandaki gerçek bir tarayıcıda bir insanın yapacağı gi
 
 **Gereksinimler**
 
-- Robira Agent **tepsi uygulaması** makinede çalışıyor ve bağlı olmalıdır. Masaüstü olmadığı için yalnızca Windows hizmeti keşif yapamaz.
+- Botream Agent **tepsi uygulaması** makinede çalışıyor ve bağlı olmalıdır. Masaüstü olmadığı için yalnızca Windows hizmeti keşif yapamaz.
 - Birden çok ajan çevrimiçiyse modelin tarayıcısını kullanacağı ajanı (normalde kendi bilgisayarınız) seçin. Tam olarak bir ajan çevrimiçiyse otomatik olarak o kullanılır.
 - Her ajanda aynı anda yalnızca bir keşif çalışır.
 
@@ -134,7 +134,7 @@ Model elementleri asla değiştirmez veya uydurmaz: sonuçtaki her seçici kayde
 
 ## ai komutu {#the-ai-command}
 
-[ai](cmd:ai) komutu, bir görevin çalışırken modeli kullanmasını sağlar: bir soruyu yanıtlamak, bir belgeden veya e-postadan alanları çıkarmak ya da bir metni kategorilere ayırmak için. Ajan isteği Robira Server'a gönderir; sunucu da modeli kendi AI ayarlarıyla çağırır; böylece anahtar hiçbir zaman robota ulaşmaz.
+[ai](cmd:ai) komutu, bir görevin çalışırken modeli kullanmasını sağlar: bir soruyu yanıtlamak, bir belgeden veya e-postadan alanları çıkarmak ya da bir metni kategorilere ayırmak için. Ajan isteği Botream Server'a gönderir; sunucu da modeli kendi AI ayarlarıyla çağırır; böylece anahtar hiçbir zaman robota ulaşmaz.
 
 | Eylem | Zorunlu | `--output` içindeki sonuç |
 |---|---|---|
@@ -146,7 +146,7 @@ Ortak parametreler: `--input` (metin veya herhangi bir değişken; kayıtlar ve 
 
 ### Ask {#ask}
 
-```robira
+```botream
 file --action:read --path:"C:\In\complaint.txt" --output:complaint
 ai --action:ask --prompt:"Summarize this complaint in two sentences" --input:$complaint$ --output:summary
 log --message:"Summary: $summary$"
@@ -156,7 +156,7 @@ log --message:"Summary: $summary$"
 
 Alanları virgülle ayırarak listeleyin. Her alanın bir türü olabilir: `:text` (varsayılan), `:number`, `:date`, `:boolean` veya `:list`. Girdinin içermediği bir alan boş kalır. `1.250,00 EUR` veya `1,250.00` şeklinde yazılan sayılar 1250 olur, tarihler de tarih değerlerine dönüşür.
 
-```robira
+```botream
 ai --action:extract --file:"C:\In\invoice.pdf" --fields:"InvoiceNo, Date:date, Total:number, Lines:list" --instructions:"Amounts are in EUR" --output:invoice
 if --condition:$invoice.Total$>1000
     log --message:"Invoice $invoice.InvoiceNo$ needs approval"
@@ -165,7 +165,7 @@ endif
 
 ### Classify {#classify}
 
-```robira
+```botream
 ai --action:classify --input:$complaint$ --categories:"Invoice, Complaint, Order, Other" --output:kind
 log --message:"$kind.Label$ ($kind.Confidence$): $kind.Reason$"
 ```
@@ -183,8 +183,8 @@ Hem `--input` hem de `--file` verildiğinde ikisi de gönderilir. 200.000 karakt
 ### ai komutu başarısız olduğunda {#when-the-ai-command-fails}
 
 - **Allow the ai command in tasks** kapalıysa adım şu iletiyle başarısız olur: "The ai command is turned off under Administration → Settings → AI".
-- Robira Server ile bağlantısı olmayan bir ajan komutu çalıştıramaz.
-- `extract` ve `classify` için Robira modelden JSON ister. Yanıt geçerli bir JSON değilse bir kez daha ister; bir `classify` yanıtı kategorilerden biri değilse adım başarısız olur.
+- Botream Server ile bağlantısı olmayan bir ajan komutu çalıştıramaz.
+- `extract` ve `classify` için Botream modelden JSON ister. Yanıt geçerli bir JSON değilse bir kez daha ister; bir `classify` yanıtı kategorilerden biri değilse adım başarısız olur.
 - Bunlar sistem hatalarıdır; bu nedenle `--retry` ve `try`/`catch` uygulanır. Bkz. [Hata işleme](error-handling.html).
 
 ## AI hata analizi {#ai-failure-analysis}

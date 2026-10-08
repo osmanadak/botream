@@ -40,7 +40,7 @@ With **Measure every run** on, every finished run becomes one record, written by
 
 When one run handles many transactions (a batch of invoices, the rows of a sheet, the items of a queue), measure each round of the loop instead. Add `--measure:true` to the `loop`:
 
-```robira
+```botream
 loop --type:excelrows --session:Invoices --variable:row --measure:true --unitcount:1 --humanseconds:180 --businessunit:Finance
     runtask --name:"BookInvoice" --invoice:$row$
 endloop
@@ -55,7 +55,7 @@ endloop
 
 These values are read **after** each round, so they can use what the round computed:
 
-```robira
+```botream
 loop --type:queue --queue:Orders --variable:order --measure:true --unitcount:$order.Data.Lines.Count$ --humanseconds:45
     runtask --name:"EnterOrder" --order:$order.Data$
 endloop

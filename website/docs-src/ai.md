@@ -1,12 +1,12 @@
 # AI features
 
-Robira can use a large language model to write tasks for you, explore a web application and capture its elements, clean up recordings, read documents inside a running task and explain why a run failed. All of these use one model that an administrator sets up once for the whole platform.
+Botream can use a large language model to write tasks for you, explore a web application and capture its elements, clean up recordings, read documents inside a running task and explain why a run failed. All of these use one model that an administrator sets up once for the whole platform.
 
 ## Setting up a model
 
 AI features stay off until an administrator enters a model under **Administration → Settings**, in the **AI** card. See [AI settings](settings.html#ai) for the full reference.
 
-Robira talks to any service that offers an **OpenAI-compatible chat completions API**: a cloud provider such as OpenAI or NVIDIA build, or a model server on your own network. The Robira Server makes every call itself; agents and browsers never contact the model and never see the key.
+Botream talks to any service that offers an **OpenAI-compatible chat completions API**: a cloud provider such as OpenAI or NVIDIA build, or a model server on your own network. The Botream Server makes every call itself; agents and browsers never contact the model and never see the key.
 
 | Setting | What to enter | Default |
 |---|---|---|
@@ -22,7 +22,7 @@ All three of **API base URL**, **API key** and **Model** must be filled in. Unti
 
 ### On-premise models
 
-To keep all data inside your network, run a model server that exposes an OpenAI-compatible API on a machine the Robira Server can reach, and enter its address as **API base URL**. Robira sends requests to `<API base URL>/chat/completions` with the key as a bearer token.
+To keep all data inside your network, run a model server that exposes an OpenAI-compatible API on a machine the Botream Server can reach, and enter its address as **API base URL**. Botream sends requests to `<API base URL>/chat/completions` with the key as a bearer token.
 
 > **Note:** The **API key** field is required even when your own model server does not check keys. Enter any placeholder value in that case.
 
@@ -34,7 +34,7 @@ To keep all data inside your network, run a model server that exposes an OpenAI-
 
 ## Privacy: what is sent where
 
-Only the Robira Server talks to the model, and only for the features below. Every call is written to the audit log (**Administration → Audit log**) with the model and the sizes involved, never with the content.
+Only the Botream Server talks to the model, and only for the features below. Every call is written to the audit log (**Administration → Audit log**) with the model and the sizes involved, never with the content.
 
 | Feature | What the model receives | Audit action |
 |---|---|---|
@@ -59,7 +59,7 @@ The model writes the commands from your description.
 3. Choose **Append to the task** (the new commands are added and can use the variables the task already has) or **Replace the task**.
 4. Click **Generate** (or press Ctrl+Enter).
 
-Robira checks the generated code. If the model's first answer has errors, Robira asks it once to fix them. Valid code is inserted right away as one undo step (Ctrl+Z restores the previous state). If problems remain, the dialog lists them and you can click **Insert into code anyway**; the code goes into the code tab with the faulty lines marked.
+Botream checks the generated code. If the model's first answer has errors, Botream asks it once to fix them. Valid code is inserted right away as one undo step (Ctrl+Z restores the previous state). If problems remain, the dialog lists them and you can click **Insert into code anyway**; the code goes into the code tab with the faulty lines marked.
 
 In this mode the model has never seen your application, so elements it cannot know get placeholder selectors. Replace them with the **Capture** button, or use **Explore in a browser** instead.
 
@@ -71,7 +71,7 @@ In this mode the model works in a real browser on an agent the way a person woul
 
 **Requirements**
 
-- The Robira Agent **tray app** must be running and connected on the machine. The Windows service alone cannot explore, because it has no desktop.
+- The Botream Agent **tray app** must be running and connected on the machine. The Windows service alone cannot explore, because it has no desktop.
 - If several agents are online, choose the one whose browser the model should use (normally your own computer). With exactly one online agent, it is used automatically.
 - Only one exploration runs per agent at a time.
 
@@ -134,7 +134,7 @@ The model never changes or invents elements: every selector in the result must b
 
 ## The ai command
 
-The [ai](cmd:ai) command lets a task use the model while it runs: answer a question, pull fields out of a document or an email, or sort a text into categories. The agent sends the request to the Robira Server, which calls the model with the server's AI settings, so the key never reaches the robot.
+The [ai](cmd:ai) command lets a task use the model while it runs: answer a question, pull fields out of a document or an email, or sort a text into categories. The agent sends the request to the Botream Server, which calls the model with the server's AI settings, so the key never reaches the robot.
 
 | Action | Required | Result in `--output` |
 |---|---|---|
@@ -146,7 +146,7 @@ Common parameters: `--input` (text or any variable; records and lists are sent a
 
 ### Ask
 
-```robira
+```botream
 file --action:read --path:"C:\In\complaint.txt" --output:complaint
 ai --action:ask --prompt:"Summarize this complaint in two sentences" --input:$complaint$ --output:summary
 log --message:"Summary: $summary$"
@@ -156,7 +156,7 @@ log --message:"Summary: $summary$"
 
 List the fields separated by commas. Each field can have a type: `:text` (default), `:number`, `:date`, `:boolean` or `:list`. A field the input does not contain is empty. Numbers written as `1.250,00 EUR` or `1,250.00` become 1250, and dates become date values.
 
-```robira
+```botream
 ai --action:extract --file:"C:\In\invoice.pdf" --fields:"InvoiceNo, Date:date, Total:number, Lines:list" --instructions:"Amounts are in EUR" --output:invoice
 if --condition:$invoice.Total$>1000
     log --message:"Invoice $invoice.InvoiceNo$ needs approval"
@@ -165,7 +165,7 @@ endif
 
 ### Classify
 
-```robira
+```botream
 ai --action:classify --input:$complaint$ --categories:"Invoice, Complaint, Order, Other" --output:kind
 log --message:"$kind.Label$ ($kind.Confidence$): $kind.Reason$"
 ```
@@ -183,8 +183,8 @@ With both `--input` and `--file`, both are sent. Input longer than 200,000 chara
 ### When the ai command fails
 
 - The step fails when **Allow the ai command in tasks** is off: "The ai command is turned off under Administration → Settings → AI".
-- An agent without a connection to the Robira Server cannot run the command.
-- For `extract` and `classify`, Robira asks the model for JSON. If the answer is not valid JSON, it asks once more; if a `classify` answer is not one of the categories, the step fails.
+- An agent without a connection to the Botream Server cannot run the command.
+- For `extract` and `classify`, Botream asks the model for JSON. If the answer is not valid JSON, it asks once more; if a `classify` answer is not one of the categories, the step fails.
 - These are system errors, so `--retry` and `try`/`catch` apply. See [Error handling](error-handling.html).
 
 ## AI failure analysis

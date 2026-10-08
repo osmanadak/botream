@@ -139,7 +139,7 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
         <Form.Item
           name="agent"
           label="Agent"
-          extra={!agentsLoading && available.length === 0 ? 'No agent is online. Start the Robira Agent on a machine first.' : undefined}
+          extra={!agentsLoading && available.length === 0 ? 'No agent is online. Start the Botream Agent on a machine first.' : undefined}
         >
           <Select
             loading={agentsLoading}

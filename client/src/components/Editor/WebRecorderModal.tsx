@@ -69,7 +69,7 @@ function windowVariableFor(window: RecordedWindow, selectedWindow: string | unde
 }
 
 /**
- * Records what the user does in Chrome (through the agent and the Robira extension) and in Windows
+ * Records what the user does in Chrome (through the agent and the Botream extension) and in Windows
  * programs (through the agent's desktop recorder), then inserts the steps as commands: browser
  * pages, `capture` and `desktop` per click, text and choice, `sendkeys` for what was typed.
  * Stop here, in the red bar the page shows, or in the bar at the bottom of the screen.
@@ -233,7 +233,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
           type="warning"
           showIcon
           message={stage.message}
-          description="The Robira Agent tray app must run on this computer. To record in Chrome, the Robira Element Capture extension must be installed there too."
+          description="The Botream Agent tray app must run on this computer. To record in Chrome, the Botream Element Capture extension must be installed there too."
           className="my-2"
         />
       )}

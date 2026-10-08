@@ -128,7 +128,7 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
         {isDirectory ? (
           <p style={{ color: '#475467', fontSize: 13 }}>
             This is a directory account: it signs in with its Active Directory / LDAP password, and its role follows its directory groups at every sign-in
-            (Settings → Directory). Deactivate it here to keep it out of Robira.
+            (Settings → Directory). Deactivate it here to keep it out of Botream.
           </p>
         ) : (
           <Form.Item

@@ -15,14 +15,17 @@ export interface ServerConfigFile {
 }
 
 /**
- * TASK1_CONFIG, or %ProgramData%\Robira\Server\server.json on Windows (~/.robira/server.json
+ * TASK1_CONFIG, or %ProgramData%\Botream\Server\server.json on Windows (~/.botream/server.json
  * elsewhere). Its own folder, because the installer locks it down and an agent on the same machine
- * keeps its settings in %ProgramData%\Robira.
+ * keeps its settings in %ProgramData%\Botream.
  */
 export function serverConfigPath(env: NodeJS.ProcessEnv = process.env): string {
   if (env.TASK1_CONFIG) return env.TASK1_CONFIG;
-  if (process.platform === 'win32') return join(env.ProgramData ?? 'C:\\ProgramData', 'Robira', 'Server', 'server.json');
-  return join(homedir(), '.robira', 'server.json');
+  const path =
+    process.platform === 'win32' ? join(env.ProgramData ?? 'C:\\ProgramData', 'Botream', 'Server', 'server.json') : join(homedir(), '.botream', 'server.json');
+  // A server set up under the product's earlier name (and not moved by the installed service host) keeps its settings.
+  const legacy = process.platform === 'win32' ? join(env.ProgramData ?? 'C:\\ProgramData', 'Robira', 'Server', 'server.json') : join(homedir(), '.robira', 'server.json');
+  return !existsSync(path) && existsSync(legacy) ? legacy : path;
 }
 
 export function readServerConfig(path: string): ServerConfigFile {

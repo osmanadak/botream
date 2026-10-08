@@ -24,7 +24,7 @@ The **Agent** list offers:
 - **Any available agent (N online)**: the run goes to the first idle, online and approved agent.
 - A specific agent. Each agent shows its status; agents that are offline, busy or not approved (*Not approved*) cannot be chosen.
 
-When no agent is online, **Run** is disabled and the dialog says *No agent is online. Start the Robira Agent on a machine first.* For how agents are picked, see [Agents](agents.html#how-a-run-picks-its-agent).
+When no agent is online, **Run** is disabled and the dialog says *No agent is online. Start the Botream Agent on a machine first.* For how agents are picked, see [Agents](agents.html#how-a-run-picks-its-agent).
 
 > **Note:** Agent groups are used by [schedules](schedules.html). A run from the **Run** dialog goes to one agent or to any available agent.
 
@@ -32,7 +32,7 @@ When no agent is online, **Run** is disabled and the dialog says *No agent is on
 
 If the task declares inputs (`input --name:... --type:...`), the dialog lists them under **INPUTS** with their type. Default values are filled in; required inputs without a default must be entered. Boolean inputs offer **Yes (true)** and **No (false)**.
 
-```robira
+```botream
 input --name:invoiceDate --type:datetime --required:true
 input --name:maxInvoices --type:number --default:50 --required:false
 ```
@@ -83,7 +83,7 @@ The execution page shows one run:
 
 Three commands next to `runtask` let a task stop or pause runs:
 
-```robira
+```botream
 if --condition:"$orders.Count$ = 0"
     stoptask --message:"No orders today"
 endif

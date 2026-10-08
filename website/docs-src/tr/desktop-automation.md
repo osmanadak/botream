@@ -1,6 +1,6 @@
 # Masaüstü otomasyonu
 
-Robira, Windows programlarını Windows UI Automation aracılığıyla otomatikleştirir: bir pencereyi bir pencere değişkeniyle adlandırır, düğmeleri, alanları, listeleri ve menüleriyle de [desktop](cmd:desktop) komutu üzerinden çalışırsınız.
+Botream, Windows programlarını Windows UI Automation aracılığıyla otomatikleştirir: bir pencereyi bir pencere değişkeniyle adlandırır, düğmeleri, alanları, listeleri ve menüleriyle de [desktop](cmd:desktop) komutu üzerinden çalışırsınız.
 
 ## Pencere değişkenleri {#window-variables}
 
@@ -25,7 +25,7 @@ Mümkün olduğunda tam yol yerine program adını kullanın: böylece görev, p
 
 `window --action:open` veya `window --action:attach` ile oluşturulan bir değişken, belirli tek bir pencereyi (tanıtıcısını) sabitler. Bu, aynı programın iki penceresini, örneğin aynı düzenleyicinin iki belgesini birbirinden ayırt eder. Böyle bir değişkeni penceresi kapandıktan sonra kullanmak "has been closed" hatasıyla başarısız olur. `set --type:window` değişkeni ise bir desen olarak kalır ve eşleşen hangi pencere açıksa onu bulur.
 
-```robira
+```botream
 window --action:open --path:"notepad.exe" --output:editor
 desktop --action:settext --window:$editor$ --by:classname --target:"Edit" --value:"Hello"
 window --action:close --window:$editor$
@@ -43,7 +43,7 @@ window --action:close --window:$editor$
 
 [window](cmd:window) pencerenin kendisini de yönetir: `activate`, `close`, `maximize`, `minimize`, `restore`, `resize` (`--width --height`), `move` (`--x --y`), `exists`, `wait`, `getproperty` ve `list`.
 
-```robira
+```botream
 window --action:wait --window:$erp$ --timeout:30
 window --action:maximize --window:$erp$
 window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
@@ -55,7 +55,7 @@ window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
 
 [desktop](cmd:desktop), penceredeki bir elementi `--by` ve `--target` ile bulur ve üzerinde işlem yapar:
 
-```robira
+```botream
 desktop --action:click --window:$erp$ --by:automationid --target:"btnSave"
 desktop --action:settext --window:$erp$ --by:name --target:"Customer" --value:$customer$
 desktop --action:getproperty --window:$erp$ --by:automationid --target:"statusBar" --property:value --output:statusText
@@ -93,7 +93,7 @@ Bir `desktop` komutu seçin ve **Target** yanındaki **Capture** düğmesine tı
 
 Yakalama işlemi **By** ve **Target** alanlarını önerilen seçiciyle (benzersiz bir AutomationId, ardından Name, ardından sınıf adı, aksi takdirde pencereden başlayan bir XPath), **Object properties** tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir pencere ekran görüntüsünü doldurur.
 
-> **Not:** Masaüstü element yakalama, üzerinde çalıştığınız bilgisayarda Robira Agent tepsi uygulamasının çalışmasını gerektirir.
+> **Not:** Masaüstü element yakalama, üzerinde çalıştığınız bilgisayarda Botream Agent tepsi uygulamasının çalışmasını gerektirir.
 
 ### Masaüstü elementlerinin nesne özellikleri {#object-properties-for-desktop-elements}
 
@@ -112,7 +112,7 @@ Web elementlerinde olduğu gibi, **işaretli** her özellik eşleşmelidir, `*` 
 
 [sendkeys](cmd:sendkeys), bir pencereye metin ve özel tuşlar yazar:
 
-```robira
+```botream
 sendkeys --window:$erp$ --keys:"$orderNo$[TAB]$amount$[ENTER]"
 sendkeys --window:$erp$ --keys:"[CTRL+S]" --interval:50
 ```
@@ -125,7 +125,7 @@ sendkeys --window:$erp$ --keys:"[CTRL+S]" --interval:50
 
 [mouse](cmd:mouse), elementleri yakalanamayan programlar (uzak masaüstleri, çizimler, tuval görünümleri) için piksel konumlarında tıklar, sürükle-bırak yapar ve kaydırır:
 
-```robira
+```botream
 mouse --action:click --window:$erp$ --x:120 --y:80
 mouse --action:drag --window:$erp$ --x:100 --y:200 --tox:400 --toy:200
 mouse --action:scroll --window:$erp$ --amount:-3 --x:300 --y:250
@@ -144,7 +144,7 @@ mouse --action:getposition --output:pos
 
 [screenshot](cmd:screenshot), tüm ekranın (tüm monitörler), bir pencerenin veya bunlardan birinin bir alanının resmini kaydeder:
 
-```robira
+```botream
 screenshot --file:"C:\Shots\error-$orderNo$.png"
 screenshot --file:"C:\Shots\erp.jpg" --window:$erp$ --x:0 --y:40 --width:800 --height:500 --output:saved
 ```
@@ -155,7 +155,7 @@ Dosya uzantısı biçimi belirler: `.png`, `.jpg` veya `.bmp`. Pencere önce ön
 
 [ocr](cmd:ocr), elementleri yakalanamayan uygulamalar (terminal öykünücüleri, Citrix veya uzak masaüstü oturumları, taranmış belgeler) için Windows'un yerleşik OCR özelliğiyle metin okur:
 
-```robira
+```botream
 ocr --action:read --window:$terminal$ --x:0 --y:60 --width:900 --height:400 --language:en --output:screenText
 ocr --action:find --window:$erp$ --text:"Total" --output:pos
 if --condition:"$pos.Found$ = true"
@@ -179,7 +179,7 @@ ocr --action:read --file:"C:\Scans\invoice.png" --output:scanText
 
 [image](cmd:image) ekranda bir resmi — bir düğmeyi, bir simgeyi, bir logoyu — bulur ve ona tıklar ya da nerede olduğunu söyler. Başka hiçbir şeyin çalışmadığı yerlerde çalışır: Citrix ve uzak masaüstü oturumları, canvas ve oyun benzeri uygulamalar, piksel olarak çizilen her şey.
 
-```robira
+```botream
 image --action:click --image:4f1d2c3b-… --window:$citrix$
 image --action:find --image:"C:\Pictures\approve.png" --similarity:85 --output:pos
 if --condition:"$pos.Found$ = true"
@@ -205,7 +205,7 @@ image --action:waitvanish --image:4f1d2c3b-… --timeout:60
 
 [wait](cmd:wait) komutunun masaüstü türleri de vardır:
 
-```robira
+```botream
 wait --type:windowexists --window:$erp$
 wait --type:windownotexists --window:$progress$ --timeout:300
 wait --type:desktopelement --window:$erp$ --by:name --target:"Save"
@@ -229,7 +229,7 @@ Bir beklemenin süresi dolduğunda, `--failontimeout:true` komutu başarısız k
 
 [clipboard](cmd:clipboard), oturum açmış kullanıcının Windows panosundaki metni okur ve yazar:
 
-```robira
+```botream
 sendkeys --window:$erp$ --keys:"[CTRL+A][CTRL+C]"
 clipboard --action:gettext --output:copied
 clipboard --action:settext --text:$orderNo$
@@ -240,9 +240,9 @@ Panoda metin yoksa `gettext` boş bir değer döndürür.
 
 ## Masaüstü otomasyonu oturum açılmış bir oturum gerektirir {#desktop-automation-needs-a-signed-in-session}
 
-Windows hizmetleri, masaüstü olmayan Session 0'da çalışır: pencereleri göremez ve tıklayamazlar. Bu nedenle Robira Agent görevleri, oturum açmış kullanıcının masaüstünde, **tepsi uygulamasında** çalıştırır:
+Windows hizmetleri, masaüstü olmayan Session 0'da çalışır: pencereleri göremez ve tıklayamazlar. Bu nedenle Botream Agent görevleri, oturum açmış kullanıcının masaüstünde, **tepsi uygulamasında** çalıştırır:
 
-- Kurulu makinelerde `RobiraAgent` Windows hizmeti tepsi uygulamasını denetler: onu etkin kullanıcı oturumunda başlatır ve bir çökmeden sonra yeniden başlatır.
+- Kurulu makinelerde `BotreamAgent` Windows hizmeti tepsi uygulamasını denetler: onu etkin kullanıcı oturumunda başlatır ve bir çökmeden sonra yeniden başlatır.
 - Bu nedenle masaüstü ve görünür tarayıcı adımlarının çalışması için makinede bir kullanıcının oturum açmış ve oturumun kilidinin açık olması gerekir.
 - **Gözetimsiz robot makineleri** Windows'ta otomatik olarak oturum açar (auto-logon), ekranı ekran koruyucu olmadan açık tutar ve bağlantısı kesilen bir Uzak Masaüstü oturumunu kilitsiz kalması için konsola geri taşır. Bkz. [Ajanları kurma](install-agent.html).
 - Element yakalama, **Mark area** ve **Pick** araçları ve masaüstü kaydedicisi de tepsi uygulamasında çalışır; bu nedenle üzerinde çalıştığınız bilgisayarda tepsi uygulaması gereklidir.

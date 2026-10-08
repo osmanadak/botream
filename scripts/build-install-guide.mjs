@@ -20,9 +20,9 @@ const GUIDES = [
     output: 'KURULUM.pdf',
     lang: 'tr',
     locale: 'tr-TR',
-    title: 'Robira Kurulum Kılavuzu',
+    title: 'Botream Kurulum Kılavuzu',
     heading: 'Kurulum<br>Kılavuzu',
-    lead: "Robira RPA platformunun kurum içi kurulumu: sunucu, veritabanı, agent'lar ve tarayıcı eklentisi.",
+    lead: "Botream RPA platformunun kurum içi kurulumu: sunucu, veritabanı, agent'lar ve tarayıcı eklentisi.",
     version: 'Sürüm',
     date: 'Tarih',
     contents: 'İçindekiler',
@@ -32,9 +32,9 @@ const GUIDES = [
     output: 'SETUP.pdf',
     lang: 'en',
     locale: 'en-US',
-    title: 'Robira Installation Guide',
+    title: 'Botream Installation Guide',
     heading: 'Installation<br>Guide',
-    lead: 'On-premise installation of the Robira RPA platform: server, database, agents and browser extension.',
+    lead: 'On-premise installation of the Botream RPA platform: server, database, agents and browser extension.',
     version: 'Version',
     date: 'Date',
     contents: 'Contents',
@@ -130,7 +130,7 @@ function buildHtml(guide) {
 <body>
   <section class="cover">
     <div class="cover-top">
-      <img src="${logo}" alt="Robira">
+      <img src="${logo}" alt="Botream">
       <div class="cover-rule"></div>
       <h1>${guide.heading}</h1>
       <p class="lead">${guide.lead}</p>
@@ -151,7 +151,7 @@ function buildHtml(guide) {
 }
 
 // Loaded from files, not setContent: the images are file:// URLs.
-const workDir = mkdtempSync(join(tmpdir(), 'robira-guide-'));
+const workDir = mkdtempSync(join(tmpdir(), 'botream-guide-'));
 // An installed browser prints the pages; no Playwright browser download is needed.
 const browser = await chromium
   .launch({ channel: 'chrome' })

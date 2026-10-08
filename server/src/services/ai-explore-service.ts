@@ -76,7 +76,7 @@ interface Session {
   pictures: boolean;
 }
 
-const SYSTEM_PROMPT = `You are the explorer of Robira, an RPA platform. You operate a real web browser for a person; every action you take is recorded and becomes a step of a reusable automation that will run unattended later, with other data and on other days. Work like a careful person who knows the application: do exactly what the task asks, step by step, nothing else.
+const SYSTEM_PROMPT = `You are the explorer of Botream, an RPA platform. You operate a real web browser for a person; every action you take is recorded and becomes a step of a reusable automation that will run unattended later, with other data and on other days. Work like a careful person who knows the application: do exactly what the task asks, step by step, nothing else.
 
 Each turn you get the task, your plan, what was done so far (with what each action changed on the page), today's date in the browser, and the current page: address, title, its main visible text and the interactive elements a person can use now, numbered [n]. Elements in closed menus, behind an open dialog or pushed off the side are not listed. With a model that reads images you also get a picture of the browser with the same numbers drawn on it: use it to see the layout, which label belongs to which field, and what is open.
 
@@ -138,7 +138,7 @@ export class AiExploreService {
     const agentId = await this.captures.pickAgent(request.agentId);
     const agent = await this.prisma.agent.findUniqueOrThrow({ where: { id: agentId }, select: { name: true } });
     if (!this.hub.agentSupports(agentId, EXPLORE_CAPABILITY)) {
-      throw AppError.conflict(`Agent '${agent.name}' cannot explore: it needs the Robira Agent tray app of this version or later (the Windows service has no desktop)`);
+      throw AppError.conflict(`Agent '${agent.name}' cannot explore: it needs the Botream Agent tray app of this version or later (the Windows service has no desktop)`);
     }
     if ([...this.sessions.values()].some((session) => session.agentId === agentId && (session.status === 'running' || session.status === 'waiting'))) {
       throw AppError.conflict(`Agent '${agent.name}' is already exploring; stop that first`);

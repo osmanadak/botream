@@ -355,7 +355,7 @@ public sealed class WebExplorer(WebAutomationOptions options) : IWebExplorer
         {
             try
             {
-                await _web.Page.EvaluateAsync("() => document.getElementById('__robira_marks')?.remove()");
+                await _web.Page.EvaluateAsync("() => document.getElementById('__botream_marks')?.remove()");
             }
             catch (PlaywrightException)
             {
@@ -390,7 +390,7 @@ public sealed class WebExplorer(WebAutomationOptions options) : IWebExplorer
     /// <summary>The element numbered in the last snapshot, captured as the recorder would (plus its CSS path inside a shadow root).</summary>
     private const string CaptureScript = """
         (index) => {
-          const entry = globalThis.__robiraExplore?.get(index);
+          const entry = globalThis.__botreamExplore?.get(index);
           if (!entry || !entry.element.isConnected) return null;
           const captured = globalThis.__task1Capture(entry.element);
           if (captured && entry.shadowCss) captured.shadowCss = entry.shadowCss;
@@ -400,7 +400,7 @@ public sealed class WebExplorer(WebAutomationOptions options) : IWebExplorer
 
     private const string ReadOnlyScript = """
         (index) => {
-          const element = globalThis.__robiraExplore?.get(index)?.element;
+          const element = globalThis.__botreamExplore?.get(index)?.element;
           return Boolean(element && (element.readOnly || element.disabled || element.getAttribute('aria-readonly') === 'true'));
         }
         """;
@@ -408,8 +408,8 @@ public sealed class WebExplorer(WebAutomationOptions options) : IWebExplorer
     /// <summary>The frame's own numbers ([local, number] pairs) become the snapshot's numbers.</summary>
     private const string RenumberScript = """
         (pairs) => {
-          const pending = globalThis.__robiraPending ?? new Map();
-          globalThis.__robiraExplore = new Map(pairs.filter(([local]) => pending.has(local)).map(([local, number]) => [number, pending.get(local)]));
+          const pending = globalThis.__botreamPending ?? new Map();
+          globalThis.__botreamExplore = new Map(pairs.filter(([local]) => pending.has(local)).map(([local, number]) => [number, pending.get(local)]));
         }
         """;
 
@@ -452,9 +452,9 @@ public sealed class WebExplorer(WebAutomationOptions options) : IWebExplorer
     /// <summary>Numbered boxes over the elements, for the screenshot (removed right after).</summary>
     private const string MarksScript = """
         (marks) => {
-          document.getElementById('__robira_marks')?.remove();
+          document.getElementById('__botream_marks')?.remove();
           const layer = document.createElement('div');
-          layer.id = '__robira_marks';
+          layer.id = '__botream_marks';
           layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
           const colors = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2'];
           for (const { n, box: [x, y, w, h] } of marks) {
@@ -652,7 +652,7 @@ public sealed class WebExplorer(WebAutomationOptions options) : IWebExplorer
             if (element.getRootNode() !== document) item.shadow = true;
             items.push(item);
           }
-          globalThis.__robiraPending = pending;
+          globalThis.__botreamPending = pending;
 
           const main = modal ?? document.querySelector('main, [role=main]') ?? document.body;
           const result = { url: location.href, title: document.title, text: clean(main?.innerText ?? document.body?.innerText, 2500), elements: items };

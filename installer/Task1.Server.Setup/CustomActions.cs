@@ -10,16 +10,16 @@ using WixToolset.Dtf.WindowsInstaller;
 namespace Task1.Server.Setup
 {
     /// <summary>
-    /// Custom actions of the server installer (installer/server/Package.wxs): where Robira's SQL
+    /// Custom actions of the server installer (installer/server/Package.wxs): where Botream's SQL
     /// Server database is.
     /// <list type="bullet">
     /// <item>SQLMODE=local: an instance on this machine (SQLINSTANCE). With the installing user's
-    /// Windows account (a sysadmin) setup creates the database and a "robira" login for the service,
+    /// Windows account (a sysadmin) setup creates the database and a "botream" login for the service,
     /// and turns on TCP/IP and SQL Server logins when they are off; or SQLUSER/SQLPASSWORD are used.</item>
     /// <item>SQLMODE=remote: SQLSERVER, SQLPORT, SQLUSER, SQLPASSWORD, SQLTRUSTCERT.</item>
     /// <item>SQLMODE=later (default for silent installs and upgrades): the browser setup asks.</item>
     /// </list>
-    /// The connection goes into %ProgramData%\Robira\Server\server.json; the browser setup then
+    /// The connection goes into %ProgramData%\Botream\Server\server.json; the browser setup then
     /// only asks for the first administrator.
     /// </summary>
     public static class CustomActions
@@ -29,7 +29,7 @@ namespace Task1.Server.Setup
         private const string Later = "later";
 
         private static string ConfigPath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Robira", "Server", "server.json");
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Botream", "Server", "server.json");
 
         /// <summary>Fills the instance list of the wizard and picks the defaults.</summary>
         [CustomAction]
@@ -58,7 +58,7 @@ namespace Task1.Server.Setup
                     ? (!string.IsNullOrEmpty(session["SQLSERVER"]) ? Remote : Later)
                     : instances.Count > 0 ? Local : Remote;
             }
-            session.Log($"Robira: {instances.Count} local SQL Server instance(s): {string.Join(", ", instances.Select(instance => instance.Describe()))}; SQLMODE={session["SQLMODE"]}");
+            session.Log($"Botream: {instances.Count} local SQL Server instance(s): {string.Join(", ", instances.Select(instance => instance.Describe()))}; SQLMODE={session["SQLMODE"]}");
             return ActionResult.Success;
         }
 
@@ -98,7 +98,7 @@ namespace Task1.Server.Setup
                 {
                     var password = SqlSetup.PrepareLocal(instance, database);
                     url = SqlSetup.DatabaseUrl("localhost", instance.PlannedPort, database, SqlSetup.ServiceLogin, password, true);
-                    session.Log($"Robira: prepared database {database} and login {SqlSetup.ServiceLogin} on {instance.Name}");
+                    session.Log($"Botream: prepared database {database} and login {SqlSetup.ServiceLogin} on {instance.Name}");
                 }
                 else
                 {
@@ -120,10 +120,10 @@ namespace Task1.Server.Setup
             if (instance is null) return Fail(session, "The SQL Server instance was not found anymore.");
             if (!instance.Configure())
             {
-                session.Log($"Robira: {instance.Name} needs no changes");
+                session.Log($"Botream: {instance.Name} needs no changes");
                 return ActionResult.Success;
             }
-            session.Log($"Robira: restarting {instance.ServiceName} for TCP/IP on port {instance.PlannedPort} and SQL Server logins");
+            session.Log($"Botream: restarting {instance.ServiceName} for TCP/IP on port {instance.PlannedPort} and SQL Server logins");
             try
             {
                 Restart(instance.ServiceName);
@@ -152,7 +152,7 @@ namespace Task1.Server.Setup
             var replace = session.CustomActionData.ContainsKey("Replace") && session.CustomActionData["Replace"] == "1";
             if (config.ContainsKey("JWT_ACCESS_SECRET") && !replace)
             {
-                session.Log("Robira: the server is already set up; its database connection is kept");
+                session.Log("Botream: the server is already set up; its database connection is kept");
                 return ActionResult.Success;
             }
             config["DATABASE_URL"] = session.CustomActionData["Url"];
@@ -161,18 +161,24 @@ namespace Task1.Server.Setup
             File.WriteAllText(temp, new JavaScriptSerializer().Serialize(config));
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
-            session.Log("Robira: database connection written to server.json");
+            session.Log("Botream: database connection written to server.json");
             return ActionResult.Success;
         }
 
         /// <summary>
-        /// A server installed under the product's earlier name (Task1) keeps its settings and
-        /// secrets: %ProgramData%\Task1\Server is moved to the new folder before anything is written.
+        /// A server installed under one of the product's earlier names (Robira, Task1) keeps its settings
+        /// and secrets: %ProgramData%\Robira\Server (or ...\Task1\Server) is moved to the new folder
+        /// before anything is written.
         /// </summary>
         private static void AdoptLegacyConfig(Session session, string path)
         {
+            foreach (var legacy in new[] { "Robira", "Task1" }) AdoptLegacyConfig(session, path, legacy);
+        }
+
+        private static void AdoptLegacyConfig(Session session, string path, string legacyName)
+        {
             var dataDir = Path.GetDirectoryName(path);
-            var legacyDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Task1", "Server");
+            var legacyDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), legacyName, "Server");
             if (File.Exists(path) || !File.Exists(Path.Combine(legacyDir, "server.json"))) return;
             try
             {
@@ -187,11 +193,11 @@ namespace Task1.Server.Setup
                     var target = Path.Combine(dataDir, Path.GetFileName(folder));
                     if (!Directory.Exists(target)) Directory.Move(folder, target);
                 }
-                session.Log($"Robira: settings moved from {legacyDir} to {dataDir}");
+                session.Log($"Botream: settings moved from {legacyDir} to {dataDir}");
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
-                session.Log($"Robira: could not move {legacyDir}: {exception.Message}");
+                session.Log($"Botream: could not move {legacyDir}: {exception.Message}");
             }
         }
 
@@ -232,7 +238,7 @@ namespace Task1.Server.Setup
         private static bool UsesWindowsAccount(Session session) =>
             session["SQLAUTH"] == "sql" ? false : session["SQLAUTH"] == "windows" || string.IsNullOrEmpty(session["SQLUSER"]);
 
-        private static string Database(Session session) => string.IsNullOrWhiteSpace(session["SQLDATABASE"]) ? "Robira" : session["SQLDATABASE"].Trim();
+        private static string Database(Session session) => string.IsNullOrWhiteSpace(session["SQLDATABASE"]) ? "Botream" : session["SQLDATABASE"].Trim();
 
         private static int Port(Session session) => int.TryParse(session["SQLPORT"], out var port) ? port : 1433;
 
@@ -275,7 +281,7 @@ namespace Task1.Server.Setup
 
         private static ActionResult Fail(Session session, string message)
         {
-            session.Log($"Robira: {message}");
+            session.Log($"Botream: {message}");
             using var record = new Record { FormatString = message };
             session.Message(InstallMessage.Error | (InstallMessage)MessageButtons.OK | (InstallMessage)MessageIcon.Error, record);
             return ActionResult.Failure;

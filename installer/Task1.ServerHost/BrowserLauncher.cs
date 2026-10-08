@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Task1.ServerHost;
 
 /// <summary>
-/// Opens Robira in the default browser once the freshly started service answers, so the setup
+/// Opens Botream in the default browser once the freshly started service answers, so the setup
 /// wizard shows instead of a "cannot connect" page while Node is still starting.
 /// </summary>
 public static class BrowserLauncher

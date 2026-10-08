@@ -6,9 +6,9 @@ Bu adım adım kılavuz sizi yeni bir kurulumdan ilk tamamlanmış çalıştırm
 
 İhtiyacınız olanlar:
 
-- çalışan bir Robira Server ve bir yönetici veya geliştirici hesabı ([Sunucuyu kurun](install-server.html)),
-- üzerinde çalıştığınız bilgisayara kurulmuş ve sunucuya bağlı bir Robira Agent ([Ajanları kurun](install-agent.html)),
-- o bilgisayardaki Chrome'da Robira Element Capture eklentisi ([Tarayıcı eklentisini kurun](install-extension.html)).
+- çalışan bir Botream Server ve bir yönetici veya geliştirici hesabı ([Sunucuyu kurun](install-server.html)),
+- üzerinde çalıştığınız bilgisayara kurulmuş ve sunucuya bağlı bir Botream Agent ([Ajanları kurun](install-agent.html)),
+- o bilgisayardaki Chrome'da Botream Element Capture eklentisi ([Tarayıcı eklentisini kurun](install-extension.html)).
 
 > **İpucu:** İlk görevinizi aynı bilgisayarda oluşturun ve çalıştırın. Element yakalama her zaman tarayıcınızın bulunduğu bilgisayardaki ajan üzerinden çalışır; bu örnekteki `messagebox` komutu da ajanın ekranında açılır.
 
@@ -20,7 +20,7 @@ Web uygulamasını `http://<server-name>:<port>` adresinde açın (yöneticiniz 
 
 ## 2. Ajanın çevrimiçi olduğunu kontrol edin {#2-check-that-the-agent-is-online}
 
-Ajan bilgisayarında Robira Agent simgesi bildirim alanında bulunur. Fareyle üzerine gelin: araç ipucunda **Robira Agent · Connected** yazmalıdır. Simgeye tıkladığınızda sunucuyu, ajan adını ve son çalıştırmaları gösteren ajan gösterge paneli açılır.
+Ajan bilgisayarında Botream Agent simgesi bildirim alanında bulunur. Fareyle üzerine gelin: araç ipucunda **Botream Agent · Connected** yazmalıdır. Simgeye tıkladığınızda sunucuyu, ajan adını ve son çalıştırmaları gösteren ajan gösterge paneli açılır.
 
 | Araç ipucu / durum | Ne yapmalısınız |
 |---|---|
@@ -69,7 +69,7 @@ Görev bir web sayfası açar, başlığını okur, günlüğe yazar ve bir mesa
 
 **Selector** artık doldurulmuştur. Birden fazla ajan çevrimiçiyse, iletişim kutusu önce bu bilgisayardakini seçmenizi ister.
 
-> **Not:** Capture için bu bilgisayarda Robira Agent tepsi uygulaması ve Chrome'da Robira Element Capture eklentisi gerekir. İletişim kutusu bir sorun bildirirse bkz. [Tarayıcı eklentisini kurun](install-extension.html#troubleshooting).
+> **Not:** Capture için bu bilgisayarda Botream Agent tepsi uygulaması ve Chrome'da Botream Element Capture eklentisi gerekir. İletişim kutusu bir sorun bildirirse bkz. [Tarayıcı eklentisini kurun](install-extension.html#troubleshooting).
 
 ### Sonucu günlüğe yazın ve gösterin {#log-and-show-the-result}
 
@@ -82,7 +82,7 @@ Değişken eklemek için bir alana `$` yazın veya alanın değişken düğmesin
 
 Görevi görev dilinde görmek için orta paneli **Code** görünümüne geçirin. Görevi blok blok oluşturmak yerine buraya yazabilir veya yapıştırabilirsiniz:
 
-```robira
+```botream
 browser --action:open --url:"https://example.com" --output:page
 capture --browser:$page$ --action:gettext --dompath:"//h1" --output:heading
 log --message:"The heading is: $heading$"

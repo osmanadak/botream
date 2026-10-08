@@ -2,7 +2,7 @@
   "name": "@task1/extension-tests",
   "version": "0.1.0",
   "private": true,
-  "description": "Unit tests for the Robira Chrome extension (selector generation)",
+  "description": "Unit tests for the Botream Chrome extension (selector generation)",
   "type": "module",
   "scripts": {
     "test": "vitest run",

@@ -42,7 +42,7 @@ public sealed class HumanTaskExecutor(IHumanTaskClient? client = null) : IComman
 
     public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var tasks = client ?? throw new CommandNotSupportedException("humantask needs a connection to the Robira server (the Inbox is in the web app)");
+        var tasks = client ?? throw new CommandNotSupportedException("humantask needs a connection to the Botream server (the Inbox is in the web app)");
         switch (command.Required("action").ToLowerInvariant())
         {
             case "ask":

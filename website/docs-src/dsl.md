@@ -1,8 +1,8 @@
 # The task language (DSL)
 
-Every Robira task can be read and written as text: one command per line, with `--name:value` parameters. The **Code** view of the editor shows this text, and the blocks view is the same task drawn as cards.
+Every Botream task can be read and written as text: one command per line, with `--name:value` parameters. The **Code** view of the editor shows this text, and the blocks view is the same task drawn as cards.
 
-```robira
+```botream
 input --name:folder --type:string --default:"C:\Invoices"
 set --name:count --type:number --value:0
 loop --type:eachfile --folder:$folder$ --filter:*.pdf --variable:file
@@ -12,7 +12,7 @@ endloop
 log --message:"$count$ invoices processed"
 ```
 
-> **Note:** The text is a view of the task. Robira stores the task as structured commands and the agents run those; you never have to keep the text and the blocks in sync yourself.
+> **Note:** The text is a view of the task. Botream stores the task as structured commands and the agents run those; you never have to keep the text and the blocks in sync yourself.
 
 ## Lines and commands
 
@@ -22,7 +22,7 @@ log --message:"$count$ invoices processed"
 - A parameter may appear only once per line.
 - There is no comment syntax: `#` or `//` at the start of a line is an error. Use the `comment` command, which does nothing when the task runs:
 
-```robira
+```botream
 comment --text:"Log in with the service account"
 ```
 
@@ -36,7 +36,7 @@ A parameter is written `--name:value`, with no space around the colon.
 
 An unquoted value runs to the end of the line or up to the next ` --name:`; spaces at its end are dropped. Spaces inside are allowed, so conditions and JSON need no quotes:
 
-```robira
+```botream
 if --condition:$count$ > 5 and $status$ = "ok"
     log --message:Status ok
 endif
@@ -68,7 +68,7 @@ Inside quotes, the backtick (`` ` ``) starts an escape:
 
 A backtick followed by any other character stays a backtick. Backslashes are always literal, so Windows paths and regular expressions are written as they are. Outside quotes nothing is escaped.
 
-```robira
+```botream
 log --message:"Line one`nLine two"
 messagebox --message:"Click `"Continue`" when you are ready"
 file --action:write --path:C:\Out\report.txt --content:$text$
@@ -106,7 +106,7 @@ Tasks written before this syntax used an open form (`$name` without the closing 
 
 `input` and `output` declare the task's parameters (see [task inputs and outputs](variables.html#task-inputs-and-outputs)). They must be at the top of the task; only `comment` lines may come before them. A name can be declared only once.
 
-```robira
+```botream
 comment --text:"Books one invoice"
 input --name:invoiceNo --type:string
 input --name:retries --type:number --default:3 --required:false
@@ -126,7 +126,7 @@ Block commands enclose other commands and end with their own end line. End lines
 
 ### if / elseif / else
 
-```robira
+```botream
 if --condition:$total$ > 1000
     log --message:"Needs approval"
 elseif --condition:$total$ = 0
@@ -148,7 +148,7 @@ Instead of an expression, `if` and `elseif` can take a typed condition with `--t
 | `folderexists`, `foldernotexists` | `--path` | Same for folders |
 | `windowexists`, `windownotexists` | `--window`, `--timeout` | The window is open / closed, waiting up to `--timeout` seconds |
 
-```robira
+```botream
 if --type:string --left:$subject$ --operator:contains --right:invoice --ignorecase:true
     log --message:"Invoice mail"
 endif
@@ -161,7 +161,7 @@ endif
 
 `--type` chooses what the loop goes over: `range`, `list`, `datatable`, `condition` (while), `excelrows`, `eachfile`, `eachfolder` or `queue`. Every type except `condition` names a loop variable with `--variable`.
 
-```robira
+```botream
 loop --type:range --from:1 --to:10 --variable:i
     log --message:"Round $i$"
 endloop
@@ -175,7 +175,7 @@ endloop
 
 `break` leaves the innermost loop, `continue` goes on with its next round. Both are allowed only inside a loop.
 
-```robira
+```botream
 loop --type:datatable --table:$orders$ --variable:row
     if --condition:$row.Status$ = "cancelled"
         continue
@@ -189,7 +189,7 @@ endloop
 
 ### try / catch / finally
 
-```robira
+```botream
 browser --action:open --url:"https://portal.example.com" --output:portal
 try
     capture --browser:$portal$ --action:click --dompath:"#export"
@@ -206,7 +206,7 @@ See [Error handling and retries](error-handling.html).
 
 `step` groups commands under a description. It changes nothing about how they run.
 
-```robira
+```botream
 step --description:"Read the input file"
     csv --action:read --file:C:\In\orders.csv --output:orders
 endstep
@@ -224,7 +224,7 @@ endstep
 | Negation | `!` before a value or a parenthesis |
 | Values | `$variable$` references, numbers, `"quoted text"`, `true`, `false`, `null`, and bare words (read as text) |
 
-```robira
+```botream
 if --condition:$amount$ >= 100 and ($country$ = "DE" or $country$ = "AT")
     log --message:"EU invoice above limit"
 endif

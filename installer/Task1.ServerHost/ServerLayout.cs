@@ -4,15 +4,15 @@ namespace Task1.ServerHost;
 
 /// <summary>
 /// Where the installed pieces are: <c>node\node.exe</c>, <c>server\dist\index.js</c> and
-/// <c>web\</c> next to this exe; settings, logs and secrets under <c>%ProgramData%\Robira\Server</c>
-/// (not <c>%ProgramData%\Robira</c> itself, which an agent on the same machine uses).
+/// <c>web\</c> next to this exe; settings, logs and secrets under <c>%ProgramData%\Botream\Server</c>
+/// (not <c>%ProgramData%\Botream</c> itself, which an agent on the same machine uses).
 /// </summary>
 public sealed record ServerLayout(string NodeExe, string EntryScript, string WebRoot, string DataDir, int Port)
 {
-    public const string ServiceName = "RobiraServer";
+    public const string ServiceName = "BotreamServer";
 
     /// <summary>Written by the installer (the port chosen during setup).</summary>
-    public const string RegistryKey = @"SOFTWARE\Robira\Server";
+    public const string RegistryKey = @"SOFTWARE\Botream\Server";
 
     public const int DefaultPort = 3000;
 
@@ -22,8 +22,8 @@ public sealed record ServerLayout(string NodeExe, string EntryScript, string Web
     {
         var baseDir = AppContext.BaseDirectory;
         var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-        var dataDir = Path.Combine(programData, "Robira", "Server");
-        AdoptLegacyData(Path.Combine(programData, "Task1", "Server"), dataDir);
+        var dataDir = Path.Combine(programData, "Botream", "Server");
+        foreach (var legacy in new[] { "Robira", "Task1" }) AdoptLegacyData(Path.Combine(programData, legacy, "Server"), dataDir);
         return new ServerLayout(
             Path.Combine(baseDir, "node", "node.exe"),
             Path.Combine(baseDir, "server", "dist", "index.js"),
@@ -33,7 +33,7 @@ public sealed record ServerLayout(string NodeExe, string EntryScript, string Web
     }
 
     /// <summary>
-    /// Settings and secrets written under the product's earlier name (Task1) are moved to the new
+    /// Settings and secrets written under the product's earlier names (Robira, Task1) are moved to the new
     /// folder once, so an upgraded server keeps its database connection and encryption keys.
     /// </summary>
     private static void AdoptLegacyData(string legacyDir, string dataDir)
@@ -63,7 +63,8 @@ public sealed record ServerLayout(string NodeExe, string EntryScript, string Web
 
     private static int ReadPort()
     {
-        using var key = Registry.LocalMachine.OpenSubKey(RegistryKey);
+        // Before the installer writes the new key, an upgraded machine still has the earlier one.
+        using var key = Registry.LocalMachine.OpenSubKey(RegistryKey) ?? Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Robira\Server");
         return key?.GetValue("Port") switch
         {
             int port when port is > 0 and < 65536 => port,

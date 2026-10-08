@@ -57,7 +57,7 @@ const UI = {
     noParams: 'No parameters.',
     examples: 'Examples',
     commandsTitle: 'Command reference',
-    commandsLead: (count) => `All ${count} Robira commands by category.`,
+    commandsLead: (count) => `All ${count} Botream commands by category.`,
     commandsIntro: (count) => `Every command of the task language, ${count} in all, generated from the definitions the editor and the agent use. See <a href="dsl.html">The task language</a> for the syntax.`,
     categoryTitle: (category) => `${category} commands`,
     categoryLead: (category, names) => `Reference of the ${category} commands: ${names}.`,
@@ -103,7 +103,7 @@ const UI = {
     noParams: 'Parametre yok.',
     examples: 'Örnekler',
     commandsTitle: 'Komut referansı',
-    commandsLead: (count) => `Robira'nın ${count} komutunun tamamı, kategorilere göre.`,
+    commandsLead: (count) => `Botream'in ${count} komutunun tamamı, kategorilere göre.`,
     commandsIntro: (count) => `Görev dilinin ${count} komutunun tamamı; editörün ve ajanın kullandığı tanımlardan üretilir. Söz dizimi için <a href="dsl.html">Görev dili</a> sayfasına bakın.`,
     categoryTitle: (category) => `${category} komutları`,
     categoryLead: (category, names) => `${category} komutlarının referansı: ${names}.`,
@@ -219,7 +219,7 @@ writeEditorExamples();
 
 const COMMAND_WORDS = new Set([...COMMAND_NAMES, 'elseif', 'else', 'catch', 'finally', 'endif', 'endloop', 'endtry', 'endstep']);
 
-function highlightRobira(code) {
+function highlightBotream(code) {
   return code
     .split('\n')
     .map((line) => {
@@ -293,7 +293,7 @@ function renderMarkdown(markdown) {
     return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${html}</h${depth}>\n`;
   };
   renderer.code = ({ text, lang }) => {
-    const body = lang === 'robira' || lang === 'task1' ? highlightRobira(text) : escapeHtml(text);
+    const body = lang === 'botream' || lang === 'task1' ? highlightBotream(text) : escapeHtml(text);
     return `<pre class="code"><code class="language-${escapeHtml(lang || 'text')}">${body}</code></pre>\n`;
   };
   renderer.blockquote = function ({ tokens }) {
@@ -322,7 +322,7 @@ function renderMarkdown(markdown) {
 
 /** The first H1 and the first paragraph. */
 function pageMeta(markdown) {
-  const title = /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() ?? 'Robira';
+  const title = /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() ?? 'Botream';
   const lead = markdown.replace(/^#.*$/m, '').trim().split(/\n\s*\n/)[0]?.replace(/[*_`[\]]/g, '').replace(/\(([^)]+)\)/g, '').trim() ?? '';
   return { title, lead };
 }
@@ -436,7 +436,7 @@ function buildLanguage(lang) {
     const list = examples.get(definition.name) ?? [];
     if (list.length > 0) {
       parts.push(`<h4>${ui.examples}</h4>`);
-      for (const example of list) parts.push(`<pre class="code"><code class="language-robira">${highlightRobira(example)}</code></pre>`);
+      for (const example of list) parts.push(`<pre class="code"><code class="language-botream">${highlightBotream(example)}</code></pre>`);
     }
     parts.push('</section>');
     return parts.join('\n');
@@ -533,7 +533,7 @@ function buildLanguage(lang) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(page.title)} · Robira ${ui.docs}</title>
+<title>${escapeHtml(page.title)} · Botream ${ui.docs}</title>
 <meta name="description" content="${escapeHtml(page.lead)}">
 <link rel="alternate" hreflang="${otherLang}" href="${otherHref(slug)}">
 <link rel="icon" href="${up}../assets/favicon.ico" sizes="any">
@@ -545,7 +545,7 @@ function buildLanguage(lang) {
 <body>
 <header class="topbar">
   <button class="menu-button" aria-label="${ui.menu}" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="${up}../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">${ui.docs}</span></a>
+  <a class="brand" href="index.html"><img src="${up}../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">${ui.docs}</span></a>
   <div class="search">
     <input id="search" type="search" placeholder="${ui.search}   ( / )" autocomplete="off" aria-label="${ui.search}">
     <div id="search-results" class="search-results" hidden></div>
@@ -565,7 +565,7 @@ function buildLanguage(lang) {
       ${previous ? `<a class="prev" href="${previous.slug}.html"><span>${ui.previous}</span>${escapeHtml(previous.title)}</a>` : '<span></span>'}
       ${next ? `<a class="next" href="${next.slug}.html"><span>${ui.next}</span>${escapeHtml(next.title)}</a>` : '<span></span>'}
     </nav>
-    <footer class="footer">Robira ${version} · ${ui.generated} ${new Date().toISOString().slice(0, 10)}</footer>
+    <footer class="footer">Botream ${version} · ${ui.generated} ${new Date().toISOString().slice(0, 10)}</footer>
   </main>
   <aside class="toc" aria-label="${ui.onThisPage}">${toc.length > 1 ? `<div class="toc-title">${ui.onThisPage}</div><ul>${toc.map((entry) => `<li class="d${entry.depth}"><a href="#${entry.id}">${escapeHtml(entry.text)}</a></li>`).join('')}</ul>` : ''}</aside>
 </div>
@@ -586,7 +586,7 @@ function buildLanguage(lang) {
     headings: page.toc.map((entry) => ({ id: entry.id, text: entry.text })),
     text: plainText(page.html).slice(0, 15000),
   }));
-  writeFileSync(join(dir, 'search-index.js'), `window.ROBIRA_SEARCH=${JSON.stringify(index)};\n`);
+  writeFileSync(join(dir, 'search-index.js'), `window.BOTREAM_SEARCH=${JSON.stringify(index)};\n`);
 
   // Links between pages, and their anchors, must resolve.
   const broken = [];

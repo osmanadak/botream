@@ -20,7 +20,7 @@ internal sealed class RecorderBarWindow : Window
 
     public RecorderBarWindow()
     {
-        Title = "Robira Recording";
+        Title = "Botream Recording";
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;

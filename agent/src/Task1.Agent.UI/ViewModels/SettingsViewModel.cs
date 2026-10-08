@@ -45,7 +45,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool CanEdit => _mode.CanEditSettings;
 
-    /// <summary>Installed agents are started by the RobiraAgent service, not by the Run key.</summary>
+    /// <summary>Installed agents are started by the BotreamAgent service, not by the Run key.</summary>
     public bool ShowStartWithWindows => !_mode.Machine;
 
     public bool ShowMachineNote => _mode.Machine;
@@ -56,7 +56,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string MachineNote => Unattended
         ? "These settings apply to every user of this machine. It is set up as an unattended robot: Windows signs in automatically and the agent is always kept running."
-        : "These settings apply to every user of this machine. The Robira Agent service starts the agent when someone signs in.";
+        : "These settings apply to every user of this machine. The Botream Agent service starts the agent when someone signs in.";
 
     [ObservableProperty]
     private string _serverUrl;

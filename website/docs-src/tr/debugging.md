@@ -94,7 +94,7 @@ Notlar:
 
 Herhangi bir çalıştırma sırasında ajan makinesine bakan kişi hangi adımın çalıştığını görür (masaüstü olmayan Windows hizmeti hiçbir şey göstermez):
 
-- **İlerleme paneli:** Robira Agent tepsi uygulaması sağ altta görevi, geçerli komutu ve satırı, geçen süreyi ve duraklatma ile durdurma düğmelerini içeren küçük bir panel gösterir. Klavye odağını asla almaz.
+- **İlerleme paneli:** Botream Agent tepsi uygulaması sağ altta görevi, geçerli komutu ve satırı, geçen süreyi ve duraklatma ile durdurma düğmelerini içeren küçük bir panel gösterir. Klavye odağını asla almaz.
 - **Web sayfaları:** görünür bir tarayıcıda, her tıklama, yazma veya başka bir element eyleminden önce bir işaretçi elemente doğru kayar ve eylemin adını ("Click", "Type"…) içeren turuncu bir çerçeve yaklaşık bir saniye boyunca elementi çevreler.
 - **Masaüstü programları:** her element eyleminden önce gerçek fare işaretçisi elemente atlar ve turuncu bir çerçeve kısa bir süre elementi çevreler; `sendkeys` klavye odağına sahip elementi çerçeve içine alır, `mouse` ise kullandığı her konumu işaretler.
 
@@ -106,6 +106,6 @@ Bir görevi ajan makinesinde komut komut takip etmek için bunu kesme noktaları
 - Başarısız bir çalıştırma başarısız olan satırı, bir ekran görüntüsünü ve değişkenleri saklar; **Analyze with AI** bunu açıklayabilir; bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html#when-a-run-fails).
 - `log --level:debug`, siz test ederken günlüğe ek ayrıntı yazar. Bir yönetici [Ayarlar](settings.html) içinde **Keep debug log lines** seçeneğini kapatmadıkça hata ayıklama satırları saklanır.
 
-```robira
+```botream
 log --message:"Response body: $response.Body$" --level:debug
 ```

@@ -1,7 +1,7 @@
 <Window x:Class="Task1.Agent.UI.Views.RegionPickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Robira Area Picker"
+        Title="Botream Area Picker"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" Cursor="Cross">
     <Canvas x:Name="Surface">
@@ -27,7 +27,7 @@
                 <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.35" Color="#4F46E5" />
             </Border.Effect>
             <TextBlock Foreground="White" FontSize="13">
-                <Run x:Name="InstructionText" Text="Robira: drag a rectangle around the area to watch" FontWeight="SemiBold" />
+                <Run x:Name="InstructionText" Text="Botream: drag a rectangle around the area to watch" FontWeight="SemiBold" />
                 <Run Text="   Esc or right-click to cancel" Foreground="#DDE0FF" />
             </TextBlock>
         </Border>

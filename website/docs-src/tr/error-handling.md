@@ -4,7 +4,7 @@ Bir komut başarısız olduğunda, göreviniz hatayı ele almadıkça çalışt�
 
 ## try, catch ve finally {#try-catch-and-finally}
 
-```robira
+```botream
 browser --action:open --url:"https://portal.example.com" --output:portal
 try
     capture --browser:$portal$ --action:click --dompath:"#export" --timeout:20
@@ -39,7 +39,7 @@ Her catch'in yerleşik bir `$error$` doldurduğu dönemde yazılmış görevler 
 
 `catch`, mesajı ve satırı kendi değişkenlerinize de kopyalayabilir:
 
-```robira
+```botream
 try
     excel --action:open --file:C:\In\orders.xlsx --session:orders
 catch --errormessage:problem --errorline:failedAt
@@ -49,7 +49,7 @@ endtry
 
 ## İş kuralı hataları ve sistem hataları {#business-and-system-errors}
 
-Robira iki tür hatayı birbirinden ayırır:
+Botream iki tür hatayı birbirinden ayırır:
 
 | Tür | Anlamı | Örnekler | Yeniden denenir mi? |
 |---|---|---|---|
@@ -68,7 +68,7 @@ Tür, bundan sonra ne olacağını belirler:
 
 `catch --errortype:business` (veya `system`) yalnızca o türdeki hataları ele alır. Diğer tür, aradaki finally bölümleri çalıştıktan sonra dıştaki bir catch'e geçer.
 
-```robira
+```botream
 try
     runtask --name:BookInvoice --invoiceNo:$row.No$
 catch --error:err --errortype:business
@@ -80,7 +80,7 @@ endtry
 
 `throw`, normal akışı kendi oluşturduğunuz bir hatayla durdurur. Hatayı en yakın catch ele alır; catch yoksa çalıştırma sizin mesajınızla başarısız olur.
 
-```robira
+```botream
 if --condition:$total$ <= 0
     throw --message:"Invoice $no$ has no total"
 endif
@@ -92,7 +92,7 @@ endif
 - `--type:business` varsayılandır; kendiniz tespit ettiğiniz teknik hatalar için `--type:system` kullanın, böylece yeniden denemeler ve kuyruklar onları buna göre ele alır.
 - `--message` zorunludur; ancak catch bölümü içinde mesajsız `throw`, yakalanan hatayı mesajını ve türünü koruyarak dışarıdaki bir sonraki catch'e iletir.
 
-```robira
+```botream
 try
     database --action:execute --session:erp --query:"UPDATE Orders SET Status='Booked' WHERE Id=@id" --params:id=$id$
 catch --error:err
@@ -131,7 +131,7 @@ Günlük bunu belirtir ("A passing problem: … Trying once more") ve işe yarad
 | `file --action:wait` | Hâlâ yazılmakta olan bir dosya |
 | `runtask` | Teknik bir nedenle başarısız olan çağrılmış bir görev |
 
-```robira
+```botream
 restapi --action:post --url:"https://api.example.com/bookings" --body:$booking$ --output:response --retry:3 --retryinterval:5
 capture --browser:$shop$ --action:click --dompath:"#checkout" --retry:2 --retryinterval:2
 ```
@@ -144,7 +144,7 @@ Her başarısız deneme günlüğe bir uyarı yazar ("Attempt 1 of 4 failed: …
 
 `wait`, süresi dolduğunda başarısız olmaz: bir uyarı günlüğe yazar, görev devam eder ve `--output` değeri `false` olur. Başarısız olmasını, böylece bir catch'in onu ele almasını sağlamak için `--failontimeout:true` ekleyin.
 
-```robira
+```botream
 wait --type:fileexists --path:C:\In\*.csv --timeout:300 --failontimeout:true
 ```
 

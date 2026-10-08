@@ -93,7 +93,7 @@ Copy and cut put the selected blocks on the clipboard as task text. You can past
 
 Ctrl+/ (or **Disable** in the block menu or the properties panel) switches the selected commands off. A disabled command stays in the task, greyed out with a **Disabled** badge, but does not run and is not validated; a disabled block takes everything inside it along. Press Ctrl+/ again to enable it. In the task text a disabled command carries `--disabled:true`.
 
-```robira
+```botream
 log --message:"Only while testing" --disabled:true
 ```
 
@@ -101,7 +101,7 @@ log --message:"Only while testing" --disabled:true
 
 A **Step** groups commands under a name, such as "Log in to the portal". It does nothing itself; the commands inside run in order. Use steps to structure long tasks: they fold like other blocks, and **Run from here** works on a step and on the commands inside it.
 
-```robira
+```botream
 step --description:"Log in to the portal"
     browser --action:open --url:"https://portal.example.com" --output:portal
     capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Username$

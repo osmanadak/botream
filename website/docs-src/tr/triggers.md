@@ -15,7 +15,7 @@ Zamanlamalar gibi tetikleyiciler de görevin **genel sürümünü**, tetikleyici
 
 Olayın ayrıntıları göreve `trigger` girdisi olarak, bir record şeklinde ulaşır. Kullanmak için bu girdiyi tanımlayın:
 
-```robira
+```botream
 input --name:trigger --type:record --required:false
 log --message:"New file: $trigger.Path$"
 ```
@@ -29,7 +29,7 @@ log --message:"New file: $trigger.Path$"
 
 Bir postanın `Id` değeri `mail` komutuyla kullanılabilir; örneğin eklerini kaydetmek için:
 
-```robira
+```botream
 input --name:trigger --type:record --required:false
 mail --action:saveattachments --server:imap.company.com --credential:$mailbox$ --id:$trigger.Id$ --destination:C:\In\$trigger.Id$
 ```
@@ -73,16 +73,16 @@ Koşula uyan her okunmamış posta görevi bir kez başlatır ve **okundu olarak
 
 ### Webhook tetikleyicileri {#webhook-triggers}
 
-Bir webhook tetikleyicisi oluşturulduğunda Robira, adresini ve bir **token** değerini bir kez gösterir. Diğer sistemler onu `POST` ile çağırır:
+Bir webhook tetikleyicisi oluşturulduğunda Botream, adresini ve bir **token** değerini bir kez gösterir. Diğer sistemler onu `POST` ile çağırır:
 
 ```bash
 curl -X POST "https://rpa-server/api/hooks/12" \
-  -H "X-Robira-Token: <token>" \
+  -H "X-Botream-Token: <token>" \
   -H "Content-Type: application/json" \
   -d "{\"orderNo\": \"A-17\"}"
 ```
 
-- Token, `X-Robira-Token` başlığında veya adreste `?token=` olarak gönderilir. Yanlış veya eksik token, tetikleyici yokmuş gibi `404` döndürür.
+- Token, `X-Botream-Token` başlığında veya adreste `?token=` olarak gönderilir. Yanlış veya eksik token, tetikleyici yokmuş gibi `404` döndürür.
 - Yanıt `202` ve `{"status": "Started", "executionId": "1042"}` ya da hiçbir ajan boş değilse `"Queued"` olur; kapatılmış bir tetikleyici `409` döndürür.
 - Tetikleyici menüsündeki **New token** token'ı değiştirir; eskisi hemen çalışmaz olur.
 - Adres oturum açma gerektirmez. Onu yalnızca çağıracak sistemlerle, tercihen HTTPS üzerinden paylaşın.
@@ -91,7 +91,7 @@ curl -X POST "https://rpa-server/api/hooks/12" \
 
 **Key combination** alanına tıklayın ve tuşlara basın, örneğin `Ctrl+Shift+F9`. Bir kombinasyon Ctrl, Alt, Shift veya Win içermelidir; F tuşları, Pause ve Print Screen tek başına kullanılabilir. Bir ajanın iki hotkey tetikleyicisi aynı kombinasyonu paylaşamaz ve başka bir programın tuttuğu bir kombinasyon reddedilir (tetikleyici nedenini gösterir).
 
-Hotkey'ler, ajan makinesinde biri oturum açmışken ve Robira Agent tepsi uygulaması çalışırken çalışır.
+Hotkey'ler, ajan makinesinde biri oturum açmışken ve Botream Agent tepsi uygulaması çalışırken çalışır.
 
 ## Ajan meşgul olduğunda {#when-the-agent-is-busy}
 

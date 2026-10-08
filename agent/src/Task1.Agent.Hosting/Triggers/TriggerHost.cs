@@ -136,7 +136,7 @@ public sealed class TriggerHost : IDisposable
     private IDisposable StartHotkey(WatchedTrigger trigger)
     {
         var hotkey = HotkeyParser.Parse(trigger.Text("keys"), out var error) ?? throw new InvalidOperationException(error);
-        if (_hotkeys is null) throw new InvalidOperationException("Key combinations need the Robira Agent tray app on the machine");
+        if (_hotkeys is null) throw new InvalidOperationException("Key combinations need the Botream Agent tray app on the machine");
         var registration = _hotkeys.Register(hotkey, () => _ = FireAsync(trigger, new Dictionary<string, object?>
         {
             ["Keys"] = hotkey.Text,

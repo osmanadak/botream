@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Error handling and retries · Robira Docs</title>
+<title>Error handling and retries · Botream Docs</title>
 <meta name="description" content="When a command fails, the run stops with an error unless your task handles it. Use try/catch/finally to react to errors, --retry to try flaky steps again, and throw to stop on purpose when the data breaks a rule of your process.">
 <link rel="alternate" hreflang="tr" href="tr/error-handling.html">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
@@ -15,7 +15,7 @@
 <body>
 <header class="topbar">
   <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Robira</span><span class="brand-docs">Docs</span></a>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
   <div class="search">
     <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
     <div id="search-results" class="search-results" hidden></div>
@@ -25,13 +25,13 @@
   <span class="version">v0.1.0</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="Docs"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Robira documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="sap.html">SAP automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html" aria-current="page">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="triggers.html">Triggers</a></li><li><a href="queues.html">Work queues</a></li><li><a href="inbox.html">Inbox and human tasks</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <nav class="sidebar" aria-label="Docs"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Botream documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="sap.html">SAP automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html" aria-current="page">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="triggers.html">Triggers</a></li><li><a href="queues.html">Work queues</a></li><li><a href="inbox.html">Inbox and human tasks</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
   <main class="content">
     <article>
       <h1>Error handling and retries</h1>
       <p>When a command fails, the run stops with an error unless your task handles it. Use <code>try</code>/<code>catch</code>/<code>finally</code> to react to errors, <code>--retry</code> to try flaky steps again, and <code>throw</code> to stop on purpose when the data breaks a rule of your process.</p>
 <h2 id="try-catch-and-finally"><a class="anchor" href="#try-catch-and-finally" aria-hidden="true">#</a>try, catch and finally</h2>
-<pre class="code"><code class="language-robira"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+<pre class="code"><code class="language-botream"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
 <span class="tok-cmd">try</span>
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#export&quot;</span> <span class="tok-param">--timeout:</span>20
 <span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
@@ -79,13 +79,13 @@
 </tbody></table>
 </div><p>Tasks written when every catch filled a built-in <code>$error$</code> keep working: when they are opened, each of their catch sections gets <code>--error:error</code>.</p>
 <p><code>catch</code> can also copy the message and the line into variables of your own:</p>
-<pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">try</span>
     <span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span>C:\In\orders.xlsx <span class="tok-param">--session:</span>orders
 <span class="tok-cmd">catch</span> <span class="tok-param">--errormessage:</span>problem <span class="tok-param">--errorline:</span>failedAt
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Line <span class="tok-var">$failedAt$</span>: <span class="tok-var">$problem$</span>&quot;</span> <span class="tok-param">--level:</span>error
 <span class="tok-cmd">endtry</span></code></pre>
 <h2 id="business-and-system-errors"><a class="anchor" href="#business-and-system-errors" aria-hidden="true">#</a>Business and system errors</h2>
-<p>Robira distinguishes two kinds of errors:</p>
+<p>Botream distinguishes two kinds of errors:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -117,14 +117,14 @@
 </ul>
 <h3 id="handling-one-type-only"><a class="anchor" href="#handling-one-type-only" aria-hidden="true">#</a>Handling one type only</h3>
 <p><code>catch --errortype:business</code> (or <code>system</code>) handles only errors of that type. The other type passes on to an outer catch, after the finally sections in between have run.</p>
-<pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">try</span>
     <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span>BookInvoice <span class="tok-param">--invoiceNo:</span><span class="tok-var">$row.No$</span>
 <span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err <span class="tok-param">--errortype:</span>business
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Skipped invoice <span class="tok-var">$row.No$</span>: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>warning
 <span class="tok-cmd">endtry</span></code></pre>
 <h2 id="raising-errors-with-throw"><a class="anchor" href="#raising-errors-with-throw" aria-hidden="true">#</a>Raising errors with throw</h2>
 <p><code>throw</code> stops the normal flow with an error of your own. The nearest catch handles it; without one, the run fails with your message.</p>
-<pre class="code"><code class="language-robira"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$total$</span> &lt;= 0
+<pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$total$</span> &lt;= 0
     <span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$no$</span> has no total&quot;</span>
 <span class="tok-cmd">endif</span>
 <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$response.StatusCode$</span> = 503
@@ -134,7 +134,7 @@
 <li><code>--type:business</code> is the default; use <code>--type:system</code> for technical failures you detect yourself, so that retries and queues treat them as such.</li>
 <li><code>--message</code> is required, except inside a catch section: there, <code>throw</code> without a message passes the caught error on to the next catch outside, keeping its message and type.</li>
 </ul>
-<pre class="code"><code class="language-robira"><span class="tok-cmd">try</span>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">try</span>
     <span class="tok-cmd">database</span> <span class="tok-param">--action:</span>execute <span class="tok-param">--session:</span>erp <span class="tok-param">--query:</span><span class="tok-str">&quot;UPDATE Orders SET Status='Booked' WHERE Id=@id&quot;</span> <span class="tok-param">--params:</span>id=<span class="tok-var">$id$</span>
 <span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booking failed: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
@@ -193,14 +193,14 @@
 <td>A called task that fails for a technical reason</td>
 </tr>
 </tbody></table>
-</div><pre class="code"><code class="language-robira"><span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/bookings&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$booking$</span> <span class="tok-param">--output:</span>response <span class="tok-param">--retry:</span>3 <span class="tok-param">--retryinterval:</span>5
+</div><pre class="code"><code class="language-botream"><span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>post <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/bookings&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$booking$</span> <span class="tok-param">--output:</span>response <span class="tok-param">--retry:</span>3 <span class="tok-param">--retryinterval:</span>5
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#checkout&quot;</span> <span class="tok-param">--retry:</span>2 <span class="tok-param">--retryinterval:</span>2</code></pre>
 <p>Each failed attempt writes a warning to the log (&quot;Attempt 1 of 4 failed: … Retrying in 5s&quot;). When the last attempt fails too, the command fails with its error, which a catch can handle. Business errors are never retried.</p>
 <blockquote class="callout tip"><p><strong>Tip:</strong> Web and desktop commands already wait up to <code>--timeout</code> seconds (30 by default) for their element. Use <code>--retry</code> for failures that a later attempt can cure, not to make a short timeout longer.</p>
 </blockquote>
 <h2 id="waits-that-time-out"><a class="anchor" href="#waits-that-time-out" aria-hidden="true">#</a>Waits that time out</h2>
 <p><code>wait</code> does not fail when its time is up: it logs a warning, the task goes on, and <code>--output</code> receives <code>false</code>. Add <code>--failontimeout:true</code> to make it fail, so that a catch handles it.</p>
-<pre class="code"><code class="language-robira"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.csv <span class="tok-param">--timeout:</span>300 <span class="tok-param">--failontimeout:</span>true</code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.csv <span class="tok-param">--timeout:</span>300 <span class="tok-param">--failontimeout:</span>true</code></pre>
 <h2 id="messages-and-prompts"><a class="anchor" href="#messages-and-prompts" aria-hidden="true">#</a>Messages and prompts</h2>
 <p>Cancelling a <code>prompt</code> dialog on the agent machine fails the command. Wrap it in try/catch when the person may cancel.</p>
 <h2 id="when-a-run-fails"><a class="anchor" href="#when-a-run-fails" aria-hidden="true">#</a>When a run fails</h2>
@@ -228,7 +228,7 @@
       <a class="prev" href="finding-elements.html"><span>Previous</span>Finding elements reliably</a>
       <a class="next" href="versions.html"><span>Next</span>Versions and workspaces</a>
     </nav>
-    <footer class="footer">Robira 0.1.0 · Generated 2026-10-08</footer>
+    <footer class="footer">Botream 0.1.0 · Generated 2026-10-08</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch and finally</a></li><li class="d3"><a href="#the-error-variable">The error variable</a></li><li class="d2"><a href="#business-and-system-errors">Business and system errors</a></li><li class="d3"><a href="#handling-one-type-only">Handling one type only</a></li><li class="d2"><a href="#raising-errors-with-throw">Raising errors with throw</a></li><li class="d2"><a href="#retrying-a-command">Retrying a command</a></li><li class="d3"><a href="#passing-problems-are-tried-again-by-themselves">Passing problems are tried again by themselves</a></li><li class="d3"><a href="#retry">--retry</a></li><li class="d2"><a href="#waits-that-time-out">Waits that time out</a></li><li class="d2"><a href="#messages-and-prompts">Messages and prompts</a></li><li class="d2"><a href="#when-a-run-fails">When a run fails</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Stopping at errors while debugging</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
 </div>

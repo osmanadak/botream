@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Robira Server installer (MSI). Installs the Node.js runtime, the server, the web app and the
-  service host into Program Files, registers the "RobiraServer" Windows service (LocalService,
+  Botream Server installer (MSI). Installs the Node.js runtime, the server, the web app and the
+  service host into Program Files, registers the "BotreamServer" Windows service (LocalService,
   automatic start), opens the chosen port in the firewall, sets up the SQL Server connection
   (a local instance, another computer's, or later in the browser) and finally opens the first-run
-  setup in the browser. Silent: msiexec /i Robira-Server.msi /qn PORT=3000 [SQLMODE=... see below]
+  setup in the browser. Silent: msiexec /i Botream-Server.msi /qn PORT=3000 [SQLMODE=... see below]
   Built by installer/build-server.ps1 (it stages the files and passes StageDir, CaDll, ProductVersion).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
@@ -12,14 +12,14 @@
      xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
      xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
 
-  <Package Name="Robira Server"
-           Manufacturer="Robira"
+  <Package Name="Botream Server"
+           Manufacturer="Botream"
            Version="$(var.ProductVersion)"
            UpgradeCode="6E2F6C39-9D0B-4C58-9F57-3A0C7B8D2E11"
            Scope="perMachine"
            Compressed="yes">
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Robira Server is already installed." />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Botream Server is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- Wizard pictures with the logo (installer/scripts/make-wizard-images.ps1 draws them). -->
@@ -32,19 +32,27 @@
 
     <!-- The port the server listens on; an upgrade keeps the one chosen before. -->
     <Property Id="PORT" Value="3000" Secure="yes">
-      <RegistrySearch Id="ExistingPort" Root="HKLM" Key="SOFTWARE\Robira\Server" Name="Port" Type="raw" Bitness="always64" />
+      <RegistrySearch Id="ExistingPort" Root="HKLM" Key="SOFTWARE\Botream\Server" Name="Port" Type="raw" Bitness="always64" />
     </Property>
+    <!-- A server installed under the product's earlier name (Robira) keeps its port too. -->
+    <Property Id="LEGACYPORT" Secure="yes">
+      <RegistrySearch Id="LegacyPort" Root="HKLM" Key="SOFTWARE\Robira\Server" Name="Port" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="CURRENTPORT" Secure="yes">
+      <RegistrySearch Id="CurrentPort" Root="HKLM" Key="SOFTWARE\Botream\Server" Name="Port" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="PORT" Value="[LEGACYPORT]" After="AppSearch" Sequence="both" Condition="LEGACYPORT AND NOT CURRENTPORT" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="Robira Server" />
+      <Directory Id="INSTALLFOLDER" Name="Botream Server" />
     </StandardDirectory>
     <StandardDirectory Id="CommonAppDataFolder">
-      <Directory Id="DATAROOT" Name="Robira">
+      <Directory Id="DATAROOT" Name="Botream">
         <Directory Id="DATAFOLDER" Name="Server" />
       </Directory>
     </StandardDirectory>
 
-    <Feature Id="Server" Title="Robira Server" Level="1">
+    <Feature Id="Server" Title="Botream Server" Level="1">
       <ComponentGroupRef Id="ServerFiles" />
       <ComponentRef Id="ServiceHost" />
       <ComponentRef Id="Settings" />
@@ -53,13 +61,13 @@
 
     <!--
       Where the SQL Server database is (installer/Task1.Server.Setup). Silent:
-        SQLMODE=local  [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Robira] [SQLUSER=... SQLPASSWORD=...]
-        SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Robira] SQLUSER=... SQLPASSWORD=... [SQLTRUSTCERT=0]
+        SQLMODE=local  [SQLINSTANCE=SQLEXPRESS] [SQLDATABASE=Botream] [SQLUSER=... SQLPASSWORD=...]
+        SQLMODE=remote SQLSERVER=sql01 [SQLPORT=1433] [SQLDATABASE=Botream] SQLUSER=... SQLPASSWORD=... [SQLTRUSTCERT=0]
         SQLMODE=later  (default) the browser setup asks
     -->
     <Property Id="SQLMODE" Secure="yes" />
     <Property Id="SQLINSTANCE" Secure="yes" />
-    <Property Id="SQLDATABASE" Value="Robira" Secure="yes" />
+    <Property Id="SQLDATABASE" Value="Botream" Secure="yes" />
     <Property Id="SQLAUTH" Secure="yes" />
     <Property Id="SQLSERVER" Secure="yes" />
     <Property Id="SQLPORT" Value="1433" Secure="yes" />
@@ -106,7 +114,7 @@
       <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenSetupInBrowser" Order="1"
                Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
     </UI>
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Robira in the browser to finish the setup" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Botream in the browser to finish the setup" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
 
     <!-- Waits until the service answers, then opens http://localhost:[PORT]/ as the signed-in user. -->
@@ -123,10 +131,10 @@
 
     <Component Id="ServiceHost" Directory="INSTALLFOLDER" Guid="3B8C0E52-4E7A-4C1B-8B8C-5B6B9F0D1A21">
       <File Id="ServiceHostExe" Source="$(var.StageDir)\Task1.ServerHost.exe" KeyPath="yes" />
-      <ServiceInstall Id="RobiraServerService"
-                      Name="RobiraServer"
-                      DisplayName="Robira Server"
-                      Description="Robira RPA server: web app, API, scheduler and agent connections."
+      <ServiceInstall Id="BotreamServerService"
+                      Name="BotreamServer"
+                      DisplayName="Botream Server"
+                      Description="Botream RPA server: web app, API, scheduler and agent connections."
                       Type="ownProcess"
                       Start="auto"
                       ErrorControl="normal"
@@ -136,15 +144,15 @@
         <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart"
                             RestartServiceDelayInSeconds="10" ResetPeriodInDays="1" />
       </ServiceInstall>
-      <ServiceControl Id="RobiraServerControl" Name="RobiraServer" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
-      <fw:FirewallException Id="RobiraServerPort" Name="Robira Server" Port="[PORT]" Protocol="tcp" Scope="any" Profile="all"
-                            Description="Web app and agent connections of Robira Server" />
+      <ServiceControl Id="BotreamServerControl" Name="BotreamServer" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      <fw:FirewallException Id="BotreamServerPort" Name="Botream Server" Port="[PORT]" Protocol="tcp" Scope="any" Profile="all"
+                            Description="Web app and agent connections of Botream Server" />
     </Component>
 
     <!-- Read by the service host; kept here so an upgrade and the ARP entry know the port. -->
     <Component Id="Settings" Directory="INSTALLFOLDER" Guid="9A6E4B1D-2C7F-4F3E-A1B5-7D2C8E4F6A10">
-      <RegistryValue Root="HKLM" Key="SOFTWARE\Robira\Server" Name="Port" Type="string" Value="[PORT]" KeyPath="yes" />
-      <RegistryValue Root="HKLM" Key="SOFTWARE\Robira\Server" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Botream\Server" Name="Port" Type="string" Value="[PORT]" KeyPath="yes" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Botream\Server" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" />
     </Component>
 
     <!--
@@ -176,11 +184,11 @@
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Port" />
         <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes"
-                 Text="The port browsers and agents use to reach Robira." />
+                 Text="The port browsers and agents use to reach Botream." />
         <Control Id="PortLabel" Type="Text" X="20" Y="60" Width="290" Height="15" NoPrefix="yes" Text="&amp;Port (default 3000):" />
         <Control Id="PortEdit" Type="Edit" X="20" Y="76" Width="80" Height="18" Property="PORT" Integer="yes" />
         <Control Id="Hint" Type="Text" X="20" Y="104" Width="330" Height="60" NoPrefix="yes"
-                 Text="Choose another port if 3000 is already used on this server. The Windows firewall is opened for it so agents on other machines can connect. After the installation Robira opens in the browser to finish the setup." />
+                 Text="Choose another port if 3000 is already used on this server. The Windows firewall is opened for it so agents on other machines can connect. After the installation Botream opens in the browser to finish the setup." />
       </Dialog>
 
       <!-- Where the database is. -->
@@ -203,7 +211,7 @@
         <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Database" />
-        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="Robira keeps its data in a SQL Server database. Where is SQL Server?" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="300" Height="15" Transparent="yes" NoPrefix="yes" Text="Botream keeps its data in a SQL Server database. Where is SQL Server?" />
         <Control Id="Mode" Type="RadioButtonGroup" X="20" Y="56" Width="330" Height="150" Property="SQLMODE">
           <RadioButtonGroup Property="SQLMODE">
             <RadioButton Value="local" X="0" Y="0" Width="330" Height="14" Text="On &amp;this computer" />
@@ -212,7 +220,7 @@
           </RadioButtonGroup>
         </Control>
         <Control Id="LocalHint" Type="Text" X="33" Y="71" Width="317" Height="28" NoPrefix="yes"
-                 Text="Setup finds the installed instances and, with your Windows account, creates the database and a SQL login for Robira, turning on TCP/IP and SQL Server logins if needed." />
+                 Text="Setup finds the installed instances and, with your Windows account, creates the database and a SQL login for Botream, turning on TCP/IP and SQL Server logins if needed." />
         <Control Id="NoLocal" Type="Text" X="33" Y="71" Width="317" Height="28" NoPrefix="yes" Text="(No SQL Server is installed on this computer.)"
                  HideCondition="SQLINSTANCECOUNT &lt;&gt; &quot;0&quot;" ShowCondition="SQLINSTANCECOUNT = &quot;0&quot;" />
         <Control Id="RemoteHint" Type="Text" X="33" Y="119" Width="317" Height="20" NoPrefix="yes"
@@ -247,7 +255,7 @@
 
         <Control Id="Auth" Type="RadioButtonGroup" X="20" Y="124" Width="330" Height="30" Property="SQLAUTH">
           <RadioButtonGroup Property="SQLAUTH">
-            <RadioButton Value="windows" X="0" Y="0" Width="330" Height="14" Text="&amp;My Windows account ([LogonUser]): setup creates a SQL login for Robira" />
+            <RadioButton Value="windows" X="0" Y="0" Width="330" Height="14" Text="&amp;My Windows account ([LogonUser]): setup creates a SQL login for Botream" />
             <RadioButton Value="sql" X="0" Y="15" Width="330" Height="14" Text="A SQL Server &amp;login:" />
           </RadioButtonGroup>
         </Control>

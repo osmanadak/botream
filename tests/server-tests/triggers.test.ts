@@ -195,7 +195,7 @@ describe('event triggers', () => {
     expect(webhookToken).toMatch(/^[A-Za-z0-9_-]{20,}$/);
 
     const hook = (headers: Record<string, string>, payload: string, url = trigger.webhookPath!) => app.inject({ method: 'POST', url, headers, payload });
-    const called = await hook({ 'content-type': 'application/json', 'x-robira-token': webhookToken! }, JSON.stringify({ orderNo: 'A-17' }), `${trigger.webhookPath}?source=shop`);
+    const called = await hook({ 'content-type': 'application/json', 'x-botream-token': webhookToken! }, JSON.stringify({ orderNo: 'A-17' }), `${trigger.webhookPath}?source=shop`);
     expect(called.statusCode).toBe(202);
     expect(called.json()).toMatchObject({ status: 'Started' });
     await until(() => robot.executions, (executions) => executions.length === 1);
@@ -207,12 +207,12 @@ describe('event triggers', () => {
     await until(() => robot.executions, (executions) => executions.length === 2);
     expect(robot.executions[1]!.inputs.trigger).toMatchObject({ Body: 'hello', Query: {} });
 
-    expect((await hook({ 'x-robira-token': 'wrong' }, '')).statusCode).toBe(404);
+    expect((await hook({ 'x-botream-token': 'wrong' }, '')).statusCode).toBe(404);
     expect((await hook({}, '')).statusCode).toBe(404);
     const renewed = (await call('POST', `/api/triggers/${trigger.id}/token`)).json<TriggerWithToken>();
-    expect((await hook({ 'x-robira-token': webhookToken! }, '')).statusCode).toBe(404);
+    expect((await hook({ 'x-botream-token': webhookToken! }, '')).statusCode).toBe(404);
     await call('PUT', `/api/triggers/${trigger.id}`, { isActive: false });
-    expect((await hook({ 'x-robira-token': renewed.webhookToken! }, '')).statusCode).toBe(409);
+    expect((await hook({ 'x-botream-token': renewed.webhookToken! }, '')).statusCode).toBe(409);
 
     const actions = (await app.prisma.auditLog.findMany({ where: { entityType: 'Trigger' }, orderBy: { id: 'asc' } })).map((entry) => entry.action);
     expect(actions).toEqual(['TRIGGER_CREATE', 'TRIGGER_TOKEN_RENEW', 'TRIGGER_UPDATE']);

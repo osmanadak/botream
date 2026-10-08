@@ -1,10 +1,10 @@
 # Schedules
 
-A schedule runs a task automatically at set times, on an agent, an agent group or any free agent, with the inputs you choose. To start a task when a file or a mail arrives, another system calls Robira or someone presses a key, use a [trigger](triggers.html).
+A schedule runs a task automatically at set times, on an agent, an agent group or any free agent, with the inputs you choose. To start a task when a file or a mail arrives, another system calls Botream or someone presses a key, use a [trigger](triggers.html).
 
 ## How scheduling works
 
-Schedules are kept in the Robira database and fired by the server itself; there is no extra component to install. Each schedule has a cron time, and the server starts a run when that time comes:
+Schedules are kept in the Botream database and fired by the server itself; there is no extra component to install. Each schedule has a cron time, and the server starts a run when that time comes:
 
 - Times use the **server's time zone**.
 - A schedule runs the task's current **public version**. Push a task before you schedule it; tasks that were never pushed cannot be chosen. See [Versions and workspaces](versions.html).
@@ -110,7 +110,7 @@ If the server cannot reach its database, the **Schedules** page shows *The sched
 
 ## Email on failure
 
-Robira can email people when a run started by a schedule fails. An administrator enters comma separated addresses in **Email when a scheduled run fails** under [Notifications](settings.html#notifications), and configures the mail server under **Mail (SMTP)** in [Settings](settings.html).
+Botream can email people when a run started by a schedule fails. An administrator enters comma separated addresses in **Email when a scheduled run fails** under [Notifications](settings.html#notifications), and configures the mail server under **Mail (SMTP)** in [Settings](settings.html).
 
 The email (subject *Scheduled run failed:* followed by the task name) gives the schedule, the agent, the start time, the execution number and the error. Runs you start by hand and skipped triggers do not send an email.
 

@@ -1,6 +1,6 @@
 # Web otomasyonu
 
-Robira, web uygulamalarını Chrome, Edge veya Firefox'ta Playwright aracılığıyla yönetir: [browser](cmd:browser) komutuyla bir tarayıcı açar, sayfa elementleriyle de [capture](cmd:capture) komutu üzerinden çalışırsınız.
+Botream, web uygulamalarını Chrome, Edge veya Firefox'ta Playwright aracılığıyla yönetir: [browser](cmd:browser) komutuyla bir tarayıcı açar, sayfa elementleriyle de [capture](cmd:capture) komutu üzerinden çalışırsınız.
 
 ## Tarayıcılar {#browsers}
 
@@ -15,7 +15,7 @@ Robira, web uygulamalarını Chrome, Edge veya Firefox'ta Playwright aracılığ
 
 Chrome ve Edge, makinede zaten kurulu olan tarayıcıları kullanır; bu nedenle güncel tutmanız gereken bir tarayıcı sürücüsü yoktur. Bir görevin açtığı her tarayıcı yeni bir profille başlar: kendi gezintinizden kalan çerezler, kayıtlı oturum açma bilgileri veya eklentiler bulunmaz.
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com" --browser:edge --output:shop
 ```
 
@@ -35,7 +35,7 @@ Görünür tarayıcılarda ajan ne yaptığını gösterir: her element eylemind
 
 `browser --action:open` üzerindeki `--output`, sayfayı bir değişkende saklar. Diğer tüm web komutları `--browser:$name$` ile bu değişkene işaret eder; böylece aynı anda birden çok sayfayla çalışabilirsiniz:
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com" --output:shop
 browser --action:open --url:"https://erp.local" --output:erp
 capture --browser:$shop$ --action:gettext --dompath:"#price" --output:price
@@ -60,7 +60,7 @@ Diğer `browser` eylemleri `navigate`, `refresh`, `back`, `forward`, `scroll`, `
 | Bekleme ve kaydırma | `waitfor`, `scrollto`, `scroll` |
 | Dosyalar | `upload`, `download`, `screenshot` |
 
-```robira
+```botream
 capture --browser:$shop$ --action:settext --dompath:"//input[@name='email']" --value:"user@test.com"
 capture --browser:$shop$ --action:select --dompath:"//select[@id='country']" --value:"Turkey"
 capture --browser:$shop$ --action:getproperty --dompath:"//h1" --property:text --output:pageTitle
@@ -74,9 +74,9 @@ capture --browser:$shop$ --action:exists --dompath:"//div[@class='error']" --out
 Seçicileri nadiren kendiniz yazarsınız. Düzenleyicide bir `capture` komutu seçin ve **Selector** yanındaki **Capture** düğmesine tıklayın; **Capture web element** iletişim kutusu açılır ve tarayıcıya geçip elemente tıklamanızı ister.
 
 - **Elementler vurgulanır:** fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için sayfada **Esc** tuşuna basın.
-- **Nerede yakalayabilirsiniz:** Robira Element Capture eklentisinin kurulu olduğu Chrome veya Edge'de (bkz. [Eklentiyi kurma](install-extension.html)) ve görevlerinizin açtığı Chrome ve Edge pencerelerinde. Bu pencereler eklenti içermeyen yeni bir profille çalıştığından seçiciyi ajan kendisi gösterir.
+- **Nerede yakalayabilirsiniz:** Botream Element Capture eklentisinin kurulu olduğu Chrome veya Edge'de (bkz. [Eklentiyi kurma](install-extension.html)) ve görevlerinizin açtığı Chrome ve Edge pencerelerinde. Bu pencereler eklenti içermeyen yeni bir profille çalıştığından seçiciyi ajan kendisi gösterir.
 - **Hangi sayfa öne gelir:** komutta, `browser --action:open` komutu sabit bir adrese sahip bir `--browser:$page$` varsa o sekme öne getirilir.
-- **Gereksinimler:** Robira Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister.
+- **Gereksinimler:** Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister.
 
 Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir sayfa ekran görüntüsünü doldurur; tam boyutunu görmek için ekran görüntüsüne tıklayın.
 
@@ -110,7 +110,7 @@ Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tab
 
 Bir çerçeve (iframe) içindeki element, çerçevenin seçicisiyle birlikte `--frame` gerektirir. İç içe çerçeveleri `>>` ile ayırın:
 
-```robira
+```botream
 capture --browser:$shop$ --action:click --frame:"#payment" --dompath:"#pay"
 capture --browser:$shop$ --action:settext --frame:"#checkout >> #card" --dompath:"#number" --value:$cardNo$
 ```
@@ -119,7 +119,7 @@ capture --browser:$shop$ --action:settext --frame:"#checkout >> #card" --dompath
 
 ## Sekmeler ve açılır pencereler {#tabs-and-pop-ups}
 
-```robira
+```botream
 browser --browser:$shop$ --action:newtab --url:"https://shop.example.com/orders"
 browser --browser:$shop$ --action:switchtab --title:"*Invoice*" --timeout:10
 browser --browser:$shop$ --action:switchtab --url:"*orders/new*"
@@ -136,7 +136,7 @@ browser --browser:$shop$ --action:closetab
 
 [wait](cmd:wait), sayfada bir şey gerçekleşene kadar her 250 ms'de bir kontrol eder:
 
-```robira
+```botream
 wait --type:element --browser:$shop$ --dompath:"//div[@id='loaded']" --timeout:30
 wait --type:elementgone --browser:$shop$ --dompath:".spinner"
 wait --type:pageload --timeout:60
@@ -147,7 +147,7 @@ Süre dolduğunda görev, günlüğe bir uyarı yazılarak devam eder ve `--outp
 
 ## İndirmeler ve yüklemeler {#downloads-and-uploads}
 
-```robira
+```botream
 capture --browser:$shop$ --action:download --dompath:"#export" --path:"C:\Downloads" --output:file
 capture --browser:$shop$ --action:upload --dompath:"input[type=file]" --file:"C:\a.pdf, C:\b.pdf"
 ```
@@ -159,7 +159,7 @@ capture --browser:$shop$ --action:upload --dompath:"input[type=file]" --file:"C:
 
 Sayfaların `alert`, `confirm` ve `prompt` iletişim kutuları, aksini belirtmediğiniz sürece kapatılır (Cancel):
 
-```robira
+```botream
 browser --action:ondialog --accept:true --text:"duplicate order"
 capture --browser:$shop$ --action:click --dompath:"#save"
 browser --action:getlastdialog --output:message
@@ -169,7 +169,7 @@ browser --action:getlastdialog --output:message
 
 ## Çerezler {#cookies}
 
-```robira
+```botream
 browser --browser:$shop$ --action:setcookie --name:session --value:$token$ --domain:"example.com"
 browser --browser:$shop$ --action:getcookies --output:cookies
 browser --browser:$shop$ --action:clearcookies
@@ -181,7 +181,7 @@ browser --browser:$shop$ --action:clearcookies
 
 `gettable`, bir HTML tablosunu bir `datatable` değişkenine okur. Tabloyu, hücrelerinden herhangi birini veya tabloyu içeren bir elementi yakalayın:
 
-```robira
+```botream
 capture --browser:$shop$ --action:gettable --dompath:"#orders" --output:orders
 loop --type:datatable --table:$orders$ --variable:row
     log --message:"Order $row.Number$: $row.Total$"
@@ -207,7 +207,7 @@ endloop
 
 `capture --action:sendkeys` elemente odaklanır ve tuşlara klavyeden basılıyormuş gibi orada basar:
 
-```robira
+```botream
 capture --browser:$shop$ --action:sendkeys --dompath:"#search" --keys:"laptop[ENTER]"
 capture --browser:$shop$ --action:sendkeys --dompath:"#grid" --keys:"[CTRL+A][CTRL+C]"
 ```

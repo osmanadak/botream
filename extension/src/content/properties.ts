@@ -86,8 +86,8 @@ export function buildProperties(element: Element): ElementProperty[] {
   // index is kept unchecked as the position among those properties' matches, so the fallbacks
   // (the same properties without the path) still find this element when the layout changes.
   const path = properties.find((property) => property.name === 'path');
-  const index = properties[properties.length - 1];
-  if (path) {
+  const index = properties.find((property) => property.name === INDEX_PROPERTY);
+  if (path && index) {
     const indexUsed = index.use;
     path.use = true;
     index.use = false;

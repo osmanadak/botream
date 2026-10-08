@@ -46,7 +46,7 @@ export const SETTING_DEFINITIONS = {
     category: 'Directory (LDAP)',
     label: 'Sign in with directory accounts',
     description:
-      'People sign in with their Active Directory (or other LDAP) user name and password. Their Robira account is created at the first sign-in and its role follows their groups (below). Local accounts keep working.',
+      'People sign in with their Active Directory (or other LDAP) user name and password. Their Botream account is created at the first sign-in and its role follows their groups (below). Local accounts keep working.',
     defaultValue: false,
   },
   'ldap.url': {
@@ -90,7 +90,7 @@ export const SETTING_DEFINITIONS = {
     description: 'Optional: an account that may read the directory (its DN or user@domain). Needed for directories other than Active Directory; with Active Directory people are looked up with their own account.',
     defaultValue: '',
     maxLength: 500,
-    placeholder: 'CN=svc-robira,OU=Service,DC=company,DC=local',
+    placeholder: 'CN=svc-botream,OU=Service,DC=company,DC=local',
   },
   'ldap.bindPassword': {
     type: 'secret',
@@ -115,7 +115,7 @@ export const SETTING_DEFINITIONS = {
     description: 'Members of these groups sign in as Admin. Group names (CN) separated by commas, or full DNs separated by semicolons; nested groups count in Active Directory.',
     defaultValue: '',
     maxLength: 2000,
-    placeholder: 'Robira Admins',
+    placeholder: 'Botream Admins',
   },
   'ldap.developerGroups': {
     type: 'string',
@@ -124,7 +124,7 @@ export const SETTING_DEFINITIONS = {
     description: 'Members sign in as Developer (build and run tasks).',
     defaultValue: '',
     maxLength: 2000,
-    placeholder: 'Robira Developers',
+    placeholder: 'Botream Developers',
   },
   'ldap.runnerGroups': {
     type: 'string',
@@ -133,7 +133,7 @@ export const SETTING_DEFINITIONS = {
     description: 'Members sign in as Runner (run tasks and watch them).',
     defaultValue: '',
     maxLength: 2000,
-    placeholder: 'Robira Operators',
+    placeholder: 'Botream Operators',
   },
   'ldap.userGroups': {
     type: 'string',
@@ -142,7 +142,7 @@ export const SETTING_DEFINITIONS = {
     description: 'Members sign in as User (dashboard only). * lets every directory user in. People in none of the groups cannot sign in; the highest role of their groups applies.',
     defaultValue: '',
     maxLength: 2000,
-    placeholder: 'Robira Users',
+    placeholder: 'Botream Users',
   },
   'agents.requireApproval': {
     type: 'boolean',
@@ -536,7 +536,7 @@ export const agentRegistrationTokenSchema = z.object({ token: z.string().nullabl
 export type AgentRegistrationTokenDto = z.infer<typeof agentRegistrationTokenSchema>;
 
 /**
- * The agent installer's "Test" button: is this the Robira server, is the token right and can this
+ * The agent installer's "Test" button: is this the Botream server, is the token right and can this
  * machine use the name. Public (the installer has no user), rate limited; the token is the proof.
  */
 export const agentInstallationCheckRequestSchema = z.object({
@@ -559,7 +559,7 @@ export const agentInstallerSchema = z.object({
   fileName: z.string(),
   /** x.y.z, from the file name. */
   version: z.string(),
-  /** Relative to the server, e.g. /downloads/Robira-Agent-0.1.0.msi */
+  /** Relative to the server, e.g. /downloads/Botream-Agent-0.1.0.msi */
   url: z.string(),
   sizeBytes: z.number().int(),
 });

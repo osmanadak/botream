@@ -1,14 +1,14 @@
 # Agents
 
-An agent is a Windows machine that runs your tasks: the Robira Agent connects it to Robira Server, receives the commands of a run and reports the log and the result back.
+An agent is a Windows machine that runs your tasks: the Botream Agent connects it to Botream Server, receives the commands of a run and reports the log and the result back.
 
 ## How an agent works
 
-Each machine has one agent identity. The Robira Agent has two parts:
+Each machine has one agent identity. The Botream Agent has two parts:
 
 | Part | What it does |
 |------|--------------|
-| **Windows service** (`RobiraAgent`) | Starts with Windows and supervises the tray app: it starts it in the signed-in user's session, restarts it after a crash and updates the agent when a newer version is offered. |
+| **Windows service** (`BotreamAgent`) | Starts with Windows and supervises the tray app: it starts it in the signed-in user's session, restarts it after a crash and updates the agent when a newer version is offered. |
 | **Tray app** | Runs the tasks. Desktop automation needs a real user session, so the tray app, not the service, is where commands execute. It also shows the dashboard, the progress window and the settings. |
 
 When you exit the tray app on a workstation, it stays closed until the next sign-in. On an unattended robot machine the service always starts it again, and Windows signs in automatically with the robot account chosen at installation.
@@ -19,7 +19,7 @@ To install an agent, see [Install the agent](install-agent.html).
 
 ## The tray app
 
-The Robira icon in the notification area shows the connection state:
+The Botream icon in the notification area shows the connection state:
 
 | Icon color | Meaning |
 |------------|---------|
@@ -57,7 +57,7 @@ The **Logs** tab of the dashboard lists what the agent did since it started: con
 
 The **Settings** window has three fields:
 
-- **Server address**: the address of Robira Server, for example `http://rpa-server:3000`.
+- **Server address**: the address of Botream Server, for example `http://rpa-server:3000`.
 - **Agent name**: shown in the web app when you choose where a task runs. Each machine needs its own name.
 - **Registration token**: the shared secret from **Administration → Agents → Install an agent → Show token**.
 

@@ -47,12 +47,12 @@ public sealed class AgentSettingsStore(string path, DataProtectionScope scope = 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Task1.Agent.RegistrationToken");
 
-    /// <summary>%LOCALAPPDATA%\Robira\agent.json — the tray app's settings.</summary>
+    /// <summary>%LOCALAPPDATA%\Botream\agent.json — the tray app's settings.</summary>
     public static AgentSettingsStore ForCurrentUser() =>
         new(Adopted(Environment.SpecialFolder.LocalApplicationData));
 
     /// <summary>
-    /// %ProgramData%\Robira\agent.json — one identity for the whole machine, used by an installed
+    /// %ProgramData%\Botream\agent.json — one identity for the whole machine, used by an installed
     /// agent. Written by the service and the installer (administrators); every user of the machine
     /// can read it, which is also why the token is protected for the machine, not for one account.
     /// </summary>
@@ -60,15 +60,15 @@ public sealed class AgentSettingsStore(string path, DataProtectionScope scope = 
         new(Adopted(Environment.SpecialFolder.CommonApplicationData), DataProtectionScope.LocalMachine);
 
     /// <summary>
-    /// The settings path under the folder; a file written by the product's earlier name (Task1) is
-    /// moved there first, so the agent keeps its identity and server across the rename.
+    /// The settings path under the folder; a file written under one of the product's earlier names
+    /// (Robira, Task1) is moved there first, so the agent keeps its identity and server across the rename.
     /// </summary>
     private static string Adopted(Environment.SpecialFolder folder)
     {
         var root = Environment.GetFolderPath(folder);
-        var path = Path.Combine(root, "Robira", "agent.json");
-        var legacy = Path.Combine(root, "Task1", "agent.json");
-        if (!File.Exists(path) && File.Exists(legacy))
+        var path = Path.Combine(root, "Botream", "agent.json");
+        var legacy = LegacyFolderNames.Select(name => Path.Combine(root, name, "agent.json")).FirstOrDefault(File.Exists);
+        if (!File.Exists(path) && legacy is not null)
         {
             try
             {
@@ -82,6 +82,9 @@ public sealed class AgentSettingsStore(string path, DataProtectionScope scope = 
         }
         return path;
     }
+
+    /// <summary>Folders the product used under its earlier names, newest first.</summary>
+    public static readonly string[] LegacyFolderNames = ["Robira", "Task1"];
 
     public string FilePath => path;
 

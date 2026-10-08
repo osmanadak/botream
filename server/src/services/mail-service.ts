@@ -60,8 +60,8 @@ export class MailService {
     try {
       await this.send({
         to: [to],
-        subject: 'Robira test email',
-        text: `This is a test email from Robira, sent by ${actor.username}.\n\nIf you can read this, notification emails work.`,
+        subject: 'Botream test email',
+        text: `This is a test email from Botream, sent by ${actor.username}.\n\nIf you can read this, notification emails work.`,
       });
     } catch (caught) {
       if (caught instanceof AppError) throw caught;

@@ -45,7 +45,7 @@ export const triggerRoutes: FastifyPluginAsync<TriggerRoutesOptions> = async (ap
 
 /**
  * `POST /api/hooks/:id`: outside systems start a webhook trigger's task. No sign-in; the trigger's
- * token goes in the `X-Robira-Token` header (or `?token=`). The body (JSON or text), the query
+ * token goes in the `X-Botream-Token` header (or `?token=`). The body (JSON or text), the query
  * and the content type reach the task as its `trigger` input.
  */
 export const hookRoutes: FastifyPluginAsync<TriggerRoutesOptions> = async (app, { triggerService }) => {
@@ -55,7 +55,8 @@ export const hookRoutes: FastifyPluginAsync<TriggerRoutesOptions> = async (app, 
   app.post('/hooks/:id', { config: { public: true }, bodyLimit: HOOK_BODY_LIMIT }, async (request, reply) => {
     const { id } = parseOrThrow(idParamsSchema, request.params);
     const query = request.query as Record<string, string | undefined>;
-    const header = request.headers['x-robira-token'];
+    // X-Robira-Token: callers set up under the product's earlier name keep working.
+    const header = request.headers['x-botream-token'] ?? request.headers['x-robira-token'];
     const token = (Array.isArray(header) ? header[0] : header) ?? query.token;
     const { token: _token, ...rest } = query;
     const result = await triggerService.fireWebhook(id, token, {

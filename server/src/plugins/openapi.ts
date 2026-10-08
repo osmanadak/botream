@@ -170,15 +170,15 @@ const ROUTES: Record<string, RouteDoc & { params?: ZodType }> = {
   'POST /api/captures/web': { summary: 'Capture a web element', description: 'Long request: waits until the user picks an element in the agent’s browser.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'POST /api/captures/desktop': { summary: 'Capture a desktop element', description: 'Long request: waits for the pick on the agent’s desktop.', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
   'POST /api/captures/region': { summary: 'Mark a screen area', description: 'Long request: waits until the user drags a rectangle on the agent’s screen (wait --type:screenchange).', body: shared.startWebCaptureRequestSchema, roles: EDITORS },
-  'POST /api/captures/record/web': { summary: 'Record steps in the browser and on the desktop', description: 'Long request (up to 30 minutes): the Robira extension records clicks, text, choices, keys and pages in Chrome, the agent records clicks and keys in Windows programs, until Stop; the steps (in the order they happened) come back for the editor to turn into commands.', body: shared.startWebCaptureRequestSchema, response: shared.webRecordingResultSchema, roles: EDITORS },
+  'POST /api/captures/record/web': { summary: 'Record steps in the browser and on the desktop', description: 'Long request (up to 30 minutes): the Botream extension records clicks, text, choices, keys and pages in Chrome, the agent records clicks and keys in Windows programs, until Stop; the steps (in the order they happened) come back for the editor to turn into commands.', body: shared.startWebCaptureRequestSchema, response: shared.webRecordingResultSchema, roles: EDITORS },
   'POST /api/captures/record/finish': { summary: 'Stop the running recording', body: shared.startWebCaptureRequestSchema, response: z.object({ stopped: z.boolean() }), roles: EDITORS },
   'GET /api/captures/windows': { summary: 'Windows open on the agent machine', query: shared.listWindowsQuerySchema, response: shared.openWindowListSchema, roles: EDITORS },
   'GET /api/admin/agents/registration-token': { summary: 'The agent registration token (audited)', response: shared.agentRegistrationTokenSchema, roles: ADMIN },
   'GET /api/admin/agents/installer': { summary: 'The agent installer offered for download', response: shared.agentInstallerInfoSchema, roles: ADMIN },
-  'PUT /api/admin/agents/installer': { summary: 'Upload a newer agent installer', description: 'The body is the MSI (application/octet-stream), `?fileName=Robira-Agent-x.y.z.msi`. Agents with auto-update on install it when idle.', query: z.object({ fileName: z.string() }), response: shared.agentInstallerInfoSchema, roles: ADMIN },
+  'PUT /api/admin/agents/installer': { summary: 'Upload a newer agent installer', description: 'The body is the MSI (application/octet-stream), `?fileName=Botream-Agent-x.y.z.msi`. Agents with auto-update on install it when idle.', query: z.object({ fileName: z.string() }), response: shared.agentInstallerInfoSchema, roles: ADMIN },
   'GET /api/agents/update': {
     summary: 'The newest agent installer, for self-updating agents',
-    description: 'Polled by the RobiraAgent service; the SHA-256 is checked before it installs the MSI.',
+    description: 'Polled by the BotreamAgent service; the SHA-256 is checked before it installs the MSI.',
     response: shared.agentUpdateInfoSchema,
     public: true,
   },
@@ -314,10 +314,10 @@ export const openApiPlugin = fp(
       openapi: {
         openapi: '3.1.0',
         info: {
-          title: 'Robira RPA API',
+          title: 'Botream RPA API',
           version: options.version,
           description:
-            'REST API of the Robira RPA platform. Sign in with `POST /api/auth/login` and send the access token as `Authorization: Bearer <token>`. Live updates (execution logs, agent status) use Socket.io on `/monitor`; agents connect on `/agents`.',
+            'REST API of the Botream RPA platform. Sign in with `POST /api/auth/login` and send the access token as `Authorization: Bearer <token>`. Live updates (execution logs, agent status) use Socket.io on `/monitor`; agents connect on `/agents`.',
         },
         // `schemas` fills while routes register; the document is generated on first request.
         components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } }, schemas: componentSchemas },

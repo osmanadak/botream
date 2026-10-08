@@ -62,7 +62,7 @@ async function main(): Promise<void> {
           process.exit(1);
         }),
   });
-  setup.log.warn(`Robira is not set up yet: open http://localhost:${port} in a browser on this server`);
+  setup.log.warn(`Botream is not set up yet: open http://localhost:${port} in a browser on this server`);
   await listen(setup, host, port);
 }
 

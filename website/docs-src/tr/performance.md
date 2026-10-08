@@ -40,7 +40,7 @@ Geliştiriciler ölçümü görev bazında ayarlar. **Tasks**'ta görevin menüs
 
 Bir çalıştırma çok sayıda işlem yaptığında (bir grup fatura, bir sayfanın satırları, bir kuyruğun öğeleri), bunun yerine döngünün her turunu ölçün. `loop`'a `--measure:true` ekleyin:
 
-```robira
+```botream
 loop --type:excelrows --session:Invoices --variable:row --measure:true --unitcount:1 --humanseconds:180 --businessunit:Finance
     runtask --name:"BookInvoice" --invoice:$row$
 endloop
@@ -55,7 +55,7 @@ endloop
 
 Bu değerler her turdan **sonra** okunur; bu nedenle turun hesapladığı değerleri kullanabilirler:
 
-```robira
+```botream
 loop --type:queue --queue:Orders --variable:order --measure:true --unitcount:$order.Data.Lines.Count$ --humanseconds:45
     runtask --name:"EnterOrder" --order:$order.Data$
 endloop

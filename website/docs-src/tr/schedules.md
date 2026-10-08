@@ -1,10 +1,10 @@
 # Zamanlamalar
 
-Bir zamanlama, bir görevi belirlenen zamanlarda otomatik olarak; bir ajanda, bir ajan grubunda veya herhangi bir boştaki ajanda, seçtiğiniz girdilerle çalıştırır. Bir dosya veya posta geldiğinde, başka bir sistem Robira'yı çağırdığında ya da biri bir tuşa bastığında görev başlatmak için bir [tetikleyici](triggers.html) kullanın.
+Bir zamanlama, bir görevi belirlenen zamanlarda otomatik olarak; bir ajanda, bir ajan grubunda veya herhangi bir boştaki ajanda, seçtiğiniz girdilerle çalıştırır. Bir dosya veya posta geldiğinde, başka bir sistem Botream'i çağırdığında ya da biri bir tuşa bastığında görev başlatmak için bir [tetikleyici](triggers.html) kullanın.
 
 ## Zamanlama nasıl çalışır {#how-scheduling-works}
 
-Zamanlamalar Robira veritabanında tutulur ve sunucunun kendisi tarafından tetiklenir; kurulması gereken ek bir bileşen yoktur. Her zamanlamanın bir cron zamanı vardır ve o zaman geldiğinde sunucu bir çalıştırma başlatır:
+Zamanlamalar Botream veritabanında tutulur ve sunucunun kendisi tarafından tetiklenir; kurulması gereken ek bir bileşen yoktur. Her zamanlamanın bir cron zamanı vardır ve o zaman geldiğinde sunucu bir çalıştırma başlatır:
 
 - Zamanlar **sunucunun saat dilimini** kullanır.
 - Bir zamanlama, görevin geçerli **genel sürümünü** çalıştırır. Bir görevi zamanlamadan önce gönderin (push); hiç gönderilmemiş görevler seçilemez. Bkz. [Sürümler ve çalışma alanları](versions.html).
@@ -110,7 +110,7 @@ Sunucu veritabanına ulaşamazsa **Schedules** sayfası *The scheduler is not wo
 
 ## Hata durumunda e-posta {#email-on-failure}
 
-Robira, bir zamanlama tarafından başlatılan bir çalıştırma başarısız olduğunda kişilere e-posta gönderebilir. Bir yönetici, [Bildirimler](settings.html#notifications) altındaki **Email when a scheduled run fails** alanına virgülle ayrılmış adresleri girer ve [Ayarlar](settings.html) bölümünde **Mail (SMTP)** altında posta sunucusunu yapılandırır.
+Botream, bir zamanlama tarafından başlatılan bir çalıştırma başarısız olduğunda kişilere e-posta gönderebilir. Bir yönetici, [Bildirimler](settings.html#notifications) altındaki **Email when a scheduled run fails** alanına virgülle ayrılmış adresleri girer ve [Ayarlar](settings.html) bölümünde **Mail (SMTP)** altında posta sunucusunu yapılandırır.
 
 E-posta (konusu *Scheduled run failed:* ve ardından görev adı) zamanlamayı, ajanı, başlangıç zamanını, çalıştırma numarasını ve hatayı içerir. Elle başlattığınız çalıştırmalar ve atlanan tetiklemeler e-posta göndermez.
 

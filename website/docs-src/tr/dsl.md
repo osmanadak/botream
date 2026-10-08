@@ -1,8 +1,8 @@
 # Görev dili (DSL)
 
-Her Robira görevi metin olarak okunabilir ve yazılabilir: her satırda bir komut ve `--name:value` biçiminde parametreler. Düzenleyicinin **Code** görünümü bu metni gösterir; blok görünümü ise aynı görevin kartlar halinde çizilmiş halidir.
+Her Botream görevi metin olarak okunabilir ve yazılabilir: her satırda bir komut ve `--name:value` biçiminde parametreler. Düzenleyicinin **Code** görünümü bu metni gösterir; blok görünümü ise aynı görevin kartlar halinde çizilmiş halidir.
 
-```robira
+```botream
 input --name:folder --type:string --default:"C:\Invoices"
 set --name:count --type:number --value:0
 loop --type:eachfile --folder:$folder$ --filter:*.pdf --variable:file
@@ -12,7 +12,7 @@ endloop
 log --message:"$count$ invoices processed"
 ```
 
-> **Not:** Metin, görevin bir görünümüdür. Robira görevi yapılandırılmış komutlar olarak saklar ve ajanlar bunları çalıştırır; metni ve blokları kendiniz eşitlemek zorunda kalmazsınız.
+> **Not:** Metin, görevin bir görünümüdür. Botream görevi yapılandırılmış komutlar olarak saklar ve ajanlar bunları çalıştırır; metni ve blokları kendiniz eşitlemek zorunda kalmazsınız.
 
 ## Satırlar ve komutlar {#lines-and-commands}
 
@@ -22,7 +22,7 @@ log --message:"$count$ invoices processed"
 - Bir parametre bir satırda yalnızca bir kez yer alabilir.
 - Yorum sözdizimi yoktur: satır başındaki `#` veya `//` bir hatadır. Görev çalışırken hiçbir şey yapmayan `comment` komutunu kullanın:
 
-```robira
+```botream
 comment --text:"Log in with the service account"
 ```
 
@@ -36,7 +36,7 @@ Bir parametre, iki nokta üst üstenin çevresinde boşluk olmadan `--name:value
 
 Tırnaksız bir değer satır sonuna veya bir sonraki ` --name:` ifadesine kadar sürer; sonundaki boşluklar atılır. İçinde boşluklara izin verildiğinden koşullar ve JSON için tırnak gerekmez:
 
-```robira
+```botream
 if --condition:$count$ > 5 and $status$ = "ok"
     log --message:Status ok
 endif
@@ -68,7 +68,7 @@ Tırnak içinde ters tırnak (`` ` ``) bir kaçış karakteri başlatır:
 
 Başka herhangi bir karakterin izlediği ters tırnak, ters tırnak olarak kalır. Ters eğik çizgiler her zaman olduğu gibi yorumlanır; bu nedenle Windows yolları ve düzenli ifadeler oldukları gibi yazılır. Tırnak dışında hiçbir şey kaçış karakteriyle işlenmez.
 
-```robira
+```botream
 log --message:"Line one`nLine two"
 messagebox --message:"Click `"Continue`" when you are ready"
 file --action:write --path:C:\Out\report.txt --content:$text$
@@ -106,7 +106,7 @@ Bu sözdiziminden önce yazılmış görevler açık bir biçim kullanıyordu (k
 
 `input` ve `output` görevin parametrelerini tanımlar (bkz. [görev girdileri ve çıktıları](variables.html#task-inputs-and-outputs)). Görevin en üstünde yer almalıdırlar; yalnızca `comment` satırları bunlardan önce gelebilir. Bir ad yalnızca bir kez tanımlanabilir.
 
-```robira
+```botream
 comment --text:"Books one invoice"
 input --name:invoiceNo --type:string
 input --name:retries --type:number --default:3 --required:false
@@ -126,7 +126,7 @@ Blok komutları başka komutları kapsar ve kendi bitiş satırlarıyla sona ere
 
 ### if / elseif / else {#if-elseif-else}
 
-```robira
+```botream
 if --condition:$total$ > 1000
     log --message:"Needs approval"
 elseif --condition:$total$ = 0
@@ -148,7 +148,7 @@ endif
 | `folderexists`, `foldernotexists` | `--path` | Klasörler için aynısı |
 | `windowexists`, `windownotexists` | `--window`, `--timeout` | Pencere açık / kapalı; en fazla `--timeout` saniye beklenir |
 
-```robira
+```botream
 if --type:string --left:$subject$ --operator:contains --right:invoice --ignorecase:true
     log --message:"Invoice mail"
 endif
@@ -161,7 +161,7 @@ endif
 
 `--type`, döngünün neyin üzerinden geçeceğini seçer: `range`, `list`, `datatable`, `condition` (while), `excelrows`, `eachfile`, `eachfolder` veya `queue`. `condition` dışındaki her tür, `--variable` ile bir döngü değişkeni adlandırır.
 
-```robira
+```botream
 loop --type:range --from:1 --to:10 --variable:i
     log --message:"Round $i$"
 endloop
@@ -175,7 +175,7 @@ endloop
 
 `break` en içteki döngüden çıkar, `continue` bir sonraki turla devam eder. Her ikisine de yalnızca bir döngü içinde izin verilir.
 
-```robira
+```botream
 loop --type:datatable --table:$orders$ --variable:row
     if --condition:$row.Status$ = "cancelled"
         continue
@@ -189,7 +189,7 @@ endloop
 
 ### try / catch / finally {#try-catch-finally}
 
-```robira
+```botream
 browser --action:open --url:"https://portal.example.com" --output:portal
 try
     capture --browser:$portal$ --action:click --dompath:"#export"
@@ -206,7 +206,7 @@ Bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html).
 
 `step` komutları bir açıklama altında gruplar. Nasıl çalıştıklarına dair hiçbir şeyi değiştirmez.
 
-```robira
+```botream
 step --description:"Read the input file"
     csv --action:read --file:C:\In\orders.csv --output:orders
 endstep
@@ -224,7 +224,7 @@ endstep
 | Olumsuzlama | Bir değerden veya parantezden önce `!` |
 | Değerler | `$variable$` başvuruları, sayılar, `"quoted text"`, `true`, `false`, `null` ve yalın sözcükler (metin olarak okunur) |
 
-```robira
+```botream
 if --condition:$amount$ >= 100 and ($country$ = "DE" or $country$ = "AT")
     log --message:"EU invoice above limit"
 endif

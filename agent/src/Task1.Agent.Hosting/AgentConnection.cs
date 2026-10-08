@@ -268,7 +268,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     {
         var sessionId = request.TryGetProperty("sessionId", out var id) ? id.GetString() : null;
         if (sessionId is null) return new { ok = false, reason = "No exploration id" };
-        if (_explorers is null || _desktopPicker is null) return new { ok = false, reason = "Exploring needs the Robira Agent tray app (the Windows service has no desktop)" };
+        if (_explorers is null || _desktopPicker is null) return new { ok = false, reason = "Exploring needs the Botream Agent tray app (the Windows service has no desktop)" };
         await _explorationGate.WaitAsync();
         try
         {
@@ -512,9 +512,9 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             _webEditorWindow = Foreground.Current();
             await BringCaptureWindowToFrontAsync(request);
             var reason = !_webCapture.IsRunning
-                ? "Web capture needs the Robira Agent tray app on the computer where Chrome runs"
+                ? "Web capture needs the Botream Agent tray app on the computer where Chrome runs"
                 : !_webCapture.IsExtensionConnected && !_webCapture.HasRobotBrowsers
-                    ? "The Robira Chrome extension is not connected to this agent. Install it and keep Chrome open, or open the page with a browser command first"
+                    ? "The Botream Chrome extension is not connected to this agent. Install it and keep Chrome open, or open the page with a browser command first"
                     : null;
             // Without --window the browser shows the page to pick in (the --browser page's tab, else the last used one).
             var focus = CaptureWindowQuery(request) is null;
@@ -583,7 +583,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             object reply;
             if (_desktopPicker is null || _desktop is null)
             {
-                reply = new { reason = "Listing windows needs the Robira Agent tray app (the Windows service has no desktop)" };
+                reply = new { reason = "Listing windows needs the Botream Agent tray app (the Windows service has no desktop)" };
             }
             else
             {
@@ -634,7 +634,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             object reply;
             if (_pathPicker is null)
             {
-                reply = new { reason = "The Windows file dialog needs the Robira Agent tray app (the Windows service has no desktop)" };
+                reply = new { reason = "The Windows file dialog needs the Botream Agent tray app (the Windows service has no desktop)" };
             }
             else if (Interlocked.CompareExchange(ref _pathPickOpen, 1, 0) != 0)
             {
@@ -765,7 +765,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         if (!desktop && !web)
         {
             return _desktopRecorder is null
-                ? "Recording needs the Robira Agent tray app on this computer (the Windows service has no desktop)"
+                ? "Recording needs the Botream Agent tray app on this computer (the Windows service has no desktop)"
                 : "The agent is running a task; try again when it has finished";
         }
 
@@ -904,7 +904,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     /// </summary>
     private string? StartPick(string captureId, nint editorWindow, string what, string resultEvent, Func<CancellationToken, Task<PickOutcome>> run)
     {
-        if (_desktopPicker is null) return "Desktop capture needs the Robira Agent tray app (the Windows service has no desktop)";
+        if (_desktopPicker is null) return "Desktop capture needs the Botream Agent tray app (the Windows service has no desktop)";
         if (_host.Current is not null) return "The agent is running a task; try again when it has finished";
         var cancel = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         var pick = new DesktopPick(captureId, cancel);

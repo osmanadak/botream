@@ -1,6 +1,6 @@
 # Finding elements reliably
 
-Pages and windows change, and a selector that worked yesterday can stop finding its element today. Robira keeps tasks running with fallback locators, anchors and self-healing, and selector health tells you which captures to renew before they break.
+Pages and windows change, and a selector that worked yesterday can stop finding its element today. Botream keeps tasks running with fallback locators, anchors and self-healing, and selector health tells you which captures to renew before they break.
 
 ## How an element is found
 
@@ -16,7 +16,7 @@ The run continues, with a warning in the log, whenever step 2 or 3 found the ele
 
 `--fallback` lists other locators, separated by ` || `, that are tried in order when the first one finds nothing:
 
-```robira
+```botream
 capture --browser:$shop$ --action:click --dompath:"#save-btn" --fallback:"//button[normalize-space(.)='Save'] || [data-testid=save]"
 desktop --action:click --window:$erp$ --by:automationid --target:"btnSave" --fallback:"name=Save || classname=SaveButton"
 ```
@@ -26,7 +26,7 @@ desktop --action:click --window:$erp$ --by:automationid --target:"btnSave" --fal
 
 ### Automatic fallbacks
 
-You do not have to write fallbacks for captured elements. When a run starts, Robira completes the list from the whole **Object properties** table:
+You do not have to write fallbacks for captured elements. When a run starts, Botream completes the list from the whole **Object properties** table:
 
 - First, the checked properties without the index and the DOM XPath, because a changed position is the most common break. When the DOM XPath is checked, the captured position among those properties' matches (the unchecked index) is tried before them.
 - Then the element type with one identifying property each: test id, id, name, aria-label, placeholder, title, `for`, link, source, alt text, text or value for web; AutomationId, Name, help text or class name for desktop.
@@ -43,7 +43,7 @@ The action runs with the first locator. Only when it fails *and* the element rea
 
 Some elements have nothing unique about them: five identical edit boxes in an old form, a price cell in a grid. An **anchor** is a nearby element that does not change, such as a label or a heading. When the locator matches several elements, the one closest to the anchor is used.
 
-```robira
+```botream
 capture --browser:$shop$ --action:settext --dompath:"input.f" --anchor:"//label[.='Amount']" --anchorposition:right --value:$amount$
 desktop --action:settext --window:$erp$ --by:classname --target:"Edit" --anchor:"name=Amount" --anchorposition:right --value:$amount$
 ```

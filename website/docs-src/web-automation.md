@@ -1,6 +1,6 @@
 # Web automation
 
-Robira drives web applications through Playwright in Chrome, Edge or Firefox: you open a browser with the [browser](cmd:browser) command and work with page elements through the [capture](cmd:capture) command.
+Botream drives web applications through Playwright in Chrome, Edge or Firefox: you open a browser with the [browser](cmd:browser) command and work with page elements through the [capture](cmd:capture) command.
 
 ## Browsers
 
@@ -15,7 +15,7 @@ Robira drives web applications through Playwright in Chrome, Edge or Firefox: yo
 
 Chrome and Edge use the browsers already installed on the machine, so there is no browser driver to keep up to date. Each browser a task opens gets a fresh profile: no cookies, saved logins or extensions from your own browsing.
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com" --browser:edge --output:shop
 ```
 
@@ -35,7 +35,7 @@ In visible browsers, the agent shows what it does: before each element action, a
 
 `--output` on `browser --action:open` stores the page in a variable. Every other web command points at it with `--browser:$name$`, so you can work with several pages at once:
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com" --output:shop
 browser --action:open --url:"https://erp.local" --output:erp
 capture --browser:$shop$ --action:gettext --dompath:"#price" --output:price
@@ -60,7 +60,7 @@ The other `browser` actions are `navigate`, `refresh`, `back`, `forward`, `scrol
 | Wait and scroll | `waitfor`, `scrollto`, `scroll` |
 | Files | `upload`, `download`, `screenshot` |
 
-```robira
+```botream
 capture --browser:$shop$ --action:settext --dompath:"//input[@name='email']" --value:"user@test.com"
 capture --browser:$shop$ --action:select --dompath:"//select[@id='country']" --value:"Turkey"
 capture --browser:$shop$ --action:getproperty --dompath:"//h1" --property:text --output:pageTitle
@@ -74,9 +74,9 @@ capture --browser:$shop$ --action:exists --dompath:"//div[@class='error']" --out
 You rarely write selectors yourself. Select a `capture` command in the editor and click **Capture** next to **Selector**; the **Capture web element** dialog opens and asks you to switch to the browser and click the element.
 
 - **Elements are highlighted** as you move the mouse. Press **Esc** in the page to cancel.
-- **Where you can capture:** in Chrome or Edge with the Robira Element Capture extension installed (see [Install the extension](install-extension.html)), and in the Chrome and Edge windows your tasks opened. Those run with a fresh profile without the extension, so the agent shows the picker in them itself.
+- **Where you can capture:** in Chrome or Edge with the Botream Element Capture extension installed (see [Install the extension](install-extension.html)), and in the Chrome and Edge windows your tasks opened. Those run with a fresh profile without the extension, so the agent shows the picker in them itself.
 - **Which page comes forward:** when the command has a `--browser:$page$` whose `browser --action:open` has a fixed address, that tab is brought to the front.
-- **Requirements:** the Robira Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer.
+- **Requirements:** the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer.
 
 The capture fills **Selector** (`--dompath`), the **Object properties** table and a screenshot of the page with the element framed in red; click the screenshot to see it in full.
 
@@ -110,7 +110,7 @@ The **Selector** is rebuilt from the checked properties on every change. If you 
 
 An element inside an iframe needs `--frame` with the iframe's selector. Separate nested frames with `>>`:
 
-```robira
+```botream
 capture --browser:$shop$ --action:click --frame:"#payment" --dompath:"#pay"
 capture --browser:$shop$ --action:settext --frame:"#checkout >> #card" --dompath:"#number" --value:$cardNo$
 ```
@@ -119,7 +119,7 @@ Without `--frame`, the element is looked for in the page itself. `wait --type:el
 
 ## Tabs and pop-ups
 
-```robira
+```botream
 browser --browser:$shop$ --action:newtab --url:"https://shop.example.com/orders"
 browser --browser:$shop$ --action:switchtab --title:"*Invoice*" --timeout:10
 browser --browser:$shop$ --action:switchtab --url:"*orders/new*"
@@ -136,7 +136,7 @@ browser --browser:$shop$ --action:closetab
 
 [wait](cmd:wait) checks every 250 ms until something happens on the page:
 
-```robira
+```botream
 wait --type:element --browser:$shop$ --dompath:"//div[@id='loaded']" --timeout:30
 wait --type:elementgone --browser:$shop$ --dompath:".spinner"
 wait --type:pageload --timeout:60
@@ -147,7 +147,7 @@ When the time is up, the task goes on with a warning in the log and `--output` r
 
 ## Downloads and uploads
 
-```robira
+```botream
 capture --browser:$shop$ --action:download --dompath:"#export" --path:"C:\Downloads" --output:file
 capture --browser:$shop$ --action:upload --dompath:"input[type=file]" --file:"C:\a.pdf, C:\b.pdf"
 ```
@@ -159,7 +159,7 @@ capture --browser:$shop$ --action:upload --dompath:"input[type=file]" --file:"C:
 
 Pages' `alert`, `confirm` and `prompt` dialogs are dismissed (Cancel) unless you say otherwise:
 
-```robira
+```botream
 browser --action:ondialog --accept:true --text:"duplicate order"
 capture --browser:$shop$ --action:click --dompath:"#save"
 browser --action:getlastdialog --output:message
@@ -169,7 +169,7 @@ browser --action:getlastdialog --output:message
 
 ## Cookies
 
-```robira
+```botream
 browser --browser:$shop$ --action:setcookie --name:session --value:$token$ --domain:"example.com"
 browser --browser:$shop$ --action:getcookies --output:cookies
 browser --browser:$shop$ --action:clearcookies
@@ -181,7 +181,7 @@ browser --browser:$shop$ --action:clearcookies
 
 `gettable` reads an HTML table into a `datatable` variable. Capture the table, any of its cells, or an element that contains it:
 
-```robira
+```botream
 capture --browser:$shop$ --action:gettable --dompath:"#orders" --output:orders
 loop --type:datatable --table:$orders$ --variable:row
     log --message:"Order $row.Number$: $row.Total$"
@@ -207,7 +207,7 @@ endloop
 
 `capture --action:sendkeys` focuses the element and presses keys there as the keyboard would:
 
-```robira
+```botream
 capture --browser:$shop$ --action:sendkeys --dompath:"#search" --keys:"laptop[ENTER]"
 capture --browser:$shop$ --action:sendkeys --dompath:"#grid" --keys:"[CTRL+A][CTRL+C]"
 ```

@@ -1,10 +1,10 @@
 # Users and roles
 
-Every person who signs in to Robira has a user account with exactly one role, and the role decides which pages they see and what the server lets them do.
+Every person who signs in to Botream has a user account with exactly one role, and the role decides which pages they see and what the server lets them do.
 
 ## Roles
 
-Robira has four built-in roles. You cannot add roles or change their permissions; you assign a role to each user.
+Botream has four built-in roles. You cannot add roles or change their permissions; you assign a role to each user.
 
 | Role | Typical user | In short |
 |------|--------------|----------|
@@ -82,7 +82,7 @@ Choose **Deactivate** in the row's menu. The user is signed out immediately and 
 
 ## Directory sign-in (Active Directory / LDAP) {#directory-sign-in}
 
-People can sign in with their Active Directory (or other LDAP directory) user name and password instead of a password kept by Robira. Set it up under **Administration → Settings → Directory (LDAP)**:
+People can sign in with their Active Directory (or other LDAP directory) user name and password instead of a password kept by Botream. Set it up under **Administration → Settings → Directory (LDAP)**:
 
 | Setting | Example | Notes |
 |---|---|---|
@@ -90,13 +90,13 @@ People can sign in with their Active Directory (or other LDAP directory) user na
 | **Directory server** | `ldaps://dc01.company.local:636` | `ldaps://` (encrypted) is recommended. Several servers separated by spaces: the next is tried when one is down. |
 | **Search base** | `DC=company,DC=local` | Where users are looked up. |
 | **Sign-in domain** | `company.local` | Active Directory: `ali` signs in as `ali@company.local`. |
-| **Lookup account** and its password | `CN=svc-robira,OU=Service,DC=company,DC=local` | Optional with Active Directory; needed for other directories. |
+| **Lookup account** and its password | `CN=svc-botream,OU=Service,DC=company,DC=local` | Optional with Active Directory; needed for other directories. |
 | **User name attribute** | `sAMAccountName` | `uid` for most other directories. |
-| **Admin / Developer / Runner / User groups** | `Robira Admins` | Group names separated by commas, or full DNs separated by semicolons. `*` in **User groups** lets every directory user in as User. |
+| **Admin / Developer / Runner / User groups** | `Botream Admins` | Group names separated by commas, or full DNs separated by semicolons. `*` in **User groups** lets every directory user in as User. |
 
-- People sign in as `ali`, `COMPANY\ali` or `ali@company.local`. The directory checks the password; Robira never stores it.
-- The first sign-in creates the Robira account (name and email from the directory). Every sign-in sets the role again from the groups: the highest role whose groups the person is in, nested groups included in Active Directory. Someone in none of the groups cannot sign in.
-- On **Users**, directory accounts carry a **Directory** tag. Their password and role cannot be changed in Robira; **Deactivate** keeps them out.
+- People sign in as `ali`, `COMPANY\ali` or `ali@company.local`. The directory checks the password; Botream never stores it.
+- The first sign-in creates the Botream account (name and email from the directory). Every sign-in sets the role again from the groups: the highest role whose groups the person is in, nested groups included in Active Directory. Someone in none of the groups cannot sign in.
+- On **Users**, directory accounts carry a **Directory** tag. Their password and role cannot be changed in Botream; **Deactivate** keeps them out.
 - A local account is never taken over by a directory account of the same name.
 - **Test sign-in** on the settings card tries an account with the saved settings and shows its groups and the role it would get, without creating anything.
 
@@ -115,9 +115,9 @@ Passwords are stored only as bcrypt hashes; nobody, administrators included, can
 
 - Sign in with your username and password. A failed sign-in does not tell whether the username exists.
 - Sign-in attempts are rate limited per minute (10 by default), so passwords cannot be guessed quickly.
-- After sign-in, the browser holds a short-lived access token (15 minutes by default) and a refresh cookie (7 days by default) that renews it in the background. You stay signed in while you use Robira, also across tabs.
+- After sign-in, the browser holds a short-lived access token (15 minutes by default) and a refresh cookie (7 days by default) that renews it in the background. You stay signed in while you use Botream, also across tabs.
 - **Sign out** in the user menu (top right) ends the session.
-- If a refresh token that was already used is presented again, Robira treats it as stolen: it ends all sessions of that user and records the event in the audit log.
+- If a refresh token that was already used is presented again, Botream treats it as stolen: it ends all sessions of that user and records the event in the audit log.
 
 The token lifetimes and the sign-in rate limit are part of the server's configuration file; see [Install the server](install-server.html).
 

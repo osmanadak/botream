@@ -12,8 +12,8 @@
 // Options: --agent <name> (default: the only online agent) · --only <id,id> · --runs <n> (default 1)
 //          --max-steps <n> (default 40) · --port <n> (default 8765) · --host <name the agent reaches
 //          this machine by> (default localhost) · --no-refine · --label <text for the report>
-// The user and password may come from ROBIRA_EVAL_USER and ROBIRA_EVAL_PASSWORD, the server from
-// ROBIRA_EVAL_SERVER. Reports go to tests/explore-eval/results/.
+// The user and password may come from BOTREAM_EVAL_USER and BOTREAM_EVAL_PASSWORD, the server from
+// BOTREAM_EVAL_SERVER. Reports go to tests/explore-eval/results/.
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -115,13 +115,13 @@ async function runSelfTest() {
   return results;
 }
 
-// ─── The real thing: explorations through the Robira server ─────────
+// ─── The real thing: explorations through the Botream server ─────────
 
-function robira() {
-  const server = option('server', process.env.ROBIRA_EVAL_SERVER ?? 'http://localhost:3000').replace(/\/+$/, '');
-  const username = option('user', process.env.ROBIRA_EVAL_USER);
-  const password = option('password', process.env.ROBIRA_EVAL_PASSWORD);
-  if (!username || !password) throw new Error('Give --user and --password (or ROBIRA_EVAL_USER and ROBIRA_EVAL_PASSWORD) of an Admin or Developer');
+function botream() {
+  const server = option('server', process.env.BOTREAM_EVAL_SERVER ?? 'http://localhost:3000').replace(/\/+$/, '');
+  const username = option('user', process.env.BOTREAM_EVAL_USER);
+  const password = option('password', process.env.BOTREAM_EVAL_PASSWORD);
+  if (!username || !password) throw new Error('Give --user and --password (or BOTREAM_EVAL_USER and BOTREAM_EVAL_PASSWORD) of an Admin or Developer');
   let token = null;
   const login = async () => {
     const response = await fetch(`${server}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password }) });
@@ -151,7 +151,7 @@ function robira() {
 }
 
 async function runExplorations() {
-  const { server, call } = robira();
+  const { server, call } = botream();
   const shared = await import(pathToFileURL(join(root, 'packages/shared/dist/index.js')).href);
   const agents = await call('GET', '/agents');
   const wanted = option('agent', null);

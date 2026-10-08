@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Security.Cryptography;
@@ -10,7 +11,7 @@ namespace Task1.Agent.Setup
 {
     /// <summary>
     /// What an earlier installation left on this machine: the agent settings in
-    /// %ProgramData%\Robira\agent.json (read by the agent as well, see AgentSettingsStore) and the
+    /// %ProgramData%\Botream\agent.json (read by the agent as well, see AgentSettingsStore) and the
     /// automatic sign-in state. Used to pre-fill the wizard on upgrades and reinstalls.
     /// </summary>
     internal sealed class ExistingInstallation
@@ -33,11 +34,13 @@ namespace Task1.Agent.Setup
         public string? AutoLogonUser { get; private set; }
 
         public static string SettingsPath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Robira", "agent.json");
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Botream", "agent.json");
 
         /// <summary>Written by agents installed under the product's earlier name; the agent moves it on first start.</summary>
         private static string LegacySettingsPath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Task1", "agent.json");
+            new[] { "Robira", "Task1" }
+                .Select(name => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), name, "agent.json"))
+                .FirstOrDefault(File.Exists) ?? string.Empty;
 
         public static ExistingInstallation Read()
         {

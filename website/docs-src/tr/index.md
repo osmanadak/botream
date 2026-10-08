@@ -1,20 +1,20 @@
-# Robira dokümantasyonu
+# Botream dokümantasyonu
 
-Robira kurum içi bir RPA platformudur: otomasyonları tarayıcıda oluşturursunuz, Windows makinelerinizdeki robotlar da bunları web uygulamaları, masaüstü programları, dosyalar, e-posta, veritabanları ve API'ler üzerinde çalıştırır.
+Botream kurum içi bir RPA platformudur: otomasyonları tarayıcıda oluşturursunuz, Windows makinelerinizdeki robotlar da bunları web uygulamaları, masaüstü programları, dosyalar, e-posta, veritabanları ve API'ler üzerinde çalıştırır.
 
-## Robira'nın bileşenleri nasıl bir araya gelir {#how-robira-fits-together}
+## Botream'in bileşenleri nasıl bir araya gelir {#how-botream-fits-together}
 
 | Bileşen | Ne yapar | Nerede çalışır |
 |---|---|---|
-| **Robira Server** | Web uygulaması ve API'si, zamanlayıcı, iş kuyrukları, kasalar, denetim kaydı. Her şeyi bir SQL Server veritabanında tutar. | Bir Windows sunucusunda, `RobiraServer` hizmeti olarak |
+| **Botream Server** | Web uygulaması ve API'si, zamanlayıcı, iş kuyrukları, kasalar, denetim kaydı. Her şeyi bir SQL Server veritabanında tutar. | Bir Windows sunucusunda, `BotreamServer` hizmeti olarak |
 | **Web app** | Görev düzenleyicisi, çalıştırmalar ve günlükleri, zamanlamalar, kuyruklar, kasalar, yönetim. | Herhangi bir modern tarayıcıda (sunucu tarafından sunulur) |
-| **Robira Agent** | Robot: sunucudan görevleri alır ve çalıştırır; ayrıca elementleri yakalar ve yaptıklarınızı kaydeder. | Her robot makinesinde, tepsi uygulaması (masaüstü olan makinelerde) veya `RobiraAgent` Windows hizmeti olarak |
-| **Robira Element Capture** | Web elementlerini yakalayan ve tarayıcınızdaki tıklamaları ve yazmaları kaydeden Chrome/Edge eklentisi. | Görev oluşturduğunuz tarayıcılarda |
+| **Botream Agent** | Robot: sunucudan görevleri alır ve çalıştırır; ayrıca elementleri yakalar ve yaptıklarınızı kaydeder. | Her robot makinesinde, tepsi uygulaması (masaüstü olan makinelerde) veya `BotreamAgent` Windows hizmeti olarak |
+| **Botream Element Capture** | Web elementlerini yakalayan ve tarayıcınızdaki tıklamaları ve yazmaları kaydeden Chrome/Edge eklentisi. | Görev oluşturduğunuz tarayıcılarda |
 | **SQL Server** | Tek dış bileşen: Redis yok, mesaj aracısı yok. | Veritabanı sunucunuzda veya sunucu makinesinde |
 
 Bir görev, komutlardan oluşan bir listedir. Görevi düzenleyicide — bloklar halinde veya görev dilinde metin olarak — oluşturursunuz; sunucu da onu bir ajana gönderir, ajan görevi çalıştırır ve günlüğünü canlı olarak geri iletir.
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com" --output:shop
 capture --browser:$shop$ --action:settext --dompath:"#search" --value:$customer$
 capture --browser:$shop$ --action:click --dompath:"//button[@type='submit']"

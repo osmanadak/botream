@@ -9,11 +9,11 @@ SAP GUI Scripting iki yerde izinli olmalıdır:
 1. **SAP sisteminde** (SAP Basis ekibiniz): `sapgui/user_scripting = TRUE` profil parametresi (RZ11 işlemi). Çoğu zaman yalnızca robot için ayrılmış hesap için açılır.
 2. **Ajan makinesinde**: SAP GUI seçenekleri → **Accessibility & Scripting** → **Scripting** → **Enable scripting**; **Notify when a script attaches to SAP GUI** ve **Notify when a script opens a connection** seçeneklerini kapatın, aksi halde biri tıklayana kadar bekleyen bir açılır pencere çıkar.
 
-Ajan makinesinde SAP GUI for Windows (SAP Logon) kurulu olmalıdır. Robira hiçbir SAP bileşeni içermez.
+Ajan makinesinde SAP GUI for Windows (SAP Logon) kurulu olmalıdır. Botream hiçbir SAP bileşeni içermez.
 
 ## İlk görev {#a-first-task}
 
-```robira
+```botream
 set --name:sapUser --type:credential --vault:"SAP" --credential:"RPA_USER"
 sap --action:logon --connection:"PRD - Production" --client:100 --credential:$sapUser$ --language:EN
 sap --action:starttransaction --transaction:VA03
@@ -61,7 +61,7 @@ Açılır pencereler `wnd[1]`, `wnd[2]`… olur. Görünmeyebilecek bir pencere 
 
 ## Bir rapor okuma {#reading-a-report}
 
-```robira
+```botream
 sap --action:starttransaction --transaction:VA05
 sap --action:settext --id:wnd[0]/usr/ctxtVBCOM-KUNDE --value:$customer$
 sap --action:press --id:wnd[0]/tbar[1]/btn[8]

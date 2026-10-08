@@ -93,7 +93,7 @@ Kopyalama ve kesme, seçili blokları panoya görev metni olarak yerleştirir. B
 
 Ctrl+/ (veya blok menüsündeki ya da özellikler panelindeki **Disable**) seçili komutları kapatır. Devre dışı bir komut görevde kalır, gri ve **Disabled** rozetiyle gösterilir, ancak çalışmaz ve doğrulanmaz; devre dışı bir blok içindeki her şeyi de kapatır. Yeniden etkinleştirmek için Ctrl+/ tuşuna tekrar basın. Görev metninde devre dışı bir komut `--disabled:true` taşır.
 
-```robira
+```botream
 log --message:"Only while testing" --disabled:true
 ```
 
@@ -101,7 +101,7 @@ log --message:"Only while testing" --disabled:true
 
 Bir **Step**, komutları "Portala giriş yap" gibi bir ad altında gruplar. Kendisi hiçbir şey yapmaz; içindeki komutlar sırayla çalışır. Uzun görevleri yapılandırmak için adımları kullanın: diğer bloklar gibi daraltılabilirler ve **Run from here** hem bir adımda hem de içindeki komutlarda çalışır.
 
-```robira
+```botream
 step --description:"Log in to the portal"
     browser --action:open --url:"https://portal.example.com" --output:portal
     capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Username$

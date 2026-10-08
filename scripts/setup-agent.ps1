@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Scaffolds the Robira .NET agent solution (Phase 1). Run once, from the repository root.
+    Scaffolds the Botream .NET agent solution (Phase 1). Run once, from the repository root.
 .DESCRIPTION
     Creates agent/Task1.Agent.sln with six projects, wires project references and
     retargets every project to net8.0-windows (FlaUI and WPF are Windows-only).

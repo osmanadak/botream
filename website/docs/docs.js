@@ -1,8 +1,8 @@
-// Robira docs: search over window.ROBIRA_SEARCH, the mobile menu, and the "On this page" highlight.
+// Botream docs: search over window.BOTREAM_SEARCH, the mobile menu, and the "On this page" highlight.
 (() => {
   const input = document.getElementById('search');
   const box = document.getElementById('search-results');
-  const pages = window.ROBIRA_SEARCH || [];
+  const pages = window.BOTREAM_SEARCH || [];
   let active = -1;
 
   const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

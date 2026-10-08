@@ -1,6 +1,6 @@
 # İzleme ve yönetim
 
-Robira, robotlarınızın ne yaptığını anında gösterir, güvenlikle ilgili her eylemin kaydını tutar ve eski geçmişi kendiliğinden temizler; bu sayfa gösterge panelini, sistem sağlığını, denetim kaydını ve saklama süresini ele alır.
+Botream, robotlarınızın ne yaptığını anında gösterir, güvenlikle ilgili her eylemin kaydını tutar ve eski geçmişi kendiliğinden temizler; bu sayfa gösterge panelini, sistem sağlığını, denetim kaydını ve saklama süresini ele alır.
 
 ## Gösterge paneli {#dashboard}
 
@@ -19,7 +19,7 @@ Tek bir çalıştırma için, canlı günlüğünü takip etmek ve hata ayrınt�
 
 ## Sistem sağlığı {#system-health}
 
-**Administration → System health** (Admin rolü), Robira Server'ın bileşenlerini her 10 saniyede bir denetler; **Check now** hemen denetler. Bir başlık sonucu özetler: *All systems are working*, *Some parts need attention* veya *The database is unreachable*.
+**Administration → System health** (Admin rolü), Botream Server'ın bileşenlerini her 10 saniyede bir denetler; **Check now** hemen denetler. Bir başlık sonucu özetler: *All systems are working*, *Some parts need attention* veya *The database is unreachable*.
 
 | Kart | Ne gösterir |
 |------|---------------|
@@ -71,7 +71,7 @@ Denetim girdileri hiçbir zaman parola, belirteç veya başka gizli değerler i�
 
 ## Saklama süresi {#retention}
 
-Robira eski geçmişi otomatik olarak siler. Yöneticiler süreleri [Ayarlar](settings.html) bölümünde belirler:
+Botream eski geçmişi otomatik olarak siler. Yöneticiler süreleri [Ayarlar](settings.html) bölümünde belirler:
 
 | Ayar | Varsayılan | Etkisi |
 |---------|---------|--------|

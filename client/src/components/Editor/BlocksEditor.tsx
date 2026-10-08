@@ -139,7 +139,7 @@ export function BlocksEditor() {
     const text = event.clipboardData.getData('text/plain');
     if (!text.trim()) return;
     event.preventDefault();
-    if (!editorActions.pasteText(text)) message.warning('The clipboard does not contain Robira commands.');
+    if (!editorActions.pasteText(text)) message.warning('The clipboard does not contain Botream commands.');
   };
 
   return (

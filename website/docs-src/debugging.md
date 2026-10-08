@@ -94,7 +94,7 @@ Notes:
 
 During any run, whoever looks at the agent machine sees which step runs (the Windows service, which has no desktop, shows nothing):
 
-- **Progress panel:** the Robira Agent tray app shows a small panel at the bottom right with the task, the current command and line, the elapsed time, and buttons to pause and stop. It never takes the keyboard focus.
+- **Progress panel:** the Botream Agent tray app shows a small panel at the bottom right with the task, the current command and line, the elapsed time, and buttons to pause and stop. It never takes the keyboard focus.
 - **Web pages:** in a visible browser, before each click, typing or other element action a pointer glides to the element and an orange frame with the action's name ("Click", "Type"…) surrounds it for about a second.
 - **Desktop programs:** before each element action the real mouse pointer jumps to the element and an orange frame surrounds it for a moment; `sendkeys` frames the element that has the keyboard focus, and `mouse` marks each position it uses.
 
@@ -106,6 +106,6 @@ Combine this with breakpoints and **Step over** to follow a task command by comm
 - A failed run keeps its failing line, a screenshot and the variables, and **Analyze with AI** can explain it; see [Error handling and retries](error-handling.html#when-a-run-fails).
 - `log --level:debug` writes extra detail to the log while you test. Debug lines are kept unless an administrator turned off **Keep debug log lines** in [Settings](settings.html).
 
-```robira
+```botream
 log --message:"Response body: $response.Body$" --level:debug
 ```

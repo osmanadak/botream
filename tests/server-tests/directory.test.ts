@@ -16,12 +16,12 @@ interface Account {
   memberOf: string[];
 }
 
-const DEVELOPERS = 'CN=Robira Developers,OU=Groups,DC=company,DC=local';
-const ADMINS = 'CN=Robira Admins,OU=Groups,DC=company,DC=local';
+const DEVELOPERS = 'CN=Botream Developers,OU=Groups,DC=company,DC=local';
+const ADMINS = 'CN=Botream Admins,OU=Groups,DC=company,DC=local';
 const IT = 'CN=IT Staff,OU=Groups,DC=company,DC=local';
-const LOOKUP = { dn: 'CN=svc-robira,OU=Service,DC=company,DC=local', password: 'lookup-secret' };
+const LOOKUP = { dn: 'CN=svc-botream,OU=Service,DC=company,DC=local', password: 'lookup-secret' };
 
-/** A small Active Directory: accounts, nested groups (IT Staff is a member of Robira Admins), service account. */
+/** A small Active Directory: accounts, nested groups (IT Staff is a member of Botream Admins), service account. */
 const directory = {
   accounts: [] as Account[],
   /** Group → groups it is a member of (for the in-chain rule). */
@@ -98,9 +98,9 @@ beforeEach(async () => {
     'ldap.url': 'ldaps://dc01.company.local:636',
     'ldap.baseDn': 'DC=company,DC=local',
     'ldap.domain': 'company.local',
-    'ldap.adminGroups': 'Robira Admins',
+    'ldap.adminGroups': 'Botream Admins',
     'ldap.developerGroups': DEVELOPERS,
-    'ldap.runnerGroups': 'Robira Operators',
+    'ldap.runnerGroups': 'Botream Operators',
   });
 });
 
@@ -141,7 +141,7 @@ describe('directory sign-in', () => {
     expect((await signIn('ali', '')).statusCode).toBe(400);
     const noGroup = await signIn('guest', 'guest-pass');
     expect(noGroup.statusCode).toBe(401);
-    expect(noGroup.json<{ message: string }>().message).toContain('has no access to Robira');
+    expect(noGroup.json<{ message: string }>().message).toContain('has no access to Botream');
     expect(await app.prisma.user.count({ where: { username: 'guest' } })).toBe(0);
 
     // * among the user groups lets everyone in.
@@ -219,9 +219,9 @@ describe('directory helpers', () => {
   });
 
   it('takes the highest role whose groups match by name or DN', () => {
-    const config = { 'ldap.adminGroups': 'Robira Admins', 'ldap.developerGroups': DEVELOPERS, 'ldap.runnerGroups': '', 'ldap.userGroups': '' };
+    const config = { 'ldap.adminGroups': 'Botream Admins', 'ldap.developerGroups': DEVELOPERS, 'ldap.runnerGroups': '', 'ldap.userGroups': '' };
     expect(roleFor([DEVELOPERS, ADMINS], config)).toBe('Admin');
-    expect(roleFor(['CN=robira developers,OU=Groups,DC=company,DC=local'], config)).toBe('Developer');
+    expect(roleFor(['CN=botream developers,OU=Groups,DC=company,DC=local'], config)).toBe('Developer');
     expect(roleFor([IT], config)).toBeNull();
   });
 });

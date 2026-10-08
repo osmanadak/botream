@@ -1,6 +1,6 @@
 /**
- * Service worker: keeps a WebSocket to the local Robira Agent and runs captures. During a capture
- * the picker is shown in the active tab of every window except the Robira editor itself, and in
+ * Service worker: keeps a WebSocket to the local Botream Agent and runs captures. During a capture
+ * the picker is shown in the active tab of every window except the Botream editor itself, and in
  * any tab the user switches to; after a pick the editor tab is brought back to the front.
  */
 import type {
@@ -133,7 +133,7 @@ async function showTargetTab(captureId: string, url: string | null): Promise<voi
   void armTab(target.id, target.windowId);
   send({ type: 'capture:focused', captureId, title: target.title ?? '' });
 }
-/** Injects the picker (idempotent) and starts it, unless the tab is the Robira editor. */
+/** Injects the picker (idempotent) and starts it, unless the tab is the Botream editor. */
 async function armTab(tabId: number, windowId: number): Promise<void> {
   const active = capture;
   if (!active || active.tabs.has(tabId) || active.editorTab?.tabId === tabId) return;
@@ -339,12 +339,12 @@ async function updateIndicator(): Promise<void> {
   await chrome.action.setBadgeText({ text: recording ? `REC${recording.steps.length > 0 ? ` ${recording.steps.length}` : ''}` : capture ? 'PICK' : connected ? '' : '!' });
   await chrome.action.setTitle({
     title: recording
-      ? `Robira: recording (${recording.steps.length} steps)`
+      ? `Botream: recording (${recording.steps.length} steps)`
       : capture
-        ? 'Robira: click an element to capture it'
+        ? 'Botream: click an element to capture it'
         : connected
-          ? 'Robira Element Capture: connected to the agent'
-          : 'Robira Element Capture: agent not running',
+          ? 'Botream Element Capture: connected to the agent'
+          : 'Botream Element Capture: agent not running',
   });
 }
 

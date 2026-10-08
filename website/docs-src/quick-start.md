@@ -6,9 +6,9 @@ This walkthrough takes you from a fresh installation to a first finished run: yo
 
 You need:
 
-- a running Robira Server and an administrator or developer account ([Install the server](install-server.html)),
-- a Robira Agent installed on the computer you are working on, connected to the server ([Install agents](install-agent.html)),
-- the Robira Element Capture extension in Chrome on that computer ([Install the browser extension](install-extension.html)).
+- a running Botream Server and an administrator or developer account ([Install the server](install-server.html)),
+- a Botream Agent installed on the computer you are working on, connected to the server ([Install agents](install-agent.html)),
+- the Botream Element Capture extension in Chrome on that computer ([Install the browser extension](install-extension.html)).
 
 > **Tip:** For your first task, build and run on the same computer. Element capture always works through the agent on the computer where your browser is, and the `messagebox` command in this example opens on the agent's screen.
 
@@ -20,7 +20,7 @@ You land on the **Dashboard**. The **Agents online** figure and the **Agents** c
 
 ## 2. Check that the agent is online
 
-On the agent computer, the Robira Agent icon sits in the notification area. Hover over it: the tooltip should read **Robira Agent · Connected**. Clicking the icon opens the agent's dashboard with the server, the agent name and its recent runs.
+On the agent computer, the Botream Agent icon sits in the notification area. Hover over it: the tooltip should read **Botream Agent · Connected**. Clicking the icon opens the agent's dashboard with the server, the agent name and its recent runs.
 
 | Tooltip / status | What to do |
 |---|---|
@@ -69,7 +69,7 @@ The **Output** variable `page` is how later commands refer to this browser.
 
 **Selector** is now filled in. If several agents are online, the dialog first asks you to choose the one on this computer.
 
-> **Note:** Capture needs the Robira Agent tray app on this computer and the Robira Element Capture extension in Chrome. If the dialog reports a problem, see [Install the browser extension](install-extension.html#troubleshooting).
+> **Note:** Capture needs the Botream Agent tray app on this computer and the Botream Element Capture extension in Chrome. If the dialog reports a problem, see [Install the browser extension](install-extension.html#troubleshooting).
 
 ### Log and show the result
 
@@ -82,7 +82,7 @@ Type `$` in a field, or use its variable button, to insert a variable.
 
 Switch the centre panel to **Code** to see the task in the task language. You can also type or paste it there instead of building it block by block:
 
-```robira
+```botream
 browser --action:open --url:"https://example.com" --output:page
 capture --browser:$page$ --action:gettext --dompath:"//h1" --output:heading
 log --message:"The heading is: $heading$"

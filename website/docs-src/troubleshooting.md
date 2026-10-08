@@ -1,6 +1,6 @@
 # Troubleshooting and FAQ
 
-This page collects the problems people run into most often, with the messages Robira shows and what to do about them. Start with [Where to find the logs](#where-to-find-the-logs) when the cause is not obvious.
+This page collects the problems people run into most often, with the messages Botream shows and what to do about them. Start with [Where to find the logs](#where-to-find-the-logs) when the cause is not obvious.
 
 ## Agents
 
@@ -10,7 +10,7 @@ The tray icon's tooltip and the agent window (tray icon → **Open dashboard**) 
 
 | Message on the agent | Cause | Fix |
 |---|---|---|
-| Cannot connect to `<address>` | The server address is wrong, the **RobiraServer** service is stopped, or a firewall blocks the port | Check the address in the tray app's **Settings** (**Server address**, for example `http://rpa-server:3000`). Open the same address in a browser on the agent machine. |
+| Cannot connect to `<address>` | The server address is wrong, the **BotreamServer** service is stopped, or a firewall blocks the port | Check the address in the tray app's **Settings** (**Server address**, for example `http://rpa-server:3000`). Open the same address in a browser on the agent machine. |
 | Invalid agent credentials | The registration token is wrong | Copy the token from **Administration → Agents → Install an agent**, paste it into **Registration token** in the tray app's **Settings** and click **Save and connect**. |
 | Another machine already uses the agent name '…' | Two machines use the same **Agent name** | Choose another agent name in the tray app's **Settings**. |
 | Agent connections are disabled on this server | The server has no registration token configured | An administrator sets `AGENT_REGISTRATION_TOKEN` in the server configuration. |
@@ -28,19 +28,19 @@ When **Require approval for new agents** is on (**Administration → Settings**,
 
 These messages come from captures, recordings and the AI Task Generator, which need the agent on your own computer:
 
-- **No agent is online**: start the Robira Agent on your computer (Start menu → **Robira Agent**) and check that it is connected.
+- **No agent is online**: start the Botream Agent on your computer (Start menu → **Botream Agent**) and check that it is connected.
 - **Several agents are online: choose the one on your computer**: pick your agent in the dialog.
 - **Agent '…' is offline** or **is not approved**: see the sections above.
 
 ### The agent does not appear in the tray
 
-Check that the **RobiraAgent** Windows service is running. It starts the tray app on the signed-in user's desktop. If a user exits the tray app on a workstation, it stays closed until the next sign-in; start it again from the Start menu (**Robira Agent**). On an unattended robot it is started again automatically.
+Check that the **BotreamAgent** Windows service is running. It starts the tray app on the signed-in user's desktop. If a user exits the tray app on a workstation, it stays closed until the next sign-in; start it again from the Start menu (**Botream Agent**). On an unattended robot it is started again automatically.
 
 ## Element capture and recording
 
 ### Web element capture does not start
 
-Web capture and the browser part of the recorder need the Robira Element Capture extension, connected to the tray app on the same computer. The typical error is "The Robira Chrome extension is not connected to this agent. Install it and keep Chrome open, or open the page with a browser command first".
+Web capture and the browser part of the recorder need the Botream Element Capture extension, connected to the tray app on the same computer. The typical error is "The Botream Chrome extension is not connected to this agent. Install it and keep Chrome open, or open the page with a browser command first".
 
 Check, in this order:
 
@@ -57,11 +57,11 @@ Also note:
 
 ### Desktop capture or recording does not start
 
-Desktop capture, screen area marking and the desktop part of the recorder are shown by the tray app. Messages such as "Desktop capture needs the Robira Agent tray app (the Windows service has no desktop)" mean the tray app is not running on that computer. Desktop recording also does not start while a task is running on the agent.
+Desktop capture, screen area marking and the desktop part of the recorder are shown by the tray app. Messages such as "Desktop capture needs the Botream Agent tray app (the Windows service has no desktop)" mean the tray app is not running on that computer. Desktop recording also does not start while a task is running on the agent.
 
 ## Desktop automation fails under the Windows service
 
-Windows runs services in a separate session (Session 0) that has no desktop: no windows, no mouse, no keyboard. That is why Robira does not run tasks in the **RobiraAgent** service. The service only keeps the **tray app** running on the desktop of the signed-in user, and the tray app runs the tasks, where browser and desktop automation work.
+Windows runs services in a separate session (Session 0) that has no desktop: no windows, no mouse, no keyboard. That is why Botream does not run tasks in the **BotreamAgent** service. The service only keeps the **tray app** running on the desktop of the signed-in user, and the tray app runs the tasks, where browser and desktop automation work.
 
 So desktop automation needs a signed-in Windows session:
 
@@ -69,11 +69,11 @@ So desktop automation needs a signed-in Windows session:
 - **Machines that run scheduled tasks**: install the agent as **Unattended robot**. Windows then signs in automatically at every start and the agent runs all the time. See [Installing an agent](install-agent.html).
 - **Remote Desktop**: on a robot machine, when you close a Remote Desktop window, the agent moves the session back to the console so the desktop stays usable for robots.
 
-Commands that need a screen fail with a clear message when there is none, for example "messagebox needs the Robira Agent tray app; the Windows service has no desktop to show dialogs on". See [Desktop automation](desktop-automation.html).
+Commands that need a screen fail with a clear message when there is none, for example "messagebox needs the Botream Agent tray app; the Windows service has no desktop to show dialogs on". See [Desktop automation](desktop-automation.html).
 
 ## A selector broke
 
-Pages and programs change, and an element that was found yesterday may not be found today. Robira has three safety nets, and each leaves a trace in the run's log:
+Pages and programs change, and an element that was found yesterday may not be found today. Botream has three safety nets, and each leaves a trace in the run's log:
 
 | Log warning | What happened | What to do |
 |---|---|---|
@@ -95,19 +95,19 @@ Self-healing is set under **Administration → Settings**, Self-healing (**Heal 
 |---|---|
 | … is not set up: an administrator enters the API key under Administration → Settings → AI | **API base URL**, **API key** or **Model** is empty. See [AI settings](settings.html#ai). |
 | The AI service at `<host>` did not answer within `<n>` s. Free endpoints can queue requests for minutes: try a faster model or a longer timeout under Administration → Settings → AI. | The model was too slow. Raise **Timeout** or choose a faster model. |
-| The AI service at `<host>` could not be reached | The Robira Server cannot reach the address in **API base URL**: check the address, DNS, proxy and firewall from the server machine. |
+| The AI service at `<host>` could not be reached | The Botream Server cannot reach the address in **API base URL**: check the address, DNS, proxy and firewall from the server machine. |
 | The AI service answered `<status>`: … | The provider refused the request. The provider's own message follows: typically a wrong key (401), an unknown model name or a quota limit. |
 | The model used the whole answer length (`<n>` tokens) for thinking before writing an answer. Raise "Maximum answer length" under Administration → Settings → AI. | A "thinking" model ran out of tokens. Raise **Maximum answer length**. |
 | The answer was cut off at the maximum answer length (`<n>` tokens), so the code is incomplete. … | The AI Task Generator's code is incomplete. Raise **Maximum answer length**, or ask for a smaller part of the task. |
 | The ai command is turned off under Administration → Settings → AI | **Allow the ai command in tasks** is off. |
-| Agent '…' cannot explore: it needs the Robira Agent tray app of this version or later (the Windows service has no desktop) | Explore mode needs a current tray app on the chosen agent. Update the agent or start the tray app. |
+| Agent '…' cannot explore: it needs the Botream Agent tray app of this version or later (the Windows service has no desktop) | Explore mode needs a current tray app on the chosen agent. Update the agent or start the tray app. |
 | Agent '…' is already exploring; stop that first | Only one exploration runs per agent. |
 
 See [AI features](ai.html).
 
 ## Scheduled runs do not start
 
-1. **Is the scheduler running?** The scheduler runs inside the Robira Server and needs SQL Server. When it cannot work, the **Schedules** page shows "The scheduler is not working". **Administration → System health** shows its state and the last error. It recovers by itself once the database is reachable again.
+1. **Is the scheduler running?** The scheduler runs inside the Botream Server and needs SQL Server. When it cannot work, the **Schedules** page shows "The scheduler is not working". **Administration → System health** shows its state and the last error. It recovers by itself once the database is reachable again.
 2. **What happened last time?** The **Last run** column of the **Schedules** page shows the outcome of the last trigger; hover over it for the message:
    - **Skipped**: there was no free agent, the agent was offline, or "The previous run is still going". The schedule tries again at its next time.
    - **Failed**: for example "The task has never been saved" (the task has no public version: push it first, see [Versions](versions.html)) or "The task has been deleted".
@@ -120,7 +120,7 @@ See [Schedules](schedules.html).
 
 ### A user forgot their password
 
-An administrator opens **Administration → Users**, edits the user and enters a **New password**. Changing it signs the user out everywhere. Robira does not send password reset emails.
+An administrator opens **Administration → Users**, edits the user and enters a **New password**. Changing it signs the user out everywhere. Botream does not send password reset emails.
 
 ### Sign-in is refused after many attempts
 
@@ -133,11 +133,11 @@ Sign-in attempts are rate limited (by default 10 per minute). Wait a minute and 
 | A run's log | **Executions** → the run: the live log with level filter and search. Debug lines are kept only when **Keep debug log lines** is on (**Administration → Settings**, Executions). |
 | Why a run failed | The run's page: error, failing line, screen picture, variables and [AI failure analysis](ai.html#ai-failure-analysis) |
 | Agent activity (connection, captures, recordings) | Tray icon → **View logs**. **Copy** puts the lines on the clipboard. These lines are kept only while the tray app runs. |
-| Agent service | `C:\ProgramData\Robira\logs\agent-service-*.log` (one file per day), and warnings in the Windows Event Log (Application, source "Robira Agent") |
-| Agent self-updates | `C:\ProgramData\Robira\logs\agent-update-<version>.log` |
-| Agent settings | `C:\ProgramData\Robira\agent.json` |
-| Server | `C:\ProgramData\Robira\Server` (logs roll daily and are kept for 14 days; readable by administrators only) |
+| Agent service | `C:\ProgramData\Botream\logs\agent-service-*.log` (one file per day), and warnings in the Windows Event Log (Application, source "Botream Agent") |
+| Agent self-updates | `C:\ProgramData\Botream\logs\agent-update-<version>.log` |
+| Agent settings | `C:\ProgramData\Botream\agent.json` |
+| Server | `C:\ProgramData\Botream\Server` (logs roll daily and are kept for 14 days; readable by administrators only) |
 | Who changed what | **Administration → Audit log** |
 | Server and scheduler health | **Administration → System health** |
 
-> **Warning:** `C:\ProgramData\Robira\Server\server.json` holds the server's secret keys, including the key that encrypts vault passwords. Never send it with a support request, and keep a backup of it together with the database. See [Upgrade and backup](upgrade-backup.html).
+> **Warning:** `C:\ProgramData\Botream\Server\server.json` holds the server's secret keys, including the key that encrypts vault passwords. Never send it with a support request, and keep a backup of it together with the database. See [Upgrade and backup](upgrade-backup.html).

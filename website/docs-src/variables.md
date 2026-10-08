@@ -6,13 +6,13 @@ Variables hold the data a task works with: text read from a page, a number to ad
 
 Declare a variable with `set`, giving its `--type` and, if you like, an initial value:
 
-```robira
+```botream
 set --name:customer --type:string --value:"ACME Ltd"
 set --name:total --type:number --value:0
 set --name:today --type:datetime --value:now
 ```
 
-In the editor, use **Add variable** in the **VARIABLES** tab, or **New variable** in the **Insert variable** dialog (F2): Robira adds the `set` command at the top of the task for you.
+In the editor, use **Add variable** in the **VARIABLES** tab, or **New variable** in the **Insert variable** dialog (F2): Botream adds the `set` command at the top of the task for you.
 
 - Names start with a letter or `_` and contain only letters, digits and `_` (`orderId`, `_temp2`). When the task runs, names are not case-sensitive.
 - `set` without `--type` changes a variable that already exists and keeps its type: `set --name:total --value:42`.
@@ -41,7 +41,7 @@ Instead of a literal, any initial value can be a single reference to another var
 
 ### Text, numbers, booleans and dates
 
-```robira
+```botream
 set --name:greeting --type:string --value:"Hello $customer$"
 set --name:rate --type:number --value:0.18
 set --name:isTest --type:boolean --value:true
@@ -52,7 +52,7 @@ Numbers use a dot as the decimal separator. Use the `variable` command to conver
 
 ### Lists
 
-```robira
+```botream
 set --name:countries --type:list --value:["DE", "AT", "CH"]
 variable --action:add --name:countries --value:FR
 log --message:"First: $countries[0]$, total: $countries.Count$"
@@ -67,7 +67,7 @@ JSON literals are written without quotes around the whole value, even with space
 
 Both are written as a JSON object and read with a dot: `$config.env$`, `$person.Name$`. A **dictionary** is a free set of keys; a **record** is one row of named fields, as loops over Excel rows, data tables, files and queue items give you. Field names are matched without regard to case.
 
-```robira
+```botream
 set --name:config --type:dictionary --value:{"env": "prod", "retries": 3}
 set --name:person --type:record --value:{"Name": "Ali", "Age": 30}
 variable --action:addkey --name:config --key:region --value:eu-west
@@ -76,7 +76,7 @@ log --message:"$person.Name$ ($person.Age$) on $config.env$"
 
 A key with spaces or other characters cannot follow a dot; read it with `getvalue`:
 
-```robira
+```botream
 variable --action:getvalue --name:config --key:"Order No" --output:orderNo
 ```
 
@@ -84,7 +84,7 @@ variable --action:getvalue --name:config --key:"Order No" --output:orderNo
 
 A data table has named columns and rows. Write it as columns and rows, or as a list of objects with the same keys:
 
-```robira
+```botream
 set --name:people --type:datatable --value:{"columns": ["Name", "Age"], "rows": [["Ali", 30], ["Veli", 25]]}
 set --name:prices --type:datatable --value:[{"Item": "Pen", "Price": 1.5}, {"Item": "Pad", "Price": 3}]
 ```
@@ -99,7 +99,7 @@ Column names must be unique. In the editor, **Create table** opens a grid with t
 
 A `file` variable holds a path. `loop --type:eachfile` gives each file as a record with `Name`, `NameWithoutExtension`, `Extension`, `Path`, `Directory`, `Size`, `CreatedDate` and `ModifiedDate`; `loop --type:eachfolder` gives `Name`, `Path`, `Parent`, `FileCount` and `CreatedDate`.
 
-```robira
+```botream
 set --name:report --type:file --value:C:\Reports\daily.xlsx
 loop --type:eachfile --folder:C:\In --filter:*.pdf --variable:pdf
     log --message:"$pdf.Name$ is $pdf.Size$ bytes"
@@ -110,14 +110,14 @@ endloop
 
 A window variable describes which desktop window commands act on. Declare it with a title and/or a program path; `*` is a wildcard in both:
 
-```robira
+```botream
 set --name:notepad --type:window --path:"C:\Windows\notepad.exe" --title:"*Notepad*"
 sendkeys --window:$notepad$ --keys:"Hello[ENTER]"
 ```
 
 Or start or attach to a program and receive the window:
 
-```robira
+```botream
 window --action:open --path:C:\Apps\erp.exe --output:erp
 window --action:attach --title:"*Invoice*" --output:invoiceWindow
 window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
@@ -129,7 +129,7 @@ window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
 
 `browser --action:open --output:shop` opens a browser and puts its page into `$shop$`; every web command then targets it with `--browser:$shop$`. Without `--browser`, a web command uses the page used last.
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com" --output:shop
 capture --browser:$shop$ --action:click --dompath:"#login"
 ```
@@ -140,7 +140,7 @@ capture --browser:$shop$ --action:click --dompath:"#login"
 
 A credential variable reads a user name and password from a [vault](vaults.html) when the `set` command runs:
 
-```robira
+```botream
 set --name:login --type:credential --vault:Production --credential:PortalUser
 capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Username$
 capture --browser:$portal$ --action:settext --dompath:"#password" --value:$login.Password$
@@ -166,7 +166,7 @@ Commands that produce a value write it into the variable named by `--output`. Th
 | `ai --action:extract` / `classify` | A record of the requested fields / `Label`, `Confidence`, `Reason` |
 | `messagebox` | The button chosen: `yes`, `no`, `ok`, `cancel` or `timeout` |
 
-```robira
+```botream
 restapi --action:get --url:"https://api.example.com/orders/$id$" --output:response
 if --condition:$response.IsSuccess$
     log --message:"Status $response.StatusCode$ in $response.ElapsedMs$ ms"
@@ -179,7 +179,7 @@ See the [command reference](commands.html) for every command's output.
 
 `variable` changes or inspects a variable. With `--output` the result goes into another variable; without it, the variable named by `--name` is updated in place.
 
-```robira
+```botream
 variable --action:increment --name:count
 variable --action:increment --name:count --by:5
 variable --action:uppercase --name:code
@@ -206,7 +206,7 @@ The [command reference](commands.html) lists the parameters of each action.
 
 A task can take values from its caller and give values back. Declare them at the top of the task with `input` and `output`:
 
-```robira
+```botream
 input --name:invoiceNo --type:string
 input --name:maxRetries --type:number --default:3 --required:false
 output --name:bookingNo --type:string
@@ -222,7 +222,7 @@ When you start the task from the editor, the run dialog asks for the inputs unde
 
 `runtask` calls a task by name (or by folder path, such as `Finance/Invoices/Import`, when several folders have a task of that name). Pass inputs as `--<input>:value` and receive outputs as `--<output>To:variable`:
 
-```robira
+```botream
 runtask --name:BookInvoice --invoiceNo:$row.InvoiceNo$ --maxRetries:5 --bookingNoTo:booking
 log --message:"Booked as $booking$"
 ```
@@ -233,7 +233,7 @@ The called task runs with its own variables; only the mapped outputs come back. 
 
 Every task has the built-in `$System$` without declaring it, like the system variables of other RPA tools. Its fields are read when they are used, so `$System.Date$` is always the current time.
 
-```robira
+```botream
 log --message:"Started on $System.Machine$ as $System.UserName$ at $System.Hour$:$System.Minute$"
 file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFolder$\report-$System.Year$-$System.Month$.xlsx"
 ```
@@ -264,7 +264,7 @@ file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFold
 
 Values that many tasks share — a folder, a web address, a limit, a list of recipients — are kept once on the **Global values** page (Admins and Developers) and read in any task as `$Global.Name$`:
 
-```robira
+```botream
 loop --type:eachfile --folder:$Global.InvoiceFolder$ --filter:*.pdf --variable:file
     if --condition:"$file.Size$ > $Global.MaxFileSize$"
         mail --action:send --to:$Global.SupportMail$ --subject:"Invoice too large: $file.Name$"

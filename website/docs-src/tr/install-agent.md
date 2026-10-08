@@ -1,6 +1,6 @@
 # Ajanları kurun
 
-Robira Agent, görevleri bir Windows makinesinde çalıştıran robottur; görev çalıştıran veya üzerinde görev oluşturduğunuz her makineye tek bir MSI ile kurarsınız.
+Botream Agent, görevleri bir Windows makinesinde çalıştıran robottur; görev çalıştıran veya üzerinde görev oluşturduğunuz her makineye tek bir MSI ile kurarsınız.
 
 ## Gereksinimler {#requirements}
 
@@ -20,15 +20,15 @@ Ajan iki bölümden oluşur:
 
 | Bölüm | Ne yapar |
 |---|---|
-| **Robira Agent** tepsi uygulaması | Oturum açmış kullanıcının Windows oturumunda çalışır ve görevleri yürütür: tarayıcılar, masaüstü programları, element yakalama, kayıt, mesaj kutuları. Bildirim alanındaki simgesi bağlantı durumunu gösterir. |
-| `RobiraAgent` Windows hizmeti | Local System olarak çalışır ve otomatik başlar. Tepsi uygulamasını etkin kullanıcı oturumunda başlatır, çökme sonrasında yeniden başlatır ve ajan güncellemelerini kurar. |
+| **Botream Agent** tepsi uygulaması | Oturum açmış kullanıcının Windows oturumunda çalışır ve görevleri yürütür: tarayıcılar, masaüstü programları, element yakalama, kayıt, mesaj kutuları. Bildirim alanındaki simgesi bağlantı durumunu gösterir. |
+| `BotreamAgent` Windows hizmeti | Local System olarak çalışır ve otomatik başlar. Tepsi uygulamasını etkin kullanıcı oturumunda başlatır, çökme sonrasında yeniden başlatır ve ajan güncellemelerini kurar. |
 
 Görevler tepsi uygulamasında çalışır, çünkü Windows hizmetleri masaüstü olmayan Session 0'da çalışır: bir hizmet pencereleri göremez ve kullanamaz; bu nedenle masaüstü otomasyonu, element yakalama ve kayıt, oturum açılmış bir oturum gerektirir. Aynısı [AI Task Generator](ai.html)'ın tarayıcıdaki keşfi için de geçerlidir: bunu yalnızca tepsi uygulaması çalışan bir ajan yapabilir.
 
 Pratikte bunun anlamı şudur:
 
 - **Bir makine yalnızca Windows'ta oturum açmış bir kullanıcı varken görev çalıştırır.** Kesintisiz çalışması gereken robotlar için ajanı *Unattended robot* olarak kurun: Windows bu durumda her başlangıçta otomatik olarak oturum açar.
-- Bir iş istasyonunda kullanıcı tepsi uygulamasından çıkarsa uygulama bir sonraki oturum açmaya kadar kapalı kalır. Başlat menüsündeki **Robira Agent** kısayoluyla da başlatılabilir. Robot makinelerinde her zaman yeniden başlatılır.
+- Bir iş istasyonunda kullanıcı tepsi uygulamasından çıkarsa uygulama bir sonraki oturum açmaya kadar kapalı kalır. Başlat menüsündeki **Botream Agent** kısayoluyla da başlatılabilir. Robot makinelerinde her zaman yeniden başlatılır.
 
 Her makine için, makinenin tüm kullanıcıları tarafından paylaşılan tek bir ajan kimliği vardır.
 
@@ -36,7 +36,7 @@ Her makine için, makinenin tüm kullanıcıları tarafından paylaşılan tek b
 
 Yönetici olarak web uygulamasında **Administration → Agents** sayfasını açın ve **Install an agent** düğmesine tıklayın. İletişim kutusu şunları sunar:
 
-1. **Download the installer** — bu sunucunun sunduğu `Robira-Agent-<version>.msi`.
+1. **Download the installer** — bu sunucunun sunduğu `Botream-Agent-<version>.msi`.
 2. **Run it on the machine and enter** — **Server address** ve **Registration token** (**Show token** düğmesine tıklayın).
 3. **Or install silently (software deployment)** — **Workstation** veya **Unattended robot** için hazır bir `msiexec` komutu.
 
@@ -47,8 +47,8 @@ Yönetici olarak web uygulamasında **Administration → Agents** sayfasını a�
 MSI dosyasını ajan makinesinde çalıştırın:
 
 1. **Welcome** — **Next** düğmesine tıklayın.
-2. **Destination Folder** — varsayılan `C:\Program Files\Robira Agent`.
-3. **Robira server**
+2. **Destination Folder** — varsayılan `C:\Program Files\Botream Agent`.
+3. **Botream server**
    - **Server address:** Web uygulamasının adresi, örneğin `http://rpa-server:3000`.
    - **Registration token:** **Install an agent** iletişim kutusundaki belirteç.
    - **Test connection** bağlantıyı dener; **Next** de bunu denetler.
@@ -61,13 +61,13 @@ MSI dosyasını ajan makinesinde çalıştırın:
      | **Workstation** | Ajan, Windows'ta oturum açmış biri varken çalışır. | Geliştirici ve kullanıcı bilgisayarları |
      | **Unattended robot** | Windows her başlangıçta otomatik olarak oturum açar ve ajan sürekli çalışır. | Zamanlanmış görevleri çalıştıran makineler |
 
-   - **Install the Robira extension in Chrome and Edge:** Web elementlerini yakalamak için gereklidir; işaretli bırakın. Bkz. [Tarayıcı eklentisini kurun](install-extension.html).
+   - **Install the Botream extension in Chrome and Edge:** Web elementlerini yakalamak için gereklidir; işaretli bırakın. Bkz. [Tarayıcı eklentisini kurun](install-extension.html).
 5. **Automatic sign-in** (yalnızca **Unattended robot** için)
    - **Windows account:** Yerel hesap için `robot`, etki alanı hesabı için `COMPANY\robot`. Tercihen yalnızca robotun kullandığı bir hesap.
    - **Password:** Hesap, kurulumdan önce Windows ile doğrulanır. Windows parolayı şifrelenmiş olarak (LSA gizli bilgisi olarak) saklar; parola bir dosyaya veya kayıt defterine yazılmaz.
 6. **Ready to install** — **Install**, ardından **Finish** düğmesine tıklayın.
 
-Kurulumdan sonra `RobiraAgent` hizmeti çalışır; ajan, oturum açmış kullanıcının masaüstünde (bildirim alanında) başlar ve sunucuya bağlanır. Robot makinelerinde otomatik oturum açmayı test etmek için Windows'u yeniden başlatın.
+Kurulumdan sonra `BotreamAgent` hizmeti çalışır; ajan, oturum açmış kullanıcının masaüstünde (bildirim alanında) başlar ve sunucuya bağlanır. Robot makinelerinde otomatik oturum açmayı test etmek için Windows'u yeniden başlatın.
 
 > **Uyarı:** Bir robot makinesinin ekranına erişebilen herkes, robot hesabının masaüstüne ulaşır. Robot makinelerini kilitli bir yerde tutun veya yalnızca Uzak Masaüstü üzerinden kullanın. Bir Uzak Masaüstü oturumu sona erdiğinde ajan, masaüstünü konsola geri taşır.
 
@@ -76,7 +76,7 @@ Kurulumdan sonra `RobiraAgent` hizmeti çalışır; ajan, oturum açmış kullan
 Yükseltilmiş bir komut isteminden:
 
 ```powershell
-msiexec /i Robira-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
+msiexec /i Botream-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
         [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
 ```
 
@@ -156,17 +156,17 @@ Kurulu ajanlar, sunucu daha yeni bir ajan kurulum paketi sunduğunda ve çalış
 
 | Ne | Nerede |
 |---|---|
-| Program | `C:\Program Files\Robira Agent` |
-| Ajan ayarları ve kimliği | `C:\ProgramData\Robira\agent.json` |
-| Hizmet günlükleri | `C:\ProgramData\Robira\logs\agent-service-*.log` |
-| Windows hizmeti | `RobiraAgent`, Local System olarak çalışır, otomatik başlar |
+| Program | `C:\Program Files\Botream Agent` |
+| Ajan ayarları ve kimliği | `C:\ProgramData\Botream\agent.json` |
+| Hizmet günlükleri | `C:\ProgramData\Botream\logs\agent-service-*.log` |
+| Windows hizmeti | `BotreamAgent`, Local System olarak çalışır, otomatik başlar |
 
 ## Sorun giderme {#troubleshooting}
 
 | Belirti | Olası neden ve çözüm |
 |---|---|
 | Çalıştırma iletişim kutusunda **No agent is online** görünüyor veya ajan bağlanmıyor | Sunucu adresi veya kayıt belirteci yanlış ya da ajan onay bekliyor. Tepsi simgesinin araç ipucu ve ajan gösterge paneli nedeni gösterir. |
-| Ajan bildirim alanında görünmüyor | `RobiraAgent` hizmetinin çalıştığını kontrol edin. Kullanıcı ajandan çıktıysa ajan bir sonraki oturum açmada yeniden başlar; Başlat menüsündeki **Robira Agent** kısayolu da onu başlatır. |
+| Ajan bildirim alanında görünmüyor | `BotreamAgent` hizmetinin çalıştığını kontrol edin. Kullanıcı ajandan çıktıysa ajan bir sonraki oturum açmada yeniden başlar; Başlat menüsündeki **Botream Agent** kısayolu da onu başlatır. |
 | Zamanlanmış görevler bir makinede çalışmıyor | Oturum açmış kimse yok: makineyi *Unattended robot* olarak kurun. Zamanlayıcının durumu için **Administration → System health** sayfasını da kontrol edin. |
 | Masaüstü yakalama veya AI Task Generator'ın keşfi başarısız oluyor | Bunları yalnızca oturum açılmış bir oturumdaki tepsi uygulaması yapabilir: o makinede çalıştığını kontrol edin. |
 | Element yakalama çalışmıyor | Bkz. [Tarayıcı eklentisini kurun](install-extension.html#troubleshooting). |

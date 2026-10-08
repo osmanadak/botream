@@ -22,7 +22,7 @@ namespace Task1.Agent.Setup
     {
         private const string Robot = "robot";
         private const string Workstation = "workstation";
-        private const string AgentKey = @"SOFTWARE\Robira\Agent";
+        private const string AgentKey = @"SOFTWARE\Botream\Agent";
         private const string AutoLogonMarker = "AutoLogonByInstaller";
 
         [CustomAction]
@@ -36,7 +36,7 @@ namespace Task1.Agent.Setup
             session["EXISTINGTOKEN"] = existing.Token is null ? string.Empty : "1";
             session["WASROBOT"] = existing.Unattended ? "1" : string.Empty;
             session["AUTOLOGONENABLED"] = existing.AutoLogonEnabled ? "1" : string.Empty;
-            session.Log($"Robira: existing settings {(existing.ServerUrl is null ? "not found" : $"for {existing.ServerUrl} ({existing.AgentName})")}");
+            session.Log($"Botream: existing settings {(existing.ServerUrl is null ? "not found" : $"for {existing.ServerUrl} ({existing.AgentName})")}");
             return ActionResult.Success;
         }
 
@@ -67,7 +67,7 @@ namespace Task1.Agent.Setup
             var mode = session["MODE"] == Robot ? Robot : Workstation;
             var name = session["AGENTNAME"].Trim();
             string? problem = null;
-            if (server is null) problem = "Enter the Robira server address (SERVER=http://rpa-server:3000).";
+            if (server is null) problem = "Enter the Botream server address (SERVER=http://rpa-server:3000).";
             else if (session["TOKEN"].Trim().Length == 0 && session["EXISTINGTOKEN"] != "1") problem = "Enter the agent registration token (TOKEN=...).";
             else if (name.Length == 0 || name.Length > 100 || name.Contains("\"")) problem = "The agent name must be 1 to 100 characters, without quotes (AGENTNAME=...).";
             else if (mode == Robot) problem = RobotAccountProblem(session);
@@ -94,7 +94,7 @@ namespace Task1.Agent.Setup
             {
                 ["Enabled"] = session["EXTENSION"] == "1" ? "1" : "0",
                 ["Id"] = session["EXTENSIONID"].Trim(),
-                // Default: the extension the Robira server hosts (installer/scripts/pack-extension.mjs).
+                // Default: the extension the Botream server hosts (installer/scripts/pack-extension.mjs).
                 ["Url"] = session["EXTENSIONUPDATEURL"].Trim() is { Length: > 0 } url ? url : server + "/extension/update.xml",
             }.ToString();
             return ActionResult.Success;
@@ -117,7 +117,7 @@ namespace Task1.Agent.Setup
             var arguments = $"configure --server \"{data["Server"]}\" --name \"{data["Name"]}\" --unattended {(data["Mode"] == Robot ? "true" : "false")}"
                 + (token.Length > 0 ? " --token-stdin" : string.Empty);
             var exit = AgentExe.Run(data["Exe"], arguments, token.Length > 0 ? token : null, out var output);
-            session.Log($"Robira: configure exited with {exit}: {output}");
+            session.Log($"Botream: configure exited with {exit}: {output}");
             return exit == 0 ? ActionResult.Success : Fail(session, $"The agent settings could not be saved: {output}");
         }
 
@@ -128,7 +128,7 @@ namespace Task1.Agent.Setup
             if (data["Mode"] == Robot && data["Password"].Length > 0)
             {
                 var exit = AgentExe.Run(data["Exe"], $"autologon enable --user \"{data["User"]}\" --password-stdin", data["Password"], out var output);
-                session.Log($"Robira: autologon enable exited with {exit}: {output}");
+                session.Log($"Botream: autologon enable exited with {exit}: {output}");
                 if (exit != 0) return Fail(session, $"Automatic sign-in could not be set up: {output}");
                 using var key = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(AgentKey);
                 key.SetValue(AutoLogonMarker, "1");
@@ -157,7 +157,7 @@ namespace Task1.Agent.Setup
             if (data["Enabled"] == "1")
             {
                 BrowserPolicy.Add(data["Id"], data["Url"]);
-                session.Log($"Robira: extension {data["Id"]} added to the Chrome and Edge install policies");
+                session.Log($"Botream: extension {data["Id"]} added to the Chrome and Edge install policies");
             }
             else
             {
@@ -188,7 +188,7 @@ namespace Task1.Agent.Setup
                         if (process.MainModule?.FileName.StartsWith(folder, StringComparison.OrdinalIgnoreCase) != true) continue;
                         process.Kill();
                         process.WaitForExit(10_000);
-                        session.Log($"Robira: stopped the agent (process {process.Id})");
+                        session.Log($"Botream: stopped the agent (process {process.Id})");
                     }
                     catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
                     {
@@ -238,7 +238,7 @@ namespace Task1.Agent.Setup
             using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(AgentKey, writable: true);
             if (key?.GetValue(AutoLogonMarker) as string != "1") return;
             var exit = AgentExe.Run(exe, "autologon disable", null, out var output);
-            session.Log($"Robira: autologon disable exited with {exit}: {output}");
+            session.Log($"Botream: autologon disable exited with {exit}: {output}");
             if (exit == 0) key.DeleteValue(AutoLogonMarker, throwOnMissingValue: false);
         }
 
@@ -250,7 +250,7 @@ namespace Task1.Agent.Setup
         /// <summary>Shows the reason (logged in silent installs) and fails the installation.</summary>
         private static ActionResult Fail(Session session, string message)
         {
-            session.Log($"Robira: {message}");
+            session.Log($"Botream: {message}");
             using var record = new Record { FormatString = message };
             session.Message(InstallMessage.Error | (InstallMessage)MessageButtons.OK | (InstallMessage)MessageIcon.Error, record);
             return ActionResult.Failure;

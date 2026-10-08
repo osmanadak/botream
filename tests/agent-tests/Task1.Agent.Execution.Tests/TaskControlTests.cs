@@ -135,7 +135,7 @@ public class TaskControlTests
         var (missing, _, _) = await RunAsync([Cmd("stoptask", P("name", "Missing"))], engine: Engine(client));
         Assert.Equal("Task 'Missing' not found", missing.Error!.Message);
         var (offline, _, _) = await RunAsync([Cmd("resumetask", P("name", "Import"))], engine: Engine());
-        Assert.Contains("needs a connection to the Robira server", offline.Error!.Message);
+        Assert.Contains("needs a connection to the Botream server", offline.Error!.Message);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)

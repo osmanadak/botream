@@ -1,20 +1,20 @@
-# Robira documentation
+# Botream documentation
 
-Robira is an on-premise RPA platform: you build automations in the browser, and robots on your Windows machines run them against web applications, desktop programs, files, mail, databases and APIs.
+Botream is an on-premise RPA platform: you build automations in the browser, and robots on your Windows machines run them against web applications, desktop programs, files, mail, databases and APIs.
 
-## How Robira fits together
+## How Botream fits together
 
 | Part | What it does | Where it runs |
 |---|---|---|
-| **Robira Server** | The web app and its API, the scheduler, work queues, vaults, the audit log. Keeps everything in a SQL Server database. | A Windows server, as the `RobiraServer` service |
+| **Botream Server** | The web app and its API, the scheduler, work queues, vaults, the audit log. Keeps everything in a SQL Server database. | A Windows server, as the `BotreamServer` service |
 | **Web app** | The task editor, runs and their logs, schedules, queues, vaults, administration. | Any modern browser (served by the server) |
-| **Robira Agent** | The robot: receives tasks from the server and runs them; also captures elements and records what you do. | Each robot machine, as a tray app (with a desktop) or the `RobiraAgent` Windows service |
-| **Robira Element Capture** | The Chrome/Edge extension that captures web elements and records clicks and typing in your browser. | The browsers you build tasks in |
+| **Botream Agent** | The robot: receives tasks from the server and runs them; also captures elements and records what you do. | Each robot machine, as a tray app (with a desktop) or the `BotreamAgent` Windows service |
+| **Botream Element Capture** | The Chrome/Edge extension that captures web elements and records clicks and typing in your browser. | The browsers you build tasks in |
 | **SQL Server** | The only external component: no Redis, no message broker. | Your database server or the server machine |
 
 A task is a list of commands. You put it together in the editor — as blocks, or as text in the task language — and the server sends it to an agent, which runs it and streams its log back live.
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com" --output:shop
 capture --browser:$shop$ --action:settext --dompath:"#search" --value:$customer$
 capture --browser:$shop$ --action:click --dompath:"//button[@type='submit']"

@@ -5,7 +5,7 @@ import type { AiClient, ChatContent, ChatMessage } from './ai-client.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { SettingsService } from './settings-service.js';
 
-const BASE = 'You are a component of an automation robot (Robira RPA). Your answer is used by the robot directly, not read by a person first.';
+const BASE = 'You are a component of an automation robot (Botream RPA). Your answer is used by the robot directly, not read by a person first.';
 
 /**
  * Answers the `ai` command of running tasks: the agent sends the action and the input, the server

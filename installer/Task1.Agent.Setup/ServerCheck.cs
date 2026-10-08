@@ -27,7 +27,7 @@ namespace Task1.Agent.Setup
     }
 
     /// <summary>
-    /// Calls the server's installation check (POST /api/agents/installation-check): is this a Robira
+    /// Calls the server's installation check (POST /api/agents/installation-check): is this a Botream
     /// server, is the registration token right, is the agent name free.
     /// </summary>
     internal static class ServerCheck
@@ -65,7 +65,7 @@ namespace Task1.Agent.Setup
                     return new ServerCheckResult(true, true, false, $"Connected, but another machine already uses the agent name '{agentName}'. Choose a different name.");
                 }
                 return new ServerCheckResult(true, true, true,
-                    "Connected to the Robira server. The token is correct." + (approval ? " An administrator has to approve this agent before it runs tasks." : string.Empty));
+                    "Connected to the Botream server. The token is correct." + (approval ? " An administrator has to approve this agent before it runs tasks." : string.Empty));
             }
             catch (WebException exception) when (exception.Response is HttpWebResponse response)
             {
@@ -75,7 +75,7 @@ namespace Task1.Agent.Setup
                     return (int)response.StatusCode switch
                     {
                         401 => new ServerCheckResult(true, false, false, "The server did not accept the registration token. Copy it again from Administration → Agents → Install an agent."),
-                        404 => new ServerCheckResult(false, false, false, $"{serverUrl} answered, but it is not a Robira server (or a version without agent installation checks)."),
+                        404 => new ServerCheckResult(false, false, false, $"{serverUrl} answered, but it is not a Botream server (or a version without agent installation checks)."),
                         429 => new ServerCheckResult(true, false, false, "Too many attempts. Wait a minute and try again."),
                         _ => new ServerCheckResult(true, false, false, serverMessage.Length > 0 ? Regex.Unescape(serverMessage) : $"The server answered with HTTP {(int)response.StatusCode}."),
                     };

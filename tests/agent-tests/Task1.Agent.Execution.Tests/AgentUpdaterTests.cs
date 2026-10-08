@@ -9,7 +9,7 @@ public class AgentUpdaterTests
     private static readonly Version Current = new(0, 1, 0);
 
     private static AgentUpdateInfo Offer(string version, bool autoUpdate = true) =>
-        new(autoUpdate, new AgentInstaller($"Robira-Agent-{version}.msi", version, $"/downloads/Robira-Agent-{version}.msi", 100, "ab"));
+        new(autoUpdate, new AgentInstaller($"Botream-Agent-{version}.msi", version, $"/downloads/Botream-Agent-{version}.msi", 100, "ab"));
 
     [Theory]
     [InlineData("0.1.1", UpdateDecision.Install)]

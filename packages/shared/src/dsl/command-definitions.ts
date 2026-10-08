@@ -484,7 +484,7 @@ const definitions: readonly CommandDefinition[] = [
       'Asks the person at the agent machine for a value: text, a password, a number, one of a list of choices, or a file or folder. ' +
       'Cancelling the dialog fails the command (handle it with try/catch).',
     params: [
-      optional('title', 'string', { default: 'Robira' }),
+      optional('title', 'string', { default: 'Botream' }),
       required('message', 'string', { description: 'The question shown above the input' }),
       oneOf('type', ['text', 'password', 'number', 'choice', 'file', 'folder'], {
         default: 'text',
@@ -1824,7 +1824,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'AI',
     kind: 'simple',
     description:
-      'Asks the AI model set up in Settings → AI (answered through the Robira server, so the key never reaches the robot): ' +
+      'Asks the AI model set up in Settings → AI (answered through the Botream server, so the key never reaches the robot): ' +
       'answer a question, pull fields out of a document or an email, or sort a text into categories. ' +
       'The input is --input (text, or any variable) and/or --file (PDF text, a text file, or a picture for models that read images).',
     params: [

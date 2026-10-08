@@ -1,5 +1,5 @@
 <Project>
-    <!-- Shared settings for every project in the Robira agent solution. -->
+    <!-- Shared settings for every project in the Botream agent solution. -->
     <PropertyGroup>
         <LangVersion>latest</LangVersion>
         <Nullable>enable</Nullable>
@@ -7,8 +7,8 @@
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <!-- CS1591: missing XML comment. Enforced gradually rather than failing early scaffolding. -->
         <NoWarn>$(NoWarn);CS1591</NoWarn>
-        <Company>Robira</Company>
-        <Product>Robira Agent</Product>
+        <Company>Botream</Company>
+        <Product>Botream Agent</Product>
         <Version>0.1.0</Version>
     </PropertyGroup>
 </Project>

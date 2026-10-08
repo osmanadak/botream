@@ -9,11 +9,11 @@ SAP GUI Scripting must be allowed in two places:
 1. **On the SAP system** (your SAP Basis team): profile parameter `sapgui/user_scripting = TRUE` (transaction RZ11). For users of a dedicated robot account this is often enabled for that account only.
 2. **On the agent machine**: SAP GUI options → **Accessibility & Scripting** → **Scripting** → **Enable scripting**; turn off **Notify when a script attaches to SAP GUI** and **Notify when a script opens a connection**, or a pop-up waits for someone to click it.
 
-The agent machine needs the SAP GUI for Windows (SAP Logon) installed. Robira ships no SAP component.
+The agent machine needs the SAP GUI for Windows (SAP Logon) installed. Botream ships no SAP component.
 
 ## A first task {#a-first-task}
 
-```robira
+```botream
 set --name:sapUser --type:credential --vault:"SAP" --credential:"RPA_USER"
 sap --action:logon --connection:"PRD - Production" --client:100 --credential:$sapUser$ --language:EN
 sap --action:starttransaction --transaction:VA03
@@ -61,7 +61,7 @@ Pop-ups are `wnd[1]`, `wnd[2]`… Use `exists` before acting on one that may not
 
 ## Reading a report {#reading-a-report}
 
-```robira
+```botream
 sap --action:starttransaction --transaction:VA05
 sap --action:settext --id:wnd[0]/usr/ctxtVBCOM-KUNDE --value:$customer$
 sap --action:press --id:wnd[0]/tbar[1]/btn[8]

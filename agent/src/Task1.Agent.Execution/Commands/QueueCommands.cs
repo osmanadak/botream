@@ -18,7 +18,7 @@ public sealed class QueueExecutor(IWorkQueueClient? queues) : ICommandExecutor
 
     public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var client = queues ?? throw new CommandNotSupportedException("Work queues need a connection to the Robira server");
+        var client = queues ?? throw new CommandNotSupportedException("Work queues need a connection to the Botream server");
         switch (command.Required("action").ToLowerInvariant())
         {
             case "add":

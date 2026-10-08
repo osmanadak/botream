@@ -668,10 +668,10 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
             rect = element.getBoundingClientRect();
           }
           const make = (tag, style) => { const node = doc.createElement(tag); Object.assign(node.style, style); return node; };
-          let host = doc.getElementById('__robira_pointer');
+          let host = doc.getElementById('__botream_pointer');
           if (!host) {
             host = make('div', { position: 'fixed', left: '0', top: '0', width: '0', height: '0', zIndex: '2147483647', pointerEvents: 'none' });
-            host.id = '__robira_pointer';
+            host.id = '__botream_pointer';
             host.dataset.x = String(Math.round(view.innerWidth / 2));
             host.dataset.y = String(Math.round(view.innerHeight / 2));
             const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');

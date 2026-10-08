@@ -1,12 +1,12 @@
 # REST API
 
-Web uygulamasının yaptığı her şey Robira Server'ın REST API'si üzerinden geçer; bu nedenle kendi betiklerinizden ve sistemlerinizden çalıştırma başlatabilir, sonuçları okuyabilir ve kuyrukları yönetebilirsiniz. Bu sayfada nasıl oturum açacağınızı, API'yi nasıl çağıracağınızı ve tam başvuru belgesini nerede bulacağınızı görebilirsiniz.
+Web uygulamasının yaptığı her şey Botream Server'ın REST API'si üzerinden geçer; bu nedenle kendi betiklerinizden ve sistemlerinizden çalıştırma başlatabilir, sonuçları okuyabilir ve kuyrukları yönetebilirsiniz. Bu sayfada nasıl oturum açacağınızı, API'yi nasıl çağıracağınızı ve tam başvuru belgesini nerede bulacağınızı görebilirsiniz.
 
 ## Temel adres {#base-address}
 
 API, web uygulamasıyla aynı adres ve bağlantı noktasında `/api` altında yer alır; örneğin `http://rpa-server:3000/api`. İstekler ve yanıtlar JSON kullanır.
 
-> **Uyarı:** Erişim belirteçleri ve parolalar her istekte iletilir. İstemciler Robira'ya güvenmediğiniz ağlar üzerinden erişiyorsa Robira'yı HTTPS arkasında yayımlayın.
+> **Uyarı:** Erişim belirteçleri ve parolalar her istekte iletilir. İstemciler Botream'e güvenmediğiniz ağlar üzerinden erişiyorsa Botream'i HTTPS arkasında yayımlayın.
 
 ## Kimlik doğrulama {#authentication}
 
@@ -47,12 +47,12 @@ curl ile çerezi bir dosyada saklayın:
 
 ```bash
 # Sign in and store the refresh cookie
-curl -c robira.cookies -X POST http://rpa-server:3000/api/auth/login \
+curl -c botream.cookies -X POST http://rpa-server:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"api-runner","password":"<password>"}'
 
 # Later: a new access token (and a new cookie)
-curl -b robira.cookies -c robira.cookies -X POST http://rpa-server:3000/api/auth/refresh
+curl -b botream.cookies -c botream.cookies -X POST http://rpa-server:3000/api/auth/refresh
 ```
 
 > **Not:** Oturum açma denemeleri hız sınırına tabidir (varsayılan olarak dakikada 10, `LOGIN_RATE_LIMIT_PER_MINUTE`). Bir betik her çağrı için oturum açmamalı; bir kez oturum açıp erişim belirtecini süresi dolana kadar yeniden kullanmalıdır.
@@ -94,7 +94,7 @@ Sunucu, API'nin OpenAPI 3.1 açıklamasını bir Swagger UI ile birlikte yayıml
 | Swagger UI | `http://<server>:<port>/api/docs` |
 | OpenAPI belgesi (JSON) | `http://<server>:<port>/api/docs/json` |
 
-Belgeler, üretim ortamı dışında varsayılan olarak açıktır. Kurulu bir Robira Server üretim modunda çalışır; bu nedenle belgeleri kendiniz açın: `C:\ProgramData\Robira\Server\server.json` dosyasına `"API_DOCS": "true"` ekleyin (veya hizmet için `API_DOCS=true` ortam değişkenini ayarlayın) ve **RobiraServer** hizmetini yeniden başlatın. Swagger UI'daki her rota, istek ve yanıt şemalarını ve onu çağırmaya izin verilen rolleri belirten bir **Roles:** satırını gösterir; bu satırı olmayan rotalar oturum açmış her kullanıcıyı kabul eder. Sayfadan çağrıları denemek için **Authorize** düğmesine tıklayın ve bir erişim belirteci yapıştırın.
+Belgeler, üretim ortamı dışında varsayılan olarak açıktır. Kurulu bir Botream Server üretim modunda çalışır; bu nedenle belgeleri kendiniz açın: `C:\ProgramData\Botream\Server\server.json` dosyasına `"API_DOCS": "true"` ekleyin (veya hizmet için `API_DOCS=true` ortam değişkenini ayarlayın) ve **BotreamServer** hizmetini yeniden başlatın. Swagger UI'daki her rota, istek ve yanıt şemalarını ve onu çağırmaya izin verilen rolleri belirten bir **Roles:** satırını gösterir; bu satırı olmayan rotalar oturum açmış her kullanıcıyı kabul eder. Sayfadan çağrıları denemek için **Authorize** düğmesine tıklayın ve bir erişim belirteci yapıştırın.
 
 ## Uç nokta grupları {#endpoint-groups}
 

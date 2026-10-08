@@ -1,10 +1,10 @@
-# Robira Element Capture (Chrome extension)
+# Botream Element Capture (Chrome extension)
 
-Picks elements on web pages and sends their selectors to the Robira editor
+Picks elements on web pages and sends their selectors to the Botream editor
 (the **Capture** button next to a *Selector* field).
 
 ```
-Editor ──REST──▶ Server ──Socket.io──▶ Robira Agent (tray app) ──WebSocket 127.0.0.1:17311──▶ Extension
+Editor ──REST──▶ Server ──Socket.io──▶ Botream Agent (tray app) ──WebSocket 127.0.0.1:17311──▶ Extension
 ```
 
 ## Install (development)
@@ -12,7 +12,7 @@ Editor ──REST──▶ Server ──Socket.io──▶ Robira Agent (tray ap
 1. Build: `pnpm -C extension build` (output in `extension/dist`).
 2. Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**.
 3. **Load unpacked** and choose the `extension/dist` folder.
-4. Keep the Robira Agent tray app running on the same computer. The extension icon shows a red
+4. Keep the Botream Agent tray app running on the same computer. The extension icon shows a red
    `!` while it cannot reach the agent; the popup shows the connection state.
 
 After rebuilding, press the reload button of the extension on `chrome://extensions`.
@@ -22,13 +22,13 @@ After rebuilding, press the reload button of the extension on `chrome://extensio
 The agent installer adds the extension to the Chrome and Edge `ExtensionInstallForcelist`
 policies, so users never install it by hand. Two sources:
 
-- **The Robira server (default).** `installer/build-server.ps1` signs the extension with
+- **The Botream server (default).** `installer/build-server.ps1` signs the extension with
   `extension/dist.pem` (`installer/scripts/pack-extension.mjs`) and the server hosts the CRX and
   `/extension/update.xml`; the agent installer points the policy at `<server>/extension/update.xml`.
   Browsers accept extensions from outside the Web Store only on **managed** Windows machines
   (joined to an Active Directory domain, or enrolled in Chrome Browser Cloud Management / Intune).
   New versions reach the browsers from the server by themselves.
-- **The Chrome Web Store (any machine).** Publish the `robira-extension-<version>.zip` that
+- **The Chrome Web Store (any machine).** Publish the `botream-extension-<version>.zip` that
   `build-server.ps1` leaves in `installer/out` as an *unlisted* item (developer account, one-time
   fee, Google review), then build the agent installer with
   `installer/build-agent.ps1 -ExtensionStoreId <store id>`. Edge installs Chrome Web Store

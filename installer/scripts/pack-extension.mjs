@@ -1,8 +1,8 @@
-// Packs the built Robira extension (extension/dist) for distribution:
-//   <out>/robira-extension-<version>.crx  signed with the extension key; the Robira server hosts it
+// Packs the built Botream extension (extension/dist) for distribution:
+//   <out>/botream-extension-<version>.crx  signed with the extension key; the Botream server hosts it
 //                                         for Chrome/Edge policy installs (/extension/update.xml)
 //   <out>/extension.json                  { id, version, file } read by the server
-//   <zipDir>/robira-extension-<version>.zip  what to upload to the Chrome Web Store
+//   <zipDir>/botream-extension-<version>.zip  what to upload to the Chrome Web Store
 // The extension id derives from the key: keep the .pem safe, a new key means a new id.
 //
 // Usage: node installer/scripts/pack-extension.mjs <extension dist> <key.pem> <out> [zipDir]
@@ -32,7 +32,7 @@ if (!dist || !key || !out) {
 }
 
 const { version } = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8'));
-const file = `robira-extension-${version}.crx`;
+const file = `botream-extension-${version}.crx`;
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 if (zipDir) mkdirSync(zipDir, { recursive: true });
@@ -40,7 +40,7 @@ if (zipDir) mkdirSync(zipDir, { recursive: true });
 await crx3([join(dist, 'manifest.json')], {
   keyPath: key,
   crxPath: join(out, file),
-  ...(zipDir ? { zipPath: join(zipDir, `robira-extension-${version}.zip`) } : {}),
+  ...(zipDir ? { zipPath: join(zipDir, `botream-extension-${version}.zip`) } : {}),
 });
 const id = extensionId(key);
 writeFileSync(join(out, 'extension.json'), JSON.stringify({ id, version, file }, null, 2));

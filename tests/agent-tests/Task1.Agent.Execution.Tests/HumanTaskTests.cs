@@ -48,7 +48,7 @@ public class HumanTaskTests
     public async Task Ask_puts_the_form_in_the_inbox_waits_and_returns_what_the_person_entered()
     {
         var inbox = new FakeInbox();
-        var file = Path.Combine(Path.GetTempPath(), $"robira-invoice-{Guid.NewGuid():N}.pdf");
+        var file = Path.Combine(Path.GetTempPath(), $"botream-invoice-{Guid.NewGuid():N}.pdf");
         await File.WriteAllBytesAsync(file, [0x25, 0x50, 0x44, 0x46]);
         try
         {
@@ -122,6 +122,6 @@ public class HumanTaskTests
         var (missingFile, _, _) = await RunAsync([Cmd("humantask", P("action", "create"), P("title", "x"), P("fields", "Note"), P("file", @"C:\nowhere\invoice.pdf"), P("output", "r"))], engine: Engine(new FakeInbox()));
         Assert.Contains("File not found", missingFile.Error!.Message);
         var (offline, _, _) = await RunAsync([Cmd("humantask", P("action", "get"), P("id", "1"), P("output", "r"))], engine: Engine(null));
-        Assert.Contains("needs a connection to the Robira server", offline.Error!.Message);
+        Assert.Contains("needs a connection to the Botream server", offline.Error!.Message);
     }
 }

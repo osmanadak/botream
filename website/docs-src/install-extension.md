@@ -1,6 +1,6 @@
 # Install the browser extension
 
-The Robira Element Capture extension lets you click an element in Chrome or Edge to fill in its selector, and records what you do in the browser; it is normally installed for you by the agent installer.
+The Botream Element Capture extension lets you click an element in Chrome or Edge to fill in its selector, and records what you do in the browser; it is normally installed for you by the agent installer.
 
 ## What the extension does
 
@@ -11,20 +11,20 @@ The extension is only for building tasks. Running them does not need it: the age
 
 ## How it connects
 
-The extension talks only to the Robira Agent on the same computer:
+The extension talks only to the Botream Agent on the same computer:
 
 ```
-Editor (web app) ──▶ Robira Server ──▶ Robira Agent (tray app) ──▶ extension
+Editor (web app) ──▶ Botream Server ──▶ Botream Agent (tray app) ──▶ extension
                                         ws://127.0.0.1:17311
 ```
 
 - The agent listens on the loopback address `127.0.0.1`, port `17311`. Nothing from the network can reach it, and it accepts only browser extensions, not web pages.
-- The Robira Agent **tray app** must be running on the computer where you capture. A machine where nobody is signed in cannot capture.
+- The Botream Agent **tray app** must be running on the computer where you capture. A machine where nobody is signed in cannot capture.
 - Because of this, you capture on a computer that has both the browser and an agent — usually your own workstation.
 
 ## Automatic installation (agent installer)
 
-When **Install the Robira extension in Chrome and Edge** is checked in the agent installer (the default), setup adds the extension to the Chrome and Edge forced-installation policy (`ExtensionInstallForcelist`). The browsers then install it from your Robira server (`<server>/extension/update.xml`) and keep it up to date from there. Users cannot remove it.
+When **Install the Botream extension in Chrome and Edge** is checked in the agent installer (the default), setup adds the extension to the Chrome and Edge forced-installation policy (`ExtensionInstallForcelist`). The browsers then install it from your Botream server (`<server>/extension/update.xml`) and keep it up to date from there. Users cannot remove it.
 
 > **Note:** Browsers accept extensions from outside the Chrome Web Store only on **managed** machines: joined to an Active Directory domain, or enrolled in a browser management service such as Chrome Browser Cloud Management or Intune. On an unmanaged machine the policy is ignored and you install the extension by hand (see below).
 
@@ -34,18 +34,18 @@ If your organization distributes the extension through the Chrome Web Store inst
 
 ### Check the policy
 
-Open `chrome://policy` (or `edge://policy`) and look for `ExtensionInstallForcelist`. Then open `chrome://extensions` (or `edge://extensions`): **Robira Element Capture** should be listed and enabled.
+Open `chrome://policy` (or `edge://policy`) and look for `ExtensionInstallForcelist`. Then open `chrome://extensions` (or `edge://extensions`): **Botream Element Capture** should be listed and enabled.
 
 ## Manual installation (developer mode)
 
 On a machine where the policy does not take effect:
 
-1. Get the unpacked extension folder from your Robira administrator (the extension package that comes with the installers, unzipped).
+1. Get the unpacked extension folder from your Botream administrator (the extension package that comes with the installers, unzipped).
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and choose the extension folder.
 
-An extension loaded this way is not updated automatically: load the new version after a Robira upgrade.
+An extension loaded this way is not updated automatically: load the new version after a Botream upgrade.
 
 ## Check that it works
 
@@ -53,8 +53,8 @@ Click the extension's icon in the browser toolbar (pin it first if it is hidden 
 
 | Popup | Meaning |
 |---|---|
-| **Connected to the Robira Agent** | Ready. Use the capture button next to a selector in the editor. |
-| **Robira Agent not running** | Start the Robira Agent on this computer. The extension connects to it automatically; **Try again** retries at once. |
+| **Connected to the Botream Agent** | Ready. Use the capture button next to a selector in the editor. |
+| **Botream Agent not running** | Start the Botream Agent on this computer. The extension connects to it automatically; **Try again** retries at once. |
 | **Capturing** | A capture is in progress: click an element on the page, or press **Esc** to cancel. |
 
 While it cannot reach the agent, the extension's icon shows a red `!`.
@@ -69,7 +69,7 @@ While it cannot reach the agent, the extension's icon shows a red `!`.
 
 If several agents are online, the editor first asks you to choose the one on this computer.
 
-Some pages cannot be captured: browser pages such as `chrome://`, the Chrome Web Store, the built-in PDF viewer, and the Robira web app itself.
+Some pages cannot be captured: browser pages such as `chrome://`, the Chrome Web Store, the built-in PDF viewer, and the Botream web app itself.
 
 ## Troubleshooting
 
@@ -79,11 +79,11 @@ Work through these in order:
 
 | Check | How |
 |---|---|
-| The agent tray app runs on **this** computer | The Robira Agent icon is in the notification area and its tooltip says **Connected**. The capture dialog's error repeats this requirement: *The Robira Agent must run on this computer and the Robira Element Capture extension must be installed in Chrome.* |
-| The extension is installed and enabled | `chrome://extensions` lists **Robira Element Capture**, enabled. If it is missing, check `chrome://policy` and whether the machine is managed, or install it by hand. |
-| The extension reaches the agent | The popup says **Connected to the Robira Agent**, and the icon has no red `!`. If not, start the agent and click **Try again**. |
+| The agent tray app runs on **this** computer | The Botream Agent icon is in the notification area and its tooltip says **Connected**. The capture dialog's error repeats this requirement: *The Botream Agent must run on this computer and the Botream Element Capture extension must be installed in Chrome.* |
+| The extension is installed and enabled | `chrome://extensions` lists **Botream Element Capture**, enabled. If it is missing, check `chrome://policy` and whether the machine is managed, or install it by hand. |
+| The extension reaches the agent | The popup says **Connected to the Botream Agent**, and the icon has no red `!`. If not, start the agent and click **Try again**. |
 | The right agent was used | With several agents online, choose the one on this computer when the editor asks. |
-| The page can be captured | Open the page in a normal tab (not `chrome://`, the Web Store or a PDF), and not in the Robira web app's own tab. |
+| The page can be captured | Open the page in a normal tab (not `chrome://`, the Web Store or a PDF), and not in the Botream web app's own tab. |
 | The page is open | Capture picks the element in your own browser, not in the browser a task run opens. Open the page in Chrome first. |
 
 ### The extension does not install itself

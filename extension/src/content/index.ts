@@ -38,7 +38,7 @@ class Picker {
 
   constructor() {
     const root = this.host.attachShadow({ mode: 'closed' });
-    root.innerHTML = `<style>${STYLE}</style><div class="banner">Robira: click an element to capture it<span>Esc to cancel</span></div><div class="box"></div><div class="label"></div>`;
+    root.innerHTML = `<style>${STYLE}</style><div class="banner">Botream: click an element to capture it<span>Esc to cancel</span></div><div class="box"></div><div class="label"></div>`;
     this.box = root.querySelector('.box')!;
     this.label = root.querySelector('.label')!;
   }
@@ -587,7 +587,7 @@ function capture(element: Element): CapturedElement {
 }
 
 /**
- * The Robira agent drives the picker itself in browsers a task opened (they have a fresh profile
+ * The Botream agent drives the picker itself in browsers a task opened (they have a fresh profile
  * without the extension): it defines this host before injecting the script, receives the
  * picker's messages through `send`, and gets `stop` back.
  */
@@ -627,7 +627,7 @@ if (agentHost?.mode === 'explore') {
     return { ...captured, dompath: webPropertiesToXPath(captured.properties ?? []) ?? captured.selector };
   };
 } else if (agentHost) {
-  // Driven by the agent: start right away (never in the Robira editor itself).
+  // Driven by the agent: start right away (never in the Botream editor itself).
   agentHost.stop = () => picker.stop();
   if (!isEditor()) picker.start();
   document.addEventListener(RETIRE_EVENT, () => picker.stop(), { once: true });

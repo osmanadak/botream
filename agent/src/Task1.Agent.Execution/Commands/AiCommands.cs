@@ -40,7 +40,7 @@ public sealed partial class AiExecutor(IAiClient? ai = null) : ICommandExecutor
 
     public async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        if (ai is null) throw new CommandNotSupportedException("The ai command needs a connection to the Robira server, which this agent does not have");
+        if (ai is null) throw new CommandNotSupportedException("The ai command needs a connection to the Botream server, which this agent does not have");
         var action = command.Required("action").ToLowerInvariant();
         var prompt = action == "ask" ? command.Text(context, "prompt") : null;
         var fields = action == "extract" ? ParseFields(command.Text(context, "fields")) : [];

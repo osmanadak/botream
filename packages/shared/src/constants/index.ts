@@ -1,4 +1,4 @@
-export const APP_NAME = 'Robira';
+export const APP_NAME = 'Botream';
 
 /** System roles, seeded in the database. */
 export const ROLE_NAMES = ['Admin', 'Developer', 'Runner', 'User'] as const;

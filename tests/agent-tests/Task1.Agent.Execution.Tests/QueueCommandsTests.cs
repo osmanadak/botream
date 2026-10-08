@@ -195,8 +195,8 @@ public class QueueCommandsTests
     {
         var engine = new ExecutionEngine([new QueueExecutor(null)], new ConditionEvaluator(), NullLogger<ExecutionEngine>.Instance);
         var (result, _, _) = await RunAsync([Cmd("queue", P("action", "count"), P("queue", "Q"), P("output", "n"))], engine: engine);
-        Assert.Contains("need a connection to the Robira server", result.Error!.Message);
+        Assert.Contains("need a connection to the Botream server", result.Error!.Message);
         var (loop, _, _) = await RunAsync([Block("loop", [P("type", "queue"), P("queue", "Q"), P("variable", "i")], [])], engine: engine);
-        Assert.Contains("need a connection to the Robira server", loop.Error!.Message);
+        Assert.Contains("need a connection to the Botream server", loop.Error!.Message);
     }
 }

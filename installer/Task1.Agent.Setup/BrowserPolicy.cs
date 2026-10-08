@@ -5,7 +5,7 @@ using Microsoft.Win32;
 namespace Task1.Agent.Setup
 {
     /// <summary>
-    /// Installs the Robira extension in Chrome and Edge through their ExtensionInstallForcelist
+    /// Installs the Botream extension in Chrome and Edge through their ExtensionInstallForcelist
     /// policy ("id;update URL" in numbered values). Values of other extensions are left alone.
     /// </summary>
     internal static class BrowserPolicy

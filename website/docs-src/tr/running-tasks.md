@@ -24,7 +24,7 @@ Düzenleyici, gösterdiği şeyi çalıştırır:
 - **Any available agent (N online)**: çalıştırma ilk boştaki, çevrimiçi ve onaylı ajana gider.
 - Belirli bir ajan. Her ajan durumunu gösterir; çevrimdışı, meşgul veya onaylanmamış (*Not approved*) ajanlar seçilemez.
 
-Hiçbir ajan çevrimiçi değilken **Run** devre dışıdır ve iletişim kutusu *No agent is online. Start the Robira Agent on a machine first.* der. Ajanların nasıl seçildiği için bkz. [Ajanlar](agents.html#how-a-run-picks-its-agent).
+Hiçbir ajan çevrimiçi değilken **Run** devre dışıdır ve iletişim kutusu *No agent is online. Start the Botream Agent on a machine first.* der. Ajanların nasıl seçildiği için bkz. [Ajanlar](agents.html#how-a-run-picks-its-agent).
 
 > **Not:** Ajan grupları [zamanlamalar](schedules.html) tarafından kullanılır. **Run** iletişim kutusundan başlatılan bir çalıştırma tek bir ajana veya herhangi bir uygun ajana gider.
 
@@ -32,7 +32,7 @@ Hiçbir ajan çevrimiçi değilken **Run** devre dışıdır ve iletişim kutusu
 
 Görev girdiler bildiriyorsa (`input --name:... --type:...`), iletişim kutusu bunları türleriyle birlikte **INPUTS** altında listeler. Varsayılan değerler doldurulmuştur; varsayılanı olmayan zorunlu girdiler girilmelidir. Boolean girdiler **Yes (true)** ve **No (false)** seçeneklerini sunar.
 
-```robira
+```botream
 input --name:invoiceDate --type:datetime --required:true
 input --name:maxInvoices --type:number --default:50 --required:false
 ```
@@ -83,7 +83,7 @@ Admin ve Developer rolleri tüm çalıştırmaları görür. Runner rolündekile
 
 `runtask`'ın yanındaki üç komut, bir görevin çalıştırmaları durdurmasını veya duraklatmasını sağlar:
 
-```robira
+```botream
 if --condition:"$orders.Count$ = 0"
     stoptask --message:"No orders today"
 endif

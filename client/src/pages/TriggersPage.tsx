@@ -200,7 +200,7 @@ export default function TriggersPage() {
             </Typography.Text>
           </div>
           <div>
-            <div style={{ color: palette.textMuted, fontSize: 12 }}>Token (header X-Robira-Token, or ?token=)</div>
+            <div style={{ color: palette.textMuted, fontSize: 12 }}>Token (header X-Botream-Token, or ?token=)</div>
             <Typography.Text copyable code>
               {token?.webhookToken ?? ''}
             </Typography.Text>
@@ -208,7 +208,7 @@ export default function TriggersPage() {
           <div>
             <div style={{ color: palette.textMuted, fontSize: 12 }}>Example</div>
             <Typography.Paragraph copyable code style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>
-              {`curl -X POST "${hookUrl}" -H "X-Robira-Token: ${token?.webhookToken ?? ''}" -H "Content-Type: application/json" -d "{\\"orderNo\\": \\"A-17\\"}"`}
+              {`curl -X POST "${hookUrl}" -H "X-Botream-Token: ${token?.webhookToken ?? ''}" -H "Content-Type: application/json" -d "{\\"orderNo\\": \\"A-17\\"}"`}
             </Typography.Paragraph>
           </div>
         </div>

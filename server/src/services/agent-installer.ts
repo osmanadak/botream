@@ -4,13 +4,13 @@ import { mkdir, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AgentInstallerDto } from '@task1/shared';
 
-const AGENT_INSTALLER = /^Robira-Agent-(\d+)\.(\d+)\.(\d+)\.msi$/i;
+const AGENT_INSTALLER = /^Botream-Agent-(\d+)\.(\d+)\.(\d+)\.msi$/i;
 
 function versionOf(name: string): number[] {
   return (AGENT_INSTALLER.exec(name) ?? []).slice(1).map(Number);
 }
 
-/** The newest Robira-Agent-x.y.z.msi in the downloads folder (put there by the server installer). */
+/** The newest Botream-Agent-x.y.z.msi in the downloads folder (put there by the server installer). */
 export async function findAgentInstaller(downloadsDir: string | null): Promise<AgentInstallerDto | null> {
   if (!downloadsDir) return null;
   let names: string[];
@@ -35,7 +35,7 @@ const MSI_MAGIC = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
 
 /** The name an uploaded installer must have, or why not. */
 export function checkInstallerUpload(fileName: string, content: Buffer): string | null {
-  if (!AGENT_INSTALLER.test(fileName)) return 'The file must be named Robira-Agent-<major>.<minor>.<patch>.msi';
+  if (!AGENT_INSTALLER.test(fileName)) return 'The file must be named Botream-Agent-<major>.<minor>.<patch>.msi';
   if (content.length < 1024 || !content.subarray(0, 8).equals(MSI_MAGIC)) return 'The file is not a Windows Installer package (.msi)';
   return null;
 }

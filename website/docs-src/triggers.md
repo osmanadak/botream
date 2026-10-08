@@ -15,7 +15,7 @@ Like schedules, triggers run the task's **public version** on behalf of the user
 
 The event's details reach the task as its `trigger` input, a record. Declare it to use them:
 
-```robira
+```botream
 input --name:trigger --type:record --required:false
 log --message:"New file: $trigger.Path$"
 ```
@@ -29,7 +29,7 @@ log --message:"New file: $trigger.Path$"
 
 A mail's `Id` works with the `mail` command, for example to save its attachments:
 
-```robira
+```botream
 input --name:trigger --type:record --required:false
 mail --action:saveattachments --server:imap.company.com --credential:$mailbox$ --id:$trigger.Id$ --destination:C:\In\$trigger.Id$
 ```
@@ -73,16 +73,16 @@ Each unread mail that matches starts the task once and is **marked as read**. Ma
 
 ### Webhook triggers {#webhook-triggers}
 
-When a webhook trigger is created, Robira shows its address and a **token**, once. Other systems call it with `POST`:
+When a webhook trigger is created, Botream shows its address and a **token**, once. Other systems call it with `POST`:
 
 ```bash
 curl -X POST "https://rpa-server/api/hooks/12" \
-  -H "X-Robira-Token: <token>" \
+  -H "X-Botream-Token: <token>" \
   -H "Content-Type: application/json" \
   -d "{\"orderNo\": \"A-17\"}"
 ```
 
-- The token goes in the `X-Robira-Token` header, or as `?token=` in the address. A wrong or missing token answers `404`, as if the trigger did not exist.
+- The token goes in the `X-Botream-Token` header, or as `?token=` in the address. A wrong or missing token answers `404`, as if the trigger did not exist.
 - The answer is `202` with `{"status": "Started", "executionId": "1042"}`, or `"Queued"` when no agent is free; a trigger that is turned off answers `409`.
 - **New token** in the trigger's menu replaces the token; the old one stops working at once.
 - The address needs no sign-in. Publish it to the systems that call it only, preferably over HTTPS.
@@ -91,7 +91,7 @@ curl -X POST "https://rpa-server/api/hooks/12" \
 
 Click the **Key combination** field and press the keys, for example `Ctrl+Shift+F9`. A combination needs Ctrl, Alt, Shift or Win, except F-keys, Pause and Print Screen, which may stand alone. Two hotkey triggers of an agent cannot share a combination, and a combination another program holds is refused (the trigger shows why).
 
-Hotkeys work while someone is signed in on the agent machine and the Robira Agent tray app runs.
+Hotkeys work while someone is signed in on the agent machine and the Botream Agent tray app runs.
 
 ## When the agent is busy {#when-the-agent-is-busy}
 

@@ -72,7 +72,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
             var status = Describe();
             _icon.Icon = StatusIcons.For(connection.State);
             // Windows cuts tray tooltips at 127 characters.
-            var tooltip = $"Robira Agent · {status}";
+            var tooltip = $"Botream Agent · {status}";
             _icon.ToolTipText = tooltip.Length > 127 ? tooltip[..126] + "…" : tooltip;
             _statusItem!.Header = status;
             NotifyRefusal();
@@ -86,7 +86,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
         {
             if (_notifiedApproval) return;
             _notifiedApproval = true;
-            _icon?.ShowNotification("Robira Agent is waiting for approval", "An administrator has to approve this agent under Administration → Agents before it runs tasks.");
+            _icon?.ShowNotification("Botream Agent is waiting for approval", "An administrator has to approve this agent under Administration → Agents before it runs tasks.");
             return;
         }
         if (connection.State == ConnectionState.Connected) _notifiedApproval = false;
@@ -98,7 +98,7 @@ public sealed class TrayIconService(AgentConnection connection, ExecutionHost ho
         }
         if (reason == _notifiedRefusal) return;
         _notifiedRefusal = reason;
-        _icon?.ShowNotification("Robira Agent cannot connect", $"{reason}. {ReconnectPolicy.AdviceFor(reason)}");
+        _icon?.ShowNotification("Botream Agent cannot connect", $"{reason}. {ReconnectPolicy.AdviceFor(reason)}");
     }
 
     private string Describe()

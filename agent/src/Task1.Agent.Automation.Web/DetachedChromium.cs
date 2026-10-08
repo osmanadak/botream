@@ -15,9 +15,9 @@ internal static class DetachedChromium
 {
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>%LOCALAPPDATA%\Robira\browser-profiles: one folder per browser started.</summary>
+    /// <summary>%LOCALAPPDATA%\Botream\browser-profiles: one folder per browser started.</summary>
     private static string ProfilesRoot =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Robira", "browser-profiles");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Botream", "browser-profiles");
 
     public static async Task<IBrowser> LaunchAsync(IPlaywright playwright, BrowserKind kind, CancellationToken cancellationToken)
     {

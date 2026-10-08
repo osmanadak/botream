@@ -25,7 +25,7 @@ export interface DirectoryUser {
   dn: string;
   /** DNs of the groups it belongs to (nested ones too in Active Directory). */
   groups: string[];
-  /** Its Robira role from the configured groups; null when it is in none of them. */
+  /** Its Botream role from the configured groups; null when it is in none of them. */
   role: RoleName | null;
 }
 
@@ -68,7 +68,7 @@ export function plainUsername(input: string): string {
   return at > 0 ? withoutDomain.slice(0, at) : withoutDomain;
 }
 
-/** The value of `CN=Robira Admins,OU=…`'s first part: `Robira Admins`. */
+/** The value of `CN=Botream Admins,OU=…`'s first part: `Botream Admins`. */
 function commonName(dn: string): string {
   const match = /^\s*[A-Za-z]+=((?:\\.|[^,\\])*)/.exec(dn);
   return (match?.[1] ?? dn).replace(/\\(.)/g, '$1').trim();

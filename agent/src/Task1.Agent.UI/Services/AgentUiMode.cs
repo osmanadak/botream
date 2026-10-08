@@ -9,7 +9,7 @@ namespace Task1.Agent.UI.Services;
 /// <item>Per user (development, or a copy run from anywhere): the user's own settings, the Run key
 /// starts it at sign-in.</item>
 /// <item>Machine (<c>--machine</c>, or started from the installation folder): the machine's
-/// settings and identity; the RobiraAgent service starts it. Only administrators change settings.</item>
+/// settings and identity; the BotreamAgent service starts it. Only administrators change settings.</item>
 /// <item>Settings editor (<c>--machine --edit-settings</c>, started elevated from the settings
 /// window): only shows the settings window, saves and exits; the running agent picks the change up.</item>
 /// </list>

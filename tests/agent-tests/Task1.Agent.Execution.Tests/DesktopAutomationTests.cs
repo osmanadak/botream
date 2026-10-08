@@ -366,8 +366,8 @@ public sealed class DesktopAutomationTests : IDisposable
     public async Task Web_actions_bring_a_visible_browser_to_the_front()
     {
         if (!Enabled) return;
-        var page = Path.Combine(Path.GetTempPath(), $"robira-front-{Guid.NewGuid():N}.html");
-        File.WriteAllText(page, "<html><head><title>Robira front test</title></head><body><button id='b' onclick=\"this.textContent='done'\">Go</button></body></html>");
+        var page = Path.Combine(Path.GetTempPath(), $"botream-front-{Guid.NewGuid():N}.html");
+        File.WriteAllText(page, "<html><head><title>Botream front test</title></head><body><button id='b' onclick=\"this.textContent='done'\">Go</button></body></html>");
         await using var web = new Task1.Agent.Automation.Web.PlaywrightWebAutomation(new Task1.Agent.Automation.Web.WebAutomationOptions { ShowActions = false });
         try
         {
@@ -379,7 +379,7 @@ public sealed class DesktopAutomationTests : IDisposable
 
             await web.ClickAsync("#b", WebClickKind.Single, TimeSpan.FromSeconds(5), default);
             var front = desktop.ListWindowsAsync(default).Result.First(window => window.Handle == Task1.Agent.Core.Interop.Foreground.Current());
-            Assert.StartsWith("Robira front test", front.Title);
+            Assert.StartsWith("Botream front test", front.Title);
         }
         finally
         {

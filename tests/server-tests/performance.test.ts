@@ -160,7 +160,7 @@ describe('performance measurement', () => {
     const exported = await call('GET', '/api/performance/export?groupBy=task');
     expect(exported.statusCode).toBe(200);
     expect(exported.headers['content-type']).toContain('spreadsheetml');
-    expect(exported.headers['content-disposition']).toContain('robira-performance-');
+    expect(exported.headers['content-disposition']).toContain('botream-performance-');
     expect(exported.rawPayload.subarray(0, 2).toString('latin1')).toBe('PK');
     const text = exported.rawPayload.toString('latin1');
     expect(text).toContain('xl/worksheets/sheet1.xml');

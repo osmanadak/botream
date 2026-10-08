@@ -19,7 +19,7 @@ Görev, kimin tamamlayabileceğini `--assignee` ile belirtir: kullanıcı adlar�
 
 ## Görevde kullanım {#in-a-task}
 
-```robira
+```botream
 ai --action:extract --file:$pdf$ --fields:"InvoiceNo, Supplier, Total:number, Date:date" --output:invoice
 humantask --action:ask --title:"Check invoice $invoice.InvoiceNo$" --fields:"InvoiceNo, Supplier, Total:number, Date:date, Category:choice(Office|Travel|IT), Note:multiline" --values:$invoice$ --readonly:"InvoiceNo, Supplier" --required:"Total, Category" --outcomes:"Approve, Reject" --assignee:"User" --file:$pdf$ --timeout:1440 --output:review
 if --condition:"$review.Outcome$ = `"Approve`""

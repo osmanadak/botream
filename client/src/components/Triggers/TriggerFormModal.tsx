@@ -280,7 +280,7 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
                 },
               },
             ]}
-            extra="Works while someone is signed in on the agent machine and the Robira Agent tray app runs."
+            extra="Works while someone is signed in on the agent machine and the Botream Agent tray app runs."
           >
             <HotkeyInput />
           </Form.Item>

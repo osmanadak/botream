@@ -17,8 +17,8 @@ const COMMAND_LIMIT = 2000;
 /** Variable names that look secret: their values never leave the server, even when the agent did not mask them. */
 const SECRET_NAME = /pass|pwd|secret|token|apikey|api_key|credential|private/i;
 
-const SYSTEM_PROMPT = `You help people who build automations with Robira, an RPA platform. A task run has failed; explain why and how to fix it.
-Robira tasks are written in a line-based DSL: \`command --param:value\`, variables are written $name$ (record fields $row.Field$), blocks are if/endif, loop/endloop, try/catch/finally/endtry.
+const SYSTEM_PROMPT = `You help people who build automations with Botream, an RPA platform. A task run has failed; explain why and how to fix it.
+Botream tasks are written in a line-based DSL: \`command --param:value\`, variables are written $name$ (record fields $row.Field$), blocks are if/endif, loop/endloop, try/catch/finally/endtry.
 Useful tools for fixes: wait --type:element|elementgone|pageload|windowexists|screenchange (wait for the application), --timeout and --retry on element commands, try/catch around steps that may fail, throw --type:business for rule violations, capture/desktop --anchor and --fallback to find elements again, re-capturing an element in the editor, credential variables from vaults for passwords.
 Answer in plain text (no Markdown headings, no code fences), at most about 200 words, in three parts:
 What happened: one or two sentences.

@@ -14,7 +14,7 @@ namespace Task1.Agent.Hosting;
 public sealed record WebCaptureResult(string CaptureId, string Status, JsonElement? Element, string? Message, JsonElement? Steps = null);
 
 /// <summary>
-/// Local WebSocket endpoint for the Robira Chrome extension (ws://127.0.0.1:17311). Only loopback
+/// Local WebSocket endpoint for the Botream Chrome extension (ws://127.0.0.1:17311). Only loopback
 /// connections from a browser extension origin are accepted, so web pages cannot talk to it.
 /// Every browser with the extension (Chrome, Edge, several profiles) stays connected; a capture
 /// is offered to all of them, the first pick wins and the others are cancelled. Browsers tasks

@@ -10,7 +10,7 @@ A work queue holds work items (one invoice, one order, one request) that a task 
 - A worker task takes items one at a time. Several agents can work the same queue at once; an item is never given to two runs.
 - Items are taken by **priority** (highest first), then in the order they arrived.
 
-Queues are stored in the Robira database; no extra component is needed.
+Queues are stored in the Botream database; no extra component is needed.
 
 ### Item statuses
 
@@ -41,7 +41,7 @@ The list shows each queue with its item counts (**new**, **in progress**, **comp
 
 Use `queue --action:add`. `--output` receives the new item's id.
 
-```robira
+```botream
 loop --type:datatable --table:$invoices$ --variable:invoice
     queue --action:add --queue:Invoices --data:$invoice$ --reference:$invoice.No$ --priority:1 --output:itemId
 endloop
@@ -55,7 +55,7 @@ endloop
 
 Most worker tasks use `loop --type:queue`. It takes one item per round until the queue has no new items:
 
-```robira
+```botream
 loop --type:queue --queue:Invoices --variable:item
     log --message:"Invoice $item.Data.InvoiceNo$ (attempt $item.Attempt$)"
     runtask --name:"BookInvoice" --invoice:$item.Data$
@@ -93,7 +93,7 @@ The loop variable is a record:
 
 Instead of the loop, you can take and close items yourself:
 
-```robira
+```botream
 queue --action:next --queue:Invoices --output:item
 if --type:boolean --value:$item.Found$ --is:false
     log --message:"Nothing to do"
@@ -111,12 +111,12 @@ endif
 - `fail` without `--retry` is final: use it for business decisions (the invoice is invalid). With `--retry:true` the item goes back to the queue while the queue has retries left; use it for technical failures.
 - Only the run that took an item can complete or fail it.
 
-```robira
+```botream
 queue --action:count --queue:Invoices --status:new --output:pending
 log --message:"$pending$ invoices are waiting"
 ```
 
-> **Note:** The queue command needs the server: the agent asks Robira Server for every action, and the server checks that the agent is running that execution.
+> **Note:** The queue command needs the server: the agent asks Botream Server for every action, and the server checks that the agent is running that execution.
 
 ## Retries
 

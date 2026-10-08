@@ -18,7 +18,7 @@ internal static class TaskControl
     public static async Task ControlOtherAsync(
         ITaskControlClient? client, TaskControlAction action, string task, string? message, CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        if (client is null) throw new CommandNotSupportedException($"{command.Type} --name needs a connection to the Robira server");
+        if (client is null) throw new CommandNotSupportedException($"{command.Type} --name needs a connection to the Botream server");
         int count;
         try
         {

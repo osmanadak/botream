@@ -4,7 +4,7 @@ When a command fails, the run stops with an error unless your task handles it. U
 
 ## try, catch and finally
 
-```robira
+```botream
 browser --action:open --url:"https://portal.example.com" --output:portal
 try
     capture --browser:$portal$ --action:click --dompath:"#export" --timeout:20
@@ -39,7 +39,7 @@ Tasks written when every catch filled a built-in `$error$` keep working: when th
 
 `catch` can also copy the message and the line into variables of your own:
 
-```robira
+```botream
 try
     excel --action:open --file:C:\In\orders.xlsx --session:orders
 catch --errormessage:problem --errorline:failedAt
@@ -49,7 +49,7 @@ endtry
 
 ## Business and system errors
 
-Robira distinguishes two kinds of errors:
+Botream distinguishes two kinds of errors:
 
 | Type | What it means | Examples | Retried? |
 |---|---|---|---|
@@ -68,7 +68,7 @@ The type decides what happens next:
 
 `catch --errortype:business` (or `system`) handles only errors of that type. The other type passes on to an outer catch, after the finally sections in between have run.
 
-```robira
+```botream
 try
     runtask --name:BookInvoice --invoiceNo:$row.No$
 catch --error:err --errortype:business
@@ -80,7 +80,7 @@ endtry
 
 `throw` stops the normal flow with an error of your own. The nearest catch handles it; without one, the run fails with your message.
 
-```robira
+```botream
 if --condition:$total$ <= 0
     throw --message:"Invoice $no$ has no total"
 endif
@@ -92,7 +92,7 @@ endif
 - `--type:business` is the default; use `--type:system` for technical failures you detect yourself, so that retries and queues treat them as such.
 - `--message` is required, except inside a catch section: there, `throw` without a message passes the caught error on to the next catch outside, keeping its message and type.
 
-```robira
+```botream
 try
     database --action:execute --session:erp --query:"UPDATE Orders SET Status='Booked' WHERE Id=@id" --params:id=$id$
 catch --error:err
@@ -131,7 +131,7 @@ These commands accept `--retry` (number of extra attempts) and `--retryinterval`
 | `file --action:wait` | A file that is still being written |
 | `runtask` | A called task that fails for a technical reason |
 
-```robira
+```botream
 restapi --action:post --url:"https://api.example.com/bookings" --body:$booking$ --output:response --retry:3 --retryinterval:5
 capture --browser:$shop$ --action:click --dompath:"#checkout" --retry:2 --retryinterval:2
 ```
@@ -144,7 +144,7 @@ Each failed attempt writes a warning to the log ("Attempt 1 of 4 failed: … Ret
 
 `wait` does not fail when its time is up: it logs a warning, the task goes on, and `--output` receives `false`. Add `--failontimeout:true` to make it fail, so that a catch handles it.
 
-```robira
+```botream
 wait --type:fileexists --path:C:\In\*.csv --timeout:300 --failontimeout:true
 ```
 

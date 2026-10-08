@@ -1,14 +1,14 @@
 # Ajanlar
 
-Ajan, görevlerinizi çalıştıran bir Windows makinesidir: Robira Agent bu makineyi Robira Server'a bağlar, bir çalıştırmanın komutlarını alır ve günlüğü ile sonucu geri bildirir.
+Ajan, görevlerinizi çalıştıran bir Windows makinesidir: Botream Agent bu makineyi Botream Server'a bağlar, bir çalıştırmanın komutlarını alır ve günlüğü ile sonucu geri bildirir.
 
 ## Bir ajan nasıl çalışır {#how-an-agent-works}
 
-Her makinenin tek bir ajan kimliği vardır. Robira Agent iki bölümden oluşur:
+Her makinenin tek bir ajan kimliği vardır. Botream Agent iki bölümden oluşur:
 
 | Bölüm | Ne yapar |
 |------|--------------|
-| **Windows service** (`RobiraAgent`) | Windows ile birlikte başlar ve tepsi uygulamasını denetler: uygulamayı oturum açmış kullanıcının oturumunda başlatır, çöktükten sonra yeniden başlatır ve daha yeni bir sürüm sunulduğunda ajanı günceller. |
+| **Windows service** (`BotreamAgent`) | Windows ile birlikte başlar ve tepsi uygulamasını denetler: uygulamayı oturum açmış kullanıcının oturumunda başlatır, çöktükten sonra yeniden başlatır ve daha yeni bir sürüm sunulduğunda ajanı günceller. |
 | **Tray app** | Görevleri çalıştırır. Masaüstü otomasyonu gerçek bir kullanıcı oturumu gerektirdiğinden komutlar Windows hizmetinde değil, tepsi uygulamasında yürütülür. Ayrıca gösterge panelini, ilerleme penceresini ve ayarları gösterir. |
 
 Bir iş istasyonunda tepsi uygulamasından çıktığınızda, uygulama bir sonraki oturum açılışına kadar kapalı kalır. Gözetimsiz bir robot makinesinde ise Windows hizmeti uygulamayı her zaman yeniden başlatır ve Windows, kurulum sırasında seçilen robot hesabıyla otomatik olarak oturum açar.
@@ -19,7 +19,7 @@ Bir ajan kurmak için [Ajanı kurma](install-agent.html) sayfasına bakın.
 
 ## Tepsi uygulaması {#the-tray-app}
 
-Bildirim alanındaki Robira simgesi bağlantı durumunu gösterir:
+Bildirim alanındaki Botream simgesi bağlantı durumunu gösterir:
 
 | Simge rengi | Anlamı |
 |------------|---------|
@@ -57,7 +57,7 @@ Gösterge panelinin **Logs** sekmesi, ajanın başladığından beri yaptıklar�
 
 **Settings** penceresinde üç alan vardır:
 
-- **Server address**: Robira Server'ın adresi, örneğin `http://rpa-server:3000`.
+- **Server address**: Botream Server'ın adresi, örneğin `http://rpa-server:3000`.
 - **Agent name**: web uygulamasında bir görevin nerede çalışacağını seçerken gösterilir. Her makinenin kendine ait bir adı olmalıdır.
 - **Registration token**: **Administration → Agents → Install an agent → Show token** bölümündeki paylaşılan gizli anahtar.
 

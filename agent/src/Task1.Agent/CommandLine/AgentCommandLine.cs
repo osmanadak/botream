@@ -20,7 +20,7 @@ public static class AgentCommandLine
     private const string Help = """
         Task1.Agent.exe configure [--server <url>] [--name <agent name>] [--unattended true|false]
                                   [--token-stdin | --token-env <variable>]
-            Writes this machine's agent settings (%ProgramData%\Robira\agent.json). The running
+            Writes this machine's agent settings (%ProgramData%\Botream\agent.json). The running
             agent picks them up by itself.
 
         Task1.Agent.exe autologon enable --user <DOMAIN\user | user> [--password-stdin | --password-env <variable>]

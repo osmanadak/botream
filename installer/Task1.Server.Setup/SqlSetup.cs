@@ -19,11 +19,11 @@ namespace Task1.Server.Setup
         public string Message { get; }
     }
 
-    /// <summary>SQL Server connection checks and the preparation of a local instance for Robira.</summary>
+    /// <summary>SQL Server connection checks and the preparation of a local instance for Botream.</summary>
     internal static class SqlSetup
     {
-        /// <summary>The SQL login setup creates on a local instance for the Robira service.</summary>
-        public const string ServiceLogin = "robira";
+        /// <summary>The SQL login setup creates on a local instance for the Botream service.</summary>
+        public const string ServiceLogin = "botream";
 
         /// <summary>The same format the server writes (server/src/setup/database-url.ts): values in braces.</summary>
         public static string DatabaseUrl(string host, int port, string database, string user, string password, bool trustServerCertificate) =>
@@ -59,7 +59,7 @@ namespace Task1.Server.Setup
                 {
                     return new SqlCheck(false, $"Connected to SQL Server {version}, but database '{database}' does not exist and '{user}' may not create it. Create it (and give '{user}' db_owner rights on it), or use a login that may create databases.");
                 }
-                return new SqlCheck(true, $"Connected to SQL Server {version}. " + (exists ? $"Database '{database}' exists; Robira sets up its tables." : $"Database '{database}' will be created."));
+                return new SqlCheck(true, $"Connected to SQL Server {version}. " + (exists ? $"Database '{database}' exists; Botream sets up its tables." : $"Database '{database}' will be created."));
             }
             catch (SqlException exception)
             {
@@ -80,7 +80,7 @@ namespace Task1.Server.Setup
                 }
                 var steps = new System.Collections.Generic.List<string>();
                 steps.Add(Scalar(connection, "SELECT CASE WHEN DB_ID(@name) IS NULL THEN 0 ELSE 1 END", database) == "1" ? $"use database '{database}'" : $"create database '{database}'");
-                steps.Add($"create the SQL login '{ServiceLogin}' for the Robira service");
+                steps.Add($"create the SQL login '{ServiceLogin}' for the Botream service");
                 steps.AddRange(instance.NeededChanges());
                 var restart = instance.NeededChanges().Count > 0 ? " SQL Server restarts once for this." : string.Empty;
                 return new SqlCheck(true, $"Connected to {instance.Name} as {who} (administrator). Setup will {string.Join(", ", steps)}.{restart}");
@@ -112,7 +112,7 @@ namespace Task1.Server.Setup
         }
 
         /// <summary>
-        /// Creates the database (if missing) and the login the Robira service uses, owner of that
+        /// Creates the database (if missing) and the login the Botream service uses, owner of that
         /// database, with a new random password. Needs a sysadmin Windows account.
         /// </summary>
         public static string PrepareLocal(LocalSqlInstance instance, string database)

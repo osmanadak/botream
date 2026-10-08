@@ -1,6 +1,6 @@
 # Elementleri güvenilir şekilde bulma
 
-Sayfalar ve pencereler değişir; dün çalışan bir seçici bugün elementini bulamayabilir. Robira, yedek seçiciler, çapalar ve self-healing (kendi kendini onarma) ile görevlerin çalışmaya devam etmesini sağlar; seçici sağlığı da hangi yakalamaları bozulmadan önce yenilemeniz gerektiğini size bildirir.
+Sayfalar ve pencereler değişir; dün çalışan bir seçici bugün elementini bulamayabilir. Botream, yedek seçiciler, çapalar ve self-healing (kendi kendini onarma) ile görevlerin çalışmaya devam etmesini sağlar; seçici sağlığı da hangi yakalamaları bozulmadan önce yenilemeniz gerektiğini size bildirir.
 
 ## Bir element nasıl bulunur {#how-an-element-is-found}
 
@@ -16,7 +16,7 @@ Sayfalar ve pencereler değişir; dün çalışan bir seçici bugün elementini 
 
 `--fallback`, ` || ` ile ayrılmış ve ilk seçici hiçbir şey bulamadığında sırayla denenen başka seçicileri listeler:
 
-```robira
+```botream
 capture --browser:$shop$ --action:click --dompath:"#save-btn" --fallback:"//button[normalize-space(.)='Save'] || [data-testid=save]"
 desktop --action:click --window:$erp$ --by:automationid --target:"btnSave" --fallback:"name=Save || classname=SaveButton"
 ```
@@ -26,7 +26,7 @@ desktop --action:click --window:$erp$ --by:automationid --target:"btnSave" --fal
 
 ### Otomatik yedek seçiciler {#automatic-fallbacks}
 
-Yakalanan elementler için yedek seçici yazmanız gerekmez. Bir çalıştırma başladığında Robira, listeyi **Object properties** tablosunun tamamından tamamlar:
+Yakalanan elementler için yedek seçici yazmanız gerekmez. Bir çalıştırma başladığında Botream, listeyi **Object properties** tablosunun tamamından tamamlar:
 
 - Önce, index ve DOM XPath olmadan işaretli özellikler; çünkü konumun değişmesi en yaygın bozulma nedenidir. DOM XPath işaretliyse, yakalanan elementin bu özelliklerin eşleşmeleri arasındaki sırası (işaretsiz index) onlardan önce denenir.
 - Ardından element türü ile birer tanımlayıcı özellik: web için test id, id, name, aria-label, placeholder, title, `for`, bağlantı, kaynak, alt metin, metin veya değer; masaüstü için AutomationId, Name, yardım metni veya sınıf adı.
@@ -43,7 +43,7 @@ Eylem ilk seçiciyle çalışır. Ajan, yalnızca bu başarısız olduğunda *ve
 
 Bazı elementlerin hiçbir benzersiz yanı yoktur: eski bir formdaki beş aynı metin kutusu, bir tablodaki fiyat hücresi gibi. **Çapa**, bir etiket veya başlık gibi yakındaki değişmeyen bir elementtir. Seçici birden çok elementle eşleştiğinde çapaya en yakın olan kullanılır.
 
-```robira
+```botream
 capture --browser:$shop$ --action:settext --dompath:"input.f" --anchor:"//label[.='Amount']" --anchorposition:right --value:$amount$
 desktop --action:settext --window:$erp$ --by:classname --target:"Edit" --anchor:"name=Amount" --anchorposition:right --value:$amount$
 ```

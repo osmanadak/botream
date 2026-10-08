@@ -1,6 +1,6 @@
 # Monitoring and administration
 
-Robira shows what your robots are doing as it happens, keeps a record of every security-relevant action, and cleans up old history on its own; this page covers the dashboard, system health, the audit log and retention.
+Botream shows what your robots are doing as it happens, keeps a record of every security-relevant action, and cleans up old history on its own; this page covers the dashboard, system health, the audit log and retention.
 
 ## Dashboard
 
@@ -19,7 +19,7 @@ For a single run, open it from **Executions** to follow its live log and see its
 
 ## System health
 
-**Administration → System health** (Admins) checks the parts of Robira Server every 10 seconds; **Check now** checks at once. A banner sums up the result: *All systems are working*, *Some parts need attention* or *The database is unreachable*.
+**Administration → System health** (Admins) checks the parts of Botream Server every 10 seconds; **Check now** checks at once. A banner sums up the result: *All systems are working*, *Some parts need attention* or *The database is unreachable*.
 
 | Card | What it shows |
 |------|---------------|
@@ -71,7 +71,7 @@ Audit entries never contain passwords, tokens or other secret values. A changed 
 
 ## Retention
 
-Robira deletes old history automatically. Administrators set the periods in [Settings](settings.html):
+Botream deletes old history automatically. Administrators set the periods in [Settings](settings.html):
 
 | Setting | Default | Effect |
 |---------|---------|--------|

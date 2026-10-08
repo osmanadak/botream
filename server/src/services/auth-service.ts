@@ -85,7 +85,7 @@ export class AuthService {
   }
 
   /**
-   * Directory sign-in: the directory checks the password; the Robira account is created at the
+   * Directory sign-in: the directory checks the password; the Botream account is created at the
    * first sign-in and its names, email and role (from the groups) follow the directory each time.
    */
   private async directoryLogin(input: LoginRequest, meta: ClientMeta): Promise<IssuedSession> {
@@ -114,7 +114,7 @@ export class AuthService {
     // A local account of the same name is never taken over by the directory.
     if (existing?.authSource === 'local') return fail('local_account_exists', existing.id);
     if (existing && !existing.isActive) return fail('inactive_user', existing.id);
-    if (!account.role) return fail('no_group', existing?.id ?? null, 'Your directory account has no access to Robira. Ask your administrator to add you to a Robira group.');
+    if (!account.role) return fail('no_group', existing?.id ?? null, 'Your directory account has no access to Botream. Ask your administrator to add you to a Botream group.');
 
     const role = await this.prisma.role.findUnique({ where: { name: account.role } });
     if (!role) return fail('unknown_role', existing?.id ?? null);

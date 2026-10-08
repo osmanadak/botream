@@ -20,10 +20,10 @@ Each page reports what it ended with (a filter applied, a record saved) to the e
 ## Running it
 
 ```powershell
-# The pages and checks themselves (no AI, no Robira server):
+# The pages and checks themselves (no AI, no Botream server):
 pnpm explore:eval -- --self-test
 
-# The real thing: a Robira server with Settings → AI set up and a connected agent (tray app) on this machine:
+# The real thing: a Botream server with Settings → AI set up and a connected agent (tray app) on this machine:
 pnpm explore:eval -- --server http://localhost:3000 --user admin --password <password>
 ```
 
@@ -38,7 +38,7 @@ pnpm explore:eval -- --server http://localhost:3000 --user admin --password <pas
 | `--label <text>` | Name of the run in the report (default: the model) |
 | `--min <0..1>` | Exit with an error below this pass rate |
 
-`ROBIRA_EVAL_SERVER`, `ROBIRA_EVAL_USER` and `ROBIRA_EVAL_PASSWORD` can replace the options. Clicks the explorer would ask about are allowed (the pages are only for this); a question for the person ends the run as a failure.
+`BOTREAM_EVAL_SERVER`, `BOTREAM_EVAL_USER` and `BOTREAM_EVAL_PASSWORD` can replace the options. Clicks the explorer would ask about are allowed (the pages are only for this); a question for the person ends the run as a failure.
 
 Reports go to `results/` (not in git): a `.md` table per run and the full `.json` with every check, turn and step count. Compare two models by running with each one set under Settings → AI.
 

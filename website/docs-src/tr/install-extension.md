@@ -1,6 +1,6 @@
 # Tarayıcı eklentisini kurun
 
-Robira Element Capture eklentisi, seçicisini doldurmak için Chrome veya Edge'de bir elemente tıklamanızı sağlar ve tarayıcıda yaptıklarınızı kaydeder; normalde ajan kurulum paketi tarafından sizin için kurulur.
+Botream Element Capture eklentisi, seçicisini doldurmak için Chrome veya Edge'de bir elemente tıklamanızı sağlar ve tarayıcıda yaptıklarınızı kaydeder; normalde ajan kurulum paketi tarafından sizin için kurulur.
 
 ## Eklenti ne yapar {#what-the-extension-does}
 
@@ -11,20 +11,20 @@ Eklenti yalnızca görev oluşturmak içindir. Görevleri çalıştırmak için 
 
 ## Nasıl bağlanır {#how-it-connects}
 
-Eklenti yalnızca aynı bilgisayardaki Robira Agent ile iletişim kurar:
+Eklenti yalnızca aynı bilgisayardaki Botream Agent ile iletişim kurar:
 
 ```
-Editor (web app) ──▶ Robira Server ──▶ Robira Agent (tray app) ──▶ extension
+Editor (web app) ──▶ Botream Server ──▶ Botream Agent (tray app) ──▶ extension
                                         ws://127.0.0.1:17311
 ```
 
 - Ajan, `127.0.0.1` geri döngü adresinde, `17311` portunda dinler. Ağdan hiçbir şey ona ulaşamaz ve yalnızca tarayıcı eklentilerini kabul eder, web sayfalarını kabul etmez.
-- Yakalama yaptığınız bilgisayarda Robira Agent **tepsi uygulaması** çalışıyor olmalıdır. Kimsenin oturum açmadığı bir makinede yakalama yapılamaz.
+- Yakalama yaptığınız bilgisayarda Botream Agent **tepsi uygulaması** çalışıyor olmalıdır. Kimsenin oturum açmadığı bir makinede yakalama yapılamaz.
 - Bu nedenle yakalamayı hem tarayıcının hem de bir ajanın bulunduğu bir bilgisayarda yaparsınız — genellikle kendi iş istasyonunuzda.
 
 ## Otomatik kurulum (ajan kurulum paketi) {#automatic-installation-agent-installer}
 
-Ajan kurulum paketinde **Install the Robira extension in Chrome and Edge** işaretliyse (varsayılan), kurulum eklentiyi Chrome ve Edge'in zorunlu kurulum ilkesine (`ExtensionInstallForcelist`) ekler. Tarayıcılar ardından eklentiyi Robira sunucunuzdan (`<server>/extension/update.xml`) kurar ve oradan güncel tutar. Kullanıcılar eklentiyi kaldıramaz.
+Ajan kurulum paketinde **Install the Botream extension in Chrome and Edge** işaretliyse (varsayılan), kurulum eklentiyi Chrome ve Edge'in zorunlu kurulum ilkesine (`ExtensionInstallForcelist`) ekler. Tarayıcılar ardından eklentiyi Botream sunucunuzdan (`<server>/extension/update.xml`) kurar ve oradan güncel tutar. Kullanıcılar eklentiyi kaldıramaz.
 
 > **Not:** Tarayıcılar, Chrome Web Mağazası dışından gelen eklentileri yalnızca **yönetilen** makinelerde kabul eder: bir Active Directory etki alanına katılmış veya Chrome Browser Cloud Management ya da Intune gibi bir tarayıcı yönetim hizmetine kaydedilmiş makineler. Yönetilmeyen bir makinede ilke yok sayılır ve eklentiyi elle kurarsınız (aşağıya bakın).
 
@@ -34,18 +34,18 @@ Kuruluşunuz eklentiyi bunun yerine Chrome Web Mağazası üzerinden dağıtıyo
 
 ### İlkeyi kontrol edin {#check-the-policy}
 
-`chrome://policy` (veya `edge://policy`) adresini açın ve `ExtensionInstallForcelist` öğesini arayın. Ardından `chrome://extensions` (veya `edge://extensions`) adresini açın: **Robira Element Capture** listelenmiş ve etkin olmalıdır.
+`chrome://policy` (veya `edge://policy`) adresini açın ve `ExtensionInstallForcelist` öğesini arayın. Ardından `chrome://extensions` (veya `edge://extensions`) adresini açın: **Botream Element Capture** listelenmiş ve etkin olmalıdır.
 
 ## Elle kurulum (geliştirici modu) {#manual-installation-developer-mode}
 
 İlkenin etkili olmadığı bir makinede:
 
-1. Paketten çıkarılmış eklenti klasörünü Robira yöneticinizden alın (kurulum paketleriyle birlikte gelen eklenti paketi, zip'ten çıkarılmış olarak).
+1. Paketten çıkarılmış eklenti klasörünü Botream yöneticinizden alın (kurulum paketleriyle birlikte gelen eklenti paketi, zip'ten çıkarılmış olarak).
 2. `chrome://extensions` (veya `edge://extensions`) adresini açın.
 3. **Developer mode** seçeneğini açın.
 4. **Load unpacked** düğmesine tıklayın ve eklenti klasörünü seçin.
 
-Bu şekilde yüklenen bir eklenti otomatik olarak güncellenmez: bir Robira yükseltmesinden sonra yeni sürümü yükleyin.
+Bu şekilde yüklenen bir eklenti otomatik olarak güncellenmez: bir Botream yükseltmesinden sonra yeni sürümü yükleyin.
 
 ## Çalıştığını kontrol edin {#check-that-it-works}
 
@@ -53,8 +53,8 @@ Tarayıcı araç çubuğunda eklentinin simgesine tıklayın (yapboz parçası m
 
 | Açılır pencere | Anlamı |
 |---|---|
-| **Connected to the Robira Agent** | Hazır. Düzenleyicide bir seçicinin yanındaki yakalama düğmesini kullanın. |
-| **Robira Agent not running** | Bu bilgisayarda Robira Agent'ı başlatın. Eklenti ona otomatik olarak bağlanır; **Try again** hemen yeniden dener. |
+| **Connected to the Botream Agent** | Hazır. Düzenleyicide bir seçicinin yanındaki yakalama düğmesini kullanın. |
+| **Botream Agent not running** | Bu bilgisayarda Botream Agent'ı başlatın. Eklenti ona otomatik olarak bağlanır; **Try again** hemen yeniden dener. |
 | **Capturing** | Bir yakalama sürüyor: sayfada bir elemente tıklayın veya iptal etmek için **Esc** tuşuna basın. |
 
 Eklenti ajana ulaşamadığı sürece simgesinde kırmızı bir `!` görünür.
@@ -69,7 +69,7 @@ Eklenti ajana ulaşamadığı sürece simgesinde kırmızı bir `!` görünür.
 
 Birden fazla ajan çevrimiçiyse düzenleyici önce bu bilgisayardakini seçmenizi ister.
 
-Bazı sayfalar yakalanamaz: `chrome://` gibi tarayıcı sayfaları, Chrome Web Mağazası, yerleşik PDF görüntüleyici ve Robira web uygulamasının kendisi.
+Bazı sayfalar yakalanamaz: `chrome://` gibi tarayıcı sayfaları, Chrome Web Mağazası, yerleşik PDF görüntüleyici ve Botream web uygulamasının kendisi.
 
 ## Sorun giderme {#troubleshooting}
 
@@ -79,11 +79,11 @@ Bunları sırayla kontrol edin:
 
 | Kontrol | Nasıl |
 |---|---|
-| Ajan tepsi uygulaması **bu** bilgisayarda çalışıyor | Robira Agent simgesi bildirim alanındadır ve araç ipucunda **Connected** yazar. Yakalama iletişim kutusunun hata mesajı bu gereksinimi yineler: *The Robira Agent must run on this computer and the Robira Element Capture extension must be installed in Chrome.* |
-| Eklenti kurulu ve etkin | `chrome://extensions`, **Robira Element Capture** eklentisini etkin olarak listeler. Eksikse `chrome://policy` sayfasını ve makinenin yönetilip yönetilmediğini kontrol edin veya eklentiyi elle kurun. |
-| Eklenti ajana ulaşıyor | Açılır pencerede **Connected to the Robira Agent** yazar ve simgede kırmızı `!` yoktur. Değilse ajanı başlatın ve **Try again** düğmesine tıklayın. |
+| Ajan tepsi uygulaması **bu** bilgisayarda çalışıyor | Botream Agent simgesi bildirim alanındadır ve araç ipucunda **Connected** yazar. Yakalama iletişim kutusunun hata mesajı bu gereksinimi yineler: *The Botream Agent must run on this computer and the Botream Element Capture extension must be installed in Chrome.* |
+| Eklenti kurulu ve etkin | `chrome://extensions`, **Botream Element Capture** eklentisini etkin olarak listeler. Eksikse `chrome://policy` sayfasını ve makinenin yönetilip yönetilmediğini kontrol edin veya eklentiyi elle kurun. |
+| Eklenti ajana ulaşıyor | Açılır pencerede **Connected to the Botream Agent** yazar ve simgede kırmızı `!` yoktur. Değilse ajanı başlatın ve **Try again** düğmesine tıklayın. |
 | Doğru ajan kullanıldı | Birden fazla ajan çevrimiçiyken düzenleyici sorduğunda bu bilgisayardakini seçin. |
-| Sayfa yakalanabilir | Sayfayı normal bir sekmede açın (`chrome://`, Web Mağazası veya bir PDF değil) ve Robira web uygulamasının kendi sekmesinde açmayın. |
+| Sayfa yakalanabilir | Sayfayı normal bir sekmede açın (`chrome://`, Web Mağazası veya bir PDF değil) ve Botream web uygulamasının kendi sekmesinde açmayın. |
 | Sayfa açık | Capture, elementi bir görev çalıştırmasının açtığı tarayıcıda değil, kendi tarayıcınızda seçer. Önce sayfayı Chrome'da açın. |
 
 ### Eklenti kendiliğinden kurulmuyor {#the-extension-does-not-install-itself}

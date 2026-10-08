@@ -6,13 +6,13 @@ Değişkenler, bir görevin üzerinde çalıştığı verileri tutar: bir sayfad
 
 Bir değişkeni `set` ile, `--type` değerini ve isterseniz bir başlangıç değeri vererek tanımlayın:
 
-```robira
+```botream
 set --name:customer --type:string --value:"ACME Ltd"
 set --name:total --type:number --value:0
 set --name:today --type:datetime --value:now
 ```
 
-Düzenleyicide **VARIABLES** sekmesindeki **Add variable** seçeneğini veya **Insert variable** penceresindeki (F2) **New variable** seçeneğini kullanın: Robira `set` komutunu sizin için görevin en üstüne ekler.
+Düzenleyicide **VARIABLES** sekmesindeki **Add variable** seçeneğini veya **Insert variable** penceresindeki (F2) **New variable** seçeneğini kullanın: Botream `set` komutunu sizin için görevin en üstüne ekler.
 
 - Adlar bir harf veya `_` ile başlar ve yalnızca harf, rakam ve `_` içerir (`orderId`, `_temp2`). Görev çalışırken adlar büyük/küçük harfe duyarlı değildir.
 - `--type` olmadan `set`, zaten var olan bir değişkeni değiştirir ve türünü korur: `set --name:total --value:42`.
@@ -41,7 +41,7 @@ Sabit bir değer yerine, herhangi bir başlangıç değeri başka bir değişken
 
 ### Metin, sayılar, mantıksal değerler ve tarihler {#text-numbers-booleans-and-dates}
 
-```robira
+```botream
 set --name:greeting --type:string --value:"Hello $customer$"
 set --name:rate --type:number --value:0.18
 set --name:isTest --type:boolean --value:true
@@ -52,7 +52,7 @@ Sayılarda ondalık ayırıcı olarak nokta kullanılır. Metni dönüştürmek 
 
 ### Listeler {#lists}
 
-```robira
+```botream
 set --name:countries --type:list --value:["DE", "AT", "CH"]
 variable --action:add --name:countries --value:FR
 log --message:"First: $countries[0]$, total: $countries.Count$"
@@ -67,7 +67,7 @@ JSON sabit değerleri, içlerinde boşluk olsa bile değerin tamamı tırnak iç
 
 Her ikisi de bir JSON nesnesi olarak yazılır ve nokta ile okunur: `$config.env$`, `$person.Name$`. Bir **sözlük** serbest bir anahtar kümesidir; bir **kayıt** ise Excel satırları, veri tabloları, dosyalar ve kuyruk öğeleri üzerindeki döngülerin size verdiği gibi adlandırılmış alanlardan oluşan tek bir satırdır. Alan adları büyük/küçük harf gözetilmeden eşleştirilir.
 
-```robira
+```botream
 set --name:config --type:dictionary --value:{"env": "prod", "retries": 3}
 set --name:person --type:record --value:{"Name": "Ali", "Age": 30}
 variable --action:addkey --name:config --key:region --value:eu-west
@@ -76,7 +76,7 @@ log --message:"$person.Name$ ($person.Age$) on $config.env$"
 
 Boşluk veya başka karakterler içeren bir anahtar noktadan sonra yazılamaz; onu `getvalue` ile okuyun:
 
-```robira
+```botream
 variable --action:getvalue --name:config --key:"Order No" --output:orderNo
 ```
 
@@ -84,7 +84,7 @@ variable --action:getvalue --name:config --key:"Order No" --output:orderNo
 
 Bir veri tablosunun adlandırılmış sütunları ve satırları vardır. Onu sütunlar ve satırlar olarak ya da aynı anahtarlara sahip nesnelerden oluşan bir liste olarak yazın:
 
-```robira
+```botream
 set --name:people --type:datatable --value:{"columns": ["Name", "Age"], "rows": [["Ali", 30], ["Veli", 25]]}
 set --name:prices --type:datatable --value:[{"Item": "Pen", "Price": 1.5}, {"Item": "Pad", "Price": 3}]
 ```
@@ -99,7 +99,7 @@ Sütun adları benzersiz olmalıdır. Düzenleyicide **Create table**, tipli sü
 
 Bir `file` değişkeni bir yol tutar. `loop --type:eachfile` her dosyayı `Name`, `NameWithoutExtension`, `Extension`, `Path`, `Directory`, `Size`, `CreatedDate` ve `ModifiedDate` alanlarına sahip bir kayıt olarak verir; `loop --type:eachfolder` ise `Name`, `Path`, `Parent`, `FileCount` ve `CreatedDate` verir.
 
-```robira
+```botream
 set --name:report --type:file --value:C:\Reports\daily.xlsx
 loop --type:eachfile --folder:C:\In --filter:*.pdf --variable:pdf
     log --message:"$pdf.Name$ is $pdf.Size$ bytes"
@@ -110,14 +110,14 @@ endloop
 
 Bir pencere değişkeni, komutların hangi masaüstü penceresi üzerinde işlem yapacağını tanımlar. Onu bir başlık ve/veya program yolu ile tanımlayın; her ikisinde de `*` bir joker karakterdir:
 
-```robira
+```botream
 set --name:notepad --type:window --path:"C:\Windows\notepad.exe" --title:"*Notepad*"
 sendkeys --window:$notepad$ --keys:"Hello[ENTER]"
 ```
 
 Ya da bir programı başlatın veya ona bağlanın ve pencereyi alın:
 
-```robira
+```botream
 window --action:open --path:C:\Apps\erp.exe --output:erp
 window --action:attach --title:"*Invoice*" --output:invoiceWindow
 window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
@@ -129,7 +129,7 @@ window --action:getproperty --window:$erp$ --property:Title --output:erpTitle
 
 `browser --action:open --output:shop` bir tarayıcı açar ve sayfasını `$shop$` içine koyar; ardından her web komutu `--browser:$shop$` ile onu hedefler. `--browser` olmadan bir web komutu en son kullanılan sayfayı kullanır.
 
-```robira
+```botream
 browser --action:open --url:"https://shop.example.com" --output:shop
 capture --browser:$shop$ --action:click --dompath:"#login"
 ```
@@ -140,7 +140,7 @@ capture --browser:$shop$ --action:click --dompath:"#login"
 
 Bir kimlik bilgisi değişkeni, `set` komutu çalıştığında bir [kasadan](vaults.html) kullanıcı adı ve parola okur:
 
-```robira
+```botream
 set --name:login --type:credential --vault:Production --credential:PortalUser
 capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Username$
 capture --browser:$portal$ --action:settext --dompath:"#password" --value:$login.Password$
@@ -166,7 +166,7 @@ Bir değer üreten komutlar onu `--output` ile adlandırılan değişkene yazar.
 | `ai --action:extract` / `classify` | İstenen alanlardan oluşan bir kayıt / `Label`, `Confidence`, `Reason` |
 | `messagebox` | Seçilen düğme: `yes`, `no`, `ok`, `cancel` veya `timeout` |
 
-```robira
+```botream
 restapi --action:get --url:"https://api.example.com/orders/$id$" --output:response
 if --condition:$response.IsSuccess$
     log --message:"Status $response.StatusCode$ in $response.ElapsedMs$ ms"
@@ -179,7 +179,7 @@ Her komutun çıktısı için [komut başvurusuna](commands.html) bakın.
 
 `variable` bir değişkeni değiştirir veya inceler. `--output` ile sonuç başka bir değişkene gider; olmadan `--name` ile adlandırılan değişken yerinde güncellenir.
 
-```robira
+```botream
 variable --action:increment --name:count
 variable --action:increment --name:count --by:5
 variable --action:uppercase --name:code
@@ -206,7 +206,7 @@ variable --action:filter --name:orders --column:Total --operator:">" --value:100
 
 Bir görev, kendisini çağırandan değer alabilir ve ona değer geri verebilir. Bunları görevin en üstünde `input` ve `output` ile tanımlayın:
 
-```robira
+```botream
 input --name:invoiceNo --type:string
 input --name:maxRetries --type:number --default:3 --required:false
 output --name:bookingNo --type:string
@@ -222,7 +222,7 @@ Görevi düzenleyiciden başlattığınızda, çalıştırma penceresi girdileri
 
 `runtask` bir görevi adıyla (veya birden fazla klasörde bu adda görev olduğunda `Finance/Invoices/Import` gibi klasör yoluyla) çağırır. Girdileri `--<input>:value` olarak aktarın, çıktıları `--<output>To:variable` olarak alın:
 
-```robira
+```botream
 runtask --name:BookInvoice --invoiceNo:$row.InvoiceNo$ --maxRetries:5 --bookingNoTo:booking
 log --message:"Booked as $booking$"
 ```
@@ -233,7 +233,7 @@ log --message:"Booked as $booking$"
 
 Her görevde, tanımlamaya gerek kalmadan yerleşik `$System$` bulunur; diğer RPA araçlarındaki sistem değişkenleri gibi. Alanları kullanıldıkları anda okunur, bu yüzden `$System.Date$` her zaman o anki zamandır.
 
-```robira
+```botream
 log --message:"Started on $System.Machine$ as $System.UserName$ at $System.Hour$:$System.Minute$"
 file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFolder$\report-$System.Year$-$System.Month$.xlsx"
 ```
@@ -264,7 +264,7 @@ file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFold
 
 Birçok görevin paylaştığı değerler — bir klasör, bir web adresi, bir limit, bir alıcı listesi — **Global values** sayfasında (Admin ve Developer) bir kez tutulur ve herhangi bir görevde `$Global.Ad$` olarak okunur:
 
-```robira
+```botream
 loop --type:eachfile --folder:$Global.InvoiceFolder$ --filter:*.pdf --variable:file
     if --condition:"$file.Size$ > $Global.MaxFileSize$"
         mail --action:send --to:$Global.SupportMail$ --subject:"Invoice too large: $file.Name$"

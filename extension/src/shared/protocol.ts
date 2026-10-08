@@ -1,4 +1,4 @@
-/** Port of the Robira Agent's local WebSocket (Task1.Agent.Hosting WebCaptureBridge.Port). */
+/** Port of the Botream Agent's local WebSocket (Task1.Agent.Hosting WebCaptureBridge.Port). */
 export const AGENT_PORT = 17311;
 export const AGENT_URL = `ws://127.0.0.1:${AGENT_PORT}/`;
 
@@ -97,7 +97,7 @@ export interface RecorderFlushReply {
   steps: RecordedStep[];
 }
 
-/** Reply to picker:start / recorder:start. The Robira editor itself never shows the picker. */
+/** Reply to picker:start / recorder:start. The Botream editor itself never shows the picker. */
 export interface PickerStartReply {
   started: boolean;
   isEditor: boolean;
@@ -120,5 +120,5 @@ export interface ExtensionStatus {
   recording?: boolean;
 }
 
-/** The Robira web editor marks its pages with this meta tag. */
+/** The Botream web editor marks its pages with this meta tag. */
 export const EDITOR_MARKER = 'meta[name="task1-editor"]';

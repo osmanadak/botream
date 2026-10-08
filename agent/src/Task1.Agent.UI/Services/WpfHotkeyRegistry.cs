@@ -41,7 +41,7 @@ public sealed class WpfHotkeyRegistry : IHotkeyRegistry
 
     private HwndSource CreateWindow()
     {
-        var window = new HwndSource(new HwndSourceParameters("Robira hotkeys") { ParentWindow = MessageOnly, Width = 0, Height = 0, WindowStyle = 0 });
+        var window = new HwndSource(new HwndSourceParameters("Botream hotkeys") { ParentWindow = MessageOnly, Width = 0, Height = 0, WindowStyle = 0 });
         window.AddHook(Hook);
         return window;
     }

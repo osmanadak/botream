@@ -49,7 +49,7 @@ export const performanceRoutes: FastifyPluginAsync<PerformanceRoutesOptions> = a
     const workbook = await performanceService.exportWorkbook(query);
     const stamp = new Date().toISOString().slice(0, 10);
     return reply
-      .header('Content-Disposition', `attachment; filename="robira-performance-${stamp}.xlsx"`)
+      .header('Content-Disposition', `attachment; filename="botream-performance-${stamp}.xlsx"`)
       .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
       .send(workbook);
   });

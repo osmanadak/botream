@@ -10,7 +10,7 @@ namespace Task1.Agent.Execution.Tests;
 /// </summary>
 public sealed class WebExplorerTests : IDisposable
 {
-    private readonly string _folder = Directory.CreateTempSubdirectory("robira-explore-").FullName;
+    private readonly string _folder = Directory.CreateTempSubdirectory("botream-explore-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
@@ -22,7 +22,7 @@ public sealed class WebExplorerTests : IDisposable
           #drawer.open { transform: none; }
           iframe { border: 0; width: 100%; height: 520px; }
         </style></head><body>
-          <header><button id="burger" aria-label="Menu" aria-expanded="false" onclick="toggle()">☰</button><span>Robira Test</span></header>
+          <header><button id="burger" aria-label="Menu" aria-expanded="false" onclick="toggle()">☰</button><span>Botream Test</span></header>
           <nav id="drawer"><a href="#customers">Customers</a><br><a href="#companies">Companies</a></nav>
           <iframe id="content" name="content" title="Content" src="form.html"></iframe>
           <script>function toggle() { const d = document.getElementById('drawer'); d.classList.toggle('open'); document.getElementById('burger').setAttribute('aria-expanded', d.classList.contains('open')); }</script>

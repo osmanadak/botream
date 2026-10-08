@@ -38,7 +38,7 @@ A grant always means *use*: tasks started by that role or user may read the vaul
 
 Read a credential into a variable with `set --type:credential`, then use its `Username` and `Password` properties:
 
-```robira
+```botream
 set --name:erp --type:credential --vault:"Production" --credential:"ERP Bot"
 browser --action:open --url:"https://erp.example.com/login" --output:web
 capture --browser:$web$ --action:settext --dompath:"//input[@id='user']" --value:$erp.Username$

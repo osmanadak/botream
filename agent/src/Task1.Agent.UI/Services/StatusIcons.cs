@@ -9,7 +9,7 @@ using Task1.Agent.Hosting;
 namespace Task1.Agent.UI.Services;
 
 /// <summary>
-/// The Robira mark (embedded logo image) with a status dot, composed at runtime so every
+/// The Botream mark (embedded logo image) with a status dot, composed at runtime so every
 /// connection state has its own tray icon without shipping one image per state.
 /// </summary>
 public static class StatusIcons

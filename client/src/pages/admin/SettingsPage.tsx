@@ -330,7 +330,7 @@ export default function SettingsPage() {
         destroyOnHidden
         width={560}
       >
-        <p style={{ color: palette.textMuted }}>Signs in to the directory with the saved settings and shows what Robira would do. No account is created, the password is not kept.</p>
+        <p style={{ color: palette.textMuted }}>Signs in to the directory with the saved settings and shows what Botream would do. No account is created, the password is not kept.</p>
         <Form form={directoryForm} layout="vertical" onFinish={(form) => void tryDirectory(form)} preserve={false}>
           <div className="flex gap-3">
             <Form.Item name="username" label="User name" className="flex-1" rules={[{ required: true, message: 'Enter a user name' }]}>

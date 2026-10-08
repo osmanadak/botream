@@ -1,6 +1,6 @@
 # Install agents
 
-The Robira Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.
+The Botream Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.
 
 ## Requirements
 
@@ -20,15 +20,15 @@ The agent consists of two parts:
 
 | Part | What it does |
 |---|---|
-| **Robira Agent** tray app | Runs in the signed-in user's Windows session and executes the tasks: browsers, desktop programs, element capture, recording, message boxes. Its icon in the notification area shows the connection state. |
-| `RobiraAgent` Windows service | Runs as Local System and starts automatically. It starts the tray app in the active user session, restarts it after a crash, and installs agent updates. |
+| **Botream Agent** tray app | Runs in the signed-in user's Windows session and executes the tasks: browsers, desktop programs, element capture, recording, message boxes. Its icon in the notification area shows the connection state. |
+| `BotreamAgent` Windows service | Runs as Local System and starts automatically. It starts the tray app in the active user session, restarts it after a crash, and installs agent updates. |
 
 Tasks run in the tray app because Windows services run in Session 0, which has no desktop: a service cannot see or operate windows, so desktop automation, element capture and recording need a signed-in session. The same applies to the [AI Task Generator](ai.html)'s exploration in a browser: only an agent with its tray app running can do it.
 
 In practice this means:
 
 - **A machine runs tasks only while a user is signed in to Windows.** For robots that must run around the clock, install the agent as an *Unattended robot*: Windows then signs in automatically on every start.
-- If a user exits the tray app on a workstation, it stays closed until the next sign-in. It can also be started with the **Robira Agent** shortcut in the Start menu. On robot machines it is always restarted.
+- If a user exits the tray app on a workstation, it stays closed until the next sign-in. It can also be started with the **Botream Agent** shortcut in the Start menu. On robot machines it is always restarted.
 
 There is one agent identity per machine, shared by all its users.
 
@@ -36,7 +36,7 @@ There is one agent identity per machine, shared by all its users.
 
 As an administrator, open **Administration → Agents** in the web app and click **Install an agent**. The dialog offers:
 
-1. **Download the installer** — the `Robira-Agent-<version>.msi` this server offers.
+1. **Download the installer** — the `Botream-Agent-<version>.msi` this server offers.
 2. **Run it on the machine and enter** — the **Server address** and the **Registration token** (click **Show token**).
 3. **Or install silently (software deployment)** — a ready `msiexec` command for a **Workstation** or an **Unattended robot**.
 
@@ -47,8 +47,8 @@ As an administrator, open **Administration → Agents** in the web app and click
 Run the MSI on the agent machine:
 
 1. **Welcome** — click **Next**.
-2. **Destination Folder** — default `C:\Program Files\Robira Agent`.
-3. **Robira server**
+2. **Destination Folder** — default `C:\Program Files\Botream Agent`.
+3. **Botream server**
    - **Server address:** the address of the web app, for example `http://rpa-server:3000`.
    - **Registration token:** the token from the **Install an agent** dialog.
    - **Test connection** tries it; **Next** checks it as well.
@@ -61,13 +61,13 @@ Run the MSI on the agent machine:
      | **Workstation** | The agent runs while someone is signed in to Windows. | Developer and user computers |
      | **Unattended robot** | Windows signs in automatically on every start and the agent runs all the time. | Machines that run scheduled tasks |
 
-   - **Install the Robira extension in Chrome and Edge:** needed to capture web elements; leave it checked. See [Install the browser extension](install-extension.html).
+   - **Install the Botream extension in Chrome and Edge:** needed to capture web elements; leave it checked. See [Install the browser extension](install-extension.html).
 5. **Automatic sign-in** (only for **Unattended robot**)
    - **Windows account:** `robot` for a local account, `COMPANY\robot` for a domain account. Preferably an account used only by the robot.
    - **Password:** the account is verified with Windows before the installation. Windows keeps the password encrypted (as an LSA secret); it is not written to a file or the registry.
 6. **Ready to install** — click **Install**, then **Finish**.
 
-After the installation the `RobiraAgent` service runs, and the agent starts on the signed-in user's desktop (in the notification area) and connects to the server. On robot machines, restart Windows to test the automatic sign-in.
+After the installation the `BotreamAgent` service runs, and the agent starts on the signed-in user's desktop (in the notification area) and connects to the server. On robot machines, restart Windows to test the automatic sign-in.
 
 > **Warning:** Anyone who can reach a robot machine's screen gets to the robot account's desktop. Keep robot machines in a locked place or use them only through Remote Desktop. When a Remote Desktop session ends, the agent moves the desktop back to the console.
 
@@ -76,7 +76,7 @@ After the installation the `RobiraAgent` service runs, and the agent starts on t
 From an elevated command prompt:
 
 ```powershell
-msiexec /i Robira-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
+msiexec /i Botream-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
         [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
 ```
 
@@ -156,17 +156,17 @@ Installed agents update themselves when the server offers a newer agent installe
 
 | What | Where |
 |---|---|
-| Program | `C:\Program Files\Robira Agent` |
-| Agent settings and identity | `C:\ProgramData\Robira\agent.json` |
-| Service logs | `C:\ProgramData\Robira\logs\agent-service-*.log` |
-| Windows service | `RobiraAgent`, runs as Local System, starts automatically |
+| Program | `C:\Program Files\Botream Agent` |
+| Agent settings and identity | `C:\ProgramData\Botream\agent.json` |
+| Service logs | `C:\ProgramData\Botream\logs\agent-service-*.log` |
+| Windows service | `BotreamAgent`, runs as Local System, starts automatically |
 
 ## Troubleshooting
 
 | Symptom | Likely cause and fix |
 |---|---|
 | **No agent is online** in the run dialog, or the agent does not connect | The server address or registration token is wrong, or the agent is waiting for approval. The tray icon's tooltip and the agent dashboard show the reason. |
-| The agent does not appear in the notification area | Check that the `RobiraAgent` service is running. If the user exited the agent, it starts again at the next sign-in; the **Robira Agent** shortcut in the Start menu also starts it. |
+| The agent does not appear in the notification area | Check that the `BotreamAgent` service is running. If the user exited the agent, it starts again at the next sign-in; the **Botream Agent** shortcut in the Start menu also starts it. |
 | Scheduled tasks do not run on a machine | Nobody is signed in: install the machine as an *Unattended robot*. Also check **Administration → System health** for the scheduler's state. |
 | Desktop capture or the AI Task Generator's exploration fails | Only the tray app in a signed-in session can do them: check that it is running on that machine. |
 | Element capture does not work | See [Install the browser extension](install-extension.html#troubleshooting). |

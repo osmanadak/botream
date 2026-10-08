@@ -129,7 +129,7 @@ describe('first-run setup', () => {
     expect(JSON.parse(readFileSync(result.configPath, 'utf8'))).not.toHaveProperty('SEED_ADMIN_PASSWORD');
   }, 120_000);
 
-  it('recognises an existing Robira database and keeps its users', async () => {
+  it('recognises an existing Botream database and keeps its users', async () => {
     const check = (await post('/api/setup/test-database', testServer())).json<DatabaseCheck>();
     expect(check).toMatchObject({ ok: true, databaseExists: true, hasTask1Data: true, userCount: 1 });
     // Without a new admin the existing accounts are kept.
@@ -166,7 +166,7 @@ describe('first-run setup', () => {
 
 describe('database URL', () => {
   it('reads back what it writes, also with ; and = in the password', () => {
-    const connection = { host: 'sql01', port: 14330, database: 'Robira', username: 'task1', password: 'a;b=c}{'.replace(/[{}]/g, ''), trustServerCertificate: false };
+    const connection = { host: 'sql01', port: 14330, database: 'Botream', username: 'task1', password: 'a;b=c}{'.replace(/[{}]/g, ''), trustServerCertificate: false };
     expect(parseDatabaseUrl(buildDatabaseUrl(connection))).toEqual(connection);
     expect(parseDatabaseUrl('sqlserver://srv\\SQLEXPRESS;database=x')).toBeNull();
     expect(parseDatabaseUrl('postgres://x')).toBeNull();

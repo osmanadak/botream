@@ -214,7 +214,7 @@ public sealed class TriggerHostTests : IDisposable
         var plain = new FakeServer();
         using var console = Host(plain);
         console.Apply([Trigger(7, "hotkey", new { keys = "Ctrl+F1" })]);
-        Assert.Contains(plain.Problems, problem => problem.Message!.Contains("need the Robira Agent tray app"));
+        Assert.Contains(plain.Problems, problem => problem.Message!.Contains("need the Botream Agent tray app"));
     }
 
     [Fact]

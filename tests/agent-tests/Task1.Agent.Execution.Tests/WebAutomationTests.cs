@@ -107,7 +107,7 @@ public sealed class WebAutomationTests : IDisposable
             Cmd("capture", P("action", "click"), P("dompath", "#go")),
             Cmd("capture", P("action", "settext"), P("dompath", "#name"), P("value", "Ali")),
             // The pointer stays on the page; the frame and label of the last action are still there.
-            Cmd("browser", P("action", "executejs"), P("script", "(() => { const host = document.getElementById('__robira_pointer'); return [!!host?.querySelector('[data-part=cursor] svg'), [...host.querySelectorAll('[data-part=mark]')].map(n => n.textContent).join('|')].join(';'); })()"), P("output", "pointer")),
+            Cmd("browser", P("action", "executejs"), P("script", "(() => { const host = document.getElementById('__botream_pointer'); return [!!host?.querySelector('[data-part=cursor] svg'), [...host.querySelectorAll('[data-part=mark]')].map(n => n.textContent).join('|')].join(';'); })()"), P("output", "pointer")),
             Cmd("capture", P("action", "gettext"), P("dompath", "#done"), P("output", "done")),
             Cmd("capture", P("action", "getproperty"), P("dompath", "#name"), P("property", "value"), P("output", "name")),
         ], engine: engine);
@@ -624,7 +624,7 @@ public sealed class WebAutomationTests : IDisposable
     public async Task Visible_browsers_stay_open_after_the_run_until_the_task_closes_them()
     {
         if (Environment.GetEnvironmentVariable("TASK1_TEST_DESKTOP") != "1") return;
-        var profiles = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Robira", "browser-profiles");
+        var profiles = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Botream", "browser-profiles");
         var before = RunningProfiles(profiles);
         try
         {
@@ -686,7 +686,7 @@ public sealed class WebAutomationTests : IDisposable
         Assert.Equal("Order form", context.GetVariable("newTabTitle"));
     }
 
-    /// <summary>Robira browser profiles whose browser is running (it keeps the profile's lockfile open).</summary>
+    /// <summary>Botream browser profiles whose browser is running (it keeps the profile's lockfile open).</summary>
     private static List<string> RunningProfiles(string profiles)
     {
         if (!Directory.Exists(profiles)) return [];

@@ -8,7 +8,7 @@ import { ClauseIconTile, CommandIconTile } from './commandVisuals';
 import { editorActions } from './editorActions';
 import { quickAddEntries, searchQuickAdd, type QuickAddEntry } from './quickAddEntries';
 
-const RECENT_KEY = 'robira.quickAdd.recent';
+const RECENT_KEY = 'botream.quickAdd.recent';
 const RECENT_LIMIT = 8;
 /** Shown before anything is typed, after the recent ones. */
 const STARTERS = ['browser:open', 'capture:click', 'capture:settext', 'excel:read', 'loop', 'if', 'set', 'log', 'delay', 'mail:send'];

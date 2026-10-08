@@ -11,7 +11,7 @@
     2. stop when a task is running (the agent holds Global\Task1.Agent.Busy), unless -Force
     3. stop the running tray app of that folder, keep the old files in <Target>.previous
     4. mirror the new build into the folder and start it
-  Settings live in %ProgramData%\Robira and are not touched.
+  Settings live in %ProgramData%\Botream and are not touched.
 
 .EXAMPLE
   ./scripts/deploy-dev-agent.ps1              # build, replace, restart

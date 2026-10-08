@@ -27,21 +27,21 @@ const TEXTS: Record<CaptureKind, { title: string; icon: ReactNode; instruction: 
     icon: <ChromeOutlined />,
     instruction: 'Switch to Chrome and click the element',
     hint: 'Open the page in another tab or window. Elements are highlighted as you move the mouse; press Esc in the page to cancel.',
-    requirement: 'The Robira Agent must run on this computer and the Robira Element Capture extension must be installed in Chrome.',
+    requirement: 'The Botream Agent must run on this computer and the Botream Element Capture extension must be installed in Chrome.',
   },
   desktop: {
     title: 'Capture desktop element',
     icon: <DesktopOutlined />,
     instruction: 'Switch to the application and click the element',
     hint: 'Elements are highlighted as you move the mouse. The click is not passed to the application. Esc or a right-click cancels.',
-    requirement: 'The Robira Agent tray app must run on this computer.',
+    requirement: 'The Botream Agent tray app must run on this computer.',
   },
   region: {
     title: 'Mark the area to watch',
     icon: <BorderOutlined />,
     instruction: 'Drag a rectangle around the area on the screen',
     hint: 'The screen is dimmed; hold the left mouse button and drag over the part that changes (a status text, a progress area...). Esc or a right-click cancels.',
-    requirement: 'The Robira Agent tray app must run on this computer.',
+    requirement: 'The Botream Agent tray app must run on this computer.',
   },
 };
 
@@ -115,7 +115,7 @@ const PICTURE_TEXTS: (typeof TEXTS)['region'] = {
   icon: <PictureOutlined />,
   instruction: 'Drag a rectangle around the picture on the screen',
   hint: 'The screen is dimmed; drag around the button, icon or logo the task should find (just the thing itself, little background). Esc or a right-click cancels.',
-  requirement: 'The Robira Agent tray app must run on this computer.',
+  requirement: 'The Botream Agent tray app must run on this computer.',
 };
 
 const SAP_TEXTS: (typeof TEXTS)['region'] = {
@@ -123,7 +123,7 @@ const SAP_TEXTS: (typeof TEXTS)['region'] = {
   icon: <AimOutlined />,
   instruction: 'Click the field, button or table in the SAP window',
   hint: 'The screen is dimmed; click the component in an open SAP GUI window. Its scripting id is filled in. SAP GUI scripting must be switched on. Esc or a right-click cancels.',
-  requirement: 'The Robira Agent tray app and SAP GUI must run on this computer.',
+  requirement: 'The Botream Agent tray app and SAP GUI must run on this computer.',
 };
 
 const POINT_TEXTS: (typeof TEXTS)['region'] = {
@@ -131,11 +131,11 @@ const POINT_TEXTS: (typeof TEXTS)['region'] = {
   icon: <AimOutlined />,
   instruction: 'Click the point on the screen',
   hint: 'The screen is dimmed; click where the mouse action should happen. With a --window the position is counted from that window. Esc or a right-click cancels.',
-  requirement: 'The Robira Agent tray app must run on this computer.',
+  requirement: 'The Botream Agent tray app must run on this computer.',
 };
 
 /**
- * Runs an element capture on the agent of this computer: in Chrome through the Robira extension
+ * Runs an element capture on the agent of this computer: in Chrome through the Botream extension
  * (web) or with the agent's desktop picker (desktop). The picked element comes back here, and
  * when several locators were found the user chooses the one to use.
  */

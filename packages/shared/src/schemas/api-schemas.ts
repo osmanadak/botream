@@ -44,7 +44,7 @@ export const userDtoSchema = z.object({
   isActive: z.boolean(),
   lastLoginAt: z.string().nullable(),
   createdAt: z.string(),
-  /** local: a password kept by Robira. directory: signs in with the Active Directory / LDAP password; the role comes from the groups. */
+  /** local: a password kept by Botream. directory: signs in with the Active Directory / LDAP password; the role comes from the groups. */
   authSource: z.enum(['local', 'directory']),
 });
 

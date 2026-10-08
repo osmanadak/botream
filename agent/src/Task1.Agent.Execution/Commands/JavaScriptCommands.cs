@@ -87,7 +87,7 @@ public sealed partial class JavaScriptExecutor : ICommandExecutor
         }, maxStackSize: StackSizeBytes)
         {
             IsBackground = true,
-            Name = "Robira JavaScript",
+            Name = "Botream JavaScript",
         };
         thread.Start();
         return completion.Task;
