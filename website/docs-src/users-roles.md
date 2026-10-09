@@ -42,7 +42,7 @@ The menu shows only the pages a role may open:
 |------|-------|
 | **Dashboard** | All (the **User** role sees a welcome page without run figures) |
 | **Tasks**, **Selector health**, **Schedules** | Admin, Developer |
-| **Executions**, **Queues**, **Vaults**, **Command reference** | Admin, Developer, Runner |
+| **Executions**, **Queues**, **Vaults** | Admin, Developer, Runner |
 | **Administration**: **Users**, **Roles**, **Agents**, **Settings**, **Performance**, **Audit log**, **System health** | Admin |
 
 Runners start tasks and manage schedules through the [API](api.html); in the web app they follow their runs under **Executions**, see the queues and use the vaults granted to them. See [Running tasks](running-tasks.html) and [Vaults and credentials](vaults.html).

@@ -3,7 +3,6 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button, Dropdown, Layout, Menu, Spin, type MenuProps } from 'antd';
 import {
   AppstoreOutlined,
-  BookOutlined,
   CheckOutlined,
   ClockCircleOutlined,
   LineChartOutlined,
@@ -65,7 +64,6 @@ const NAV_GROUPS: NavGroup[] = [
       { path: '/queues', label: t('Queues'), icon: <OrderedListOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
       { path: '/global-values', label: t('Global values'), icon: <GlobalOutlined />, roles: ['Admin', 'Developer'] },
       { path: '/vaults', label: t('Vaults'), icon: <SafetyCertificateOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
-      { path: '/help/commands', label: t('Command reference'), icon: <BookOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
     ],
   },
   {

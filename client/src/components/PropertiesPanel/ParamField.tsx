@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { App, AutoComplete, Button, Dropdown, Input, InputNumber, Radio, Select, Space, Tooltip, type MenuProps } from 'antd';
-import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, PlusOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { collectSessions, findNode, formatDesktopLocator, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
@@ -20,6 +20,7 @@ import { PicturePreview } from './PicturePreview';
 import { RegionSummary } from './RegionSummary';
 import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
+import { AssigneeInput, OutcomesInput } from './HumanTaskInputs';
 
 const LABELS: Record<string, string> = {
   dompath: 'Selector',
@@ -141,6 +142,10 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
   const [newWindowOpen, setNewWindowOpen] = useState(false);
   const windowVariables = useMemo(() => variables.filter((variable) => variable.type === 'window'), [variables]);
+  // The variable type the field expects: the variable picker lists those and new variables get it.
+  const variableType = definition.variableType ?? (definition.kind === 'number' ? 'number' : definition.kind === 'boolean' ? 'boolean' : undefined);
+  const typedVariables = useMemo(() => (variableType ? variables.filter((variable) => variable.type === variableType) : []), [variables, variableType]);
+  const [newTypedOpen, setNewTypedOpen] = useState(false);
   const { message } = App.useApp();
   const currentTaskId = useEditorStore((state) => state.taskId);
   const commands = useEditorStore((state) => state.commands);
@@ -455,6 +460,35 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             onChange={(next: string) => set(next)}
             filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
           />
+        ) : definition.picker === 'outcomes' ? (
+          <OutcomesInput value={value} onChange={set} />
+        ) : definition.picker === 'assignee' ? (
+          <AssigneeInput value={value} onChange={set} />
+        ) : definition.kind === 'value' && variableType === 'boolean' ? (
+          // A true/false value to check: nearly always a variable, so they are listed (true/false can be typed too).
+          <Space.Compact className="w-full">
+            <AutoComplete
+              value={value}
+              allowClear
+              className="w-full"
+              style={MONOSPACE}
+              placeholder="$found$"
+              options={[...typedVariables.map((variable) => ({ value: referenceTo(variable.name) })), { value: 'true' }, { value: 'false' }]}
+              notFoundContent={t('No true/false variables yet - use New')}
+              filterOption={(input, option) => !input || String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
+              onChange={(next: string) => set(next)}
+              onKeyDown={(event) => {
+                if (event.key !== 'F2') return;
+                event.preventDefault();
+                setPickerOpen(true);
+              }}
+            />
+            <Tooltip title={t('Create a true/false variable')}>
+              <Button icon={<PlusOutlined />} onClick={() => setNewTypedOpen(true)}>
+                {t('New')}
+              </Button>
+            </Tooltip>
+          </Space.Compact>
         ) : isWindowVariableField ? (
           <div className="flex flex-col gap-1.5">
             <Space.Compact className="w-full">
@@ -582,7 +616,18 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           variables={variables}
           onPick={insertVariable}
           wholeOnly={definition.kind === 'identifier'}
+          {...(variableType ? { type: variableType } : {})}
           onClose={() => setPickerOpen(false)}
+        />
+      )}
+      {variableType && definition.kind === 'value' && (
+        <AddVariableModal
+          open={newTypedOpen}
+          existing={variables}
+          keepSelection
+          initialType={variableType}
+          onAdded={(name) => set(referenceTo(name))}
+          onClose={() => setNewTypedOpen(false)}
         />
       )}
       {definition.picker === 'task' && (

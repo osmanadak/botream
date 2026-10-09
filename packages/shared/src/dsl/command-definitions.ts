@@ -330,12 +330,22 @@ const HUMAN_TASK_FORM = [
   required('title', 'string', { description: 'What the person is asked, e.g. "Check invoice $invoice.InvoiceNo$"', primary: true }),
   required('fields', 'string', {
     description: 'The form: Name[:type], comma separated; types text (default), multiline, number, date, boolean, choice(A|B|C). E.g. "InvoiceNo, Total:number, Date:date, Status:choice(Open|Closed)"',
+    picker: 'humanTaskForm',
+    primary: true,
   }),
   optional('values', 'value', { description: 'Values to start with: a record ($invoice$) or {"Total": 120}' }),
-  optional('required', 'string', { description: 'Fields that must be filled in, comma separated' }),
-  optional('readonly', 'string', { description: 'Fields shown but not changeable, comma separated' }),
-  optional('outcomes', 'string', { default: 'Done', description: 'The buttons, comma separated, e.g. "Approve, Reject"; the one pressed is $result.Outcome$' }),
-  optional('assignee', 'string', { description: 'Who may complete it: user names and roles (Admin, Developer, Runner, User), comma separated; anyone with the Inbox when empty' }),
+  optional('required', 'string', { description: 'Fields that must be filled in, comma separated', managedBy: 'fields' }),
+  optional('readonly', 'string', { description: 'Fields shown but not changeable, comma separated', managedBy: 'fields' }),
+  optional('outcomes', 'string', {
+    default: 'Done',
+    description: 'The buttons, comma separated, e.g. "Approve, Reject"; the one pressed is $result.Outcome$',
+    picker: 'outcomes',
+    primary: true,
+  }),
+  optional('assignee', 'string', {
+    description: 'Who may complete it: user names and roles (Admin, Developer, Runner, User), comma separated; anyone with the Inbox when empty',
+    picker: 'assignee',
+  }),
   optional('description', 'string', { description: 'Instructions shown above the form' }),
   optional('file', 'string', { pathType: 'file', description: 'A file on the agent machine shown next to the form: PDF, picture or text (up to 10 MB)' }),
 ];
@@ -367,25 +377,29 @@ const CONDITION_DISCRIMINATOR: DiscriminatorDefinition = {
     string: {
       description: 'Compares text.',
       params: [
-        required('left', 'value', { description: 'Text or $variable$ to test' }),
+        required('left', 'value', { description: 'Text or $variable$ to test', variableType: 'string' }),
         oneOf('operator', ['equals', 'notequals', 'contains', 'notcontains', 'startswith', 'endswith', 'matches', 'isempty', 'isnotempty'], {
           required: true,
         }),
-        optional('right', 'value', { description: 'Value to compare with (not used by isempty/isnotempty; regex for matches)' }),
+        optional('right', 'value', { description: 'Value to compare with (not used by isempty/isnotempty; regex for matches)', variableType: 'string' }),
         optional('ignorecase', 'boolean', { default: 'false' }),
       ],
     },
     number: {
       description: 'Compares numbers.',
       params: [
-        required('left', 'number'),
+        required('left', 'number', { description: 'Number or $variable$ to test', variableType: 'number' }),
         oneOf('operator', ['=', '!=', '>', '<', '>=', '<='], { required: true }),
-        required('right', 'number'),
+        required('right', 'number', { description: 'Number or $variable$ to compare with', variableType: 'number' }),
       ],
     },
     boolean: {
       description: 'Checks a true/false value.',
-      params: [required('value', 'boolean', { description: '$variable$, true or false' }), oneOf('is', ['true', 'false'], { default: 'true' })],
+      params: [
+        // A value, not a boolean field: what is checked is nearly always a $variable$ (true/false also work).
+        required('value', 'value', { description: 'The true/false $variable$ to check, e.g. $found$', variableType: 'boolean' }),
+        oneOf('is', ['true', 'false'], { default: 'true', description: 'The condition holds when the value is this' }),
+      ],
     },
     fileexists: { description: 'True when the file (or a file matching the wildcard) exists.', params: [WILDCARD_PATH('file')] },
     filenotexists: { description: 'True when no matching file exists.', params: [WILDCARD_PATH('file')] },

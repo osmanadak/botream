@@ -31,9 +31,11 @@ import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { ElementPropertiesEditor } from './ElementPropertiesEditor';
 import { HealingSuggestionCard } from './HealingSuggestionCard';
+import { HumanTaskFormEditor } from './HumanTaskFormEditor';
 import { ParamField, paramLabel } from './ParamField';
 import { RunTaskMappings } from './RunTaskMappings';
 import { t } from '@/i18n';
+import { commandText } from '@/i18n/commandTexts';
 
 interface FieldProblem {
   message: string;
@@ -65,7 +67,7 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
               <span className="inline-flex items-center gap-1.5">
                 {paramLabel(definition.name)}
                 {definition.description && (
-                  <Tooltip title={definition.description}>
+                  <Tooltip title={commandText(definition.description)}>
                     <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 12 }} />
                   </Tooltip>
                 )}
@@ -79,6 +81,8 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
           >
             {definition.picker === 'webProperties' || definition.picker === 'desktopProperties' ? (
               <ElementPropertiesEditor kind={definition.picker === 'webProperties' ? 'web' : 'desktop'} params={params} onChange={onPatch} />
+            ) : definition.picker === 'humanTaskForm' ? (
+              <HumanTaskFormEditor params={params} onChange={onPatch} />
             ) : isTyped ? (
               <TypedValueInput
                 // A new type starts a new editor (list rows, table columns…).
@@ -152,9 +156,16 @@ interface NodePropertiesProps {
 function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps & { node: Command | CommandClause; spec: ParamSpec }) {
   const { discriminator } = spec;
   const discriminatorValue = discriminator ? node.params[discriminator.param] : undefined;
-  const params = getSpecParams(spec, discriminatorValue).filter((param) => !param.hidden);
+  // Params another field's editor sets (humantask --required with the --fields form) are not fields of their own.
+  const params = getSpecParams(spec, discriminatorValue).filter((param) => !param.hidden && !param.managedBy);
   const required = params.filter((param) => param.required || param.primary);
   const optional = params.filter((param) => !param.required && !param.primary);
+  // A problem with a managed param is shown at the field that edits it.
+  const managers = new Map(
+    getSpecParams(spec, discriminatorValue)
+      .filter((param) => param.managedBy)
+      .map((param) => [param.name, param.managedBy!] as const),
+  );
 
   // Unfilled required fields are shown as "to complete" (the * marker), not as red errors.
   const errors = new Map<string, FieldProblem>();
@@ -164,11 +175,12 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
   // Errors first, so a field with both shows the error.
   const ordered = [...diagnostics].sort((a, b) => Number(a.severity === 'warning') - Number(b.severity === 'warning'));
   for (const diagnostic of ordered) {
+    const param = diagnostic.param ? (managers.get(diagnostic.param) ?? diagnostic.param) : undefined;
     if (diagnostic.code === 'missing-param') {
       missingCount++;
       if (!diagnostic.param) toComplete.push(diagnostic.message);
-    } else if (diagnostic.param && !errors.has(diagnostic.param)) {
-      errors.set(diagnostic.param, { message: diagnostic.message.replace(/^--\w+: /, ''), severity: diagnostic.severity });
+    } else if (param && !errors.has(param)) {
+      errors.set(param, { message: diagnostic.message.replace(/^--\w+: /, ''), severity: diagnostic.severity });
     } else if (!diagnostic.param) {
       general.push(diagnostic.message);
     }
@@ -208,7 +220,7 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
   if (!discriminator && params.length === 0 && !spec.allowsExtraParams) return null;
 
   const variantNames = discriminator ? Object.keys(discriminator.variants) : [];
-  const variantDescription = discriminatorValue ? discriminator?.variants[discriminatorValue]?.description : undefined;
+  const variantDescription = discriminatorValue ? commandText(discriminator?.variants[discriminatorValue]?.description) : undefined;
 
   return (
     <Form layout="vertical" className="px-5 pt-4" requiredMark>
@@ -234,7 +246,7 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
             showSearch
             value={discriminatorValue}
             allowClear={!discriminator.required}
-            placeholder={discriminator.required ? t('Select…') : (discriminator.omittedLabel ?? t('Default'))}
+            placeholder={discriminator.required ? t('Select…') : (commandText(discriminator.omittedLabel) ?? t('Default'))}
             options={variantNames.map((name) => ({ value: name, label: humanizeIdentifier(name) }))}
             onChange={(value: string | undefined) => changeVariant(value)}
           />
@@ -273,7 +285,7 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
     <>
       <PanelHeader
         title={commandLabel(command.type)}
-        description={definition.description}
+        description={commandText(definition.description)}
         icon={<CommandIconTile type={command.type} size={34} />}
         help={<CommandHelp type={command.type} activeVariant={definition.discriminator ? command.params[definition.discriminator.param] : undefined} />}
       />

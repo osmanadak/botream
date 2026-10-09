@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkHumanTaskValues, parseDsl, parseHumanTaskFields, validateCommands } from '@task1/shared';
+import { checkHumanTaskValues, formatHumanTaskFields, parseDsl, parseHumanTaskFields, validateCommands } from '@task1/shared';
 
 describe('human task forms', () => {
   it('reads --fields with types, choices, required and read-only fields', () => {
@@ -13,6 +13,19 @@ describe('human task forms', () => {
         { name: 'Note', type: 'multiline', required: false, readonly: false },
         { name: 'Approved', type: 'boolean', required: false, readonly: false },
       ],
+    });
+  });
+
+  it('writes the form back as --fields, --required and --readonly (the editor list)', () => {
+    const text = 'InvoiceNo, Total:number, Date:date, Status:choice(Open|On hold|Closed), Note:multiline, Approved:boolean';
+    const parsed = parseHumanTaskFields(text, 'Total, Date', 'InvoiceNo');
+    if (!('fields' in parsed)) throw new Error(parsed.error);
+    expect(formatHumanTaskFields(parsed.fields)).toEqual({ fields: text, required: 'Total, Date', readonly: 'InvoiceNo' });
+    // A row still without a name is left out; empty lists are not written.
+    expect(formatHumanTaskFields([{ name: ' ', type: 'text', required: true, readonly: false }, { name: 'A', type: 'text', required: false, readonly: false }])).toEqual({
+      fields: 'A',
+      required: undefined,
+      readonly: undefined,
     });
   });
 

@@ -79,6 +79,26 @@ export function parseHumanTaskFields(spec: string, required?: string, readonly?:
   return { fields };
 }
 
+/**
+ * The `--fields`, `--required` and `--readonly` values of a form, the reverse of
+ * {@link parseHumanTaskFields}. Fields without a name are left out; lists that would be empty are undefined.
+ */
+export function formatHumanTaskFields(fields: readonly HumanTaskField[]): { fields: string | undefined; required: string | undefined; readonly: string | undefined } {
+  const named = fields.filter((field) => field.name.trim() !== '');
+  const list = (names: string[]) => (names.length > 0 ? names.join(', ') : undefined);
+  return {
+    fields: list(
+      named.map((field) => {
+        const name = field.name.trim();
+        if (field.type === 'choice') return `${name}:choice(${(field.options ?? []).map((option) => option.trim()).filter(Boolean).join('|')})`;
+        return field.type === 'text' ? name : `${name}:${field.type}`;
+      }),
+    ),
+    required: list(named.filter((field) => field.required).map((field) => field.name.trim())),
+    readonly: list(named.filter((field) => field.readonly).map((field) => field.name.trim())),
+  };
+}
+
 /** Field values as the form keeps them: text, numbers, yyyy-MM-dd dates, booleans. */
 export type HumanTaskValues = Record<string, string | number | boolean | null>;
 

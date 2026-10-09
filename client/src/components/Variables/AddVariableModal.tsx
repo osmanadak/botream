@@ -113,8 +113,13 @@ interface AddVariableModalProps {
   keepSelection?: boolean;
   /** Name to start with (e.g. what was searched for). */
   initialName?: string;
+  /** Type to start with (still changeable), e.g. what the field the variable is made for expects. */
+  initialType?: VariableType;
   onClose: () => void;
 }
+
+/** Name stems for a new variable of a type: text1, number1, flag1… (names stay English, like the DSL). */
+const NAME_STEMS: Partial<Record<VariableType, string>> = { string: 'text', boolean: 'flag', datetime: 'date' };
 
 /** Declaration params this dialog manages; any others (e.g. input --required) are kept when editing. */
 const MANAGED_PARAMS = ['name', 'type', 'value', 'default', 'path', 'title', 'vault', 'credential'];
@@ -137,11 +142,12 @@ const KIND_HELP: Record<DeclarationKind, string> = {
 };
 
 /** Creates a variable by inserting the matching `set` / `input` / `output` command at the top of the task. */
-export function AddVariableModal({ open, existing, lockedType, editing, onAdded, keepSelection = false, initialName, onClose }: AddVariableModalProps) {
+export function AddVariableModal({ open, existing, lockedType, editing, onAdded, keepSelection = false, initialName, initialType, onClose }: AddVariableModalProps) {
   const [form] = Form.useForm<FormValues>();
   const kind = Form.useWatch('kind', form) ?? 'set';
   const watchedType = Form.useWatch('type', form);
-  const type = watchedType ?? (editing ? undefined : (lockedType ?? 'string'));
+  const startType = lockedType ?? initialType ?? 'string';
+  const type = watchedType ?? (editing ? undefined : startType);
   const declaration = editing?.declaration;
   const renameOnly = editing !== undefined && declaration === undefined;
   // Credential variables: the vaults the user may use and the credentials of the chosen one.
@@ -170,10 +176,13 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
       form.setFieldValue('name', nextNumberedName('window', existing));
     } else if (initialName) {
       form.setFieldValue('name', initialName);
+    } else if (initialType) {
+      form.setFieldValue('name', nextNumberedName(NAME_STEMS[initialType] ?? initialType, existing));
     }
+    if (!editing && !lockedType && initialType) form.setFieldValue('type', initialType);
     // Only when the dialog opens; `existing` changes after every edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, form, lockedType, editing, initialName]);
+  }, [open, form, lockedType, editing, initialName, initialType]);
 
   /** Fills path and title from an open window; both stay editable (e.g. to add wildcards). */
   const pickWindow = (window: OpenWindow) => {
@@ -235,7 +244,7 @@ export function AddVariableModal({ open, existing, lockedType, editing, onAdded,
         layout="vertical"
         requiredMark={false}
         onFinish={submit}
-        initialValues={{ kind: 'set', type: lockedType ?? 'string' }}
+        initialValues={{ kind: 'set', type: startType }}
         className="pt-2"
       >
         <Form.Item name="kind" help={KIND_HELP[kind]} className="mb-5" hidden={lockedType !== undefined || editing !== undefined}>

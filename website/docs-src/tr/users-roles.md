@@ -42,7 +42,7 @@ Menü yalnızca bir rolün açabileceği sayfaları gösterir:
 |------|-------|
 | **Dashboard** | Tümü (**User** rolü, çalıştırma rakamları olmayan bir karşılama sayfası görür) |
 | **Tasks**, **Selector health**, **Schedules** | Admin, Developer |
-| **Executions**, **Queues**, **Vaults**, **Command reference** | Admin, Developer, Runner |
+| **Executions**, **Queues**, **Vaults** | Admin, Developer, Runner |
 | **Administration**: **Users**, **Roles**, **Agents**, **Settings**, **Performance**, **Audit log**, **System health** | Admin |
 
 Runner rolündekiler görevleri başlatır ve zamanlamaları [API](api.html) üzerinden yönetir; web uygulamasında çalıştırmalarını **Executions** altında takip eder, kuyrukları görür ve kendilerine erişim izni verilen kasaları kullanır. Bkz. [Görevleri çalıştırma](running-tasks.html) ve [Kasalar ve kimlik bilgileri](vaults.html).

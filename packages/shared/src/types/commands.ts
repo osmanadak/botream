@@ -1,5 +1,5 @@
 import type { COMMAND_NAMES, CLAUSE_NAMES } from '../dsl/command-definitions.js';
-import type { CommandCategory } from './enums.js';
+import type { CommandCategory, VariableType } from './enums.js';
 
 /** Executable command names (everything that can appear in the command palette). */
 export type CommandName = (typeof COMMAND_NAMES)[number];
@@ -110,7 +110,15 @@ export interface ParamDefinition {
     | 'queue'
     | 'businessUnit'
     | 'webProperties'
-    | 'desktopProperties';
+    | 'desktopProperties'
+    | 'humanTaskForm'
+    | 'outcomes'
+    | 'assignee';
+  /**
+   * Another param's editor sets this one (e.g. humantask --required, edited with the --fields
+   * form): editors do not show it as a field of its own. Documentation still lists it.
+   */
+  managedBy?: string;
   /** Kept for editors only (e.g. the id of a capture screenshot); the properties panel does not show it as a field. */
   hidden?: boolean;
   /** Optional, but editors show it with the required fields instead of under the optional settings. */
@@ -124,6 +132,11 @@ export interface ParamDefinition {
   suggestions?: readonly ParamSuggestion[];
   /** The value is source code in this language, taken as written (no `$variable` interpolation); editors show a code editor. */
   language?: 'javascript';
+  /**
+   * The type of variable the value usually is (e.g. the left side of `if --type:number`): editors
+   * list variables of this type first and create new ones with it.
+   */
+  variableType?: VariableType;
   description?: string;
 }
 

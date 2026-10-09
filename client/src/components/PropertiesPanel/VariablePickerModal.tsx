@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { AutoComplete, Button, Empty, Input, InputNumber, Modal, Radio, type InputRef } from 'antd';
+import { AutoComplete, Button, Checkbox, Empty, Input, InputNumber, Modal, Radio, type InputRef } from 'antd';
 import { PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
-import { referenceTo, variableParts, type DeclaredVariable, type VariableShape } from '@task1/shared';
+import { referenceTo, variableParts, type DeclaredVariable, type VariableShape, type VariableType } from '@task1/shared';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { variableTypeLabel } from '@/components/Variables/values/valueModel';
-import { t } from '@/i18n';
+import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
 const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace" };
@@ -64,6 +64,8 @@ interface VariablePickerModalProps {
   onClose: () => void;
   /** Only whole variables (fields that name a variable). */
   wholeOnly?: boolean;
+  /** The type the field expects: only variables of it are listed (the others behind "Show all"), and a new variable gets it. */
+  type?: VariableType;
 }
 
 /**
@@ -72,7 +74,11 @@ interface VariablePickerModalProps {
  * a table cell, a count. **New variable** declares one (named after the search when nothing
  * matched) and inserts it; the selected command stays selected.
  */
-export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnly = false }: VariablePickerModalProps) {
+export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnly = false, type }: VariablePickerModalProps) {
+  const [showAll, setShowAll] = useState(false);
+  const hasOtherTypes = type !== undefined && variables.some((variable) => variable.type !== type);
+  const listed = useMemo(() => (type && !showAll ? variables.filter((variable) => variable.type === type) : variables), [variables, type, showAll]);
+  const typeName = type ? variableTypeLabel(type).toLocaleLowerCase(getLocale()) : '';
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [chosen, setChosen] = useState<DeclaredVariable | null>(null);
@@ -87,6 +93,7 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
     setQuery('');
     setActive(0);
     setChosen(null);
+    setShowAll(false);
     // Focus after the modal animation has attached the input.
     const handle = window.setTimeout(() => searchRef.current?.focus(), 50);
     return () => window.clearTimeout(handle);
@@ -94,8 +101,8 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase().replace(/\$/g, '');
-    return needle ? variables.filter((variable) => variable.name.toLowerCase().includes(needle)) : variables;
-  }, [query, variables]);
+    return needle ? listed.filter((variable) => variable.name.toLowerCase().includes(needle)) : listed;
+  }, [query, listed]);
 
   const partsOf = (variable: DeclaredVariable) => (wholeOnly ? { shape: 'value' as const, keys: [] } : variableParts(variable));
   const hasDetails = (variable: DeclaredVariable) => PART_OPTIONS[partsOf(variable).shape].length > 0;
@@ -158,7 +165,12 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
             onKeyDown={handleKeyDown}
           />
           <div className="mt-3 max-h-80 overflow-auto" role="listbox">
-            {filtered.length === 0 && !newName && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No matching variables')} />}
+            {filtered.length === 0 && !newName && (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={type && !showAll && !query.trim() ? t('No {type} variables yet', { type: typeName }) : t('No matching variables')}
+              />
+            )}
             {filtered.length === 0 && newName && (
               <button
                 type="button"
@@ -193,6 +205,11 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
               );
             })}
           </div>
+          {hasOtherTypes && (
+            <Checkbox className="mt-2" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} style={{ fontSize: 12 }}>
+              {t('Show all variables, not only {type}', { type: typeName })}
+            </Checkbox>
+          )}
           <div className="mt-3 flex items-center justify-between gap-2">
             <span style={{ color: palette.textSubtle, fontSize: 12 }}>{t('↑ ↓ to navigate · Enter to insert · → for items and keys')}</span>
             <Button size="small" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
@@ -256,7 +273,8 @@ export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnl
         existing={variables}
         keepSelection
         initialName={newName || undefined}
-        onAdded={(name) => pick({ name, source: 'set' }, referenceTo(name))}
+        initialType={type}
+        onAdded={(name) => pick({ name, source: 'set', ...(type ? { type } : {}) }, referenceTo(name))}
         onClose={() => setCreating(false)}
       />
     </Modal>

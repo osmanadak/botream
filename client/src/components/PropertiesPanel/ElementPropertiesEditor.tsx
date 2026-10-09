@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Checkbox, Input, Select, Tag, Tooltip } from 'antd';
+import { Alert, Button, Checkbox, Input, InputNumber, Select, Tag, Tooltip } from 'antd';
 import { DeleteOutlined, InfoCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import {
   elementObjectType,
@@ -23,7 +23,6 @@ import { locatorFor, locatorMatchesProperties, propertiesPatch, type ParamPatch 
 
 const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 12 };
 const NAME_PATTERN = /^[A-Za-z_][\w-]*$/;
-const COLUMNS = '20px minmax(76px, 30%) 104px 1fr 24px';
 const OPERATOR_OPTIONS = MATCH_OPERATORS.map((op) => ({ value: op, label: t(MATCH_OPERATOR_LABELS[op]) }));
 
 interface ElementPropertiesEditorProps {
@@ -91,90 +90,98 @@ export function ElementPropertiesEditor({ kind, params, onChange }: ElementPrope
             />
           )}
           <div className="overflow-hidden rounded-lg" style={{ border: `1px solid ${palette.border}` }}>
-            <div
-              className="grid items-center gap-2 px-2 py-1.5"
-              style={{ gridTemplateColumns: COLUMNS, background: '#f9fafb', color: palette.textMuted, fontSize: 11, fontWeight: 600 }}
-            >
-              <Tooltip title={t('Check / uncheck all')}>
-                <Checkbox
-                  checked={properties.every((property) => property.use || property.name === INDEX_PROPERTY)}
-                  indeterminate={properties.some((property) => property.use) && !properties.every((property) => property.use || property.name === INDEX_PROPERTY)}
-                  onChange={(event) => update(properties.map((property) => ({ ...property, use: property.name === INDEX_PROPERTY ? property.use : event.target.checked })))}
-                  aria-label={t('Check all properties')}
-                />
-              </Tooltip>
-              <span>{t('PROPERTY')}</span>
-              <span>{t('OPERATOR')}</span>
-              <span>{t('VALUE')}</span>
-              <span />
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5" style={{ background: '#f9fafb', color: palette.textMuted, fontSize: 12 }}>
+              <Checkbox
+                checked={properties.every((property) => property.use || property.name === INDEX_PROPERTY)}
+                indeterminate={properties.some((property) => property.use) && !properties.every((property) => property.use || property.name === INDEX_PROPERTY)}
+                onChange={(event) => update(properties.map((property) => ({ ...property, use: property.name === INDEX_PROPERTY ? property.use : event.target.checked })))}
+                aria-label={t('Check all properties')}
+                style={{ fontSize: 12, color: palette.textMuted }}
+              >
+                {t('Check all')}
+              </Checkbox>
+              <span>{t('{checked} of {total} checked', { checked: properties.filter((property) => property.use).length, total: properties.length })}</span>
             </div>
             {properties.map((property, index) => {
               const englishHint = propertyHint(kind, property.name);
               const hint = englishHint && t(englishHint);
+              const name = label(property.name);
               return (
+                // Two lines: what is compared and how, then the value at the panel's full width.
                 <div
                   key={property.name}
-                  className="grid items-center gap-2 px-2 py-1"
-                  style={{
-                    gridTemplateColumns: COLUMNS,
-                    borderTop: `1px solid ${palette.border}`,
-                    background: property.use ? palette.primarySoft : undefined,
-                  }}
+                  className="flex flex-col gap-1 px-2.5 py-2"
+                  style={{ borderTop: `1px solid ${palette.border}`, background: property.use ? palette.primarySoft : undefined }}
                 >
-                  <Checkbox checked={property.use} onChange={(event) => change(index, { use: event.target.checked })} aria-label={t('Use {property}', { property: label(property.name) })} />
-                  <span className="flex min-w-0 items-center gap-1 truncate" style={{ fontSize: 12, color: palette.textStrong }} title={property.name}>
-                    {label(property.name)}
-                    {hint && (
-                      <Tooltip title={hint}>
-                        <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 11 }} />
+                  <div className="flex items-center gap-2">
+                    <Checkbox checked={property.use} onChange={(event) => change(index, { use: event.target.checked })} aria-label={t('Use {property}', { property: name })} />
+                    <span
+                      className="flex min-w-0 flex-1 items-center gap-1 truncate"
+                      style={{ fontSize: 12, fontWeight: 600, color: property.use ? palette.textStrong : palette.textMuted }}
+                      title={property.name}
+                    >
+                      {name}
+                      {hint && (
+                        <Tooltip title={hint}>
+                          <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 11, fontWeight: 400 }} />
+                        </Tooltip>
+                      )}
+                    </span>
+                    {propertyTakesOperator(kind, property.name) ? (
+                      <Select<MatchOperator>
+                        size="small"
+                        variant="borderless"
+                        value={operatorOf(property)}
+                        options={OPERATOR_OPTIONS}
+                        popupMatchSelectWidth={false}
+                        onChange={(op) => change(index, { op })}
+                        style={{ minWidth: 112, color: palette.primary }}
+                        aria-label={t('Operator of {property}', { property: name })}
+                      />
+                    ) : (
+                      <span className="pr-2" style={{ fontSize: 12, color: palette.textSubtle }}>
+                        {t(MATCH_OPERATOR_LABELS.equals)}
+                      </span>
+                    )}
+                    {property.name === INDEX_PROPERTY ? (
+                      <span style={{ width: 24 }} />
+                    ) : (
+                      <Tooltip title={t('Remove property')}>
+                        <Button
+                          size="small"
+                          type="text"
+                          icon={<DeleteOutlined />}
+                          aria-label={t('Remove {property}', { property: name })}
+                          onClick={() => update(properties.filter((_, i) => i !== index))}
+                        />
                       </Tooltip>
                     )}
-                  </span>
-                  {propertyTakesOperator(kind, property.name) ? (
-                    <Select<MatchOperator>
-                      size="small"
-                      value={operatorOf(property)}
-                      options={OPERATOR_OPTIONS}
-                      popupMatchSelectWidth={false}
-                      onChange={(op) => change(index, { op })}
-                      aria-label={t('Operator of {property}', { property: label(property.name) })}
-                    />
-                  ) : (
-                    <span style={{ fontSize: 12, color: palette.textSubtle, paddingLeft: 8 }}>{t(MATCH_OPERATOR_LABELS.equals)}</span>
-                  )}
-                  {property.name === INDEX_PROPERTY ? (
-                    <Input
-                      size="small"
-                      type="number"
-                      min={1}
-                      value={property.value}
-                      onChange={(event) => change(index, { value: event.target.value })}
-                      style={MONOSPACE}
-                      aria-label={t('Index')}
-                    />
-                  ) : (
-                    <Input
-                      size="small"
-                      value={property.value}
-                      title={property.value}
-                      onChange={(event) => change(index, { value: event.target.value })}
-                      style={MONOSPACE}
-                      aria-label={t('Value of {property}', { property: label(property.name) })}
-                    />
-                  )}
-                  {property.name === INDEX_PROPERTY ? (
-                    <span />
-                  ) : (
-                    <Tooltip title={t('Remove property')}>
-                      <Button
+                  </div>
+                  <div style={{ paddingLeft: 24 }}>
+                    {property.name === INDEX_PROPERTY ? (
+                      <InputNumber<string>
                         size="small"
-                        type="text"
-                        icon={<DeleteOutlined />}
-                        aria-label={t('Remove {property}', { property: label(property.name) })}
-                        onClick={() => update(properties.filter((_, i) => i !== index))}
+                        stringMode
+                        min="1"
+                        precision={0}
+                        value={property.value}
+                        onChange={(next) => change(index, { value: next ?? '' })}
+                        style={{ ...MONOSPACE, width: 120 }}
+                        aria-label={t('Index')}
                       />
-                    </Tooltip>
-                  )}
+                    ) : (
+                      // Long values (DOM XPath, texts) wrap instead of hiding behind the field's edge.
+                      <Input.TextArea
+                        size="small"
+                        autoSize={{ minRows: 1, maxRows: 4 }}
+                        value={property.value}
+                        placeholder={t('Value')}
+                        onChange={(event) => change(index, { value: event.target.value.replace(/\r?\n/g, ' ') })}
+                        style={{ ...MONOSPACE, wordBreak: 'break-all', opacity: property.use ? 1 : 0.7 }}
+                        aria-label={t('Value of {property}', { property: name })}
+                      />
+                    )}
+                  </div>
                 </div>
               );
             })}

@@ -29,6 +29,8 @@ endif
 
 ### Form {#the-form}
 
+Düzenleyicide **Fields** bir listedir: bir alan ekleyin, ona bir ad ve tür verin (seçim listesi seçeneklerini etiket olarak alır), **Zorunlu** veya **Salt okunur** kutusunu işaretleyin; her satır, değerin daha sonra nasıl okunacağını gösterir (`$review.Total$`). **Düğmeler** ve **Kimler tamamlayabilir** de aynı şekilde seçilir (roller, yöneticiler için kullanıcılar). Liste `--fields`, `--required` ve `--readonly` parametrelerini yazar; **Metin olarak düzenle** bunları yazıldığı haliyle gösterir.
+
 `--fields`, alanları `Ad[:tür]` biçiminde, virgülle ayrılmış olarak listeler:
 
 | Tür | Gösterim | Sonuçta |

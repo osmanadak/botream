@@ -10,6 +10,7 @@ import {
 import { commandIcon, commandLabel } from '@/components/Editor/commandVisuals';
 import { COMMAND_EXAMPLES } from '@/generated/commandExamples';
 import { t } from '@/i18n';
+import { commandText } from '@/i18n/commandTexts';
 import { palette } from '@/theme/themeConfig';
 
 const MONOSPACE = "'Cascadia Code', Consolas, monospace";
@@ -58,7 +59,7 @@ function ParamRow({ param }: { param: ParamDefinition }) {
         )}
       </td>
       <td style={{ verticalAlign: 'top', padding: '3px 0', color: palette.text, fontSize: 13 }}>
-        {param.description ?? ''}
+        {commandText(param.description) ?? ''}
       </td>
     </tr>
   );
@@ -146,7 +147,7 @@ function Examples({
 
 interface CommandDocProps {
   definition: CommandDefinition;
-  /** Search text whose matches are marked (the command reference page). */
+  /** Search text whose matches are marked. */
   highlight?: string;
   /** The action the command uses now: marked and scrolled into view (the editor's help). */
   activeVariant?: string;
@@ -176,7 +177,7 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
         {definition.kind === 'block' && <Tag>{t('block · {end}', { end: `end${definition.name}` })}</Tag>}
       </div>
       <Typography.Paragraph style={{ margin: '6px 0 10px', color: palette.text }}>
-        {definition.description}
+        {commandText(definition.description)}
       </Typography.Paragraph>
       {definition.params.length > 0 && (
         <div className="mb-2">
@@ -195,7 +196,7 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
             {discriminator!.required
               ? ''
               : discriminator!.omittedLabel
-                ? t('(optional, default: {value})', { value: discriminator!.omittedLabel })
+                ? t('(optional, default: {value})', { value: commandText(discriminator!.omittedLabel) })
                 : t('(optional)')}
           </div>
           <div className="flex flex-col gap-2">
@@ -230,7 +231,7 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
                     )}
                     {variant.description && (
                       <span style={{ color: palette.text, fontSize: 13 }}>
-                        · {variant.description}
+                        · {commandText(variant.description)}
                       </span>
                     )}
                   </div>

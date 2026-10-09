@@ -29,6 +29,8 @@ endif
 
 ### The form
 
+In the editor, **Fields** is a list: add a field, give it a name and a type (a choice list takes its options as tags), and tick **Required** or **Read-only**; each row shows how to read it afterwards (`$review.Total$`). **Buttons** and **Who can complete it** are picked the same way (roles, and users for administrators). The list writes `--fields`, `--required` and `--readonly`; **Edit as text** shows them as written.
+
 `--fields` lists the fields as `Name[:type]`, separated by commas:
 
 | Type | Shown as | In the result |

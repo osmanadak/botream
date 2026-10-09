@@ -12,7 +12,6 @@ const tr: Record<string, string> = {
   Queues: 'Kuyruklar',
   'Global values': 'Genel değerler',
   Vaults: 'Kasalar',
-  'Command reference': 'Komut başvurusu',
   Administration: 'Yönetim',
   Users: 'Kullanıcılar',
   Roles: 'Roller',

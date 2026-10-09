@@ -455,6 +455,44 @@ const tr: Record<string, string> = {
   '{count} items': '{count} öğe',
   '1 key': '1 anahtar',
   '{count} keys': '{count} anahtar',
+  // Object properties table
+  'Check all': 'Tümünü işaretle',
+  '{checked} of {total} checked': '{total} özellikten {checked} işaretli',
+  // Typed variable fields (if --type:string|number|boolean)
+  'No true/false variables yet - use New': 'Henüz doğru/yanlış değişkeni yok - Yeni ile oluşturun',
+  'Create a true/false variable': 'Doğru/yanlış değişkeni oluştur',
+  'No {type} variables yet': 'Henüz {type} değişkeni yok',
+  'Show all variables, not only {type}': 'Yalnızca {type} değil, tüm değişkenleri göster',
+  // humantask form editor
+  'Multi-line text': 'Çok satırlı metin',
+  Date: 'Tarih',
+  'Yes / no': 'Evet / hayır',
+  'Choice list': 'Seçim listesi',
+  'Letters, digits and _ only; it becomes $result.Name$': 'Yalnızca harf, rakam ve _; $result.Ad$ olarak okunur',
+  '{name} is part of the result itself; choose another name': '{name} sonucun kendi alanı; başka bir ad seçin',
+  'Two fields have this name': 'Bu ad iki alanda kullanılmış',
+  'Form fields as text': 'Metin olarak form alanları',
+  'Name[:type], comma separated; types text, multiline, number, date, boolean, choice(A|B).':
+    'Ad[:tür], virgülle ayrılmış; türler text, multiline, number, date, boolean, choice(A|B).',
+  'Edit as a list': 'Liste olarak düzenle',
+  'The form has no fields yet. Add the values the person checks or fills in.': 'Formda henüz alan yok. Kişinin kontrol edeceği veya dolduracağı değerleri ekleyin.',
+  'Field name, e.g. Total': 'Alan adı, ör. Total',
+  'Field name': 'Alan adı',
+  'Field type': 'Alan türü',
+  'Remove field': 'Alanı kaldır',
+  'Type an option and press Enter': 'Bir seçenek yazıp Enter’a basın',
+  'Options of {field}': '{field} seçenekleri',
+  'the field': 'alanın',
+  Required: 'Zorunlu',
+  'Shown with the value the task gives it, but cannot be changed': 'Görevin verdiği değerle gösterilir ama değiştirilemez',
+  'Edit as text': 'Metin olarak düzenle',
+  // humantask buttons and assignees
+  'Send back': 'Geri gönder',
+  'Done (one button)': 'Done (tek düğme)',
+  Buttons: 'Düğmeler',
+  '{role} (role)': '{role} (rol)',
+  'Anyone who has the Inbox': 'Gelen kutusu olan herkes',
+  'Who can complete it': 'Kimler tamamlayabilir',
 };
 
 export default tr;

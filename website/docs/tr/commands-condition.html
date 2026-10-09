@@ -22,7 +22,7 @@
   </div>
   <a class="site-link" href="../../index.html">Web sitesi</a>
   <a class="lang-link" href="../commands-condition.html" hreflang="en" lang="en">English</a>
-  <span class="version">v0.1.0</span>
+  <span class="version">v0.1.1</span>
 </header>
 <div class="shell">
   <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Botream dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="sap.html">SAP otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="triggers.html">Tetikleyiciler</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="inbox.html">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html" aria-current="page">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
@@ -47,14 +47,14 @@
 </div>
 <div class="variant"><h5 id="if-number"><code>--type:number</code></h5>
 <p>Sayı karşılaştırır.</p>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--left</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--left</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Test edilecek sayı veya $variable$</td></tr>
 <tr><td><code>--operator</code> <span class="req">zorunlu</span></td><td>şunlardan biri: <code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td><td></td><td></td></tr>
-<tr><td><code>--right</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--right</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Karşılaştırılacak sayı veya $variable$</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="if-boolean"><code>--type:boolean</code></h5>
 <p>Bir true/false değerini denetler.</p>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>true / false</td><td></td><td>$variable$, true veya false</td></tr>
-<tr><td><code>--is</code></td><td>şunlardan biri: <code>true</code>, <code>false</code></td><td><code>true</code></td><td></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Kontrol edilecek doğru/yanlış $variable$, ör. $found$</td></tr>
+<tr><td><code>--is</code></td><td>şunlardan biri: <code>true</code>, <code>false</code></td><td><code>true</code></td><td>Değer bu olduğunda koşul sağlanır</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="if-fileexists"><code>--type:fileexists</code></h5>
 <p>Dosya (veya joker karaktere uyan bir dosya) varsa doğrudur.</p>
@@ -101,7 +101,7 @@
       <a class="prev" href="commands-variables.html"><span>Önceki</span>Değişkenler komutları</a>
       <a class="next" href="commands-loop.html"><span>Sonraki</span>Döngü komutları</a>
     </nav>
-    <footer class="footer">Botream 0.1.0 · Oluşturulma 2026-10-08</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-09</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"></aside>
 </div>

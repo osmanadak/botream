@@ -75,11 +75,6 @@ const tr: Record<string, string> = {
     'Bu veritabanında zaten Botream verileri var ({count} kullanıcı). Güncellenir ve korunur.',
   'The database exists and is empty; setup creates the tables.': 'Veritabanı var ve boş; kurulum tabloları oluşturur.',
   'First-time setup': 'İlk kurulum',
-  // CommandReferencePage
-  'Every command of the task language with its actions and parameters, as the editor and the validator know them. Variables are written $name$, record fields $record.Field$.':
-    'Görev dilinin her komutu, düzenleyicinin ve doğrulayıcının bildiği eylemleri ve parametreleriyle. Değişkenler $name$, kayıt alanları $record.Field$ biçiminde yazılır.',
-  'Search commands, actions, parameters…': 'Komut, eylem, parametre ara…',
-  'Nothing matches "{search}"': '"{search}" ile eşleşen bir şey yok',
   // DashboardPage
   'No agents registered yet': 'Henüz kayıtlı ajan yok',
   'Running {task}': '{task} çalışıyor',
