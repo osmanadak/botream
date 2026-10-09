@@ -23,7 +23,8 @@
            Scope="perMachine"
            Compressed="yes">
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Botream Agent is already installed." />
+    <!-- A rebuild with the same version replaces the installed one too (each build has its own product code). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Botream Agent is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- Wizard pictures with the logo (installer/scripts/make-wizard-images.ps1 draws them). -->
