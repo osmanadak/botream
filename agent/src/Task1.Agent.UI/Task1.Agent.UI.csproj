@@ -15,11 +15,19 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <!-- Spelled out: WPF compiles XAML in a temporary project with another name, so the
+         MSBuildProjectName rule in Directory.Build.props would give it a different assembly. -->
+    <AssemblyName>Botream.Agent.UI</AssemblyName>
+    <RootNamespace>Task1.Agent.UI</RootNamespace>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>..\..\Task1.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Task1.Agent.Execution.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\logo-mark.png" LogicalName="Task1.Agent.UI.logo-mark.png" />

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Task1.Agent.Setup
 {
-    /// <summary>Runs the installed Task1.Agent.exe administration commands; secrets go through standard input.</summary>
+    /// <summary>Runs the installed Botream.Agent.exe administration commands; secrets go through standard input.</summary>
     internal static class AgentExe
     {
         public static int Run(string executable, string arguments, string? secret, out string output)

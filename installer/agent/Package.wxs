@@ -30,7 +30,7 @@
     <WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)..\assets\dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)..\assets\banner.bmp" />
 
-    <Icon Id="BotreamAgent.ico" SourceFile="$(var.StageDir)\Task1.Agent.UI.exe" />
+    <Icon Id="BotreamAgent.ico" SourceFile="$(var.StageDir)\Botream.Agent.UI.exe" />
     <Property Id="ARPPRODUCTICON" Value="BotreamAgent.ico" />
     <!-- Running agents are stopped by StopAgentApps; no Restart Manager prompt for them. -->
     <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
@@ -122,13 +122,13 @@
     <!-- Everything staged except the two programs, which have their own components below. -->
     <ComponentGroup Id="AgentFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.StageDir)\**">
-        <Exclude Files="$(var.StageDir)\Task1.Agent.exe" />
-        <Exclude Files="$(var.StageDir)\Task1.Agent.UI.exe" />
+        <Exclude Files="$(var.StageDir)\Botream.Agent.exe" />
+        <Exclude Files="$(var.StageDir)\Botream.Agent.UI.exe" />
       </Files>
     </ComponentGroup>
 
-    <Component Id="ServiceHost" Directory="INSTALLFOLDER" Guid="7D1C4E90-2B6A-4F3D-8E15-9A0C3B7D5E21">
-      <File Id="AgentServiceExe" Source="$(var.StageDir)\Task1.Agent.exe" KeyPath="yes" />
+    <Component Id="ServiceHost" Directory="INSTALLFOLDER" Guid="DBE47EDF-8652-4824-A2F2-CAD39876BDB9">
+      <File Id="AgentServiceExe" Source="$(var.StageDir)\Botream.Agent.exe" KeyPath="yes" />
       <ServiceInstall Id="BotreamAgentService"
                       Name="BotreamAgent"
                       DisplayName="Botream Agent"
@@ -143,8 +143,8 @@
       <ServiceControl Id="BotreamAgentControl" Name="BotreamAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
     </Component>
 
-    <Component Id="TrayApp" Directory="INSTALLFOLDER" Guid="E3A95B17-6C2D-4B8F-A0D4-58F1C92B7E36">
-      <File Id="TrayExe" Source="$(var.StageDir)\Task1.Agent.UI.exe" KeyPath="yes">
+    <Component Id="TrayApp" Directory="INSTALLFOLDER" Guid="9D13B5E7-3EB7-4195-9C72-1244E3F604E3">
+      <File Id="TrayExe" Source="$(var.StageDir)\Botream.Agent.UI.exe" KeyPath="yes">
         <Shortcut Id="TrayShortcut" Directory="ProgramMenuFolder" Name="Botream Agent" Description="Status, logs and settings of the Botream agent"
                   WorkingDirectory="INSTALLFOLDER" Advertise="no" />
       </File>

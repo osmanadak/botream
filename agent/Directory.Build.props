@@ -9,6 +9,13 @@
         <NoWarn>$(NoWarn);CS1591</NoWarn>
         <Company>Botream</Company>
         <Product>Botream Agent</Product>
-        <Version>0.1.0</Version>
+        <Version>0.1.1</Version>
+        <!-- Installed files carry the product name (Botream.Agent.exe, Botream.Agent.UI.exe, Botream.Agent.Core.dll…);
+             projects and namespaces keep the code name Task1. -->
+        <AssemblyName>$(MSBuildProjectName.Replace('Task1.', 'Botream.'))</AssemblyName>
+        <RootNamespace>$(MSBuildProjectName)</RootNamespace>
+        <!-- XML docs are for the IDE: an installation does not need them. -->
+        <PublishDocumentationFile>false</PublishDocumentationFile>
+        <PublishDocumentationFiles>false</PublishDocumentationFiles>
     </PropertyGroup>
 </Project>

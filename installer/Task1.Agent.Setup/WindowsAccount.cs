@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace Task1.Agent.Setup
 {
-    /// <summary>Checks the robot account before automatic sign-in is set up (same rules as Task1.Agent.exe autologon).</summary>
+    /// <summary>Checks the robot account before automatic sign-in is set up (same rules as Botream.Agent.exe autologon).</summary>
     internal static class WindowsAccount
     {
         private const int LogonInteractive = 2;

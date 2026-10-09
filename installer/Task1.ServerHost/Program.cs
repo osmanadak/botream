@@ -1,6 +1,6 @@
 using Task1.ServerHost;
 
-// `Task1.ServerHost.exe open-browser`: run by the installer's last page, as the signed-in user.
+// `Botream.ServerHost.exe open-browser`: run by the installer's last page, as the signed-in user.
 if (args is ["open-browser", ..])
 {
     await BrowserLauncher.OpenWhenReadyAsync(ServerLayout.FromInstallation().Port);

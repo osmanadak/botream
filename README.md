@@ -76,14 +76,14 @@ dotnet run --project src/Task1.Agent.UI        # tray app: runs tasks on the use
 
 On first start, open the tray app's settings and enter the server URL (`http://localhost:3000`), an agent name and the `AGENT_REGISTRATION_TOKEN`. The token is stored encrypted for the current Windows user in `%LOCALAPPDATA%\Botream\agent.json`. `dotnet run --project src/Task1.Agent -- --settings <file>` runs a headless agent (no desktop automation) for development and tests.
 
-**Installed agent (one per machine).** On client machines the agent is installed machine-wide with the **BotreamAgent** Windows service (`src/Task1.Agent`, LocalSystem, automatic start). Session 0 has no desktop, so the service does not run tasks itself: it starts the tray app (`Task1.Agent.UI.exe --machine`) on the signed-in user's desktop, restarts it after a crash and, when the user closes it, leaves it closed until the next sign-in. The tray app then uses the machine's settings in `%ProgramData%\Botream\agent.json` (token protected for the machine), so whoever signs in is the same agent to the server; only administrators change them (**Change as administrator** in the settings window). The service logs to `%ProgramData%\Botream\logs\agent-service-*.log`.
+**Installed agent (one per machine).** On client machines the agent is installed machine-wide with the **BotreamAgent** Windows service (`src/Task1.Agent`, LocalSystem, automatic start). Session 0 has no desktop, so the service does not run tasks itself: it starts the tray app (`Botream.Agent.UI.exe --machine`) on the signed-in user's desktop, restarts it after a crash and, when the user closes it, leaves it closed until the next sign-in. The tray app then uses the machine's settings in `%ProgramData%\Botream\agent.json` (token protected for the machine), so whoever signs in is the same agent to the server; only administrators change them (**Change as administrator** in the settings window). The service logs to `%ProgramData%\Botream\logs\agent-service-*.log`.
 
-Unattended robot machines (`--unattended true`) additionally sign in to Windows automatically, keep the display on with no screen saver, restart the agent whenever it exits and move a session left by Remote Desktop back to the console so it stays unlocked. The installer uses these commands of `Task1.Agent.exe` (elevated prompt); secrets come from standard input, an environment variable or a hidden prompt, never from the command line:
+Unattended robot machines (`--unattended true`) additionally sign in to Windows automatically, keep the display on with no screen saver, restart the agent whenever it exits and move a session left by Remote Desktop back to the console so it stays unlocked. The installer uses these commands of `Botream.Agent.exe` (elevated prompt); secrets come from standard input, an environment variable or a hidden prompt, never from the command line:
 
 ```powershell
-Task1.Agent.exe configure --server http://rpa-server:3000 --name ROBOT-01 --unattended true --token-stdin
-Task1.Agent.exe autologon enable --user ROBOT-01\robot     # password asked; kept as an LSA secret
-Task1.Agent.exe autologon status | disable
+Botream.Agent.exe configure --server http://rpa-server:3000 --name ROBOT-01 --unattended true --token-stdin
+Botream.Agent.exe autologon enable --user ROBOT-01\robot     # password asked; kept as an LSA secret
+Botream.Agent.exe autologon status | disable
 ```
 
 If **Settings → Require approval for new agents** is on, approve the new machine under **Administration → Agents** before it runs tasks.
@@ -133,7 +133,7 @@ Publish the agent with `dotnet publish agent/src/Task1.Agent.UI -c Release -r wi
 .\installer\build-server.ps1     # -> installer\out\Botream-Server-<version>.msi  (-SkipBuild reuses dist)
 ```
 
-Needs the .NET 8 SDK and the WiX 5 tool (`dotnet tool install -g wix --version 5.0.2`, then `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2 WixToolset.Firewall.wixext/5.0.2`). The package carries its own Node.js, the server with only the files it loads (traced by `installer/scripts/trace-server.mjs`), the web app and `Task1.ServerHost.exe`.
+Needs the .NET 8 SDK and the WiX 5 tool (`dotnet tool install -g wix --version 5.0.2`, then `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2 WixToolset.Firewall.wixext/5.0.2`). The package carries its own Node.js, the server with only the files it loads (traced by `installer/scripts/trace-server.mjs`), the web app and `Botream.ServerHost.exe`.
 
 The installer asks for the folder, the port (default 3000) and where SQL Server is, registers the **BotreamServer** Windows service (Local Service account, automatic start, restarted on failure), opens the port in the Windows firewall and finally opens the setup wizard in the browser. Only SQL Server is needed besides it.
 

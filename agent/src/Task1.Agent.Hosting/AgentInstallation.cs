@@ -13,7 +13,7 @@ public static class AgentInstallation
 
     public const string RegistryKey = @"SOFTWARE\Botream\Agent";
 
-    public const string TrayExecutableName = "Task1.Agent.UI.exe";
+    public const string TrayExecutableName = "Botream.Agent.UI.exe";
 
     /// <summary>The installation folder, or null when the agent is not installed machine-wide.</summary>
     public static string? InstallDir()

@@ -26,7 +26,7 @@
     <WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)..\assets\dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)..\assets\banner.bmp" />
 
-    <Icon Id="Task1.ico" SourceFile="$(var.StageDir)\Task1.ServerHost.exe" />
+    <Icon Id="Task1.ico" SourceFile="$(var.StageDir)\Botream.ServerHost.exe" />
     <Property Id="ARPPRODUCTICON" Value="Task1.ico" />
     <SetProperty Id="ARPURLINFOABOUT" Value="http://localhost:[PORT]/" After="CostFinalize" Sequence="execute" />
 
@@ -125,12 +125,12 @@
     <!-- Everything staged except the service exe, which has its own component below. -->
     <ComponentGroup Id="ServerFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.StageDir)\**">
-        <Exclude Files="$(var.StageDir)\Task1.ServerHost.exe" />
+        <Exclude Files="$(var.StageDir)\Botream.ServerHost.exe" />
       </Files>
     </ComponentGroup>
 
-    <Component Id="ServiceHost" Directory="INSTALLFOLDER" Guid="3B8C0E52-4E7A-4C1B-8B8C-5B6B9F0D1A21">
-      <File Id="ServiceHostExe" Source="$(var.StageDir)\Task1.ServerHost.exe" KeyPath="yes" />
+    <Component Id="ServiceHost" Directory="INSTALLFOLDER" Guid="60DB0553-C743-4912-9DD6-A6C0541F0286">
+      <File Id="ServiceHostExe" Source="$(var.StageDir)\Botream.ServerHost.exe" KeyPath="yes" />
       <ServiceInstall Id="BotreamServerService"
                       Name="BotreamServer"
                       DisplayName="Botream Server"

@@ -105,13 +105,15 @@ public partial class App : Application
     /// <summary>
     /// The user's language for every text and window of the tray app, before the first one is created.
     /// WPF formats bound values with the same culture; the process culture (which tasks use) is untouched.
+    /// Only FrameworkElement's default is changed: content elements (Run, Paragraph) inherit the language
+    /// from the element they are in, and WPF already registers their own default, so overriding it again
+    /// throws and the app would not start.
     /// </summary>
-    private static void UseLanguage()
+    internal static void UseLanguage()
     {
         Loc.Use(LanguagePreference.ForCurrentUser().Load());
         var language = XmlLanguage.GetLanguage(Loc.Culture.IetfLanguageTag);
         FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(language));
-        FrameworkContentElement.LanguageProperty.OverrideMetadata(typeof(FrameworkContentElement), new FrameworkPropertyMetadata(language));
     }
 
     private static IHost BuildHost(AgentUiMode mode, string[] hostArgs)

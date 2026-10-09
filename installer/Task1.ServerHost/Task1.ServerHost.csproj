@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Task1.ServerHost</RootNamespace>
-    <AssemblyName>Task1.ServerHost</AssemblyName>
+    <AssemblyName>Botream.ServerHost</AssemblyName>
     <ApplicationIcon>Task1.ico</ApplicationIcon>
     <!-- One self-contained exe: the server machine needs no .NET installation. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -15,6 +15,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- XML docs are for the IDE: the installation does not need them. -->
+    <PublishDocumentationFile>false</PublishDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>

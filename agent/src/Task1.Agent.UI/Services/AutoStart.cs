@@ -17,7 +17,7 @@ public static class AutoStart
         foreach (var legacy in LegacyValueNames) key.DeleteValue(legacy, throwOnMissingValue: false);
         var executable = Environment.ProcessPath;
         // `dotnet run` hosts are not worth registering; only the real executable is.
-        if (enabled && executable is not null && executable.EndsWith("Task1.Agent.UI.exe", StringComparison.OrdinalIgnoreCase))
+        if (enabled && executable is not null && executable.EndsWith("Botream.Agent.UI.exe", StringComparison.OrdinalIgnoreCase))
         {
             key.SetValue(ValueName, $"\"{executable}\"");
         }

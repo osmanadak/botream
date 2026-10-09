@@ -68,7 +68,7 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 Invoke-Step 'Build the browser extension' {
   pnpm --dir (Join-Path $root 'extension') build
 }
-# Same folder for both: the service starts Task1.Agent.UI.exe from next to itself.
+# Same folder for both: the service starts Botream.Agent.UI.exe from next to itself.
 Invoke-Step 'Publish the tray app' {
   dotnet publish (Join-Path $root 'agent\src\Task1.Agent.UI') -c Release -r win-x64 --self-contained -p:Version=$Version -o $stage --nologo -v quiet
 }

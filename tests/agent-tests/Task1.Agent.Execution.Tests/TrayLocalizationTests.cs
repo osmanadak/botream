@@ -11,6 +11,32 @@ public sealed class TrayLocalizationTests : IDisposable
 
     public void Dispose() => Loc.Use(UiLanguage.English, EnglishWindows, EnglishWindows);
 
+    /// <summary>
+    /// The tray app applies the language at startup, on its UI thread, before any window: that step
+    /// once threw (a WPF default registered twice) and the app closed at every start.
+    /// </summary>
+    [Fact]
+    public void Applying_the_language_at_startup_does_not_throw()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                Task1.Agent.UI.App.UseLanguage();
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(failure);
+    }
+
     [Fact]
     public void English_shows_the_key_itself()
     {

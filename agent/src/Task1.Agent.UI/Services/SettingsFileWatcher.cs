@@ -7,7 +7,7 @@ namespace Task1.Agent.UI.Services;
 
 /// <summary>
 /// Picks up machine settings saved by someone else (the elevated settings window, the installer or
-/// <c>Task1.Agent.exe configure</c>): reconnects when the connection changed and applies the robot mode.
+/// <c>Botream.Agent.exe configure</c>): reconnects when the connection changed and applies the robot mode.
 /// </summary>
 public sealed class SettingsFileWatcher(AgentSettingsStore store, AgentConnection connection, AgentActivityLog activity) : IDisposable
 {

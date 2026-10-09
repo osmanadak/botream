@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using WixToolset.Dtf.WindowsInstaller;
 
 namespace Task1.Agent.Setup
@@ -76,7 +77,7 @@ namespace Task1.Agent.Setup
             var install = session["INSTALLFOLDER"];
             session["ConfigureAgent"] = new CustomActionData
             {
-                ["Exe"] = Path.Combine(install, "Task1.Agent.exe"),
+                ["Exe"] = Path.Combine(install, "Botream.Agent.exe"),
                 ["Server"] = server!,
                 ["Name"] = name,
                 ["Mode"] = mode,
@@ -84,7 +85,7 @@ namespace Task1.Agent.Setup
             }.ToString();
             session["ConfigureAutoLogon"] = new CustomActionData
             {
-                ["Exe"] = Path.Combine(install, "Task1.Agent.exe"),
+                ["Exe"] = Path.Combine(install, "Botream.Agent.exe"),
                 ["Mode"] = mode,
                 ["User"] = session["ROBOTUSER"].Trim(),
                 ["Password"] = session["ROBOTPASSWORD"],
@@ -145,7 +146,7 @@ namespace Task1.Agent.Setup
         [CustomAction]
         public static ActionResult RemoveAutoLogon(Session session)
         {
-            DisableAutoLogonIfOurs(session, Path.Combine(session.CustomActionData["Dir"], "Task1.Agent.exe"));
+            DisableAutoLogonIfOurs(session, Path.Combine(session.CustomActionData["Dir"], "Botream.Agent.exe"));
             return ActionResult.Success;
         }
 
@@ -179,7 +180,8 @@ namespace Task1.Agent.Setup
         public static ActionResult StopAgentApps(Session session)
         {
             var folder = Path.GetFullPath(session.CustomActionData["Dir"]).TrimEnd('\\') + "\\";
-            foreach (var process in Process.GetProcessesByName("Task1.Agent.UI"))
+            // Before 0.1.1 the tray app was Task1.Agent.UI.exe.
+            foreach (var process in Process.GetProcessesByName("Botream.Agent.UI").Concat(Process.GetProcessesByName("Task1.Agent.UI")))
             {
                 using (process)
                 {

@@ -200,7 +200,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
     /// <summary>
     /// Picks up settings changed by someone else (the installer, an administrator's settings
-    /// window, <c>Task1.Agent.exe configure</c>). Reconnects only when the connection itself changes.
+    /// window, <c>Botream.Agent.exe configure</c>). Reconnects only when the connection itself changes.
     /// </summary>
     /// <returns>True when the settings differed.</returns>
     public async Task<bool> ReloadSettingsAsync()

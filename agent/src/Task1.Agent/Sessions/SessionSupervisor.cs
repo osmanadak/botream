@@ -1,7 +1,7 @@
 namespace Task1.Agent.Sessions;
 
 /// <summary>What the supervisor starts, and how it learns the machine's mode.</summary>
-/// <param name="TrayExecutable">Full path of Task1.Agent.UI.exe.</param>
+/// <param name="TrayExecutable">Full path of Botream.Agent.UI.exe.</param>
 /// <param name="IsUnattended">Reads the robot-machine setting (it can change while the service runs).</param>
 public sealed record SupervisorOptions(string TrayExecutable, Func<bool> IsUnattended)
 {

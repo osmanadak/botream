@@ -6,7 +6,7 @@ using Task1.Agent.Sessions;
 namespace Task1.Agent.CommandLine;
 
 /// <summary>
-/// Administration commands of Task1.Agent.exe, used by the installer and for scripted setups.
+/// Administration commands of Botream.Agent.exe, used by the installer and for scripted setups.
 /// Secrets are never taken as plain arguments (they would show in process lists): they come from
 /// standard input, an environment variable or a masked prompt.
 /// </summary>
@@ -18,14 +18,14 @@ public static class AgentCommandLine
     public const int NotAdministrator = 5;
 
     private const string Help = """
-        Task1.Agent.exe configure [--server <url>] [--name <agent name>] [--unattended true|false]
+        Botream.Agent.exe configure [--server <url>] [--name <agent name>] [--unattended true|false]
                                   [--token-stdin | --token-env <variable>]
             Writes this machine's agent settings (%ProgramData%\Botream\agent.json). The running
             agent picks them up by itself.
 
-        Task1.Agent.exe autologon enable --user <DOMAIN\user | user> [--password-stdin | --password-env <variable>]
-        Task1.Agent.exe autologon disable
-        Task1.Agent.exe autologon status
+        Botream.Agent.exe autologon enable --user <DOMAIN\user | user> [--password-stdin | --password-env <variable>]
+        Botream.Agent.exe autologon disable
+        Botream.Agent.exe autologon status
             Automatic Windows sign-in for unattended robot machines. The password is kept as an
             LSA secret, never in the registry.
 
@@ -101,7 +101,7 @@ public static class AgentCommandLine
         Console.WriteLine($"  Mode:       {(settings.Unattended ? "unattended robot machine" : "workstation")}");
         if (settings.Unattended && !AutoLogon.Status().Enabled)
         {
-            Console.WriteLine("Note: automatic sign-in is off; run `Task1.Agent.exe autologon enable --user <account>`.");
+            Console.WriteLine("Note: automatic sign-in is off; run `Botream.Agent.exe autologon enable --user <account>`.");
         }
         return Ok;
     }

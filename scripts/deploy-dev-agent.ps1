@@ -7,7 +7,7 @@
   The development agent is a plain copy of the tray app (default: %LOCALAPPDATA%\Programs\Task1Agent,
   started at sign-in from HKCU\...\Run). It does not update itself like MSI installs do, so after
   agent changes run this script. Steps:
-    1. dotnet publish Task1.Agent.UI into a staging folder (nothing is touched if the build fails)
+    1. dotnet publish Task1.Agent.UI (Botream.Agent.UI.exe) into a staging folder (nothing is touched if the build fails)
     2. stop when a task is running (the agent holds Global\Task1.Agent.Busy), unless -Force
     3. stop the running tray app of that folder, keep the old files in <Target>.previous
     4. mirror the new build into the folder and start it
@@ -34,14 +34,16 @@ $dotnetDir = Join-Path $programs 'dotnet'
 if ((Test-Path $dotnetDir) -and ($env:Path -notlike "*$dotnetDir*")) { $env:Path = "$dotnetDir;$env:Path" }
 if (-not $env:DOTNET_ROOT -and (Test-Path $dotnetDir)) { $env:DOTNET_ROOT = $dotnetDir }
 
-$exeName = 'Task1.Agent.UI.exe'
+$exeName = 'Botream.Agent.UI.exe'
+# Builds before the rename to Botream: the folder is still recognised and their app stopped.
+$legacyExeName = 'Task1.Agent.UI.exe'
 $Target = [IO.Path]::GetFullPath($Target)
 $previous = "$Target.previous"
 $staging = Join-Path ([IO.Path]::GetTempPath()) 'task1-agent-deploy'
 
 # /MIR deletes what the new build does not contain, so only ever mirror into an agent folder.
 function Assert-AgentFolder([string]$Path) {
-  if ((Test-Path $Path) -and (Get-ChildItem $Path -Force | Select-Object -First 1) -and -not (Test-Path (Join-Path $Path $exeName))) {
+  if ((Test-Path $Path) -and (Get-ChildItem $Path -Force | Select-Object -First 1) -and -not (Test-Path (Join-Path $Path $exeName)) -and -not (Test-Path (Join-Path $Path $legacyExeName))) {
     throw "$Path is not empty and has no $exeName; refusing to replace its contents."
   }
 }
@@ -54,7 +56,7 @@ function Test-TaskRunning {
 }
 
 function Stop-Agent {
-  $running = @(Get-Process -Name 'Task1.Agent.UI' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Target, [StringComparison]::OrdinalIgnoreCase) })
+  $running = @(Get-Process -Name 'Botream.Agent.UI', 'Task1.Agent.UI' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Target, [StringComparison]::OrdinalIgnoreCase) })
   if ($running.Count -eq 0) { return }
   Write-Host "Stopping the agent (process $($running.Id -join ', '))"
   $running | Stop-Process -Force -Confirm:$false
@@ -70,14 +72,16 @@ function Copy-Mirror([string]$From, [string]$To) {
 
 function Start-Agent {
   if ($NoStart) { return }
-  Start-Process (Join-Path $Target $exeName)
+  $exe = Join-Path $Target $exeName
+  if (-not (Test-Path $exe)) { $exe = Join-Path $Target $legacyExeName }
+  Start-Process $exe
   Write-Host "Agent started from $Target" -ForegroundColor Green
 }
 
 Assert-AgentFolder $Target
 
 if ($Rollback) {
-  if (-not (Test-Path (Join-Path $previous $exeName))) { throw "No previous build in $previous" }
+  if (-not (Test-Path (Join-Path $previous $exeName)) -and -not (Test-Path (Join-Path $previous $legacyExeName))) { throw "No previous build in $previous" }
   if ((Test-TaskRunning) -and -not $Force) { throw 'A task is running on the agent. Wait for it to finish, or use -Force.' }
   Stop-Agent
   Copy-Mirror $previous $Target
@@ -96,7 +100,7 @@ if ((Test-TaskRunning) -and -not $Force) {
 }
 
 Stop-Agent
-if (Test-Path (Join-Path $Target $exeName)) {
+if ((Test-Path (Join-Path $Target $exeName)) -or (Test-Path (Join-Path $Target $legacyExeName))) {
   Copy-Mirror $Target $previous
   Write-Host "Previous build kept in $previous (restore with -Rollback)"
 }
