@@ -2,8 +2,14 @@
  * Starts the API server for the browser tests, on the Task1_Test database (never the
  * development one). Run from the server directory so the remaining settings (secrets) come
  * from server/.env.
+ *
+ * Licensing: the server trusts a throwaway public key made here (not the product key); its
+ * private key is written to a temporary file so the tests can sign their own license files.
  */
+import { generateKeyPairSync } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
 import { getTestDatabaseUrl } from '../../tests/server-tests/setup/test-database.js';
+import { LICENSE_TEST_KEY_FILE } from './license-key.js';
 
 const apiPort = process.env.E2E_API_PORT ?? '3200';
 const webPort = process.env.E2E_WEB_PORT ?? '5175';
@@ -14,6 +20,33 @@ Object.assign(process.env, {
   CORS_ORIGIN: `http://localhost:${webPort}`,
   LOG_LEVEL: 'warn',
   NODE_ENV: 'development',
+  // The browser tests sign in far more often than people do.
+  LOGIN_RATE_LIMIT_PER_MINUTE: '1000',
 });
 
-await import('../../server/src/index.js');
+const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+
+const { buildApp } = await import('../../server/src/app.js');
+const { loadEnv } = await import('../../server/src/config/env.js');
+const { withServerConfig } = await import('../../server/src/config/server-config.js');
+const { createPrismaClient } = await import('../../server/src/prisma/client.js');
+const { applyMigrations } = await import('../../server/src/setup/migrator.js');
+
+const env = loadEnv(withServerConfig());
+const prisma = createPrismaClient(env.DATABASE_URL);
+try {
+  await applyMigrations(prisma);
+} finally {
+  await prisma.$disconnect();
+}
+const app = await buildApp(env, { licensePublicKey: keys.publicKey.export({ type: 'spki', format: 'pem' }).toString() });
+await app.listen({ host: env.HOST, port: env.PORT });
+// Only once listening: a second start that cannot get the port must not replace the key.
+writeFileSync(LICENSE_TEST_KEY_FILE, keys.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(), 'utf8');
+
+const shutdown = async (): Promise<void> => {
+  await app.close();
+  process.exit(0);
+};
+process.once('SIGINT', () => void shutdown());
+process.once('SIGTERM', () => void shutdown());

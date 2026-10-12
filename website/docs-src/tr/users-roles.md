@@ -17,7 +17,7 @@ Botream dört rolle başlar. Yöneticiler bunları değiştirebilir ve **Adminis
 
 ### Yetkiler {#permissions}
 
-Bir rolün sahip olabileceği yetkiler şunlardır. Sunucu bunları her istekte denetler ve bir değişiklik hemen geçerli olur: kişilerin yeniden oturum açması gerekmez.
+Bir rolün sahip olabileceği yetkiler şunlardır. Sunucu bunları her istekte denetler ve bir değişiklik hemen geçerli olur: kişilerin yeniden oturum açması gerekmez. Menüleri, Botream sekmesine döndüklerinde (ya da birkaç dakika içinde) güncellenir.
 
 | Grup | Yetki | İzin verdiği |
 |-------|------------|--------|

@@ -106,7 +106,7 @@ test.describe('monitoring and administration', () => {
       await expect(page.getByText(card)).toBeVisible();
     }
     await expect(page.getByText('Runs per day')).toBeVisible();
-    await page.getByText('30 days').click();
+    await page.locator('.ant-segmented').getByText('30 days', { exact: true }).click();
     await expect(page.getByText('Success rate (30 days)')).toBeVisible();
     await page.getByRole('link', { name: 'View all' }).click();
     await expect(page.getByRole('heading', { name: 'Executions' })).toBeVisible();
@@ -114,6 +114,8 @@ test.describe('monitoring and administration', () => {
 
   test('changes a system setting and finds it in the audit log', async ({ adminPage: page }) => {
     await page.goto('/admin/settings');
+    // The sections are collapsed until opened.
+    await page.getByRole('button', { name: /Executions How much execution history/ }).click();
     const retention = page.locator('.ant-input-number-input').first();
     await retention.fill('45');
     await expect(page.getByText('Unsaved').first()).toBeVisible();

@@ -31,7 +31,7 @@ export default defineConfig({
       cwd: '../server',
       url: `http://localhost:${API_PORT}/api/system/health`,
       env: { E2E_API_PORT: String(API_PORT), E2E_WEB_PORT: String(WEB_PORT) },
-      reuseExistingServer: false,
+      reuseExistingServer: process.env.E2E_REUSE_SERVERS === '1',
       timeout: 120_000,
     },
     {
@@ -39,7 +39,7 @@ export default defineConfig({
       cwd: '../client',
       url: `http://localhost:${WEB_PORT}`,
       env: { VITE_API_TARGET: `http://localhost:${API_PORT}` },
-      reuseExistingServer: false,
+      reuseExistingServer: process.env.E2E_REUSE_SERVERS === '1',
       timeout: 120_000,
     },
   ],

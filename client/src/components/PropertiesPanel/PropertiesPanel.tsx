@@ -62,9 +62,11 @@ interface FieldListProps {
   onChange: (name: string, value: string | undefined) => void;
   /** Several params at once (the object properties table rewrites the selector too). */
   onPatch: (patch: Record<string, string | undefined>) => void;
+  /** The command, for labels that depend on it (see paramLabel). */
+  command?: string;
 }
 
-function FieldList({ definitions, params, errors, variables, typedValue, onChange, onPatch }: FieldListProps) {
+function FieldList({ definitions, params, errors, variables, typedValue, onChange, onPatch, command }: FieldListProps) {
   return (
     <>
       {definitions.filter((definition) => !definition.hidden).map((definition) => {
@@ -79,7 +81,7 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
             label={
               <span className="inline-flex items-center gap-1.5">
                 {/* The duration field edits --seconds or --milliseconds, whichever unit is chosen. */}
-                {definition.picker === 'duration' ? t('Duration') : paramLabel(definition.name)}
+                {definition.picker === 'duration' ? t('Duration') : paramLabel(definition.name, command)}
                 {definition.description && (
                   <Tooltip title={commandText(definition.description)}>
                     <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 12 }} />
@@ -87,7 +89,7 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
                 )}
                 {formulaCapable && (
                   <FormulaButton
-                    label={paramLabel(definition.name)}
+                    label={paramLabel(definition.name, command)}
                     value={params[definition.name]}
                     variables={variables}
                     onChange={(value) => onChange(definition.name, value)}
@@ -103,7 +105,7 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
           >
             {formula !== undefined ? (
               <FormulaField
-                label={paramLabel(definition.name)}
+                label={paramLabel(definition.name, command)}
                 value={formula}
                 variables={variables}
                 onChange={(value) => onChange(definition.name, value)}
@@ -298,14 +300,14 @@ function ParamsForm({
           />
         </Form.Item>
       )}
-      <FieldList definitions={required} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />
+      <FieldList definitions={required} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} command={node.type} />
       {spec.allowsExtraParams && (
         <RunTaskMappings params={node.params} variables={variables} onChange={(next) => editorActions.setParams(node.id, next)} />
       )}
       {/* With no required fields there is nothing to hide the optional ones behind (e.g. catch). */}
       {optionalCount > 0 && required.length === 0 && !discriminator && (
         <>
-          <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />
+          <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} command={node.type} />
           {errorFields}
         </>
       )}
@@ -321,7 +323,7 @@ function ParamsForm({
               label: <span style={{ fontWeight: 500, color: palette.textMuted }}>{t('Optional settings ({count})', { count: optionalCount })}</span>,
               children: (
                 <>
-                  <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />
+                  <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} command={node.type} />
                   {errorFields}
                 </>
               ),

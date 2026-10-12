@@ -94,7 +94,8 @@ export interface ParamDefinition {
    * variable plus marking an area on the agent's screen (fills --x/--y/--width/--height), `screenPoint` clicks a
    * point on the agent's screen (fills this param and its partner: --x/--y or --tox/--toy), `vault`/`vaultCredential`
    * suggest the vaults (and their credentials) the user can use. `webProperties`/`desktopProperties`
-   * edit the object properties of a captured element (see dsl/element-properties.ts). screenImage`n   * marks an area on the agent's screen and keeps its picture (the param gets the picture's id).
+   * edit the object properties of a captured element (see dsl/element-properties.ts). `screenImage`
+   * marks an area on the agent's screen and keeps its picture (the param gets the picture's id).
    * `webAnchor`/`desktopAnchor` capture a nearby element into --anchor (its selector only).
    * `webExtract` edits the columns of `capture --action:extract` (and opens the extraction wizard).
    */

@@ -31,6 +31,7 @@ import type { Permission } from '@task1/shared';
 import { getLanguage, getLocale, LANGUAGES, setLanguage, t } from '@/i18n';
 import { useHumanTasks } from '@/hooks/useHumanTasks';
 import { useIsAdminRole } from '@/hooks/useLicense';
+import { usePermissionsRefresh } from '@/hooks/useUsers';
 import { LicenseBanner } from '@/components/License/LicenseBanner';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
@@ -94,6 +95,8 @@ export function AppLayout() {
   const user = useAuthStore((state) => state.user);
   const can = useAuthStore((state) => state.can);
   const isAdminRole = useIsAdminRole();
+  // Roles changed by an administrator show up when the user comes back to the tab.
+  usePermissionsRefresh();
   // What waits for the signed-in user in the Inbox.
   const openTasks = useHumanTasks('open').data?.filter((task) => task.canComplete).length ?? 0;
 

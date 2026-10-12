@@ -51,7 +51,6 @@ const LABELS: Record<string, string> = {
   timestamp: 'Add timestamp',
   timestampformat: 'Timestamp format',
   keys: 'Keys to send',
-  interval: 'Interval between keys (ms)',
   activate: 'Activate window first',
   autoclose: 'Auto close after (s)',
   stablefor: 'Stable for (s)',
@@ -63,8 +62,14 @@ const LABELS: Record<string, string> = {
   properties: 'Object properties',
 };
 
-export function paramLabel(name: string): string {
-  return LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
+/** Labels of params whose meaning depends on the command (retry --interval is seconds, sendkeys --interval milliseconds). */
+const COMMAND_LABELS: Record<string, Record<string, string>> = {
+  sendkeys: { interval: 'Interval between keys (ms)' },
+  retry: { interval: 'Interval between attempts (s)' },
+};
+
+export function paramLabel(name: string, command?: string): string {
+  return (command ? COMMAND_LABELS[command]?.[name] : undefined) ?? LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** Params that usually hold longer text get a multi-line input. */

@@ -17,7 +17,7 @@ Botream starts with four roles. Administrators can change them and add their own
 
 ### Permissions {#permissions}
 
-These are the permissions a role can have. The server checks them on every request, and a change applies at once: people do not need to sign in again.
+These are the permissions a role can have. The server checks them on every request, and a change applies at once: people do not need to sign in again. Their menu follows when they come back to the Botream tab (or within a few minutes).
 
 | Group | Permission | Allows |
 |-------|------------|--------|
