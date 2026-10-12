@@ -99,6 +99,8 @@ const tr: Record<string, string> = {
   'Click to insert': 'Eklemek için tıklayın',
   'Result preview': 'Sonuç önizlemesi',
   'Fix the formula to see its result': 'Sonucu görmek için formülü düzeltin',
+  "The field's current value is selected: type to replace it, or click a function to use it as the function's first value.":
+    'Alanın şu anki değeri seçili: yerine yazmak için yazmaya başlayın ya da fonksiyonun ilk değeri olarak kullanmak için bir fonksiyona tıklayın.',
   'Type sample values for the variables below to see the result': 'Sonucu görmek için aşağıdaki değişkenlere örnek değerler yazın',
   'With these sample values the formula fails when it runs': 'Bu örnek değerlerle formül çalışırken hata verir',
   'Sample values (only for the preview; the task uses the real values)': 'Örnek değerler (yalnızca önizleme için; görev gerçek değerleri kullanır)',
@@ -682,6 +684,28 @@ const tr: Record<string, string> = {
   'Save the error to': 'Hatayı şuraya kaydet',
   'Optional: a variable that receives the error (Message, Type, CommandLine…), or nothing when the command went through.':
     'İsteğe bağlı: hatayı (Message, Type, CommandLine…) alan bir değişken; komut başarılı olduğunda boş kalır.',
+  // Data table columns and group by calculations
+  'Choose columns': 'Sütunları seçin',
+  'Type column names and press Enter': 'Sütun adlarını yazıp Enter’a basın',
+  Columns: 'Sütunlar',
+  'Choose a column': 'Bir sütun seçin',
+  Sum: 'Toplam',
+  Count: 'Sayı',
+  Average: 'Ortalama',
+  Smallest: 'En küçük',
+  Largest: 'En büyük',
+  'First value': 'İlk değer',
+  'Last value': 'Son değer',
+  'Calculations as text': 'Metin olarak hesaplamalar',
+  'Name=function(Column), comma separated; functions sum, count, avg, min, max, first, last.':
+    'Ad=fonksiyon(Sütun), virgülle ayrılmış; fonksiyonlar: sum, count, avg, min, max, first, last.',
+  'No calculations: each group gives one row with the group columns. Add a total, a count or an average.':
+    'Hesaplama yok: her grup, grup sütunlarını içeren bir satır verir. Bir toplam, sayı ya da ortalama ekleyin.',
+  Calculation: 'Hesaplama',
+  'All rows': 'Tüm satırlar',
+  'Remove calculation': 'Hesaplamayı kaldır',
+  'Result column': 'Sonuç sütunu',
+  'Add calculation': 'Hesaplama ekle',
 };
 
 export default tr;

@@ -22,6 +22,7 @@ import { RegionSummary } from './RegionSummary';
 import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
 import { AssigneeInput, OutcomesInput } from './HumanTaskInputs';
+import { TableColumnInput } from './TableColumnInput';
 import { useExtractWizard } from './ExtractWizard/extractWizardStore';
 
 const LABELS: Record<string, string> = {
@@ -66,6 +67,8 @@ const LABELS: Record<string, string> = {
 const COMMAND_LABELS: Record<string, Record<string, string>> = {
   sendkeys: { interval: 'Interval between keys (ms)' },
   retry: { interval: 'Interval between attempts (s)' },
+  datatable: { with: 'Join with', on: 'Match columns', return: 'Return column', aggregates: 'Calculations per group', function: 'Calculation', default: 'If not found' },
+  excel: { engine: 'Engine', visible: 'Show Excel', macro: 'Macro', scope: 'Export' },
 };
 
 export function paramLabel(name: string, command?: string): string {
@@ -496,6 +499,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
             onChange={(next: string) => set(next)}
             filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
           />
+        ) : definition.picker === 'tableColumn' ? (
+          <TableColumnInput definition={definition} value={value} variables={variables} onChange={set} />
         ) : definition.picker === 'outcomes' ? (
           <OutcomesInput value={value} onChange={set} />
         ) : definition.picker === 'assignee' ? (

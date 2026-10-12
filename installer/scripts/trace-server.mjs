@@ -19,11 +19,16 @@ const { fileList, warnings } = await nodeFileTrace([entry], { base: source, proc
 
 // Loaded by path at run time, which tracing cannot see.
 const always = ['package.json'];
-const migrations = join(source, 'dist', 'prisma', 'migrations');
-if (existsSync(migrations)) {
-  for (const name of readdirSync(migrations, { recursive: true })) {
-    if (statSync(join(migrations, name)).isFile()) always.push(relative(source, join(migrations, name)));
+// Migrations, and the assets read from disk (the documentation PDF's fonts, dist/assets/fonts).
+for (const folder of [join(source, 'dist', 'prisma', 'migrations'), join(source, 'dist', 'assets')]) {
+  if (!existsSync(folder)) continue;
+  for (const name of readdirSync(folder, { recursive: true })) {
+    if (statSync(join(folder, name)).isFile()) always.push(relative(source, join(folder, name)));
   }
+}
+if (!existsSync(join(source, 'dist', 'assets', 'fonts', 'Roboto-Regular.ttf'))) {
+  console.error('dist/assets/fonts is missing: build the server first (pnpm --filter @task1/server build)');
+  process.exit(1);
 }
 
 rmSync(target, { recursive: true, force: true });

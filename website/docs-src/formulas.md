@@ -44,6 +44,7 @@ In the code editor formulas are coloured too, and the editor checks them as you 
 - An empty value counts as 0 in a calculation. Text that is not a number cannot be added (`"abc" + 1` fails: join text with `&`).
 - Comparisons compare numbers as numbers (`"10" > "9"` is true), dates by time, and everything else as text (case matters).
 - Formulas need no quotes around the whole value, even with spaces.
+- In `datatable --action:addcolumn --value` the formula is calculated once per row, and `$row.Column$` is that row's value: `--value:=$row.Price$ * $row.Qty$` (see [data table operations](variables.html#data-table-operations)).
 
 ### Text that starts with =
 

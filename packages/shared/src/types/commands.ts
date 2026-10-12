@@ -98,6 +98,8 @@ export interface ParamDefinition {
    * marks an area on the agent's screen and keeps its picture (the param gets the picture's id).
    * `webAnchor`/`desktopAnchor` capture a nearby element into --anchor (its selector only).
    * `webExtract` edits the columns of `capture --action:extract` (and opens the extraction wizard).
+   * `tableColumn` suggests the columns of the data tables named by {@link columnsOf} (when the task
+   * shows them); `aggregates` edits `datatable --action:groupby --aggregates` as rows (name, function, column).
    */
   picker?:
     | 'task'
@@ -121,7 +123,16 @@ export interface ParamDefinition {
     | 'webExtract'
     | 'duration'
     | 'outcomes'
-    | 'assignee';
+    | 'assignee'
+    | 'tableColumn'
+    | 'aggregates';
+  /**
+   * For `picker: 'tableColumn'` and `'aggregates'`: the params naming the data tables whose columns
+   * are suggested (`name` for a table variable without `$`, or a `$table$` reference such as `with`).
+   */
+  columnsOf?: readonly string[];
+  /** For `picker: 'tableColumn'`: the value is several columns, comma separated (e.g. `Email, Name`). */
+  multiple?: boolean;
   /**
    * Another param's editor sets this one (e.g. humantask --required, edited with the --fields
    * form): editors do not show it as a field of its own. Documentation still lists it.

@@ -93,7 +93,8 @@ Column names must be unique. In the editor, **Create table** opens a grid with t
 
 - `$people[0].Name$` reads a cell, `$people[1]$` a row (a record), `$people.Count$` the number of rows.
 - `loop --type:datatable --table:$people$ --variable:row` runs once per row; read cells as `$row.Name$`.
-- `capture --action:gettable`, `database --action:query`, `csv --action:read` and `json --action:todatatable` return data tables.
+- `capture --action:gettable`, `database --action:query`, `csv --action:read`, `excel --action:readrange` and `json --action:todatatable` return data tables.
+- Join, group, look up and total them with the `datatable` actions; see [Joining, grouping and looking up data tables](#data-table-operations).
 
 ### Files
 
@@ -155,10 +156,10 @@ Commands that produce a value write it into the variable named by `--output`. Th
 | Command | Output |
 |---|---|
 | `restapi` | A record: `StatusCode`, `IsSuccess`, `Body`, `Json`, `Headers`, `ContentType`, `ElapsedMs`, `File` |
-| `capture --action:gettable`, `database --action:query`, `csv --action:read`, `json --action:todatatable` | A data table |
+| `capture --action:gettable`, `database --action:query`, `csv --action:read`, `excel --action:readrange`, `json --action:todatatable`, `datatable --action:join`/`groupby`/`distinct` | A data table |
 | `capture --action:gettext`, `getproperty`, `ocr --action:read`, `clipboard --action:gettext`, `ai --action:ask` | Text |
 | `browser --action:open` / `window --action:open`, `attach` | A browser page / a window |
-| `mail --action:read` | A list of records: `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `IsRead`, `Attachments` |
+| `mail --action:read` (each item is what `loop --type:mail` gives) | A list of records: `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `IsRead`, `Attachments` |
 | `queue --action:next` (and `loop --type:queue`) | A record: `Found`, `Id`, `Reference`, `Data`, `Attempt`, `Priority`, `Status` |
 | `pdf --action:getinfo` | A record: `PageCount`, `Title`, `Author`, … |
 | `ocr --action:find` | A record: `Found`, `Text`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY` |
@@ -197,9 +198,75 @@ datatable --action:filter --name:orders --column:Total --operator:">" --value:10
 | [list](cmd:list) | `add`, `insert`, `setat`, `remove`, `removeat`, `clear`, `getat`, `count`, `isempty`, `contains`, `indexof`, `sort`, `reverse`, `join` |
 | [dictionary](cmd:dictionary) | `addkey`, `removekey`, `getvalue`, `containskey`, `keys`, `values`, `count`, `isempty`, `clear` |
 | [datetime](cmd:datetime) | `now`, `parse`, `adddays`, `addhours`, `addminutes`, `addseconds`, `addmonths`, `addyears`, `datediff`, `getpart`, `format` |
-| [datatable](cmd:datatable) | `addrow`, `removerow`, `getrow`, `getcell`, `setcell`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `filter`, `sort`, `reverse`, `isempty`, `clear` |
+| [datatable](cmd:datatable) | `addrow`, `removerow`, `getrow`, `getcell`, `setcell`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `filter`, `sort`, `reverse`, `isempty`, `clear`, `join`, `distinct`, `groupby`, `lookup`, `aggregate` |
 
 The [command reference](commands.html) lists the parameters of each action. Tasks written with the older all-in-one `variable` command (`variable --action:uppercase …`) keep working unchanged; new blocks use the commands above.
+
+## Joining, grouping and looking up data tables {#data-table-operations}
+
+Reports and reconciliations — sales per region, invoices matched to payments, employees without a manager — are a few `datatable` blocks. Each gives a new data table (or a value); without `--output` the table is replaced.
+
+```botream
+datatable --action:join --name:orders --with:$customers$ --on:"CustomerId=Id" --type:left --output:ordersWithCustomers
+datatable --action:distinct --name:applicants --columns:"Email" --output:uniqueApplicants
+datatable --action:groupby --name:sales --columns:"Region" --aggregates:"Total=sum(Amount), Orders=count(), Average=avg(Amount)" --output:summary
+datatable --action:addcolumn --name:lines --column:Total --value:=$row.Price$ * $row.Qty$
+datatable --action:lookup --name:rates --column:Currency --value:$invoice.Currency$ --return:Rate --default:1 --output:rate
+datatable --action:aggregate --name:sales --function:sum --column:Amount --output:totalSales
+```
+
+| Action | What it gives |
+|---|---|
+| `join` | Every row of the table with the matching rows of `--with`. `--on` names the column both tables share (`CustomerId`), or `Left=Right` when the names differ (`Id=CustomerId`); several pairs are separated by commas. `--type:inner` (default) keeps only rows with a match, `left` every row of the table (empty values where nothing matches), `full` also the rows of `--with` that matched nothing. The columns of `--with` are added; a name that is already taken gets a suffix, e.g. `Name_2`. |
+| `distinct` | The table without duplicate rows; with `--columns` only those columns are compared (e.g. the e-mail address). The first row of each is kept. |
+| `groupby` | One row per group of equal `--columns` values, with the calculations of `--aggregates`: `Name=function(Column)`, comma separated. Functions: `sum`, `count`, `avg`, `min`, `max`, `first`, `last`; `count()` counts the rows of the group. In the editor, **Calculations per group** is a list: choose the calculation and the column, and the name of the result column. |
+| `addcolumn` | A new column; with `--value` every row gets a value. A formula is calculated for each row, and `$row.Column$` is the value of that row: `--value:=$row.Price$ * $row.Qty$`, `--value:=if($row.Days$ > 30, "Late", "On time")`. A value without `=` is the same for every row (it may still use `$row.Column$`). |
+| `lookup` | The `--return` value of the first row whose `--column` equals `--value` (like Excel's VLOOKUP), or the whole row as a record when `--return` is empty. `--default` is the result when no row matches. |
+| `aggregate` | One number from a column: `--function:sum`, `count`, `avg`, `min` or `max`. `count` without `--column` counts the rows. |
+
+How values are compared: column names ignore case; numbers match numbers also when one is written as text (`1` and `"1.0"`), but codes with leading zeros such as `007` stay text; text ignores case and spaces at the ends; empty values never match in a join. Empty cells are skipped by the calculations; `sum` and `count` of nothing are 0, `avg`, `min` and `max` of nothing are empty.
+
+> **Tip:** `$row$` in `addcolumn --value` is the row being calculated, with the table's columns as fields (the formula builder lists them). If the task has its own variable called `row`, it keeps its value.
+
+In the editor, column fields list the columns the table is known to have — from **Create table**, the Extract data wizard, or an earlier join or group by — and any other name can be typed. These actions need an agent from this version; an older agent is refused the task with a message asking to update it.
+
+## Excel workbooks {#excel}
+
+The [excel](cmd:excel) command opens a workbook under a session name, and every following excel block (and `loop --type:excelrows`) uses that name:
+
+```botream
+excel --action:open --file:"C:\Reports\Sales.xlsx" --session:Sales
+excel --action:readrange --session:Sales --output:sales
+excel --action:writerange --session:Sales --range:"H1" --data:$summary$
+excel --action:close --session:Sales --save:true
+```
+
+`readrange` gives a data table whose columns are the first row (with `--header:false`, a list of rows). `writerange` writes a data table as its column names and its rows, so `readrange` → `datatable` blocks → `writerange` round-trips a sheet.
+
+There are two ways to open a workbook (`--engine` on `open`):
+
+| Engine | What it does |
+|---|---|
+| `file` (default) | Reads and writes the .xlsx file directly. Excel does not need to be installed, nothing is shown, and it is the fastest. |
+| `excel` | Works through Microsoft Excel on the agent machine: any file Excel opens (.xlsx, .xlsm, .xls, .xlsb, .csv), formulas calculated by Excel, and four more actions: `runmacro`, `refreshall`, `exportpdf` and `autofit`. `--visible:false` works without showing the Excel window. |
+
+```botream
+excel --action:open --file:"C:\Reports\Sales.xlsm" --session:Sales --engine:excel --visible:false
+excel --action:refreshall --session:Sales
+excel --action:runmacro --session:Sales --macro:"Module1.FormatReport" --args:"2026, 10"
+excel --action:autofit --session:Sales --range:"A:F"
+excel --action:exportpdf --session:Sales --file:"C:\Reports\Sales.pdf" --scope:workbook
+excel --action:close --session:Sales --save:true
+```
+
+- `runmacro` runs a VBA macro of the workbook (`Module1.FormatReport` or just `FormatReport`); `--args` passes values to it (a list variable or comma-separated values) and `--output` receives what a `Function` returns.
+- `refreshall` refreshes every data connection, query and pivot table and waits until Excel has finished.
+- `exportpdf` saves the active sheet (`--scope:sheet`, the default) or every sheet (`--scope:workbook`) as a PDF.
+- `autofit` makes the columns as wide as their contents.
+
+Botream starts its own Excel for each session, turns off Excel's questions (such as "Update links?"), and always closes it again — after `close`, when the task ends and when it fails — so no Excel is left running in the background. Changes are only saved with `save`, `saveas` or `close --save:true`.
+
+> **Note:** The `excel` engine needs Microsoft Excel installed on the agent machine and the agent running in a signed-in Windows session. A task with `--engine:excel` needs an agent from this version. Macros run only when Excel allows them for the file (Trust Center).
 
 ## Task inputs and outputs
 

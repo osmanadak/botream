@@ -3,6 +3,8 @@ import type {
   CreateCredentialRequest,
   CreateVaultRequest,
   ReplaceVaultPermissionsRequest,
+  TestCyberArkConnectionRequest,
+  TestCyberArkCredentialRequest,
   UpdateCredentialRequest,
   UpdateVaultRequest,
 } from '@task1/shared';
@@ -59,5 +61,9 @@ export function useVaultMutations() {
       onSuccess: refresh,
     }),
     removeCredential: useMutation({ mutationFn: (id: number) => vaultService.removeCredential(id), onSuccess: refresh }),
+    testConnection: useMutation({ mutationFn: (request: TestCyberArkConnectionRequest) => vaultService.testCyberArkConnection(request) }),
+    testCredential: useMutation({
+      mutationFn: ({ vaultId, request }: { vaultId: number; request: TestCyberArkCredentialRequest }) => vaultService.testCyberArkCredential(vaultId, request),
+    }),
   };
 }

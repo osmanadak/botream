@@ -51,7 +51,7 @@ type LocalCopyWithVersion = TaskWithRelations['localCopies'][number];
 type Tx = Prisma.TransactionClient;
 
 /** Public tasks, and the tasks only in this user's local workspace (never pushed). */
-function visibleWhere(userId: number): Prisma.TaskWhereInput {
+export function visibleWhere(userId: number): Prisma.TaskWhereInput {
   return { isActive: true, OR: [{ currentVersionId: { not: null } }, { localCopies: { some: { userId } } }] };
 }
 

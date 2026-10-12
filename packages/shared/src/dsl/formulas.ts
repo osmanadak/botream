@@ -165,6 +165,7 @@ const NO_FORMULA_PICKERS = new Set<ParamDefinition['picker']>([
   'outcomes',
   'assignee',
   'screenImage',
+  'aggregates',
 ]);
 
 /**

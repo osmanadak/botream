@@ -39,6 +39,7 @@ The panels can be resized by dragging their borders. The line under the center s
 - **Undo** and **Redo** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z).
 - **Record** records what you do in Chrome and in Windows programs; see [Recording](recorder.html). **AI Task Generator** writes commands from a description; see [AI features](ai.html).
 - **History** opens the version history, the compare button next to it compares versions; see [Versions and workspaces](versions.html).
+- The documentation button next to them opens the task's documentation (technical description, developer notes, generated summary, PDF); see [Task documentation](documentation.html).
 - **Run** starts the task on an agent, **Debug** starts it with the debugger (**Debug tasks** permission); see [Running tasks](running-tasks.html) and [Debugging](debugging.html).
 - **Save** (Ctrl+S) writes your local copy. **Push** publishes it as the next public version.
 

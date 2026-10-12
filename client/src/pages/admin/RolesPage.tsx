@@ -192,8 +192,11 @@ function RoleDrawer({ open, role, onClose }: RoleDrawerProps) {
       }
       onClose();
     } catch (error) {
-      const nameIssue = toApiError(error)?.issues?.find((issue) => issue.path === 'name');
+      const apiError = toApiError(error);
+      const nameIssue = apiError?.issues?.find((issue) => issue.path === 'name');
       if (nameIssue) form.setFields([{ name: 'name', errors: [t(nameIssue.message)] }]);
+      // A duplicate name (409) belongs on the Name field, not in a toast.
+      else if (apiError?.statusCode === 409 && /already exists/i.test(apiError.message)) form.setFields([{ name: 'name', errors: [t("A role named '{name}' already exists", { name: values.name.trim() })] }]);
       else message.error(getErrorMessage(error));
     }
   };

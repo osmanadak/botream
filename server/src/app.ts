@@ -27,6 +27,8 @@ import { folderRoutes } from './routes/folders.js';
 import { settingsRoutes } from './routes/settings.js';
 import { systemRoutes } from './routes/system.js';
 import { taskRoutes } from './routes/tasks.js';
+import { taskDocumentationRoutes } from './routes/task-documentation.js';
+import { TaskDocumentationService } from './services/task-documentation-service.js';
 import { userRoutes } from './routes/users.js';
 import { vaultRoutes } from './routes/vaults.js';
 import { AccessService } from './services/access-service.js';
@@ -102,10 +104,13 @@ export interface BuildAppOptions {
   licensePublicKey?: string;
   /** The current time for licensing (tests move it to check trials and expiry). */
   licenseClock?: () => Date;
+  /** Where log lines go instead of stdout (tests check that secrets never reach the log). */
+  logStream?: { write(line: string): void };
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
-  const app = Fastify({ logger: buildLoggerOptions(env) });
+  const loggerOptions = buildLoggerOptions(env);
+  const app = Fastify({ logger: options.logStream && typeof loggerOptions === 'object' ? { ...loggerOptions, transport: undefined, stream: options.logStream } : loggerOptions });
 
   const webRoot = resolveWebRoot(env.WEB_ROOT);
   await app.register(errorHandlerPlugin, { serveWebApp: webRoot !== null });
@@ -242,6 +247,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const aiTaskService = new AiTaskService(aiClient, auditService);
   const aiExploreService = new AiExploreService(app.prisma, hub, captureService, aiClient, auditService, app.log, settingsService);
   await app.register(aiRoutes, { prefix: '/api', aiTaskService, aiExploreService });
+  const taskDocumentationService = new TaskDocumentationService(app.prisma, aiClient, settingsService, auditService);
+  await app.register(taskDocumentationRoutes, { prefix: '/api', taskDocumentationService });
 
   if (options.realtime !== false) {
     // Nothing survives a restart: agents reconnect and in-flight executions lost their agent.

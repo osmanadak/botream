@@ -15,6 +15,7 @@ import {
   summarizeCommand,
   topLevelSelection,
   validateCommands,
+  variableParts,
   type Command,
   type CommandClause,
   type CommandName,
@@ -41,6 +42,7 @@ import { DurationEditor } from './DurationEditor';
 import { ErrorOptionFields } from './ErrorOptionFields';
 import { FormulaButton, FormulaField } from './FormulaField';
 import { HumanTaskFormEditor } from './HumanTaskFormEditor';
+import { AggregatesEditor } from './AggregatesEditor';
 import { ExtractColumnsEditor } from './ExtractWizard/ExtractColumnsEditor';
 import { ParamField, paramLabel } from './ParamField';
 import { RunTaskMappings } from './RunTaskMappings';
@@ -66,10 +68,22 @@ interface FieldListProps {
   command?: string;
 }
 
-function FieldList({ definitions, params, errors, variables, typedValue, onChange, onPatch, command }: FieldListProps) {
+/**
+ * `datatable --action:addcolumn --value`: the value is worked out per row, so `$row$` (with the table's
+ * columns) is offered there like a variable of the task.
+ */
+function withRowVariable(variables: readonly DeclaredVariable[], params: CommandParams): readonly DeclaredVariable[] {
+  const table = variables.find((variable) => variable.name.toLowerCase() === params.name?.trim().toLowerCase());
+  const fields = table ? variableParts(table).keys : [];
+  return [{ name: 'row', type: 'record', source: 'the row being calculated', fields }, ...variables.filter((variable) => variable.name.toLowerCase() !== 'row')];
+}
+
+function FieldList({ definitions, params, errors, variables: taskVariables, typedValue, onChange, onPatch, command }: FieldListProps) {
   return (
     <>
       {definitions.filter((definition) => !definition.hidden).map((definition) => {
+        const variables =
+          (command === 'datatable' || command === 'variable') && params.action === 'addcolumn' && definition.name === 'value' ? withRowVariable(taskVariables, params) : taskVariables;
         const problem = errors.get(definition.name);
         const isTyped = typedValue?.param === definition.name;
         // Values, text, numbers and true/false may be formulas (=$price$ * 1.2): an fx button opens the builder.
@@ -87,7 +101,8 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
                     <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 12 }} />
                   </Tooltip>
                 )}
-                {formulaCapable && (
+                {/* One fx entry point: on the label until the field holds a formula, then inside the formula field. */}
+                {formulaCapable && formula === undefined && (
                   <FormulaButton
                     label={paramLabel(definition.name, command)}
                     value={params[definition.name]}
@@ -114,6 +129,8 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
               <ElementPropertiesEditor kind={definition.picker === 'webProperties' ? 'web' : 'desktop'} params={params} onChange={onPatch} />
             ) : definition.picker === 'humanTaskForm' ? (
               <HumanTaskFormEditor params={params} onChange={onPatch} />
+            ) : definition.picker === 'aggregates' ? (
+              <AggregatesEditor params={params} variables={variables} onChange={onPatch} />
             ) : definition.picker === 'webExtract' ? (
               <ExtractColumnsEditor params={params} onChange={onPatch} />
             ) : definition.picker === 'duration' ? (

@@ -19,6 +19,9 @@ export * from './schemas/ai-command-schemas.js';
 export * from './schemas/ai-explore-schemas.js';
 export * from './schemas/admin-schemas.js';
 export * from './schemas/license-schemas.js';
+export * from './schemas/documentation-schemas.js';
+export { buildTechnicalSummary, describeConnectionString, flowOutlineText, FLOW_OUTLINE_LIMIT, redactParams } from './documentation/technical-summary.js';
+export { inlineText, parseInlines, parseMarkdown, type MarkdownBlock, type MarkdownInline, type MarkdownList, type MarkdownListItem } from './documentation/markdown.js';
 export { cronError, describeCron, nextRunTimes } from './schedule/cron.js';
 export * from './templates/task-templates.js';
 
@@ -102,6 +105,8 @@ export {
 } from './dsl/screen-conditions.js';
 export * from './dsl/recording.js';
 export * from './dsl/web-extract.js';
+export * from './dsl/mail-loop.js';
+export * from './dsl/data-tables.js';
 export { canRunFrom, isDeclaration, runFrom } from './dsl/run-from.js';
 export * from './dsl/error-handling.js';
 export * from './dsl/formulas.js';

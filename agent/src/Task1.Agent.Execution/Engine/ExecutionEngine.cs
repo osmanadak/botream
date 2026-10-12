@@ -446,9 +446,15 @@ public sealed partial class ExecutionEngine
                 }
                 break;
             case "excelrows":
-                var workbook = context.GetSession<ExcelSession>(ExcelSession.Kind, command.Text(context, "session"));
-                var rowSheet = command.Param("sheet") is null ? workbook.Sheet : Excel.Sheet(workbook.Workbook, command.Text(context, "sheet"));
-                foreach (var row in Excel.Rows(rowSheet, command.Bool(context, "header", true)))
+                var excelSession = context.GetSession<object>(ExcelSession.Kind, command.Text(context, "session"));
+                var rowSheetName = command.Param("sheet") is null ? null : command.Text(context, "sheet");
+                // A workbook opened with --engine:excel gives its rows through Microsoft Excel.
+                var excelRows = excelSession is ExcelAppSession excelApp
+                    ? excelApp.Rows(rowSheetName, command.Bool(context, "header", true))
+                    : Excel.Rows(
+                        rowSheetName is null ? ((ExcelSession)excelSession).Sheet : Excel.Sheet(((ExcelSession)excelSession).Workbook, rowSheetName),
+                        command.Bool(context, "header", true));
+                foreach (var row in excelRows)
                 {
                     if (!await IterationAsync(row)) break;
                 }

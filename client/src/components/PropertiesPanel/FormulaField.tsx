@@ -33,7 +33,10 @@ interface FormulaButtonProps {
   onChange: (value: string | undefined) => void;
 }
 
-/** The "fx" button next to a field's name: opens the formula builder for that field. */
+/**
+ * The "fx" button next to a field's name: opens the formula builder for that field. Shown only
+ * while the field holds no formula; a formula field has its own fx button (never two).
+ */
 export function FormulaButton({ label, value, variables, onChange }: FormulaButtonProps) {
   const [open, setOpen] = useState(false);
   return (

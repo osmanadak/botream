@@ -42,6 +42,10 @@ endloop
 loop --type:eachfolder --folder:"C:\Projects" --subfolder:false --variable:folder
     log --message:"Folder: $folder.Name$"
 endloop
+loop --type:mail --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --folder:INBOX --unread:true --subject:"Invoice" --hasattachments:true --max:50 --variable:msg --index:i
+    mail --action:saveattachments --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --id:$msg.Id$ --destination:"C:\Invoices" --filter:"*.pdf"
+    mail --action:markread --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --id:$msg.Id$
+endloop
 try
     capture --action:click --dompath:"//button[@id='submit']"
 catch
@@ -104,6 +108,18 @@ excel --action:getsheets --session:Invoices --output:sheetList
 excel --action:save --session:Invoices
 excel --action:saveas --session:Invoices --file:"C:\output.xlsx"
 excel --action:close --session:Invoices
+excel --action:open --file:"C:\Reports\Sales.xlsm" --session:Sales --engine:excel --visible:false
+excel --action:refreshall --session:Sales
+excel --action:runmacro --session:Sales --macro:"Module1.FormatReport" --args:"2026, 10" --output:macroResult
+excel --action:autofit --session:Sales --range:"A:F"
+excel --action:exportpdf --session:Sales --file:"C:\Reports\Sales.pdf" --scope:workbook
+excel --action:close --session:Sales --save:true
+datatable --action:join --name:orders --with:$customers$ --on:"CustomerId=Id" --type:left --output:ordersWithCustomers
+datatable --action:distinct --name:applicants --columns:"Email" --output:uniqueApplicants
+datatable --action:groupby --name:sales --columns:"Region, Month" --aggregates:"Total=sum(Amount), Orders=count(), Average=avg(Amount), Last=max(Date)" --output:summary
+datatable --action:addcolumn --name:lines --column:Total --value:=$row.Price$ * $row.Qty$
+datatable --action:lookup --name:rates --column:Currency --value:$invoice.Currency$ --return:Rate --default:1 --output:rate
+datatable --action:aggregate --name:sales --function:sum --column:Amount --output:totalSales
 xml --action:open --file:"C:\orders.xml" --session:Orders
 xml --action:create --session:Report --root:"Report"
 xml --action:getvalue --session:Orders --xpath:"/Orders/Order[1]/Total" --output:total

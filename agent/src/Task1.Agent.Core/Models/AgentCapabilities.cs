@@ -41,6 +41,20 @@ public static class AgentCapabilities
     /// </summary>
     public const string Formulas = "formulas";
 
+    /// <summary>
+    /// Data table operations: <c>join</c> (with <c>--with</c>), <c>distinct</c>, <c>groupby</c>,
+    /// <c>lookup</c>, <c>aggregate</c> and <c>addcolumn --value</c>. The server refuses tasks with them
+    /// for agents that do not announce it.
+    /// </summary>
+    public const string TableOperations = "table-operations";
+
+    /// <summary>
+    /// Microsoft Excel through COM: <c>excel --action:open --engine:excel</c> and the actions only it
+    /// has (<c>runmacro</c>, <c>refreshall</c>, <c>exportpdf</c>, <c>autofit</c>). The server refuses
+    /// tasks with them for agents that do not announce it.
+    /// </summary>
+    public const string ExcelApp = "excel-app";
+
     /// <summary>Capabilities every agent of this version has.</summary>
-    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas];
+    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp];
 }

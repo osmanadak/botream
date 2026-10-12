@@ -56,7 +56,9 @@ describe('task templates', () => {
       for (const node of nodes) {
         for (const [param, value] of Object.entries(node.params)) {
           for (const reference of findReferences(value)) {
-            expect(declared.has(reference.name.toLowerCase()), `${template.id}: --${param} of ${node.type} uses $${reference.name}$`).toBe(true);
+            // datatable --action:addcolumn --value: $row$ is the row being calculated.
+            if (node.type === 'datatable' && node.params.action === 'addcolumn' && param === 'value' && reference.name.toLowerCase() === 'row') continue;
+            expect(declared.has(reference.name.toLowerCase()),`${template.id}: --${param} of ${node.type} uses $${reference.name}$`).toBe(true);
           }
         }
       }
@@ -82,7 +84,7 @@ describe('task templates', () => {
   it('mail templates name the account through --vault and --credential', () => {
     for (const template of TASK_TEMPLATES) {
       walk(parseDsl(template.dsl).commands, (command) => {
-        if (command.type !== 'mail') return;
+        if (command.type !== 'mail' && !(command.type === 'loop' && command.params.type === 'mail')) return;
         expect(command.params.vault, template.id).toBeTruthy();
         expect(command.params.credential, template.id).toBeTruthy();
       });

@@ -143,6 +143,17 @@ const tr: Record<string, string> = {
   'Vault not found': 'Kasa bulunamadı',
   'Credential not found': 'Kimlik bilgisi bulunamadı',
   'You can use the credentials of this vault but not change them': 'Bu kasanın kimlik bilgilerini kullanabilirsiniz ancak değiştiremezsiniz',
+  'The type of a vault cannot change while it has credentials': 'Kasada kimlik bilgileri varken kasanın türü değiştirilemez',
+  'Only CyberArk vaults have connection settings': 'Bağlantı ayarları yalnızca CyberArk kasalarında olur',
+  'A CyberArk vault needs its connection settings': 'Bir CyberArk kasası bağlantı ayarlarına ihtiyaç duyar',
+  'Credentials of a CyberArk vault have no password: CyberArk keeps it': 'CyberArk kasasındaki kimlik bilgilerinin parolası yoktur: parolayı CyberArk saklar',
+  'Enter where CyberArk finds the account (safe and object, or a query)': 'CyberArk’ın hesabı nerede bulacağını girin (safe ve nesne ya da bir sorgu)',
+  'Only credentials of a CyberArk vault have a CyberArk lookup': 'CyberArk araması yalnızca CyberArk kasasındaki kimlik bilgilerinde olur',
+  'Only credentials of a CyberArk vault can be tested': 'Yalnızca CyberArk kasasındaki kimlik bilgileri test edilebilir',
+  'The client certificate cannot be opened: wrong password, or not a PFX (.pfx/.p12) file with its private key':
+    'İstemci sertifikası açılamıyor: parola yanlış ya da dosya özel anahtarını içeren bir PFX (.pfx/.p12) dosyası değil',
+  'The CA certificate cannot be read: paste a certificate in PEM format (-----BEGIN CERTIFICATE-----)':
+    'CA sertifikası okunamıyor: PEM biçiminde bir sertifika yapıştırın (-----BEGIN CERTIFICATE-----)',
 
   // Setup
   'Finish the setup in a browser on the server itself (http://localhost)': 'Kurulumu sunucunun kendisindeki bir tarayıcıda tamamlayın (http://localhost)',

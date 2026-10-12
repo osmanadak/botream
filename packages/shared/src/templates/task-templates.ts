@@ -36,13 +36,11 @@ export const TASK_TEMPLATES: readonly TaskTemplate[] = [
     inputs: ['The mail account (vault and credential) and the IMAP server on the mail blocks', 'The folder for the attachments', 'The subject to look for'],
     dsl: dsl(String.raw`
 comment --text:"Saves the PDF attachments of unread e-mails into a folder and marks the e-mails as read."
-comment --text:"Before the first run: on each mail block choose your vault and the mail account's credential (Vaults page), and the IMAP server of your provider."
+comment --text:"Before the first run: on the loop and on each mail block choose your vault and the mail account's credential (Vaults page), and the IMAP server of your provider."
 input --name:attachmentFolder --type:string --default:"C:\Botream\Attachments" --required:false
 input --name:subjectFilter --type:string --default:"Invoice" --required:false
 folder --action:create --path:$attachmentFolder$
-mail --action:read --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --unread:true --subject:$subjectFilter$ --hasattachments:true --max:50 --output:messages
-log --message:"Found $messages.Count$ unread e-mails with attachments"
-loop --type:list --list:$messages$ --variable:message
+loop --type:mail --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --unread:true --subject:$subjectFilter$ --hasattachments:true --max:50 --variable:message
     mail --action:saveattachments --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --id:$message.Id$ --destination:$attachmentFolder$ --filter:"*.pdf" --output:savedFiles
     log --message:"Saved the PDF files of: $message.Subject$"
     mail --action:markread --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --id:$message.Id$
@@ -124,6 +122,35 @@ excel --action:open --file:$excelFile$ --session:Export --create:true
 excel --action:writerange --session:Export --range:"A1" --data:$table$
 excel --action:close --session:Export --save:true
 log --message:"Copied $rowCount$ rows to $excelFile$"
+`),
+  },
+  {
+    id: 'excel-monthly-sales-summary',
+    title: 'Monthly sales summary from Excel',
+    description: 'Reads the sales of a month from Excel, calculates the revenue of every row, totals it per region and writes a summary report with the grand total.',
+    category: 'Excel & data',
+    inputs: ['The Excel file with the sales (a header row with Region, Product, Quantity, UnitPrice)', 'The report file to write'],
+    dsl: dsl(String.raw`
+comment --text:"Totals a month of sales per region: revenue per row, a group by region and a grand total, written into an Excel report."
+comment --text:"The sales sheet needs a header row with the columns Region, Product, Quantity and UnitPrice (change the names in the blocks below to your columns)."
+input --name:salesFile --type:string --default:"C:\Botream\Sales.xlsx" --required:false
+input --name:reportFile --type:string --default:"C:\Botream\Sales summary.xlsx" --required:false
+excel --action:open --file:$salesFile$ --session:Sales
+excel --action:readrange --session:Sales --output:sales
+excel --action:close --session:Sales
+comment --text:"Revenue of every row: the formula is calculated for each row, and row.Quantity between dollar signs is that row's quantity."
+datatable --action:addcolumn --name:sales --column:Revenue --value:=$row.Quantity$ * $row.UnitPrice$
+datatable --action:groupby --name:sales --columns:Region --aggregates:"Revenue=sum(Revenue), Orders=count(), AverageOrder=avg(Revenue)" --output:summary
+datatable --action:sort --name:summary --column:Revenue --ascending:false
+datatable --action:aggregate --name:sales --function:sum --column:Revenue --output:totalRevenue
+datatable --action:rowcount --name:summary --output:regionCount
+excel --action:open --file:$reportFile$ --session:Report --create:true
+excel --action:writerange --session:Report --range:"A1" --data:$summary$
+excel --action:formatcell --session:Report --range:"A1:D1" --bold:true
+excel --action:writecell --session:Report --col:A --row:=$regionCount$ + 3 --value:"Total"
+excel --action:writecell --session:Report --col:B --row:=$regionCount$ + 3 --value:$totalRevenue$
+excel --action:close --session:Report --save:true
+log --message:="Total revenue " & format($totalRevenue$, "#,##0.00") & " in " & $regionCount$ & " regions, written to " & $reportFile$
 `),
   },
   {

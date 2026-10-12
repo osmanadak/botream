@@ -1,14 +1,22 @@
 import type {
-  CreateCredentialRequest,
-  CreateVaultRequest,
+  CertificateInfo,
   CredentialDto,
   CredentialRequestPayload,
-  UpdateCredentialRequest,
-  UpdateVaultRequest,
+  CyberArkLookup,
+  CyberArkSettingsDto,
+  CyberArkTestResult,
   VaultAccess,
   VaultDto,
   VaultPermissionDto,
+  VaultType,
+  createCredentialRequestSchema,
+  createVaultRequestSchema,
+  cyberArkSettingsInputSchema,
   replaceVaultPermissionsRequestSchema,
+  testCyberArkConnectionRequestSchema,
+  testCyberArkCredentialRequestSchema,
+  updateCredentialRequestSchema,
+  updateVaultRequestSchema,
 } from '@task1/shared';
 import type { z } from 'zod';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
@@ -17,8 +25,33 @@ import type { AuthUser } from '../utils/jwt.js';
 import type { SecretBox } from '../utils/secret-box.js';
 import { can, type AccessService } from './access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
+import { CyberArkError, describeLookup, describePem, describePfx, fetchCyberArkAccount, type CyberArkConnection } from './cyberark-client.js';
 
 type PermissionInput = z.output<typeof replaceVaultPermissionsRequestSchema>['permissions'][number];
+type CreateVaultInput = z.output<typeof createVaultRequestSchema>;
+type UpdateVaultInput = z.output<typeof updateVaultRequestSchema>;
+type CyberArkSettingsInput = z.output<typeof cyberArkSettingsInputSchema>;
+type CreateCredentialInput = z.output<typeof createCredentialRequestSchema>;
+type UpdateCredentialInput = z.output<typeof updateCredentialRequestSchema>;
+type TestConnectionInput = z.output<typeof testCyberArkConnectionRequestSchema>;
+type TestCredentialInput = z.output<typeof testCyberArkCredentialRequestSchema>;
+
+/** A CyberArk vault's connection as stored (encrypted as one JSON blob, certificates included). */
+interface StoredCyberArkSettings {
+  ccpUrl: string;
+  appId: string;
+  verifyTls: boolean;
+  timeoutSeconds: number;
+  connectionTimeout: number | null;
+  clientCertificate: ({ pfxBase64: string; password: string } & CertificateInfo) | null;
+  caCertificate: ({ pem: string } & CertificateInfo) | null;
+}
+
+/** The secret of one credential and who it is for (never logged, never returned by the API). */
+interface Secret {
+  username: string;
+  password: string;
+}
 
 const FULL_ACCESS: VaultAccess = { canRead: true, canWrite: true };
 const READ_ONLY: VaultAccess = { canRead: true, canWrite: false };
@@ -28,12 +61,48 @@ function grantsFor(user: Pick<AuthUser, 'id' | 'roles'>): Prisma.VaultPermission
   return { OR: [{ userId: user.id }, ...(user.roles.length > 0 ? [{ role: { name: { in: user.roles } } }] : [])] };
 }
 
+function parseLookup(json: string | null): CyberArkLookup | null {
+  if (!json) return null;
+  try {
+    const value = JSON.parse(json) as Partial<CyberArkLookup>;
+    return { safe: value.safe ?? null, folder: value.folder ?? null, object: value.object ?? null, query: value.query ?? null };
+  } catch {
+    return null;
+  }
+}
+
+function toConnection(settings: StoredCyberArkSettings): CyberArkConnection {
+  return {
+    ccpUrl: settings.ccpUrl,
+    appId: settings.appId,
+    verifyTls: settings.verifyTls,
+    timeoutSeconds: settings.timeoutSeconds,
+    connectionTimeout: settings.connectionTimeout,
+    clientCertificate: settings.clientCertificate ? { pfxBase64: settings.clientCertificate.pfxBase64, password: settings.clientCertificate.password } : null,
+    caCertificate: settings.caCertificate?.pem ?? null,
+  };
+}
+
+function toSettingsDto(settings: StoredCyberArkSettings): CyberArkSettingsDto {
+  const certificate = (value: CertificateInfo | null): CertificateInfo | null => (value ? { subject: value.subject, issuer: value.issuer, expiresAt: value.expiresAt } : null);
+  return {
+    ccpUrl: settings.ccpUrl,
+    appId: settings.appId,
+    verifyTls: settings.verifyTls,
+    timeoutSeconds: settings.timeoutSeconds,
+    connectionTimeout: settings.connectionTimeout,
+    clientCertificate: certificate(settings.clientCertificate),
+    caCertificate: certificate(settings.caCertificate),
+  };
+}
+
 function toCredentialDto(credential: Prisma.CredentialGetPayload<{ include: { createdBy: { select: { username: true } } } }>): CredentialDto {
   return {
     id: credential.id,
     vaultId: credential.vaultId,
     name: credential.name,
     username: credential.username,
+    cyberArk: parseLookup(credential.lookupJson),
     description: credential.description,
     createdBy: credential.createdBy.username,
     createdAt: credential.createdAt.toISOString(),
@@ -74,35 +143,70 @@ export class VaultService {
       include: { createdBy: { select: { username: true } }, _count: { select: { credentials: true } } },
       orderBy: { name: 'asc' },
     });
-    return vaults.map((vault) => ({
-      id: vault.id,
-      name: vault.name,
-      description: vault.description,
-      credentialCount: vault._count.credentials,
-      createdBy: vault.createdBy.username,
-      createdAt: vault.createdAt.toISOString(),
-      updatedAt: vault.updatedAt.toISOString(),
-      access: can(user, 'vaults.manage') ? FULL_ACCESS : READ_ONLY,
-    }));
+    const manages = can(user, 'vaults.manage');
+    return vaults.map((vault) => {
+      const type = this.typeOf(vault);
+      const settings = manages && type === 'cyberark' ? this.readSettings(vault) : null;
+      return {
+        id: vault.id,
+        name: vault.name,
+        description: vault.description,
+        type,
+        cyberArk: settings ? toSettingsDto(settings) : null,
+        credentialCount: vault._count.credentials,
+        createdBy: vault.createdBy.username,
+        createdAt: vault.createdAt.toISOString(),
+        updatedAt: vault.updatedAt.toISOString(),
+        access: manages ? FULL_ACCESS : READ_ONLY,
+      };
+    });
   }
 
-  async create(input: CreateVaultRequest, actor: AuthUser, ipAddress: string): Promise<VaultDto> {
+  async create(input: CreateVaultInput, actor: AuthUser, ipAddress: string): Promise<VaultDto> {
     await this.assertVaultNameFree(input.name);
+    const settings = input.type === 'cyberark' && input.cyberArk ? this.mergeSettings(null, input.cyberArk) : null;
     const vault = await this.prisma.vault.create({
-      data: { name: input.name, description: input.description ?? null, createdById: actor.id },
+      data: {
+        name: input.name,
+        description: input.description ?? null,
+        type: input.type,
+        providerSettingsEncrypted: settings ? this.secrets.encrypt(JSON.stringify(settings)) : null,
+        createdById: actor.id,
+      },
     });
-    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.vaultCreate, entityType: 'Vault', entityId: vault.id, details: { name: vault.name }, ipAddress });
+    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.vaultCreate, entityType: 'Vault', entityId: vault.id, details: { name: vault.name, type: input.type }, ipAddress });
     return this.get(vault.id, actor);
   }
 
-  async update(id: number, input: UpdateVaultRequest, actor: AuthUser, ipAddress: string): Promise<VaultDto> {
-    await this.getOrThrow(id);
+  /** The type changes only while the vault has no credentials; certificates left out are kept. */
+  async update(id: number, input: UpdateVaultInput, actor: AuthUser, ipAddress: string): Promise<VaultDto> {
+    const vault = await this.getOrThrow(id);
     if (input.name !== undefined) await this.assertVaultNameFree(input.name, id);
+    const currentType = this.typeOf(vault);
+    const type = input.type ?? currentType;
+    if (type !== currentType && (await this.prisma.credential.count({ where: { vaultId: id } })) > 0) {
+      throw AppError.conflict('The type of a vault cannot change while it has credentials');
+    }
+    if (type === 'botream' && input.cyberArk !== undefined) throw AppError.badRequest('Only CyberArk vaults have connection settings');
+    if (type === 'cyberark' && currentType !== 'cyberark' && input.cyberArk === undefined) throw AppError.badRequest('A CyberArk vault needs its connection settings');
+
+    let providerSettingsEncrypted: string | null | undefined;
+    if (type === 'botream' && currentType !== 'botream') providerSettingsEncrypted = null;
+    if (type === 'cyberark' && input.cyberArk !== undefined) {
+      const stored = currentType === 'cyberark' ? this.readSettings(vault) : null;
+      providerSettingsEncrypted = this.secrets.encrypt(JSON.stringify(this.mergeSettings(stored, input.cyberArk)));
+    }
     await this.prisma.vault.update({
       where: { id },
-      data: { ...(input.name !== undefined ? { name: input.name } : {}), ...(input.description !== undefined ? { description: input.description } : {}) },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(type !== currentType ? { type } : {}),
+        ...(providerSettingsEncrypted !== undefined ? { providerSettingsEncrypted } : {}),
+      },
     });
-    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.vaultUpdate, entityType: 'Vault', entityId: id, details: { changedFields: Object.keys(input) }, ipAddress });
+    // Which fields changed, never their values (the certificate and its password are secrets).
+    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.vaultUpdate, entityType: 'Vault', entityId: id, details: { changedFields: Object.keys(input), type }, ipAddress });
     return this.get(id, actor);
   }
 
@@ -175,15 +279,18 @@ export class VaultService {
     return credentials.map(toCredentialDto);
   }
 
-  async createCredential(vaultId: number, input: CreateCredentialRequest, actor: AuthUser, ipAddress: string): Promise<CredentialDto> {
+  async createCredential(vaultId: number, input: CreateCredentialInput, actor: AuthUser, ipAddress: string): Promise<CredentialDto> {
     await this.requireAccess(vaultId, actor, 'write');
+    const type = this.typeOf(await this.getOrThrow(vaultId));
+    this.assertCredentialFitsVault(type, input);
     await this.assertCredentialNameFree(vaultId, input.name);
     const credential = await this.prisma.credential.create({
       data: {
         vaultId,
         name: input.name,
         username: input.username ?? null,
-        passwordEncrypted: this.secrets.encrypt(input.password),
+        passwordEncrypted: type === 'botream' && input.password !== undefined ? this.secrets.encrypt(input.password) : null,
+        lookupJson: type === 'cyberark' && input.cyberArk ? JSON.stringify(input.cyberArk) : null,
         description: input.description ?? null,
         createdById: actor.id,
       },
@@ -200,9 +307,10 @@ export class VaultService {
     return toCredentialDto(credential);
   }
 
-  async updateCredential(id: number, input: UpdateCredentialRequest, actor: AuthUser, ipAddress: string): Promise<CredentialDto> {
+  async updateCredential(id: number, input: UpdateCredentialInput, actor: AuthUser, ipAddress: string): Promise<CredentialDto> {
     const existing = await this.getCredentialOrThrow(id);
     await this.requireAccess(existing.vaultId, actor, 'write');
+    this.assertCredentialFitsVault(this.typeOf(await this.getOrThrow(existing.vaultId)), input, true);
     if (input.name !== undefined) await this.assertCredentialNameFree(existing.vaultId, input.name, id);
     const credential = await this.prisma.credential.update({
       where: { id },
@@ -211,6 +319,7 @@ export class VaultService {
         ...(input.username !== undefined ? { username: input.username } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.password !== undefined ? { passwordEncrypted: this.secrets.encrypt(input.password) } : {}),
+        ...(input.cyberArk !== undefined ? { lookupJson: JSON.stringify(input.cyberArk) } : {}),
       },
       include: { createdBy: { select: { username: true } } },
     });
@@ -271,14 +380,7 @@ export class VaultService {
     const credential = await this.prisma.credential.findUnique({ where: { vaultId_name: { vaultId: vault.id, name: request.credential } } });
     if (!credential) return deny(`Credential '${request.credential}' not found in vault '${request.vault}'`);
 
-    await this.audit.record({
-      userId: owner.id,
-      action: AUDIT_ACTIONS.credentialAccess,
-      entityType: 'Credential',
-      entityId: credential.id,
-      details: { executionId: request.executionId, agentId, vault: vault.name, credential: credential.name },
-    });
-    return { username: credential.username ?? '', password: this.secrets.decrypt(credential.passwordEncrypted) };
+    return this.readSecret(vault, credential, owner.id, { executionId: request.executionId, agentId }, `Botream execution ${request.executionId}`);
   }
 
   /**
@@ -298,11 +400,158 @@ export class VaultService {
     if (!access.canRead) return deny(`The user who set this up has no access to vault '${vaultName}'`);
     const credential = await this.prisma.credential.findUnique({ where: { vaultId_name: { vaultId: vault.id, name: credentialName } } });
     if (!credential) return deny(`Credential '${credentialName}' not found in vault '${vaultName}'`);
-    await this.audit.record({ userId: owner.id, action: AUDIT_ACTIONS.credentialAccess, entityType: 'Credential', entityId: credential.id, details: { ...context, vault: vault.name, credential: credential.name } });
-    return { username: credential.username ?? '', password: this.secrets.decrypt(credential.passwordEncrypted) };
+    return this.readSecret(vault, credential, owner.id, context, 'Botream trigger');
+  }
+
+  // ─── CyberArk tests ─────────────────────────────────────────────────
+
+  /**
+   * Tries a CyberArk connection (the vault form's values) with a test lookup. With a vault id,
+   * certificates left out are that vault's stored ones. Returns the username only, never the
+   * password. Audited.
+   */
+  async testConnection(input: TestConnectionInput, actor: AuthUser, ipAddress: string): Promise<CyberArkTestResult> {
+    let stored: StoredCyberArkSettings | null = null;
+    if (input.vaultId) {
+      const vault = await this.getOrThrow(input.vaultId);
+      stored = this.typeOf(vault) === 'cyberark' ? this.readSettings(vault) : null;
+    }
+    const settings = this.mergeSettings(stored, input.cyberArk);
+    const result = await this.tryLookup(settings, input.lookup, null, `Botream connection test by ${actor.username}`);
+    await this.audit.record({
+      userId: actor.id,
+      action: AUDIT_ACTIONS.vaultConnectionTest,
+      entityType: 'Vault',
+      ...(input.vaultId ? { entityId: input.vaultId } : {}),
+      details: { lookup: describeLookup(input.lookup), ok: result.ok, errorKind: result.errorKind, errorCode: result.errorCode },
+      ipAddress,
+    });
+    return result;
+  }
+
+  /** Tries a credential's lookup (the credential form's values) in its CyberArk vault. Audited. */
+  async testCredential(vaultId: number, input: TestCredentialInput, actor: AuthUser, ipAddress: string): Promise<CyberArkTestResult> {
+    await this.requireAccess(vaultId, actor, 'write');
+    const vault = await this.getOrThrow(vaultId);
+    if (this.typeOf(vault) !== 'cyberark') throw AppError.badRequest('Only credentials of a CyberArk vault can be tested');
+    const result = await this.tryLookup(this.readSettings(vault), input.lookup, input.username ?? null, `Botream credential test by ${actor.username}`);
+    await this.audit.record({
+      userId: actor.id,
+      action: AUDIT_ACTIONS.credentialTest,
+      entityType: 'Vault',
+      entityId: vaultId,
+      details: { vault: vault.name, lookup: describeLookup(input.lookup), ok: result.ok, errorKind: result.errorKind, errorCode: result.errorCode },
+      ipAddress,
+    });
+    return result;
+  }
+
+  private async tryLookup(settings: StoredCyberArkSettings, lookup: CyberArkLookup, username: string | null, reason: string): Promise<CyberArkTestResult> {
+    const started = Date.now();
+    try {
+      const account = await fetchCyberArkAccount(toConnection(settings), lookup, reason);
+      // The password is dropped here: a test only proves it can be read.
+      return { ok: true, username: username ?? account.username, durationMs: Date.now() - started, errorKind: null, errorCode: null, message: null };
+    } catch (error) {
+      if (!(error instanceof CyberArkError)) throw error;
+      return { ok: false, username: null, durationMs: Date.now() - started, errorKind: error.kind, errorCode: error.code, message: error.message };
+    }
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────
+
+  /**
+   * The secret of a credential the caller is allowed to read, audited: decrypted for a Botream
+   * vault, fetched from CyberArk (every time, nothing is cached) for a CyberArk vault.
+   */
+  private async readSecret(
+    vault: { id: number; name: string; type: string; providerSettingsEncrypted: string | null },
+    credential: { id: number; name: string; username: string | null; passwordEncrypted: string | null; lookupJson: string | null },
+    ownerId: number,
+    context: Record<string, unknown>,
+    reason: string,
+  ): Promise<Secret> {
+    const details = { ...context, vault: vault.name, credential: credential.name };
+    if (this.typeOf(vault) === 'botream') {
+      if (credential.passwordEncrypted === null) throw AppError.badRequest(`Credential '${credential.name}' has no password`);
+      await this.audit.record({ userId: ownerId, action: AUDIT_ACTIONS.credentialAccess, entityType: 'Credential', entityId: credential.id, details });
+      return { username: credential.username ?? '', password: this.secrets.decrypt(credential.passwordEncrypted) };
+    }
+
+    const lookup = parseLookup(credential.lookupJson);
+    if (!lookup) throw AppError.badRequest(`Credential '${credential.name}' has no CyberArk lookup`);
+    try {
+      const account = await fetchCyberArkAccount(toConnection(this.readSettings(vault)), lookup, reason);
+      await this.audit.record({ userId: ownerId, action: AUDIT_ACTIONS.credentialAccess, entityType: 'Credential', entityId: credential.id, details: { ...details, provider: 'cyberark' } });
+      return { username: credential.username ?? account.username ?? '', password: account.password };
+    } catch (error) {
+      if (!(error instanceof CyberArkError)) throw error;
+      await this.audit.record({
+        userId: ownerId,
+        action: AUDIT_ACTIONS.credentialAccessFailed,
+        entityType: 'Credential',
+        entityId: credential.id,
+        details: { ...details, provider: 'cyberark', errorKind: error.kind, errorCode: error.code, reason: error.message },
+      });
+      throw new AppError(502, 'CYBERARK_ERROR', `Credential '${credential.name}' could not be read from CyberArk: ${error.message}`);
+    }
+  }
+
+  private typeOf(vault: { type: string }): VaultType {
+    return vault.type === 'cyberark' ? 'cyberark' : 'botream';
+  }
+
+  private readSettings(vault: { name: string; providerSettingsEncrypted: string | null }): StoredCyberArkSettings {
+    if (!vault.providerSettingsEncrypted) throw AppError.badRequest(`Vault '${vault.name}' has no CyberArk connection settings`);
+    return JSON.parse(this.secrets.decrypt(vault.providerSettingsEncrypted)) as StoredCyberArkSettings;
+  }
+
+  /** New settings over the stored ones: a certificate left out is kept, null removes it. Checks certificates. */
+  private mergeSettings(stored: StoredCyberArkSettings | null, input: CyberArkSettingsInput): StoredCyberArkSettings {
+    const certificateError = (error: unknown): never => {
+      throw AppError.badRequest(error instanceof CyberArkError ? error.message : 'The certificate cannot be read');
+    };
+    let clientCertificate = stored?.clientCertificate ?? null;
+    if (input.clientCertificate === null) clientCertificate = null;
+    else if (input.clientCertificate) {
+      const { pfxBase64, password } = input.clientCertificate;
+      try {
+        clientCertificate = { pfxBase64, password, ...describePfx(pfxBase64, password) };
+      } catch (error) {
+        certificateError(error);
+      }
+    }
+    let caCertificate = stored?.caCertificate ?? null;
+    if (input.caCertificate === null) caCertificate = null;
+    else if (input.caCertificate) {
+      const pem = input.caCertificate;
+      try {
+        caCertificate = { pem, ...describePem(pem) };
+      } catch (error) {
+        certificateError(error);
+      }
+    }
+    return {
+      ccpUrl: input.ccpUrl,
+      appId: input.appId,
+      verifyTls: input.verifyTls,
+      timeoutSeconds: input.timeoutSeconds,
+      connectionTimeout: input.connectionTimeout ?? null,
+      clientCertificate,
+      caCertificate,
+    };
+  }
+
+  /** A Botream credential has a password, a CyberArk one a lookup (never the other way round). */
+  private assertCredentialFitsVault(type: VaultType, input: { password?: string; cyberArk?: unknown }, isUpdate = false): void {
+    if (type === 'cyberark') {
+      if (input.password !== undefined) throw AppError.badRequest('Credentials of a CyberArk vault have no password: CyberArk keeps it');
+      if (!isUpdate && input.cyberArk === undefined) throw AppError.badRequest('Enter where CyberArk finds the account (safe and object, or a query)');
+    } else {
+      if (input.cyberArk !== undefined) throw AppError.badRequest('Only credentials of a CyberArk vault have a CyberArk lookup');
+      if (!isUpdate && input.password === undefined) throw AppError.badRequest('Enter the password');
+    }
+  }
 
   /** Vault access of a user who is not making this request (the owner of a run or a trigger), with their current roles. */
   private async accessOf(userId: number, vaultId: number): Promise<VaultAccess> {

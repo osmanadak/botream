@@ -106,6 +106,12 @@ const tr: Record<string, string> = {
   'The address of the page': 'Sayfanın adresi',
   'The table on the page (Capture)': 'Sayfadaki tablo (Yakala)',
   'The Excel file to write': 'Yazılacak Excel dosyası',
+  'Monthly sales summary from Excel': 'Excel’den aylık satış özeti',
+  'Reads the sales of a month from Excel, calculates the revenue of every row, totals it per region and writes a summary report with the grand total.':
+    'Bir ayın satışlarını Excel’den okur, her satırın cirosunu hesaplar, bölge bazında toplar ve genel toplamla birlikte bir özet rapor yazar.',
+  'The Excel file with the sales (a header row with Region, Product, Quantity, UnitPrice)':
+    'Satışların bulunduğu Excel dosyası (Region, Product, Quantity, UnitPrice sütunlarından oluşan bir başlık satırı)',
+  'The report file to write': 'Yazılacak rapor dosyası',
   // Extract data in the palette and Ctrl+K
   'Extract data': 'Veri çıkar',
   'Extract data from a web page': 'Bir web sayfasından veri çıkar',

@@ -88,6 +88,24 @@ function summarizeCondition(p: Readonly<Record<string, string>>): string {
   }
 }
 
+/** The mail filters of `loop --type:mail` in words, e.g. "unread, from contains bills@". */
+function mailFilterWords(p: Readonly<Record<string, string>>): string {
+  return [
+    p.unread !== 'false' && 'unread',
+    p.from && `from contains ${p.from}`,
+    p.to && `to contains ${p.to}`,
+    p.subject && `subject contains ${p.subject}`,
+    p.body && `text contains ${p.body}`,
+    p.since && `since ${p.since}`,
+    p.before && `before ${p.before}`,
+    p.hasattachments === 'true' && 'with attachments',
+    p.hasattachments === 'false' && 'without attachments',
+    p.max && `at most ${p.max}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 /** One-line, human-friendly description of a block for the blocks editor. */
 export function summarizeCommand(node: Command | CommandClause): string {
   const p = node.params;
@@ -158,6 +176,10 @@ export function summarizeCommand(node: Command | CommandClause): string {
           return truncate(`${p.variable ?? 'file'} in ${p.folder ?? '?'}${p.filter ? ` (${p.filter})` : ''}${index}`);
         case 'eachfolder':
           return truncate(`${p.variable ?? 'folder'} in ${p.folder ?? '?'}${index}`);
+        case 'mail': {
+          const filters = mailFilterWords(p);
+          return truncate(`each e-mail in ${p.folder || 'INBOX'}${filters ? ` (${filters})` : ''}${index}`);
+        }
         default:
           return '';
       }
@@ -168,6 +190,26 @@ export function summarizeCommand(node: Command | CommandClause): string {
   if (node.type === 'capture' && p.action === 'extract') {
     const names = parseExtractColumns(p.columns).columns.map((column) => column.name).filter(Boolean).join(', ');
     return truncate(`Extract ${names || 'data'}${p.next ? ' from several pages' : ''}${p.output ? ` → ${p.output}` : ''}`);
+  }
+
+  // Data table operations read as a sentence: "Group sales by Department: Total=sum(Amount) → summary".
+  if (node.type === 'datatable') {
+    const output = p.output ? ` → ${p.output}` : '';
+    const table = p.name ?? '?';
+    switch (p.action) {
+      case 'join':
+        return truncate(`Join ${table} with ${p.with ?? '?'} on ${p.on ?? '?'}${p.type && p.type !== 'inner' ? ` (${p.type})` : ''}${output}`);
+      case 'groupby':
+        return truncate(`Group ${table} by ${p.columns ?? '?'}${p.aggregates ? `: ${p.aggregates}` : ''}${output}`);
+      case 'distinct':
+        return truncate(`Remove duplicates from ${table}${p.columns ? ` by ${p.columns}` : ''}${output}`);
+      case 'lookup':
+        return truncate(`Look up ${p.value ?? '?'} in ${table}.${p.column ?? '?'}${p.return ? `, give ${p.return}` : ''}${output}`);
+      case 'aggregate':
+        return truncate(`${p.function ?? '?'} of ${p.column ?? 'rows'} in ${table}${output}`);
+      case 'addcolumn':
+        return truncate(`Add column ${p.column ?? '?'} to ${table}${p.value ? ` = ${p.value}` : ''}`);
+    }
   }
 
   if (!isCommandName(node.type)) return '';

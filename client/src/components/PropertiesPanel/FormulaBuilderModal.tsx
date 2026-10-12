@@ -57,6 +57,30 @@ function startingFormula(value: string | undefined): string {
   return `="${value.replace(/"/g, '""')}"`;
 }
 
+type LoneOperand = 'text' | 'variable' | 'number';
+
+/** What the whole formula is when it is a single value (`="Status"`, `=$name$`, `=12`), else null. */
+function loneOperand(formula: string): { kind: LoneOperand; text: string } | null {
+  if (!formula.startsWith('=')) return null;
+  const body = formula.slice(1).trim();
+  if (/^"(?:[^"]|"")*"$/.test(body)) return { kind: 'text', text: body };
+  if (/^\$[A-Za-z_][\w.[\]]*\$$/.test(body)) return { kind: 'variable', text: body };
+  if (/^-?\d+(\.\d+)?$/.test(body)) return { kind: 'number', text: body };
+  return null;
+}
+
+/**
+ * Whether a function can take a lone value as its first argument: a variable fits any function
+ * with arguments; text fits functions whose first argument is text or any value (upper, len,
+ * value…); a number fits those taking a number or any value (round, abs, totext…).
+ */
+function wrapsOperand(definition: FormulaFunction, kind: LoneOperand): boolean {
+  if (definition.maxArgs === 0) return false;
+  if (kind === 'variable') return true;
+  const first = /\(\s*([a-z]+)/.exec(definition.signature)?.[1] ?? '';
+  return kind === 'text' ? first === 'text' || first === 'value' : first === 'number' || first === 'value';
+}
+
 /**
  * The formula builder: an editor with highlighting and error marks, the functions (searchable,
  * click to insert), the variables, and a live preview calculated in the browser with sample values.
@@ -79,6 +103,8 @@ export function FormulaBuilderModal({ open, label, value, variables, onApply, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // The field held a plain value (text, a variable or a number), not a formula yet.
+  const startedFromValue = !!value && !value.startsWith('=');
   const variableNames = useMemo(() => new Set(variables.map((variable) => variable.name.toLowerCase())), [variables]);
   const problems = useMemo(() => (formula.startsWith('=') ? validateFormula(formula, { variableNames }) : []), [formula, variableNames]);
   const error = problems.find((problem) => problem.severity === 'error');
@@ -128,13 +154,38 @@ export function FormulaBuilderModal({ open, label, value, variables, onApply, on
     if (selection.startLineNumber === 1 && selection.startColumn === 1 && model.getValue().startsWith('=')) {
       selection = selection.setStartPosition(1, 2).setEndPosition(Math.max(selection.endLineNumber, 1), Math.max(selection.endColumn, 2));
     }
+    // An operator (" & ", " + "…) goes after a selected starting value instead of replacing it.
+    if (text.startsWith(' ') && !selection.isEmpty() && loneOperand(model.getValue()) && model.getValueInRange(selection).trim() === model.getValue().slice(1).trim()) {
+      selection = selection.setStartPosition(selection.endLineNumber, selection.endColumn);
+    }
     editor.executeEdits('formula-builder', [{ range: selection, text, forceMoveMarkers: true }]);
     const position = editor.getPosition();
     if (position && back > 0) editor.setPosition({ lineNumber: position.lineNumber, column: position.column - back });
     editor.focus();
   };
 
-  const insertFunction = (definition: FormulaFunction) => insert(`${definition.name}()`, definition.maxArgs === 0 ? 0 : 1);
+  /**
+   * Inserts a function at the cursor. When the whole formula is a single value (the field's text
+   * `="Status"`, a variable or a number), the function takes it as its first argument if it fits
+   * (`=upper("Status")`, `=round($total$)`) or replaces it otherwise (`=today()`), so a click
+   * never leaves `="Status"today()`. Undo (Ctrl+Z) restores the value.
+   */
+  const insertFunction = (definition: FormulaFunction) => {
+    const editor = editorRef.current;
+    const model = editor?.getModel();
+    const operand = loneOperand(model?.getValue() ?? formula);
+    if (!editor || !model || !operand) {
+      insert(`${definition.name}()`, definition.maxArgs === 0 ? 0 : 1);
+      return;
+    }
+    const wrap = wrapsOperand(definition, operand.kind);
+    const text = `=${definition.name}(${wrap ? operand.text : ''})`;
+    editor.executeEdits('formula-builder', [{ range: model.getFullModelRange(), text, forceMoveMarkers: true }]);
+    // Inside the parentheses, after the value, to add more arguments; after them when nothing more fits.
+    const atEnd = definition.maxArgs === 0 || (wrap && definition.maxArgs === 1);
+    editor.setPosition(model.getPositionAt(atEnd ? text.length : text.length - 1));
+    editor.focus();
+  };
 
   const matches = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -188,7 +239,14 @@ export function FormulaBuilderModal({ open, label, value, variables, onApply, on
               editorRef.current = editor;
               monacoRef.current = monaco;
               const model = editor.getModel();
-              if (model) editor.setPosition(model.getPositionAt(model.getValueLength()));
+              if (model) {
+                // The field's own text (not a formula yet) starts selected: typing replaces it,
+                // a function takes it as its first value (see insertFunction).
+                if (startedFromValue && loneOperand(model.getValue())) {
+                  const end = model.getPositionAt(model.getValueLength());
+                  editor.setSelection(new monaco.Selection(1, 2, end.lineNumber, end.column));
+                } else editor.setPosition(model.getPositionAt(model.getValueLength()));
+              }
               editor.focus();
               // Enter applies the formula instead of starting a new line.
               editor.addCommand(monaco.KeyCode.Enter, () => applyRef.current(editor.getValue()), '!suggestWidgetVisible');
@@ -224,6 +282,10 @@ export function FormulaBuilderModal({ open, label, value, variables, onApply, on
               </Typography.Text>
             ))}
           </div>
+        ) : startedFromValue && formula === startingFormula(value) && loneOperand(formula) ? (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {t("The field's current value is selected: type to replace it, or click a function to use it as the function's first value.")}
+          </Typography.Text>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-1">

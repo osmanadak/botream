@@ -140,6 +140,7 @@ You do not have to start from an empty page. Botream comes with templates: compl
 | **Type Excel rows into a web form** | Reads a sheet ([excel](cmd:excel) `readrange`) and fills in a web form for every row. |
 | **Extract invoice fields from PDFs with AI** | Reads every PDF in a folder with [ai](cmd:ai) `extract` and writes the fields into an Excel report. |
 | **Copy a web page table into Excel** | Reads an HTML table ([capture](cmd:capture) `gettable`) and writes it into an Excel file. |
+| **Monthly sales summary from Excel** | Reads a sales sheet, calculates every row's revenue with a formula ([datatable](cmd:datatable) `addcolumn`), totals it per region (`groupby`) and writes the summary and the grand total (`aggregate`) into an Excel report. |
 | **Collect search results from several pages into Excel** | Reads every search result page after page with the [Extract data wizard](web-automation.html#extracting-data-from-lists-and-multiple-pages) ([capture](cmd:capture) `extract`) and writes them into an Excel file. |
 | **Process work queue items** | Takes the items of a [work queue](queues.html) one at a time, completing or failing each one in a `try`/`catch`. |
 | **Daily report e-mail about yesterday** | Works out yesterday's date ([datetime](cmd:datetime)), finds that day's report files and sends a summary e-mail. |

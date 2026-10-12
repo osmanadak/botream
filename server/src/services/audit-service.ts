@@ -18,6 +18,8 @@ export const AUDIT_ACTIONS = {
   taskCancelPull: 'TASK_CANCEL_PULL',
   taskClone: 'TASK_CLONE',
   taskLockRelease: 'TASK_LOCK_RELEASE',
+  /** The written parts of a task's documentation (technical description, developer notes) were saved. */
+  taskDocumentationUpdate: 'TASK_DOCUMENTATION_UPDATE',
   executionStart: 'EXECUTION_START',
   executionCancel: 'EXECUTION_CANCEL',
   executionPause: 'EXECUTION_PAUSE',
@@ -42,6 +44,11 @@ export const AUDIT_ACTIONS = {
   credentialDelete: 'CREDENTIAL_DELETE',
   credentialAccess: 'CREDENTIAL_ACCESS',
   credentialAccessDenied: 'CREDENTIAL_ACCESS_DENIED',
+  /** CyberArk did not return a credential's password (the reason, never a secret). */
+  credentialAccessFailed: 'CREDENTIAL_ACCESS_FAILED',
+  /** A CyberArk vault's connection or a CyberArk credential's lookup was tried from the vault forms. */
+  vaultConnectionTest: 'VAULT_CONNECTION_TEST',
+  credentialTest: 'CREDENTIAL_TEST',
   scheduleCreate: 'SCHEDULE_CREATE',
   scheduleUpdate: 'SCHEDULE_UPDATE',
   scheduleDelete: 'SCHEDULE_DELETE',
@@ -52,6 +59,8 @@ export const AUDIT_ACTIONS = {
   aiTaskCommand: 'AI_TASK_COMMAND',
   aiRefineRecording: 'AI_REFINE_RECORDING',
   aiExplore: 'AI_EXPLORE',
+  /** Improve with AI in a task's documentation window (the texts are not saved by it). */
+  aiImproveDocumentation: 'AI_IMPROVE_DOCUMENTATION',
   healingApply: 'HEALING_APPLY',
   healingDismiss: 'HEALING_DISMISS',
   agentTokenView: 'AGENT_TOKEN_VIEW',

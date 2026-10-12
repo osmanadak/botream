@@ -1,13 +1,17 @@
 import {
   credentialDtoSchema,
   credentialListSchema,
+  cyberArkTestResultSchema,
   vaultDtoSchema,
   vaultListSchema,
   vaultPermissionListSchema,
   type CreateCredentialRequest,
   type CreateVaultRequest,
   type CredentialDto,
+  type CyberArkTestResult,
   type ReplaceVaultPermissionsRequest,
+  type TestCyberArkConnectionRequest,
+  type TestCyberArkCredentialRequest,
   type UpdateCredentialRequest,
   type UpdateVaultRequest,
   type VaultDto,
@@ -53,5 +57,15 @@ export const vaultService = {
   },
   async removeCredential(id: number): Promise<void> {
     await httpClient.delete(`/credentials/${id}`);
+  },
+  /** Tries a CyberArk connection with a test lookup (answers with the username only). */
+  async testCyberArkConnection(request: TestCyberArkConnectionRequest): Promise<CyberArkTestResult> {
+    const { data } = await httpClient.post<unknown>('/vaults/test-connection', request);
+    return cyberArkTestResultSchema.parse(data);
+  },
+  /** Tries a credential's lookup in its CyberArk vault (answers with the username only). */
+  async testCyberArkCredential(vaultId: number, request: TestCyberArkCredentialRequest): Promise<CyberArkTestResult> {
+    const { data } = await httpClient.post<unknown>(`/vaults/${vaultId}/credentials/test`, request);
+    return cyberArkTestResultSchema.parse(data);
   },
 };

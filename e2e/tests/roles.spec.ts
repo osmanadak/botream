@@ -110,6 +110,11 @@ test('refuses a role name that is taken and deleting a role in use through the A
   const drawer = page.getByRole('dialog', { name: 'New role' });
   await drawer.getByRole('textbox', { name: 'Name', exact: true }).fill('Developer');
   await drawer.getByRole('button', { name: 'Create' }).click();
-  await expect(page.getByText("A role named 'Developer' already exists")).toBeVisible();
-  await expect(drawer).toBeVisible(); // stays open to correct the name
+  // Shown as the Name field's error (not a toast), and the drawer stays open to correct the name.
+  // The `has` locator is resolved inside each form item, so it must not start from the drawer.
+  await expect(drawer.locator('.ant-form-item').filter({ has: page.getByRole('textbox', { name: 'Name', exact: true }) }).locator('.ant-form-item-explain-error')).toHaveText(
+    "A role named 'Developer' already exists",
+  );
+  await expect(page.locator('.ant-message').getByText("A role named 'Developer' already exists")).toHaveCount(0);
+  await expect(drawer).toBeVisible();
 });

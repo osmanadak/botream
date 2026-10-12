@@ -394,6 +394,59 @@ const LIST_NAME = typedName('list', 'The list variable');
 const DICTIONARY_NAME = typedName('dictionary', 'The dictionary or record variable');
 const DATETIME_NAME = typedName('datetime', 'The date/time variable');
 const TABLE_NAME = typedName('datatable', 'The data table variable');
+/** A column of the data table in --name; editors suggest its columns when the task shows them. */
+const TABLE_COLUMN = (description?: string) => required('column', 'string', { picker: 'tableColumn', columnsOf: ['name'], ...(description ? { description } : {}) });
+/** Data table operations (join, distinct, groupby, lookup, aggregate; see dsl/data-tables.ts). */
+const TABLE_WITH = required('with', 'variable', { description: 'The other data table, e.g. $customers$', variableType: 'datatable' });
+const TABLE_ON = required('on', 'string', {
+  description: 'The column both tables share, e.g. CustomerId, or Left=Right when the names differ, e.g. Id=CustomerId (several pairs comma separated)',
+  picker: 'tableColumn',
+  columnsOf: ['name', 'with'],
+});
+const TABLE_JOIN_TYPE = oneOf('type', ['inner', 'left', 'full'], {
+  default: 'inner',
+  description: 'inner: only rows with a match; left: every row of the table (empty values without a match); full: every row of both tables',
+});
+const TABLE_DISTINCT_COLUMNS = optional('columns', 'string', {
+  description: 'Compare only these columns, comma separated (e.g. Email); the first row of each is kept. All columns when empty',
+  picker: 'tableColumn',
+  columnsOf: ['name'],
+  multiple: true,
+  primary: true,
+});
+const TABLE_GROUP_COLUMNS = required('columns', 'string', {
+  description: 'The columns that form a group, comma separated, e.g. Department or Region, Year',
+  picker: 'tableColumn',
+  columnsOf: ['name'],
+  multiple: true,
+});
+const TABLE_AGGREGATES = optional('aggregates', 'string', {
+  description:
+    'What each group row gets, comma separated: Name=function(Column) with sum, count, avg, min, max, first or last; count() counts the rows. E.g. Total=sum(Amount), Orders=count()',
+  picker: 'aggregates',
+  columnsOf: ['name'],
+  primary: true,
+});
+const TABLE_COLUMN_VALUE = optional('value', 'value', {
+  description:
+    "The value of every row: a formula calculated for each row, where $row.Column$ is that row's value (e.g. =$row.Price$ * $row.Qty$), or a fixed value. Empty when not set",
+  primary: true,
+});
+const TABLE_LOOKUP = [
+  TABLE_COLUMN('The column to search'),
+  required('value', 'value', { description: 'The value to find (numbers match numbers, text ignores case)' }),
+  optional('return', 'string', {
+    description: 'The column whose value you want; the whole row as a record ($found.Column$) when empty',
+    picker: 'tableColumn',
+    columnsOf: ['name'],
+    primary: true,
+  }),
+  optional('default', 'value', { description: 'The result when no row matches (empty when not set)' }),
+] as const;
+const TABLE_AGGREGATE = [
+  oneOf('function', ['sum', 'count', 'avg', 'min', 'max'], { required: true, description: 'sum, count (non-empty values; rows without --column), average, smallest or largest' }),
+  optional('column', 'string', { description: 'The column to calculate (not needed for count, which then counts the rows)', picker: 'tableColumn', columnsOf: ['name'] }),
+] as const;
 const FILE_PATH = required('path', 'string', { description: 'File path', pathType: 'file' });
 /** A file the command writes (created when missing). */
 const FILE_PATH_TO_WRITE = required('path', 'string', { description: 'File path (created when missing)', pathType: 'file', newFile: true });
@@ -829,6 +882,21 @@ const definitions: readonly CommandDefinition[] = [
           params: [
             QUEUE_NAME,
             required('variable', 'identifier', { description: 'The work item: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$' }),
+            LOOP_INDEX,
+          ],
+        },
+        mail: {
+          description:
+            'Runs once per e-mail of a mailbox folder that matches the filters, newest first. The messages are read when the loop starts ' +
+            '(as mail --action:read); inside, mail --action:saveattachments, move, markread or delete --id:$msg.Id$ work on the current one.',
+          params: [
+            ...MAILBOX,
+            ...MAIL_FILTERS,
+            optional('max', 'number', { default: '50', description: 'At most this many messages' }),
+            optional('markread', 'boolean', { default: 'false', description: 'Mark all the messages read when the loop starts (before the rounds run)' }),
+            required('variable', 'identifier', {
+              description: 'The current message: $msg.Subject$, $msg.From$, $msg.FromName$, $msg.To$, $msg.Cc$, $msg.Date$, $msg.Body$, $msg.HtmlBody$, $msg.IsRead$, $msg.Attachments$, $msg.Id$',
+            }),
             LOOP_INDEX,
           ],
         },
@@ -1623,7 +1691,10 @@ const definitions: readonly CommandDefinition[] = [
           params: [NAME, optional('column', 'string'), optional('ascending', 'boolean', { default: 'true' }), OUTPUT],
         },
         ...variantsWith(['getat', 'getrow'], [NAME, required('index', 'number'), OUTPUT]),
-        join: { description: 'List: the items as one text with --separator between them.', params: [NAME, optional('separator', 'string', { default: ', ' }), OUTPUT] },
+        join: {
+          description: 'List: the items as one text with --separator between them. Data table: joined with the table --with on the columns --on (see datatable --action:join).',
+          params: [NAME, optional('separator', 'string', { default: ', ' }), optional('with', 'variable'), optional('on', 'string'), oneOf('type', ['inner', 'left', 'full']), OUTPUT],
+        },
         setat: { params: [NAME, required('index', 'number'), required('value', 'value')] },
         // Dictionary
         addkey: { params: [NAME, required('key', 'string'), required('value', 'value')] },
@@ -1654,8 +1725,12 @@ const definitions: readonly CommandDefinition[] = [
           params: [NAME, required('value', 'value', { description: '$record$ or {"Column": value, ...}' })],
         },
         columns: { description: 'Column names as a list.', params: [NAME, OUTPUT] },
-        addcolumn: { description: 'Adds an empty column.', params: [NAME, required('column', 'string')] },
+        addcolumn: { description: 'Adds a column: empty, or with --value for every row (a formula may use $row.Column$).', params: [NAME, required('column', 'string'), TABLE_COLUMN_VALUE] },
         removecolumn: { params: [NAME, required('column', 'string')] },
+        distinct: { description: 'Rows without duplicates, as a new data table.', params: [NAME, TABLE_DISTINCT_COLUMNS, OUTPUT] },
+        groupby: { description: 'One row per group with the --aggregates calculations, as a new data table.', params: [NAME, TABLE_GROUP_COLUMNS, TABLE_AGGREGATES, OUTPUT] },
+        lookup: { description: 'The --return value of the first row whose --column equals --value.', params: [NAME, ...TABLE_LOOKUP, OUTPUT_REQUIRED] },
+        aggregate: { description: 'The sum, count, average, minimum or maximum of a column.', params: [NAME, ...TABLE_AGGREGATE, OUTPUT_REQUIRED] },
         getcolumn: { description: 'The values of one column as a list.', params: [NAME, required('column', 'string'), OUTPUT] },
         getcell: { params: [NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), required('column', 'string'), OUTPUT] },
         setcell: {
@@ -1900,28 +1975,54 @@ const definitions: readonly CommandDefinition[] = [
         },
         removerow: { description: 'Removes the row at --index, in place.', params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' })] },
         getrow: { description: 'The row at --index as a record ($row.Column$).', params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), OUTPUT_REQUIRED] },
-        getcell: { description: 'The value in row --index, column --column.', params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), required('column', 'string'), OUTPUT_REQUIRED] },
+        getcell: { description: 'The value in row --index, column --column.', params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), TABLE_COLUMN(), OUTPUT_REQUIRED] },
         setcell: {
           description: 'Changes the value in row --index, column --column, in place.',
-          params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), required('column', 'string'), required('value', 'value')],
+          params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), TABLE_COLUMN(), required('value', 'value')],
         },
         rowcount: { description: 'Number of rows.', params: [TABLE_NAME, OUTPUT_REQUIRED] },
         columncount: { description: 'Number of columns.', params: [TABLE_NAME, OUTPUT_REQUIRED] },
         columns: { description: 'The column names as a list.', params: [TABLE_NAME, OUTPUT_REQUIRED] },
-        addcolumn: { description: 'Adds an empty column, in place.', params: [TABLE_NAME, required('column', 'string')] },
-        removecolumn: { description: 'Removes a column, in place.', params: [TABLE_NAME, required('column', 'string')] },
-        getcolumn: { description: 'The values of one column as a list.', params: [TABLE_NAME, required('column', 'string'), OUTPUT_REQUIRED] },
+        addcolumn: {
+          description:
+            'Adds a column, in place: empty, or with --value in every row. A formula is calculated for each row and $row.Column$ is that row\'s value, e.g. --value:=$row.Price$ * $row.Qty$.',
+          params: [TABLE_NAME, required('column', 'string', { description: 'Name of the new column' }), TABLE_COLUMN_VALUE],
+        },
+        removecolumn: { description: 'Removes a column, in place.', params: [TABLE_NAME, TABLE_COLUMN()] },
+        getcolumn: { description: 'The values of one column as a list.', params: [TABLE_NAME, TABLE_COLUMN(), OUTPUT_REQUIRED] },
+        join: {
+          description:
+            'Joins the table with the table --with on matching --on columns, as a new data table: the columns of --with are added (a name already taken gets a suffix, e.g. Name_2). Numbers match numbers written as text; text ignores case.',
+          params: [TABLE_NAME, TABLE_WITH, TABLE_ON, TABLE_JOIN_TYPE, OUTPUT],
+        },
+        distinct: {
+          description: 'The rows without duplicates, as a new data table (the first of each is kept); with --columns only those columns are compared.',
+          params: [TABLE_NAME, TABLE_DISTINCT_COLUMNS, OUTPUT],
+        },
+        groupby: {
+          description:
+            'One row per group of equal --columns values, with the --aggregates calculations (sum, count, avg, min, max, first, last), as a new data table, e.g. the total per department.',
+          params: [TABLE_NAME, TABLE_GROUP_COLUMNS, TABLE_AGGREGATES, OUTPUT],
+        },
+        lookup: {
+          description: 'Finds the first row whose --column equals --value and gives its --return column (or the whole row as a record); --default when no row matches.',
+          params: [TABLE_NAME, ...TABLE_LOOKUP, OUTPUT_REQUIRED],
+        },
+        aggregate: {
+          description: 'One number from a column: its sum, count, average (avg), minimum or maximum. Empty cells are skipped; avg/min/max of no values is empty.',
+          params: [TABLE_NAME, ...TABLE_AGGREGATE, OUTPUT_REQUIRED],
+        },
         filter: {
           description: 'The rows whose --column compares to --value, as a new data table.',
           params: [
             TABLE_NAME,
-            required('column', 'string'),
+            TABLE_COLUMN(),
             oneOf('operator', ['=', '!=', '>', '<', '>=', '<=', 'contains', 'startswith', 'endswith'], { required: true }),
             required('value', 'value'),
             OUTPUT,
           ],
         },
-        sort: { description: 'Sorts the rows by --column.', params: [TABLE_NAME, required('column', 'string'), optional('ascending', 'boolean', { default: 'true' }), OUTPUT] },
+        sort: { description: 'Sorts the rows by --column.', params: [TABLE_NAME, TABLE_COLUMN(), optional('ascending', 'boolean', { default: 'true' }), OUTPUT] },
         reverse: { description: 'The rows in reverse order.', params: [TABLE_NAME, OUTPUT] },
         isempty: { description: 'true when the table has no rows.', params: [TABLE_NAME, OUTPUT_REQUIRED] },
         clear: { description: 'Removes every row (the columns stay), in place.', params: [TABLE_NAME] },
@@ -1932,7 +2033,8 @@ const definitions: readonly CommandDefinition[] = [
     name: 'excel',
     category: 'Data',
     kind: 'simple',
-    description: 'Reads and writes .xlsx files (Excel does not need to be installed).',
+    description:
+      'Reads and writes Excel workbooks: .xlsx files directly (Excel does not need to be installed), or through an installed Microsoft Excel with --engine:excel (any format Excel opens, macros, refreshing data, PDF export).',
     params: [],
     discriminator: {
       param: 'action',
@@ -1944,6 +2046,12 @@ const definitions: readonly CommandDefinition[] = [
             required('session', 'string', { description: 'Name for this workbook, used by the following excel commands' }),
             optional('sheet', 'string', { description: 'Sheet to activate' }),
             optional('create', 'boolean', { default: 'false', description: 'Create the file when it does not exist' }),
+            oneOf('engine', ['file', 'excel'], {
+              default: 'file',
+              description:
+                'file: reads and writes the .xlsx file itself (no Excel needed); excel: drives Microsoft Excel on the agent machine (needed for runmacro, refreshall, exportpdf and autofit; formulas are calculated by Excel)',
+            }),
+            optional('visible', 'boolean', { default: 'true', description: 'With --engine:excel: show the Excel window while the task works' }),
           ],
         },
         readcell: { params: [EXCEL_SESSION, required('col', 'value'), required('row', 'number'), OUTPUT_REQUIRED] },
@@ -1966,6 +2074,7 @@ const definitions: readonly CommandDefinition[] = [
         writerow: { params: [EXCEL_SESSION, required('row', 'number'), required('data', 'variable')] },
         readcolumn: { params: [EXCEL_SESSION, required('col', 'value'), OUTPUT_REQUIRED] },
         readrange: {
+          description: 'The cells as a data table whose columns are the first row; with --header:false a list of rows (each a list of values).',
           params: [
             EXCEL_SESSION,
             optional('range', 'string', { description: 'e.g. A1:D10; defaults to the used range' }),
@@ -1974,6 +2083,7 @@ const definitions: readonly CommandDefinition[] = [
           ],
         },
         writerange: {
+          description: 'Writes a data table (its column names first), a list of records or a list of lists, starting at --range.',
           params: [
             EXCEL_SESSION,
             required('range', 'string', { description: 'Top-left cell, e.g. A1' }),
@@ -2000,6 +2110,31 @@ const definitions: readonly CommandDefinition[] = [
         save: { params: [EXCEL_SESSION] },
         saveas: { params: [EXCEL_SESSION, required('file', 'string', { pathType: 'file', newFile: true })] },
         close: { params: [EXCEL_SESSION, optional('save', 'boolean', { default: 'false', description: 'Save changes before closing' })] },
+        runmacro: {
+          description: 'Runs a VBA macro of the workbook (needs --engine:excel); --output receives what a Function returns.',
+          params: [
+            EXCEL_SESSION,
+            required('macro', 'string', { description: 'The macro, e.g. Module1.FixFormats or FixFormats' }),
+            optional('args', 'value', { description: 'Values passed to the macro: a list variable or comma-separated values' }),
+            OUTPUT,
+          ],
+        },
+        refreshall: {
+          description: 'Refreshes every data connection, query and pivot table of the workbook and waits until they are done (needs --engine:excel).',
+          params: [EXCEL_SESSION],
+        },
+        exportpdf: {
+          description: 'Saves the active sheet or the whole workbook as a PDF (needs --engine:excel).',
+          params: [
+            EXCEL_SESSION,
+            required('file', 'string', { pathType: 'file', newFile: true, description: 'The PDF to write, e.g. C:\\Reports\\Sales.pdf' }),
+            oneOf('scope', ['sheet', 'workbook'], { default: 'sheet', description: 'sheet: the active sheet; workbook: every sheet' }),
+          ],
+        },
+        autofit: {
+          description: 'Makes the columns as wide as their contents (needs --engine:excel).',
+          params: [EXCEL_SESSION, optional('range', 'string', { description: 'Columns or cells, e.g. A:D; the used range when empty' })],
+        },
       },
     },
   },

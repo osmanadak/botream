@@ -47,11 +47,11 @@ model UserRole {
 
 model User {
   id           Int       @id @default(autoincrement())
-  username     String    @unique @db.VarChar(100)
-  email        String    @unique @db.VarChar(255)
+  username     String    @unique @db.NVarChar(100)
+  email        String    @unique @db.NVarChar(255)
   passwordHash String    @db.VarChar(255)
-  firstName    String?   @db.VarChar(100)
-  lastName     String?   @db.VarChar(100)
+  firstName    String?   @db.NVarChar(100)
+  lastName     String?   @db.NVarChar(100)
   isActive     Boolean   @default(true)
   lastLoginAt  DateTime?
   /// local: password kept here. directory: signs in against Active Directory / LDAP, roles from its groups.
@@ -78,6 +78,7 @@ model User {
   taskPermissions   TaskPermission[]  @relation("TaskPermissionUser")
   grantedTaskPerms  TaskPermission[]  @relation("TaskPermissionGrantor")
   pulledTasks       Task[]            @relation("TaskPuller")
+  documentedTasks   Task[]            @relation("TaskDocumentationEditor")
   localTaskCopies   TaskLocalCopy[]   @relation("TaskLocalCopyOwner")
   updatedGlobals    GlobalValue[]     @relation("GlobalValueUpdater")
   completedHuman    HumanTask[]       @relation("HumanTaskCompleter")
@@ -104,7 +105,7 @@ model AuditLog {
   userId     Int?
   action     String   @db.VarChar(100)
   entityType String   @db.VarChar(100)
-  entityId   String?  @db.VarChar(100)
+  entityId   String?  @db.NVarChar(100)
   details    String?  @db.NVarChar(Max)
   ipAddress  String?  @db.VarChar(45)
   timestamp  DateTime @default(now())
@@ -120,8 +121,12 @@ model AuditLog {
 
 model Vault {
   id          Int      @id @default(autoincrement())
-  name        String   @unique @db.VarChar(100)
-  description String?  @db.VarChar(500)
+  name        String   @unique @db.NVarChar(100)
+  description String?  @db.NVarChar(500)
+  /// botream (secrets encrypted here) or cyberark (fetched from CyberArk CCP on each use)
+  type        String   @default("botream") @db.VarChar(20)
+  /// cyberark: the CCP connection (URL, AppID, certificates, ...) as one encrypted JSON blob
+  providerSettingsEncrypted String? @db.NVarChar(Max)
   createdById Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -156,10 +161,13 @@ model VaultPermission {
 model Credential {
   id                Int      @id @default(autoincrement())
   vaultId           Int
-  name              String   @db.VarChar(100)
-  username          String?  @db.VarChar(255)
-  passwordEncrypted String   @db.VarChar(1000)
-  description       String?  @db.VarChar(500)
+  name              String   @db.NVarChar(100)
+  username          String?  @db.NVarChar(255)
+  /// null for credentials of a CyberArk vault (they store their lookup instead)
+  passwordEncrypted String?  @db.VarChar(1000)
+  /// cyberark: { safe, folder, object, query } as JSON
+  lookupJson        String?  @db.NVarChar(2000)
+  description       String?  @db.NVarChar(500)
   createdById       Int
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -175,7 +183,7 @@ model Credential {
 
 model TaskFolder {
   id             Int      @id @default(autoincrement())
-  name           String   @db.VarChar(255)
+  name           String   @db.NVarChar(255)
   parentFolderId Int?
   createdById    Int
   createdAt      DateTime @default(now())
@@ -192,7 +200,7 @@ model TaskFolder {
 model Task {
   id                 Int       @id @default(autoincrement())
   /// Unique within its folder (tasks in different folders may share a name; runtask then uses the folder path).
-  name               String    @db.VarChar(255)
+  name               String    @db.NVarChar(255)
   description        String?   @db.NVarChar(1000)
   folderId           Int?
   // Not @unique: SQL Server unique indexes allow a single NULL, which would limit us to one unsaved task.
@@ -214,7 +222,15 @@ model Task {
   humanSeconds       Float?
   /// Self-healing in this task's runs: auto, suggest or off; null follows Settings → Self-healing.
   healingPolicy      String?   @db.VarChar(10)
+  /// Documentation written by people (Markdown); the technical summary is generated from the commands on request.
+  technicalDescription     String?   @db.NVarChar(Max)
+  developerNotes           String?   @db.NVarChar(Max)
+  documentationUpdatedById Int?
+  documentationUpdatedAt   DateTime?
+  /// The task version current when the written parts were last saved (null before the first push).
+  documentationVersion     Int?
 
+  documentationUpdatedBy User?    @relation("TaskDocumentationEditor", fields: [documentationUpdatedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   businessUnit   BusinessUnit? @relation(fields: [businessUnitId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   pulledBy       User?         @relation("TaskPuller", fields: [pulledById], references: [id], onDelete: NoAction, onUpdate: NoAction)
   folder         TaskFolder?   @relation(fields: [folderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -290,7 +306,7 @@ model TaskLocalCopy {
 model TaskInput {
   id           Int     @id @default(autoincrement())
   taskId       Int
-  name         String  @db.VarChar(100)
+  name         String  @db.NVarChar(100)
   variableType String  @db.VarChar(50)
   defaultValue String? @db.NVarChar(Max)
   isRequired   Boolean @default(false)
@@ -304,7 +320,7 @@ model TaskInput {
 model TaskOutput {
   id           Int    @id @default(autoincrement())
   taskId       Int
-  name         String @db.VarChar(100)
+  name         String @db.NVarChar(100)
   variableType String @db.VarChar(50)
   sortOrder    Int    @default(0)
 
@@ -316,10 +332,10 @@ model TaskOutput {
 model TaskVariable {
   id           Int     @id @default(autoincrement())
   taskId       Int
-  name         String  @db.VarChar(100)
+  name         String  @db.NVarChar(100)
   variableType String  @db.VarChar(50)
   defaultValue String? @db.NVarChar(Max)
-  description  String? @db.VarChar(500)
+  description  String? @db.NVarChar(500)
   sortOrder    Int     @default(0)
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -352,9 +368,9 @@ model TaskPermission {
 
 model Agent {
   id              Int       @id @default(autoincrement())
-  name            String    @unique @db.VarChar(100)
+  name            String    @unique @db.NVarChar(100)
   machineKey      String    @unique @db.VarChar(255)
-  machineName     String?   @db.VarChar(255)
+  machineName     String?   @db.NVarChar(255)
   ipAddress       String?   @db.VarChar(45)
   osVersion       String?   @db.VarChar(100)
   agentVersion    String?   @db.VarChar(50)
@@ -376,8 +392,8 @@ model Agent {
 
 model AgentGroup {
   id          Int      @id @default(autoincrement())
-  name        String   @unique @db.VarChar(100)
-  description String?  @db.VarChar(500)
+  name        String   @unique @db.NVarChar(100)
+  description String?  @db.NVarChar(500)
   createdById Int
   createdAt   DateTime @default(now())
 
@@ -405,7 +421,7 @@ model AgentGroupMember {
 
 model Schedule {
   id                    Int       @id @default(autoincrement())
-  name                  String    @db.VarChar(100)
+  name                  String    @db.NVarChar(100)
   taskId                Int
   agentId               Int?
   agentGroupId          Int?
@@ -575,8 +591,8 @@ model ElementCheck {
 /// A department or team automations work for (Finance, HR…): the axis performance is reported on.
 model BusinessUnit {
   id          Int      @id @default(autoincrement())
-  name        String   @unique @db.VarChar(100)
-  description String?  @db.VarChar(500)
+  name        String   @unique @db.NVarChar(100)
+  description String?  @db.NVarChar(500)
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
 
@@ -592,7 +608,7 @@ model PerformanceRecord {
   taskId         Int
   businessUnitId Int?
   agentId        Int
-  machineName    String?  @db.VarChar(255)
+  machineName    String?  @db.NVarChar(255)
   /// Task or Loop
   scope          String   @db.VarChar(10)
   /// Loop: the line of the loop command.
@@ -625,8 +641,8 @@ model PerformanceRecord {
 /// a time: a failed item is retried up to maxRetries times, the others go on.
 model WorkQueue {
   id          Int      @id @default(autoincrement())
-  name        String   @unique @db.VarChar(100)
-  description String?  @db.VarChar(500)
+  name        String   @unique @db.NVarChar(100)
+  description String?  @db.NVarChar(500)
   /// How many times a failed item goes back to New before it stays Failed.
   maxRetries  Int      @default(0)
   createdById Int
@@ -645,7 +661,7 @@ model WorkItem {
   /// Higher runs first; equal priorities in order of arrival.
   priority     Int       @default(0)
   /// Optional business key (invoice number…): one open or completed item per reference and queue.
-  reference    String?   @db.VarChar(200)
+  reference    String?   @db.NVarChar(200)
   dataJson     String    @db.NVarChar(Max)
   resultJson   String?   @db.NVarChar(Max)
   errorMessage String?   @db.NVarChar(Max)
@@ -672,7 +688,7 @@ model SystemSetting {
   settingKey   String   @unique @db.VarChar(100)
   settingValue String   @db.NVarChar(Max)
   description  String?  @db.NVarChar(500)
-  category     String   @db.VarChar(100)
+  category     String   @db.NVarChar(100)
   updatedById  Int?
   updatedAt    DateTime @updatedAt
 
@@ -722,7 +738,7 @@ model CaptureImage {
 /// type; the agent converts it when a run starts. Secrets belong in vaults.
 model GlobalValue {
   id          Int      @id @default(autoincrement())
-  name        String   @unique @db.VarChar(100)
+  name        String   @unique @db.NVarChar(100)
   /// string, number, boolean, datetime, list, dictionary, record or datatable
   type        String   @db.VarChar(20)
   value       String   @db.NVarChar(Max)
@@ -741,7 +757,7 @@ model GlobalValue {
 /// calls the webhook, or someone presses a key combination on the agent machine.
 model Trigger {
   id               Int       @id @default(autoincrement())
-  name             String    @db.VarChar(100)
+  name             String    @db.NVarChar(100)
   /// file, mail, webhook or hotkey
   type             String    @db.VarChar(20)
   taskId           Int

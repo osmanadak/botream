@@ -16,6 +16,7 @@ import { codeParamNames, findOpenReferences, isVariableReference, VARIABLE_REFER
 import { checkTypedValue, NUMBER_LITERAL } from './values.js';
 import { collectVariables, RESERVED_VARIABLE_NAMES } from './variables.js';
 import { parseExtractColumns } from './web-extract.js';
+import { parseJoinKeys, parseTableAggregates } from './data-tables.js';
 
 export { VARIABLE_REFERENCE_PATTERN };
 export const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -97,6 +98,7 @@ class CommandValidator {
       this.validateErrorOption(command, definition);
       this.validateBrowserReference(command);
       this.validateExtractColumns(command);
+      this.validateTableOperation(command);
       this.validateStructure(command, definition);
       this.validateChildren(command, scope);
     }
@@ -247,6 +249,20 @@ class CommandValidator {
     if (problem) this.report(command, 'invalid-value', `--columns: ${problem}`, 'columns', 'value');
   }
 
+  /** `datatable --action:groupby --aggregates` and `join --on` (see dsl/data-tables.ts); values with $variables$ are checked when the task runs. */
+  private validateTableOperation(command: Command): void {
+    if (command.type !== 'datatable' && command.type !== 'variable') return;
+    const { action, aggregates, on } = command.params;
+    if (action === 'groupby' && aggregates !== undefined && !aggregates.includes('$')) {
+      const parsed = parseTableAggregates(aggregates);
+      if ('error' in parsed) this.report(command, 'invalid-value', `--aggregates: ${parsed.error}`, 'aggregates', 'value');
+    }
+    if (action === 'join' && on !== undefined && !on.includes('$')) {
+      const parsed = parseJoinKeys(on);
+      if ('error' in parsed) this.report(command, 'invalid-value', `--on: ${parsed.error}`, 'on', 'value');
+    }
+  }
+
   private validateClauseParams(clause: CommandClause): void {
     if (this.sourceMap?.[clause.id]?.hasSyntaxError) return;
     this.validateParams(clause, CLAUSE_DEFINITIONS[clause.type]);
@@ -341,7 +357,10 @@ class CommandValidator {
 
   /** A formula's syntax error (or references to variables the task does not have), at its position in the value. */
   private checkFormula(node: Command | CommandClause, name: string, value: string): void {
-    for (const problem of validateFormula(value, { variableNames: this.variableNames })) {
+    // datatable --action:addcolumn --value:=$row.Price$ * 2: $row$ is the row being calculated.
+    const rowScoped = (node.type === 'datatable' || node.type === 'variable') && node.params.action === 'addcolumn' && name === 'value';
+    const variableNames = rowScoped ? new Set([...this.variableNames, 'row']) : this.variableNames;
+    for (const problem of validateFormula(value, { variableNames })) {
       const hint = problem.code === 'formula-syntax' ? ` (a value that starts with = is a formula; for text that starts with =, write '= instead)` : '';
       const source = this.sourceMap?.[node.id]?.params[name]?.valueSpan;
       let span: SourceSpan | undefined;

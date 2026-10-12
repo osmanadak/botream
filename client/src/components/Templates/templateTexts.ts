@@ -38,6 +38,13 @@ const TEXTS: Readonly<Record<string, string>> = {
   'The address of the page': t('The address of the page'),
   'The table on the page (Capture)': t('The table on the page (Capture)'),
   'The Excel file to write': t('The Excel file to write'),
+  // Monthly sales summary from Excel
+  'Monthly sales summary from Excel': t('Monthly sales summary from Excel'),
+  'Reads the sales of a month from Excel, calculates the revenue of every row, totals it per region and writes a summary report with the grand total.': t(
+    'Reads the sales of a month from Excel, calculates the revenue of every row, totals it per region and writes a summary report with the grand total.',
+  ),
+  'The Excel file with the sales (a header row with Region, Product, Quantity, UnitPrice)': t('The Excel file with the sales (a header row with Region, Product, Quantity, UnitPrice)'),
+  'The report file to write': t('The report file to write'),
   // Collect search results from several pages into Excel
   'Collect search results from several pages into Excel': t('Collect search results from several pages into Excel'),
   'Opens a search page, reads every result (title, link, text) page after page with Extract data and writes them into an Excel file.': t(

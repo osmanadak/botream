@@ -40,7 +40,9 @@ const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', j
   ignorecase: 'Ignore case', matches: 'Matches (regex)', equals: 'Equals', contains: 'Contains',
   anchorposition: 'Anchor position', inprogress: 'In progress', ocr: 'OCR', readlines: 'Read lines', languages: 'Languages',
   logon: 'Sign in', logoff: 'Sign off', endothers: 'End the others', statusbar: 'Status bar', unitcount: 'Unit count', humanseconds: 'Human seconds', businessunit: 'Business unit', measure: 'Measure performance', failontimeout: 'Fail on timeout',
-  ssl: 'SSL/TLS', starttls: 'STARTTLS', oauth2: 'OAuth 2.0' };
+  ssl: 'SSL/TLS', starttls: 'STARTTLS', oauth2: 'OAuth 2.0',
+  groupby: 'Group by', lookup: 'Lookup', distinct: 'Remove duplicates', aggregate: 'Sum, count, average…', avg: 'Average',
+  runmacro: 'Run macro', refreshall: 'Refresh all data', exportpdf: 'Export as PDF', autofit: 'Auto-fit columns' };
 
 /**
  * Splits into known words (longest match first, with backtracking).

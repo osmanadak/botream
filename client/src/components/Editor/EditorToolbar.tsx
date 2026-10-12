@@ -6,6 +6,7 @@ import {
   CheckCircleFilled,
   CloseCircleFilled,
   ExclamationCircleFilled,
+  FileTextOutlined,
   CaretRightFilled,
   CloudOutlined,
   DiffOutlined,
@@ -60,6 +61,8 @@ interface EditorToolbarProps {
   onSave: () => void;
   onOpenHistory: () => void;
   onCompare: () => void;
+  /** Opens the task's documentation (description, notes, generated summary, PDF). */
+  onOpenDocumentation?: () => void;
   /** Pull / push / clone buttons for the workspace the task is shown in. */
   workspaceActions: ReactNode;
   onRun: () => void;
@@ -126,7 +129,7 @@ function WorkspaceTags({ task }: { task: TaskDetailDto }) {
   );
 }
 
-export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onCompare, workspaceActions, onRun, onDebug, debugging }: EditorToolbarProps) {
+export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onCompare, onOpenDocumentation, workspaceActions, onRun, onDebug, debugging }: EditorToolbarProps) {
   const canDebug = useAuthStore((state) => state.can('tasks.debug'));
   const commands = useEditorStore((state) => state.commands);
   const code = useEditorStore((state) => state.code);
@@ -252,6 +255,11 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
           <Tooltip title={t('Compare versions, or your local copy with a version')}>
             <Button icon={<DiffOutlined />} onClick={onCompare} aria-label={t('Compare versions')} />
           </Tooltip>
+          {onOpenDocumentation && (
+            <Tooltip title={t('Documentation: technical description, developer notes, generated summary and PDF')}>
+              <Button icon={<FileTextOutlined />} onClick={onOpenDocumentation} aria-label={t('Documentation')} />
+            </Tooltip>
+          )}
         </Space.Compact>
         <Space.Compact>
           <Tooltip title={runBlockedReason ?? runHint}>

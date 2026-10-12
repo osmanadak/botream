@@ -6,6 +6,8 @@ import {
   CloudOutlined,
   DeleteOutlined,
   EditOutlined,
+  FilePdfOutlined,
+  FileTextOutlined,
   FolderFilled,
   FolderOutlined,
   LaptopOutlined,
@@ -14,14 +16,16 @@ import {
   PlusOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
-import type { FolderDto, TaskSummaryDto, TaskWorkspace } from '@task1/shared';
+import type { DocumentationSource, FolderDto, TaskSummaryDto, TaskWorkspace } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
+import { TaskDocumentationDrawer } from '@/components/Documentation/TaskDocumentationDrawer';
+import { useDocumentationPdf } from '@/components/Documentation/useDocumentationPdf';
 import { FolderTree, type FolderSelection } from '@/components/Tasks/FolderTree';
 import { TaskFormModal } from '@/components/Tasks/TaskFormModal';
 import { folderPath } from '@/components/Tasks/folderPath';
 import { useWorkspaceActions } from '@/components/Tasks/useWorkspaceActions';
 import { useFolders, useTaskList, useTaskMutations } from '@/hooks/useTasks';
-import { t } from '@/i18n';
+import { getLanguage, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
@@ -90,6 +94,10 @@ export default function TaskListPage() {
   const { remove } = useTaskMutations();
   const open = (taskId: number, ws: TaskWorkspace) => navigate(`/tasks/${taskId}?ws=${ws}`);
   const actions = useWorkspaceActions({ onLocal: (task) => open(task.id, 'local') });
+  const [documentation, setDocumentation] = useState<{ taskId: number; source: DocumentationSource } | null>(null);
+  const pdf = useDocumentationPdf();
+  // The Local list documents the user's copy; Public (and tasks without a copy) the published version.
+  const documentationSource = (task: TaskSummaryDto): DocumentationSource => (workspace === 'local' && task.local ? 'local' : 'published');
 
   // Inside a folder its subfolders are listed above its tasks (like a file explorer).
   const subfolders = useMemo(() => {
@@ -138,6 +146,14 @@ export default function TaskListPage() {
       ...workspaceItems,
       ...(workspaceItems.length > 0 ? [{ type: 'divider' as const }] : []),
       { key: 'details', icon: <EditOutlined />, label: t('Edit details'), onClick: () => setForm({ open: true, task }) },
+      { key: 'documentation', icon: <FileTextOutlined />, label: t('Documentation'), onClick: () => setDocumentation({ taskId: task.id, source: documentationSource(task) }) },
+      {
+        key: 'pdf',
+        icon: <FilePdfOutlined />,
+        label: t('Download PDF'),
+        disabled: pdf.busy,
+        onClick: () => void pdf.download(task.id, documentationSource(task), getLanguage()),
+      },
       // A task never pushed is removed by cancelling its pull.
       ...(neverPushed ? [] : [{ key: 'delete', icon: <DeleteOutlined />, label: t('Delete'), danger: true, onClick: () => confirmDelete(task) }]),
     ];
@@ -344,6 +360,12 @@ export default function TaskListPage() {
         }}
       />
       {actions.dialogs}
+      <TaskDocumentationDrawer
+        taskId={documentation?.taskId ?? null}
+        open={documentation !== null}
+        initialSource={documentation?.source ?? 'published'}
+        onClose={() => setDocumentation(null)}
+      />
     </>
   );
 }

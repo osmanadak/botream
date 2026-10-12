@@ -65,6 +65,23 @@ Kimlik bilgisinin kullanıcı adı olarak e-posta adresini (veya hesabın kullan
 
 Sunucu oturum açmayı reddederse hata bunu söyler ve komut `--retry` ile tekrarlanmaz, çünkü art arda başarısız denemeler hesabı kilitleyebilir.
 
+### E-postalar üzerinde döngü {#looping-over-e-mails}
+
+E-postaları tek tek işlemek için **mail** türünde bir [loop](cmd:loop) kullanın (komut paletinde *Loop · Mail*; Ctrl+K içinde "email loop" yazabilirsiniz). Döngü, `mail --action:read` ile aynı hesabı, klasörü ve filtreleri alır — kasa ve kimlik bilgisi seçicileri, sunucu önerileri, okunmamış, gönderen, alıcı, konu, metin, şu tarihten itibaren, şu tarihten önce, ekli ve en fazla — ve komutlarını eşleşen her ileti için bir kez, en yeniden başlayarak çalıştırır. Döngü değişkeni o anki iletidir: `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `IsRead` ve `Attachments` alanlarına sahip bir kayıt (değişken seçici bunları `$msg.Subject$` gibi sunar). Döngünün içinde, tek bir ileti üzerinde çalışan mail eylemlerine `--id:$msg.Id$` verin:
+
+```botream
+loop --type:mail --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --unread:true --subject:"Invoice" --hasattachments:true --variable:msg --index:i
+    log --message:"$i$: $msg.Subject$ from $msg.FromName$"
+    mail --action:saveattachments --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --id:$msg.Id$ --destination:"C:\Invoices" --filter:"*.pdf"
+    mail --action:move --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --id:$msg.Id$ --target:"Processed"
+endloop
+```
+
+- İletiler döngü başladığında bir kez okunur (en fazla `--max`, varsayılan 50); döngü çalışırken gelen iletiler bir sonraki çalıştırmayı bekler.
+- `--markread:true`, okunan iletilerin **tümünü** okunur okunmaz, ilk turdan önce okundu olarak işaretler. Bir iletiyi ancak işlendikten sonra okundu yapmak için `--markread` ayarını kapalı bırakın ve turu `mail --action:markread --id:$msg.Id$` ile bitirin: böylece turu başarısız olan ileti okunmamış kalır ve bir sonraki çalıştırmada yeniden ele alınır.
+- Hesap, klasör veya filtreler hatalıysa hata, günlük satırları ve hata ayıklayıcı gibi döngünün satırını gösterir (döngüdeki bir kesme noktası orada iki kez durur: iletiler okunmadan önce ve ilk turdan önce).
+- `mail --action:read` çalıştırabilen her ajan bu döngüyü çalıştırır; yalnızca `--index` güncel ajanı gerektirir.
+
 ### Parola ne zaman okunur {#when-the-password-is-read}
 
 Ajan, `set --type:credential` komutu çalıştığında kimlik bilgisini sunucudan ister. Sunucu onu yalnızca şu koşullarda teslim eder:
@@ -73,6 +90,67 @@ Ajan, `set --type:credential` komutu çalıştığında kimlik bilgisini sunucud
 - çalıştırmayı başlatan kullanıcı kasayı kullanabiliyorsa. Zamanlanmış bir çalıştırma için bu, zamanlamayı oluşturan kullanıcıdır.
 
 Aksi takdirde komut, *The user who started the execution has no access to vault 'Production'* gibi bir mesajla başarısız olur.
+
+## CyberArk {#cyberark}
+
+Kurumunuz parolalarını CyberArk'ta tutuyorsa bir **CyberArk** kasası oluşturun: bu kasadaki kimlik bilgileri parola saklamaz, yalnızca CyberArk'ın hesabı nerede bulacağını saklar. Bir görev böyle bir kimlik bilgisini her okuduğunda Botream sunucusu parolayı CyberArk **Central Credential Provider**'dan (CCP, AIMWebService REST API'si) alır ve görevi çalıştıran ajana, tıpkı bir Botream kimlik bilgisinde olduğu gibi teslim eder. Ajanlar CyberArk'a hiç bağlanmaz ve Botream CyberArk parolalarını önbelleğe almaz: her okuma CyberArk'a yeniden sorar, böylece değiştirilen (rotate edilen) bir parola hemen kullanılır.
+
+Görevler değişmez: `set --type:credential --vault:"CyberArk ERP" --credential:"ERP Bot"` ve [mail](cmd:mail) komutunun vault ve credential alanları iki kasa türünde de aynı çalışır; erişim izinleri de aynıdır.
+
+### CyberArk'ta neler ayarlanır {#what-to-set-up-in-cyberark}
+
+CyberArk yöneticinizden şunları isteyin:
+
+1. **Bir uygulama** (PVWA'da Applications), örneğin `Botream`. Botream'in gönderdiği değer bu uygulamanın **Application ID**'sidir.
+2. Uygulama için **kimlik doğrulama**:
+   - **Allowed machines**: **Botream sunucusunun** adresi (ajanlar değil: CyberArk'ı yalnızca sunucu çağırır).
+   - **Sertifika ile kimlik doğrulama** (önerilir): Botream sunucusu için verilmiş, özel anahtarı ve parolasıyla birlikte PFX (.pfx/.p12) dosyası olarak size iletilen bir istemci sertifikası. Diğer yöntemler (işletim sistemi kullanıcısı, yol, hash) uygulanmaz, çünkü Botream web servisini ağ üzerinden çağırır.
+3. **Safe yetkileri**: uygulama ve CCP'nin **Credential Provider kullanıcısı** (genellikle `Prov_<sunucu>`), Botream'in okuduğu her safe'in üyesi olmalı; *Retrieve accounts* yetkisiyle (sorgu kullanmak için *List accounts* de).
+4. **Central Credential Provider** web servisinin adresi, örneğin `https://ccp.company.local`. Web servisi istemci sertifikası istiyorsa (IIS'te *Require SSL* ve istemci sertifikaları), kullanılacak sertifika yukarıdaki PFX'tir.
+
+### CyberArk kasası oluşturma {#create-a-cyberark-vault}
+
+1. **New vault**'a tıklayın, **Where the passwords are kept** altında **CyberArk**'ı seçin ve bir ad girin.
+2. **Central Credential Provider address**: temel adres, örneğin `https://ccp.company.local`. Botream sonuna `/AIMWebService/api/Accounts` ekler.
+3. **Application ID**: CyberArk'ta tanımlandığı gibi.
+4. **Client certificate**: **Upload certificate**'e tıklayın, PFX dosyasını seçin ve parolasını girin. Kaydettikten sonra form yalnızca sertifikanın konusunu ve son geçerlilik tarihini gösterir (örneğin *Installed: CN=botream-server · expires 12.10.2027*); dosya ve parolası bir daha asla gösterilmez. Değiştirmek için **Replace certificate** veya **Remove**'u kullanın.
+5. **Verify the TLS certificate** açık kalsın. Sağlayıcının sertifikası kurum içi bir CA'dan geliyorsa, o CA'nın sertifikasını (PEM) **CA certificate** alanına yapıştırın veya **Load from file**'a tıklayın (.pem, .crt veya .cer). Doğrulamayı yalnızca bir test sistemi için kapatın.
+6. **Timeout (seconds)** (varsayılan 30), Botream'in bir yanıtı ne kadar bekleyeceğini sınırlar. **Vault connection timeout**, CCP'nin `ConnectionTimeout` değeridir (sağlayıcının CyberArk Vault'u ne kadar bekleyeceği); sağlayıcının varsayılanı için boş bırakın.
+7. **Test connection** altında uygulamanın okuyabildiği bir **Safe** ve **Object** (hesap adı) girin ve **Test connection**'a tıklayın. Başarılı olursa *OK: CyberArk returned the account of user svc_rpa* gibi bir sonuç görürsünüz; parola asla gösterilmez.
+
+Kasa listesi, CyberArk kasalarının yanında bir **CyberArk** etiketi gösterir. Bir kasanın türü yalnızca kasada kimlik bilgisi yokken değiştirilebilir.
+
+### CyberArk kimlik bilgisi ekleme {#add-a-cyberark-credential}
+
+CyberArk kasasını seçin, **New credential**'a tıklayın ve şunları girin:
+
+- **Name**: görevlerin kullandığı ad.
+- **How CyberArk finds the account**: **Safe and object** (**Safe**, **Object** — hesabın CyberArk'taki adı — ve isteğe bağlı olarak **Folder**, varsayılanı *Root*) veya CCP sorgu sözdizimiyle **Query**, örneğin `Safe=RPA;UserName=svc_rpa`.
+- **Username** (isteğe bağlı): CyberArk'ın döndürdüğü kullanıcı adını kullanmak için boş bırakın; her zaman aynı kullanıcı adını kullanmak için doldurun.
+
+Hesabı almak için **Test**'e tıklayın: sonuç kullanıcı adıyla birlikte *OK* gösterir, parolayı asla göstermez. Kimlik bilgisi listesi, parola noktaları yerine her hesabın CyberArk'taki yerini gösterir.
+
+### CyberArk reddettiğinde {#when-cyberark-refuses}
+
+Sunucu, istemci sertifikasıyla ve CyberArk denetim kaydında görünen *Botream execution 1234* gibi bir `Reason` ile `GET {adres}/AIMWebService/api/Accounts?AppID=…&Safe=…&Folder=…&Object=…` (veya `&Query=…`) çağrısını yapar. CyberArk parolayı döndürmezse `set` komutu (veya mail komutu) nedenini söyleyen bir mesajla başarısız olur; test düğmeleri de aynısını gösterir:
+
+| Mesaj | Kontrol edilecekler |
+|---------|---------------|
+| CyberArk'ta böyle bir hesap yok (`APPAP004E`) | Safe, klasör ve nesne adları; uygulamanın ve sağlayıcı kullanıcısının safe üyesi olması. |
+| Birden fazla CyberArk hesabı eşleşiyor | Sorguyu daraltın. |
+| CyberArk Uygulama Kimliğini kabul etmedi | Application ID'nin var olması, etkin olması ve safe'i kullanabilmesi. |
+| CyberArk bu Botream sunucusunu reddetti | Uygulamanın allowed machines listesinde Botream sunucusunun olması; sertifika doğrulamasının yüklenen sertifikayla eşleşmesi. |
+| İstemci sertifikası sorunu | Web servisi istemci sertifikası istiyor ya da yüklenene güvenmiyor; PFX parolası. |
+| Sağlayıcının sertifikasına güvenilmiyor | Sağlayıcı sertifikasının CA sertifikasını kasaya ekleyin. |
+| Zamanında yanıt gelmedi / ulaşılamıyor | Adres, Botream sunucusu ile CCP arasındaki güvenlik duvarı, zaman aşımları. |
+| Bu adres bir Central Credential Provider değil | Adres: yalnızca temel adresi girin (yolu Botream ekler). |
+
+### Güvenlik {#security}
+
+- İstemci sertifikası ve parolası dahil bağlantı ayarları, Botream parolaları gibi şifreli (AES-256-GCM) saklanır; sertifikanın yalnızca konusu ve son geçerlilik tarihi gösterilir.
+- CyberArk parolaları Botream'de saklanmaz ve önbelleğe alınmaz; sunucuda yalnızca ajana teslim edilirken bulunur.
+- Her okuma denetlenir (sağlayıcıyla birlikte *Credential access* veya nedeniyle birlikte *Credential access failed*), her test de öyle (*Vault connection test*, *Credential test*) — hiçbirinde parola yer almaz.
+- Ajan, CyberArk parolalarını da diğer kimlik bilgileri gibi günlüklerde maskeler.
 
 ## Parolalar nasıl korunur {#how-passwords-are-protected}
 
@@ -94,3 +172,5 @@ Her kasa ve kimlik bilgisi değişikliği, her erişim izni değişikliği ve bi
 | Credential create / update / delete | Bir kimlik bilgisi oluşturulduğunda, değiştirildiğinde veya silindiğinde. |
 | Credential access | Bir ajan bir çalıştırma için kimlik bilgisini okuduğunda. |
 | Credential access denied | Bir çalıştırma, kullanmasına izin verilmeyen bir kimlik bilgisini istediğinde. |
+| Credential access failed | CyberArk bir kimlik bilgisinin parolasını döndürmediğinde (nedeniyle birlikte). |
+| Vault connection test / Credential test | Kasa formlarından bir CyberArk bağlantısı veya kimlik bilgisi test edildiğinde. |

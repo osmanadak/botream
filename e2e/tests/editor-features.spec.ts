@@ -178,9 +178,30 @@ test('formula field and formula builder: insert a function, preview, apply', asy
   await builder.getByRole('button', { name: 'Apply' }).click();
   await expect(builder).toHaveCount(0);
   await expect(props.getByText(/= "APPROVED" \(Text\)/)).toBeVisible();
+  // One fx button for a field holding a formula: the one inside the field (the label's is hidden).
+  await expect(props.locator('.ant-form-item').filter({ hasText: 'Message' }).first().getByRole('button', { name: 'Formula builder' })).toHaveCount(1);
 
   const dsl = await savedDsl(page, token, id);
   expect(dsl).toMatch(/^log --message:"?=upper\(\$status\$\)"?$/m);
+});
+
+test('formula builder on plain text: the text is selected and a function takes it as its first value', async ({ adminPage: page }) => {
+  const id = await taskFromDsl(token, `E2E formula text ${stamp()}`, 'log --message:"Status"');
+  await page.goto(`/tasks/${id}`);
+  await selectBlock(page, 'c1');
+  const props = propertiesPanel(page);
+  await props.getByRole('button', { name: 'Formula builder' }).first().click();
+  const builder = page.getByRole('dialog', { name: 'Formula for Message' });
+  await expect(builder.getByText("The field's current value is selected", { exact: false })).toBeVisible();
+  // A text function wraps the text: =upper("Status"), no syntax error.
+  await builder.getByPlaceholder('Search functions (e.g. round, date, upper)').fill('upper');
+  await builder.getByRole('button', { name: /^upper\(/ }).first().click();
+  await expect(builder.getByText('"STATUS"', { exact: true })).toBeVisible();
+  await builder.getByRole('button', { name: 'Apply' }).click();
+  await expect(builder).toHaveCount(0);
+
+  const dsl = await savedDsl(page, token, id);
+  expect(dsl).toMatch(/^log --message:"?=upper\("+Status"+\)"?$/m);
 });
 
 test('delay switches units, object properties are a table, the human task form writes its DSL', async ({ adminPage: page }) => {

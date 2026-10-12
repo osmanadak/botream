@@ -4,8 +4,11 @@ import {
   createCredentialRequestSchema,
   createVaultRequestSchema,
   replaceVaultPermissionsRequestSchema,
+  testCyberArkConnectionRequestSchema,
+  testCyberArkCredentialRequestSchema,
   updateVaultRequestSchema,
   type CredentialDto,
+  type CyberArkTestResult,
   type VaultDto,
   type VaultPermissionDto,
 } from '@task1/shared';
@@ -65,5 +68,15 @@ export const vaultRoutes: FastifyPluginAsync<VaultRoutesOptions> = async (app, {
     const credential = await vaultService.createCredential(id, parseOrThrow(createCredentialRequestSchema, request.body), requireUser(request), request.ip);
     reply.status(201);
     return credential;
+  });
+
+  // CyberArk: try a connection or a credential's lookup; the answer has the username, never the password.
+  app.post('/vaults/test-connection', adminOnly, async (request): Promise<CyberArkTestResult> => {
+    return vaultService.testConnection(parseOrThrow(testCyberArkConnectionRequestSchema, request.body), requireUser(request), request.ip);
+  });
+
+  app.post('/vaults/:id/credentials/test', async (request): Promise<CyberArkTestResult> => {
+    const { id } = parseOrThrow(idParamsSchema, request.params);
+    return vaultService.testCredential(id, parseOrThrow(testCyberArkCredentialRequestSchema, request.body), requireUser(request), request.ip);
   });
 };

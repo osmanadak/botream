@@ -39,6 +39,7 @@ Panellerin kenarlarını sürükleyerek boyutlarını değiştirebilirsiniz. Ort
 - **Undo** ve **Redo** (Ctrl+Z, Ctrl+Y veya Ctrl+Shift+Z).
 - **Record**, Chrome'da ve Windows programlarında yaptıklarınızı kaydeder; bkz. [Kayıt](recorder.html). **AI Task Generator** bir açıklamadan komutlar yazar; bkz. [Yapay zekâ özellikleri](ai.html).
 - **History** sürüm geçmişini açar, yanındaki karşılaştırma düğmesi sürümleri karşılaştırır; bkz. [Sürümler ve çalışma alanları](versions.html).
+- Yanlarındaki dokümantasyon düğmesi görevin dokümantasyonunu açar (teknik açıklama, geliştirici notları, oluşturulan özet, PDF); bkz. [Görev dokümantasyonu](documentation.html).
 - **Run** görevi bir ajan üzerinde başlatır, **Debug** ise hata ayıklayıcıyla başlatır (**Debug tasks** yetkisi); bkz. [Görevleri çalıştırma](running-tasks.html) ve [Hata ayıklama](debugging.html).
 - **Save** (Ctrl+S) yerel kopyanızı kaydeder. **Push** onu bir sonraki genel sürüm olarak yayınlar.
 

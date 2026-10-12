@@ -65,6 +65,11 @@ const SYNONYMS: Partial<Record<CommandName, string>> = {
   zip: 'compress archive unzip extract',
 };
 
+/** Words people type for one action of a command (key `command:action`). */
+const ACTION_SYNONYMS: Readonly<Record<string, string>> = {
+  'loop:mail': 'email e-mail emails mails each mail every message messages inbox outlook imap unread attachments',
+};
+
 /** Lowercase without Turkish dots and accents, so "işlem" finds "islem" and the other way round. */
 export function fold(text: string): string {
   return text
@@ -96,7 +101,7 @@ export function quickAddEntries(): QuickAddEntry[] {
         detail: variant.description ?? definition.description,
         type,
         params: { [discriminator!.param]: action },
-        haystack: fold(`${common} ${action} ${actionLabel} ${variant.description ?? ''}`),
+        haystack: fold(`${common} ${action} ${actionLabel} ${variant.description ?? ''} ${ACTION_SYNONYMS[`${type}:${action}`] ?? ''}`),
       });
     }
   }

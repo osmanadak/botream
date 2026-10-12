@@ -12,6 +12,10 @@ import {
   withFormulas,
   WEB_EXTRACT_CAPABILITY,
   webExtractNeedingNewAgent,
+  TABLE_OPERATIONS_CAPABILITY,
+  tableOperationNeedingNewAgent,
+  EXCEL_APP_CAPABILITY,
+  excelAppNeedingNewAgent,
   MONITOR_EVENTS,
   resolveTaskReference,
   taskReferenceFor,
@@ -26,6 +30,7 @@ import {
   withFallbackLocators,
   withVariableCommands,
   withSwitchAsIf,
+  withMailLoopsAsRead,
   withoutDisabled,
   withoutSteps,
   type AgentCompletePayload,
@@ -293,8 +298,12 @@ export class ExecutionService {
       throw AppError.badRequest('Run from here starts at a command of the main level: not inside if, loop or try, and not a disabled one');
     }
     // Element commands also get the fallback locators derived from their properties table.
-    // switch runs as if/elseif/else, which every agent knows.
-    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withSwitchAsIf(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(source))))), localUserId);
+    // switch runs as if/elseif/else and loop --type:mail as mail --action:read + loop --type:list, which every agent knows.
+    const called = await this.collectCalledTasks(
+      { id: task.id, name: task.name, folderId: task.folderId },
+      withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(source)))))),
+      localUserId,
+    );
     const { commands, tasks } = called;
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
@@ -549,7 +558,8 @@ export class ExecutionService {
       const enclosed = this.hub.agentSupports(session.agentId, ENCLOSED_VARIABLES_CAPABILITY);
       // Typed data commands (string, number…) run as the variable command every agent knows.
       // switch runs as if/elseif/else, which every agent knows.
-      const known = withSwitchAsIf(withVariableCommands(command.run.commands));
+      // loop --type:mail runs as mail --action:read + loop --type:list.
+      const known = withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(command.run.commands)));
       this.ensureAgentRunsFlowBlocks(session.agentId, [known]);
       const { commands: forAgent } = withFormulasMarked(this.withScreenConditionsFor(session.agentId, { commands: known, tasks: [] }));
       const commands = enclosed ? forAgent : downgradeCommandReferences(forAgent);
@@ -577,6 +587,10 @@ export class ExecutionService {
       ...(this.hub.agentSupports(agentId, WEB_EXTRACT_CAPABILITY) ? [] : [webExtractNeedingNewAgent]),
       // Formulas in values (=$a$ * 2) are calculated by the agent (FORMULAS_CAPABILITY); older agents would take them as text.
       ...(this.hub.agentSupports(agentId, FORMULAS_CAPABILITY) ? [] : [formulaNeedingNewAgent]),
+      // Data table join/distinct/groupby/lookup/aggregate and addcolumn --value (TABLE_OPERATIONS_CAPABILITY).
+      ...(this.hub.agentSupports(agentId, TABLE_OPERATIONS_CAPABILITY) ? [] : [tableOperationNeedingNewAgent]),
+      // excel --engine:excel and the actions only Microsoft Excel has (EXCEL_APP_CAPABILITY).
+      ...(this.hub.agentSupports(agentId, EXCEL_APP_CAPABILITY) ? [] : [excelAppNeedingNewAgent]),
     ];
     for (const tree of trees) {
       for (const check of checks) {
@@ -860,7 +874,7 @@ export class ExecutionService {
       const entry: ExecuteTaskPayload['tasks'][number] = { name: path, commands: [], ...(policy ? { healingMode: policy } : {}) };
       found.set(target.id, entry);
       const calledCommands = calledCopy ? localCopyCommands(calledCopy) : parseStoredCommands(called!.currentVersion!);
-      entry.commands = rewrite(withSwitchAsIf(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands)))))), target.folderId);
+      entry.commands = rewrite(withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands))))))), target.folderId);
     }
     return { commands: rootCommands, tasks: [...found.values()] };
   }

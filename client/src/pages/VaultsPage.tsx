@@ -13,6 +13,7 @@ import {
 import type { CredentialDto, VaultDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { CredentialFormModal } from '@/components/Vaults/CredentialFormModal';
+import { CyberArkTag, describeLookup } from '@/components/Vaults/CyberArkParts';
 import { VaultAccessDrawer } from '@/components/Vaults/VaultAccessDrawer';
 import { VaultFormModal } from '@/components/Vaults/VaultFormModal';
 import { useVaultCredentials, useVaultMutations, useVaults } from '@/hooks/useVaults';
@@ -100,16 +101,27 @@ export default function VaultsPage() {
       ),
     },
     { title: t('Username'), dataIndex: 'username', render: (username: string | null) => username ?? <span style={{ color: palette.textSubtle }}>–</span> },
-    {
-      title: t('Password'),
-      key: 'password',
-      width: 120,
-      render: () => (
-        <span style={{ color: palette.textSubtle, letterSpacing: 2 }}>
-          <LockOutlined /> ••••••
-        </span>
-      ),
-    },
+    selected?.type === 'cyberark'
+      ? {
+          title: t('In CyberArk'),
+          key: 'lookup',
+          render: (_, credential) =>
+            credential.cyberArk && (
+              <span style={{ color: palette.textMuted, fontSize: 13 }}>
+                <LockOutlined /> {describeLookup(credential.cyberArk)}
+              </span>
+            ),
+        }
+      : {
+          title: t('Password'),
+          key: 'password',
+          width: 120,
+          render: () => (
+            <span style={{ color: palette.textSubtle, letterSpacing: 2 }}>
+              <LockOutlined /> ••••••
+            </span>
+          ),
+        },
     { title: t('Updated'), dataIndex: 'updatedAt', width: 130, render: (value: string) => <span style={{ color: palette.textMuted }}>{formatRelativeTime(value)}</span> },
     {
       key: 'actions',
@@ -125,7 +137,12 @@ export default function VaultsPage() {
               trigger={['click']}
               menu={{
                 items: [
-                  { key: 'edit', icon: <EditOutlined />, label: t('Edit or replace password'), onClick: () => setCredentialForm({ open: true, credential }) },
+                  {
+                    key: 'edit',
+                    icon: <EditOutlined />,
+                    label: selected.type === 'cyberark' ? t('Edit') : t('Edit or replace password'),
+                    onClick: () => setCredentialForm({ open: true, credential }),
+                  },
                   { key: 'delete', icon: <DeleteOutlined />, label: t('Delete'), danger: true, onClick: () => confirmDeleteCredential(credential) },
                 ],
               }}
@@ -184,8 +201,11 @@ export default function VaultsPage() {
                 >
                   <SafetyCertificateOutlined style={{ color: active ? palette.primary : palette.textSubtle, marginTop: 3 }} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate" style={{ fontWeight: 550, color: active ? palette.primary : palette.textStrong }}>
-                      {vault.name}
+                    <span className="flex items-center gap-2">
+                      <span className="block min-w-0 truncate" style={{ fontWeight: 550, color: active ? palette.primary : palette.textStrong }}>
+                        {vault.name}
+                      </span>
+                      {vault.type === 'cyberark' && <CyberArkTag />}
                     </span>
                     <span style={{ color: palette.textMuted, fontSize: 12 }}>
                       {vault.credentialCount === 1 ? t('1 credential') : t('{count} credentials', { count: vault.credentialCount })}
@@ -202,8 +222,14 @@ export default function VaultsPage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span style={{ fontSize: 17, fontWeight: 650, color: palette.textStrong }}>{selected.name}</span>
+                    {selected.type === 'cyberark' && <CyberArkTag />}
                     <AccessTag vault={selected} />
                   </div>
+                  {selected.cyberArk && (
+                    <div style={{ color: palette.textMuted, fontSize: 12, marginTop: 2 }}>
+                      {t('Central Credential Provider {address} · Application ID {appId}', { address: selected.cyberArk.ccpUrl, appId: selected.cyberArk.appId })}
+                    </div>
+                  )}
                   {selected.description && (
                     <Typography.Paragraph type="secondary" style={{ margin: '2px 0 0' }}>
                       {selected.description}
@@ -225,7 +251,12 @@ export default function VaultsPage() {
                         trigger={['click']}
                         menu={{
                           items: [
-                            { key: 'edit', icon: <EditOutlined />, label: t('Rename or describe'), onClick: () => setVaultForm({ open: true, vault: selected }) },
+                            {
+                              key: 'edit',
+                              icon: <EditOutlined />,
+                              label: selected.type === 'cyberark' ? t('Edit vault and connection') : t('Rename or describe'),
+                              onClick: () => setVaultForm({ open: true, vault: selected }),
+                            },
                             { key: 'delete', icon: <DeleteOutlined />, label: t('Delete vault'), danger: true, onClick: () => confirmDeleteVault(selected) },
                           ],
                         }}
@@ -259,6 +290,7 @@ export default function VaultsPage() {
         <CredentialFormModal
           open={credentialForm.open}
           vaultId={selected.id}
+          vaultType={selected.type}
           credential={credentialForm.credential}
           onClose={() => setCredentialForm({ open: false, credential: null })}
         />

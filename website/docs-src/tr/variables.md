@@ -93,7 +93,8 @@ Sütun adları benzersiz olmalıdır. Düzenleyicide **Create table**, tipli sü
 
 - `$people[0].Name$` bir hücreyi, `$people[1]$` bir satırı (bir kayıt), `$people.Count$` satır sayısını okur.
 - `loop --type:datatable --table:$people$ --variable:row` her satır için bir kez çalışır; hücreleri `$row.Name$` olarak okuyun.
-- `capture --action:gettable`, `database --action:query`, `csv --action:read` ve `json --action:todatatable` veri tablosu döndürür.
+- `capture --action:gettable`, `database --action:query`, `csv --action:read`, `excel --action:readrange` ve `json --action:todatatable` veri tablosu döndürür.
+- Bunları `datatable` eylemleriyle birleştirin, gruplayın, arayın ve toplayın; bkz. [Veri tablolarını birleştirme, gruplama ve arama](#data-table-operations).
 
 ### Dosyalar {#files}
 
@@ -155,10 +156,10 @@ Bir değer üreten komutlar onu `--output` ile adlandırılan değişkene yazar.
 | Komut | Çıktı |
 |---|---|
 | `restapi` | Bir kayıt: `StatusCode`, `IsSuccess`, `Body`, `Json`, `Headers`, `ContentType`, `ElapsedMs`, `File` |
-| `capture --action:gettable`, `database --action:query`, `csv --action:read`, `json --action:todatatable` | Bir veri tablosu |
+| `capture --action:gettable`, `database --action:query`, `csv --action:read`, `excel --action:readrange`, `json --action:todatatable`, `datatable --action:join`/`groupby`/`distinct` | Bir veri tablosu |
 | `capture --action:gettext`, `getproperty`, `ocr --action:read`, `clipboard --action:gettext`, `ai --action:ask` | Metin |
 | `browser --action:open` / `window --action:open`, `attach` | Bir tarayıcı sayfası / bir pencere |
-| `mail --action:read` | Kayıtlardan oluşan bir liste: `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `IsRead`, `Attachments` |
+| `mail --action:read` (her öğe, `loop --type:mail` döngüsünün verdiği kayıttır) | Kayıtlardan oluşan bir liste: `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `IsRead`, `Attachments` |
 | `queue --action:next` (ve `loop --type:queue`) | Bir kayıt: `Found`, `Id`, `Reference`, `Data`, `Attempt`, `Priority`, `Status` |
 | `pdf --action:getinfo` | Bir kayıt: `PageCount`, `Title`, `Author`, … |
 | `ocr --action:find` | Bir kayıt: `Found`, `Text`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY` |
@@ -197,9 +198,75 @@ datatable --action:filter --name:orders --column:Total --operator:">" --value:10
 | [list](cmd:list) | `add`, `insert`, `setat`, `remove`, `removeat`, `clear`, `getat`, `count`, `isempty`, `contains`, `indexof`, `sort`, `reverse`, `join` |
 | [dictionary](cmd:dictionary) | `addkey`, `removekey`, `getvalue`, `containskey`, `keys`, `values`, `count`, `isempty`, `clear` |
 | [datetime](cmd:datetime) | `now`, `parse`, `adddays`, `addhours`, `addminutes`, `addseconds`, `addmonths`, `addyears`, `datediff`, `getpart`, `format` |
-| [datatable](cmd:datatable) | `addrow`, `removerow`, `getrow`, `getcell`, `setcell`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `filter`, `sort`, `reverse`, `isempty`, `clear` |
+| [datatable](cmd:datatable) | `addrow`, `removerow`, `getrow`, `getcell`, `setcell`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `filter`, `sort`, `reverse`, `isempty`, `clear`, `join`, `distinct`, `groupby`, `lookup`, `aggregate` |
 
 [Komut başvurusu](commands.html) her eylemin parametrelerini listeler. Eski, her tipi tek komutta toplayan `variable` komutuyla (`variable --action:uppercase …`) yazılmış görevler değişmeden çalışmaya devam eder; yeni bloklar yukarıdaki komutları kullanır.
+
+## Veri tablolarını birleştirme, gruplama ve arama {#data-table-operations}
+
+Raporlar ve mutabakatlar — bölge bazında satışlar, ödemelerle eşleştirilen faturalar, yöneticisi olmayan çalışanlar — birkaç `datatable` bloğundan ibarettir. Her biri yeni bir veri tablosu (ya da bir değer) verir; `--output` olmadan tablonun yerini alır.
+
+```botream
+datatable --action:join --name:orders --with:$customers$ --on:"CustomerId=Id" --type:left --output:ordersWithCustomers
+datatable --action:distinct --name:applicants --columns:"Email" --output:uniqueApplicants
+datatable --action:groupby --name:sales --columns:"Region" --aggregates:"Total=sum(Amount), Orders=count(), Average=avg(Amount)" --output:summary
+datatable --action:addcolumn --name:lines --column:Total --value:=$row.Price$ * $row.Qty$
+datatable --action:lookup --name:rates --column:Currency --value:$invoice.Currency$ --return:Rate --default:1 --output:rate
+datatable --action:aggregate --name:sales --function:sum --column:Amount --output:totalSales
+```
+
+| Eylem | Ne verir |
+|---|---|
+| `join` | Tablonun her satırını `--with` tablosunun eşleşen satırlarıyla birlikte. `--on` iki tablonun ortak sütununu (`CustomerId`) ya da adlar farklıysa `Sol=Sağ` biçimini (`Id=CustomerId`) belirtir; birden çok çift virgülle ayrılır. `--type:inner` (varsayılan) yalnızca eşleşen satırları, `left` tablonun her satırını (eşleşme yoksa değerler boş kalır), `full` ayrıca `--with` tablosunun hiçbir şeyle eşleşmeyen satırlarını da tutar. `--with` tablosunun sütunları eklenir; zaten kullanılan bir ad sonek alır, ör. `Name_2`. |
+| `distinct` | Tekrarlanan satırları olmayan tablo; `--columns` ile yalnızca bu sütunlar karşılaştırılır (ör. e-posta adresi). Her birinin ilk satırı tutulur. |
+| `groupby` | `--columns` değerleri aynı olan her grup için bir satır, `--aggregates` hesaplamalarıyla birlikte: `Ad=fonksiyon(Sütun)`, virgülle ayrılmış. Fonksiyonlar: `sum`, `count`, `avg`, `min`, `max`, `first`, `last`; `count()` grubun satırlarını sayar. Düzenleyicide **Calculations per group** bir listedir: hesaplamayı ve sütunu, ardından sonuç sütununun adını seçin. |
+| `addcolumn` | Yeni bir sütun; `--value` ile her satır bir değer alır. Formül her satır için ayrı hesaplanır ve `$row.Sütun$` o satırın değeridir: `--value:=$row.Price$ * $row.Qty$`, `--value:=if($row.Days$ > 30, "Late", "On time")`. `=` ile başlamayan bir değer her satırda aynıdır (yine de `$row.Sütun$` kullanabilir). |
+| `lookup` | `--column` değeri `--value` olan ilk satırın `--return` değeri (Excel'deki DÜŞEYARA gibi); `--return` boşsa satırın tamamı bir kayıt olarak. Hiçbir satır eşleşmezse sonuç `--default` olur. |
+| `aggregate` | Bir sütundan tek bir sayı: `--function:sum`, `count`, `avg`, `min` veya `max`. `--column` olmadan `count` satırları sayar. |
+
+Değerler nasıl karşılaştırılır: sütun adlarında büyük/küçük harf fark etmez; sayılar, biri metin olarak yazılmış olsa da sayılarla eşleşir (`1` ve `"1.0"`), ancak `007` gibi başında sıfır olan kodlar metin olarak kalır; metinlerde büyük/küçük harf ve baştaki/sondaki boşluklar dikkate alınmaz; birleştirmede boş değerler hiçbir zaman eşleşmez. Hesaplamalar boş hücreleri atlar; hiç değer yoksa `sum` ve `count` 0, `avg`, `min` ve `max` boş olur.
+
+> **İpucu:** `addcolumn --value` içindeki `$row$`, hesaplanmakta olan satırdır ve tablonun sütunları alanlarıdır (formül oluşturucu bunları listeler). Görevin `row` adlı kendi değişkeni varsa değerini korur.
+
+Düzenleyicide sütun alanları, tablonun bilinen sütunlarını listeler — **Create table**, Veri çıkarma sihirbazı ya da daha önceki bir join veya group by'dan — ve başka bir ad da yazılabilir. Bu eylemler bu sürümden bir agent gerektirir; eski bir agent'a görev, onu güncellemenizi isteyen bir mesajla reddedilir.
+
+## Excel çalışma kitapları {#excel}
+
+[excel](cmd:excel) komutu bir çalışma kitabını bir oturum adıyla açar; sonraki her excel bloğu (ve `loop --type:excelrows`) bu adı kullanır:
+
+```botream
+excel --action:open --file:"C:\Reports\Sales.xlsx" --session:Sales
+excel --action:readrange --session:Sales --output:sales
+excel --action:writerange --session:Sales --range:"H1" --data:$summary$
+excel --action:close --session:Sales --save:true
+```
+
+`readrange`, sütunları ilk satır olan bir veri tablosu verir (`--header:false` ile satırlardan oluşan bir liste). `writerange` bir veri tablosunu sütun adları ve satırlarıyla yazar; böylece `readrange` → `datatable` blokları → `writerange` bir sayfayı baştan sona işler.
+
+Bir çalışma kitabını açmanın iki yolu vardır (`open` üzerinde `--engine`):
+
+| Motor | Ne yapar |
+|---|---|
+| `file` (varsayılan) | .xlsx dosyasını doğrudan okur ve yazar. Excel'in kurulu olması gerekmez, hiçbir şey gösterilmez ve en hızlısıdır. |
+| `excel` | Agent makinesindeki Microsoft Excel üzerinden çalışır: Excel'in açtığı her dosya (.xlsx, .xlsm, .xls, .xlsb, .csv), Excel'in hesapladığı formüller ve dört ek eylem: `runmacro`, `refreshall`, `exportpdf` ve `autofit`. `--visible:false` Excel penceresini göstermeden çalışır. |
+
+```botream
+excel --action:open --file:"C:\Reports\Sales.xlsm" --session:Sales --engine:excel --visible:false
+excel --action:refreshall --session:Sales
+excel --action:runmacro --session:Sales --macro:"Module1.FormatReport" --args:"2026, 10"
+excel --action:autofit --session:Sales --range:"A:F"
+excel --action:exportpdf --session:Sales --file:"C:\Reports\Sales.pdf" --scope:workbook
+excel --action:close --session:Sales --save:true
+```
+
+- `runmacro` çalışma kitabının bir VBA makrosunu çalıştırır (`Module1.FormatReport` ya da yalnızca `FormatReport`); `--args` ona değer geçirir (bir liste değişkeni ya da virgülle ayrılmış değerler) ve `--output` bir `Function`'ın döndürdüğünü alır.
+- `refreshall` her veri bağlantısını, sorguyu ve pivot tabloyu yeniler ve Excel bitirene kadar bekler.
+- `exportpdf` etkin sayfayı (`--scope:sheet`, varsayılan) ya da tüm sayfaları (`--scope:workbook`) PDF olarak kaydeder.
+- `autofit` sütunları içerikleri kadar genişletir.
+
+Botream her oturum için kendi Excel'ini başlatır, Excel'in sorularını ("Bağlantılar güncellensin mi?" gibi) kapatır ve onu her zaman yeniden kapatır — `close` sonrasında, görev bittiğinde ve başarısız olduğunda — böylece arka planda çalışan bir Excel kalmaz. Değişiklikler yalnızca `save`, `saveas` ya da `close --save:true` ile kaydedilir.
+
+> **Not:** `excel` motoru, agent makinesinde Microsoft Excel'in kurulu olmasını ve agent'ın oturum açılmış bir Windows oturumunda çalışmasını gerektirir. `--engine:excel` içeren bir görev bu sürümden bir agent gerektirir. Makrolar yalnızca Excel dosya için onlara izin verdiğinde çalışır (Güven Merkezi).
 
 ## Görev girdileri ve çıktıları {#task-inputs-and-outputs}
 

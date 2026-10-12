@@ -6,6 +6,7 @@ import { findNode, validateCommands, type TaskDetailDto, type TaskWorkspace } fr
 import { ErrorBoundary } from '@/components/Common/ErrorBoundary';
 import { CompareVersionsModal, type CompareSide } from '@/components/Editor/CompareVersionsModal';
 import { EditorToolbar } from '@/components/Editor/EditorToolbar';
+import { TaskDocumentationDrawer } from '@/components/Documentation/TaskDocumentationDrawer';
 import { DebugPanel } from '@/components/Execution/DebugPanel';
 import { ExecutionOverlay } from '@/components/Execution/ExecutionOverlay';
 import { RunTaskModal } from '@/components/Execution/RunTaskModal';
@@ -44,6 +45,7 @@ export default function TaskEditorPage() {
   const { saveDraft } = useTaskMutations();
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [documentationOpen, setDocumentationOpen] = useState(false);
   const [compare, setCompare] = useState<{ left?: CompareSide; right?: CompareSide } | null>(null);
   const [runOpen, setRunOpen] = useState<RunRequest | null>(null);
   const [executionId, setExecutionId] = useState<string | null>(null);
@@ -246,6 +248,7 @@ export default function TaskEditorPage() {
         onSave={() => void save()}
         onOpenHistory={() => setHistoryOpen(true)}
         onCompare={() => openCompare()}
+        onOpenDocumentation={() => setDocumentationOpen(true)}
         workspaceActions={workspaceActions}
         onRun={() => setRunOpen({ mode: 'run' })}
         onDebug={() => setRunOpen({ mode: 'debug' })}
@@ -269,6 +272,13 @@ export default function TaskEditorPage() {
           setHistoryOpen(false);
           openCompare(versionNumber);
         }}
+      />
+      <TaskDocumentationDrawer
+        taskId={taskId}
+        open={documentationOpen}
+        initialSource={task.workspace === 'local' ? 'local' : 'published'}
+        editorDirty={documentationOpen && selectIsDirty(useEditorStore.getState())}
+        onClose={() => setDocumentationOpen(false)}
       />
       <CompareVersionsModal taskId={taskId} open={compare !== null} onClose={() => setCompare(null)} editor={editorSide} initial={compare ?? undefined} />
       <RunTaskModal

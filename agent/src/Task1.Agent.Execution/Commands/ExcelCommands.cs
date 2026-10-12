@@ -43,14 +43,31 @@ public sealed class ExcelExecutor : ICommandExecutor
         var name = command.Text(context, "session");
         if (action == "open")
         {
-            Open(command, context, name);
+            var engine = command.Text(context, "engine", "file").Trim().ToLowerInvariant();
+            switch (engine)
+            {
+                case "file":
+                    Open(command, context, name);
+                    break;
+                case "excel":
+                    OpenInExcel(command, context, name);
+                    break;
+                default:
+                    throw new DslRuntimeException($"Unknown --engine '{engine}'. Use file (no Excel needed) or excel (Microsoft Excel)");
+            }
             return Task.CompletedTask;
         }
 
-        var session = context.GetSession<ExcelSession>(ExcelSession.Kind, name);
+        // A workbook opened with --engine:excel is driven through Microsoft Excel.
+        var opened = context.GetSession<object>(ExcelSession.Kind, name);
+        if (opened is ExcelAppSession excelApp) return excelApp.ExecuteAsync(action, command, context, name, cancellationToken);
+        var session = (ExcelSession)opened;
         var sheet = session.Sheet;
         switch (action)
         {
+            case "runmacro" or "refreshall" or "exportpdf" or "autofit":
+                throw new DslRuntimeException(
+                    $"excel --action:{action} needs Microsoft Excel: open the workbook with excel --action:open --engine:excel (session '{name}' was opened with the file engine)");
             case "readcell":
                 Web.SetOutput(command, context, Excel.Read(sheet.Cell(Row(command, context), Excel.Column(command, context))), required: true);
                 break;
@@ -137,6 +154,23 @@ public sealed class ExcelExecutor : ICommandExecutor
         return Task.CompletedTask;
     }
 
+    /// <summary><c>open --engine:excel [--visible]</c>: the workbook in Microsoft Excel (see <see cref="ExcelAppSession"/>).</summary>
+    private static void OpenInExcel(CommandNode command, TaskExecutionContext context, string name)
+    {
+        var path = Path.GetFullPath(command.Text(context, "file"));
+        var sheetName = command.Param("sheet") is null ? null : command.Text(context, "sheet");
+        var session = ExcelAppSession.Open(path, sheetName, command.Bool(context, "create", false), command.Bool(context, "visible", true));
+        try
+        {
+            context.OpenSession(ExcelSession.Kind, name, session);
+        }
+        catch
+        {
+            session.Dispose();
+            throw;
+        }
+    }
+
     private static void Open(CommandNode command, TaskExecutionContext context, string name)
     {
         var path = Path.GetFullPath(command.Text(context, "file"));
@@ -220,42 +254,33 @@ public sealed class ExcelExecutor : ICommandExecutor
         return row >= 1 && row == Math.Floor(row) ? (int)row : throw new DslRuntimeException($"--row must be a whole number from 1, got {row}");
     }
 
+    /// <summary>
+    /// With a header row: a data table (its columns are the first row, also when no rows follow); without:
+    /// a list of rows, each a list of values.
+    /// </summary>
     private static List<object?> ReadRange(CommandNode command, TaskExecutionContext context, IXLWorksheet sheet)
     {
+        var header = command.Bool(context, "header", true);
         var range = command.Param("range") is null ? sheet.RangeUsed() : sheet.Range(command.Text(context, "range"));
-        if (range is null) return [];
+        if (range is null) return header ? new DataTableValue() : [];
         var rows = range.Rows().Select(row => row.Cells().Select(Excel.Read).ToList()).ToList();
-        if (!command.Bool(context, "header", true)) return rows.Select(row => (object?)row).ToList();
-        if (rows.Count == 0) return [];
+        if (!header) return rows.Select(row => (object?)row).ToList();
+        if (rows.Count == 0) return new DataTableValue();
 
         var headers = Excel.Headers(rows[0]);
-        return rows.Skip(1).Select(row => (object?)Excel.ToRecord(headers, row)).ToList();
+        return new DataTableValue(headers, rows.Skip(1).Select(row => (object?)Excel.ToRecord(headers, row)));
     }
 
-    /// <summary>Records write their keys as a header row (when <paramref name="header"/>) and then their values.</summary>
+    /// <summary>A data table writes its columns (when <paramref name="header"/>) and rows; records their keys and values (see <see cref="ExcelData.Lines"/>).</summary>
     private static void WriteRange(IXLCell start, object? data, bool header)
     {
-        if (data is not IList rows) throw new DslRuntimeException("--data must be a list (of records, lists or values)");
         var rowNumber = start.Address.RowNumber;
-        var firstColumn = start.Address.ColumnNumber;
         var sheet = start.Worksheet;
-
-        void WriteLine(IEnumerable<object?> values)
+        foreach (var line in ExcelData.Lines(data, header))
         {
-            var col = firstColumn;
-            foreach (var value in values) Excel.Write(sheet.Cell(rowNumber, col++), value);
+            var col = start.Address.ColumnNumber;
+            foreach (var value in line) Excel.Write(sheet.Cell(rowNumber, col++), value);
             rowNumber++;
-        }
-
-        if (header && rows.Count > 0 && rows[0] is IDictionary<string, object?> first) WriteLine(first.Keys);
-        foreach (var row in rows)
-        {
-            WriteLine(row switch
-            {
-                IDictionary<string, object?> record => record.Values,
-                IList list when row is not string => list.Cast<object?>(),
-                _ => [row],
-            });
         }
     }
 

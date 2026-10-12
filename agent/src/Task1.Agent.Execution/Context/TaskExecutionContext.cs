@@ -196,6 +196,26 @@ public sealed partial class TaskExecutionContext
             ? throw new DslRuntimeException($"${name}$ is a built-in variable and cannot be assigned")
             : value;
 
+    /// <summary>
+    /// Runs <paramref name="action"/> with the variable <paramref name="name"/> set to <paramref name="value"/>
+    /// (e.g. <c>$row$</c> while <c>datatable --action:addcolumn</c> calculates a row); its previous value,
+    /// or its absence, is restored afterwards.
+    /// </summary>
+    public T WithVariable<T>(string name, object? value, Func<T> action)
+    {
+        var existed = _variables.TryGetValue(name, out var previous);
+        _variables[name] = value;
+        try
+        {
+            return action();
+        }
+        finally
+        {
+            if (existed) _variables[name] = previous;
+            else _variables.Remove(name);
+        }
+    }
+
     public object? GetVariable(string name) =>
         _variables.TryGetValue(name, out var value) ? value
         : name.Equals(SystemVariables.Name, StringComparison.OrdinalIgnoreCase) ? _system ??= new SystemVariables(this)

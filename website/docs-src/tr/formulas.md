@@ -44,6 +44,7 @@ Kod düzenleyicide de formüller renklendirilir ve siz yazarken denetlenir: bir 
 - Boş bir değer hesapta 0 sayılır. Sayı olmayan bir metin toplanamaz (`"abc" + 1` hata verir: metinleri `&` ile birleştirin).
 - Karşılaştırmalar sayıları sayı olarak (`"10" > "9"` doğrudur), tarihleri zamana göre, geri kalan her şeyi metin olarak (büyük/küçük harfe duyarlı) karşılaştırır.
 - Formüllerin tamamı boşluk içerse de tırnak içine alınması gerekmez.
+- `datatable --action:addcolumn --value` içinde formül her satır için bir kez hesaplanır ve `$row.Sütun$` o satırın değeridir: `--value:=$row.Price$ * $row.Qty$` (bkz. [veri tablosu işlemleri](variables.html#data-table-operations)).
 
 ### = ile başlayan metin {#text-that-starts-with}
 

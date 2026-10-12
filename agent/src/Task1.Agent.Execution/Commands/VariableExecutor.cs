@@ -175,6 +175,14 @@ public sealed class VariableExecutor : ICommandExecutor
                 List<object?> reverseList => Enumerable.Reverse(reverseList).ToList(),
                 var other => new string(ValueConverter.ToText(other).Reverse().ToArray()),
             },
+            // A data table joins another table (--with); a list joins its items into text.
+            "join" when command.Param("with") is not null => DataTableOperations.Join(
+                TargetTable(),
+                OtherTable(command.Value(context, "with"), command.Required("with")),
+                command.Text(context, "on"),
+                command.Text(context, "type", "inner"),
+                $"${name}$",
+                command.Required("with")),
             "join" => string.Join(command.Text(context, "separator", ", "), TargetList().Select(ValueConverter.ToText)),
             "getat" => At(TargetList(), IntParam("index")),
             "setat" => SetAt(TargetList(), IntParam("index"), Value()),
@@ -216,7 +224,24 @@ public sealed class VariableExecutor : ICommandExecutor
             "rowcount" => (decimal)TargetTable().Count,
             "columncount" => (decimal)TargetTable().Columns.Count,
             "columns" => TargetTable().Columns.Select(column => (object?)column).ToList(),
-            "addcolumn" => With(TargetTable(), table => table.AddColumn(Column(TargetTable(), mustExist: false))),
+            "addcolumn" => AddColumn(TargetTable(), Column(TargetTable(), mustExist: false), command, context),
+            "distinct" => DataTableOperations.Distinct(TargetTable(), DataTableOperations.ColumnsOf(TargetTable(), command.Text(context, "columns", string.Empty), $"${name}$")),
+            "groupby" => DataTableOperations.GroupBy(
+                TargetTable(),
+                DataTableOperations.ColumnsOf(TargetTable(), command.Text(context, "columns"), $"${name}$"),
+                DataTableOperations.ParseAggregates(command.Text(context, "aggregates", string.Empty)),
+                $"${name}$"),
+            "lookup" => DataTableOperations.Lookup(
+                TargetTable(),
+                Column(TargetTable(), mustExist: true),
+                Value(),
+                command.Text(context, "return", string.Empty).Trim() is { Length: > 0 } returned ? DataTableOperations.ColumnOf(TargetTable(), returned, $"${name}$") : null,
+                command.Value(context, "default")),
+            "aggregate" => DataTableOperations.Calculate(
+                command.Text(context, "function"),
+                TargetTable(),
+                command.Text(context, "column", string.Empty).Trim() is { Length: > 0 } aggregated ? DataTableOperations.ColumnOf(TargetTable(), aggregated, $"${name}$") : string.Empty,
+                $"{command.Text(context, "function")} of {command.Text(context, "column", "rows")}"),
             "removecolumn" => RemoveColumn(TargetTable(), Column(TargetTable(), mustExist: true)),
             "getcolumn" => TargetTable().Select(row => Cell(row, Column(TargetTable(), mustExist: true))).ToList(),
             "getcell" => Cell(At(TargetTable(), IntParam("index")), Column(TargetTable(), mustExist: true)),
@@ -350,6 +375,45 @@ public sealed class VariableExecutor : ICommandExecutor
     {
         var copy = table.Copy();
         change(copy);
+        return copy;
+    }
+
+    /// <summary><c>join --with</c>: a data table, or a list of records.</summary>
+    private static DataTableValue OtherTable(object? value, string raw) => value switch
+    {
+        DataTableValue table => table,
+        List<object?> rows when rows.All(row => row is IDictionary<string, object?>) => DataTableValue.From(rows),
+        _ => throw new DslRuntimeException($"--with: {raw} is not a data table"),
+    };
+
+    /// <summary>
+    /// <c>addcolumn --column [--value]</c>: the new column is empty, or holds <c>--value</c> in every row. The
+    /// value is worked out per row with <c>$row$</c> set to that row (the task's own <c>$row$</c>, if any, is
+    /// restored afterwards): a formula (<c>=$row.Price$ * $row.Qty$</c>) is calculated, other text has its
+    /// references filled in and is read as a literal (<c>0</c> is a number).
+    /// </summary>
+    private static DataTableValue AddColumn(DataTableValue table, string column, CommandNode command, TaskExecutionContext context)
+    {
+        var copy = table.Copy();
+        copy.AddColumn(column);
+        // Every row has the new column (empty until a value is calculated).
+        foreach (var row in copy.Cast<IDictionary<string, object?>>()) row[column] = null;
+        if (command.Param("value") is not { } raw) return copy;
+        var formula = command.IsFormula("value");
+        for (var index = 0; index < copy.Count; index++)
+        {
+            var row = (IDictionary<string, object?>)copy[index]!;
+            var current = new Dictionary<string, object?>(row, StringComparer.OrdinalIgnoreCase);
+            current.Remove(column);
+            try
+            {
+                row[column] = context.WithVariable("row", current, () => formula ? context.EvaluateFormula(raw) : context.EvaluateTyped(raw));
+            }
+            catch (DslRuntimeException exception)
+            {
+                throw new DslRuntimeException($"Column '{column}', row {index}: {exception.Message}");
+            }
+        }
         return copy;
     }
 

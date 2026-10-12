@@ -4,6 +4,7 @@ import { VARIABLE_TYPES } from '../constants/index.js';
 import { getSpecParams, specFor } from './command-definitions.js';
 import { referenceTo, replaceReferences } from './references.js';
 import { parseExtractColumns } from './web-extract.js';
+import { joinedColumns, parseJoinKeys, parseTableAggregates, splitColumnList } from './data-tables.js';
 
 export interface DeclaredVariable {
   name: string;
@@ -28,6 +29,7 @@ const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
   eachfile: 'record',
   eachfolder: 'record',
   queue: 'record',
+  mail: 'record',
 };
 
 /** `variable --action:<action> --output:x`: the type of x, when the action always gives the same type. */
@@ -70,6 +72,9 @@ const VARIABLE_ACTION_TYPES: Partial<Record<string, VariableType>> = {
   parse: 'datetime',
   getrow: 'record',
   filter: 'datatable',
+  distinct: 'datatable',
+  groupby: 'datatable',
+  aggregate: 'number',
   regexmatch: 'boolean',
   startswith: 'boolean',
   endswith: 'boolean',
@@ -81,7 +86,7 @@ const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, Va
   variable: VARIABLE_ACTION_TYPES,
   browser: { open: 'browser', gettabs: 'list', getcookies: 'list', getlastdialog: 'string' },
   capture: { download: 'string', gettable: 'datatable', extract: 'datatable' },
-  excel: { find: 'list' },
+  excel: { find: 'list', readrange: 'datatable' },
   window: { open: 'window', attach: 'window' },
   database: { query: 'datatable' },
   json: { todatatable: 'datatable' },
@@ -117,6 +122,13 @@ const DATA_ACTIONS_OF_ANY_TYPE = new Set(['getat', 'getvalue', 'getcell']);
 /** Known type of a command's --output. */
 function outputType(command: Command): VariableType | undefined {
   const { action } = command.params;
+  // Data table operations: a join gives a table (a list join text), a lookup without --return the whole row.
+  if (command.type === 'datatable' || command.type === 'variable') {
+    if (action === 'join' && (command.type === 'datatable' || command.params.with !== undefined)) return 'datatable';
+    if (action === 'lookup') return command.params.return?.trim() ? undefined : 'record';
+  }
+  // excel readrange: a data table, or a list of rows without a header row.
+  if (command.type === 'excel' && action === 'readrange' && command.params.header === 'false') return 'list';
   const dataType = DATA_COMMAND_TYPES[command.type];
   if (dataType) return !action || DATA_ACTIONS_OF_ANY_TYPE.has(action) ? undefined : (DATA_ACTION_TYPES[action] ?? dataType);
   if (command.type === 'restapi') return 'record';
@@ -137,6 +149,8 @@ const PDF_INFO_FIELDS = ['PageCount', 'Title', 'Author', 'Subject', 'Keywords', 
 const MOUSE_POSITION_FIELDS = ['X', 'Y'];
 /** A work item as `queue --action:next` and `loop --type:queue` give it (Found is false for an empty queue). */
 const WORK_ITEM_FIELDS = ['Found', 'Id', 'Reference', 'Data', 'Attempt', 'Priority', 'Status'];
+/** A message as `mail --action:read` lists it and `loop --type:mail` gives it. */
+const MAIL_MESSAGE_FIELDS = ['Id', 'From', 'FromName', 'To', 'Cc', 'Subject', 'Date', 'Body', 'HtmlBody', 'IsRead', 'Attachments'];
 const OCR_POSITION_FIELDS = ['Found', 'Text', 'X', 'Y', 'Width', 'Height', 'CenterX', 'CenterY'];
 const AI_CLASSIFY_FIELDS = ['Label', 'Confidence', 'Reason'];
 /** The record fields of `ai --action:extract --fields:`Name, Total:number`: the names before any type. */
@@ -227,6 +241,56 @@ function literalKeys(type: VariableType | undefined, value: string | undefined):
   }
 }
 
+/** The known columns of a data table variable, named as `sales` or `$sales$` (empty when unknown). */
+function knownColumns(found: ReadonlyMap<string, DeclaredVariable>, reference: string | undefined): string[] {
+  const name = /^\$?([A-Za-z_][A-Za-z0-9_]*)\$?$/.exec(reference?.trim() ?? '')?.[1];
+  const table = name ? found.get(name) : undefined;
+  return table?.type === 'datatable' ? (table.columns ?? literalKeys('datatable', table.initialValue)) : [];
+}
+
+/**
+ * The columns a data table operation gives (filter, sort, distinct keep them; join adds the other
+ * table's; groupby has the group columns and the calculations; addcolumn adds one), recorded on the
+ * variable that receives the result; lookup without --return gives a row with the table's columns.
+ */
+function trackTableColumns(command: Command, found: Map<string, DeclaredVariable>): void {
+  const p = command.params;
+  const source = knownColumns(found, p.name);
+  const target = found.get(p.output ?? p.name ?? '');
+  if (!target) return;
+  let columns: string[] | undefined;
+  switch (p.action) {
+    case 'filter':
+    case 'sort':
+    case 'reverse':
+    case 'distinct':
+      columns = source;
+      break;
+    case 'join': {
+      const keys = parseJoinKeys(p.on);
+      if (p.with !== undefined && 'keys' in keys) columns = joinedColumns(source, knownColumns(found, p.with), keys.keys);
+      break;
+    }
+    case 'groupby': {
+      const aggregates = parseTableAggregates(p.aggregates);
+      columns = [...splitColumnList(p.columns), ...('aggregates' in aggregates ? aggregates.aggregates.map((aggregate) => aggregate.name) : [])];
+      break;
+    }
+    case 'addcolumn':
+      // In place: the table now has the new column too.
+      if (p.column?.trim() && !p.column.includes('$') && !source.some((column) => column.toLowerCase() === p.column!.trim().toLowerCase())) {
+        target.columns = [...source, p.column.trim()];
+      }
+      return;
+    case 'lookup':
+      if (!p.return?.trim() && p.output && source.length > 0 && !target.fields) target.fields = source;
+      return;
+    default:
+      return;
+  }
+  if (columns && columns.length > 0 && !target.columns && target.type === 'datatable') target.columns = columns;
+}
+
 /** What can be picked inside a variable, from its type and where it comes from. */
 export function variableParts(variable: DeclaredVariable): VariableParts {
   const identifiers = (keys: string[]) => keys.filter((key) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(key));
@@ -290,9 +354,12 @@ export function collectVariables(commands: readonly Command[], options: CollectV
             const row = found.get(p.variable);
             if (row && !row.fields && columns.length > 0) row.fields = columns;
           }
-          if (p.variable && (p.type === 'eachfile' || p.type === 'eachfolder' || p.type === 'queue')) {
+          if (p.variable && (p.type === 'eachfile' || p.type === 'eachfolder' || p.type === 'queue' || p.type === 'mail')) {
             const loopVariable = found.get(p.variable);
-            if (loopVariable && !loopVariable.fields) loopVariable.fields = p.type === 'eachfile' ? FILE_FIELDS : p.type === 'eachfolder' ? FOLDER_FIELDS : WORK_ITEM_FIELDS;
+            if (loopVariable && !loopVariable.fields) {
+              loopVariable.fields =
+                p.type === 'eachfile' ? FILE_FIELDS : p.type === 'eachfolder' ? FOLDER_FIELDS : p.type === 'mail' ? MAIL_MESSAGE_FIELDS : WORK_ITEM_FIELDS;
+            }
           }
           break;
         case 'runtask':
@@ -328,6 +395,8 @@ export function collectVariables(commands: readonly Command[], options: CollectV
         const record = found.get(p.output);
         if (record && !record.fields) record.fields = fields;
       }
+      // Data table operations: the columns of what they give, for column suggestions further on.
+      if (command.type === 'datatable' || command.type === 'variable') trackTableColumns(command, found);
       // Extract data: the table has the columns the wizard made ($row.Title$ in a loop over it).
       if (p.output && command.type === 'capture' && p.action === 'extract') {
         const table = found.get(p.output);

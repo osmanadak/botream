@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Görev dokümantasyonu · Botream Dokümanlar</title>
+<meta name="description" content="Her görevin teknik bir dokümantasyonu vardır: kişilerin yazdığı bir teknik açıklama ve geliştirici notları, ve Botream'in görevin kendisinden oluşturduğu bir teknik özet. Dokümantasyonu dokümantasyon penceresinde okur, sonraki geliştirici veya görevi inceleyen bir yönetici için PDF rapor olarak indirirsiniz.">
+<link rel="alternate" hreflang="en" href="../documentation.html">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Dokümanlar</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../../index.html">Web sitesi</a>
+  <a class="lang-link" href="../documentation.html" hreflang="en" lang="en">English</a>
+  <span class="version">v0.1.1</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Botream dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="formulas.html">Formüller</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="sap.html">SAP otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="documentation.html" aria-current="page">Görev dokümantasyonu</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="triggers.html">Tetikleyiciler</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="inbox.html">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="licenses.html">Lisanslar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Görev dokümantasyonu</h1>
+      <p>Her görevin teknik bir dokümantasyonu vardır: kişilerin yazdığı bir <strong>teknik açıklama</strong> ve <strong>geliştirici notları</strong>, ve Botream&#39;in görevin kendisinden oluşturduğu bir <strong>teknik özet</strong>. Dokümantasyonu dokümantasyon penceresinde okur, sonraki geliştirici veya görevi inceleyen bir yönetici için PDF rapor olarak indirirsiniz.</p>
+<p>Özet, pencereyi her açtığınızda veya PDF&#39;i her indirdiğinizde görevin o anki hâlinden yeniden oluşturulur; böylece doküman görevin gerisinde kalmaz. Oluşturulan hiçbir şey saklanmaz.</p>
+<h2 id="open-the-documentation"><a class="anchor" href="#open-the-documentation" aria-hidden="true">#</a>Dokümantasyonu açma</h2>
+<ul>
+<li>Düzenleyicide: <strong>Documentation</strong> düğmesi (<strong>History</strong> ve <strong>Compare</strong> yanındaki sayfa simgesi).</li>
+<li><strong>Tasks</strong> sayfasında: görevin <strong>⋯</strong> menüsü → <strong>Documentation</strong>; raporu hemen almak için <strong>Download PDF</strong>.</li>
+</ul>
+<p>Pencere görev adını, klasörünü ve sürümünü, özetin ne zaman oluşturulduğunu gösterir; örneğin <em>4. sürümden 12 Eki 2026 10:30 tarihinde oluşturuldu</em>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Oluşturulduğu yer</th>
+<th>Ne zaman</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Published version</strong></td>
+<td>Zamanlamaların ve çalıştırmaların kullandığı sürüm. <strong>Public</strong> listesinde ve düzenleyicinin genel görünümünde varsayılandır.</td>
+</tr>
+<tr>
+<td><strong>My local copy</strong></td>
+<td>Çektiğiniz veya klonladığınız kopya; kaydettiğiniz ama yayınlamadığınız değişikliklerle birlikte. Yerel çalışma alanınızda varsayılandır. Düzenleyicideki kaydedilmemiş değişiklikler dahil değildir: önce kaydedin.</td>
+</tr>
+</tbody></table>
+</div><p>Yayınlanmış bir görevin yerel kopyası sizde varsa pencerenin üstünden ikisi arasında geçiş yapın.</p>
+<h2 id="written-parts"><a class="anchor" href="#written-parts" aria-hidden="true">#</a>Yazılı bölümler</h2>
+<p><strong>Teknik açıklama</strong> görevin ne işe yaradığını, neye ihtiyaç duyduğunu, ne yaptığını ve ne ürettiğini anlatır. <strong>Geliştirici notları</strong> sonraki geliştiricinin bilmesi gerekenleri tutar: hassas ekranlar, test verileri, bilinen sorunlar, yapılacaklar.</p>
+<ol>
+<li><strong>Written documentation</strong> kartında <strong>Edit</strong>&#39;e tıklayın.</li>
+<li>Markdown ile yazın; her alanın yanındaki önizleme sonucu gösterir.</li>
+<li><strong>Save</strong>&#39;e tıklayın.</li>
+</ol>
+<p>Kullanabileceğiniz Markdown:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Yazın</th>
+<th>Sonuç</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code># Başlık</code>, <code>## Başlık</code></td>
+<td>Başlıklar</td>
+</tr>
+<tr>
+<td><code>- madde</code> veya <code>1. madde</code> (iç içe için iki boşluk girinti)</td>
+<td>Listeler</td>
+</tr>
+<tr>
+<td><code>**kalın**</code>, <code>*italik*</code></td>
+<td><strong>kalın</strong>, <em>italik</em></td>
+</tr>
+<tr>
+<td><code>`kod`</code> ve <code>```</code> arasındaki satırlar</td>
+<td>Kod</td>
+</tr>
+<tr>
+<td><code>&gt; metin</code></td>
+<td>Alıntı</td>
+</tr>
+</tbody></table>
+</div><p>Kaydetmek için <strong>Edit tasks</strong> yetkisi gerekir (görevi açabilen herkes dokümantasyonu okuyabilir ve PDF&#39;i indirebilir). Çekme (pull) gerekmez: yazılı bölümler bir sürüme değil göreve aittir. Botream bunları kimin, ne zaman kaydettiğini ve o anki görev sürümünü hatırlar ve kaydı denetim günlüğüne işler (<code>TASK_DOCUMENTATION_UPDATE</code>).</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Yazılı bölümler kaydedildikten sonra görev yeniden yayınlandığında pencere <em>Bu açıklama yazıldıktan sonra görev değişti (sürüm 3 → 5)</em> uyarısını gösterir. Metni göreve göre kontrol edip yeniden kaydedin; oluşturulan özet her zaman günceldir.</p>
+</blockquote>
+<h2 id="improve-with-ai"><a class="anchor" href="#improve-with-ai" aria-hidden="true">#</a>Yapay zekâ ile iyileştirme</h2>
+<p><strong>Improve with AI</strong> yazılı bölümleri düzenli ve iyi yapılandırılmış bir dokümana dönüştürür. Botream oluşturulan özeti ve düzenleyicilerdeki metinleri (kaydedilmiş olsun olmasın) <strong>Administration → Settings → AI</strong> altında kurulan yapay zekâ modeline gönderir ve şunları alır:</p>
+<ul>
+<li>Amaç, Girdiler, İşlem adımları (sade bir dille), Çıktılar, Hata yönetimi ve Bağımlılıklar başlıklarıyla bir teknik açıklama;</li>
+<li>her bilgiyi, uyarıyı ve yapılacak işi koruyan, düzenlenmiş geliştirici notları.</li>
+</ul>
+<p>Sonuç mevcut metnin yanında gösterilir. Dili seçin (English veya Türkçe; varsayılan uygulamanın dilidir), başka bir sürüm isterseniz <strong>Try again</strong>&#39;e tıklayın. <strong>Apply to the editors</strong> sonucu kaydetmeden düzenleyicilere koyar; istediğinizi değiştirip <strong>Save</strong>&#39;e tıklayın.</p>
+<p>Parolalar, anahtarlar ve bağlantı dizeleri asla gönderilmez: özet kasaların, kimlik bilgilerinin ve bağlantıların adlarını içerir, gizli bilgilerini içermez. Yapay zekâ modeli yoksa düğme devre dışıdır ve kimin kuracağını söyler.</p>
+<h2 id="the-generated-summary"><a class="anchor" href="#the-generated-summary" aria-hidden="true">#</a>Oluşturulan özet</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bölüm</th>
+<th>Gösterdiği</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Overview</strong></td>
+<td>Görevin açıklaması, üst düzey adımları (<code>step</code> açıklamaları) ve başındaki yorumlar</td>
+</tr>
+<tr>
+<td><strong>Inputs and outputs</strong></td>
+<td>Tür, varsayılan değer ve zorunluluk bilgisiyle <code>input</code> ve <code>output</code> tanımları</td>
+</tr>
+<tr>
+<td><strong>Variables</strong></td>
+<td>Görevin tanımladığı her değişken, türü ve nereden geldiği</td>
+</tr>
+<tr>
+<td><strong>Process flow</strong></td>
+<td>Komutlar girintili bir taslak olarak: adımlar, <code>if</code>/<code>elseif</code>/<code>else</code>, <code>switch</code>/<code>case</code>, döngüler, <code>retry</code>, <code>try</code>/<code>catch</code>/<code>finally</code>, <code>onerror</code>; her biri tek satırlık bir özetle; devre dışı komutların üstü çizilidir</td>
+</tr>
+<tr>
+<td><strong>Dependencies</strong></td>
+<td>Uygulamalar ve pencereler (pencere değişkenleri, <code>window --action:open/attach</code>, <code>run</code>, SAP bağlantıları), web adresleri (<code>browser</code>, <code>restapi</code>), dosyalar ve klasörler, veritabanları (bağlantı adı, sağlayıcı, sunucu ve veritabanı; bağlantı dizesi asla), e-posta hesapları (sunucu, kasa ve kimlik bilgisi adları), kasalar ve kimlik bilgileri (yalnızca adlar), çağrılan görevler (<code>runtask</code>, <code>stoptask</code>…), kuyruklar, insan görevleri ve yapay zekâ kullanımı</td>
+</tr>
+<tr>
+<td><strong>Schedules and triggers</strong></td>
+<td>Görevi neyin başlattığı, etkin olup olmadığı, sonraki çalışma ve nerede çalıştığı</td>
+</tr>
+<tr>
+<td><strong>Error handling</strong></td>
+<td><code>onerror</code>, <code>try</code>/<code>catch</code> blokları, <code>retry</code> blokları, <code>--onerror:continue</code> içeren komutlar, <code>--retry</code> ve <code>throw</code></td>
+</tr>
+<tr>
+<td><strong>Version history</strong></td>
+<td>Yayınlanan her sürüm; yazanı, tarihi ve notuyla</td>
+</tr>
+<tr>
+<td><strong>Statistics</strong></td>
+<td>Komut, blok ve devre dışı komut sayısı, en derin iç içe geçme, kategoriye göre komutlar ve son 100 çalışmanın başarı oranı</td>
+</tr>
+</tbody></table>
+</div><p>Gizli görünen değerler (<code>password</code> veya <code>token</code> gibi adlandırılmış bir değişkene <code>set</code>, <code>--password</code>, bağlantı dizeleri, istek başlıkları) <code>***</code> olarak gösterilir.</p>
+<h2 id="pdf-report"><a class="anchor" href="#pdf-report" aria-hidden="true">#</a>PDF rapor</h2>
+<p><strong>Download PDF</strong> raporu sunucuda aynı verilerden oluşturur: görev adı, klasör, sürüm ve tarihle bir kapak, içindekiler, yazılı bölümler, ardından tablolar ve akış taslağıyla oluşturulan bölümler. Kapaktan sonraki her sayfada sayfa numarası ve <em>Botream · görev · sürüm N · oluşturulma tarihi</em> alt bilgisi bulunur.</p>
+<p>Uygulamanın dili için düğmeye tıklayın veya <strong>English</strong> ya da <strong>Türkçe</strong> seçmek için menüsünü açın. Bölüm başlıkları seçilen dili izler; komutlar, parametreler ve adlar olduğu gibi kalır. Yazı tipi gömülüdür; Türkçe harfler her yerde doğru basılır.</p>
+<p>API: <code>GET /api/tasks/{id}/documentation.pdf?lang=en|tr&amp;source=published|local</code>.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="versions.html"><span>Önceki</span>Sürümler ve çalışma alanları</a>
+      <a class="next" href="debugging.html"><span>Sonraki</span>Hata ayıklama</a>
+    </nav>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
+  </main>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#open-the-documentation">Dokümantasyonu açma</a></li><li class="d2"><a href="#written-parts">Yazılı bölümler</a></li><li class="d2"><a href="#improve-with-ai">Yapay zekâ ile iyileştirme</a></li><li class="d2"><a href="#the-generated-summary">Oluşturulan özet</a></li><li class="d2"><a href="#pdf-report">PDF rapor</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="../docs.js"></script>
+</body>
+</html>
