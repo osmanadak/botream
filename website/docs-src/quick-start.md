@@ -36,7 +36,9 @@ Administrators also see every agent, its status and its version under **Administ
 1. In the sidebar, open **Tasks**.
 2. Stay in the **Local** view. Local is your own workspace: new tasks start here and nobody else sees them until you push them. **Public** shows the pushed versions that schedules and other users run.
 3. Optionally select a folder on the left; the task is created in it.
-4. Click **New task**, enter a **Name** (for example `Quick start`) and click **Create and open**.
+4. Click **New task**, keep **Blank task**, enter a **Name** (for example `Quick start`) and click **Create and open**.
+
+The **New task** dialog can also start the task from a ready-made template (**From a template**) or open it with the AI Task Generator (**Describe it to AI**); see [Start from a template](#start-from-a-template) below.
 
 The editor opens. The toolbar shows the task name with the tag **Local · never pushed**.
 
@@ -127,6 +129,35 @@ Your task exists only in your local workspace. To publish it, so that schedules 
 3. Click **Push as version 1**.
 
 The task becomes public as version 1. Later, to change a public task, you **Pull** it (which locks it for others), edit and save your local copy, and push it again as the next version. See [Versions and workspaces](versions.html).
+
+## Start from a template
+
+You do not have to start from an empty page. Botream comes with templates: complete, commented tasks for common jobs that you adapt instead of building from scratch.
+
+| Template | What it does |
+|---|---|
+| **Save PDF attachments of unread e-mails** | Reads unread e-mails with attachments ([mail](cmd:mail) `read`), saves their PDF files into a folder and marks the e-mails as read. |
+| **Type Excel rows into a web form** | Reads a sheet ([excel](cmd:excel) `readrange`) and fills in a web form for every row. |
+| **Extract invoice fields from PDFs with AI** | Reads every PDF in a folder with [ai](cmd:ai) `extract` and writes the fields into an Excel report. |
+| **Copy a web page table into Excel** | Reads an HTML table ([capture](cmd:capture) `gettable`) and writes it into an Excel file. |
+| **Process work queue items** | Takes the items of a [work queue](queues.html) one at a time, completing or failing each one in a `try`/`catch`. |
+| **Daily report e-mail about yesterday** | Works out yesterday's date ([datetime](cmd:datetime)), finds that day's report files and sends a summary e-mail. |
+| **Archive files older than N days** | Moves the files of a folder that have not changed for a number of days into an archive folder. |
+| **Ask for approval of a large amount** | Asks a person in the [Inbox](inbox.html) ([humantask](cmd:humantask)) to approve a payment above a limit. |
+
+To use one:
+
+1. Click **New task** on the **Tasks** page and choose **From a template**, or click **Start from a template** in an empty task.
+2. Filter the cards by category (**Email**, **Excel & data**, **Web**, **Documents & AI**, **Files**, **Work queues**, **Approvals**) and click a template. The right side shows **To fill in before the first run** and a preview of its **Blocks** or **Code**.
+3. In the dialog, click **Create and open** (the name and description are filled in from the template and can be changed). In the editor, click **Use template** or double-click the card; the commands replace the empty task, and **Ctrl+Z** takes them back.
+
+Then fill in what the template needs:
+
+- **Inputs:** folders, files, addresses and limits are `input` declarations with example defaults at the top of the task. Change the defaults, or give the values when you run or schedule the task.
+- **Accounts:** mail blocks name the vault `Mail` and the credential `Robot mailbox`. Choose your own vault and credential in the properties of each mail block (see [Vaults](vaults.html)), and the mail server of your provider.
+- **Elements:** a comment starting with **CAPTURE THIS** stands before every web step whose element you must pick. Select the step under it and click **Capture** in its properties: the selector in the template is only an example.
+
+The empty task also offers **Generate with AI**, which opens the [AI Task Generator](ai.html), and three tips: drag commands from the palette or press **Ctrl+K**, capture elements with the **Capture** button, and debug step by step with breakpoints (**F9**).
 
 ## Next steps
 

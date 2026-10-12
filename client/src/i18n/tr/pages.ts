@@ -1,5 +1,15 @@
 /** Turkish texts of the top-level pages (client/src/pages) and the app shell. */
 const tr: Record<string, string> = {
+  // New task: how it starts (TaskFormModal)
+  'Blank task': 'Boş görev',
+  'From a template': 'Şablondan',
+  'Describe it to AI': 'Yapay zekâya anlat',
+  'An empty task: add commands from the palette, or record them.': 'Boş bir görev: komutları paletten ekleyin ya da kaydedin.',
+  'A ready-made task with comments; fill in the marked fields after it opens.': 'Açıklamalı hazır bir görev; açıldıktan sonra işaretli alanları doldurun.',
+  'The editor opens with the AI Task Generator: describe the task and the AI writes the commands.':
+    'Düzenleyici Yapay Zekâ Görev Oluşturucu ile açılır: görevi anlatın, komutları yapay zekâ yazsın.',
+  'Pick a template, or start with a blank task': 'Bir şablon seçin ya da boş bir görevle başlayın',
+
   // LoginPage
   'Sign in failed': 'Oturum açılamadı',
   'Welcome back': 'Tekrar hoş geldiniz',

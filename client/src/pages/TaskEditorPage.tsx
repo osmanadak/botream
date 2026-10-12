@@ -15,6 +15,7 @@ import { useWorkspaceActions } from '@/components/Tasks/useWorkspaceActions';
 import { useTask, useTaskMutations } from '@/hooks/useTasks';
 import { t } from '@/i18n';
 import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
+import { useEditorDialogsStore } from '@/store/editorDialogsStore';
 import { selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore, type RunRequest } from '@/store/runRequestStore';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
@@ -68,8 +69,16 @@ export default function TaskEditorPage() {
       // ?command=<id> (from the selector health report) opens the editor with that block selected.
       const commandId = searchParams.get('command');
       if (commandId && findNode(task.commands, commandId)) useEditorStore.getState().select(commandId);
+      // ?start=ai (New task → Describe it to AI) opens the AI Task Generator once.
+      if (searchParams.get('start') === 'ai' && !isReadOnly(task)) {
+        useEditorDialogsStore.getState().show('ai');
+        navigate(`/tasks/${task.id}?ws=${task.workspace}`, { replace: true });
+      }
     }
-  }, [task, loadedKey, searchParams]);
+  }, [task, loadedKey, searchParams, navigate]);
+
+  // Dialogs of the editor do not stay open for the next task.
+  useEffect(() => () => useEditorDialogsStore.getState().close(), []);
 
   // Leave the editor in a clean state for the next task.
   useEffect(() => () => useEditorStore.setState({ taskId: null, readOnly: false, selectedId: null, selectedIds: [], mode: 'blocks' }), []);

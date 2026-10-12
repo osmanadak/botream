@@ -337,10 +337,10 @@ export default function TaskListPage() {
         folders={folders}
         defaultFolderId={typeof folder === 'number' ? folder : null}
         onClose={() => setForm({ open: false, task: null })}
-        onCreated={(id) => {
+        onCreated={(id, start) => {
           setForm({ open: false, task: null });
-          // New tasks start in the local workspace.
-          open(id, 'local');
+          // New tasks start in the local workspace; "Describe it to AI" opens the AI Task Generator there.
+          navigate(`/tasks/${id}?ws=local${start === 'ai' ? '&start=ai' : ''}`);
         }}
       />
       {actions.dialogs}

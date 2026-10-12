@@ -1,4 +1,4 @@
-import { findNode, type Command, type CommandClause, type ContainerId, type TreeLocation } from '@task1/shared';
+import { COMMAND_DEFINITIONS, findNode, type Command, type CommandClause, type ContainerId, type TreeLocation } from '@task1/shared';
 
 /**
  * One visual row of the blocks editor. `inactive` rows do not run: the command is disabled, or
@@ -105,7 +105,8 @@ export function buildRows(commands: readonly Command[], collapsed: ReadonlySet<s
       });
       if (!command.body || folded) return;
 
-      visit(command.body, command.id, depth + 1, inactive);
+      // A switch keeps its commands in its sections: its own body gets no drop row (only commands left there by hand are shown).
+      if (!COMMAND_DEFINITIONS[command.type].sectionsOnly || command.body.length > 0) visit(command.body, command.id, depth + 1, inactive);
       let lastBody: ContainerId = command.id;
       for (const clause of command.branches ?? []) {
         rows.push({ kind: 'clause', id: clause.id, clause, ownerId: command.id, depth, previousBody: lastBody, inactive, line: lineOf(clause.id) });
@@ -139,10 +140,21 @@ export function resolveDrop(commands: readonly Command[], row: BlockRow, positio
   switch (row.kind) {
     case 'command':
       if (position === 'before') return { container: row.container, index: row.index };
-      // After an open block header goes inside it; after a folded one, below the whole block.
+      // After an open block header goes inside it (a switch: into its first section); after a folded one, below the whole block.
+      if (row.command.body && !row.collapsed && COMMAND_DEFINITIONS[row.command.type].sectionsOnly) {
+        const first = row.command.branches?.[0];
+        return first ? { container: first.id, index: 0 } : { container: row.container, index: row.index + 1 };
+      }
       return row.command.body && !row.collapsed ? { container: row.command.id, index: 0 } : { container: row.container, index: row.index + 1 };
-    case 'clause':
-      return position === 'before' ? append(row.previousBody) : { container: row.clause.id, index: 0 };
+    case 'clause': {
+      if (position === 'after') return { container: row.clause.id, index: 0 };
+      // Before the first case of a switch: into that case (the switch's own body holds no commands).
+      const owner = row.previousBody === row.ownerId ? findNode(commands, row.ownerId) : null;
+      if (owner && !owner.isClause && COMMAND_DEFINITIONS[(owner.node as Command).type].sectionsOnly) {
+        return { container: row.clause.id, index: 0 };
+      }
+      return append(row.previousBody);
+    }
     case 'end':
       return position === 'before' ? append(row.lastBody) : { container: row.container, index: row.index + 1 };
     case 'empty':

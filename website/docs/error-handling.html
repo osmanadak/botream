@@ -198,6 +198,50 @@
 <p>Each failed attempt writes a warning to the log (&quot;Attempt 1 of 4 failed: … Retrying in 5s&quot;). When the last attempt fails too, the command fails with its error, which a catch can handle. Business errors are never retried.</p>
 <blockquote class="callout tip"><p><strong>Tip:</strong> Web and desktop commands already wait up to <code>--timeout</code> seconds (30 by default) for their element. Use <code>--retry</code> for failures that a later attempt can cure, not to make a short timeout longer.</p>
 </blockquote>
+<h2 id="retry-block"><a class="anchor" href="#retry-block" aria-hidden="true">#</a>Retrying a group of commands</h2>
+<p><code>--retry</code> repeats one command. When several commands belong together, such as signing in to a portal and opening a page, put them in a <strong>retry</strong> block (UiPath&#39;s Retry Scope): when any of them fails, the block waits and runs all of them again from the top.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">retry</span> <span class="tok-param">--times:</span>3 <span class="tok-param">--interval:</span>5
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span>
+    <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>element <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#dashboard&quot;</span> <span class="tok-param">--failontimeout:</span>true
+endretry</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--times</code></td>
+<td>3</td>
+<td>Attempts in all, the first one included</td>
+</tr>
+<tr>
+<td><code>--interval</code></td>
+<td>1</td>
+<td>Seconds to wait before the next attempt</td>
+</tr>
+<tr>
+<td><code>--until</code></td>
+<td>–</td>
+<td>A condition (written like <code>if --condition</code>) that must be true after the commands ran; while it is false the block tries again</td>
+</tr>
+</tbody></table>
+</div><pre class="code"><code class="language-botream"><span class="tok-cmd">retry</span> <span class="tok-param">--times:</span>10 <span class="tok-param">--interval:</span>30 <span class="tok-param">--until:</span><span class="tok-str">&quot;<span class="tok-var">$status$</span> = Ready&quot;</span>
+    <span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>get <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/jobs/<span class="tok-var">$jobId$</span>&quot;</span> <span class="tok-param">--output:</span>job
+    <span class="tok-cmd">set</span> <span class="tok-param">--name:</span>status <span class="tok-param">--value:</span><span class="tok-var">$job.Json.status$</span>
+endretry</code></pre>
+<ul>
+<li>Each new attempt writes a warning to the log: &quot;Attempt 2 of 3 after: …&quot; with the error and its line.</li>
+<li>When the last attempt fails, the error goes on as usual: a <code>try</code> around the block catches it, otherwise the run fails. With <code>--until</code>, a condition that is still false after the last attempt fails the block (&quot;The retry condition was still false after 10 attempts&quot;).</li>
+<li>Business errors (<code>throw</code>) are not retried, nor errors after which the action may already have happened (a mail the server may have taken) — the error goes on at once.</li>
+<li><code>break</code> and <code>continue</code> inside the block leave it at once, as do <code>stoptask</code> and stopping the run.</li>
+<li>While debugging, the run stops only at the error of the last attempt; <em>Step into</em> goes into the block.</li>
+<li>The commands inside still use their own <code>--retry</code> (and the automatic second try) first.</li>
+</ul>
+<p>In the editor, add <strong>Retry</strong> from the palette (Error Handling), drop the commands into it and set the attempts in its properties. The retry block needs the current agent: an older agent is not sent such a task, and the run is refused with a message to update the agent.</p>
 <h2 id="waits-that-time-out"><a class="anchor" href="#waits-that-time-out" aria-hidden="true">#</a>Waits that time out</h2>
 <p><code>wait</code> does not fail when its time is up: it logs a warning, the task goes on, and <code>--output</code> receives <code>false</code>. Add <code>--failontimeout:true</code> to make it fail, so that a catch handles it.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.csv <span class="tok-param">--timeout:</span>300 <span class="tok-param">--failontimeout:</span>true</code></pre>
@@ -219,6 +263,7 @@
 <ul>
 <li>Open browsers, Excel sessions and database connections just before the <code>try</code> and close them in <code>finally</code>, so they are closed even after an error (a close in finally that refers to something never opened fails itself).</li>
 <li>Throw business errors for bad data and keep them out of retries; let technical failures be system errors.</li>
+<li>Wrap steps that fail now and then as a whole (sign in, open the page) in a <code>retry</code> block, and put a <code>try</code> around it for what to do when every attempt failed.</li>
 <li>Name the error in catch sections (<code>catch --error:err</code>) and log <code>$err.Message$</code> and <code>$err.CommandLine$</code>; the line number matches the editor.</li>
 <li>In loops over many items, put the try inside the loop so one bad item does not stop the batch, or use <code>loop --type:queue</code>, which handles each item&#39;s failure for you.</li>
 </ul>
@@ -230,7 +275,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch and finally</a></li><li class="d3"><a href="#the-error-variable">The error variable</a></li><li class="d2"><a href="#business-and-system-errors">Business and system errors</a></li><li class="d3"><a href="#handling-one-type-only">Handling one type only</a></li><li class="d2"><a href="#raising-errors-with-throw">Raising errors with throw</a></li><li class="d2"><a href="#retrying-a-command">Retrying a command</a></li><li class="d3"><a href="#passing-problems-are-tried-again-by-themselves">Passing problems are tried again by themselves</a></li><li class="d3"><a href="#retry">--retry</a></li><li class="d2"><a href="#waits-that-time-out">Waits that time out</a></li><li class="d2"><a href="#messages-and-prompts">Messages and prompts</a></li><li class="d2"><a href="#when-a-run-fails">When a run fails</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Stopping at errors while debugging</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch and finally</a></li><li class="d3"><a href="#the-error-variable">The error variable</a></li><li class="d2"><a href="#business-and-system-errors">Business and system errors</a></li><li class="d3"><a href="#handling-one-type-only">Handling one type only</a></li><li class="d2"><a href="#raising-errors-with-throw">Raising errors with throw</a></li><li class="d2"><a href="#retrying-a-command">Retrying a command</a></li><li class="d3"><a href="#passing-problems-are-tried-again-by-themselves">Passing problems are tried again by themselves</a></li><li class="d3"><a href="#retry">--retry</a></li><li class="d2"><a href="#retry-block">Retrying a group of commands</a></li><li class="d2"><a href="#waits-that-time-out">Waits that time out</a></li><li class="d2"><a href="#messages-and-prompts">Messages and prompts</a></li><li class="d2"><a href="#when-a-run-fails">When a run fails</a></li><li class="d3"><a href="#ai-failure-analysis">AI failure analysis</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Stopping at errors while debugging</a></li><li class="d2"><a href="#good-practice">Good practice</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

@@ -30,6 +30,8 @@ export const COMMAND_NAMES = [
   'if',
   'loop',
   'try',
+  'switch',
+  'retry',
   'break',
   'continue',
   'throw',
@@ -82,17 +84,19 @@ export const COMMAND_NAMES = [
   'process',
 ] as const;
 
-export const CLAUSE_NAMES = ['elseif', 'else', 'catch', 'finally'] as const;
+export const CLAUSE_NAMES = ['elseif', 'else', 'catch', 'finally', 'case', 'default'] as const;
 
 /** Reserved DSL param that marks any command as disabled (Command.disabled in the JSON model). */
 export const DISABLED_PARAM = 'disabled';
 
 /** Lines that close a block. They exist only in DSL text, never in the JSON model. */
-export const BLOCK_END_KEYWORDS: Readonly<Record<'step' | 'if' | 'loop' | 'try', string>> = {
+export const BLOCK_END_KEYWORDS: Readonly<Record<'step' | 'if' | 'loop' | 'try' | 'switch' | 'retry', string>> = {
   step: 'endstep',
   if: 'endif',
   loop: 'endloop',
   try: 'endtry',
+  switch: 'endswitch',
+  retry: 'endretry',
 };
 
 // ─── Param helpers ────────────────────────────────────────────────────
@@ -431,6 +435,11 @@ const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated n
  * expression form (`if --condition:$a$>5`), so existing tasks stay valid.
  */
 const EXPRESSION = required('condition', 'expression', { description: 'e.g. $count$ > 5 and $status$ = "ok"' });
+/** loop: the round's position (0, 1, 2…), for the loop types whose --variable is an item rather than a counter. */
+const LOOP_INDEX = optional('index', 'identifier', {
+  description: "Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)",
+  primary: true,
+});
 const WILDCARD_PATH = (pathType: 'file' | 'folder') =>
   required('path', 'string', {
     pathType,
@@ -439,6 +448,21 @@ const WILDCARD_PATH = (pathType: 'file' | 'folder') =>
         ? 'File path; wildcards allowed, e.g. C:\\Reports\\*.xlsx (any matching file in the folder)'
         : 'Folder path; wildcards allowed, e.g. C:\\Projects\\2026* (any matching subfolder)',
   });
+/** The picture that image commands, image conditions (if --type:imageexists) and image waits look for. */
+const SCREEN_IMAGE = [
+  required('image', 'string', {
+    description: 'The picture to look for: mark it on the screen (Capture picture), or a .png/.jpg/.bmp file on the agent machine',
+    picker: 'screenImage',
+    primary: true,
+  }),
+  optional('window', 'variable', { description: 'Look only in this window (brought to the front first); the whole screen when empty', picker: 'windowVariable' }),
+  optional('similarity', 'number', {
+    default: '90',
+    description: 'How similar a spot must be, in percent (50–100). Lower finds pictures that changed a little (colours, smoothing); higher avoids look-alikes',
+  }),
+] as const;
+/** --timeout of the screen conditions: 0 checks once, now. */
+const CONDITION_WAIT = (what: string) => optional('timeout', 'number', { default: '0', description: `Seconds to wait for the ${what} before deciding (0: check once, now)` });
 const CONDITION_DISCRIMINATOR: DiscriminatorDefinition = {
   param: 'type',
   required: false,
@@ -484,6 +508,30 @@ const CONDITION_DISCRIMINATOR: DiscriminatorDefinition = {
     windownotexists: {
       description: 'True when the window is not open (optionally waiting up to --timeout seconds for it to close).',
       params: [WINDOW, optional('timeout', 'number', { default: '0', description: 'Seconds to wait for the window to close' })],
+    },
+    elementexists: {
+      description: 'True when the web element is shown on the page (optionally waiting up to --timeout seconds for it to appear). A missing element is simply false.',
+      params: [BROWSER_TARGET, WEB_ELEMENT, WEB_FRAME, ...WEB_ELEMENT_PROPERTIES, CONDITION_WAIT('element to appear')],
+    },
+    elementnotexists: {
+      description: 'True when the web element is hidden or not on the page (optionally waiting up to --timeout seconds for it to go away).',
+      params: [BROWSER_TARGET, WEB_ELEMENT, WEB_FRAME, ...WEB_ELEMENT_PROPERTIES, CONDITION_WAIT('element to disappear')],
+    },
+    desktopelementexists: {
+      description: 'True when the desktop element is in the window (optionally waiting up to --timeout seconds for it to appear). A missing element or window is simply false.',
+      params: [...DESKTOP_ELEMENT, CONDITION_WAIT('element to appear')],
+    },
+    desktopelementnotexists: {
+      description: 'True when the desktop element is not in the window (optionally waiting up to --timeout seconds for it to go away).',
+      params: [...DESKTOP_ELEMENT, CONDITION_WAIT('element to disappear')],
+    },
+    imageexists: {
+      description: 'True when the picture is on the screen or in the window (optionally waiting up to --timeout seconds for it to appear).',
+      params: [...SCREEN_IMAGE, CONDITION_WAIT('picture to appear')],
+    },
+    imagenotexists: {
+      description: 'True when the picture is not on the screen (optionally waiting up to --timeout seconds for it to go away).',
+      params: [...SCREEN_IMAGE, CONDITION_WAIT('picture to disappear')],
     },
   },
 };
@@ -666,6 +714,8 @@ const definitions: readonly CommandDefinition[] = [
         desktopelementgone: { description: 'Until the desktop element disappears.', params: DESKTOP_ELEMENT },
         element: { description: 'Until the web element is visible.', params: [BROWSER_TARGET, WEB_ELEMENT, WEB_FRAME, ...WEB_ELEMENT_PROPERTIES] },
         elementgone: { description: 'Until the web element is hidden or removed from the page.', params: [BROWSER_TARGET, WEB_ELEMENT, WEB_FRAME, ...WEB_ELEMENT_PROPERTIES] },
+        image: { description: 'Until the picture is on the screen (or in the window).', params: SCREEN_IMAGE },
+        imagegone: { description: 'Until the picture is gone from the screen (a spinner, a "Please wait" banner).', params: SCREEN_IMAGE },
         pageload: { description: 'Until the web page has loaded.', params: [BROWSER_TARGET] },
         url: { description: 'Until the page URL matches.', params: [BROWSER_TARGET, required('value', 'string', { description: 'URL pattern (wildcards allowed)' })] },
       },
@@ -734,21 +784,31 @@ const definitions: readonly CommandDefinition[] = [
             required('variable', 'identifier'),
           ],
         },
-        list: { params: [required('list', 'variable'), required('variable', 'identifier')] },
+        list: { params: [required('list', 'variable'), required('variable', 'identifier'), LOOP_INDEX] },
         datatable: {
           description: 'Runs once per row of a datatable variable (e.g. from capture --action:gettable, database --action:query or csv --action:read).',
           params: [
             required('table', 'variable', { description: 'The datatable variable' }),
             required('variable', 'identifier', { description: 'The current row: $row.Column$' }),
+            LOOP_INDEX,
           ],
         },
-        condition: { params: [required('condition', 'expression')] },
+        condition: {
+          params: [
+            required('condition', 'expression'),
+            oneOf('check', ['before', 'after'], {
+              default: 'before',
+              description: 'before: the condition is tested before every round (the body may never run); after: the body runs once first and the condition is tested after every round (do-while)',
+            }),
+          ],
+        },
         excelrows: {
           params: [
             EXCEL_SESSION,
             optional('sheet', 'string', { description: 'Defaults to the active sheet' }),
             optional('header', 'boolean', { default: 'true', description: 'First row holds column names' }),
             required('variable', 'identifier'),
+            LOOP_INDEX,
           ],
         },
         eachfile: {
@@ -757,15 +817,17 @@ const definitions: readonly CommandDefinition[] = [
             optional('filter', 'string', { default: '*.*' }),
             SUBFOLDER,
             required('variable', 'identifier'),
+            LOOP_INDEX,
           ],
         },
-        eachfolder: { params: [required('folder', 'string', { pathType: 'folder' }), SUBFOLDER, required('variable', 'identifier')] },
+        eachfolder: { params: [required('folder', 'string', { pathType: 'folder' }), SUBFOLDER, required('variable', 'identifier'), LOOP_INDEX] },
         queue: {
           description:
             'Takes work items from a queue until it is empty, one per round: an item whose round ends normally is completed, one whose round fails is failed (and retried later while the queue allows) while the loop goes on with the next item.',
           params: [
             QUEUE_NAME,
             required('variable', 'identifier', { description: 'The work item: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$' }),
+            LOOP_INDEX,
           ],
         },
       },
@@ -781,6 +843,36 @@ const definitions: readonly CommandDefinition[] = [
     params: [],
     clauses: ['catch', 'finally'],
     requiresOneClauseOf: ['catch', 'finally'],
+  },
+  {
+    name: 'switch',
+    category: 'Condition',
+    kind: 'block',
+    description:
+      'Runs the commands of the first case whose value equals the switch value (compared as text; numbers such as 1 and 1.0 are equal), ' +
+      'or the default section when no case matches.',
+    params: [
+      required('value', 'value', { description: 'The value the cases are compared with, e.g. $status$' }),
+      optional('ignorecase', 'boolean', { default: 'false', description: 'true: Approved, APPROVED and approved are the same' }),
+    ],
+    clauses: ['case', 'default'],
+    requiresOneClauseOf: ['case'],
+    sectionsOnly: true,
+  },
+  {
+    name: 'retry',
+    category: 'Error Handling',
+    kind: 'block',
+    description:
+      'Runs the enclosed commands again when one of them fails, up to --times attempts in all; with --until, also while that condition is false after them. ' +
+      'After the last attempt the error goes on as usual (an enclosing try/catch handles it). Business errors (throw --type:business) are not retried.',
+    params: [
+      optional('times', 'number', { default: '3', description: 'Attempts in all, the first one included (3 = the first run and up to 2 more)', primary: true }),
+      optional('interval', 'number', { default: '1', description: 'Seconds to wait before the next attempt' }),
+      optional('until', 'expression', {
+        description: 'Also try again while this condition is false after the commands ran, e.g. $status$ = "done" (written like if --condition)',
+      }),
+    ],
   },
   { name: 'break', category: 'Loop', kind: 'simple', description: 'Exits the current loop.', params: [] },
   {
@@ -1265,16 +1357,7 @@ const definitions: readonly CommandDefinition[] = [
     description:
       'Finds a picture on the screen (a button, an icon, a logo) and clicks it or tells where it is: for screens whose elements cannot be captured (Citrix and remote desktops, canvas apps, games).',
     params: [
-      required('image', 'string', {
-        description: 'The picture to look for: mark it on the screen (Capture picture), or a .png/.jpg/.bmp file on the agent machine',
-        picker: 'screenImage',
-        primary: true,
-      }),
-      optional('window', 'variable', { description: 'Look only in this window (brought to the front first); the whole screen when empty', picker: 'windowVariable' }),
-      optional('similarity', 'number', {
-        default: '90',
-        description: 'How similar a spot must be, in percent (50–100). Lower finds pictures that changed a little (colours, smoothing); higher avoids look-alikes',
-      }),
+      ...SCREEN_IMAGE,
       optional('timeout', 'number', { description: 'Seconds to wait for the picture (default 10; exists: 0, does not wait)' }),
     ],
     discriminator: {
@@ -2404,6 +2487,15 @@ export const CLAUSE_DEFINITIONS: Readonly<Record<ClauseName, ClauseDefinition>> 
     required: false,
   },
   finally: { name: 'finally', parent: 'try', params: [], repeatable: false, required: false },
+  case: {
+    name: 'case',
+    parent: 'switch',
+    params: [required('value', 'value', { description: 'Runs this section when the switch value equals this, e.g. Approved or 1', primary: true })],
+    repeatable: true,
+    // switch needs at least one case (CommandDefinition.requiresOneClauseOf).
+    required: false,
+  },
+  default: { name: 'default', parent: 'switch', params: [], repeatable: false, required: false },
 };
 
 export function isCommandName(value: string): value is CommandName {

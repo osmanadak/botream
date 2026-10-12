@@ -36,7 +36,9 @@ Yöneticiler ayrıca her ajanı, durumunu ve sürümünü **Administration → A
 1. Kenar çubuğunda **Tasks** öğesini açın.
 2. **Local** görünümünde kalın. Local, sizin kendi çalışma alanınızdır: yeni görevler burada başlar ve siz yayınlayana kadar başka kimse onları görmez. **Public**, zamanlamaların ve diğer kullanıcıların çalıştırdığı yayınlanmış sürümleri gösterir.
 3. İsterseniz soldan bir klasör seçin; görev o klasörde oluşturulur.
-4. **New task** düğmesine tıklayın, bir **Name** girin (örneğin `Quick start`) ve **Create and open** düğmesine tıklayın.
+4. **New task** düğmesine tıklayın, **Blank task** seçili kalsın, bir **Name** girin (örneğin `Quick start`) ve **Create and open** düğmesine tıklayın.
+
+**New task** penceresi görevi hazır bir şablondan da başlatabilir (**From a template**) ya da Yapay Zekâ Görev Oluşturucu ile açabilir (**Describe it to AI**); aşağıdaki [Şablonla başlayın](#start-from-a-template) bölümüne bakın.
 
 Düzenleyici açılır. Araç çubuğu, görev adını **Local · never pushed** etiketiyle gösterir.
 
@@ -127,6 +129,37 @@ Göreviniz yalnızca yerel çalışma alanınızda bulunur. Zamanlamaların ve d
 3. **Push as version 1** düğmesine tıklayın.
 
 Görev, sürüm 1 olarak genel hale gelir. Daha sonra genel bir görevi değiştirmek için onu **Pull** ile çekersiniz (bu, görevi diğerlerine kilitler), yerel kopyanızı düzenleyip kaydedersiniz ve bir sonraki sürüm olarak yeniden yayınlarsınız. Bkz. [Sürümler ve çalışma alanları](versions.html).
+
+## Şablonla başlayın {#start-from-a-template}
+
+Boş bir sayfadan başlamak zorunda değilsiniz. Botream şablonlarla gelir: sık yapılan işler için açıklamalı, eksiksiz görevler; sıfırdan kurmak yerine bunları kendinize uyarlarsınız.
+
+| Şablon | Ne yapar |
+|---|---|
+| **Save PDF attachments of unread e-mails** | Ekli okunmamış e-postaları okur ([mail](cmd:mail) `read`), PDF dosyalarını bir klasöre kaydeder ve e-postaları okundu olarak işaretler. |
+| **Type Excel rows into a web form** | Bir sayfayı okur ([excel](cmd:excel) `readrange`) ve her satır için bir web formunu doldurur. |
+| **Extract invoice fields from PDFs with AI** | Bir klasördeki her PDF'yi [ai](cmd:ai) `extract` ile okur ve alanları bir Excel raporuna yazar. |
+| **Copy a web page table into Excel** | Bir HTML tablosunu okur ([capture](cmd:capture) `gettable`) ve bir Excel dosyasına yazar. |
+| **Process work queue items** | Bir [iş kuyruğunun](queues.html) öğelerini teker teker alır; her birini bir `try`/`catch` içinde tamamlar ya da başarısız olarak işaretler. |
+| **Daily report e-mail about yesterday** | Dünün tarihini hesaplar ([datetime](cmd:datetime)), o günün rapor dosyalarını bulur ve bir özet e-postası gönderir. |
+| **Archive files older than N days** | Bir klasörde belirli bir gün sayısından beri değişmemiş dosyaları bir arşiv klasörüne taşır. |
+| **Ask for approval of a large amount** | Bir limitin üzerindeki ödemeyi onaylaması için [Gelen kutusunda](inbox.html) bir kişiye sorar ([humantask](cmd:humantask)). |
+
+Arayüz Türkçe olduğunda şablonların adları ve açıklamaları da Türkçe gösterilir; görev dili (komutlar ve `comment` satırları) İngilizce kalır.
+
+Bir şablonu kullanmak için:
+
+1. **Tasks** sayfasında **New task** düğmesine tıklayıp **From a template** seçeneğini seçin ya da boş bir görevde **Start from a template** düğmesine tıklayın.
+2. Kartları kategoriye göre süzün (**Email**, **Excel & data**, **Web**, **Documents & AI**, **Files**, **Work queues**, **Approvals**) ve bir şablona tıklayın. Sağ tarafta **To fill in before the first run** listesi ve şablonun **Blocks** ya da **Code** önizlemesi görünür.
+3. Pencerede **Create and open** düğmesine tıklayın (ad ve açıklama şablondan doldurulur, değiştirebilirsiniz). Düzenleyicide **Use template** düğmesine tıklayın ya da karta çift tıklayın; komutlar boş görevin yerine geçer, **Ctrl+Z** onları geri alır.
+
+Ardından şablonun ihtiyaç duyduklarını doldurun:
+
+- **Girdiler:** klasörler, dosyalar, adresler ve limitler, görevin başında örnek varsayılan değerlerle `input` bildirimleridir. Varsayılanları değiştirin ya da değerleri görevi çalıştırırken veya zamanlarken verin.
+- **Hesaplar:** posta blokları `Mail` kasasını ve `Robot mailbox` kimlik bilgisini kullanır. Her posta bloğunun özelliklerinde kendi kasanızı ve kimlik bilgilerinizi (bkz. [Kasalar](vaults.html)) ve sağlayıcınızın posta sunucusunu seçin.
+- **Elementler:** elementini sizin seçmeniz gereken her web adımının önünde **CAPTURE THIS** ile başlayan bir yorum bulunur. Altındaki adımı seçin ve özelliklerinde **Capture** düğmesine tıklayın: şablondaki seçici yalnızca bir örnektir.
+
+Boş görev ayrıca [Yapay Zekâ Görev Oluşturucu](ai.html)'yu açan **Generate with AI** düğmesini ve üç ipucu sunar: komutları paletten sürükleyin ya da **Ctrl+K** tuşlarına basın, elementleri **Capture** düğmesiyle yakalayın ve kesme noktalarıyla (**F9**) adım adım hata ayıklayın.
 
 ## Sonraki adımlar {#next-steps}
 

@@ -72,6 +72,13 @@ public sealed partial class ImageExecutor(IDesktopAutomationFactory factory) : I
         await desktop.MouseAsync(window, new MouseRequest(mouse, x, y), TimeSpan.FromSeconds(5), cancellationToken);
     }
 
+    /// <summary><c>--similarity</c> (percent, default 90) as the lowest match score, 0.5 to 1.</summary>
+    internal static double MinScore(CommandNode command, TaskExecutionContext context)
+    {
+        var similarity = (double)command.Number(context, "similarity", 90);
+        return similarity is < 50 or > 100 ? throw new DslRuntimeException("--similarity is a percentage from 50 to 100") : similarity / 100;
+    }
+
     /// <summary>Looks until the picture appears or the time is up; null when it did not.</summary>
     private static async Task<ImageMatch?> WaitForAsync(IDesktopAutomation desktop, WindowQuery? window, GrayImage needle, double minScore, TimeSpan timeout, CancellationToken cancellationToken)
     {
@@ -84,7 +91,8 @@ public sealed partial class ImageExecutor(IDesktopAutomationFactory factory) : I
         }
     }
 
-    private static async Task<ImageMatch?> LookAsync(IDesktopAutomation desktop, WindowQuery? window, GrayImage needle, double minScore, CancellationToken cancellationToken)
+    /// <summary>The best spot that looks like the picture on the screen (or in the window) now; null when there is none.</summary>
+    internal static async Task<ImageMatch?> LookAsync(IDesktopAutomation desktop, WindowQuery? window, GrayImage needle, double minScore, CancellationToken cancellationToken)
     {
         ScreenSnapshot screen;
         try
@@ -102,7 +110,7 @@ public sealed partial class ImageExecutor(IDesktopAutomationFactory factory) : I
     /// The picture of <c>--image</c>: one marked in the editor (sent with the run by its id), or a
     /// picture file on the agent machine. Read once per run.
     /// </summary>
-    private static GrayImage Needle(CommandNode command, TaskExecutionContext context)
+    internal static GrayImage Needle(CommandNode command, TaskExecutionContext context)
     {
         var reference = command.Text(context, "image").Trim();
         if (reference.Length == 0) throw new DslRuntimeException("--image is empty: mark the picture on the screen or give a picture file");

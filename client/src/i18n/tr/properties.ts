@@ -22,6 +22,18 @@ const tr: Record<string, string> = {
     'Else if, yukarıdaki koşullar sağlanmadığında denetlenir; else hiçbiri sağlanmadığında çalışır.',
   'Catch runs when a command in the try section fails; finally always runs at the end.':
     'Catch, try bölümündeki bir komut başarısız olduğunda çalışır; finally her zaman en sonda çalışır.',
+  'The first case whose value equals the switch value runs; default runs when none matched. Select a case to edit its value.':
+    'Değeri switch değerine eşit olan ilk case çalışır; hiçbiri eşleşmezse default çalışır. Değerini düzenlemek için bir case seçin.',
+  'Add case': 'Case ekle',
+  'Case {value}': 'Case {value}',
+  'Runs when a command inside the try section fails. Name a variable under Error to get the details (Message, Type, CommandLine, CommandType, Timestamp), e.g. err for $err.Message$.':
+    'Try bölümündeki bir komut başarısız olduğunda çalışır. Ayrıntıları (Message, Type, CommandLine, CommandType, Timestamp) almak için Error altında bir değişken adı verin, örneğin $err.Message$ için err.',
+  'Always runs after the try section (and catch), whether a command failed or not: close browsers, workbooks, connections here.':
+    'Bir komut başarısız olsun olmasın, try bölümünden (ve catch bölümünden) sonra her zaman çalışır: tarayıcıları, çalışma kitaplarını, bağlantıları burada kapatın.',
+  'Runs when no previous condition matched.': 'Önceki koşulların hiçbiri sağlanmadığında çalışır.',
+  'Checked when the previous conditions did not match.': 'Önceki koşullar sağlanmadığında denetlenir.',
+  'Runs when the switch value equals this value (the first matching case wins).': 'Switch değeri bu değere eşit olduğunda çalışır (eşleşen ilk case kazanır).',
+  'Runs when no case matched the switch value.': 'Hiçbir case switch değeriyle eşleşmediğinde çalışır.',
   '1 block cut': '1 blok kesildi',
   '1 block copied': '1 blok kopyalandı',
   '{count} blocks cut': '{count} blok kesildi',

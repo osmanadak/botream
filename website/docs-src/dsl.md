@@ -122,6 +122,8 @@ Block commands enclose other commands and end with their own end line. End lines
 | `if` | `elseif` (any number), then `else` (at most one) | `endif` |
 | `loop` | – | `endloop` |
 | `try` | `catch` and/or `finally` (at least one, in that order) | `endtry` |
+| `switch` | `case` (at least one), then `default` (at most one) | `endswitch` |
+| `retry` | – | `endretry` |
 | `step` | – | `endstep` |
 
 ### if / elseif / else
@@ -147,6 +149,9 @@ Instead of an expression, `if` and `elseif` can take a typed condition with `--t
 | `fileexists`, `filenotexists` | `--path` | A matching file exists / does not exist (`*` and `?` allowed in the last part) |
 | `folderexists`, `foldernotexists` | `--path` | Same for folders |
 | `windowexists`, `windownotexists` | `--window`, `--timeout` | The window is open / closed, waiting up to `--timeout` seconds |
+| `elementexists`, `elementnotexists` | `--dompath` (Capture), `--frame`, `--browser`, `--timeout` | The web element is shown on the page / is hidden or missing |
+| `desktopelementexists`, `desktopelementnotexists` | `--window`, `--by`, `--target` (Capture), `--timeout` | The desktop element is in the window / is not |
+| `imageexists`, `imagenotexists` | `--image` (Capture picture), `--window`, `--similarity`, `--timeout` | The picture is on the screen (or in the window) / is not |
 
 ```botream
 if --type:string --left:$subject$ --operator:contains --right:invoice --ignorecase:true
@@ -156,6 +161,38 @@ if --type:fileexists --path:C:\In\*.xlsx
     log --message:"New workbooks are waiting"
 endif
 ```
+
+The element and picture conditions check what is on the screen in one block, instead of reading `capture --action:exists` into a variable and testing it with `if --type:boolean`. In the editor, Capture fills in the element (with its object properties table) and Capture picture marks the picture, just as for `capture`, `desktop` and `image`. `--timeout` waits up to that many seconds for the element or picture to appear (`…exists`) or to go away (`…notexists`) before deciding; without it the screen is checked once. A missing element, window or picture never fails the task: the condition is simply false (or true for the `not` forms).
+
+```botream
+if --type:elementexists --dompath:"//div[@class='error']" --timeout:3
+    capture --action:gettext --dompath:"//div[@class='error']" --output:problem
+    throw --type:business --message:"The portal refused the invoice: $problem$"
+elseif --type:desktopelementexists --window:$erp$ --by:name --target:"Saved"
+    log --message:"Saved in the ERP"
+elseif --type:imagenotexists --image:"C:\Pictures\spinner.png" --window:$citrix$ --timeout:30
+    log --message:"The remote screen is ready"
+endif
+```
+
+Older agents (installed before these conditions existed) run them too: the server sends them as a `wait` into a hidden variable followed by `if --type:boolean` (the log then shows a "Gave up" warning when the answer is no). Only `imagenotexists` with a `--timeout` needs the current agent.
+
+### switch / case / default
+
+`switch` runs one of several sections by a value: the first `case` whose `--value` equals the switch's `--value` runs; when none does, the `default` section runs (if there is one). Values are compared as text; with `--ignorecase:true`, `Approved` and `APPROVED` are the same. A number case of a switch on a variable compares as a number, so `1` also matches `1.0`.
+
+```botream
+switch --value:$status$ --ignorecase:true
+case --value:Approved
+    log --message:"Book the invoice"
+case --value:Rejected
+    log --message:"Send it back"
+default
+    log --message:"Unknown status $status$" --level:warning
+endswitch
+```
+
+The commands go inside the sections: a switch needs at least one `case`, and `default` comes last. In the editor, add sections with *Add case* and *Default* in the block's properties or on its *End* line, and select a case to type its value. Every agent runs a switch: the server sends it as `if` / `elseif` / `else`, keeping the line numbers of the switch and its cases for the log and the debugger.
 
 ### loop
 
@@ -172,6 +209,20 @@ loop --type:condition --condition:$pending$ > 0
     number --action:decrement --name:pending
 endloop
 ```
+
+`--index` (list, datatable, excelrows, eachfile, eachfolder and queue loops) names a number variable that receives the round's position, starting at 0 like `$list[0]$`. A condition loop tests its condition before every round; with `--check:after` it runs the body first and tests after every round (a do-while: the body always runs at least once).
+
+```botream
+loop --type:list --list:$customers$ --variable:customer --index:i
+    log --message:"Customer $i$: $customer$"
+endloop
+loop --type:condition --condition:"$hasNext$ = true" --check:after
+    capture --action:click --dompath:"//a[@rel='next']"
+    capture --action:exists --dompath:"//a[@rel='next']" --output:hasNext
+endloop
+```
+
+`--index` and `--check:after` need the current agent: an older one is not sent such a task (the run is refused with a message to update the agent).
 
 `break` leaves the innermost loop, `continue` goes on with its next round. Both are allowed only inside a loop.
 
@@ -201,6 +252,19 @@ endtry
 ```
 
 See [Error handling and retries](error-handling.html).
+
+### retry
+
+`retry` runs its commands again when one of them fails: up to `--times` attempts in all (default 3), waiting `--interval` seconds (default 1) between them. With `--until`, it also tries again while that condition is false after the commands ran. After the last attempt the error goes on, so a `try` around it can catch it.
+
+```botream
+retry --times:3 --interval:5
+    browser --action:open --url:"https://portal.example.com" --output:portal
+    capture --browser:$portal$ --action:click --dompath:"#login"
+endretry
+```
+
+See [Error handling and retries](error-handling.html#retry-block).
 
 ### step
 

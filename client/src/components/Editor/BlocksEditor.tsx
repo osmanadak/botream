@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { Alert, App, Button } from 'antd';
-import { AppstoreAddOutlined } from '@ant-design/icons';
+import { AimOutlined, AppstoreAddOutlined, AppstoreOutlined, BugOutlined, DragOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { validateCommands, type DslDiagnostic } from '@task1/shared';
 import { t } from '@/i18n';
+import { useEditorDialogsStore } from '@/store/editorDialogsStore';
 import { useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore } from '@/store/runRequestStore';
 import { palette } from '@/theme/themeConfig';
@@ -15,17 +16,26 @@ export const ROOT_END_DROP_ID = 'root-end';
 
 const NO_DIAGNOSTICS: readonly DslDiagnostic[] = [];
 
+/** First-use tips under an empty task. */
+const EMPTY_TIPS = [
+  { key: 'palette', icon: <DragOutlined />, text: t('Drag commands from the palette on the left, or press Ctrl+K and type what you need.') },
+  { key: 'capture', icon: <AimOutlined />, text: t('Web and desktop elements: select the block and click Capture in its properties, then click the element.') },
+  { key: 'debug', icon: <BugOutlined />, text: t('Debug runs the task step by step: F9 sets a breakpoint on the selected block.') },
+];
+
 /** Drop zone after the last root command (also the empty-state target). */
 function RootEndZone({ empty }: { empty: boolean }) {
   const { setNodeRef } = useDroppable({ id: ROOT_END_DROP_ID });
+  const readOnly = useEditorStore((state) => state.readOnly);
   const isTarget = useDragStore((state) => state.target?.rowId === ROOT_END_DROP_ID);
   const isDragging = useDragStore((state) => state.active !== null);
 
   if (empty) {
+    const showDialog = useEditorDialogsStore.getState().show;
     return (
       <div
         ref={setNodeRef}
-        className="mx-3.5 mt-2 flex flex-col items-center justify-center rounded-xl px-6 py-14 text-center"
+        className="mx-3.5 mt-2 flex flex-col items-center justify-center rounded-xl px-6 py-12 text-center"
         style={{
           border: `1.5px dashed ${isTarget ? palette.primary : '#d0d5dd'}`,
           background: isTarget ? palette.primarySoft : palette.surface,
@@ -33,12 +43,34 @@ function RootEndZone({ empty }: { empty: boolean }) {
       >
         <AppstoreAddOutlined style={{ fontSize: 28, color: palette.primary }} />
         <div style={{ marginTop: 12, fontWeight: 600, color: palette.textStrong }}>{t('Start building your task')}</div>
-        <div style={{ marginTop: 4, color: palette.textMuted, maxWidth: 360 }}>
-          {t('Drag a command from the left panel, or click one to add it here.')}
+        <div style={{ marginTop: 4, color: palette.textMuted, maxWidth: 400 }}>
+          {readOnly
+            ? t('This task has no commands yet.')
+            : t('Drag a command from the left panel, or click one to add it here. Or start from a ready-made task:')}
         </div>
-        <Button className="mt-4" onClick={() => editorActions.add('comment')}>
-          {t('Add a comment')}
-        </Button>
+        {!readOnly && (
+          <>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button type="primary" icon={<AppstoreOutlined />} onClick={() => showDialog('templates')}>
+                {t('Start from a template')}
+              </Button>
+              <Button icon={<ThunderboltOutlined />} onClick={() => showDialog('ai')}>
+                {t('Generate with AI')}
+              </Button>
+              <Button type="text" onClick={() => editorActions.add('comment')}>
+                {t('Add a comment')}
+              </Button>
+            </div>
+            <ul className="m-0 mt-6 flex max-w-[440px] list-none flex-col gap-2 p-0 text-left" style={{ color: palette.textMuted, fontSize: 13 }}>
+              {EMPTY_TIPS.map(({ key, icon, text }) => (
+                <li key={key} className="flex items-start gap-2">
+                  <span style={{ color: palette.primary, marginTop: 1 }}>{icon}</span>
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     );
   }

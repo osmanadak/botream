@@ -48,6 +48,7 @@ function PaletteItem({ type }: { type: CommandName }) {
 const SECTIONS: Partial<Record<CommandName, readonly ClauseName[]>> = {
   if: ['elseif', 'else'],
   try: ['catch', 'finally'],
+  switch: ['case', 'default'],
 };
 
 const SECTION_HELP: Record<ClauseName, string> = {
@@ -61,6 +62,8 @@ const SECTION_HELP: Record<ClauseName, string> = {
   finally: t(
     'Adds a finally section to the selected Try block (or drag it onto one): always runs at the end, error or not.',
   ),
+  case: t('Adds a case section to the selected Switch block (or drag it onto one): runs when the switch value equals its value.'),
+  default: t('Adds a default section to the selected Switch block (or drag it onto one): runs when no case matched.'),
 };
 
 function SectionItem({ clause }: { clause: ClauseName }) {

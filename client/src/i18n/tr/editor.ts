@@ -55,7 +55,80 @@ const tr: Record<string, string> = {
 
   // Blocks editor
   'Start building your task': 'Görevinizi oluşturmaya başlayın',
-  'Drag a command from the left panel, or click one to add it here.': 'Sol panelden bir komut sürükleyin veya buraya eklemek için birine tıklayın.',
+  'Drag a command from the left panel, or click one to add it here. Or start from a ready-made task:':
+    'Sol panelden bir komut sürükleyin veya buraya eklemek için birine tıklayın. Ya da hazır bir görevle başlayın:',
+  'This task has no commands yet.': 'Bu görevde henüz komut yok.',
+  'Start from a template': 'Şablonla başla',
+  'Generate with AI': 'Yapay zekâ ile oluştur',
+  'Drag commands from the palette on the left, or press Ctrl+K and type what you need.':
+    'Komutları soldaki paletten sürükleyin ya da Ctrl+K tuşlarına basıp ihtiyacınız olanı yazın.',
+  'Web and desktop elements: select the block and click Capture in its properties, then click the element.':
+    'Web ve masaüstü elementleri: bloğu seçin, özelliklerinde Yakala düğmesine tıklayın, sonra elemente tıklayın.',
+  'Debug runs the task step by step: F9 sets a breakpoint on the selected block.':
+    'Hata ayıklama görevi adım adım çalıştırır: F9 seçili bloğa kesme noktası koyar.',
+
+  // Template gallery (editor and New task dialog)
+  'Templates': 'Şablonlar',
+  'To fill in before the first run': 'İlk çalıştırmadan önce doldurulacaklar',
+  'Pick a template to see its blocks': 'Bloklarını görmek için bir şablon seçin',
+  'Use template': 'Şablonu kullan',
+  'The template could not be added': 'Şablon eklenemedi',
+  'Template added: fill in the marked fields, then save · Ctrl+Z to undo': 'Şablon eklendi: işaretli alanları doldurun, sonra kaydedin · Geri almak için Ctrl+Z',
+  'The template is added after the current commands.': 'Şablon mevcut komutların sonuna eklenir.',
+  'Double-click a template to use it.': 'Kullanmak için bir şablona çift tıklayın.',
+  'Excel & data': 'Excel ve veri',
+  Web: 'Web',
+  'Documents & AI': 'Belgeler ve yapay zekâ',
+  'Work queues': 'İş kuyrukları',
+  Approvals: 'Onaylar',
+  // Templates (titles, descriptions, what to fill in); the DSL itself stays English.
+  'Save PDF attachments of unread e-mails': 'Okunmamış e-postaların PDF eklerini kaydet',
+  'Reads the unread e-mails with attachments, saves their PDF files into a folder and marks the e-mails as read.':
+    'Ekli okunmamış e-postaları okur, PDF dosyalarını bir klasöre kaydeder ve e-postaları okundu olarak işaretler.',
+  'The mail account (vault and credential) and the IMAP server on the mail blocks': 'Posta bloklarında posta hesabı (kasa ve kimlik bilgisi) ve IMAP sunucusu',
+  'The folder for the attachments': 'Eklerin kaydedileceği klasör',
+  'The subject to look for': 'Aranacak konu',
+  'Type Excel rows into a web form': 'Excel satırlarını bir web formuna gir',
+  'Reads the rows of an Excel sheet and fills in a web form for each row, then saves it.':
+    'Bir Excel sayfasının satırlarını okur, her satır için bir web formunu doldurur ve kaydeder.',
+  'The Excel file (a header row with Name, Email, Phone)': 'Excel dosyası (Name, Email, Phone sütunlu bir başlık satırı)',
+  'The address of the form': 'Formun adresi',
+  'The form fields and the Save button (Capture)': 'Form alanları ve Kaydet düğmesi (Yakala)',
+  'Extract invoice fields from PDFs with AI': 'PDF faturalardan alanları yapay zekâ ile çıkar',
+  'Reads every PDF invoice in a folder with AI (invoice number, date, supplier, total) and writes them into an Excel report.':
+    'Bir klasördeki her PDF faturayı yapay zekâ ile okur (fatura no, tarih, tedarikçi, toplam) ve bir Excel raporuna yazar.',
+  'The folder with the PDF invoices': 'PDF faturaların bulunduğu klasör',
+  'The Excel report file': 'Excel rapor dosyası',
+  'An AI model in Settings → AI': 'Ayarlar → Yapay zekâ altında bir model',
+  'Copy a web page table into Excel': 'Bir web sayfasındaki tabloyu Excel’e kopyala',
+  'Opens a web page, reads an HTML table on it and writes the rows into an Excel file.':
+    'Bir web sayfası açar, sayfadaki bir HTML tablosunu okur ve satırları bir Excel dosyasına yazar.',
+  'The address of the page': 'Sayfanın adresi',
+  'The table on the page (Capture)': 'Sayfadaki tablo (Yakala)',
+  'The Excel file to write': 'Yazılacak Excel dosyası',
+  'Process work queue items': 'İş kuyruğu öğelerini işle',
+  'Takes the items of a work queue one at a time; a finished item is completed, an item that fails is marked failed with the reason (and retried by the queue).':
+    'Bir iş kuyruğunun öğelerini teker teker alır; biten öğe tamamlanır, başarısız olan öğe nedeniyle birlikte başarısız olarak işaretlenir (ve kuyruk tarafından yeniden denenir).',
+  'The work queue (Queues page)': 'İş kuyruğu (Kuyruklar sayfası)',
+  'The work for one item': 'Bir öğe için yapılacak iş',
+  'Daily report e-mail about yesterday': 'Dün için günlük rapor e-postası',
+  "Finds yesterday's report files in a folder and sends a summary e-mail with yesterday's date. Schedule it to run every morning.":
+    'Bir klasörde dünün rapor dosyalarını bulur ve dünün tarihiyle bir özet e-postası gönderir. Her sabah çalışacak şekilde zamanlayın.',
+  'The mail account (vault and credential) and the SMTP server': 'Posta hesabı (kasa ve kimlik bilgisi) ve SMTP sunucusu',
+  'The sender and the recipients': 'Gönderen ve alıcılar',
+  'The report folder': 'Rapor klasörü',
+  'Archive files older than N days': 'N günden eski dosyaları arşivle',
+  'Moves the files of a folder that have not changed for a number of days into an archive folder.':
+    'Bir klasörde belirli bir gün sayısından beri değişmemiş dosyaları bir arşiv klasörüne taşır.',
+  'The folder to clean up': 'Temizlenecek klasör',
+  'The archive folder': 'Arşiv klasörü',
+  'The number of days': 'Gün sayısı',
+  'Ask for approval of a large amount': 'Yüksek bir tutar için onay iste',
+  "Asks a person in the web app's Inbox to approve a payment above a limit and goes on with the answer.":
+    'Bir limitin üzerindeki ödemeyi onaylaması için web uygulamasının Gelen kutusunda bir kişiye sorar ve yanıtla devam eder.',
+  'The amount and the supplier (inputs of the task)': 'Tutar ve tedarikçi (görevin girdileri)',
+  'The approval limit': 'Onay limiti',
+  'Who approves (Admin by default)': 'Kimin onaylayacağı (varsayılan: Admin)',
   'Add a comment': 'Yorum ekle',
   'The clipboard does not contain Botream commands.': 'Pano Botream komutları içermiyor.',
   'The code has syntax errors, so blocks show the last valid version.': 'Kodda söz dizimi hataları var; bu yüzden bloklar son geçerli sürümü gösteriyor.',
@@ -105,6 +178,9 @@ const tr: Record<string, string> = {
   'This try block already has a catch': 'Bu try bloğunda zaten bir catch var',
   'Select a Try block first: a finally is added to it': 'Önce bir Try bloğu seçin: finally ona eklenir',
   'This try block already has a finally': 'Bu try bloğunda zaten bir finally var',
+  'Select a Switch block first: a case is added to it': 'Önce bir Switch bloğu seçin: case ona eklenir',
+  'Select a Switch block first: a default is added to it': 'Önce bir Switch bloğu seçin: default ona eklenir',
+  'This switch block already has a default': 'Bu switch bloğunda zaten bir default var',
 
   // Code editor
   'Breakpoint (F9 to remove)': 'Kesme noktası (kaldırmak için F9)',
@@ -133,6 +209,10 @@ const tr: Record<string, string> = {
     'Seçili Try bloğuna bir catch bölümü ekler (veya bir bloğun üzerine sürükleyin): try bölümündeki bir komut başarısız olduğunda çalışır.',
   'Adds a finally section to the selected Try block (or drag it onto one): always runs at the end, error or not.':
     'Seçili Try bloğuna bir finally bölümü ekler (veya bir bloğun üzerine sürükleyin): hata olsun olmasın her zaman sonda çalışır.',
+  'Adds a case section to the selected Switch block (or drag it onto one): runs when the switch value equals its value.':
+    'Seçili Switch bloğuna bir case bölümü ekler (veya bir bloğun üzerine sürükleyin): switch değeri bu değere eşit olduğunda çalışır.',
+  'Adds a default section to the selected Switch block (or drag it onto one): runs when no case matched.':
+    'Seçili Switch bloğuna bir default bölümü ekler (veya bir bloğun üzerine sürükleyin): hiçbir case eşleşmediğinde çalışır.',
   'Search commands': 'Komut ara',
   'No commands match “{query}”': '“{query}” ile eşleşen komut yok',
 

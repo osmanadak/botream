@@ -20,7 +20,9 @@ import {
 } from '@ant-design/icons';
 import { analyzeDsl, validateCommands, type DslDiagnostic, type TaskDetailDto } from '@task1/shared';
 import { t } from '@/i18n';
+import { TemplatePickerModal } from '@/components/Templates/TemplatePickerModal';
 import { useAuthStore } from '@/store/authStore';
+import { useEditorDialogsStore } from '@/store/editorDialogsStore';
 import { selectCanRedo, selectCanUndo, selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { AiTaskGeneratorModal } from './AiTaskGeneratorModal';
@@ -134,7 +136,10 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
   const canUndo = useEditorStore(selectCanUndo);
   const canRedo = useEditorStore(selectCanRedo);
   useUndoShortcuts();
-  const [aiOpen, setAiOpen] = useState(false);
+  // The AI generator and the template gallery also open from the empty task and the New task dialog.
+  const openDialog = useEditorDialogsStore((state) => state.open);
+  const closeDialog = useEditorDialogsStore((state) => state.close);
+  const setAiOpen = (open: boolean) => (open ? useEditorDialogsStore.getState().show('ai') : closeDialog());
   const [recorderOpen, setRecorderOpen] = useState(false);
   const [problemsOpen, setProblemsOpen] = useState(false);
 
@@ -237,7 +242,8 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
             </Button>
           </Space.Compact>
         )}
-        <AiTaskGeneratorModal open={aiOpen} onClose={() => setAiOpen(false)} />
+        <AiTaskGeneratorModal open={openDialog === 'ai' && !readOnly} onClose={closeDialog} />
+        <TemplatePickerModal open={openDialog === 'templates' && !readOnly} onClose={closeDialog} />
         <WebRecorderModal open={recorderOpen} onClose={() => setRecorderOpen(false)} />
         <Space.Compact>
           <Button icon={<HistoryOutlined />} onClick={onOpenHistory}>

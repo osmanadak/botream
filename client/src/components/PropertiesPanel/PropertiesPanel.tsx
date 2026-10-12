@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { App, Button, Collapse, Empty, Form, Modal, Select, Tooltip } from 'antd';
 import { BlockOutlined, CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, PlusOutlined, QuestionCircleOutlined, ScissorOutlined } from '@ant-design/icons';
 import {
+  canRemoveClause,
   CLAUSE_DEFINITIONS,
   COMMAND_DEFINITIONS,
   findNode,
@@ -23,7 +24,7 @@ import {
 } from '@task1/shared';
 import { CommandDoc } from '@/components/CommandDocs/CommandDoc';
 import { CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
-import { editorActions } from '@/components/Editor/editorActions';
+import { blockSections, canAddSection, editorActions } from '@/components/Editor/editorActions';
 import { EDITABLE_TYPES, TypedValueInput } from '@/components/Variables/values/TypedValueInput';
 import { useTaskVariables } from '@/hooks/useGlobalValues';
 import { useHealingSuggestions } from '@/hooks/useHealings';
@@ -112,7 +113,7 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
 }
 
 /** The command a clause belongs to, whose documentation covers it. */
-const CLAUSE_OWNER: Record<CommandClause['type'], CommandName> = { elseif: 'if', else: 'if', catch: 'try', finally: 'try' };
+const CLAUSE_OWNER: Record<CommandClause['type'], CommandName> = { elseif: 'if', else: 'if', catch: 'try', finally: 'try', case: 'switch', default: 'switch' };
 
 /** The "?" of the panel: the command's documentation in a popup, with the action in use marked. */
 function CommandHelp({ type, activeVariant }: { type: CommandName; activeVariant?: string }) {
@@ -295,26 +296,36 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
       />
       {healing && <HealingSuggestionCard command={command} suggestion={healing} />}
       <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} />
-      {(command.type === 'if' || command.type === 'try') && (
+      {blockSections(command.type).length > 0 && (
         <div className="px-5 pb-2">
           <div className="mb-2" style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13 }}>
             {t('Sections')}
           </div>
           <div className="flex flex-wrap gap-2">
-            {(command.type === 'if' ? (['elseif', 'else'] as const) : (['catch', 'finally'] as const)).map((clause) => {
-              const present = clause !== 'elseif' && command.branches?.some((branch) => branch.type === clause);
-              return (
-                <Button key={clause} icon={<PlusOutlined />} disabled={present} onClick={() => editorActions.addClause(command.id, clause)}>
-                  {commandLabel(clause)}
-                </Button>
-              );
-            })}
+            {blockSections(command.type).map((clause) => (
+              <Button key={clause} icon={<PlusOutlined />} disabled={!canAddSection(command, clause)} onClick={() => editorActions.addClause(command.id, clause)}>
+                {clause === 'case' ? t('Add case') : commandLabel(clause)}
+              </Button>
+            ))}
           </div>
           <div className="mt-1.5" style={{ color: palette.textSubtle, fontSize: 12 }}>
             {command.type === 'if'
               ? t('Else if is checked when the conditions above did not match; else runs when none matched.')
-              : t('Catch runs when a command in the try section fails; finally always runs at the end.')}
+              : command.type === 'switch'
+                ? t('The first case whose value equals the switch value runs; default runs when none matched. Select a case to edit its value.')
+                : t('Catch runs when a command in the try section fails; finally always runs at the end.')}
           </div>
+          {command.type === 'switch' && (command.branches?.length ?? 0) > 0 && (
+            <ul className="m-0 mt-2 list-none p-0">
+              {command.branches!.map((clause) => (
+                <li key={clause.id}>
+                  <Button type="link" size="small" className="px-0" onClick={() => useEditorStore.getState().select(clause.id)}>
+                    {clause.type === 'case' ? t('Case {value}', { value: summarizeCommand(clause) }) : commandLabel(clause.type)}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
       <div className="flex flex-wrap gap-2 px-5 pt-2 pb-6">
@@ -334,22 +345,34 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
   );
 }
 
-const CLAUSE_DESCRIPTIONS: Record<CommandClause['type'], string> = {
-  catch: 'Runs when a command inside the try section fails. Name a variable under Error to get the details (Message, Type, CommandLine, CommandType, Timestamp), e.g. err for $err.Message$.',
-  finally: 'Always runs after the try section (and catch), whether a command failed or not: close browsers, workbooks, connections here.',
-  else: 'Runs when no previous condition matched.',
-  elseif: 'Checked when the previous conditions did not match.',
-};
+function clauseDescription(type: CommandClause['type']): string {
+  switch (type) {
+    case 'catch':
+      return t('Runs when a command inside the try section fails. Name a variable under Error to get the details (Message, Type, CommandLine, CommandType, Timestamp), e.g. err for $err.Message$.');
+    case 'finally':
+      return t('Always runs after the try section (and catch), whether a command failed or not: close browsers, workbooks, connections here.');
+    case 'else':
+      return t('Runs when no previous condition matched.');
+    case 'elseif':
+      return t('Checked when the previous conditions did not match.');
+    case 'case':
+      return t('Runs when the switch value equals this value (the first matching case wins).');
+    case 'default':
+      return t('Runs when no case matched the switch value.');
+  }
+}
 
 function ClauseProperties({ clause, diagnostics, variables }: NodePropertiesProps & { clause: CommandClause }) {
   const definition = CLAUSE_DEFINITIONS[clause.type];
+  // A try keeps a catch or a finally, a switch at least one case.
+  const removable = useEditorStore((state) => canRemoveClause(state.commands, clause.id));
   return (
     <>
-      <PanelHeader title={commandLabel(clause.type)} description={CLAUSE_DESCRIPTIONS[clause.type]} help={<CommandHelp type={CLAUSE_OWNER[clause.type]} />} />
+      <PanelHeader title={commandLabel(clause.type)} description={clauseDescription(clause.type)} help={<CommandHelp type={CLAUSE_OWNER[clause.type]} />} />
       <ParamsForm node={clause} spec={definition} diagnostics={diagnostics} variables={variables} />
       {!definition.required && (
         <div className="px-5 pt-2 pb-6">
-          <Button danger icon={<DeleteOutlined />} onClick={() => editorActions.remove(clause.id)}>
+          <Button danger icon={<DeleteOutlined />} disabled={!removable} onClick={() => editorActions.remove(clause.id)}>
             {t('Remove {clause}', { clause: commandLabel(clause.type).toLowerCase() })}
           </Button>
         </div>

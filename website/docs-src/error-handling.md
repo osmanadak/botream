@@ -140,6 +140,40 @@ Each failed attempt writes a warning to the log ("Attempt 1 of 4 failed: … Ret
 
 > **Tip:** Web and desktop commands already wait up to `--timeout` seconds (30 by default) for their element. Use `--retry` for failures that a later attempt can cure, not to make a short timeout longer.
 
+## Retrying a group of commands {#retry-block}
+
+`--retry` repeats one command. When several commands belong together, such as signing in to a portal and opening a page, put them in a **retry** block (UiPath's Retry Scope): when any of them fails, the block waits and runs all of them again from the top.
+
+```botream
+retry --times:3 --interval:5
+    browser --action:open --url:"https://portal.example.com" --output:portal
+    capture --browser:$portal$ --action:click --dompath:"#login"
+    wait --type:element --browser:$portal$ --dompath:"#dashboard" --failontimeout:true
+endretry
+```
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `--times` | 3 | Attempts in all, the first one included |
+| `--interval` | 1 | Seconds to wait before the next attempt |
+| `--until` | – | A condition (written like `if --condition`) that must be true after the commands ran; while it is false the block tries again |
+
+```botream
+retry --times:10 --interval:30 --until:"$status$ = Ready"
+    restapi --action:get --url:"https://api.example.com/jobs/$jobId$" --output:job
+    set --name:status --value:$job.Json.status$
+endretry
+```
+
+- Each new attempt writes a warning to the log: "Attempt 2 of 3 after: …" with the error and its line.
+- When the last attempt fails, the error goes on as usual: a `try` around the block catches it, otherwise the run fails. With `--until`, a condition that is still false after the last attempt fails the block ("The retry condition was still false after 10 attempts").
+- Business errors (`throw`) are not retried, nor errors after which the action may already have happened (a mail the server may have taken) — the error goes on at once.
+- `break` and `continue` inside the block leave it at once, as do `stoptask` and stopping the run.
+- While debugging, the run stops only at the error of the last attempt; *Step into* goes into the block.
+- The commands inside still use their own `--retry` (and the automatic second try) first.
+
+In the editor, add **Retry** from the palette (Error Handling), drop the commands into it and set the attempts in its properties. The retry block needs the current agent: an older agent is not sent such a task, and the run is refused with a message to update the agent.
+
 ## Waits that time out
 
 `wait` does not fail when its time is up: it logs a warning, the task goes on, and `--output` receives `false`. Add `--failontimeout:true` to make it fail, so that a catch handles it.
@@ -174,5 +208,6 @@ In a debug run, **Stop at errors no catch handles** (on by default) pauses the r
 
 - Open browsers, Excel sessions and database connections just before the `try` and close them in `finally`, so they are closed even after an error (a close in finally that refers to something never opened fails itself).
 - Throw business errors for bad data and keep them out of retries; let technical failures be system errors.
+- Wrap steps that fail now and then as a whole (sign in, open the page) in a `retry` block, and put a `try` around it for what to do when every attempt failed.
 - Name the error in catch sections (`catch --error:err`) and log `$err.Message$` and `$err.CommandLine$`; the line number matches the editor.
 - In loops over many items, put the try inside the loop so one bad item does not stop the batch, or use `loop --type:queue`, which handles each item's failure for you.

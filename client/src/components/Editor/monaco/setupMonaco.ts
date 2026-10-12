@@ -28,7 +28,7 @@ import {
 export const DSL_LANGUAGE_ID = 'task1-dsl';
 export const DSL_THEME = 'task1-light';
 
-const BLOCK_KEYWORDS = ['step', 'endstep', 'if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'finally', 'endtry', 'break', 'continue'];
+const BLOCK_KEYWORDS = ['step', 'endstep', 'if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'finally', 'endtry', 'switch', 'case', 'default', 'endswitch', 'retry', 'endretry', 'break', 'continue'];
 
 let initialized = false;
 
@@ -70,8 +70,8 @@ export function setupMonaco(): void {
     brackets: [],
     autoClosingPairs: [{ open: '"', close: '"' }],
     indentationRules: {
-      increaseIndentPattern: /^\s*(if|elseif|else|loop|try|catch|finally)\b.*$/,
-      decreaseIndentPattern: /^\s*(elseif|else|endif|endloop|catch|finally|endtry)\b.*$/,
+      increaseIndentPattern: /^\s*(if|elseif|else|loop|try|catch|finally|switch|case|default|retry)\b.*$/,
+      decreaseIndentPattern: /^\s*(elseif|else|endif|endloop|catch|finally|endtry|case|default|endswitch|endretry)\b.*$/,
     },
   });
 
@@ -191,7 +191,7 @@ function keywordSuggestions(range: monaco.IRange): monaco.languages.CompletionIt
     let insertText = snippetParts.join(' ');
     if (definition.kind === 'block') {
       const end = BLOCK_END_KEYWORDS[name as keyof typeof BLOCK_END_KEYWORDS];
-      const middle = name === 'try' ? '\n\t$0\ncatch\n\t' : '\n\t$0';
+      const middle = name === 'try' ? '\n\t$0\ncatch\n\t' : name === 'switch' ? `\ncase --value:\${${tab++}}\n\t$0` : '\n\t$0';
       insertText += `${middle}\n${end}`;
     }
     return {
@@ -208,7 +208,7 @@ function keywordSuggestions(range: monaco.IRange): monaco.languages.CompletionIt
   const clauses = [...CLAUSE_NAMES, ...Object.values(BLOCK_END_KEYWORDS)].map((name) => ({
     label: name,
     kind: monaco.languages.CompletionItemKind.Keyword,
-    insertText: name === 'elseif' ? 'elseif --condition:$0' : name,
+    insertText: name === 'elseif' ? 'elseif --condition:$0' : name === 'case' ? 'case --value:$0' : name,
     insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
     range,
     sortText: `zz${name}`,

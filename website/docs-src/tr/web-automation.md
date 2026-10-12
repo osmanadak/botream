@@ -146,6 +146,22 @@ wait --type:url --value:"*dashboard*" --timeout:30 --failontimeout:true
 
 Süre dolduğunda görev, günlüğe bir uyarı yazılarak devam eder ve `--output` değişkenine `false` atanır. `--failontimeout:true` ile bunun yerine komut başarısız olur ve en yakın `catch` hatayı işler. `capture --action:waitfor`, bir elementi bir element eylemiyle aynı şekilde bekler.
 
+## Sayfayı bir koşulda denetleme {#checking-the-page-in-a-condition}
+
+Sayfada görünene göre dallanmak için [if](cmd:if) veya `elseif` bloğuna `elementexists` (element görünüyor) ya da `elementnotexists` (gizli veya sayfada yok) koşul türünü verin. Bu, `capture --action:exists` ve ardından gelen `if --type:boolean` ikilisinin yerini alır:
+
+```botream
+if --type:elementexists --browser:$shop$ --dompath:"//div[@class='error']" --timeout:3
+    capture --browser:$shop$ --action:gettext --dompath:"//div[@class='error']" --output:problem
+    throw --type:business --message:"The shop refused the order: $problem$"
+endif
+if --type:elementnotexists --browser:$shop$ --dompath:".spinner" --timeout:30
+    log --message:"The page is ready"
+endif
+```
+
+Özellikler panelinde `capture` komutundaki **Capture** düğmesi, **Object properties** tablosu ve `--frame` aynen görünür; tablodan türetilen yedek konumlayıcılar da denenir. `--timeout` (varsayılan 0), karar vermeden önce elementin görünmesi veya kaybolması için en fazla o kadar saniye bekler; bulunamayan bir element bir hata değil, bir yanıttır. Tüm koşul türleri için [if / elseif / else](dsl.html#if-elseif-else) bölümüne bakın.
+
 ## İndirmeler ve yüklemeler {#downloads-and-uploads}
 
 ```botream

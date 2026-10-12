@@ -212,7 +212,11 @@ wait --type:desktopelement --window:$erp$ --by:name --target:"Save"
 wait --type:desktopelementgone --window:$erp$ --by:name --target:"Loading"
 wait --type:screenchange --window:$erp$ --x:0 --y:40 --width:800 --height:500
 wait --type:screenchange --until:stable --stablefor:3 --tolerance:1
+wait --type:image --image:"C:\Pictures\ok-button.png" --window:$citrix$ --timeout:60
+wait --type:imagegone --image:"C:\Pictures\spinner.png" --timeout:120
 ```
+
+`image` ve `imagegone`, bir resmin ekranda görünmesini veya kaybolmasını bekler; [image](cmd:image) komutundaki `--image`, `--window` ve `--similarity` parametrelerini kullanır. Resmi **Capture picture** ile işaretleyin.
 
 `screenchange`, ekranı, bir pencereyi veya bunun bir alanını izler:
 
@@ -224,6 +228,25 @@ wait --type:screenchange --until:stable --stablefor:3 --tolerance:1
 Koordinat yazmak yerine **Window** altındaki **Mark area** düğmesine tıklayın. Ajan makinesinde ekran karartılır; değişen kısmın (bir durum metni, bir ilerleme alanı) çevresine bir dikdörtgen sürükleyin. **Esc** veya sağ tıklama işlemi iptal eder. Alan, komutun penceresine göre ayarlanır; pencere yoksa düzenleyici **Window** alanını alanın altındaki pencereye yönlendirir veya boş masaüstü üzerindeyse alanı ekrana göre tutar. **Clear**, yeniden tüm pencereyi veya ekranı izler. `screenshot` ve `ocr` da aynı şekilde **Mark area** sunar.
 
 Bir beklemenin süresi dolduğunda, `--failontimeout:true` komutu başarısız kılmadığı sürece görev bir uyarıyla devam eder (`--output` değişkenine `false` atanır).
+
+## Ekranı bir koşulda denetleme {#checking-the-screen-in-a-condition}
+
+Ekranda görünene göre dallanmak için [if](cmd:if) veya `elseif` bloğuna bir ekran koşulu verin: `desktop --action:exists` (veya `image --action:exists`) ve ardından `if --type:boolean` yerine tek bir blok.
+
+```botream
+if --type:desktopelementexists --window:$erp$ --by:name --target:"Save" --timeout:5
+    desktop --action:click --window:$erp$ --by:name --target:"Save"
+elseif --type:imageexists --image:"C:\Pictures\save.png" --window:$citrix$
+    image --action:click --image:"C:\Pictures\save.png" --window:$citrix$
+else
+    throw --message:"No Save button on the screen"
+endif
+if --type:desktopelementnotexists --window:$erp$ --by:name --target:"Loading" --timeout:60
+    log --message:"The ERP is ready"
+endif
+```
+
+Özellikler panelinde `desktop` komutundaki **Capture** düğmesi ve **Object properties** tablosu, `image` komutundaki **Capture picture** ve önizlemesi aynen görünür. `--timeout` (varsayılan 0), karar vermeden önce elementin ya da resmin görünmesi (`…exists`) veya kaybolması (`…notexists`) için en fazla o kadar saniye bekler. Bulunamayan bir element, pencere ya da resim bir hata değil, bir yanıttır. Tüm koşul türleri için [if / elseif / else](dsl.html#if-elseif-else) bölümüne bakın.
 
 ## Pano {#clipboard}
 

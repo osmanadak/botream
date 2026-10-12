@@ -177,6 +177,16 @@
 <td><code>endtry</code></td>
 </tr>
 <tr>
+<td><code>switch</code></td>
+<td><code>case</code> (at least one), then <code>default</code> (at most one)</td>
+<td><code>endswitch</code></td>
+</tr>
+<tr>
+<td><code>retry</code></td>
+<td>–</td>
+<td><code>endretry</code></td>
+</tr>
+<tr>
 <td><code>step</code></td>
 <td>–</td>
 <td><code>endstep</code></td>
@@ -234,6 +244,21 @@
 <td><code>--window</code>, <code>--timeout</code></td>
 <td>The window is open / closed, waiting up to <code>--timeout</code> seconds</td>
 </tr>
+<tr>
+<td><code>elementexists</code>, <code>elementnotexists</code></td>
+<td><code>--dompath</code> (Capture), <code>--frame</code>, <code>--browser</code>, <code>--timeout</code></td>
+<td>The web element is shown on the page / is hidden or missing</td>
+</tr>
+<tr>
+<td><code>desktopelementexists</code>, <code>desktopelementnotexists</code></td>
+<td><code>--window</code>, <code>--by</code>, <code>--target</code> (Capture), <code>--timeout</code></td>
+<td>The desktop element is in the window / is not</td>
+</tr>
+<tr>
+<td><code>imageexists</code>, <code>imagenotexists</code></td>
+<td><code>--image</code> (Capture picture), <code>--window</code>, <code>--similarity</code>, <code>--timeout</code></td>
+<td>The picture is on the screen (or in the window) / is not</td>
+</tr>
 </tbody></table>
 </div><pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--type:</span>string <span class="tok-param">--left:</span><span class="tok-var">$subject$</span> <span class="tok-param">--operator:</span>contains <span class="tok-param">--right:</span>invoice <span class="tok-param">--ignorecase:</span>true
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice mail&quot;</span>
@@ -241,6 +266,27 @@
 <span class="tok-cmd">if</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.xlsx
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;New workbooks are waiting&quot;</span>
 <span class="tok-cmd">endif</span></code></pre>
+<p>The element and picture conditions check what is on the screen in one block, instead of reading <code>capture --action:exists</code> into a variable and testing it with <code>if --type:boolean</code>. In the editor, Capture fills in the element (with its object properties table) and Capture picture marks the picture, just as for <code>capture</code>, <code>desktop</code> and <code>image</code>. <code>--timeout</code> waits up to that many seconds for the element or picture to appear (<code>…exists</code>) or to go away (<code>…notexists</code>) before deciding; without it the screen is checked once. A missing element, window or picture never fails the task: the condition is simply false (or true for the <code>not</code> forms).</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--type:</span>elementexists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--timeout:</span>3
+    <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>problem
+    <span class="tok-cmd">throw</span> <span class="tok-param">--type:</span>business <span class="tok-param">--message:</span><span class="tok-str">&quot;The portal refused the invoice: <span class="tok-var">$problem$</span>&quot;</span>
+<span class="tok-cmd">elseif</span> <span class="tok-param">--type:</span>desktopelementexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Saved&quot;</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Saved in the ERP&quot;</span>
+<span class="tok-cmd">elseif</span> <span class="tok-param">--type:</span>imagenotexists <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\spinner.png&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--timeout:</span>30
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The remote screen is ready&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<p>Older agents (installed before these conditions existed) run them too: the server sends them as a <code>wait</code> into a hidden variable followed by <code>if --type:boolean</code> (the log then shows a &quot;Gave up&quot; warning when the answer is no). Only <code>imagenotexists</code> with a <code>--timeout</code> needs the current agent.</p>
+<h3 id="switch-case-default"><a class="anchor" href="#switch-case-default" aria-hidden="true">#</a>switch / case / default</h3>
+<p><code>switch</code> runs one of several sections by a value: the first <code>case</code> whose <code>--value</code> equals the switch&#39;s <code>--value</code> runs; when none does, the <code>default</code> section runs (if there is one). Values are compared as text; with <code>--ignorecase:true</code>, <code>Approved</code> and <code>APPROVED</code> are the same. A number case of a switch on a variable compares as a number, so <code>1</code> also matches <code>1.0</code>.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">switch</span> <span class="tok-param">--value:</span><span class="tok-var">$status$</span> <span class="tok-param">--ignorecase:</span>true
+case <span class="tok-param">--value:</span>Approved
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Book the invoice&quot;</span>
+case <span class="tok-param">--value:</span>Rejected
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Send it back&quot;</span>
+default
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Unknown status <span class="tok-var">$status$</span>&quot;</span> <span class="tok-param">--level:</span>warning
+endswitch</code></pre>
+<p>The commands go inside the sections: a switch needs at least one <code>case</code>, and <code>default</code> comes last. In the editor, add sections with <em>Add case</em> and <em>Default</em> in the block&#39;s properties or on its <em>End</em> line, and select a case to type its value. Every agent runs a switch: the server sends it as <code>if</code> / <code>elseif</code> / <code>else</code>, keeping the line numbers of the switch and its cases for the log and the debugger.</p>
 <h3 id="loop"><a class="anchor" href="#loop" aria-hidden="true">#</a>loop</h3>
 <p><code>--type</code> chooses what the loop goes over: <code>range</code>, <code>list</code>, <code>datatable</code>, <code>condition</code> (while), <code>excelrows</code>, <code>eachfile</code>, <code>eachfolder</code> or <code>queue</code>. Every type except <code>condition</code> names a loop variable with <code>--variable</code>.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--variable:</span>i
@@ -252,6 +298,15 @@
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$pending$</span> &gt; 0
     <span class="tok-cmd">number</span> <span class="tok-param">--action:</span>decrement <span class="tok-param">--name:</span>pending
 <span class="tok-cmd">endloop</span></code></pre>
+<p><code>--index</code> (list, datatable, excelrows, eachfile, eachfolder and queue loops) names a number variable that receives the round&#39;s position, starting at 0 like <code>$list[0]$</code>. A condition loop tests its condition before every round; with <code>--check:after</code> it runs the body first and tests after every round (a do-while: the body always runs at least once).</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$customers$</span> <span class="tok-param">--variable:</span>customer <span class="tok-param">--index:</span>i
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$i$</span>: <span class="tok-var">$customer$</span>&quot;</span>
+<span class="tok-cmd">endloop</span>
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$hasNext$</span> = true&quot;</span> <span class="tok-param">--check:</span>after
+    <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//a[@rel='next']&quot;</span>
+    <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//a[@rel='next']&quot;</span> <span class="tok-param">--output:</span>hasNext
+<span class="tok-cmd">endloop</span></code></pre>
+<p><code>--index</code> and <code>--check:after</code> need the current agent: an older one is not sent such a task (the run is refused with a message to update the agent).</p>
 <p><code>break</code> leaves the innermost loop, <code>continue</code> goes on with its next round. Both are allowed only inside a loop.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>datatable <span class="tok-param">--table:</span><span class="tok-var">$orders$</span> <span class="tok-param">--variable:</span>row
     <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$row.Status$</span> = <span class="tok-str">&quot;cancelled&quot;</span>
@@ -272,6 +327,13 @@
     <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span>
 <span class="tok-cmd">endtry</span></code></pre>
 <p>See <a href="error-handling.html">Error handling and retries</a>.</p>
+<h3 id="retry"><a class="anchor" href="#retry" aria-hidden="true">#</a>retry</h3>
+<p><code>retry</code> runs its commands again when one of them fails: up to <code>--times</code> attempts in all (default 3), waiting <code>--interval</code> seconds (default 1) between them. With <code>--until</code>, it also tries again while that condition is false after the commands ran. After the last attempt the error goes on, so a <code>try</code> around it can catch it.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">retry</span> <span class="tok-param">--times:</span>3 <span class="tok-param">--interval:</span>5
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span>
+endretry</code></pre>
+<p>See <a href="error-handling.html#retry-block">Error handling and retries</a>.</p>
 <h3 id="step"><a class="anchor" href="#step" aria-hidden="true">#</a>step</h3>
 <p><code>step</code> groups commands under a description. It changes nothing about how they run.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">step</span> <span class="tok-param">--description:</span><span class="tok-str">&quot;Read the input file&quot;</span>
@@ -346,7 +408,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#lines-and-commands">Lines and commands</a></li><li class="d2"><a href="#parameters">Parameters</a></li><li class="d3"><a href="#unquoted-values">Unquoted values</a></li><li class="d3"><a href="#quoted-values">Quoted values</a></li><li class="d3"><a href="#switching-a-command-off">Switching a command off</a></li><li class="d2"><a href="#variables-in-values">Variables in values</a></li><li class="d3"><a href="#older-name-syntax">Older $name syntax</a></li><li class="d2"><a href="#declarations-come-first">Declarations come first</a></li><li class="d2"><a href="#blocks">Blocks</a></li><li class="d3"><a href="#if-elseif-else">if / elseif / else</a></li><li class="d3"><a href="#loop">loop</a></li><li class="d3"><a href="#try-catch-finally">try / catch / finally</a></li><li class="d3"><a href="#step">step</a></li><li class="d2"><a href="#condition-expressions">Condition expressions</a></li><li class="d2"><a href="#how-the-editor-checks-the-text">How the editor checks the text</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#lines-and-commands">Lines and commands</a></li><li class="d2"><a href="#parameters">Parameters</a></li><li class="d3"><a href="#unquoted-values">Unquoted values</a></li><li class="d3"><a href="#quoted-values">Quoted values</a></li><li class="d3"><a href="#switching-a-command-off">Switching a command off</a></li><li class="d2"><a href="#variables-in-values">Variables in values</a></li><li class="d3"><a href="#older-name-syntax">Older $name syntax</a></li><li class="d2"><a href="#declarations-come-first">Declarations come first</a></li><li class="d2"><a href="#blocks">Blocks</a></li><li class="d3"><a href="#if-elseif-else">if / elseif / else</a></li><li class="d3"><a href="#switch-case-default">switch / case / default</a></li><li class="d3"><a href="#loop">loop</a></li><li class="d3"><a href="#try-catch-finally">try / catch / finally</a></li><li class="d3"><a href="#retry">retry</a></li><li class="d3"><a href="#step">step</a></li><li class="d2"><a href="#condition-expressions">Condition expressions</a></li><li class="d2"><a href="#how-the-editor-checks-the-text">How the editor checks the text</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

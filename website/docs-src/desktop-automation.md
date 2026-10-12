@@ -212,7 +212,11 @@ wait --type:desktopelement --window:$erp$ --by:name --target:"Save"
 wait --type:desktopelementgone --window:$erp$ --by:name --target:"Loading"
 wait --type:screenchange --window:$erp$ --x:0 --y:40 --width:800 --height:500
 wait --type:screenchange --until:stable --stablefor:3 --tolerance:1
+wait --type:image --image:"C:\Pictures\ok-button.png" --window:$citrix$ --timeout:60
+wait --type:imagegone --image:"C:\Pictures\spinner.png" --timeout:120
 ```
+
+`image` and `imagegone` wait for a picture to appear on the screen or to go away, with the `--image`, `--window` and `--similarity` of [image](cmd:image); **Capture picture** marks it.
 
 `screenchange` watches the screen, a window or an area of it:
 
@@ -224,6 +228,25 @@ wait --type:screenchange --until:stable --stablefor:3 --tolerance:1
 Instead of typing coordinates, click **Mark area** under **Window**. The screen is dimmed on the agent machine; drag a rectangle around the part that changes (a status text, a progress area). **Esc** or a right-click cancels. The area is made relative to the command's window; without one, the editor points **Window** at the window under the area, or keeps it relative to the screen over the bare desktop. **Clear** watches the whole window or screen again. `screenshot` and `ocr` offer **Mark area** in the same way.
 
 When a wait's time is up, the task goes on with a warning (`--output` receives `false`), unless `--failontimeout:true` makes the command fail.
+
+## Checking the screen in a condition
+
+To branch on what the screen shows, give [if](cmd:if) or `elseif` a screen condition: one block instead of `desktop --action:exists` (or `image --action:exists`) followed by `if --type:boolean`.
+
+```botream
+if --type:desktopelementexists --window:$erp$ --by:name --target:"Save" --timeout:5
+    desktop --action:click --window:$erp$ --by:name --target:"Save"
+elseif --type:imageexists --image:"C:\Pictures\save.png" --window:$citrix$
+    image --action:click --image:"C:\Pictures\save.png" --window:$citrix$
+else
+    throw --message:"No Save button on the screen"
+endif
+if --type:desktopelementnotexists --window:$erp$ --by:name --target:"Loading" --timeout:60
+    log --message:"The ERP is ready"
+endif
+```
+
+The properties panel shows the same **Capture** button and object properties table as `desktop`, and **Capture picture** with its preview as `image`. `--timeout` (default 0) waits up to that many seconds for the element or picture to appear (`…exists`) or go away (`…notexists`) before deciding. A missing element, window or picture is an answer, never an error. See [if / elseif / else](dsl.html#if-elseif-else) for all condition types.
 
 ## Clipboard
 

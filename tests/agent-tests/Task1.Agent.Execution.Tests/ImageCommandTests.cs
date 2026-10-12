@@ -12,7 +12,7 @@ public class ImageCommandTests
     private const string PictureId = "4f1d2c3b-aaaa-4bbb-8ccc-123456789abc";
 
     /// <summary>A 400×300 "screen" with a distinct 40×20 button at (250, 120).</summary>
-    private static ScreenSnapshot Screen(bool withButton = true)
+    internal static ScreenSnapshot Screen(bool withButton = true)
     {
         var pixels = new int[400 * 300];
         for (var i = 0; i < pixels.Length; i++) pixels[i] = unchecked((int)0xFFE0E0E0) + (i % 7);
@@ -23,7 +23,7 @@ public class ImageCommandTests
         return new ScreenSnapshot(400, 300, pixels);
     }
 
-    private static ScreenSnapshot Button()
+    internal static ScreenSnapshot Button()
     {
         var screen = Screen();
         var pixels = new int[40 * 20];

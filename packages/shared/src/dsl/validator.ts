@@ -128,7 +128,7 @@ class CommandValidator {
       return;
     }
 
-    if (!Array.isArray(command.body)) {
+    if (!Array.isArray(command.body) && !definition.sectionsOnly) {
       this.report(command, 'missing-body', `'${command.type}' block is missing its body`);
     }
 
@@ -162,6 +162,33 @@ class CommandValidator {
     const oneOf = definition.requiresOneClauseOf;
     if (oneOf && !oneOf.some((clauseName) => counts.has(clauseName))) {
       this.report(command, 'missing-clause', `'${command.type}' block requires a ${oneOf.map((name) => `'${name}'`).join(' or ')} section`);
+    }
+    if (definition.sectionsOnly && (command.body?.length ?? 0) > 0) {
+      const first = command.body!.find((child) => !child.disabled) ?? command.body![0]!;
+      const sections = allowed.map((name) => `'${name}'`).join(' or ');
+      this.report(first, 'outside-section', `Commands of '${command.type}' go in a ${sections} section`);
+    }
+    if (command.type === 'switch') this.validateCases(command);
+    if (command.type === 'retry') {
+      const times = command.params.times?.trim();
+      if (times && NUMBER_LITERAL.test(times) && (Number(times) < 1 || !Number.isInteger(Number(times)))) {
+        this.report(command, 'invalid-value', '--times: expected a whole number of attempts, 1 or more', 'times', 'value');
+      }
+    }
+  }
+
+  /** Two cases with the same value: the second one never runs. */
+  private validateCases(command: Command): void {
+    const ignoreCase = command.params.ignorecase === 'true';
+    const seen = new Set<string>();
+    for (const clause of command.branches ?? []) {
+      if (clause.type !== 'case' || clause.params.value === undefined) continue;
+      const raw = clause.params.value;
+      const key = NUMBER_LITERAL.test(raw.trim()) ? `#${Number(raw.trim())}` : ignoreCase ? raw.toLowerCase() : raw;
+      if (seen.has(key)) {
+        this.report(clause, 'duplicate-case', `Another case above has the value '${raw}': this one never runs`, 'value', 'value', 'warning');
+      }
+      seen.add(key);
     }
   }
 

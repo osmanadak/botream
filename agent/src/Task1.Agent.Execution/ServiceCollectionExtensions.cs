@@ -83,8 +83,10 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IOcrEngine, WindowsOcr>();
         services.AddSingleton<ICommandExecutor>(provider => new OcrExecutor(provider.GetRequiredService<IDesktopAutomationFactory>(), provider.GetService<IOcrEngine>()));
         // Waits on files, windows, desktop/web elements and the screen.
-        services.AddSingleton<ICommandExecutor, WaitExecutor>();
-        services.AddSingleton(provider => new ConditionEvaluator(provider.GetService<IWindowProbe>()));
+        // The wait command also answers the element and picture conditions of if/elseif.
+        services.AddSingleton<WaitExecutor>();
+        services.AddSingleton<ICommandExecutor>(provider => provider.GetRequiredService<WaitExecutor>());
+        services.AddSingleton(provider => new ConditionEvaluator(provider.GetService<IWindowProbe>(), provider.GetRequiredService<WaitExecutor>()));
         // A failed run keeps a picture of the screen (hosts without a desktop may register none).
         services.TryAddSingleton<IScreenPictureTaker, GdiScreenPictureTaker>();
         services.AddSingleton<ExecutionEngine>();

@@ -123,6 +123,18 @@
 <tr><td><code>--anchorposition</code></td><td>şunlardan biri: <code>near</code>, <code>right</code>, <code>left</code>, <code>below</code>, <code>above</code></td><td><code>near</code></td><td>Elementin çapaya göre konumu: o taraftaki en yakın eşleşme kullanılır</td></tr>
 <tr><td><code>--fallback</code></td><td>metin</td><td></td><td>İlki hiçbir şey bulamadığında denenecek diğer seçiciler, &quot; || &quot; ile ayrılır. Özellikler tablosundaki alternatifler bunlardan sonra otomatik olarak denenir</td></tr></tbody></table></div>
 </div>
+<div class="variant"><h5 id="wait-image"><code>--type:image</code></h5>
+<p>Resim ekranda (veya pencerede) görünene kadar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--image</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Aranacak resim: ekranda işaretleyin (Capture) veya ajan makinesindeki bir .png/.jpg/.bmp dosyası</td></tr>
+<tr><td><code>--window</code></td><td>$değişken$</td><td></td><td>Yalnızca bu pencerede ara (önce öne getirilir); boşsa tüm ekran</td></tr>
+<tr><td><code>--similarity</code></td><td>sayı</td><td><code>90</code></td><td>Bir noktanın yüzde olarak ne kadar benzer olması gerektiği (50–100). Düşük değer biraz değişmiş resimleri de bulur (renkler, yumuşatma); yüksek değer benzerlerini önler</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="wait-imagegone"><code>--type:imagegone</code></h5>
+<p>Resim ekrandan kaybolana kadar (bir yükleme simgesi, &quot;Lütfen bekleyin&quot; şeridi).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--image</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Aranacak resim: ekranda işaretleyin (Capture) veya ajan makinesindeki bir .png/.jpg/.bmp dosyası</td></tr>
+<tr><td><code>--window</code></td><td>$değişken$</td><td></td><td>Yalnızca bu pencerede ara (önce öne getirilir); boşsa tüm ekran</td></tr>
+<tr><td><code>--similarity</code></td><td>sayı</td><td><code>90</code></td><td>Bir noktanın yüzde olarak ne kadar benzer olması gerektiği (50–100). Düşük değer biraz değişmiş resimleri de bulur (renkler, yumuşatma); yüksek değer benzerlerini önler</td></tr></tbody></table></div>
+</div>
 <div class="variant"><h5 id="wait-pageload"><code>--type:pageload</code></h5>
 <p>Web sayfası yüklenene kadar.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--browser</code></td><td>$değişken$</td><td></td><td>browser --action:open --output ile alınan tarayıcı (varsayılan: en son kullanılan sayfa)</td></tr></tbody></table></div>
@@ -143,6 +155,8 @@
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>desktopelementgone <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span>Loading
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>element <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@id='loaded']&quot;</span> <span class="tok-param">--timeout:</span>30
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>elementgone <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;.spinner&quot;</span>
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>image <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\ok-button.png&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--timeout:</span>60
+<span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>imagegone <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\spinner.png&quot;</span> <span class="tok-param">--similarity:</span>85 <span class="tok-param">--timeout:</span>120
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>pageload <span class="tok-param">--timeout:</span>60
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>url <span class="tok-param">--value:</span><span class="tok-str">&quot;*dashboard*&quot;</span> <span class="tok-param">--timeout:</span>30</code></pre>
 </section>

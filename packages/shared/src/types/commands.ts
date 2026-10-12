@@ -4,7 +4,7 @@ import type { CommandCategory, VariableType } from './enums.js';
 /** Executable command names (everything that can appear in the command palette). */
 export type CommandName = (typeof COMMAND_NAMES)[number];
 
-/** Clause headers that continue a block: `elseif`/`else` for `if`, `catch`/`finally` for `try`. */
+/** Clause headers that continue a block: `elseif`/`else` for `if`, `catch`/`finally` for `try`, `case`/`default` for `switch`. */
 export type ClauseName = (typeof CLAUSE_NAMES)[number];
 
 /**
@@ -186,6 +186,11 @@ export interface CommandDefinition extends ParamSpec {
   clauses?: readonly ClauseName[];
   /** At least one of these clauses must be present (`try` needs `catch` or `finally`). */
   requiresOneClauseOf?: readonly ClauseName[];
+  /**
+   * The commands go in the clauses only (switch: case and default sections); the block's own body
+   * stays empty and editors offer no place for commands there.
+   */
+  sectionsOnly?: boolean;
   /**
    * Replaced by other commands (named here): tasks that use it still run and edit as before, but
    * editors and the AI do not offer it for new commands.

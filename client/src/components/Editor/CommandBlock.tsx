@@ -29,7 +29,7 @@ import { useRunRequestStore } from '@/store/runRequestStore';
 import { palette } from '@/theme/themeConfig';
 import { dropDepth, type BlockRow } from './blockRows';
 import { CommandIconTile, commandColors, commandLabel } from './commandVisuals';
-import { editorActions, useDragStore } from './editorActions';
+import { blockSections, canAddSection, editorActions, useDragStore } from './editorActions';
 
 const INDENT = 22;
 const ROW_GAP = 6;
@@ -229,10 +229,10 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
         <div className="flex h-6 items-center gap-2 pl-3" style={{ color: palette.textSubtle, fontSize: 12 }}>
           <span className="inline-block h-px w-3" style={{ background: '#d0d5dd' }} />
           {t('End {command}', { command: commandLabel(row.block.type).toLowerCase() })}
-          {(row.block.type === 'if' || row.block.type === 'try') && (
+          {blockSections(row.block.type).length > 0 && (
             <span className="ml-2 flex gap-1">
-              {(row.block.type === 'if' ? (['elseif', 'else'] as const) : (['catch', 'finally'] as const))
-                .filter((clause) => clause === 'elseif' || !row.block.branches?.some((branch) => branch.type === clause))
+              {blockSections(row.block.type)
+                .filter((clause) => canAddSection(row.block, clause))
                 .map((clause) => (
                   <button
                     key={clause}
@@ -382,13 +382,13 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
           { type: 'divider' as const },
         ]
       : []),
-    ...(command.type === 'try'
+    ...(command.type === 'try' || command.type === 'switch'
       ? [
-          ...(['catch', 'finally'] as const).map((clause) => ({
+          ...blockSections(command.type).map((clause) => ({
             key: clause,
             icon: <PlusOutlined />,
             label: t('Add {clause}', { clause }),
-            disabled: command.branches?.some((branch) => branch.type === clause),
+            disabled: !canAddSection(command, clause),
             onClick: () => editorActions.addClause(command.id, clause),
           })),
           { type: 'divider' as const },

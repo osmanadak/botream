@@ -216,6 +216,54 @@ public sealed class WebAutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Element_conditions_check_what_the_page_shows_and_wait_when_asked()
+    {
+        var page = Path.Combine(_folder, "conditions.html");
+        File.WriteAllText(page, """
+            <html><body>
+              <button id="save">Save</button>
+              <div id="error" style="display:none">Wrong</div>
+              <div id="spinner">Loading</div>
+              <script>
+                setTimeout(() => {
+                  document.getElementById('spinner').remove();
+                  const late = document.createElement('div');
+                  late.id = 'late';
+                  late.textContent = 'Done';
+                  document.body.appendChild(late);
+                }, 400);
+              </script>
+            </body></html>
+            """);
+        CommandNode Set(string name, string value) => Cmd("set", P("name", name), P("type", "string"), P("value", value));
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(page).AbsoluteUri), P("headless", "true")),
+            Block("if", [P("type", "elementexists"), P("dompath", "#save")], [Set("save", "shown")]),
+            // In the page but hidden: not shown, so the elseif holds.
+            Block("if", [P("type", "elementexists"), P("dompath", "#error")], [Set("error", "shown")],
+                Clause("elseif", [P("type", "elementnotexists"), P("dompath", "#error")], Set("error", "hidden"))),
+            // Missing is an answer, not an error.
+            Block("if", [P("type", "elementexists"), P("dompath", "//div[@id='nothing']")], [Set("nothing", "shown")], Clause("else", [], Set("nothing", "missing"))),
+            // A fallback locator that is shown counts (the page changed since the capture).
+            Block("if", [P("type", "elementexists"), P("dompath", "#saveOld"), P("fallback", "#save")], [Set("fallback", "shown")]),
+            // Waiting: the spinner goes and the result comes within --timeout.
+            Block("if", [P("type", "elementnotexists"), P("dompath", "#spinner"), P("timeout", "5")], [Set("spinner", "gone")]),
+            Block("if", [P("type", "elementexists"), P("dompath", "#late"), P("timeout", "5")], [Set("late", "shown")]),
+            Block("if", [P("type", "elementexists"), P("dompath", "#never"), P("timeout", "0.3")], [Set("never", "shown")], Clause("else", [], Set("never", "timed out"))),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, result.Error?.Message);
+        Assert.Equal("shown", context.GetVariable("save"));
+        Assert.Equal("hidden", context.GetVariable("error"));
+        Assert.Equal("missing", context.GetVariable("nothing"));
+        Assert.Equal("shown", context.GetVariable("fallback"));
+        Assert.Equal("gone", context.GetVariable("spinner"));
+        Assert.Equal("shown", context.GetVariable("late"));
+        Assert.Equal("timed out", context.GetVariable("never"));
+    }
+
+    [Fact]
     public async Task Fills_a_form_reads_results_and_navigates()
     {
         var screenshot = Path.Combine(_folder, "shot.png");

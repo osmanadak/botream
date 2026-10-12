@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Task1.Agent.Core.Interfaces;
+using Task1.Agent.Core.Models;
+using Task1.Agent.Execution.Commands;
 using Task1.Agent.Execution.Context;
 using Task1.Agent.Execution.Engine;
 using Task1.Agent.Execution.Variables;
@@ -19,7 +21,12 @@ namespace Task1.Agent.Execution.Expressions;
 /// Numbers compare numerically, dates chronologically, everything else as ordinal text.
 /// <c>and</c>/<c>or</c> short-circuit, so <c>$x$ != null and $x.Name$ = "a"</c> is safe.
 /// </summary>
-public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null)
+/// <remarks>
+/// Window conditions need <paramref name="windowProbe"/>; element and picture conditions
+/// (<c>elementexists</c>, <c>desktopelementexists</c>, <c>imageexists</c> and their "not" forms)
+/// need <paramref name="screenProbe"/> (the wait command).
+/// </remarks>
+public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null, IScreenStateProbe? screenProbe = null)
 {
     private static readonly string[] TextOperators = ["contains", "startswith", "endswith", "matches"];
 
@@ -56,9 +63,31 @@ public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null)
                 var window = Commands.DesktopParams.ToWindowQuery(Value("window") ?? throw new DslRuntimeException("Missing --window"));
                 // windowexists waits for it to appear, windownotexists waits for it to close.
                 return await windowProbe.WaitForWindowStateAsync(window, shouldExist: type == "windowexists", timeout, cancellationToken);
+            case "elementexists":
+            case "elementnotexists":
+                return await ScreenStateAsync(ScreenTarget.WebElement, type == "elementexists", p, context, cancellationToken);
+            case "desktopelementexists":
+            case "desktopelementnotexists":
+                return await ScreenStateAsync(ScreenTarget.DesktopElement, type == "desktopelementexists", p, context, cancellationToken);
+            case "imageexists":
+            case "imagenotexists":
+                return await ScreenStateAsync(ScreenTarget.Image, type == "imageexists", p, context, cancellationToken);
             default:
                 throw new DslRuntimeException($"Unknown condition type '{type}'");
         }
+    }
+
+    /// <summary>
+    /// A screen condition: the element or picture is there (<paramref name="shouldExist"/>) or not,
+    /// waiting up to <c>--timeout</c> seconds (default 0: check once) for that state.
+    /// </summary>
+    private async Task<bool> ScreenStateAsync(ScreenTarget target, bool shouldExist, IReadOnlyDictionary<string, string> p, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        if (screenProbe is null) throw new CommandNotSupportedException("Element and picture conditions need screen automation, which this agent does not provide");
+        var command = new CommandNode { Id = context.CurrentCommand?.Id ?? string.Empty, Type = "if", Params = new Dictionary<string, string>(p, StringComparer.Ordinal) };
+        var seconds = command.Number(context, "timeout", 0);
+        if (seconds < 0) throw new DslRuntimeException("--timeout cannot be negative");
+        return await screenProbe.WaitForStateAsync(target, shouldExist, command, context, TimeSpan.FromSeconds((double)seconds), cancellationToken);
     }
 
     /// <summary>File/folder existence; the last path segment may contain * and ? wildcards.</summary>

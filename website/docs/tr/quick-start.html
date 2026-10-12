@@ -74,8 +74,9 @@
 <li>Kenar çubuğunda <strong>Tasks</strong> öğesini açın.</li>
 <li><strong>Local</strong> görünümünde kalın. Local, sizin kendi çalışma alanınızdır: yeni görevler burada başlar ve siz yayınlayana kadar başka kimse onları görmez. <strong>Public</strong>, zamanlamaların ve diğer kullanıcıların çalıştırdığı yayınlanmış sürümleri gösterir.</li>
 <li>İsterseniz soldan bir klasör seçin; görev o klasörde oluşturulur.</li>
-<li><strong>New task</strong> düğmesine tıklayın, bir <strong>Name</strong> girin (örneğin <code>Quick start</code>) ve <strong>Create and open</strong> düğmesine tıklayın.</li>
+<li><strong>New task</strong> düğmesine tıklayın, <strong>Blank task</strong> seçili kalsın, bir <strong>Name</strong> girin (örneğin <code>Quick start</code>) ve <strong>Create and open</strong> düğmesine tıklayın.</li>
 </ol>
+<p><strong>New task</strong> penceresi görevi hazır bir şablondan da başlatabilir (<strong>From a template</strong>) ya da Yapay Zekâ Görev Oluşturucu ile açabilir (<strong>Describe it to AI</strong>); aşağıdaki <a href="#start-from-a-template">Şablonla başlayın</a> bölümüne bakın.</p>
 <p>Düzenleyici açılır. Araç çubuğu, görev adını <strong>Local · never pushed</strong> etiketiyle gösterir.</p>
 <p>Düzenleyicide üç panel bulunur:</p>
 <ul>
@@ -143,6 +144,62 @@
 <li><strong>Push as version 1</strong> düğmesine tıklayın.</li>
 </ol>
 <p>Görev, sürüm 1 olarak genel hale gelir. Daha sonra genel bir görevi değiştirmek için onu <strong>Pull</strong> ile çekersiniz (bu, görevi diğerlerine kilitler), yerel kopyanızı düzenleyip kaydedersiniz ve bir sonraki sürüm olarak yeniden yayınlarsınız. Bkz. <a href="versions.html">Sürümler ve çalışma alanları</a>.</p>
+<h2 id="start-from-a-template"><a class="anchor" href="#start-from-a-template" aria-hidden="true">#</a>Şablonla başlayın</h2>
+<p>Boş bir sayfadan başlamak zorunda değilsiniz. Botream şablonlarla gelir: sık yapılan işler için açıklamalı, eksiksiz görevler; sıfırdan kurmak yerine bunları kendinize uyarlarsınız.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Şablon</th>
+<th>Ne yapar</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Save PDF attachments of unread e-mails</strong></td>
+<td>Ekli okunmamış e-postaları okur (<a href="commands-email-api.html#mail">mail</a> <code>read</code>), PDF dosyalarını bir klasöre kaydeder ve e-postaları okundu olarak işaretler.</td>
+</tr>
+<tr>
+<td><strong>Type Excel rows into a web form</strong></td>
+<td>Bir sayfayı okur (<a href="commands-data.html#excel">excel</a> <code>readrange</code>) ve her satır için bir web formunu doldurur.</td>
+</tr>
+<tr>
+<td><strong>Extract invoice fields from PDFs with AI</strong></td>
+<td>Bir klasördeki her PDF&#39;yi <a href="commands-ai.html#ai">ai</a> <code>extract</code> ile okur ve alanları bir Excel raporuna yazar.</td>
+</tr>
+<tr>
+<td><strong>Copy a web page table into Excel</strong></td>
+<td>Bir HTML tablosunu okur (<a href="commands-web.html#capture">capture</a> <code>gettable</code>) ve bir Excel dosyasına yazar.</td>
+</tr>
+<tr>
+<td><strong>Process work queue items</strong></td>
+<td>Bir <a href="queues.html">iş kuyruğunun</a> öğelerini teker teker alır; her birini bir <code>try</code>/<code>catch</code> içinde tamamlar ya da başarısız olarak işaretler.</td>
+</tr>
+<tr>
+<td><strong>Daily report e-mail about yesterday</strong></td>
+<td>Dünün tarihini hesaplar (<a href="commands-variables.html#datetime">datetime</a>), o günün rapor dosyalarını bulur ve bir özet e-postası gönderir.</td>
+</tr>
+<tr>
+<td><strong>Archive files older than N days</strong></td>
+<td>Bir klasörde belirli bir gün sayısından beri değişmemiş dosyaları bir arşiv klasörüne taşır.</td>
+</tr>
+<tr>
+<td><strong>Ask for approval of a large amount</strong></td>
+<td>Bir limitin üzerindeki ödemeyi onaylaması için <a href="inbox.html">Gelen kutusunda</a> bir kişiye sorar (<a href="commands-flow-control.html#humantask">humantask</a>).</td>
+</tr>
+</tbody></table>
+</div><p>Arayüz Türkçe olduğunda şablonların adları ve açıklamaları da Türkçe gösterilir; görev dili (komutlar ve <code>comment</code> satırları) İngilizce kalır.</p>
+<p>Bir şablonu kullanmak için:</p>
+<ol>
+<li><strong>Tasks</strong> sayfasında <strong>New task</strong> düğmesine tıklayıp <strong>From a template</strong> seçeneğini seçin ya da boş bir görevde <strong>Start from a template</strong> düğmesine tıklayın.</li>
+<li>Kartları kategoriye göre süzün (<strong>Email</strong>, <strong>Excel &amp; data</strong>, <strong>Web</strong>, <strong>Documents &amp; AI</strong>, <strong>Files</strong>, <strong>Work queues</strong>, <strong>Approvals</strong>) ve bir şablona tıklayın. Sağ tarafta <strong>To fill in before the first run</strong> listesi ve şablonun <strong>Blocks</strong> ya da <strong>Code</strong> önizlemesi görünür.</li>
+<li>Pencerede <strong>Create and open</strong> düğmesine tıklayın (ad ve açıklama şablondan doldurulur, değiştirebilirsiniz). Düzenleyicide <strong>Use template</strong> düğmesine tıklayın ya da karta çift tıklayın; komutlar boş görevin yerine geçer, <strong>Ctrl+Z</strong> onları geri alır.</li>
+</ol>
+<p>Ardından şablonun ihtiyaç duyduklarını doldurun:</p>
+<ul>
+<li><strong>Girdiler:</strong> klasörler, dosyalar, adresler ve limitler, görevin başında örnek varsayılan değerlerle <code>input</code> bildirimleridir. Varsayılanları değiştirin ya da değerleri görevi çalıştırırken veya zamanlarken verin.</li>
+<li><strong>Hesaplar:</strong> posta blokları <code>Mail</code> kasasını ve <code>Robot mailbox</code> kimlik bilgisini kullanır. Her posta bloğunun özelliklerinde kendi kasanızı ve kimlik bilgilerinizi (bkz. <a href="vaults.html">Kasalar</a>) ve sağlayıcınızın posta sunucusunu seçin.</li>
+<li><strong>Elementler:</strong> elementini sizin seçmeniz gereken her web adımının önünde <strong>CAPTURE THIS</strong> ile başlayan bir yorum bulunur. Altındaki adımı seçin ve özelliklerinde <strong>Capture</strong> düğmesine tıklayın: şablondaki seçici yalnızca bir örnektir.</li>
+</ul>
+<p>Boş görev ayrıca <a href="ai.html">Yapay Zekâ Görev Oluşturucu</a>&#39;yu açan <strong>Generate with AI</strong> düğmesini ve üç ipucu sunar: komutları paletten sürükleyin ya da <strong>Ctrl+K</strong> tuşlarına basın, elementleri <strong>Capture</strong> düğmesiyle yakalayın ve kesme noktalarıyla (<strong>F9</strong>) adım adım hata ayıklayın.</p>
 <h2 id="next-steps"><a class="anchor" href="#next-steps" aria-hidden="true">#</a>Sonraki adımlar</h2>
 <ul>
 <li>Görevin gözetimsiz çalışması için <a href="schedules.html">görevi zamanlayın</a>.</li>
@@ -159,7 +216,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#before-you-start">Başlamadan önce</a></li><li class="d2"><a href="#1-sign-in">1. Oturum açın</a></li><li class="d2"><a href="#2-check-that-the-agent-is-online">2. Ajanın çevrimiçi olduğunu kontrol edin</a></li><li class="d2"><a href="#3-create-a-task">3. Bir görev oluşturun</a></li><li class="d2"><a href="#4-add-the-commands">4. Komutları ekleyin</a></li><li class="d3"><a href="#open-the-browser">Tarayıcıyı açın</a></li><li class="d3"><a href="#read-the-heading-with-capture">Başlığı Capture ile okuyun</a></li><li class="d3"><a href="#log-and-show-the-result">Sonucu günlüğe yazın ve gösterin</a></li><li class="d3"><a href="#the-same-task-as-code">Aynı görev kod olarak</a></li><li class="d2"><a href="#5-save">5. Kaydedin</a></li><li class="d2"><a href="#6-run">6. Çalıştırın</a></li><li class="d2"><a href="#7-read-the-execution-log">7. Çalıştırma günlüğünü okuyun</a></li><li class="d2"><a href="#8-push-the-task">8. Görevi yayınlayın</a></li><li class="d2"><a href="#next-steps">Sonraki adımlar</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#before-you-start">Başlamadan önce</a></li><li class="d2"><a href="#1-sign-in">1. Oturum açın</a></li><li class="d2"><a href="#2-check-that-the-agent-is-online">2. Ajanın çevrimiçi olduğunu kontrol edin</a></li><li class="d2"><a href="#3-create-a-task">3. Bir görev oluşturun</a></li><li class="d2"><a href="#4-add-the-commands">4. Komutları ekleyin</a></li><li class="d3"><a href="#open-the-browser">Tarayıcıyı açın</a></li><li class="d3"><a href="#read-the-heading-with-capture">Başlığı Capture ile okuyun</a></li><li class="d3"><a href="#log-and-show-the-result">Sonucu günlüğe yazın ve gösterin</a></li><li class="d3"><a href="#the-same-task-as-code">Aynı görev kod olarak</a></li><li class="d2"><a href="#5-save">5. Kaydedin</a></li><li class="d2"><a href="#6-run">6. Çalıştırın</a></li><li class="d2"><a href="#7-read-the-execution-log">7. Çalıştırma günlüğünü okuyun</a></li><li class="d2"><a href="#8-push-the-task">8. Görevi yayınlayın</a></li><li class="d2"><a href="#start-from-a-template">Şablonla başlayın</a></li><li class="d2"><a href="#next-steps">Sonraki adımlar</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

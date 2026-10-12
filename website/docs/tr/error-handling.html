@@ -198,6 +198,50 @@
 <p>Her başarısız deneme günlüğe bir uyarı yazar (&quot;Attempt 1 of 4 failed: … Retrying in 5s&quot;). Son deneme de başarısız olduğunda komut kendi hatasıyla başarısız olur; bu hatayı bir catch ele alabilir. İş kuralı hataları asla yeniden denenmez.</p>
 <blockquote class="callout tip"><p><strong>İpucu:</strong> Web ve masaüstü komutları elementleri için zaten <code>--timeout</code> saniyeye kadar (varsayılan 30) bekler. <code>--retry</code> seçeneğini kısa bir zaman aşımını uzatmak için değil, sonraki bir denemenin giderebileceği hatalar için kullanın.</p>
 </blockquote>
+<h2 id="retry-block"><a class="anchor" href="#retry-block" aria-hidden="true">#</a>Bir komut grubunu yeniden deneme</h2>
+<p><code>--retry</code> tek bir komutu yineler. Bir portala oturum açmak ve bir sayfayı açmak gibi birlikte iş gören birkaç komut için onları bir <strong>retry</strong> bloğuna koyun (UiPath&#39;teki Retry Scope): içlerinden biri başarısız olduğunda blok bekler ve hepsini baştan yeniden çalıştırır.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">retry</span> <span class="tok-param">--times:</span>3 <span class="tok-param">--interval:</span>5
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span>
+    <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>element <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#dashboard&quot;</span> <span class="tok-param">--failontimeout:</span>true
+endretry</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametre</th>
+<th>Varsayılan</th>
+<th>Anlamı</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--times</code></td>
+<td>3</td>
+<td>İlki dahil toplam deneme sayısı</td>
+</tr>
+<tr>
+<td><code>--interval</code></td>
+<td>1</td>
+<td>Bir sonraki denemeden önce beklenecek saniye</td>
+</tr>
+<tr>
+<td><code>--until</code></td>
+<td>–</td>
+<td>Komutlar çalıştıktan sonra doğru olması gereken bir koşul (<code>if --condition</code> gibi yazılır); yanlış olduğu sürece blok yeniden dener</td>
+</tr>
+</tbody></table>
+</div><pre class="code"><code class="language-botream"><span class="tok-cmd">retry</span> <span class="tok-param">--times:</span>10 <span class="tok-param">--interval:</span>30 <span class="tok-param">--until:</span><span class="tok-str">&quot;<span class="tok-var">$status$</span> = Ready&quot;</span>
+    <span class="tok-cmd">restapi</span> <span class="tok-param">--action:</span>get <span class="tok-param">--url:</span><span class="tok-str">&quot;https://api.example.com/jobs/<span class="tok-var">$jobId$</span>&quot;</span> <span class="tok-param">--output:</span>job
+    <span class="tok-cmd">set</span> <span class="tok-param">--name:</span>status <span class="tok-param">--value:</span><span class="tok-var">$job.Json.status$</span>
+endretry</code></pre>
+<ul>
+<li>Her yeni deneme günlüğe hatayı ve satırını içeren bir uyarı yazar: &quot;Attempt 2 of 3 after: …&quot;.</li>
+<li>Son deneme de başarısız olursa hata olağan şekilde devam eder: bloğun çevresindeki bir <code>try</code> onu yakalar, yoksa çalıştırma başarısız olur. <code>--until</code> ile, son denemeden sonra hâlâ yanlış olan koşul bloğu başarısız kılar (&quot;The retry condition was still false after 10 attempts&quot;).</li>
+<li>İş kuralı hataları (<code>throw</code>) ve eylemin zaten gerçekleşmiş olabileceği hatalar (sunucunun almış olabileceği bir e-posta) yeniden denenmez; hata hemen devam eder.</li>
+<li>Bloğun içindeki <code>break</code> ve <code>continue</code> bloktan hemen çıkar; <code>stoptask</code> ve çalıştırmayı durdurmak da öyle.</li>
+<li>Hata ayıklarken çalıştırma yalnızca son denemenin hatasında durur; <em>Step into</em> bloğun içine girer.</li>
+<li>İçerideki komutlar önce kendi <code>--retry</code> ayarlarını (ve otomatik ikinci denemeyi) kullanır.</li>
+</ul>
+<p>Düzenleyicide <strong>Retry</strong> komutunu paletten (Error Handling) ekleyin, komutları içine bırakın ve deneme sayısını özelliklerinden ayarlayın. Retry bloğu güncel ajanı gerektirir: böyle bir görev eski bir ajana gönderilmez ve çalıştırma, ajanı güncellemenizi söyleyen bir iletiyle reddedilir.</p>
 <h2 id="waits-that-time-out"><a class="anchor" href="#waits-that-time-out" aria-hidden="true">#</a>Zaman aşımına uğrayan beklemeler</h2>
 <p><code>wait</code>, süresi dolduğunda başarısız olmaz: bir uyarı günlüğe yazar, görev devam eder ve <code>--output</code> değeri <code>false</code> olur. Başarısız olmasını, böylece bir catch&#39;in onu ele almasını sağlamak için <code>--failontimeout:true</code> ekleyin.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.csv <span class="tok-param">--timeout:</span>300 <span class="tok-param">--failontimeout:</span>true</code></pre>
@@ -219,6 +263,7 @@
 <ul>
 <li>Tarayıcıları, Excel oturumlarını ve veritabanı bağlantılarını <code>try</code> bloğundan hemen önce açın ve <code>finally</code> içinde kapatın; böylece bir hatadan sonra bile kapatılırlar (finally içinde hiç açılmamış bir şeye başvuran bir kapatma işleminin kendisi başarısız olur).</li>
 <li>Hatalı veriler için iş kuralı hataları oluşturun ve bunları yeniden denemelerin dışında tutun; teknik hatalar sistem hatası olarak kalsın.</li>
+<li>Zaman zaman başarısız olan adımları (oturum açma, sayfayı açma) bütün olarak bir <code>retry</code> bloğuna alın; tüm denemeler başarısız olduğunda ne yapılacağı için de çevresine bir <code>try</code> koyun.</li>
 <li>catch bölümlerinde hataya bir ad verin (<code>catch --error:err</code>) ve <code>$err.Message$</code> ile <code>$err.CommandLine$</code> değerlerini günlüğe yazın; satır numarası düzenleyiciyle eşleşir.</li>
 <li>Çok sayıda öğe üzerindeki döngülerde, hatalı tek bir öğenin tüm işi durdurmaması için try bloğunu döngünün içine koyun ya da her öğenin hatasını sizin için ele alan <code>loop --type:queue</code> kullanın.</li>
 </ul>
@@ -230,7 +275,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch ve finally</a></li><li class="d3"><a href="#the-error-variable">Hata değişkeni</a></li><li class="d2"><a href="#business-and-system-errors">İş kuralı hataları ve sistem hataları</a></li><li class="d3"><a href="#handling-one-type-only">Yalnızca bir türü ele alma</a></li><li class="d2"><a href="#raising-errors-with-throw">throw ile hata oluşturma</a></li><li class="d2"><a href="#retrying-a-command">Bir komutu yeniden deneme</a></li><li class="d3"><a href="#passing-problems-are-tried-again-by-themselves">Geçici sorunlar kendiliğinden yeniden denenir</a></li><li class="d3"><a href="#retry">--retry</a></li><li class="d2"><a href="#waits-that-time-out">Zaman aşımına uğrayan beklemeler</a></li><li class="d2"><a href="#messages-and-prompts">Mesajlar ve istemler</a></li><li class="d2"><a href="#when-a-run-fails">Bir çalıştırma başarısız olduğunda</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Hata ayıklarken hatalarda durma</a></li><li class="d2"><a href="#good-practice">İyi uygulamalar</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#try-catch-and-finally">try, catch ve finally</a></li><li class="d3"><a href="#the-error-variable">Hata değişkeni</a></li><li class="d2"><a href="#business-and-system-errors">İş kuralı hataları ve sistem hataları</a></li><li class="d3"><a href="#handling-one-type-only">Yalnızca bir türü ele alma</a></li><li class="d2"><a href="#raising-errors-with-throw">throw ile hata oluşturma</a></li><li class="d2"><a href="#retrying-a-command">Bir komutu yeniden deneme</a></li><li class="d3"><a href="#passing-problems-are-tried-again-by-themselves">Geçici sorunlar kendiliğinden yeniden denenir</a></li><li class="d3"><a href="#retry">--retry</a></li><li class="d2"><a href="#retry-block">Bir komut grubunu yeniden deneme</a></li><li class="d2"><a href="#waits-that-time-out">Zaman aşımına uğrayan beklemeler</a></li><li class="d2"><a href="#messages-and-prompts">Mesajlar ve istemler</a></li><li class="d2"><a href="#when-a-run-fails">Bir çalıştırma başarısız olduğunda</a></li><li class="d3"><a href="#ai-failure-analysis">Yapay zekâ ile hata analizi</a></li><li class="d3"><a href="#stopping-at-errors-while-debugging">Hata ayıklarken hatalarda durma</a></li><li class="d2"><a href="#good-practice">İyi uygulamalar</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

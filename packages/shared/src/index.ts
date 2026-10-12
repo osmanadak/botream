@@ -19,6 +19,7 @@ export * from './schemas/ai-command-schemas.js';
 export * from './schemas/ai-explore-schemas.js';
 export * from './schemas/admin-schemas.js';
 export { cronError, describeCron, nextRunTimes } from './schedule/cron.js';
+export * from './templates/task-templates.js';
 
 // DSL
 export * from './dsl/command-definitions.js';
@@ -34,6 +35,9 @@ export {
   withoutDisabled,
   withoutSteps,
   withVariableCommands,
+  withSwitchAsIf,
+  flowFeatureNeedingNewAgent,
+  FLOW_BLOCKS_CAPABILITY,
   DATA_COMMANDS,
   type SerializeOptions,
 } from './dsl/serializer.js';
@@ -87,6 +91,14 @@ export {
 } from './dsl/references.js';
 export { declareCaughtErrors, TASK_SYNTAX_VERSION, upgradeLegacyActions, upgradeStoredCommands } from './dsl/legacy.js';
 export * from './dsl/element-properties.js';
+export {
+  isScreenCondition,
+  SCREEN_CONDITION_TYPES,
+  SCREEN_CONDITIONS_CAPABILITY,
+  screenConditionNeedingNewAgent,
+  screenPictureOf,
+  withScreenConditionCommands,
+} from './dsl/screen-conditions.js';
 export * from './dsl/recording.js';
 export { canRunFrom, isDeclaration, runFrom } from './dsl/run-from.js';
 export {

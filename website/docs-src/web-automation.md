@@ -146,6 +146,22 @@ wait --type:url --value:"*dashboard*" --timeout:30 --failontimeout:true
 
 When the time is up, the task goes on with a warning in the log and `--output` receives `false`. With `--failontimeout:true` the command fails instead, and the nearest `catch` handles it. `capture --action:waitfor` waits for one element in the same way an element action does.
 
+## Checking the page in a condition
+
+To branch on what the page shows, give [if](cmd:if) or `elseif` the condition type `elementexists` (the element is shown) or `elementnotexists` (hidden or not on the page). It replaces `capture --action:exists` followed by `if --type:boolean`:
+
+```botream
+if --type:elementexists --browser:$shop$ --dompath:"//div[@class='error']" --timeout:3
+    capture --browser:$shop$ --action:gettext --dompath:"//div[@class='error']" --output:problem
+    throw --type:business --message:"The shop refused the order: $problem$"
+endif
+if --type:elementnotexists --browser:$shop$ --dompath:".spinner" --timeout:30
+    log --message:"The page is ready"
+endif
+```
+
+The properties panel shows the same **Capture** button, **Object properties** table and `--frame` as `capture`, and the fallback locators of the table are tried too. `--timeout` (default 0) waits up to that many seconds for the element to appear or go away before deciding; a missing element is an answer, never an error. See [if / elseif / else](dsl.html#if-elseif-else) for all condition types.
+
 ## Downloads and uploads
 
 ```botream

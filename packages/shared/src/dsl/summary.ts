@@ -1,6 +1,7 @@
 import type { Command, CommandClause } from '../types/commands.js';
 import { COMMAND_DEFINITIONS, isCommandName } from './command-definitions.js';
 import { humanizeIdentifier } from './labels.js';
+import { elementObjectType, parseElementProperties, type ElementKind } from './element-properties.js';
 
 const MAX_LENGTH = 80;
 
@@ -22,6 +23,39 @@ const STRING_OPERATORS: Readonly<Record<string, string>> = {
   matches: 'matches',
 };
 
+/** " (wait 5s)" for a condition that waits up to --timeout seconds. */
+function waitSuffix(p: Readonly<Record<string, string>>): string {
+  return p.timeout && p.timeout !== '0' ? ` (wait ${p.timeout}s)` : '';
+}
+
+/** Properties that name a captured element best, in order: what the user reads on the screen first. */
+const NAMING_PROPERTIES: Readonly<Record<ElementKind, readonly string[]>> = {
+  web: ['text', 'aria-label', 'title', 'placeholder', 'alt', 'value', 'name', 'id'],
+  desktop: ['name', 'automationid', 'helptext'],
+};
+
+/**
+ * A captured element in a few words, e.g. "Save button" or "Email text box": a short property of its
+ * object properties table and its object type; the selector or target when there is no table.
+ */
+function elementName(kind: ElementKind, p: Readonly<Record<string, string>>): string {
+  const properties = parseElementProperties(kind, p.properties);
+  const named = NAMING_PROPERTIES[kind]
+    .map((name) => properties.find((property) => property.name === name)?.value.trim())
+    .find((value): value is string => !!value && value.length <= 40);
+  const locator = kind === 'web' ? p.dompath : p.target;
+  if (!named) return locator ?? '?';
+  const type = elementObjectType(kind, properties);
+  return type && type !== 'Element' ? `${named} ${type.toLowerCase()}` : named;
+}
+
+/** A picture marked in the editor (an id) or a picture file (its name). */
+function pictureName(image: string | undefined): string {
+  if (!image?.trim()) return '?';
+  if (/^[0-9a-f-]{36}$/i.test(image.trim())) return 'the marked picture';
+  return image.split(/[\\/]/).pop() ?? image;
+}
+
 /** `if`/`elseif` conditions in plain words, e.g. "File exists: C:\a.txt", "$count >= 10". */
 function summarizeCondition(p: Readonly<Record<string, string>>): string {
   switch (p.type) {
@@ -38,7 +72,16 @@ function summarizeCondition(p: Readonly<Record<string, string>>): string {
       return `${p.value ?? '?'} is ${p.is ?? 'true'}`;
     case 'windowexists':
     case 'windownotexists':
-      return `${humanizeIdentifier(p.type)}: ${p.window ?? '?'}${p.timeout && p.timeout !== '0' ? ` (wait ${p.timeout}s)` : ''}`;
+      return `${humanizeIdentifier(p.type)}: ${p.window ?? '?'}${waitSuffix(p)}`;
+    case 'elementexists':
+    case 'elementnotexists':
+      return `${humanizeIdentifier(p.type)}: ${elementName('web', p)}${waitSuffix(p)}`;
+    case 'desktopelementexists':
+    case 'desktopelementnotexists':
+      return `${humanizeIdentifier(p.type)}: ${elementName('desktop', p)}${p.window ? ` in ${p.window}` : ''}${waitSuffix(p)}`;
+    case 'imageexists':
+    case 'imagenotexists':
+      return `${humanizeIdentifier(p.type)}: ${pictureName(p.image)}${p.window ? ` in ${p.window}` : ''}${waitSuffix(p)}`;
     default:
       return `${humanizeIdentifier(p.type)}: ${p.path ?? '?'}`;
   }
@@ -84,25 +127,36 @@ export function summarizeCommand(node: Command | CommandClause): string {
     }
     case 'step':
       return truncate(p.description ?? '');
-    case 'loop':
+    case 'switch':
+      return truncate(`${p.value ?? '?'}${p.ignorecase === 'true' ? ' (ignore case)' : ''}`);
+    case 'case':
+      return truncate(p.value === undefined ? '?' : `"${p.value}"`);
+    case 'retry':
+      return truncate(
+        [`up to ${p.times ?? '3'} times`, p.interval && `every ${p.interval} s`, p.until && `until ${p.until}`].filter(Boolean).join(', '),
+      );
+    case 'loop': {
+      // "· #i": the round's position goes into $i$.
+      const index = p.index ? ` · #${p.index}` : '';
       switch (p.type) {
         case 'range':
           return `${p.variable ?? 'i'} from ${p.from ?? '?'} to ${p.to ?? '?'}${p.step && p.step !== '1' ? ` step ${p.step}` : ''}`;
         case 'list':
-          return truncate(`${p.variable ?? 'item'} in ${p.list ?? '?'}`);
+          return truncate(`${p.variable ?? 'item'} in ${p.list ?? '?'}${index}`);
         case 'datatable':
-          return truncate(`${p.variable ?? 'row'} in rows of ${p.table ?? '?'}`);
+          return truncate(`${p.variable ?? 'row'} in rows of ${p.table ?? '?'}${index}`);
         case 'condition':
-          return truncate(`while ${p.condition ?? '?'}`);
+          return truncate(p.check === 'after' ? `repeat, then while ${p.condition ?? '?'}` : `while ${p.condition ?? '?'}`);
         case 'excelrows':
-          return truncate(`${p.variable ?? 'row'} in rows of ${p.session ?? '?'}`);
+          return truncate(`${p.variable ?? 'row'} in rows of ${p.session ?? '?'}${index}`);
         case 'eachfile':
-          return truncate(`${p.variable ?? 'file'} in ${p.folder ?? '?'}${p.filter ? ` (${p.filter})` : ''}`);
+          return truncate(`${p.variable ?? 'file'} in ${p.folder ?? '?'}${p.filter ? ` (${p.filter})` : ''}${index}`);
         case 'eachfolder':
-          return truncate(`${p.variable ?? 'folder'} in ${p.folder ?? '?'}`);
+          return truncate(`${p.variable ?? 'folder'} in ${p.folder ?? '?'}${index}`);
         default:
           return '';
       }
+    }
   }
 
   if (!isCommandName(node.type)) return '';

@@ -177,6 +177,16 @@
 <td><code>endtry</code></td>
 </tr>
 <tr>
+<td><code>switch</code></td>
+<td><code>case</code> (en az bir), ardından <code>default</code> (en fazla bir)</td>
+<td><code>endswitch</code></td>
+</tr>
+<tr>
+<td><code>retry</code></td>
+<td>–</td>
+<td><code>endretry</code></td>
+</tr>
+<tr>
 <td><code>step</code></td>
 <td>–</td>
 <td><code>endstep</code></td>
@@ -234,6 +244,21 @@
 <td><code>--window</code>, <code>--timeout</code></td>
 <td>Pencere açık / kapalı; en fazla <code>--timeout</code> saniye beklenir</td>
 </tr>
+<tr>
+<td><code>elementexists</code>, <code>elementnotexists</code></td>
+<td><code>--dompath</code> (Capture), <code>--frame</code>, <code>--browser</code>, <code>--timeout</code></td>
+<td>Web elementi sayfada görünüyor / gizli ya da yok</td>
+</tr>
+<tr>
+<td><code>desktopelementexists</code>, <code>desktopelementnotexists</code></td>
+<td><code>--window</code>, <code>--by</code>, <code>--target</code> (Capture), <code>--timeout</code></td>
+<td>Masaüstü elementi pencerede var / yok</td>
+</tr>
+<tr>
+<td><code>imageexists</code>, <code>imagenotexists</code></td>
+<td><code>--image</code> (Capture picture), <code>--window</code>, <code>--similarity</code>, <code>--timeout</code></td>
+<td>Resim ekranda (veya pencerede) var / yok</td>
+</tr>
 </tbody></table>
 </div><pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--type:</span>string <span class="tok-param">--left:</span><span class="tok-var">$subject$</span> <span class="tok-param">--operator:</span>contains <span class="tok-param">--right:</span>invoice <span class="tok-param">--ignorecase:</span>true
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice mail&quot;</span>
@@ -241,6 +266,27 @@
 <span class="tok-cmd">if</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.xlsx
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;New workbooks are waiting&quot;</span>
 <span class="tok-cmd">endif</span></code></pre>
+<p>Element ve resim koşulları ekranda ne olduğunu tek blokta denetler; <code>capture --action:exists</code> ile bir değişkene okuyup <code>if --type:boolean</code> ile sınamaya gerek kalmaz. Düzenleyicide <strong>Capture</strong> düğmesi elementi (<strong>Object properties</strong> tablosuyla birlikte), <strong>Capture picture</strong> da resmi, <code>capture</code>, <code>desktop</code> ve <code>image</code> komutlarındaki gibi doldurur. <code>--timeout</code>, karar vermeden önce elementin ya da resmin görünmesi (<code>…exists</code>) veya kaybolması (<code>…notexists</code>) için en fazla o kadar saniye bekler; verilmezse ekran bir kez denetlenir. Bulunamayan bir element, pencere ya da resim görevi asla durdurmaz: koşul yalnızca yanlış olur (<code>not</code> biçimlerinde doğru).</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--type:</span>elementexists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--timeout:</span>3
+    <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>problem
+    <span class="tok-cmd">throw</span> <span class="tok-param">--type:</span>business <span class="tok-param">--message:</span><span class="tok-str">&quot;The portal refused the invoice: <span class="tok-var">$problem$</span>&quot;</span>
+<span class="tok-cmd">elseif</span> <span class="tok-param">--type:</span>desktopelementexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Saved&quot;</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Saved in the ERP&quot;</span>
+<span class="tok-cmd">elseif</span> <span class="tok-param">--type:</span>imagenotexists <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\spinner.png&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--timeout:</span>30
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The remote screen is ready&quot;</span>
+<span class="tok-cmd">endif</span></code></pre>
+<p>Eski ajanlar (bu koşullar gelmeden önce kurulanlar) da bunları çalıştırır: sunucu her koşulu gizli bir değişkene yazan bir <code>wait</code> ve ardından <code>if --type:boolean</code> olarak gönderir (yanıt hayır olduğunda günlükte bir &quot;Gave up&quot; uyarısı görünür). Yalnızca <code>--timeout</code> verilmiş <code>imagenotexists</code> güncel ajanı gerektirir.</p>
+<h3 id="switch-case-default"><a class="anchor" href="#switch-case-default" aria-hidden="true">#</a>switch / case / default</h3>
+<p><code>switch</code>, bir değere göre birkaç bölümden birini çalıştırır: <code>--value</code> değeri switch&#39;in <code>--value</code> değerine eşit olan ilk <code>case</code> çalışır; hiçbiri eşit değilse (varsa) <code>default</code> bölümü çalışır. Değerler metin olarak karşılaştırılır; <code>--ignorecase:true</code> ile <code>Approved</code> ve <code>APPROVED</code> aynı sayılır. Bir değişken üzerindeki switch&#39;te sayı olan bir case sayı olarak karşılaştırılır, yani <code>1</code>, <code>1.0</code> ile de eşleşir.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">switch</span> <span class="tok-param">--value:</span><span class="tok-var">$status$</span> <span class="tok-param">--ignorecase:</span>true
+case <span class="tok-param">--value:</span>Approved
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Book the invoice&quot;</span>
+case <span class="tok-param">--value:</span>Rejected
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Send it back&quot;</span>
+default
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Unknown status <span class="tok-var">$status$</span>&quot;</span> <span class="tok-param">--level:</span>warning
+endswitch</code></pre>
+<p>Komutlar bölümlerin içine yazılır: bir switch en az bir <code>case</code> ister ve <code>default</code> en sonda gelir. Düzenleyicide bölümleri bloğun özelliklerindeki ya da <em>End</em> satırındaki <em>Case ekle</em> ve <em>Default</em> düğmeleriyle ekleyin; değerini yazmak için bir case seçin. Switch&#39;i her ajan çalıştırır: sunucu onu <code>if</code> / <code>elseif</code> / <code>else</code> olarak gönderir ve günlükle hata ayıklayıcı için switch&#39;in ve case&#39;lerinin satır numaralarını korur.</p>
 <h3 id="loop"><a class="anchor" href="#loop" aria-hidden="true">#</a>loop</h3>
 <p><code>--type</code>, döngünün neyin üzerinden geçeceğini seçer: <code>range</code>, <code>list</code>, <code>datatable</code>, <code>condition</code> (while), <code>excelrows</code>, <code>eachfile</code>, <code>eachfolder</code> veya <code>queue</code>. <code>condition</code> dışındaki her tür, <code>--variable</code> ile bir döngü değişkeni adlandırır.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--variable:</span>i
@@ -252,6 +298,15 @@
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$pending$</span> &gt; 0
     <span class="tok-cmd">number</span> <span class="tok-param">--action:</span>decrement <span class="tok-param">--name:</span>pending
 <span class="tok-cmd">endloop</span></code></pre>
+<p><code>--index</code> (list, datatable, excelrows, eachfile, eachfolder ve queue döngüleri), turun sırasını alan bir sayı değişkenini adlandırır; sıra <code>$list[0]$</code> gibi 0&#39;dan başlar. Koşul döngüsü koşulunu her turdan önce sınar; <code>--check:after</code> ile önce gövdeyi çalıştırır ve koşulu her turdan sonra sınar (do-while: gövde en az bir kez çalışır).</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$customers$</span> <span class="tok-param">--variable:</span>customer <span class="tok-param">--index:</span>i
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$i$</span>: <span class="tok-var">$customer$</span>&quot;</span>
+<span class="tok-cmd">endloop</span>
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-str">&quot;<span class="tok-var">$hasNext$</span> = true&quot;</span> <span class="tok-param">--check:</span>after
+    <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//a[@rel='next']&quot;</span>
+    <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//a[@rel='next']&quot;</span> <span class="tok-param">--output:</span>hasNext
+<span class="tok-cmd">endloop</span></code></pre>
+<p><code>--index</code> ve <code>--check:after</code> güncel ajanı gerektirir: böyle bir görev eski bir ajana gönderilmez (çalıştırma, ajanı güncellemenizi söyleyen bir iletiyle reddedilir).</p>
 <p><code>break</code> en içteki döngüden çıkar, <code>continue</code> bir sonraki turla devam eder. Her ikisine de yalnızca bir döngü içinde izin verilir.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>datatable <span class="tok-param">--table:</span><span class="tok-var">$orders$</span> <span class="tok-param">--variable:</span>row
     <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$row.Status$</span> = <span class="tok-str">&quot;cancelled&quot;</span>
@@ -272,6 +327,13 @@
     <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>close <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span>
 <span class="tok-cmd">endtry</span></code></pre>
 <p>Bkz. <a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a>.</p>
+<h3 id="retry"><a class="anchor" href="#retry" aria-hidden="true">#</a>retry</h3>
+<p><code>retry</code>, içindeki komutlardan biri başarısız olduğunda komutları yeniden çalıştırır: toplam en fazla <code>--times</code> deneme (varsayılan 3), denemeler arasında <code>--interval</code> saniye bekleyerek (varsayılan 1). <code>--until</code> verilirse, komutlar çalıştıktan sonra bu koşul yanlış olduğu sürece de yeniden dener. Son denemeden sonra hata olağan şekilde devam eder, böylece çevresindeki bir <code>try</code> onu yakalayabilir.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">retry</span> <span class="tok-param">--times:</span>3 <span class="tok-param">--interval:</span>5
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>portal
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span>
+endretry</code></pre>
+<p>Bkz. <a href="error-handling.html#retry-block">Hata yönetimi ve yeniden denemeler</a>.</p>
 <h3 id="step"><a class="anchor" href="#step" aria-hidden="true">#</a>step</h3>
 <p><code>step</code> komutları bir açıklama altında gruplar. Nasıl çalıştıklarına dair hiçbir şeyi değiştirmez.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">step</span> <span class="tok-param">--description:</span><span class="tok-str">&quot;Read the input file&quot;</span>
@@ -346,7 +408,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#lines-and-commands">Satırlar ve komutlar</a></li><li class="d2"><a href="#parameters">Parametreler</a></li><li class="d3"><a href="#unquoted-values">Tırnaksız değerler</a></li><li class="d3"><a href="#quoted-values">Tırnaklı değerler</a></li><li class="d3"><a href="#switching-a-command-off">Bir komutu kapatma</a></li><li class="d2"><a href="#variables-in-values">Değerlerde değişkenler</a></li><li class="d3"><a href="#older-name-syntax">Eski $name sözdizimi</a></li><li class="d2"><a href="#declarations-come-first">Önce tanımlar gelir</a></li><li class="d2"><a href="#blocks">Bloklar</a></li><li class="d3"><a href="#if-elseif-else">if / elseif / else</a></li><li class="d3"><a href="#loop">loop</a></li><li class="d3"><a href="#try-catch-finally">try / catch / finally</a></li><li class="d3"><a href="#step">step</a></li><li class="d2"><a href="#condition-expressions">Koşul ifadeleri</a></li><li class="d2"><a href="#how-the-editor-checks-the-text">Düzenleyici metni nasıl denetler</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#lines-and-commands">Satırlar ve komutlar</a></li><li class="d2"><a href="#parameters">Parametreler</a></li><li class="d3"><a href="#unquoted-values">Tırnaksız değerler</a></li><li class="d3"><a href="#quoted-values">Tırnaklı değerler</a></li><li class="d3"><a href="#switching-a-command-off">Bir komutu kapatma</a></li><li class="d2"><a href="#variables-in-values">Değerlerde değişkenler</a></li><li class="d3"><a href="#older-name-syntax">Eski $name sözdizimi</a></li><li class="d2"><a href="#declarations-come-first">Önce tanımlar gelir</a></li><li class="d2"><a href="#blocks">Bloklar</a></li><li class="d3"><a href="#if-elseif-else">if / elseif / else</a></li><li class="d3"><a href="#switch-case-default">switch / case / default</a></li><li class="d3"><a href="#loop">loop</a></li><li class="d3"><a href="#try-catch-finally">try / catch / finally</a></li><li class="d3"><a href="#retry">retry</a></li><li class="d3"><a href="#step">step</a></li><li class="d2"><a href="#condition-expressions">Koşul ifadeleri</a></li><li class="d2"><a href="#how-the-editor-checks-the-text">Düzenleyici metni nasıl denetler</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

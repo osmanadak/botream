@@ -422,7 +422,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 osVersion = Environment.OSVersion.VersionString,
                 agentVersion = AgentVersion,
                 // "explore": the AI task generator can drive a browser here (needs a desktop: the tray app).
-                capabilities = _explorers is not null && _desktopPicker is not null ? new[] { VariableSyntax.Capability, "explore" } : new[] { VariableSyntax.Capability },
+                capabilities = _explorers is not null && _desktopPicker is not null ? [.. AgentCapabilities.Always, "explore"] : AgentCapabilities.Always,
                 // Wired network cards, so the server can wake this machine with Wake-on-LAN.
                 wake = WakeOnLan.LocalTargets().Select(target => new { mac = target.Mac, broadcast = target.Broadcast }).ToArray(),
             },

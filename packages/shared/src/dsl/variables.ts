@@ -250,7 +250,7 @@ export function variableParts(variable: DeclaredVariable): VariableParts {
 }
 
 /**
- * Every variable a task declares, in first-seen order: `set`, `input`/`output`, loop variables,
+ * Every variable a task declares, in first-seen order: `set`, `input`/`output`, loop variables (and `--index`),
  * `--output` targets, `catch --error` / `--errormessage` / `--errorline`, `runtask` output
  * mappings (`--xTo:var`) and the built-ins `$System$` and `$Global$`.
  */
@@ -278,6 +278,8 @@ export function collectVariables(commands: readonly Command[], options: CollectV
           break;
         case 'loop':
           add(p.variable, 'loop', p.type ? LOOP_VARIABLE_TYPES[p.type] : undefined, command.id);
+          // --index: the round's position (0, 1, 2…).
+          add(p.index, 'loop index', 'number', command.id);
           if (p.variable && p.type === 'datatable') {
             // The row has the columns of the table, when its declaration shows them.
             const table = found.get(/^\$([A-Za-z_][A-Za-z0-9_]*)\$$/.exec(p.table?.trim() ?? '')?.[1] ?? '');

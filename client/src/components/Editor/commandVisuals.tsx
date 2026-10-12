@@ -60,6 +60,9 @@ import {
   BookOutlined,
   CalendarOutlined,
   InsertRowBelowOutlined,
+  RedoOutlined,
+  SisternodeOutlined,
+  TagsOutlined,
 } from '@ant-design/icons';
 import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@task1/shared';
 
@@ -107,6 +110,8 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   if: <BranchesOutlined />,
   loop: <RetweetOutlined />,
   try: <SafetyOutlined />,
+  switch: <SisternodeOutlined />,
+  retry: <RedoOutlined />,
   break: <StopOutlined />,
   continue: <StepForwardOutlined />,
   throw: <WarningOutlined />,
@@ -191,6 +196,8 @@ const CLAUSE_ICONS: Record<ClauseName, ReactNode> = {
   else: <BranchesOutlined />,
   catch: <BugOutlined />,
   finally: <CheckCircleOutlined />,
+  case: <TagsOutlined />,
+  default: <BranchesOutlined />,
 };
 
 /** Section of a block (else if, else, catch, finally), in the flow-control colors. */

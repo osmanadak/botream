@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import {
   addClause,
+  CLAUSE_DEFINITIONS,
+  COMMAND_DEFINITIONS,
   cloneCommands,
   cloneWithNewIds,
   collectVariables,
@@ -35,14 +37,33 @@ import { useEditorStore } from '@/store/editorStore';
 import { ancestorsOf, buildRows, type DropPosition } from './blockRows';
 
 /** The block each section belongs to. */
-export const CLAUSE_OWNERS: Record<ClauseName, 'if' | 'try'> = { elseif: 'if', else: 'if', catch: 'try', finally: 'try' };
+export const CLAUSE_OWNERS: Record<ClauseName, 'if' | 'try' | 'switch'> = {
+  elseif: 'if',
+  else: 'if',
+  catch: 'try',
+  finally: 'try',
+  case: 'switch',
+  default: 'switch',
+};
 /** Why a section cannot be added: no block of its kind around the selection, or the block already has it. */
 const CLAUSE_PROBLEMS: Record<ClauseName, { noBlock: string; alreadyThere: string }> = {
   elseif: { noBlock: t('Select an If block first: an else if is added to it'), alreadyThere: '' },
   else: { noBlock: t('Select an If block first: an else is added to it'), alreadyThere: t('This if block already has an else') },
   catch: { noBlock: t('Select a Try block first: a catch is added to it'), alreadyThere: t('This try block already has a catch') },
   finally: { noBlock: t('Select a Try block first: a finally is added to it'), alreadyThere: t('This try block already has a finally') },
+  case: { noBlock: t('Select a Switch block first: a case is added to it'), alreadyThere: '' },
+  default: { noBlock: t('Select a Switch block first: a default is added to it'), alreadyThere: t('This switch block already has a default') },
 };
+
+/** The sections a block offers to add (if: else if, else; try: catch, finally; switch: case, default). */
+export function blockSections(type: CommandName): readonly ClauseName[] {
+  return COMMAND_DEFINITIONS[type].clauses ?? [];
+}
+
+/** Whether a section can be added now: repeatable ones (else if, case) always, the others once. */
+export function canAddSection(block: Command, clause: ClauseName): boolean {
+  return CLAUSE_DEFINITIONS[clause].repeatable || !block.branches?.some((branch) => branch.type === clause);
+}
 
 let idCounter = 0;
 export function newId(): string {
@@ -340,7 +361,7 @@ export const editorActions = {
     });
     if (!blockId) return problems.noBlock;
     const block = findNode(commands, blockId)!.node as Command;
-    if (type !== 'elseif' && block.branches?.some((clause) => clause.type === type)) return problems.alreadyThere;
+    if (!CLAUSE_DEFINITIONS[type].repeatable && block.branches?.some((clause) => clause.type === type)) return problems.alreadyThere;
     editorActions.addClause(blockId, type);
     return null;
   },

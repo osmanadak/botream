@@ -47,37 +47,44 @@
 </div>
 <div class="variant"><h5 id="loop-list"><code>--type:list</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--list</code> <span class="req">required</span></td><td>$variable$</td><td></td><td></td></tr>
-<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-datatable"><code>--type:datatable</code></h5>
 <p>Runs once per row of a datatable variable (e.g. from capture --action:gettable, database --action:query or csv --action:read).</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--table</code> <span class="req">required</span></td><td>$variable$</td><td></td><td>The datatable variable</td></tr>
-<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The current row: $row.Column$</td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The current row: $row.Column$</td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-condition"><code>--type:condition</code></h5>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">required</span></td><td>condition</td><td></td><td></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">required</span></td><td>condition</td><td></td><td></td></tr>
+<tr><td><code>--check</code></td><td>one of <code>before</code>, <code>after</code></td><td><code>before</code></td><td>before: the condition is tested before every round (the body may never run); after: the body runs once first and the condition is tested after every round (do-while)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-excelrows"><code>--type:excelrows</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">required</span></td><td>text</td><td></td><td>Session name given when the workbook was opened Names a excel session opened earlier.</td></tr>
 <tr><td><code>--sheet</code></td><td>text</td><td></td><td>Defaults to the active sheet</td></tr>
 <tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>First row holds column names</td></tr>
-<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-eachfile"><code>--type:eachfile</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr>
 <tr><td><code>--filter</code></td><td>text</td><td><code>*.*</code></td><td></td></tr>
 <tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Include subfolders</td></tr>
-<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-eachfolder"><code>--type:eachfolder</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">required</span></td><td>text</td><td></td><td>A folder on the agent machine.</td></tr>
 <tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Include subfolders</td></tr>
-<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-queue"><code>--type:queue</code></h5>
 <p>Takes work items from a queue until it is empty, one per round: an item whose round ends normally is completed, one whose round fails is failed (and retried later while the queue allows) while the loop goes on with the next item.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--queue</code> <span class="req">required</span></td><td>text</td><td></td><td>Name of the work queue (Queues page)</td></tr>
-<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The work item: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$</td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The work item: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$</td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
 </div>
 <h4>Examples</h4>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--step:</span>1 <span class="tok-param">--variable:</span>i

@@ -140,6 +140,40 @@ Her başarısız deneme günlüğe bir uyarı yazar ("Attempt 1 of 4 failed: …
 
 > **İpucu:** Web ve masaüstü komutları elementleri için zaten `--timeout` saniyeye kadar (varsayılan 30) bekler. `--retry` seçeneğini kısa bir zaman aşımını uzatmak için değil, sonraki bir denemenin giderebileceği hatalar için kullanın.
 
+## Bir komut grubunu yeniden deneme {#retry-block}
+
+`--retry` tek bir komutu yineler. Bir portala oturum açmak ve bir sayfayı açmak gibi birlikte iş gören birkaç komut için onları bir **retry** bloğuna koyun (UiPath'teki Retry Scope): içlerinden biri başarısız olduğunda blok bekler ve hepsini baştan yeniden çalıştırır.
+
+```botream
+retry --times:3 --interval:5
+    browser --action:open --url:"https://portal.example.com" --output:portal
+    capture --browser:$portal$ --action:click --dompath:"#login"
+    wait --type:element --browser:$portal$ --dompath:"#dashboard" --failontimeout:true
+endretry
+```
+
+| Parametre | Varsayılan | Anlamı |
+|---|---|---|
+| `--times` | 3 | İlki dahil toplam deneme sayısı |
+| `--interval` | 1 | Bir sonraki denemeden önce beklenecek saniye |
+| `--until` | – | Komutlar çalıştıktan sonra doğru olması gereken bir koşul (`if --condition` gibi yazılır); yanlış olduğu sürece blok yeniden dener |
+
+```botream
+retry --times:10 --interval:30 --until:"$status$ = Ready"
+    restapi --action:get --url:"https://api.example.com/jobs/$jobId$" --output:job
+    set --name:status --value:$job.Json.status$
+endretry
+```
+
+- Her yeni deneme günlüğe hatayı ve satırını içeren bir uyarı yazar: "Attempt 2 of 3 after: …".
+- Son deneme de başarısız olursa hata olağan şekilde devam eder: bloğun çevresindeki bir `try` onu yakalar, yoksa çalıştırma başarısız olur. `--until` ile, son denemeden sonra hâlâ yanlış olan koşul bloğu başarısız kılar ("The retry condition was still false after 10 attempts").
+- İş kuralı hataları (`throw`) ve eylemin zaten gerçekleşmiş olabileceği hatalar (sunucunun almış olabileceği bir e-posta) yeniden denenmez; hata hemen devam eder.
+- Bloğun içindeki `break` ve `continue` bloktan hemen çıkar; `stoptask` ve çalıştırmayı durdurmak da öyle.
+- Hata ayıklarken çalıştırma yalnızca son denemenin hatasında durur; *Step into* bloğun içine girer.
+- İçerideki komutlar önce kendi `--retry` ayarlarını (ve otomatik ikinci denemeyi) kullanır.
+
+Düzenleyicide **Retry** komutunu paletten (Error Handling) ekleyin, komutları içine bırakın ve deneme sayısını özelliklerinden ayarlayın. Retry bloğu güncel ajanı gerektirir: böyle bir görev eski bir ajana gönderilmez ve çalıştırma, ajanı güncellemenizi söyleyen bir iletiyle reddedilir.
+
 ## Zaman aşımına uğrayan beklemeler {#waits-that-time-out}
 
 `wait`, süresi dolduğunda başarısız olmaz: bir uyarı günlüğe yazar, görev devam eder ve `--output` değeri `false` olur. Başarısız olmasını, böylece bir catch'in onu ele almasını sağlamak için `--failontimeout:true` ekleyin.
@@ -174,5 +208,6 @@ Bir hata ayıklama çalıştırmasında **Stop at errors no catch handles** (var
 
 - Tarayıcıları, Excel oturumlarını ve veritabanı bağlantılarını `try` bloğundan hemen önce açın ve `finally` içinde kapatın; böylece bir hatadan sonra bile kapatılırlar (finally içinde hiç açılmamış bir şeye başvuran bir kapatma işleminin kendisi başarısız olur).
 - Hatalı veriler için iş kuralı hataları oluşturun ve bunları yeniden denemelerin dışında tutun; teknik hatalar sistem hatası olarak kalsın.
+- Zaman zaman başarısız olan adımları (oturum açma, sayfayı açma) bütün olarak bir `retry` bloğuna alın; tüm denemeler başarısız olduğunda ne yapılacağı için de çevresine bir `try` koyun.
 - catch bölümlerinde hataya bir ad verin (`catch --error:err`) ve `$err.Message$` ile `$err.CommandLine$` değerlerini günlüğe yazın; satır numarası düzenleyiciyle eşleşir.
 - Çok sayıda öğe üzerindeki döngülerde, hatalı tek bir öğenin tüm işi durdurmaması için try bloğunu döngünün içine koyun ya da her öğenin hatasını sizin için ele alan `loop --type:queue` kullanın.

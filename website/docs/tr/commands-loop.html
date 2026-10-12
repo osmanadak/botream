@@ -47,37 +47,44 @@
 </div>
 <div class="variant"><h5 id="loop-list"><code>--type:list</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--list</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td></td></tr>
-<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>değişken adı</td><td></td><td>Turun sırasını alan değişken, 0'dan başlar (ilk öğe 0'dır, $list[0]$ gibi)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-datatable"><code>--type:datatable</code></h5>
 <p>Bir veri tablosu değişkeninin her satırı için bir kez çalışır (ör. capture --action:gettable, database --action:query veya csv --action:read sonucu).</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--table</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Veri tablosu değişkeni</td></tr>
-<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Geçerli satır: $row.Column$</td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Geçerli satır: $row.Column$</td></tr>
+<tr><td><code>--index</code></td><td>değişken adı</td><td></td><td>Turun sırasını alan değişken, 0'dan başlar (ilk öğe 0'dır, $list[0]$ gibi)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-condition"><code>--type:condition</code></h5>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">zorunlu</span></td><td>koşul</td><td></td><td></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--condition</code> <span class="req">zorunlu</span></td><td>koşul</td><td></td><td></td></tr>
+<tr><td><code>--check</code></td><td>şunlardan biri: <code>before</code>, <code>after</code></td><td><code>before</code></td><td>before: koşul her turdan önce kontrol edilir (içerik hiç çalışmayabilir); after: içerik önce bir kez çalışır ve koşul her turdan sonra kontrol edilir (do-while)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-excelrows"><code>--type:excelrows</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--session</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Çalışma kitabı açılırken verilen oturum adı Daha önce açılmış bir excel oturumunun adı.</td></tr>
 <tr><td><code>--sheet</code></td><td>metin</td><td></td><td>Varsayılan olarak etkin sayfa</td></tr>
 <tr><td><code>--header</code></td><td>true / false</td><td><code>true</code></td><td>İlk satır sütun adlarını içerir</td></tr>
-<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>değişken adı</td><td></td><td>Turun sırasını alan değişken, 0'dan başlar (ilk öğe 0'dır, $list[0]$ gibi)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-eachfile"><code>--type:eachfile</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir klasör.</td></tr>
 <tr><td><code>--filter</code></td><td>metin</td><td><code>*.*</code></td><td></td></tr>
 <tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Alt klasörleri dahil et</td></tr>
-<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>değişken adı</td><td></td><td>Turun sırasını alan değişken, 0'dan başlar (ilk öğe 0'dır, $list[0]$ gibi)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-eachfolder"><code>--type:eachfolder</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--folder</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Ajan makinesindeki bir klasör.</td></tr>
 <tr><td><code>--subfolder</code></td><td>true / false</td><td><code>false</code></td><td>Alt klasörleri dahil et</td></tr>
-<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr>
+<tr><td><code>--index</code></td><td>değişken adı</td><td></td><td>Turun sırasını alan değişken, 0'dan başlar (ilk öğe 0'dır, $list[0]$ gibi)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-queue"><code>--type:queue</code></h5>
 <p>Kuyruk boşalana kadar her turda bir tane olmak üzere kuyruktan iş öğeleri alır: turu normal biten öğe tamamlanır, turu başarısız olan öğe başarısız olarak işaretlenir (ve kuyruk izin verdiği sürece daha sonra yeniden denenir); döngü sonraki öğeyle devam eder.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--queue</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>İş kuyruğunun adı (Queues sayfası)</td></tr>
-<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>İş öğesi: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$</td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>İş öğesi: $item.Data.Field$, $item.Reference$, $item.Id$, $item.Attempt$</td></tr>
+<tr><td><code>--index</code></td><td>değişken adı</td><td></td><td>Turun sırasını alan değişken, 0'dan başlar (ilk öğe 0'dır, $list[0]$ gibi)</td></tr></tbody></table></div>
 </div>
 <h4>Örnekler</h4>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--step:</span>1 <span class="tok-param">--variable:</span>i

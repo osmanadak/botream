@@ -3,15 +3,22 @@ import {
   downgradeCommandReferences,
   ENCLOSED_VARIABLES_CAPABILITY,
   findReferences,
+  FLOW_BLOCKS_CAPABILITY,
+  flowFeatureNeedingNewAgent,
   MONITOR_EVENTS,
   resolveTaskReference,
   taskReferenceFor,
   type ReferenceTask,
   runFrom,
+  SCREEN_CONDITIONS_CAPABILITY,
+  screenConditionNeedingNewAgent,
+  screenPictureOf,
+  withScreenConditionCommands,
   VARIABLE_SYNTAX_VERSION,
   withCanonicalLineNumbers,
   withFallbackLocators,
   withVariableCommands,
+  withSwitchAsIf,
   withoutDisabled,
   withoutSteps,
   type AgentCompletePayload,
@@ -266,12 +273,16 @@ export class ExecutionService {
       throw AppError.badRequest('Run from here starts at a command of the main level: not inside if, loop or try, and not a disabled one');
     }
     // Element commands also get the fallback locators derived from their properties table.
-    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(source)))), localUserId);
+    // switch runs as if/elseif/else, which every agent knows.
+    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withSwitchAsIf(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(source))))), localUserId);
     const { commands, tasks } = called;
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
       : undefined;
     const agent = await this.pickAgent(agentId, request.agentGroupId);
+    this.ensureAgentRunsFlowBlocks(agent, [commands, ...tasks.map((calledTask) => calledTask.commands)]);
+    // Screen conditions (if --type:elementexists…) as commands older agents know.
+    const sent = this.withScreenConditionsFor(agent, { commands, tasks });
     const healing = await this.healingFor(task.healingPolicy);
     const globals = await this.globalValues.forExecution();
     const images = await this.picturesFor([commands, ...tasks.map((called) => called.commands)]);
@@ -314,13 +325,13 @@ export class ExecutionService {
     // Agents from before enclosed references (`$name$`) get the commands in the syntax they know.
     const enclosed = this.hub.agentSupports(agent, ENCLOSED_VARIABLES_CAPABILITY);
     const payload: ExecuteTaskPayload = enclosed
-      ? { executionId, taskName: task.name, commands, inputs, tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, healing, globals, ...(images.length > 0 ? { images } : {}), ...(debug ? { debug } : {}) }
+      ? { executionId, taskName: task.name, commands: sent.commands, inputs, tasks: sent.tasks, variableSyntax: VARIABLE_SYNTAX_VERSION, healing, globals, ...(images.length > 0 ? { images } : {}), ...(debug ? { debug } : {}) }
       : {
           executionId,
           taskName: task.name,
-          commands: downgradeCommandReferences(commands),
+          commands: downgradeCommandReferences(sent.commands),
           inputs,
-          tasks: tasks.map((called) => ({ ...called, commands: downgradeCommandReferences(called.commands) })),
+          tasks: sent.tasks.map((called) => ({ ...called, commands: downgradeCommandReferences(called.commands) })),
           healing,
           ...(debug ? { debug } : {}),
         };
@@ -517,13 +528,51 @@ export class ExecutionService {
       // In the variable syntax the agent knows, like the run itself.
       const enclosed = this.hub.agentSupports(session.agentId, ENCLOSED_VARIABLES_CAPABILITY);
       // Typed data commands (string, number…) run as the variable command every agent knows.
-      const commands = enclosed ? withVariableCommands(command.run.commands) : downgradeCommandReferences(withVariableCommands(command.run.commands));
+      // switch runs as if/elseif/else, which every agent knows.
+      const known = withSwitchAsIf(withVariableCommands(command.run.commands));
+      this.ensureAgentRunsFlowBlocks(session.agentId, [known]);
+      const { commands: forAgent } = this.withScreenConditionsFor(session.agentId, { commands: known, tasks: [] });
+      const commands = enclosed ? forAgent : downgradeCommandReferences(forAgent);
       const reply = (await this.hub.requestFromAgent(session.agentId, AGENT_EVENTS.debug, { executionId: command.executionId, run: { commands } }, DEBUG_RUN_TIMEOUT_MS)) as { ok?: boolean; error?: string | null } | null;
       if (!reply) return { ok: false, message: 'The agent did not answer in time (the commands may still be running)' };
       return reply.ok ? { ok: true } : { ok: false, message: reply.error ?? 'The commands did not go through' };
     }
     const accepted = await this.hub.sendToAgent(session.agentId, AGENT_EVENTS.debug, command);
     return accepted ? { ok: true } : { ok: false, message: 'The agent did not accept the command (the run may have moved on)' };
+  }
+
+  /**
+   * The retry block and loop --index / --check:after run in the agent: a connected agent that does
+   * not announce FLOW_BLOCKS_CAPABILITY would fail on retry or ignore the loop params, so such a
+   * task is refused with a clear message instead.
+   */
+  private ensureAgentRunsFlowBlocks(agentId: number, trees: readonly (readonly Command[])[]): void {
+    if (!this.hub.isAgentConnected(agentId) || this.hub.agentSupports(agentId, FLOW_BLOCKS_CAPABILITY)) return;
+    for (const tree of trees) {
+      const feature = flowFeatureNeedingNewAgent(tree);
+      if (feature) throw AppError.badRequest(`The task uses ${feature}, which this agent's version cannot run. Update the agent to the current Botream Agent version`);
+    }
+  }
+
+  /**
+   * Screen conditions (if/elseif --type:elementexists, desktopelementexists, imageexists and their
+   * "not" forms) for an agent that does not announce SCREEN_CONDITIONS_CAPABILITY: rewritten into
+   * a wait / image check and if --type:boolean, which every agent runs. What cannot be rewritten
+   * (a picture that must disappear within a time) is refused with a clear message.
+   */
+  private withScreenConditionsFor(
+    agentId: number,
+    run: { commands: Command[]; tasks: ExecuteTaskPayload['tasks'] },
+  ): { commands: Command[]; tasks: ExecuteTaskPayload['tasks'] } {
+    if (this.hub.agentSupports(agentId, SCREEN_CONDITIONS_CAPABILITY)) return run;
+    for (const tree of [run.commands, ...run.tasks.map((called) => called.commands)]) {
+      const feature = screenConditionNeedingNewAgent(tree);
+      if (feature) throw AppError.badRequest(`The task uses ${feature}, which this agent's version cannot run. Update the agent to the current Botream Agent version`);
+    }
+    return {
+      commands: withScreenConditionCommands(run.commands),
+      tasks: run.tasks.map((called) => ({ ...called, commands: withScreenConditionCommands(called.commands) })),
+    };
   }
 
   private endDebugSession(executionId: string): void {
@@ -696,8 +745,11 @@ export class ExecutionService {
     const ids = new Set<string>();
     const visit = (list: readonly Command[]) => {
       for (const command of list) {
-        const image = command.params.image?.trim();
-        if (command.type === 'image' && image && /^[0-9a-f-]{36}$/i.test(image)) ids.add(image.toLowerCase());
+        // image commands, wait --type:image|imagegone and if/elseif --type:imageexists|imagenotexists.
+        for (const node of [command, ...(command.branches ?? [])]) {
+          const picture = screenPictureOf(node);
+          if (picture) ids.add(picture);
+        }
         if (command.body) visit(command.body);
         for (const clause of command.branches ?? []) visit(clause.body);
       }
@@ -776,7 +828,7 @@ export class ExecutionService {
       const entry: ExecuteTaskPayload['tasks'][number] = { name: path, commands: [], ...(policy ? { healingMode: policy } : {}) };
       found.set(target.id, entry);
       const calledCommands = calledCopy ? localCopyCommands(calledCopy) : parseStoredCommands(called!.currentVersion!);
-      entry.commands = rewrite(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands))))), target.folderId);
+      entry.commands = rewrite(withSwitchAsIf(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands)))))), target.folderId);
     }
     return { commands: rootCommands, tasks: [...found.values()] };
   }

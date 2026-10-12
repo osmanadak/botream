@@ -11,9 +11,10 @@ namespace Task1.Agent.Execution.Commands;
 /// <c>wait --type:...</c>: waits until something happens (a file appears, a window closes, the
 /// screen changes, ...), checking every 250 ms for up to <c>--timeout</c> seconds. On timeout the
 /// task goes on with a warning (and <c>--output</c>, when given, receives false); with
-/// <c>--failontimeout:true</c> the command fails instead.
+/// <c>--failontimeout:true</c> the command fails instead. It also answers the screen conditions of
+/// <c>if</c>/<c>elseif</c> (<see cref="IScreenStateProbe"/>).
 /// </summary>
-public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutomationFactory desktopFactory, IScreenHighlighter? highlighter = null) : ICommandExecutor
+public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutomationFactory desktopFactory, IScreenHighlighter? highlighter = null) : ICommandExecutor, IScreenStateProbe
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
 
@@ -60,15 +61,15 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
             {
                 var element = DesktopParams.Element(command, context);
                 var shouldExist = type == "desktopelement";
-                var desktop = Desktop(context);
-                // Waiting for an element to appear also accepts its fallback locators (a changed window).
-                var alternatives = shouldExist ? DesktopParams.Fallbacks(command, context, element.Window) : [];
-                async Task<bool> Exists(ElementQuery query) => await desktop.ElementExistsAsync(query, TimeSpan.Zero, ct);
-                var met = await PollAsync(
-                    async () => await Exists(element) == shouldExist || (shouldExist && await ElementLocating.FirstExistingAsync(alternatives, Exists) is not null),
-                    timeout,
-                    ct);
+                var met = await DesktopElementStateAsync(element, shouldExist, command, context, timeout, ct);
                 return (met, $"element with {element.By.ToString().ToLowerInvariant()} '{element.Target}' {(shouldExist ? "appears" : "disappears")} in window {element.Window}");
+            }
+            case "image":
+            case "imagegone":
+            {
+                var shouldExist = type == "image";
+                var met = await WaitForStateAsync(ScreenTarget.Image, shouldExist, command, context, timeout, ct);
+                return (met, $"the picture {(shouldExist ? "is on the screen" : "is gone from the screen")}");
             }
             case "screenchange":
                 return await ScreenChangeAsync(command, context, timeout, ct);
@@ -142,6 +143,59 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
             reference = current;
             unchangedSince = DateTime.UtcNow;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> WaitForStateAsync(ScreenTarget target, bool shouldExist, CommandNode command, TaskExecutionContext context, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var ct = cancellationToken;
+        switch (target)
+        {
+            case ScreenTarget.WebElement:
+            {
+                var web = Web.Target(command, context, webFactory);
+                var selector = command.Text(context, "dompath");
+                // Shown now: a hidden or missing element is not (states are read without waiting).
+                async Task<bool> Shown(string candidate) => await web.GetPropertyAsync(candidate, "visible", TimeSpan.FromSeconds(1), ct) == "true";
+                // Appearing also accepts a fallback locator (a changed page).
+                var fallbacks = shouldExist ? ElementLocating.Fallbacks(command, context) : [];
+                return await PollAsync(
+                    async () => await Shown(selector) == shouldExist || (shouldExist && await ElementLocating.FirstExistingAsync(fallbacks, Shown) is not null),
+                    timeout,
+                    ct);
+            }
+            case ScreenTarget.DesktopElement:
+                return await DesktopElementStateAsync(DesktopParams.Element(command, context), shouldExist, command, context, timeout, ct);
+            case ScreenTarget.Image:
+            {
+                var needle = ImageExecutor.Needle(command, context);
+                var minScore = ImageExecutor.MinScore(command, context);
+                WindowQuery? window = command.Param("window") is null ? null : DesktopParams.Window(command, context);
+                var desktop = Desktop(context);
+                async Task<bool> OnScreen()
+                {
+                    // A picture in a window that is not open is not on the screen (no waiting for the window).
+                    if (window is not null && !await desktop.WaitForWindowStateAsync(window, true, TimeSpan.Zero, ct)) return false;
+                    return await ImageExecutor.LookAsync(desktop, window, needle, minScore, ct) is not null;
+                }
+                return await PollAsync(async () => await OnScreen() == shouldExist, timeout, ct);
+            }
+            default:
+                throw new ArgumentOutOfRangeException(nameof(target), target, null);
+        }
+    }
+
+    /// <summary>Until the desktop element is there (also by a fallback locator) or gone.</summary>
+    private async Task<bool> DesktopElementStateAsync(ElementQuery element, bool shouldExist, CommandNode command, TaskExecutionContext context, TimeSpan timeout, CancellationToken ct)
+    {
+        var desktop = Desktop(context);
+        // Waiting for an element to appear also accepts its fallback locators (a changed window).
+        var alternatives = shouldExist ? DesktopParams.Fallbacks(command, context, element.Window) : [];
+        async Task<bool> Exists(ElementQuery query) => await desktop.ElementExistsAsync(query, TimeSpan.Zero, ct);
+        return await PollAsync(
+            async () => await Exists(element) == shouldExist || (shouldExist && await ElementLocating.FirstExistingAsync(alternatives, Exists) is not null),
+            timeout,
+            ct);
     }
 
     private IDesktopAutomation Desktop(TaskExecutionContext context) => DesktopParams.Session(context, desktopFactory);

@@ -75,7 +75,8 @@ public static class Dsl
             new CommentExecutor(), new LogExecutor(), new LogToFileExecutor(), new DelayExecutor(), new SetExecutor(),
             new InputExecutor(), new OutputExecutor(), new VariableExecutor(), .. extra,
         ],
-        new ConditionEvaluator(),
+        // A wait executor among them also answers the element and picture conditions.
+        new ConditionEvaluator(screenProbe: extra.OfType<IScreenStateProbe>().FirstOrDefault()),
         NullLogger<ExecutionEngine>.Instance);
 
     public static async Task<(ExecutionResult Result, TaskExecutionContext Context, CollectingSink Log)> RunAsync(

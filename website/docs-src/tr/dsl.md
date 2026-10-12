@@ -122,6 +122,8 @@ Blok komutları başka komutları kapsar ve kendi bitiş satırlarıyla sona ere
 | `if` | `elseif` (istenen sayıda), ardından `else` (en fazla bir) | `endif` |
 | `loop` | – | `endloop` |
 | `try` | `catch` ve/veya `finally` (en az biri, bu sırayla) | `endtry` |
+| `switch` | `case` (en az bir), ardından `default` (en fazla bir) | `endswitch` |
+| `retry` | – | `endretry` |
 | `step` | – | `endstep` |
 
 ### if / elseif / else {#if-elseif-else}
@@ -147,6 +149,9 @@ endif
 | `fileexists`, `filenotexists` | `--path` | Eşleşen bir dosya var / yok (son parçada `*` ve `?` kullanılabilir) |
 | `folderexists`, `foldernotexists` | `--path` | Klasörler için aynısı |
 | `windowexists`, `windownotexists` | `--window`, `--timeout` | Pencere açık / kapalı; en fazla `--timeout` saniye beklenir |
+| `elementexists`, `elementnotexists` | `--dompath` (Capture), `--frame`, `--browser`, `--timeout` | Web elementi sayfada görünüyor / gizli ya da yok |
+| `desktopelementexists`, `desktopelementnotexists` | `--window`, `--by`, `--target` (Capture), `--timeout` | Masaüstü elementi pencerede var / yok |
+| `imageexists`, `imagenotexists` | `--image` (Capture picture), `--window`, `--similarity`, `--timeout` | Resim ekranda (veya pencerede) var / yok |
 
 ```botream
 if --type:string --left:$subject$ --operator:contains --right:invoice --ignorecase:true
@@ -156,6 +161,38 @@ if --type:fileexists --path:C:\In\*.xlsx
     log --message:"New workbooks are waiting"
 endif
 ```
+
+Element ve resim koşulları ekranda ne olduğunu tek blokta denetler; `capture --action:exists` ile bir değişkene okuyup `if --type:boolean` ile sınamaya gerek kalmaz. Düzenleyicide **Capture** düğmesi elementi (**Object properties** tablosuyla birlikte), **Capture picture** da resmi, `capture`, `desktop` ve `image` komutlarındaki gibi doldurur. `--timeout`, karar vermeden önce elementin ya da resmin görünmesi (`…exists`) veya kaybolması (`…notexists`) için en fazla o kadar saniye bekler; verilmezse ekran bir kez denetlenir. Bulunamayan bir element, pencere ya da resim görevi asla durdurmaz: koşul yalnızca yanlış olur (`not` biçimlerinde doğru).
+
+```botream
+if --type:elementexists --dompath:"//div[@class='error']" --timeout:3
+    capture --action:gettext --dompath:"//div[@class='error']" --output:problem
+    throw --type:business --message:"The portal refused the invoice: $problem$"
+elseif --type:desktopelementexists --window:$erp$ --by:name --target:"Saved"
+    log --message:"Saved in the ERP"
+elseif --type:imagenotexists --image:"C:\Pictures\spinner.png" --window:$citrix$ --timeout:30
+    log --message:"The remote screen is ready"
+endif
+```
+
+Eski ajanlar (bu koşullar gelmeden önce kurulanlar) da bunları çalıştırır: sunucu her koşulu gizli bir değişkene yazan bir `wait` ve ardından `if --type:boolean` olarak gönderir (yanıt hayır olduğunda günlükte bir "Gave up" uyarısı görünür). Yalnızca `--timeout` verilmiş `imagenotexists` güncel ajanı gerektirir.
+
+### switch / case / default {#switch-case-default}
+
+`switch`, bir değere göre birkaç bölümden birini çalıştırır: `--value` değeri switch'in `--value` değerine eşit olan ilk `case` çalışır; hiçbiri eşit değilse (varsa) `default` bölümü çalışır. Değerler metin olarak karşılaştırılır; `--ignorecase:true` ile `Approved` ve `APPROVED` aynı sayılır. Bir değişken üzerindeki switch'te sayı olan bir case sayı olarak karşılaştırılır, yani `1`, `1.0` ile de eşleşir.
+
+```botream
+switch --value:$status$ --ignorecase:true
+case --value:Approved
+    log --message:"Book the invoice"
+case --value:Rejected
+    log --message:"Send it back"
+default
+    log --message:"Unknown status $status$" --level:warning
+endswitch
+```
+
+Komutlar bölümlerin içine yazılır: bir switch en az bir `case` ister ve `default` en sonda gelir. Düzenleyicide bölümleri bloğun özelliklerindeki ya da *End* satırındaki *Case ekle* ve *Default* düğmeleriyle ekleyin; değerini yazmak için bir case seçin. Switch'i her ajan çalıştırır: sunucu onu `if` / `elseif` / `else` olarak gönderir ve günlükle hata ayıklayıcı için switch'in ve case'lerinin satır numaralarını korur.
 
 ### loop {#loop}
 
@@ -172,6 +209,20 @@ loop --type:condition --condition:$pending$ > 0
     number --action:decrement --name:pending
 endloop
 ```
+
+`--index` (list, datatable, excelrows, eachfile, eachfolder ve queue döngüleri), turun sırasını alan bir sayı değişkenini adlandırır; sıra `$list[0]$` gibi 0'dan başlar. Koşul döngüsü koşulunu her turdan önce sınar; `--check:after` ile önce gövdeyi çalıştırır ve koşulu her turdan sonra sınar (do-while: gövde en az bir kez çalışır).
+
+```botream
+loop --type:list --list:$customers$ --variable:customer --index:i
+    log --message:"Customer $i$: $customer$"
+endloop
+loop --type:condition --condition:"$hasNext$ = true" --check:after
+    capture --action:click --dompath:"//a[@rel='next']"
+    capture --action:exists --dompath:"//a[@rel='next']" --output:hasNext
+endloop
+```
+
+`--index` ve `--check:after` güncel ajanı gerektirir: böyle bir görev eski bir ajana gönderilmez (çalıştırma, ajanı güncellemenizi söyleyen bir iletiyle reddedilir).
 
 `break` en içteki döngüden çıkar, `continue` bir sonraki turla devam eder. Her ikisine de yalnızca bir döngü içinde izin verilir.
 
@@ -201,6 +252,19 @@ endtry
 ```
 
 Bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html).
+
+### retry {#retry}
+
+`retry`, içindeki komutlardan biri başarısız olduğunda komutları yeniden çalıştırır: toplam en fazla `--times` deneme (varsayılan 3), denemeler arasında `--interval` saniye bekleyerek (varsayılan 1). `--until` verilirse, komutlar çalıştıktan sonra bu koşul yanlış olduğu sürece de yeniden dener. Son denemeden sonra hata olağan şekilde devam eder, böylece çevresindeki bir `try` onu yakalayabilir.
+
+```botream
+retry --times:3 --interval:5
+    browser --action:open --url:"https://portal.example.com" --output:portal
+    capture --browser:$portal$ --action:click --dompath:"#login"
+endretry
+```
+
+Bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html#retry-block).
 
 ### step {#step}
 

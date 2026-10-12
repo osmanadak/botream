@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
-import { App, Divider, Form, Input, InputNumber, Modal, Select, Switch, TreeSelect } from 'antd';
-import { FolderOutlined } from '@ant-design/icons';
-import type { FolderDto, HealingPolicy, TaskSummaryDto } from '@task1/shared';
+import { useEffect, useState } from 'react';
+import { App, Divider, Form, Input, InputNumber, Modal, Segmented, Select, Switch, TreeSelect } from 'antd';
+import { AppstoreOutlined, FileOutlined, FolderOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { parseDsl, type FolderDto, type HealingPolicy, type TaskSummaryDto, type TaskTemplate } from '@task1/shared';
+import { newId } from '@/components/Editor/editorActions';
+import { TemplateGallery } from '@/components/Templates/TemplateGallery';
+import { templateTaskDefaults } from '@/components/Templates/templateTexts';
 import { useBusinessUnits } from '@/hooks/usePerformance';
 import { useTaskMutations } from '@/hooks/useTasks';
 import { palette } from '@/theme/themeConfig';
@@ -27,6 +30,9 @@ const HEALING_OPTIONS: { value: HealingPolicy | 'default'; label: string }[] = [
   { value: 'off', label: t('Off') },
 ];
 
+/** How a new task starts: empty, with a template's commands, or with the AI Task Generator open. */
+export type NewTaskStart = 'blank' | 'template' | 'ai';
+
 interface TaskFormModalProps {
   open: boolean;
   /** Edit this task's details; create a new task when null. */
@@ -34,7 +40,8 @@ interface TaskFormModalProps {
   folders: FolderDto[];
   defaultFolderId: number | null;
   onClose: () => void;
-  onCreated: (taskId: number) => void;
+  /** `start` 'ai': the editor opens with the AI Task Generator. */
+  onCreated: (taskId: number, start: NewTaskStart) => void;
 }
 
 interface FolderOption {
@@ -52,12 +59,17 @@ function folderOptions(folders: FolderDto[], parentId: number | null): FolderOpt
 export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, onCreated }: TaskFormModalProps) {
   const [form] = Form.useForm<TaskFormValues>();
   const { message } = App.useApp();
-  const { create, update } = useTaskMutations();
+  const { create, update, saveDraft } = useTaskMutations();
   const { data: businessUnits = [] } = useBusinessUnits(open && task !== null);
   const measure = Form.useWatch('measurePerformance', form);
+  const [start, setStart] = useState<NewTaskStart>('blank');
+  const [template, setTemplate] = useState<TaskTemplate | null>(null);
+  const choosingTemplate = !task && start === 'template';
 
   useEffect(() => {
     if (!open) return;
+    setStart('blank');
+    setTemplate(null);
     form.resetFields();
     form.setFieldsValue(
       task
@@ -100,13 +112,43 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
         message.success(t('Task updated'));
         onClose();
       } else {
+        if (start === 'template' && !template) {
+          message.warning(t('Pick a template, or start with a blank task'));
+          return;
+        }
         const created = await create.mutateAsync(request);
-        onCreated(created.id);
+        if (start === 'template' && template) {
+          try {
+            await saveDraft.mutateAsync({ id: created.id, commands: parseDsl(template.dsl, { createId: newId }).commands });
+          } catch (error) {
+            // The task exists; it opens empty and the template can still be added from there.
+            message.error(getErrorMessage(error, t('The template could not be added')));
+          }
+        }
+        onCreated(created.id, start);
       }
     } catch (error) {
       form.setFields([{ name: 'name', errors: [getErrorMessage(error)] }]);
     }
   };
+
+  /** A template fills in the name and description while they are empty or still the previous template's. */
+  const pickTemplate = (picked: TaskTemplate) => {
+    const previous = template ? templateTaskDefaults(template) : null;
+    const next = templateTaskDefaults(picked);
+    const { name, description } = form.getFieldsValue(['name', 'description']) as Partial<TaskFormValues>;
+    const fill: Partial<TaskFormValues> = {};
+    if (!name?.trim() || name === previous?.name) fill.name = next.name;
+    if (!description?.trim() || description === previous?.description) fill.description = next.description;
+    form.setFieldsValue(fill);
+    setTemplate(picked);
+  };
+
+  const startOptions = [
+    { value: 'blank' as const, label: t('Blank task'), icon: <FileOutlined /> },
+    { value: 'template' as const, label: t('From a template'), icon: <AppstoreOutlined /> },
+    { value: 'ai' as const, label: t('Describe it to AI'), icon: <ThunderboltOutlined /> },
+  ];
 
   return (
     <Modal
@@ -115,10 +157,29 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
       okText={task ? t('Save') : t('Create and open')}
       onOk={() => form.submit()}
       onCancel={onClose}
-      confirmLoading={create.isPending || update.isPending}
+      confirmLoading={create.isPending || update.isPending || saveDraft.isPending}
+      okButtonProps={{ disabled: choosingTemplate && !template }}
+      width={choosingTemplate ? 1040 : task ? undefined : 600}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={submit} requiredMark={false} className="pt-2">
+      {!task && (
+        <div className="pt-2">
+          <Segmented<NewTaskStart> block value={start} onChange={setStart} options={startOptions} />
+          <div style={{ color: palette.textMuted, fontSize: 13, marginTop: 6 }}>
+            {start === 'blank'
+              ? t('An empty task: add commands from the palette, or record them.')
+              : start === 'template'
+                ? t('A ready-made task with comments; fill in the marked fields after it opens.')
+                : t('The editor opens with the AI Task Generator: describe the task and the AI writes the commands.')}
+          </div>
+          {choosingTemplate && (
+            <div className="mt-3">
+              <TemplateGallery selectedId={template?.id ?? null} onSelect={pickTemplate} onUse={pickTemplate} height={380} />
+            </div>
+          )}
+        </div>
+      )}
+      <Form form={form} layout="vertical" onFinish={submit} requiredMark={false} className={task ? 'pt-2' : 'pt-4'}>
         <Form.Item
           name="name"
           label={t('Name')}

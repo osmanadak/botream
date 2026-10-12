@@ -18,7 +18,7 @@ public enum FlowSignal
 }
 
 /// <summary>
-/// Runs a JSON command tree. Flow control (<c>if</c>, <c>loop</c>, <c>try</c>, <c>break</c>,
+/// Runs a JSON command tree. Flow control (<c>if</c>, <c>loop</c>, <c>try</c>, <c>retry</c>, <c>break</c>,
 /// <c>continue</c>) lives here; every other command is dispatched to its <see cref="ICommandExecutor"/>.
 /// </summary>
 public sealed class ExecutionEngine
@@ -126,6 +126,8 @@ public sealed class ExecutionEngine
                     return await InBlockAsync(context, () => RunLoopAsync(command, context, cancellationToken));
                 case "try":
                     return await InBlockAsync(context, () => RunTryAsync(command, context, cancellationToken));
+                case "retry":
+                    return await InBlockAsync(context, () => RunRetryAsync(command, context, cancellationToken));
                 case "break":
                     return FlowSignal.Break;
                 case "continue":
@@ -347,11 +349,16 @@ public sealed class ExecutionEngine
     {
         var body = command.Body ?? [];
         var variable = command.Param("variable");
+        // --index: the round's position, starting at 0 (older servers never send it).
+        var index = command.Param("index");
+        var round = 0;
         var measure = command.Bool(context, "measure", false);
 
         async Task<bool> IterationAsync(object? item)
         {
             if (variable is not null) context.SetVariable(variable, item);
+            if (index is not null) context.SetVariable(index, (decimal)round);
+            round++;
             var signal = measure
                 ? await MeasuredAsync(command, context, () => ExecuteBlockAsync(body, context, cancellationToken))
                 : await ExecuteBlockAsync(body, context, cancellationToken);
@@ -389,6 +396,17 @@ public sealed class ExecutionEngine
                 }
                 break;
             case "condition":
+                if (CheckAfter(command))
+                {
+                    // --check:after (do-while): the body runs once before the condition is first tested.
+                    do
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (!await IterationAsync(null)) break;
+                    }
+                    while (await _conditions.EvaluateAsync(command.Params, context, cancellationToken));
+                    break;
+                }
                 while (await _conditions.EvaluateAsync(command.Params, context, cancellationToken))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -478,6 +496,7 @@ public sealed class ExecutionEngine
         var queues = _queues ?? throw new CommandNotSupportedException("Work queues need a connection to the Botream server");
         var queue = command.Text(context, "queue");
         var variable = command.Required("variable");
+        var index = command.Param("index");
         var body = command.Body ?? [];
         var measure = command.Bool(context, "measure", false);
         var processed = 0;
@@ -489,6 +508,7 @@ public sealed class ExecutionEngine
             if (item is null) break;
             var record = QueueExecutor.ToRecord(item);
             context.SetVariable(variable, record);
+            if (index is not null) context.SetVariable(index, (decimal)(processed + failed));
             context.Log(ExecutionLogLevel.Info, $"Processing item {item.Id}{(item.Reference is null ? string.Empty : $" '{item.Reference}'")} of queue '{queue}' (attempt {item.Attempt})");
 
             FlowSignal signal;
@@ -563,6 +583,73 @@ public sealed class ExecutionEngine
         record["FileCount"] = (decimal)folder.EnumerateFiles().Count();
         record["CreatedDate"] = folder.CreationTime;
         return record;
+    }
+
+    /// <summary><c>loop --type:condition --check</c>: true for <c>after</c> (do-while); <c>before</c> is the default.</summary>
+    private static bool CheckAfter(CommandNode command)
+    {
+        var check = command.Param("check")?.Trim();
+        if (string.IsNullOrEmpty(check) || check.Equals("before", StringComparison.OrdinalIgnoreCase)) return false;
+        if (check.Equals("after", StringComparison.OrdinalIgnoreCase)) return true;
+        throw new DslRuntimeException($"Unknown --check '{check}'. Use before or after");
+    }
+
+    /// <summary>
+    /// <c>retry --times --interval --until</c>: runs the body; when a command in it fails, waits
+    /// <c>--interval</c> seconds and runs the whole body again, up to <c>--times</c> attempts in all.
+    /// With <c>--until</c> an attempt whose body went through but left the condition false counts as
+    /// failed too. The last attempt's error goes on as usual (to an enclosing catch). Business errors,
+    /// errors after which the action may already have happened (<see cref="DslRuntimeException.Retryable"/>)
+    /// and commands this agent cannot run are not retried. break/continue leave the block at once.
+    /// </summary>
+    private async Task<FlowSignal> RunRetryAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var times = command.Param("times") is null ? 3m : command.Number(context, "times");
+        if (times < 1 || times != decimal.Truncate(times)) throw new DslRuntimeException($"--times must be a whole number, 1 or more (got {times})");
+        var interval = command.Param("interval") is null ? 1m : command.Number(context, "interval");
+        if (interval < 0) throw new DslRuntimeException("--interval cannot be negative");
+        var until = command.Param("until");
+        var body = command.Body ?? [];
+        var attempts = (int)times;
+
+        for (var attempt = 1; ; attempt++)
+        {
+            var last = attempt >= attempts;
+            string problem;
+            // Errors of an attempt that is not the last are handled here, so the debugger does not stop at them.
+            var handling = !last;
+            if (handling) context.CatchDepth++;
+            try
+            {
+                var signal = await ExecuteBlockAsync(body, context, cancellationToken);
+                context.CurrentCommand = command;
+                if (signal != FlowSignal.Next || until is null) return signal;
+                if (ConditionEvaluator.EvaluateExpression(until, context)) return FlowSignal.Next;
+                problem = $"--until is still false: {until}";
+                if (last) throw new DslRuntimeException($"The retry condition was still false after {attempts} attempt{(attempts == 1 ? string.Empty : "s")}: {until}");
+            }
+            catch (DslRuntimeException exception) when (!last)
+            {
+                if (exception.Type == ErrorType.Business || !exception.Retryable || exception is CommandNotSupportedException)
+                {
+                    // Not retried: the error goes on now, and the debugger may stop at it.
+                    context.CatchDepth--;
+                    handling = false;
+                    context.CurrentCommand = command;
+                    if (context.Debugger is { } debugger) await debugger.OnErrorAsync(exception, command, context, cancellationToken);
+                    throw;
+                }
+                problem = $"{context.Secrets.Redact(exception.Message.Split('\n')[0])} (line {exception.Line?.ToString() ?? "?"})";
+            }
+            finally
+            {
+                if (handling) context.CatchDepth--;
+            }
+
+            context.CurrentCommand = command;
+            await Task.Delay(TimeSpan.FromSeconds((double)interval), cancellationToken);
+            context.Log(ExecutionLogLevel.Warning, $"Attempt {attempt + 1} of {attempts} after: {problem}");
+        }
     }
 
     /// <summary>
