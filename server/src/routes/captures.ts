@@ -4,6 +4,8 @@ import {
   listWindowsQuerySchema,
   pickPathRequestSchema,
   startWebCaptureRequestSchema,
+  webExtractPreviewRequestSchema,
+  type WebExtractPreview,
   type PickPathResult,
   type CaptureImageDto,
   type DirectoryListing,
@@ -49,6 +51,11 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
       if (!reply.raw.writableEnded) aborted.abort();
     });
     return captureService.recordWeb(body.agentId, aborted.signal, requireUser(request).id, body.browserUrl);
+  });
+
+  /** Extract data wizard: how many items the selector finds in the open page, and the first rows. */
+  app.post('/captures/web/preview', async (request): Promise<WebExtractPreview> => {
+    return captureService.previewWebExtract(parseOrThrow(webExtractPreviewRequestSchema, request.body ?? {}));
   });
 
   /** Stop clicked in the editor: the pending recording request answers with the steps so far. */

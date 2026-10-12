@@ -3,6 +3,7 @@ import {
   COMMAND_CATEGORIES,
   COMPUTED_VALUE_NOTE,
   COMMAND_DEFINITIONS,
+  FORMULA_FUNCTIONS,
   VARIABLE_TYPES,
   type CommandDefinition,
   type ParamDefinition,
@@ -15,8 +16,12 @@ function describeParam(param: ParamDefinition): string {
   parts.push(param.required ? 'required' : 'optional');
   if (param.default !== undefined) parts.push(`default ${param.default}`);
   if (param.description) parts.push(param.description);
+  if (param.literal) parts.push('taken as written (never a formula)');
   return parts.join(', ');
 }
+
+/** The formula functions in one line: `upper(text), round(number, digits?), …`. */
+const FORMULA_FUNCTION_LIST = FORMULA_FUNCTIONS.map((definition) => definition.signature).join(', ');
 
 function describeParams(params: readonly ParamDefinition[], indent: string): string[] {
   return params.map((param) => `${indent}${describeParam(param)}`);
@@ -69,8 +74,10 @@ const RULES = `You write automation tasks for the Botream RPA platform in its li
 - Block commands open and close explicitly: step ... endstep, if ... elseif ... else ... endif, loop ... endloop, try ... catch ... finally ... endtry (catch, finally or both; finally always runs, e.g. to close a browser). Indent block bodies with 4 spaces.
 - \`throw --message:"..."\` raises an error (the nearest catch handles it, otherwise the task fails); inside catch a bare \`throw\` passes the caught error on.
 - A catch names the variable that receives the error: \`catch --error:err\`, then \`$err.Message$\`, \`$err.CommandLine$\`, \`$err.Type$\`. There is no built-in error variable.
+- For a task that must clean up or report when it fails, add one task error handler at the end of the task, on the main level: \`onerror --error:err\` ... \`endonerror\` (it runs only when an error no catch handled is about to fail the task; then the run fails, or ends as completed with \`--then:complete\`). A single command whose failure does not matter gets \`--onerror:continue\` (optionally \`--errorto:err\`) instead of a try block; never on block commands.
 - Every task has the built-in \`$System$\` (never declare it): \`$System.Date$\`, \`$System.Year$\`, \`$System.Month$\`, \`$System.Day$\`, \`$System.Hour$\`, \`$System.Machine$\`, \`$System.UserName$\`, \`$System.Clipboard$\`, \`$System.TempFolder$\`, \`$System.DesktopFolder$\`, \`$System.TaskName$\`, \`$System.NewLine$\` and more.
-- Values that depend on the day the task runs are computed when it runs, never written as a fixed date: e.g. "2 days ago" as \`set --name:day --type:datetime --value:now\`, \`datetime --action:adddays --name:day --value:-2\`, \`datetime --action:format --name:day --format:"dd.MM.yyyy" --output:dayText\`, then \`$dayText$\`.
+- Small calculations go right into the value as a formula (like Excel): a value that starts with = is calculated when the command runs, e.g. \`set --name:gross --type:number --value:=$net$ * 1.2\`, \`log --message:="Order " & $id$ & " is ready"\`, \`--value:=round($total$ * 0.18, 2)\`, \`--value:=if($amount$ > 1000, "Large", "Small")\`, \`--value:=upper(trim($name$))\`. Prefer a formula over a separate string/number/datetime command for one small calculation. In formulas text goes in double quotes, & joins text, numbers use a dot (1.5), and + - * / % ( ) = != < > <= >= and or not work; write the formula unquoted (no quotes around the whole value). Functions: ${FORMULA_FUNCTION_LIST}. Formulas are not used in --condition (it has its own syntax), in variable-name params, choices or code. Text that must start with = is written with an apostrophe first: \`'=== done ===\`.
+- Values that depend on the day the task runs are computed when it runs, never written as a fixed date: e.g. "2 days ago" as a formula \`--value:=format(adddays(today(), -2), "dd.MM.yyyy")\` (or \`set --name:day --type:datetime --value:=adddays(today(), -2)\`, then \`$day$\`).
 - Settings shared by all tasks (folders, addresses, limits) are global values, read as \`$Global.Name$\` (e.g. \`$Global.InvoiceFolder$\`); never declare Global.
 - Group the task into steps: \`step --description:"Log in"\` ... \`endstep\` (a step does nothing itself; its commands run in order). Use one step per logical phase.
 - Comments are the \`comment --text:"..."\` command; there is no # or // comment syntax.
@@ -136,10 +143,8 @@ You get the commands a recorder produced while a person worked in a browser or a
 - Group the commands into steps (step --description:"..." ... endstep), one per phase, with short descriptive names.
 - Replace values the person typed or chose that will differ per run (names, numbers, dates, search terms) with variables: an input (input --name:customerName --type:string --default:"<the recorded value>") for what the caller provides, or set for working values. Keep fixed values (URLs, menu choices) literal.
 - A comment "${COMPUTED_VALUE_NOTE} <rule> (recorded: <value>)" before a command means that command's value must be computed every time the task runs, never typed as the recorded literal. Write the commands that compute it right before the command, use the variable in it, and drop the comment. Dates relative to today:
-    set --name:fromDate --type:datetime --value:now
-    datetime --action:adddays --name:fromDate --value:-2
-    datetime --action:format --name:fromDate --format:"dd.MM.yyyy" --output:fromDateText
-  then --value:$fromDateText$ (use the format the rule names, e.g. yyyy-MM-dd for type=date fields; addmonths, addyears, getpart for other rules). Do the same when the goal itself describes a value relative to today ("2 days ago", "this month"), even without such a comment.
+    --value:=format(adddays(today(), -2), "dd.MM.yyyy")
+  right in the command (a formula; use the format the rule names, e.g. yyyy-MM-dd for type=date fields; addmonths, addyears, year, month, day for other rules), or computed into a variable first when several commands need it. Do the same when the goal itself describes a value relative to today ("2 days ago", "this month"), even without such a comment.
 - Keep --frame exactly as recorded: the element is inside that iframe; a wait for such an element takes the same --frame.
 - When the same sequence of commands repeats with different values, write it once inside a loop over a list input (input --type:list --default:[...the recorded values...]; loop --type:list --list:$items$ --variable:item).
 - After a click that opens a new page or dialog, add a wait for the element the next step uses (wait --browser:$page$ --type:element --dompath:<that step's exact dompath>) or for the page load.

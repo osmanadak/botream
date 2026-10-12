@@ -127,6 +127,29 @@ log --message:"Copied $rowCount$ rows to $excelFile$"
 `),
   },
   {
+    id: 'web-search-results-to-excel',
+    title: 'Collect search results from several pages into Excel',
+    description: 'Opens a search page, reads every result (title, link, text) page after page with Extract data and writes them into an Excel file.',
+    category: 'Web',
+    inputs: ['The address of the search results', 'The results, their values and the Next button (Extract data wizard)', 'The number of pages and the Excel file'],
+    dsl: dsl(String.raw`
+comment --text:"Reads the results of a search page by page (Extract data) and writes them into an Excel file."
+comment --text:"Open the search page in Chrome first, so the wizard can show how many results it finds."
+input --name:searchUrl --type:string --default:"https://example.com/search?q=laptop" --required:false
+input --name:maxPages --type:number --default:5 --required:false
+input --name:excelFile --type:string --default:"C:\Botream\Search results.xlsx" --required:false
+browser --action:open --url:$searchUrl$ --output:web
+comment --text:"CAPTURE THIS: select the next block and click Extract data… in the properties panel: click two results, then the values you want, then the Next button."
+capture --browser:$web$ --action:extract --dompath:"//div[@id='results']/div" --columns:[{"name":"Title","path":".//h3","read":"text"},{"name":"Link","path":".//a","read":"href"},{"name":"Text","path":".//p","read":"text"}] --next:"//a[normalize-space()='Next']" --maxpages:$maxPages$ --output:results
+browser --browser:$web$ --action:close
+datatable --action:rowcount --name:results --output:rowCount
+excel --action:open --file:$excelFile$ --session:Results --create:true
+excel --action:writerange --session:Results --range:"A1" --data:$results$
+excel --action:close --session:Results --save:true
+log --message:"Collected $rowCount$ search results into $excelFile$"
+`),
+  },
+  {
     id: 'work-queue-items',
     title: 'Process work queue items',
     description: 'Takes the items of a work queue one at a time; a finished item is completed, an item that fails is marked failed with the reason (and retried by the queue).',
@@ -147,6 +170,10 @@ loop --type:queue --queue:"Invoices" --variable:item
         queue --action:fail --item:$item$ --reason:$err.Message$
     endtry
 endloop
+comment --text:"The task error handler runs only when an error stops the whole task (e.g. the queue cannot be reached); the item in progress goes back to the queue."
+onerror --error:taskError
+    log --message:"The task stopped at line $taskError.CommandLine$: $taskError.Message$" --level:error
+endonerror
 `),
   },
   {

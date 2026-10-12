@@ -30,6 +30,12 @@ export const CAPTURE_EVENTS = {
    * { reason }): the tray app shows the Windows Open / Save / folder dialog on its desktop.
    */
   pathPick: 'path:pick',
+  /**
+   * Server → agent ({ url, item, columns, maxRows }; ack: a {@link WebExtractPreview} or { reason }):
+   * reads the items of the Extract data wizard in the open page (a task's browser or, through the
+   * extension, the user's Chrome), for the item count and the first rows.
+   */
+  webPreview: 'capture:web:preview',
 } as const;
 
 /** How long the IDE waits for the user to answer the Windows dialog on the agent machine. */
@@ -136,6 +142,37 @@ export const startWebCaptureRequestSchema = z.object({
   sap: z.boolean().optional(),
 });
 export type StartWebCaptureRequest = z.input<typeof startWebCaptureRequestSchema>;
+
+// ─── Extract data wizard: live preview ───────────────────────────────
+
+/** Rows the wizard's preview shows. */
+export const WEB_EXTRACT_PREVIEW_ROWS = 5;
+
+/** Body of POST /captures/web/preview: read the items in the page open at `url`. */
+export const webExtractPreviewRequestSchema = z.object({
+  agentId: z.number().int().positive().optional(),
+  /** The page the items were clicked in (from the captures). */
+  url: z.string().max(2000).optional(),
+  /** Selector matching every item (--dompath). */
+  item: z.string().min(1).max(4000),
+  /** Columns as in --columns (may be empty: only the count). */
+  columns: z
+    .array(z.object({ name: z.string().max(100), path: z.string().max(4000), read: z.string().max(100) }))
+    .max(50)
+    .default([]),
+  maxRows: z.number().int().min(0).max(50).default(WEB_EXTRACT_PREVIEW_ROWS),
+});
+export type WebExtractPreviewRequest = z.input<typeof webExtractPreviewRequestSchema>;
+
+/** What the preview found: the number of items and the first rows (one cell per column). */
+export const webExtractPreviewSchema = z.object({
+  count: z.number().int().nonnegative(),
+  rows: z.array(z.array(z.string())).max(50),
+  /** The page that was read. */
+  url: z.string().max(4000).nullish(),
+  title: z.string().max(1000).nullish(),
+});
+export type WebExtractPreview = z.infer<typeof webExtractPreviewSchema>;
 
 // ─── Desktop ──────────────────────────────────────────────────────────
 

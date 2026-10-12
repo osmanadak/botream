@@ -116,7 +116,8 @@ interface ElementCaptureModalProps<K extends CaptureKind> {
   picture?: boolean;
   /** Point capture in SAP GUI (sap --id): the result has the SAP component under the point. */
   sap?: boolean;
-  onPick: (element: CapturedElements[K]) => void;
+  /** The picked element, and the agent chosen for the capture when there were several (for follow-up requests). */
+  onPick: (element: CapturedElements[K], agentId?: number) => void;
   onClose: () => void;
 }
 
@@ -157,6 +158,8 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
   const [agentId, setAgentId] = useState<number | undefined>();
   const [chosen, setChosen] = useState<string>('');
   const abort = useRef<AbortController | null>(null);
+  /** The agent the running capture was started on (undefined: the server chose the only one). */
+  const captureAgent = useRef<number | undefined>(undefined);
   // Parents pass new callbacks (and window objects) on every render; the running capture must not restart because of that.
   const callbacks = useRef({ onPick, onClose, window, browserUrl, point, picture, sap });
   callbacks.current = { onPick, onClose, window, browserUrl, point, picture, sap };
@@ -165,7 +168,7 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
   const finish = useCallback(
     (element: CapturedElements[K]) => {
       const { onPick, onClose } = callbacks.current;
-      onPick(element);
+      onPick(element, captureAgent.current);
       message.success(t('Captured {element}', { element: describe(kind, element) }));
       onClose();
     },
@@ -177,6 +180,7 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
       abort.current?.abort();
       const controller = new AbortController();
       abort.current = controller;
+      captureAgent.current = chosenAgentId;
       setStage({ name: 'waiting' });
       try {
         const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window, callbacks.current.browserUrl, callbacks.current.point, callbacks.current.picture, callbacks.current.sap);

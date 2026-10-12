@@ -25,6 +25,24 @@ public sealed record WebCookie(string Name, string Value, string Domain, string 
 public sealed record WebTable(IReadOnlyList<IReadOnlyList<string>> Rows, int HeadRows);
 
 /// <summary>
+/// One column of <c>capture --action:extract</c>: where the value is inside an item (an XPath
+/// starting with <c>.</c>, <c>.</c> for the item itself, or a CSS selector) and what to read
+/// (<c>text</c>, <c>value</c>, <c>href</c>, <c>src</c>, <c>html</c> or an attribute name).
+/// </summary>
+public sealed record WebExtractColumn(string Name, string Path, string Read);
+
+/// <summary>What <c>capture --action:extract</c> reads: every item, the columns, and how pages are turned.</summary>
+/// <param name="ItemSelector">Selector matching every item.</param>
+/// <param name="Columns">The values read in each item.</param>
+/// <param name="NextSelector">The Next page button; null for one page.</param>
+/// <param name="MaxPages">Pages to read at most.</param>
+/// <param name="MaxRows">Rows to read at most; 0 for all.</param>
+public sealed record WebExtractRequest(string ItemSelector, IReadOnlyList<WebExtractColumn> Columns, string? NextSelector, int MaxPages, int MaxRows);
+
+/// <summary>The rows read (one cell per column, missing values empty), the pages read and why the reading stopped.</summary>
+public sealed record WebExtraction(IReadOnlyList<IReadOnlyList<string>> Rows, int Pages, string StopReason);
+
+/// <summary>
 /// Browser automation for one task run. Commands act on the current session (the last one
 /// opened). Selectors are XPath (starting with <c>/</c> or <c>(</c>) or CSS. Timeouts apply to
 /// waiting for the element; the implementation owns all browser resources.
@@ -148,6 +166,14 @@ public interface IWebAutomation : IAsyncDisposable
     /// <see cref="InvalidOperationException"/> when there is no table there.
     /// </summary>
     Task<WebTable> GetTableAsync(string selector, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads every item matching the request's selector, one row per item, page after page: after a
+    /// page the Next button is clicked and the items are read again once they changed. Stops when
+    /// the button is missing, disabled or hidden, when the page did not change, at the page or row
+    /// limit, or when a page brings no new rows. Missing values are empty; no items is an empty result.
+    /// </summary>
+    Task<WebExtraction> ExtractAsync(WebExtractRequest request, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>
     /// <c>value</c>, <c>text</c>, <c>innerhtml</c>, <c>outerhtml</c>, the states <c>visible</c>,

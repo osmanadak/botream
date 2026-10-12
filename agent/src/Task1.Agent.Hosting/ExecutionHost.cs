@@ -32,6 +32,8 @@ public static class AgentEvents
     public const string Elements = "task:elements";
     public const string CaptureWebStart = "capture:web:start";
     public const string CaptureWebCancel = "capture:web:cancel";
+    /// <summary>Server → agent: the Extract data wizard's live preview (ack: { count, rows, url, title } or { reason }).</summary>
+    public const string CaptureWebPreview = "capture:web:preview";
     public const string CaptureWebResult = "capture:web:result";
     public const string CaptureRecordFinish = "capture:record:finish";
     public const string CaptureDesktopStart = "capture:desktop:start";

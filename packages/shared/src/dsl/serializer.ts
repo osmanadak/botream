@@ -22,9 +22,17 @@ function isUnquotableJson(value: string): boolean {
   return /^[[{]/.test(value) && /[\]}]$/.test(value) && !/[\n\r\t`]/.test(value) && !/\s--[A-Za-z_][A-Za-z0-9_]*:/.test(value);
 }
 
+/**
+ * Formulas (`=$a$ * 2`, `="Order " & $id$`) read back unquoted too, so their own quotes need no
+ * escaping: one line, no trailing space, nothing that looks like the next `--param:`.
+ */
+function isUnquotableFormula(value: string): boolean {
+  return value.startsWith('=') && !/[\n\r\t`]/.test(value) && !/\s$/.test(value) && !/\s--[A-Za-z_][A-Za-z0-9_]*:/.test(value);
+}
+
 /** Quotes a value only when it could not be read back unquoted. */
 export function serializeValue(value: string): string {
-  const needsQuotes = value === '' || (/\s/.test(value) && !isUnquotableJson(value)) || value.startsWith('"');
+  const needsQuotes = value === '' || (/\s/.test(value) && !isUnquotableJson(value) && !isUnquotableFormula(value)) || value.startsWith('"');
   if (!needsQuotes) return value;
   return `"${value.replace(/[`"\n\t\r]/g, (char) => ESCAPES[char] ?? char)}"`;
 }

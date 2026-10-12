@@ -271,6 +271,11 @@ public sealed partial class TaskExecutionContext
         return value is string text && !IsLoneReference(raw.Trim()) ? ValueConverter.InferLiteral(text) : value;
     }
 
+    /// <summary>
+    /// Calculates a formula (<c>=$price$ * 1.2</c>, see <see cref="Expressions.Formula"/>); the result keeps its type.
+    /// </summary>
+    public object? EvaluateFormula(string raw) => Expressions.Formula.Evaluate(raw, this);
+
     /// <summary>Replaces every <c>$reference$</c> in the text with its text value.</summary>
     public string Interpolate(string raw) =>
         raw.Contains('$') ? ReferencePattern().Replace(raw, match => ValueConverter.ToText(ResolveReference(match.Value))) : raw;

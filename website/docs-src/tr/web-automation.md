@@ -55,7 +55,7 @@ Diğer `browser` eylemleri `navigate`, `refresh`, `back`, `forward`, `scroll`, `
 |---|---|
 | Fare | `click`, `doubleclick`, `rightclick`, `hover` |
 | Giriş | `settext` (alanın metnini değiştirir), `clear`, `select`, `check`, `uncheck`, `sendkeys`, `focus`, `submit` |
-| Okuma | `gettext`, `getproperty`, `getattribute`, `exists`, `gettable` |
+| Okuma | `gettext`, `getproperty`, `getattribute`, `exists`, `gettable`, `extract` |
 | Yazma | `setproperty` |
 | Bekleme ve kaydırma | `waitfor`, `scrollto`, `scroll` |
 | Dosyalar | `upload`, `download`, `screenshot` |
@@ -209,6 +209,33 @@ endloop
 - `--header:false` ile sütunlar `Column1`, `Column2`… olur ve her satır veridir.
 - Hücre metinlerinin başındaki ve sonundaki boşluklar kırpılır. Birden çok sütuna veya satıra yayılan bir hücre her birinde tekrarlanır.
 - O elementte bir tablo yoksa komut başarısız olur.
+
+## Listelerden ve birden çok sayfadan veri çıkarma {#extracting-data-from-lists-and-multiple-pages}
+
+Birçok sayfa verisini bir HTML tablosu yerine tekrarlanan öğeler olarak gösterir: ürün kartları, arama sonuçları, `div`'lerden oluşan liste satırları; çoğu zaman da **Sonraki** düğmesiyle birkaç sayfaya yayılır. `extract` bunları sayfa sayfa, her öğe için bir satır olmak üzere bir `datatable`'a okur — UiPath'teki *Data scraping* veya Automation Anywhere'deki *Extract data* gibi. Bunu **Veri çıkar** sihirbazıyla oluşturursunuz; seçici yazmanız gerekmez.
+
+**Sihirbazı başlatma.** **Ctrl+K** tuşlarına basıp *veri çıkar* yazın ya da paletin **Web** grubunu açıp **Veri çıkar**'a tıklayın. Bir `capture --action:extract` bloğu eklenir ve sihirbaz açılır. Mevcut bir blokta **Columns** altındaki **Sihirbazda düzenle**'ye (veya **Selector** yanındaki **Sihirbaz**'a) tıklayın. Sihirbazın sayfada ne bulduğunu gösterebilmesi için önce sayfayı Chrome'da açın (veya görevi o sayfaya kadar çalıştırın).
+
+1. **Öğeler.** **İlk öğeye tıklayın** düğmesine tıklayın, tarayıcıya geçin ve bir öğeye tıklayın — ürün kartının tamamına, arama sonucunun tamamına. Sihirbaz ardından **aynı türden ikinci bir öğe** ister. İkisinden her öğeyle eşleşen bir seçici oluşturur: `…/ul/li[1]/div` ve `…/ul/li[3]/div`, `…/ul/li/div` olur. Öğeler ortak bir sınıfa sahipse veya id'si olan bir elementin altındaysa bu seçenekler de, her biri sayfada bulduğu öğe sayısıyla birlikte sunulur. *"Sayfada N öğe bulundu"* seçimi doğrular.
+2. **Değerler.** **Değerlere tıklayın** düğmesine tıklayın ve bir öğenin içinde istediğiniz her değere tıklayın: başlık, fiyat, bağlantı, resim. Her tıklama; önerilen bir ad (elementin etiketinden veya sınıfından), değerin öğe içindeki yeri ve neyin okunacağıyla birlikte bir sütun ekler: metin, bir resmin adresi (`src`) veya bir alanın değeri. Bir bağlantının metni okunur; adresini almak için **Bağlantı adresi (href)** seçin. Hepsini seçtiğinizde sayfada **Esc** tuşuna basın. Listede sütunları yeniden adlandırabilir (harf, rakam ve `_`; böylece `$row.Price$` olur), neyin okunacağını değiştirebilir (herhangi bir öznitelik adı da olur), yolu düzenleyebilir, sütunları yukarı veya aşağı taşıyabilir ve kaldırabilirsiniz. Sayfanın ilk satırları aşağıda önizleme olarak görünür.
+3. **Sayfalar** (isteğe bağlı). **Veriler birkaç sayfada** seçeneğini seçin, **Sonraki düğmesine tıklayın**'a tıklayın ve sayfanın Sonraki düğmesine veya bağlantısına tıklayın. En fazla kaç sayfa okunacağını belirleyin (varsayılan 10).
+4. **Önizleme.** İlk satırları kontrol edin, ardından **Bitir**'e tıklayın. Sihirbaz `--dompath`, `--columns`, `--next` ve `--maxpages` alanlarını yazar ve sonucu `results` olarak adlandırır (isterseniz **Output** alanını değiştirin).
+
+```botream
+capture --browser:$shop$ --action:extract --dompath:"//div[@id='results']/ul/li/div" --columns:[{"name":"Title","path":".//h3","read":"text"},{"name":"Price","path":".//span[@class='price']","read":"text"},{"name":"Link","path":".//a","read":"href"}] --next:"//a[normalize-space()='Next']" --maxpages:10 --output:products
+loop --type:datatable --table:$products$ --variable:row
+    log --message:"$row.Title$ costs $row.Price$"
+endloop
+```
+
+- **Sütunlar** bir JSON listesidir: `name`, `path` (değerin öğe içindeki yeri: `.` ile başlayan bir XPath — `.` öğenin kendisidir — veya bir CSS seçici) ve `read` (`text`, `value`, `href`, `src`, `html` veya herhangi bir öznitelik adı). Özellikler paneli bunları liste olarak gösterir; **Edit as text** JSON'u gösterir.
+- **Eksik değerler** boş hücre olur, asla hata değildir. Hiç öğe bulunamazsa sonuç, sütunları olan boş bir tablodur ve günlük bunu belirtir.
+- **Sayfalar:** robot her sayfadan sonra `--next`'e tıklar ve öğeler değişene kadar bekler (yeni bir sayfa yüklendiğinde veya sayfa listeyi yeniden çizdiğinde). Sonraki düğmesi yoksa, gizliyse veya devre dışıysa, `--maxpages` sayfadan sonra, öğeler `--timeout` içinde değişmezse ya da bir sayfa aynı satırları yeniden gösterirse durur. Önceki satırların altına yenilerini ekleyen bir **Daha fazla yükle** düğmesi de çalışır: her satır bir kez okunur.
+- `--maxrows` satır sayısını sınırlar (varsayılan 0, hepsini okur). `--frame` bir iframe içindeki öğeleri okur.
+- Canlı önizleme, Botream eklentisinin kurulu olduğu Chrome veya Edge'de ve görevlerinizin açtığı tarayıcılarda çalışır; tıkladığınız sayfanın sekmesini okur. Önizleme olmadan da sihirbaz çalışır — sonucu görmek için görevi çalıştırın.
+- `extract` güncel bir Botream Agent gerektirir; eski bir ajan görevi, güncellenmesini isteyen bir iletiyle reddeder.
+
+> **İpucu:** **Birkaç sayfadaki arama sonuçlarını Excel’e topla** şablonu (Yeni görev → Şablondan başla) hazır bir örnektir: arama sayfasını açar, veriyi çıkarır, Excel'e yazar.
 
 ## Kaydırma {#scrolling}
 

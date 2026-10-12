@@ -19,6 +19,9 @@ import {
   type CapturedDesktopElement,
   type CapturedRegion,
   type CapturedWebElement,
+  webExtractPreviewSchema,
+  type WebExtractPreview,
+  type WebExtractPreviewRequest,
 } from '@task1/shared';
 import { httpClient } from './httpClient';
 
@@ -79,6 +82,15 @@ export const captureService = {
   async finishRecording(agentId: number | undefined): Promise<boolean> {
     const { data } = await httpClient.post<{ stopped: boolean }>('/captures/record/finish', agentId === undefined ? {} : { agentId });
     return data.stopped;
+  },
+
+  /**
+   * Extract data wizard: how many items the selector finds in the page open at `url` (a task's
+   * browser or the user's Chrome), and the first rows of the columns.
+   */
+  async previewExtract(request: WebExtractPreviewRequest, signal?: AbortSignal): Promise<WebExtractPreview> {
+    const { data } = await httpClient.post<unknown>('/captures/web/preview', request, { signal, timeout: 30_000 });
+    return webExtractPreviewSchema.parse(data);
   },
 
   /** Size of a capture screenshot and where the element is in it. */

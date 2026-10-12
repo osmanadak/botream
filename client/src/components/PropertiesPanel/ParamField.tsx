@@ -22,6 +22,7 @@ import { RegionSummary } from './RegionSummary';
 import { WindowPickerModal } from './WindowPickerModal';
 import { ElementCaptureModal } from './ElementCaptureModal';
 import { AssigneeInput, OutcomesInput } from './HumanTaskInputs';
+import { useExtractWizard } from './ExtractWizard/extractWizardStore';
 
 const LABELS: Record<string, string> = {
   dompath: 'Selector',
@@ -45,6 +46,8 @@ const LABELS: Record<string, string> = {
   url: 'URL',
   errormessage: 'Save error message to',
   errorline: 'Save error line number to',
+  errorto: 'Save error to',
+  then: 'Then',
   timestamp: 'Add timestamp',
   timestampformat: 'Timestamp format',
   keys: 'Keys to send',
@@ -171,6 +174,12 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
     (definition.picker === 'webElement' || definition.picker === 'webAnchor') && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.browser : undefined,
   );
   const captureBrowserUrl = useMemo(() => captureBrowserUrlFor(commands, browserReference), [commands, browserReference]);
+  // capture --action:extract: --dompath matches every item, so its button opens the Extract data wizard.
+  const extractCommandId = useEditorStore((state) => {
+    if (definition.picker !== 'webElement' || !state.selectedId) return undefined;
+    const node = findNode(state.commands, state.selectedId)?.node;
+    return node?.type === 'capture' && node.params.action === 'extract' ? node.id : undefined;
+  });
   const isWindowVariableField = definition.picker === 'windowVariable' || definition.picker === 'screenRegion';
   const sessionKind = definition.session;
   // Vault suggestions for set --type:credential (the credential list follows the chosen vault).
@@ -578,11 +587,20 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         ) : definition.picker === 'webElement' ? (
           <Space.Compact className="w-full">
             {input}
-            <Tooltip title={t('Click the element in Chrome to capture its selector')}>
-              <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
-                {t('Capture')}
-              </Button>
-            </Tooltip>
+            {extractCommandId ? (
+              // Extract data: the selector matches every item; the wizard makes it from two clicked items.
+              <Tooltip title={t('Click two items of the list in Chrome; the wizard finds all of them')}>
+                <Button icon={<AimOutlined />} onClick={() => useExtractWizard.getState().open(extractCommandId)}>
+                  {t('Wizard')}
+                </Button>
+              </Tooltip>
+            ) : (
+              <Tooltip title={t('Click the element in Chrome to capture its selector')}>
+                <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
+                  {t('Capture')}
+                </Button>
+              </Tooltip>
+            )}
           </Space.Compact>
         ) : definition.picker === 'sapElement' ? (
           <Space.Compact className="w-full">

@@ -2,6 +2,7 @@ import type { Command, CommandClause } from '../types/commands.js';
 import { COMMAND_DEFINITIONS, isCommandName } from './command-definitions.js';
 import { humanizeIdentifier } from './labels.js';
 import { elementObjectType, parseElementProperties, type ElementKind } from './element-properties.js';
+import { parseExtractColumns } from './web-extract.js';
 
 const MAX_LENGTH = 80;
 
@@ -135,6 +136,10 @@ export function summarizeCommand(node: Command | CommandClause): string {
       return truncate(
         [`up to ${p.times ?? '3'} times`, p.interval && `every ${p.interval} s`, p.until && `until ${p.until}`].filter(Boolean).join(', '),
       );
+    case 'onerror':
+      return truncate(
+        `When the task fails · error in $${p.error?.trim() || 'error'}$${p.then === 'complete' ? ' · then end as completed' : ''}`,
+      );
     case 'loop': {
       // "· #i": the round's position goes into $i$.
       const index = p.index ? ` · #${p.index}` : '';
@@ -157,6 +162,12 @@ export function summarizeCommand(node: Command | CommandClause): string {
           return '';
       }
     }
+  }
+
+  // Extract data: the columns read, not the item selector.
+  if (node.type === 'capture' && p.action === 'extract') {
+    const names = parseExtractColumns(p.columns).columns.map((column) => column.name).filter(Boolean).join(', ');
+    return truncate(`Extract ${names || 'data'}${p.next ? ' from several pages' : ''}${p.output ? ` → ${p.output}` : ''}`);
   }
 
   if (!isCommandName(node.type)) return '';

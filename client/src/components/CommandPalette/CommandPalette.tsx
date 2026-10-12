@@ -13,6 +13,7 @@ import {
 } from '@task1/shared';
 import { ClauseIconTile, CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
+import { addExtractData } from '@/components/PropertiesPanel/ExtractWizard/extractWizardStore';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
@@ -43,6 +44,30 @@ function PaletteItem({ type }: { type: CommandName }) {
     </Tooltip>
   );
 }
+
+/** Extract data (capture --action:extract made with its wizard), right after Capture in the Web group. */
+function ExtractDataItem() {
+  return (
+    <Tooltip
+      title={t('Reads repeating items (product cards, search results, list rows) into a table, page after page: click two items, then the values you want.')}
+      placement="right"
+      mouseEnterDelay={0.4}
+    >
+      <button
+        type="button"
+        onClick={addExtractData}
+        className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 py-1.5 pr-2 pl-6 text-left hover:bg-gray-100"
+        style={{ background: 'transparent' }}
+      >
+        <CommandIconTile type="capture" size={20} />
+        <span style={{ fontSize: 13, color: palette.text }}>{t('Extract data')}</span>
+      </button>
+    </Tooltip>
+  );
+}
+
+/** Words that find the Extract data item when searching the palette. */
+const EXTRACT_DATA_WORDS = `extract data scrape list table ${t('Extract data')}`.toLowerCase();
 
 /** Sections shown right after their block in the palette. */
 const SECTIONS: Partial<Record<CommandName, readonly ClauseName[]>> = {
@@ -179,6 +204,7 @@ export function CommandPalette() {
         if (!needle) return true;
         return (
           name.includes(needle) ||
+          (name === 'capture' && EXTRACT_DATA_WORDS.includes(needle)) ||
           // "else", "catch"… find their block too.
           (SECTIONS[name] ?? []).some(
             (clause) =>
@@ -221,6 +247,7 @@ export function CommandPalette() {
               {group.commands.map((type) => (
                 <Fragment key={type}>
                   <PaletteItem type={type} />
+                  {type === 'capture' && (!query.trim() || EXTRACT_DATA_WORDS.includes(query.trim().toLowerCase())) && <ExtractDataItem />}
                   {(SECTIONS[type] ?? [])
                     .filter(
                       (clause) =>

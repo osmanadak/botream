@@ -253,6 +253,11 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             Web.SetOutput(command, context, found, required: true);
             return;
         }
+        if (action == "extract")
+        {
+            await ExtractAsync(web, selector, command, context, timeout, ct);
+            return;
+        }
         var check = ElementCheck.For(command, context, "web");
         await ElementLocating.WithFallbackAsync(
             selector,
@@ -362,6 +367,62 @@ public sealed class CaptureExecutor(IWebAutomationFactory factory) : ICommandExe
             default:
                 throw new DslRuntimeException($"Unknown capture action '{command.Param("action")}'");
         }
+    }
+
+    /// <summary>
+    /// <c>capture --action:extract</c>: every item matching --dompath becomes a row with the
+    /// --columns, page after page with --next (up to --maxpages), at most --maxrows rows.
+    /// </summary>
+    private static async Task ExtractAsync(IWebAutomation web, string selector, CommandNode command, TaskExecutionContext context, TimeSpan timeout, CancellationToken ct)
+    {
+        var columns = ExtractColumns(command, context);
+        var next = command.Param("next") is null ? null : command.Text(context, "next").Trim();
+        var maxPages = (int)command.Number(context, "maxpages", 10);
+        var maxRows = (int)command.Number(context, "maxrows", 0);
+        if (maxPages < 1) throw new DslRuntimeException($"--maxpages must be 1 or more, not {maxPages}");
+        if (maxRows < 0) throw new DslRuntimeException($"--maxrows must be 0 (all) or more, not {maxRows}");
+
+        var extraction = await Checked(web.ExtractAsync(new WebExtractRequest(selector, columns, string.IsNullOrEmpty(next) ? null : next, maxPages, maxRows), timeout, ct));
+        var rows = new List<List<string>> { columns.Select(column => column.Name).ToList() };
+        rows.AddRange(extraction.Rows.Select(row => row.ToList()));
+        var table = CsvText.ToTable(rows, header: true);
+        context.Log(
+            extraction.Rows.Count == 0 ? ExecutionLogLevel.Warning : ExecutionLogLevel.Info,
+            extraction.Rows.Count == 0
+                ? $"Extract data: no items found for {selector} ({extraction.StopReason}); the table is empty"
+                : $"Extracted {table.Count} row(s) from {extraction.Pages} page(s); stopped because {extraction.StopReason}");
+        Web.SetOutput(command, context, table, required: true);
+    }
+
+    /// <summary>--columns: a JSON list of { name, path, read }; names, paths and read modes may hold variables.</summary>
+    internal static IReadOnlyList<WebExtractColumn> ExtractColumns(CommandNode command, TaskExecutionContext context)
+    {
+        var raw = command.Param("columns") ?? throw new DslRuntimeException("Missing required parameter --columns");
+        System.Text.Json.JsonElement list;
+        try
+        {
+            list = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(raw);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            throw new DslRuntimeException("--columns must be a JSON list of columns, e.g. [{\"name\":\"Title\",\"path\":\".//h3\",\"read\":\"text\"}]");
+        }
+        if (list.ValueKind != System.Text.Json.JsonValueKind.Array) throw new DslRuntimeException("--columns must be a JSON list of columns");
+        var columns = new List<WebExtractColumn>();
+        foreach (var entry in list.EnumerateArray())
+        {
+            if (entry.ValueKind != System.Text.Json.JsonValueKind.Object) throw new DslRuntimeException($"--columns: column {columns.Count + 1} must be an object with name, path and read");
+            string Field(string name, string fallback) =>
+                entry.TryGetProperty(name, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String ? context.Interpolate(value.GetString() ?? string.Empty).Trim() : fallback;
+            var name = Field("name", string.Empty);
+            if (name.Length == 0) throw new DslRuntimeException($"--columns: column {columns.Count + 1} has no name");
+            if (columns.Any(column => column.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) throw new DslRuntimeException($"--columns: there are two columns named '{name}'");
+            var path = Field("path", ".");
+            var read = Field("read", "text");
+            columns.Add(new WebExtractColumn(name, path.Length == 0 ? "." : path, read.Length == 0 ? "text" : read));
+        }
+        if (columns.Count == 0) throw new DslRuntimeException("--columns: add at least one column");
+        return columns;
     }
 
     private static async Task<bool> SelectIndexAsync(IWebAutomation web, string selector, int index, TimeSpan timeout, CancellationToken ct)

@@ -68,7 +68,16 @@ export type AgentToExtension =
   | { type: 'capture:start'; captureId: string; focus?: boolean; url?: string | null; mode?: 'pick' | 'record' }
   | { type: 'capture:cancel'; captureId: string }
   /** Stop clicked in the editor: answer the recording with the steps so far. */
-  | { type: 'capture:finish'; captureId: string };
+  | { type: 'capture:finish'; captureId: string }
+  /** Extract data wizard: read the items in the tab at `url` (count and the first rows). */
+  | {
+      type: 'extract:preview';
+      requestId: string;
+      url?: string | null;
+      item: string;
+      columns: { name: string; path: string; read: string }[];
+      maxRows: number;
+    };
 
 export type ExtensionToAgent =
   | { type: 'hello'; version: string; browser: string }
@@ -77,7 +86,10 @@ export type ExtensionToAgent =
   | { type: 'capture:focused'; captureId: string; title: string }
   | { type: 'capture:result'; captureId: string; status: 'captured'; element: CapturedElement }
   | { type: 'capture:result'; captureId: string; status: 'recorded'; steps: RecordedStep[] }
-  | { type: 'capture:result'; captureId: string; status: 'cancelled' | 'failed'; message: string };
+  | { type: 'capture:result'; captureId: string; status: 'cancelled' | 'failed'; message: string }
+  /** The preview's answer; `match` says how the tab was found (the page itself, its site). */
+  | { type: 'extract:preview:result'; requestId: string; ok: true; match: 'exact' | 'site'; count: number; rows: string[][]; url: string; title: string }
+  | { type: 'extract:preview:result'; requestId: string; ok: false; message: string };
 
 // ─── Background ↔ picker / popup (chrome.runtime messages) ───────────
 

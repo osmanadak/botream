@@ -1,6 +1,6 @@
 # Hata yönetimi ve yeniden denemeler
 
-Bir komut başarısız olduğunda, göreviniz hatayı ele almadıkça çalıştırma bir hatayla durur. Hatalara tepki vermek için `try`/`catch`/`finally`, kararsız adımları yeniden denemek için `--retry`, veriler sürecinizin bir kuralını ihlal ettiğinde bilerek durmak için `throw` kullanın.
+Bir komut başarısız olduğunda, göreviniz hatayı ele almadıkça çalıştırma bir hatayla durur. Hatalara tepki vermek için `try`/`catch`/`finally`, kararsız adımları yeniden denemek için `--retry`, veriler sürecinizin bir kuralını ihlal ettiğinde bilerek durmak için `throw` kullanın. Bir [görev hata işleyicisi](#task-error-handler) görevin tamamı başarısız olduğunda bildirir ve temizlik yapar; [hatada devam et](#continue-on-error) ise tek tek komutların görevi durdurmadan başarısız olmasına izin verir.
 
 ## try, catch ve finally {#try-catch-and-finally}
 
@@ -174,6 +174,51 @@ endretry
 
 Düzenleyicide **Retry** komutunu paletten (Error Handling) ekleyin, komutları içine bırakın ve deneme sayısını özelliklerinden ayarlayın. Retry bloğu güncel ajanı gerektirir: böyle bir görev eski bir ajana gönderilmez ve çalıştırma, ajanı güncellemenizi söyleyen bir iletiyle reddedilir.
 
+## Görev hata işleyicisi {#task-error-handler}
+
+Üretimdeki bir robot öylece durmamalıdır: bir şeyler ters gittiğinde birine haber vermeli, iş öğesini işaretlemeli ve kullandığı uygulamayı kapatmalıdır. Görevin tamamını bir `try` içine almak yerine bir **görev hata işleyicisi** ekleyin (UiPath'teki Global Exception Handler, Automation Anywhere'deki hata işleyici). Yalnızca hiçbir `catch` bloğunun ele almadığı bir hata görevi başarısız kılmak üzereyken çalışır:
+
+```botream
+onerror --error:err
+    log --message:"Failed at line $err.CommandLine$ ($err.CommandType$): $err.Message$" --level:error
+    screenshot --file:"C:\Botream\Errors\$System.ExecutionId$.png" --onerror:continue
+    mail --action:send --smtp:smtp.company.com --port:587 --from:robot@company.com --to:support@company.com --subject:"Robot failed: $System.TaskName$" --body:$err.Message$ --onerror:continue
+    window --action:close --window:$erp$ --onerror:continue
+endonerror
+```
+
+- Onu görevin sonuna, ana seviyeye koyun. Bir görevin tek bir hata işleyicisi olur; normal akışta hiçbir zaman çalışmaz.
+- `--error`, hatayı alacak record değişkeninin adıdır (varsayılan `error`); alanları catch'tekiyle aynıdır: `$err.Message$`, `$err.Type$`, `$err.CommandLine$`, `$err.CommandType$`, `$err.Timestamp$`.
+- `--then`, işleyiciden sonra çalıştırmanın nasıl biteceğini belirler: `fail` (varsayılan) — çalıştırma, işleyici yokmuş gibi özgün hatayla başarısız olur; `complete` — hata ele alınmış sayılır ve çalıştırma günlükte bir uyarıyla **Completed** olarak biter. `complete` seçeneğini yalnızca "ele alındı" bildirmesi gereken görevlerde kullanın; örneğin işleyici işi zaten geri koyduysa.
+- Başarısız çalıştırmanın ekran görüntüsü ve değişkenleri işleyici çalışmadan **önce** alınır; böylece çalıştırma sayfası ekranı işleyicinin uygulamayı kapattıktan sonraki haliyle değil, hata anındaki haliyle gösterir. İşleyici çalışırken tarayıcılar ve oturumlar hâlâ açıktır.
+- İşleyicinin içindeki bir hata günlüğe yazılır ve çalıştırma özgün hatayla başarısız olur; işleyici ikinci kez çalışmaz. Başarısız olan bir temizlik adımının diğerlerini atlatmaması için komutlarına `--onerror:continue` verin (aşağıya bakın).
+- Bir `catch` bloğunun ele aldığı hatalarda, `loop --type:queue` döngüsünün başarısız turlarında (döngü bunları kendisi ele alır), `stoptask` ile ve çalıştırma durdurulduğunda ya da iptal edildiğinde (web uygulamasından, tepsi uygulamasından veya ajan kapandığı için) **çalışmaz**. Zaman aşımına uğrayan bir komut (`--timeout`, `wait --failontimeout:true`) diğer komutlar gibi başarısız olur; bu durumda işleyici çalışır.
+- **Çağrılan görevler** (`runtask`): her görevin kendi işleyicisi kendi hatalarını ele alır. Ardından hata olağan şekilde çağıran göreve geçer (oradaki bir catch veya çağıranın işleyicisi onu ele alır); çağrılan görevin işleyicisi `--then:complete` diyorsa geçmez ve çağrılan görev normal şekilde döner.
+- **İş kuyrukları**: bir çalıştırma bittiğinde sunucu, işlemekte olduğu öğeyi kuyruğa geri koyar (yeniden deneme hakkı kalmadıysa başarısız sayar). Öğeyi bir nedenle kalıcı olarak başarısız saymak için işleyiciye `queue --action:fail --item:$item$ --reason:$err.Message$` ekleyin.
+- **Hata ayıklama**: *Stop at errors no catch handles* açıkken hata ayıklama çalıştırması önce başarısız olan komutta durur; **Continue** ardından işleyiciyi çalıştırır, burada kesme noktaları her zamanki gibi çalışır.
+
+Düzenleyicide **Task error handler** komutunu paletten (Error Handling) veya Ctrl+K ile ekleyin: nereye bırakırsanız bırakın her zaman görevin sonuna yerleşir; kartı kırmızı tonludur ve *Yalnızca görev başarısız olursa* işaretini taşır. Özellikleri **Error** ve **Then** alanlarıdır.
+
+## Başarısız bir komuttan sonra devam etme {#continue-on-error}
+
+Bazı komutlar zarar vermeden başarısız olabilir: var olmayan geçici bir dosyayı silmek, zaten kapanmış bir pencereyi kapatmak, bir bildirim göndermek. Her birinin çevresine bir try bloğu koymak yerine komutun isteğe bağlı ayarlarında **Hata olursa** seçeneğini **Sonraki komutla devam et** yapın (`--onerror:continue`):
+
+```botream
+file --action:delete --path:"C:\Temp\export.csv" --onerror:continue --errorto:deleteError
+if --condition:"$deleteError$ != null"
+    log --message:"Could not delete the export: $deleteError.Message$" --level:warning
+endif
+```
+
+- Önce komutun kendi yeniden denemeleri (`--retry` ve otomatik ikinci deneme) yapılır. Komut yine başarısız olursa günlüğe bir uyarı yazılır ("Line 1 (file) failed and the task goes on (--onerror:continue): …") ve görev bir sonraki komutla devam eder.
+- `--errorto` (**Hatayı şuraya kaydet**), hatayı catch'in hata değişkeniyle aynı alanlara sahip bir record olarak saklar. Komut başarılı olduğunda değişken boştur (`null`); böylece bir döngüde önceki turun hatasını görmezsiniz.
+- Varsayılan **Görevi durdur** (`--onerror:stop`) seçeneğidir: bir catch veya görev hata işleyicisi ele almadıkça hata görevi durdurur.
+- Bloklar (if, loop, try, switch, retry, step ve görev hata işleyicisi) ile `comment`, `input`, `output`, `break`, `continue` ve `throw` dışındaki her komutta kullanılabilir. Bir komut grubu için bir `try` bloğu kullanın.
+- Komutun ardından devam ettiği bir hata ele alınmış sayılır: hata ayıklayıcı orada durmaz ve görev hata işleyicisi çalışmaz.
+- Blok düzenleyicide böyle bir komut *Hatada devam eder* işaretini gösterir.
+
+Görev hata işleyicisi ve *hatada devam et* güncel ajanı gerektirir: böyle bir görev eski bir ajana gönderilmez ve çalıştırma, ajanı güncellemenizi söyleyen bir iletiyle reddedilir.
+
 ## Zaman aşımına uğrayan beklemeler {#waits-that-time-out}
 
 `wait`, süresi dolduğunda başarısız olmaz: bir uyarı günlüğe yazar, görev devam eder ve `--output` değeri `false` olur. Başarısız olmasını, böylece bir catch'in onu ele almasını sağlamak için `--failontimeout:true` ekleyin.
@@ -194,7 +239,7 @@ Hiçbir catch'in ele almadığı bir hata bir çalıştırmayı sonlandırdığ�
 - **Screen when the task failed**: ajan makinesinin o andaki ekran görüntüsü (tam boyut için tıklayın);
 - **Variables at the failure**: görevin tüm değişkenleri; parolalar maskelenmiş ve uzun değerler kısaltılmış olarak.
 
-Hata çağrılan bir görevin içinde oluştuğunda, anlık görüntü çağrılan görevin, yani hatanın gerçekten oluştuğu yerin görüntüsüdür.
+Hata çağrılan bir görevin içinde oluştuğunda, anlık görüntü çağrılan görevin, yani hatanın gerçekten oluştuğu yerin görüntüsüdür. Görevin bir [hata işleyicisi](#task-error-handler) varsa anlık görüntü işleyici çalışmadan önce alınır.
 
 ### Yapay zekâ ile hata analizi {#ai-failure-analysis}
 
@@ -211,3 +256,5 @@ Bir hata ayıklama çalıştırmasında **Stop at errors no catch handles** (var
 - Zaman zaman başarısız olan adımları (oturum açma, sayfayı açma) bütün olarak bir `retry` bloğuna alın; tüm denemeler başarısız olduğunda ne yapılacağı için de çevresine bir `try` koyun.
 - catch bölümlerinde hataya bir ad verin (`catch --error:err`) ve `$err.Message$` ile `$err.CommandLine$` değerlerini günlüğe yazın; satır numarası düzenleyiciyle eşleşir.
 - Çok sayıda öğe üzerindeki döngülerde, hatalı tek bir öğenin tüm işi durdurmaması için try bloğunu döngünün içine koyun ya da her öğenin hatasını sizin için ele alan `loop --type:queue` kullanın.
+- Gözetimsiz çalışan her göreve hatayı günlüğe yazan, birine haber veren ve uygulamaları kapatan bir [görev hata işleyicisi](#task-error-handler) ekleyin; temizlik komutlarına `--onerror:continue` verin.
+- `--onerror:continue` seçeneğini yalnızca başarısız olması gerçekten önemsiz olan komutlarda kullanın; önemliyse hatayı bir catch ile ele alın.

@@ -32,6 +32,7 @@ export const COMMAND_NAMES = [
   'try',
   'switch',
   'retry',
+  'onerror',
   'break',
   'continue',
   'throw',
@@ -90,13 +91,14 @@ export const CLAUSE_NAMES = ['elseif', 'else', 'catch', 'finally', 'case', 'defa
 export const DISABLED_PARAM = 'disabled';
 
 /** Lines that close a block. They exist only in DSL text, never in the JSON model. */
-export const BLOCK_END_KEYWORDS: Readonly<Record<'step' | 'if' | 'loop' | 'try' | 'switch' | 'retry', string>> = {
+export const BLOCK_END_KEYWORDS: Readonly<Record<'step' | 'if' | 'loop' | 'try' | 'switch' | 'retry' | 'onerror', string>> = {
   step: 'endstep',
   if: 'endif',
   loop: 'endloop',
   try: 'endtry',
   switch: 'endswitch',
   retry: 'endretry',
+  onerror: 'endonerror',
 };
 
 // ─── Param helpers ────────────────────────────────────────────────────
@@ -557,7 +559,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Messages & Logs',
     kind: 'simple',
     description: 'Descriptive comment; has no effect on execution.',
-    params: [required('text', 'string')],
+    params: [required('text', 'string', { literal: true })],
   },
   {
     name: 'set',
@@ -747,7 +749,7 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Flow Control',
     kind: 'block',
     description: 'Groups commands into a named step. It does nothing itself: the commands inside run in order.',
-    params: [optional('description', 'string', { description: 'What this step does, e.g. "Log in to the portal"' })],
+    params: [optional('description', 'string', { description: 'What this step does, e.g. "Log in to the portal"', literal: true })],
   },
   {
     name: 'if',
@@ -871,6 +873,27 @@ const definitions: readonly CommandDefinition[] = [
       optional('interval', 'number', { default: '1', description: 'Seconds to wait before the next attempt' }),
       optional('until', 'expression', {
         description: 'Also try again while this condition is false after the commands ran, e.g. $status$ = "done" (written like if --condition)',
+      }),
+    ],
+  },
+  {
+    name: 'onerror',
+    category: 'Error Handling',
+    kind: 'block',
+    description:
+      'Task error handler: runs only when an error that no catch handled is about to fail the task (after the failure screenshot is taken), with the error in --error; ' +
+      'then the run fails (or ends as completed with --then:complete). One per task, on the main level, usually at the end. Stopping the task does not run it.',
+    params: [
+      optional('error', 'identifier', {
+        default: 'error',
+        description: 'Variable that receives the error as a record: Message, Type, CommandLine, CommandType, Timestamp (e.g. $error.Message$)',
+        primary: true,
+      }),
+      oneOf('then', ['fail', 'complete'], {
+        default: 'fail',
+        primary: true,
+        description:
+          'After the handler: fail - the run ends as failed with the original error; complete - the error counts as handled and the run ends as completed (with a warning in the log)',
       }),
     ],
   },
@@ -1154,6 +1177,26 @@ const definitions: readonly CommandDefinition[] = [
               default: 'true',
               description: 'The header row (thead, else the first row) names the columns; false: Column1, Column2… and every row is data',
             }),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        extract: {
+          description:
+            'Reads repeating items (product cards, search results, list rows) into a datatable: --dompath matches every item, ' +
+            'each column reads one value inside an item, and --next turns the pages. Made with the Extract data wizard.',
+          excludes: ['properties', 'image', 'anchor', 'anchorposition', 'fallback', 'retry', 'retryinterval'],
+          params: [
+            required('columns', 'string', {
+              description:
+                'The columns as JSON: [{"name":"Title","path":".//h3","read":"text"}]. path is relative to the item (. is the item itself); ' +
+                'read is text, value, href, src, html or any attribute name',
+              picker: 'webExtract',
+            }),
+            optional('next', 'string', {
+              description: 'Selector of the Next page button or link: after a page is read it is clicked, until it is missing or disabled. One page when empty',
+            }),
+            optional('maxpages', 'number', { default: '10', description: 'Pages to read at most (with --next)' }),
+            optional('maxrows', 'number', { default: '0', description: 'Rows to read at most; 0 reads all' }),
             OUTPUT_REQUIRED,
           ],
         },
@@ -1906,7 +1949,7 @@ const definitions: readonly CommandDefinition[] = [
         readcell: { params: [EXCEL_SESSION, required('col', 'value'), required('row', 'number'), OUTPUT_REQUIRED] },
         writeformula: {
           description: 'Puts a formula into a cell; readcell then gives its calculated value.',
-          params: [EXCEL_SESSION, required('col', 'value'), required('row', 'number'), required('formula', 'string', { description: 'e.g. =SUM(C2:C10)' })],
+          params: [EXCEL_SESSION, required('col', 'value'), required('row', 'number'), required('formula', 'string', { description: 'An Excel formula, e.g. =SUM(C2:C10) (written to the cell as it is, not calculated by Botream)', literal: true })],
         },
         find: {
           description: 'The cells holding a value, top to bottom, as records (Row, Column, ColumnLetter, Address, Value); an empty list when there is none.',
@@ -2518,7 +2561,9 @@ export function getSpecParams(spec: ParamSpec, discriminatorValue?: string): rea
         ? discriminator.whenOmitted
         : undefined
       : discriminator?.variants[discriminatorValue];
-  return variant ? [...spec.params, ...variant.params] : spec.params;
+  if (!variant) return spec.params;
+  const common = variant.excludes ? spec.params.filter((param) => !variant.excludes!.includes(param.name)) : spec.params;
+  return [...common, ...variant.params];
 }
 
 export function getCommandParams(name: CommandName, discriminatorValue?: string): readonly ParamDefinition[] {

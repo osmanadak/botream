@@ -3,11 +3,12 @@
  * parsed or read from storage, so editors and agents only ever see the current form.
  */
 import type { Command, CommandName } from '../types/commands.js';
+import { escapeLeadingEqualsInCommands } from './formulas.js';
 import { upgradeCommandReferences } from './references.js';
 import { collectVariables } from './variables.js';
 
 /** Syntax version stored with every task version; see {@link upgradeStoredCommands}. */
-export const TASK_SYNTAX_VERSION = 4;
+export const TASK_SYNTAX_VERSION = 5;
 
 /** Action values renamed per command: old name → current name. */
 const RENAMED_ACTIONS: Partial<Record<CommandName, Readonly<Record<string, string>>>> = {
@@ -59,13 +60,15 @@ export function declareCaughtErrors(commands: readonly Command[]): Command[] {
 
 /**
  * Commands stored with an older syntax version brought up to date: 1 → enclosed variable
- * references (`$name$`), 2 → renamed actions, 3 → catch declares its error variable. Stored rows
- * are not changed (versions are immutable).
+ * references (`$name$`), 2 → renamed actions, 3 → catch declares its error variable, 4 → values
+ * starting with `=` escaped (`'=…`), as they are text, not formulas. Stored rows are not changed
+ * (versions are immutable).
  */
 export function upgradeStoredCommands(commands: readonly Command[], syntaxVersion: number): Command[] {
   let upgraded: Command[] = [...commands];
   if (syntaxVersion < 2) upgraded = upgradeCommandReferences(upgraded);
   if (syntaxVersion < 3) upgraded = upgradeLegacyActions(upgraded);
   if (syntaxVersion < 4) upgraded = declareCaughtErrors(upgraded);
+  if (syntaxVersion < 5) upgraded = escapeLeadingEqualsInCommands(upgraded);
   return upgraded;
 }

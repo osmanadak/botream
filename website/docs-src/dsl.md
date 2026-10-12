@@ -98,6 +98,10 @@ Variables are written between dollar signs. Anything else with a `$` is plain te
 
 See [Variables and data types](variables.html) for the types and their literals.
 
+### Formulas in values
+
+A value that starts with `=` is a **formula**, calculated when the command runs, as in Excel: `--value:=$price$ * 1.2`, `--message:="Order " & $id$ & " is ready"`, `--value:=round($total$ * 0.18, 2)`. Formulas need no quotes around them, even with spaces. See [Formulas](formulas.html) for the operators and functions. To write text that starts with `=`, put an apostrophe in front: `--message:'=== done ===` (the apostrophe is removed when the task runs).
+
 ### Older `$name` syntax
 
 Tasks written before this syntax used an open form (`$name` without the closing `$`). They are upgraded to `$name$` automatically when they are opened; you do not need to change them. If you type `$name` for a variable the task has, the editor shows a warning, because without the closing `$` it is plain text.

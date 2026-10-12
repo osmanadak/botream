@@ -77,6 +77,55 @@ public sealed class RobotBrowserPicker(ILogger<RobotBrowserPicker> logger) : IRo
         }
     }
 
+    public async Task<WebExtractPreviewResult?> PreviewExtractAsync(string? url, string itemSelector, IReadOnlyList<WebExtractColumn> columns, int maxRows, CancellationToken cancellationToken)
+    {
+        var ports = DetachedChromium.RunningPorts();
+        if (ports.Count == 0) return null;
+        await _gate.WaitAsync(cancellationToken);
+        var browsers = new List<IBrowser>();
+        try
+        {
+            _playwright ??= await Playwright.CreateAsync();
+            var pages = new List<IPage>();
+            foreach (var port in ports)
+            {
+                try
+                {
+                    var browser = await _playwright.Chromium.ConnectOverCDPAsync($"http://127.0.0.1:{port}", new() { Timeout = (float)ConnectTimeout.TotalMilliseconds });
+                    browsers.Add(browser);
+                    pages.AddRange(browser.Contexts.SelectMany(context => context.Pages).Where(page => !page.IsClosed && IsPickable(page)));
+                }
+                catch (PlaywrightException exception)
+                {
+                    logger.LogWarning(exception, "Could not reach the browser on port {Port} for the extraction preview", port);
+                }
+            }
+            var target = url is null ? pages.LastOrDefault() : pages.LastOrDefault(page => page.Url == url) ?? pages.LastOrDefault(page => Session.SameOriginOf(page.Url, url));
+            if (target is null) return null;
+            var read = await target.Locator(WebExtractScript.Selector(itemSelector)).EvaluateAllAsync<JsonElement>(WebExtractScript.Source, WebExtractScript.Arguments(columns, maxRows));
+            var rows = read.GetProperty("rows").EnumerateArray()
+                .Select(row => (IReadOnlyList<string>)row.EnumerateArray().Select(cell => cell.GetString() ?? string.Empty).ToList())
+                .ToList();
+            return new WebExtractPreviewResult(read.GetProperty("count").GetInt32(), rows, target.Url, await target.TitleAsync());
+        }
+        finally
+        {
+            // For DevTools connections this only disconnects; the browsers stay open.
+            foreach (var browser in browsers)
+            {
+                try
+                {
+                    await browser.CloseAsync();
+                }
+                catch (PlaywrightException)
+                {
+                    // Already gone.
+                }
+            }
+            _gate.Release();
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
@@ -174,6 +223,8 @@ public sealed class RobotBrowserPicker(ILogger<RobotBrowserPicker> logger) : IRo
                 return null;
             }
         }
+
+        public static bool SameOriginOf(string a, string b) => SameOrigin(a, b);
 
         private static bool SameOrigin(string a, string b) =>
             Uri.TryCreate(a, UriKind.Absolute, out var first) && Uri.TryCreate(b, UriKind.Absolute, out var second)

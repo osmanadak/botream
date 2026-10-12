@@ -2,10 +2,15 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { App, Button, Collapse, Empty, Form, Modal, Select, Tooltip } from 'antd';
 import { BlockOutlined, CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, PlusOutlined, QuestionCircleOutlined, ScissorOutlined } from '@ant-design/icons';
 import {
+  acceptsErrorOption,
+  acceptsFormula,
+  isFormula,
   canRemoveClause,
   CLAUSE_DEFINITIONS,
   COMMAND_DEFINITIONS,
+  ERROR_TO_PARAM,
   findNode,
+  ON_ERROR_PARAM,
   getSpecParams,
   summarizeCommand,
   topLevelSelection,
@@ -33,7 +38,10 @@ import { palette } from '@/theme/themeConfig';
 import { ElementPropertiesEditor } from './ElementPropertiesEditor';
 import { HealingSuggestionCard } from './HealingSuggestionCard';
 import { DurationEditor } from './DurationEditor';
+import { ErrorOptionFields } from './ErrorOptionFields';
+import { FormulaButton, FormulaField } from './FormulaField';
 import { HumanTaskFormEditor } from './HumanTaskFormEditor';
+import { ExtractColumnsEditor } from './ExtractWizard/ExtractColumnsEditor';
 import { ParamField, paramLabel } from './ParamField';
 import { RunTaskMappings } from './RunTaskMappings';
 import { t } from '@/i18n';
@@ -62,6 +70,9 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
       {definitions.filter((definition) => !definition.hidden).map((definition) => {
         const problem = errors.get(definition.name);
         const isTyped = typedValue?.param === definition.name;
+        // Values, text, numbers and true/false may be formulas (=$price$ * 1.2): an fx button opens the builder.
+        const formulaCapable = acceptsFormula(definition);
+        const formula = formulaCapable && isFormula(params[definition.name]) ? params[definition.name] : undefined;
         return (
           <Form.Item
             key={definition.name}
@@ -74,18 +85,35 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
                     <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 12 }} />
                   </Tooltip>
                 )}
+                {formulaCapable && (
+                  <FormulaButton
+                    label={paramLabel(definition.name)}
+                    value={params[definition.name]}
+                    variables={variables}
+                    onChange={(value) => onChange(definition.name, value)}
+                  />
+                )}
               </span>
             }
             required={definition.required}
             validateStatus={problem ? problem.severity : undefined}
             // The typed editor shows its own format problems.
-            help={isTyped && problem?.severity === 'error' ? undefined : problem?.message}
+            help={isTyped && formula === undefined && problem?.severity === 'error' ? undefined : problem?.message}
             className="mb-4"
           >
-            {definition.picker === 'webProperties' || definition.picker === 'desktopProperties' ? (
+            {formula !== undefined ? (
+              <FormulaField
+                label={paramLabel(definition.name)}
+                value={formula}
+                variables={variables}
+                onChange={(value) => onChange(definition.name, value)}
+              />
+            ) : definition.picker === 'webProperties' || definition.picker === 'desktopProperties' ? (
               <ElementPropertiesEditor kind={definition.picker === 'webProperties' ? 'web' : 'desktop'} params={params} onChange={onPatch} />
             ) : definition.picker === 'humanTaskForm' ? (
               <HumanTaskFormEditor params={params} onChange={onPatch} />
+            ) : definition.picker === 'webExtract' ? (
+              <ExtractColumnsEditor params={params} onChange={onPatch} />
             ) : definition.picker === 'duration' ? (
               <DurationEditor params={params} onChange={onPatch} />
             ) : isTyped ? (
@@ -158,7 +186,13 @@ interface NodePropertiesProps {
 }
 
 /** Type/action selector + generated fields for any command or clause spec. */
-function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps & { node: Command | CommandClause; spec: ParamSpec }) {
+function ParamsForm({
+  node,
+  spec,
+  diagnostics,
+  variables,
+  errorOption = false,
+}: NodePropertiesProps & { node: Command | CommandClause; spec: ParamSpec; /** Offer the "On error" option (simple commands). */ errorOption?: boolean }) {
   const { discriminator } = spec;
   const discriminatorValue = discriminator ? node.params[discriminator.param] : undefined;
   // Params another field's editor sets (humantask --required with the --fields form) are not fields of their own.
@@ -217,12 +251,19 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
     const next: CommandParams = {};
     if (discriminator && value !== undefined) next[discriminator.param] = value;
     for (const [name, paramValue] of Object.entries(node.params)) {
-      if (name !== discriminator?.param && (allowed.has(name) || spec.allowsExtraParams)) next[name] = paramValue;
+      // The on-error option belongs to the command, whatever its action.
+      const reserved = errorOption && (name === ON_ERROR_PARAM || name === ERROR_TO_PARAM);
+      if (name !== discriminator?.param && (allowed.has(name) || spec.allowsExtraParams || reserved)) next[name] = paramValue;
     }
     editorActions.setParams(node.id, next);
   };
 
-  if (!discriminator && params.length === 0 && !spec.allowsExtraParams) return null;
+  if (!discriminator && params.length === 0 && !spec.allowsExtraParams && !errorOption) return null;
+  const errorFields = errorOption ? <ErrorOptionFields params={node.params} errors={errors} variables={variables} onPatch={setParams} /> : null;
+  const optionalCount = optional.length + (errorOption ? 1 : 0);
+  const optionalInUse =
+    optional.some((param) => node.params[param.name] !== undefined || errors.has(param.name)) ||
+    (errorOption && [ON_ERROR_PARAM, ERROR_TO_PARAM].some((name) => node.params[name] !== undefined || errors.has(name)));
 
   const variantNames = discriminator ? Object.keys(discriminator.variants) : [];
   const variantDescription = discriminatorValue ? commandText(discriminator?.variants[discriminatorValue]?.description) : undefined;
@@ -262,20 +303,28 @@ function ParamsForm({ node, spec, diagnostics, variables }: NodePropertiesProps 
         <RunTaskMappings params={node.params} variables={variables} onChange={(next) => editorActions.setParams(node.id, next)} />
       )}
       {/* With no required fields there is nothing to hide the optional ones behind (e.g. catch). */}
-      {optional.length > 0 && required.length === 0 && !discriminator && (
-        <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />
+      {optionalCount > 0 && required.length === 0 && !discriminator && (
+        <>
+          <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />
+          {errorFields}
+        </>
       )}
-      {optional.length > 0 && (required.length > 0 || discriminator) && (
+      {optionalCount > 0 && (required.length > 0 || discriminator) && (
         <Collapse
           ghost
           size="small"
           className="-mx-4 mb-2"
-          defaultActiveKey={optional.some((param) => node.params[param.name] !== undefined || errors.has(param.name)) ? ['optional'] : []}
+          defaultActiveKey={optionalInUse ? ['optional'] : []}
           items={[
             {
               key: 'optional',
-              label: <span style={{ fontWeight: 500, color: palette.textMuted }}>{t('Optional settings ({count})', { count: optional.length })}</span>,
-              children: <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />,
+              label: <span style={{ fontWeight: 500, color: palette.textMuted }}>{t('Optional settings ({count})', { count: optionalCount })}</span>,
+              children: (
+                <>
+                  <FieldList definitions={optional} params={node.params} errors={errors} variables={variables} typedValue={typedValue} onChange={setParam} onPatch={setParams} />
+                  {errorFields}
+                </>
+              ),
             },
           ]}
         />
@@ -295,7 +344,7 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
         help={<CommandHelp type={command.type} activeVariant={definition.discriminator ? command.params[definition.discriminator.param] : undefined} />}
       />
       {healing && <HealingSuggestionCard command={command} suggestion={healing} />}
-      <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} />
+      <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} errorOption={acceptsErrorOption(command.type)} />
       {blockSections(command.type).length > 0 && (
         <div className="px-5 pb-2">
           <div className="mb-2" style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13 }}>

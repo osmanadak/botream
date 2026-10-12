@@ -38,6 +38,14 @@ const TEXTS: Readonly<Record<string, string>> = {
   'The address of the page': t('The address of the page'),
   'The table on the page (Capture)': t('The table on the page (Capture)'),
   'The Excel file to write': t('The Excel file to write'),
+  // Collect search results from several pages into Excel
+  'Collect search results from several pages into Excel': t('Collect search results from several pages into Excel'),
+  'Opens a search page, reads every result (title, link, text) page after page with Extract data and writes them into an Excel file.': t(
+    'Opens a search page, reads every result (title, link, text) page after page with Extract data and writes them into an Excel file.',
+  ),
+  'The address of the search results': t('The address of the search results'),
+  'The results, their values and the Next button (Extract data wizard)': t('The results, their values and the Next button (Extract data wizard)'),
+  'The number of pages and the Excel file': t('The number of pages and the Excel file'),
   // Process work queue items
   'Process work queue items': t('Process work queue items'),
   'Takes the items of a work queue one at a time; a finished item is completed, an item that fails is marked failed with the reason (and retried by the queue).': t(

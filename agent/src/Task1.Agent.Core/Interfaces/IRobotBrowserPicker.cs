@@ -33,4 +33,16 @@ public interface IRobotBrowserPicker
 
     /// <summary>Removes the picker from all pages and lets go of the browsers (they stay open).</summary>
     Task StopAsync();
+
+    /// <summary>
+    /// The Extract data wizard's preview in those browsers: reads the items matching
+    /// <paramref name="itemSelector"/> (count and the first <paramref name="maxRows"/> rows) in the
+    /// page at <paramref name="url"/> (same address, else same site; the newest page when
+    /// <paramref name="url"/> is null). Null when no such page is open.
+    /// </summary>
+    Task<WebExtractPreviewResult?> PreviewExtractAsync(string? url, string itemSelector, IReadOnlyList<WebExtractColumn> columns, int maxRows, CancellationToken cancellationToken) =>
+        Task.FromResult<WebExtractPreviewResult?>(null);
 }
+
+/// <summary>What a preview of the Extract data wizard found: the number of items, the first rows, and the page.</summary>
+public sealed record WebExtractPreviewResult(int Count, IReadOnlyList<IReadOnlyList<string>> Rows, string Url, string Title);

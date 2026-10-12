@@ -11,6 +11,7 @@ import {
   DeleteOutlined,
   EyeInvisibleOutlined,
   EyeOutlined,
+  ForwardOutlined,
   HolderOutlined,
   MedicineBoxOutlined,
   MoreOutlined,
@@ -19,7 +20,7 @@ import {
   ThunderboltOutlined,
   VerticalAlignBottomOutlined,
 } from '@ant-design/icons';
-import { canRemoveClause, canRunFrom, COMMAND_DEFINITIONS, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
+import { canRemoveClause, canRunFrom, COMMAND_DEFINITIONS, continuesOnError, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
 import { runSelectionNow } from '@/components/Execution/runNow';
 import { useHealedCommands } from '@/hooks/useHealings';
 import { t } from '@/i18n';
@@ -305,6 +306,8 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
   const summary = summarizeCommand(command);
   const colors = commandColors(command.type);
   const isBlock = definition.kind === 'block';
+  // The task error handler runs outside the normal flow: a tinted card tells it apart.
+  const isErrorHandler = command.type === 'onerror';
 
   // Menu actions apply to the whole selection when this block is part of it, otherwise to this block alone.
   const inMultiSelection = selected && selectionSize > 1;
@@ -434,7 +437,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
       onClick={(event) => onSelect(command.id, event)}
       className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5 transition-shadow"
       style={{
-        background: stoppedHere ? (stoppedHere === 'error' ? '#fef3f2' : '#fffbeb') : selected ? '#fbfbff' : palette.surface,
+        background: stoppedHere ? (stoppedHere === 'error' ? '#fef3f2' : '#fffbeb') : selected ? '#fbfbff' : isErrorHandler ? '#fffbfa' : palette.surface,
         border: `1px solid ${stoppedHere ? (stoppedHere === 'error' ? palette.danger : '#f59e0b') : selected ? palette.primary : isIncomplete ? '#fedf89' : hasErrors ? '#fda29b' : palette.border}`,
         // Block commands get a colored accent on the left edge.
         boxShadow: [
@@ -486,6 +489,20 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
         >
           <CaretRightFilled /> {stoppedHere === 'error' ? t('Failed here') : t('Stopped here')}
         </span>
+      )}
+      {isErrorHandler && (
+        <Tooltip title={t('Runs only when an error that no catch handled is about to fail the task; it does not run in the normal flow.')}>
+          <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#fee4e2', color: '#b42318', fontSize: 11, fontWeight: 600 }}>
+            {t('Only when the task fails')}
+          </span>
+        </Tooltip>
+      )}
+      {continuesOnError(command) && (
+        <Tooltip title={t('On error: continue. When this command fails (after its retries), the failure is logged and the task goes on with the next command.')}>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5" style={{ background: '#f2f4f7', color: '#475467', fontSize: 11, fontWeight: 600 }}>
+            <ForwardOutlined /> {t('Continues on error')}
+          </span>
+        </Tooltip>
       )}
       {healed && (
         <Tooltip

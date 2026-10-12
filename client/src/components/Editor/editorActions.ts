@@ -264,7 +264,15 @@ export const editorActions = {
   },
 
   add(type: CommandName, location?: TreeLocation, params?: CommandParams): void {
-    const { commands, selectedId, setCommands } = useEditorStore.getState();
+    const { commands, selectedId, setCommands, select } = useEditorStore.getState();
+    if (type === 'onerror') {
+      // One task error handler, on the main level at the end of the task (where it is dropped does not matter).
+      const existing = commands.find((command) => command.type === 'onerror');
+      if (existing) return select(existing.id);
+      const handler: Command = { ...createCommand('onerror', newId), params: { error: 'error', ...params } };
+      setCommands(insertCommand(commands, handler, { container: null, index: commands.length }), handler.id);
+      return;
+    }
     const created = createCommand(type, newId);
     const command = params ? { ...created, params: { ...created.params, ...params } } : created;
     setCommands(insertCommand(commands, command, location ?? insertionPoint(commands, selectedId)), command.id);

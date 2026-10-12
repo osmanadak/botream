@@ -18,7 +18,8 @@ import type {
 } from '../shared/protocol';
 import { AGENT_URL } from '../shared/protocol';
 import { t } from '../shared/i18n';
-import { chooseTargetTab } from './targetTab';
+import { chooseTargetTab, previewTab } from './targetTab';
+import { extractInPage, type ExtractPageResult } from '../content/extract';
 
 interface ActiveCapture {
   captureId: string;
@@ -95,6 +96,40 @@ async function handleAgentMessage(message: AgentToExtension): Promise<void> {
     case 'capture:finish':
       if (capture?.captureId === message.captureId) void finishRecording();
       break;
+    case 'extract:preview':
+      void previewExtract(message);
+      break;
+  }
+}
+
+// ─── Extract data preview ─────────────────────────────────────────────
+
+/**
+ * Reads the wizard's items in the tab showing the page they were clicked in (same address, else
+ * the same site): the item count and the first rows, for the editor's live preview.
+ */
+async function previewExtract(request: Extract<AgentToExtension, { type: 'extract:preview' }>): Promise<void> {
+  const { requestId } = request;
+  const tab = request.url ? previewTab(await chrome.tabs.query({}), request.url) : undefined;
+  if (!tab?.tab.id) {
+    send({ type: 'extract:preview:result', requestId, ok: false, message: 'The page is not open in this browser' });
+    return;
+  }
+  try {
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId: tab.tab.id },
+      func: extractInPage,
+      args: [{ item: request.item, columns: request.columns, maxRows: request.maxRows }],
+    });
+    const result = injection?.result as ExtractPageResult | undefined;
+    if (!result || result.error) {
+      send({ type: 'extract:preview:result', requestId, ok: false, message: result?.error ?? 'The page could not be read' });
+      return;
+    }
+    send({ type: 'extract:preview:result', requestId, ok: true, match: tab.match, count: result.count, rows: result.rows, url: tab.tab.url ?? '', title: tab.tab.title ?? '' });
+  } catch (error) {
+    // chrome:// pages, the Web Store and PDFs cannot be scripted.
+    send({ type: 'extract:preview:result', requestId, ok: false, message: error instanceof Error ? error.message : 'The page could not be read' });
   }
 }
 

@@ -557,6 +557,147 @@ public sealed class PlaywrightWebAutomation(WebAutomationOptions options) : IWeb
         return new WebTable(rows, table.GetProperty("headRows").GetInt32());
     }
 
+    /// <summary>How often the items are looked at while waiting for the next page.</summary>
+    private static readonly TimeSpan ExtractPoll = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>A Next button that cannot be used: disabled, aria-disabled, or marked disabled (on itself or the item around it).</summary>
+    private const string NextDisabledScript = """
+        element => {
+          const off = (node) => !!node && (node.disabled === true || node.getAttribute('aria-disabled') === 'true'
+            || node.classList.contains('disabled') || node.hasAttribute('disabled'));
+          return off(element) || off(element.parentElement);
+        }
+        """;
+
+    public async Task<WebExtraction> ExtractAsync(WebExtractRequest request, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var items = Locate(request.ItemSelector);
+        var rows = new List<IReadOnlyList<string>>();
+        try
+        {
+            await items.First.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = Ms(timeout) });
+        }
+        catch (TimeoutException)
+        {
+            return new WebExtraction(rows, 0, "no item matched the selector");
+        }
+
+        IReadOnlyList<IReadOnlyList<string>>? previous = null;
+        var pages = 0;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var page = await ReadItemsAsync(request, timeout, cancellationToken);
+            var fresh = NewRows(previous, page.Rows);
+            if (previous is not null && fresh.Count == 0) return new WebExtraction(rows, pages, "the next page showed the same rows");
+            pages++;
+            foreach (var row in fresh)
+            {
+                if (request.MaxRows > 0 && rows.Count >= request.MaxRows) break;
+                rows.Add(row);
+            }
+            if (request.MaxRows > 0 && rows.Count >= request.MaxRows) return new WebExtraction(rows, pages, $"the row limit ({request.MaxRows}) was reached");
+            if (string.IsNullOrWhiteSpace(request.NextSelector)) return new WebExtraction(rows, pages, "one page");
+            if (pages >= request.MaxPages) return new WebExtraction(rows, pages, $"the page limit ({request.MaxPages}) was reached");
+            if (await NextButtonProblemAsync(request.NextSelector) is { } problem) return new WebExtraction(rows, pages, problem);
+
+            await ClickAsync(request.NextSelector, WebClickKind.Single, timeout, cancellationToken);
+            if (!await WaitForOtherItemsAsync(request, page.Signature, timeout, cancellationToken))
+            {
+                return new WebExtraction(rows, pages, "the items did not change after clicking Next");
+            }
+            previous = page.Rows;
+        }
+    }
+
+    private sealed record ExtractedPage(IReadOnlyList<IReadOnlyList<string>> Rows, string Signature);
+
+    /// <summary>All items of the page in one round trip; retried while the page is navigating.</summary>
+    private async Task<ExtractedPage> ReadItemsAsync(WebExtractRequest request, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            try
+            {
+                var read = await Locate(request.ItemSelector).EvaluateAllAsync<JsonElement>(WebExtractScript.Source, WebExtractScript.Arguments(request.Columns, 0));
+                var rows = read.GetProperty("rows").EnumerateArray()
+                    .Select(row => (IReadOnlyList<string>)row.EnumerateArray().Select(cell => cell.GetString() ?? string.Empty).ToList())
+                    .ToList();
+                return new ExtractedPage(rows, read.GetProperty("signature").GetString() ?? string.Empty);
+            }
+            catch (PlaywrightException) when (DateTime.UtcNow < deadline)
+            {
+                // The page is loading (its document was replaced): read again in a moment.
+                await Task.Delay(ExtractPoll, cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>Why the Next button cannot turn the page (missing, hidden, disabled), or null when it can.</summary>
+    private async Task<string?> NextButtonProblemAsync(string selector)
+    {
+        var next = Locate(selector);
+        try
+        {
+            if (await next.CountAsync() == 0) return "there is no Next button on the last page";
+            var first = next.First;
+            if (!await first.IsVisibleAsync()) return "the Next button is hidden on the last page";
+            if (await first.EvaluateAsync<bool>(NextDisabledScript)) return "the Next button is disabled on the last page";
+            return null;
+        }
+        catch (PlaywrightException exception)
+        {
+            return $"the Next button could not be checked ({exception.Message.Split('\n')[0]})";
+        }
+    }
+
+    /// <summary>
+    /// Waits until the items differ from <paramref name="signature"/> (another page loaded or the
+    /// list was replaced) and then hold still for a moment; false when nothing changed in time.
+    /// </summary>
+    private async Task<bool> WaitForOtherItemsAsync(WebExtractRequest request, string signature, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        string? seen = null;
+        while (DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(ExtractPoll, cancellationToken);
+            string current;
+            try
+            {
+                current = (await Locate(request.ItemSelector).EvaluateAllAsync<JsonElement>(WebExtractScript.Source, WebExtractScript.Arguments([], 0)))
+                    .GetProperty("signature").GetString() ?? string.Empty;
+            }
+            catch (PlaywrightException)
+            {
+                continue; // navigating
+            }
+            if (current == signature || current.StartsWith("0|", StringComparison.Ordinal))
+            {
+                seen = null;
+                continue;
+            }
+            // The list changed; it counts once two looks in a row agree (pages that fill the list bit by bit).
+            if (seen == current) return true;
+            seen = current;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// The rows of a page that are new: all of them, none when the page shows the same rows again,
+    /// or only those after the earlier ones when a "Load more" button added rows below them.
+    /// </summary>
+    internal static IReadOnlyList<IReadOnlyList<string>> NewRows(IReadOnlyList<IReadOnlyList<string>>? previous, IReadOnlyList<IReadOnlyList<string>> current)
+    {
+        if (previous is null) return current;
+        static bool Same(IReadOnlyList<string> a, IReadOnlyList<string> b) => a.SequenceEqual(b);
+        var prefix = previous.Count <= current.Count && previous.Select((row, index) => Same(row, current[index])).All(equal => equal);
+        if (prefix) return current.Skip(previous.Count).ToList();
+        return current;
+    }
+
     public async Task<string?> GetPropertyAsync(string selector, string property, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = Find(selector);

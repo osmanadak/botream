@@ -5,8 +5,10 @@ import { t } from '@/i18n';
 // monaco-editor ≥0.55 maps `monaco-editor/*` to `esm/vs/*.js`.
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import {
+  acceptsErrorOption,
   BLOCK_END_KEYWORDS,
   CLAUSE_NAMES,
+  ERROR_OPTION_PARAMS,
   collectVariables,
   COMMAND_DEFINITIONS,
   COMMAND_NAMES,
@@ -28,7 +30,34 @@ import {
 export const DSL_LANGUAGE_ID = 'task1-dsl';
 export const DSL_THEME = 'task1-light';
 
-const BLOCK_KEYWORDS = ['step', 'endstep', 'if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'finally', 'endtry', 'switch', 'case', 'default', 'endswitch', 'retry', 'endretry', 'break', 'continue'];
+type MonarchRule = monaco.languages.IMonarchLanguageRule;
+
+/** Tokens of a formula (after its `=`); shared by the DSL editor and the formula builder. */
+export const FORMULA_TOKEN_RULES: MonarchRule[] = [
+  [/"/, 'string', '@formulaString'],
+  [/\$[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[\d+\])*\$/, 'variable'],
+  [/\$[A-Za-z_]\w*/, 'invalid'],
+  [/\d+(?:\.\d+)?/, 'number'],
+  [/[A-Za-z_]\w*(?=\s*\()/, 'function'],
+  [/\b(?:true|false|null)\b/i, 'constant'],
+  [/\b(?:and|or|not)\b/i, 'operator'],
+  [/<=|>=|<>|!=|==|[-+*/%&<>=]/, 'operator'],
+  [/[(),;]/, 'delimiter'],
+  [/\s+/, ''],
+  [/./, ''],
+];
+
+/** Text in a formula: `""` is a quote, `$references$` are filled in. */
+export const FORMULA_STRING_RULES: MonarchRule[] = [
+  [/""/, 'string.escape'],
+  [/\$[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[\d+\])*\$/, 'variable'],
+  [/[^"$]+/, 'string'],
+  [/"/, 'string', '@pop'],
+  [/$/, { token: '', next: '@popall' }],
+  [/./, 'string'],
+];
+
+const BLOCK_KEYWORDS = ['step', 'endstep', 'if', 'elseif', 'else', 'endif', 'loop', 'endloop', 'try', 'catch', 'finally', 'endtry', 'switch', 'case', 'default', 'endswitch', 'retry', 'endretry', 'onerror', 'endonerror', 'break', 'continue'];
 
 let initialized = false;
 
@@ -46,6 +75,8 @@ export function setupMonaco(): void {
     tokenizer: {
       root: [
         [/^\s*([a-zA-Z_]\w*)/, { cases: { '$1@blockKeywords': 'keyword.control', '@default': 'keyword' } }],
+        // A value starting with = is a formula (=$a$ * 2, ="Order " & $id$): highlighted up to the next --param.
+        [/(--[A-Za-z_]\w*:)(=)/, ['attribute.name', { token: 'operator.formula', next: '@formula' }]],
         [/--[A-Za-z_]\w*:/, 'attribute.name'],
         [/"/, 'string', '@string'],
         // Special keys in unquoted values, e.g. --keys:Hello[ENTER] (XPath predicates like [@id] do not match).
@@ -63,6 +94,8 @@ export function setupMonaco(): void {
         [/"/, 'string', '@pop'],
         [/./, 'string'],
       ],
+      formula: [[/$/, { token: '', next: '@pop' }], [/\s+(?=--[A-Za-z_]\w*:)/, { token: '', next: '@pop' }], ...FORMULA_TOKEN_RULES],
+      formulaString: FORMULA_STRING_RULES,
     },
   } as monaco.languages.IMonarchLanguage);
 
@@ -70,8 +103,8 @@ export function setupMonaco(): void {
     brackets: [],
     autoClosingPairs: [{ open: '"', close: '"' }],
     indentationRules: {
-      increaseIndentPattern: /^\s*(if|elseif|else|loop|try|catch|finally|switch|case|default|retry)\b.*$/,
-      decreaseIndentPattern: /^\s*(elseif|else|endif|endloop|catch|finally|endtry|case|default|endswitch|endretry)\b.*$/,
+      increaseIndentPattern: /^\s*(if|elseif|else|loop|try|catch|finally|switch|case|default|retry|onerror)\b.*$/,
+      decreaseIndentPattern: /^\s*(elseif|else|endif|endloop|catch|finally|endtry|case|default|endswitch|endretry|endonerror)\b.*$/,
     },
   });
 
@@ -88,6 +121,9 @@ export function setupMonaco(): void {
       { token: 'number', foreground: 'b42318' },
       { token: 'constant', foreground: 'b42318' },
       { token: 'operator', foreground: '7c3aed' },
+      { token: 'operator.formula', foreground: '7c3aed', fontStyle: 'bold' },
+      { token: 'function', foreground: '1d4ed8', fontStyle: 'bold' },
+      { token: 'invalid', foreground: 'd92d20' },
       { token: 'keyword.key', foreground: 'c2410c', fontStyle: 'bold' },
     ],
     colors: {
@@ -161,7 +197,8 @@ function paramsFor(command: CommandName | ClauseName, line: Line): readonly Para
   const spec = specFor(command);
   const { discriminator } = spec;
   const value = discriminator ? line?.params.find((param) => param.name === discriminator.param)?.value : undefined;
-  const params = getSpecParams(spec, value);
+  // The reserved on-error option (--onerror, --errorto) of every simple command.
+  const params = [...getSpecParams(spec, value), ...(!isClauseName(command) && acceptsErrorOption(command) ? ERROR_OPTION_PARAMS : [])];
   return discriminator ? [{ name: discriminator.param, kind: 'enum', required: discriminator.required, values: Object.keys(discriminator.variants) }, ...params] : params;
 }
 

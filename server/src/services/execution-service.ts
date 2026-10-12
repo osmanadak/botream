@@ -2,9 +2,16 @@ import {
   AGENT_EVENTS,
   downgradeCommandReferences,
   ENCLOSED_VARIABLES_CAPABILITY,
+  ERROR_HANDLING_CAPABILITY,
+  errorHandlingNeedingNewAgent,
   findReferences,
   FLOW_BLOCKS_CAPABILITY,
   flowFeatureNeedingNewAgent,
+  FORMULAS_CAPABILITY,
+  formulaNeedingNewAgent,
+  withFormulas,
+  WEB_EXTRACT_CAPABILITY,
+  webExtractNeedingNewAgent,
   MONITOR_EVENTS,
   resolveTaskReference,
   taskReferenceFor,
@@ -164,6 +171,14 @@ const DEBUG_ROLES = new Set(['Admin', 'Developer']);
 const DEBUG_RUN_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
+ * The trees as the agent gets them for formulas: every node lists its formula params, and text
+ * written with a leading `'=` loses the apostrophe (see withFormulas). Applied last, to what is sent.
+ */
+function withFormulasMarked(run: { commands: Command[]; tasks: ExecuteTaskPayload['tasks'] }): { commands: Command[]; tasks: ExecuteTaskPayload['tasks'] } {
+  return { commands: withFormulas(run.commands), tasks: run.tasks.map((called) => ({ ...called, commands: withFormulas(called.commands) })) };
+}
+
+/**
  * Starts executions on agents and records what agents report back. Status transitions only move
  * forward (Pending → Running → finished), so late or duplicate agent messages are ignored.
  */
@@ -281,8 +296,8 @@ export class ExecutionService {
       : undefined;
     const agent = await this.pickAgent(agentId, request.agentGroupId);
     this.ensureAgentRunsFlowBlocks(agent, [commands, ...tasks.map((calledTask) => calledTask.commands)]);
-    // Screen conditions (if --type:elementexists…) as commands older agents know.
-    const sent = this.withScreenConditionsFor(agent, { commands, tasks });
+    // Screen conditions (if --type:elementexists…) as commands older agents know; formulas marked for the agent.
+    const sent = withFormulasMarked(this.withScreenConditionsFor(agent, { commands, tasks }));
     const healing = await this.healingFor(task.healingPolicy);
     const globals = await this.globalValues.forExecution();
     const images = await this.picturesFor([commands, ...tasks.map((called) => called.commands)]);
@@ -531,7 +546,7 @@ export class ExecutionService {
       // switch runs as if/elseif/else, which every agent knows.
       const known = withSwitchAsIf(withVariableCommands(command.run.commands));
       this.ensureAgentRunsFlowBlocks(session.agentId, [known]);
-      const { commands: forAgent } = this.withScreenConditionsFor(session.agentId, { commands: known, tasks: [] });
+      const { commands: forAgent } = withFormulasMarked(this.withScreenConditionsFor(session.agentId, { commands: known, tasks: [] }));
       const commands = enclosed ? forAgent : downgradeCommandReferences(forAgent);
       const reply = (await this.hub.requestFromAgent(session.agentId, AGENT_EVENTS.debug, { executionId: command.executionId, run: { commands } }, DEBUG_RUN_TIMEOUT_MS)) as { ok?: boolean; error?: string | null } | null;
       if (!reply) return { ok: false, message: 'The agent did not answer in time (the commands may still be running)' };
@@ -544,13 +559,25 @@ export class ExecutionService {
   /**
    * The retry block and loop --index / --check:after run in the agent: a connected agent that does
    * not announce FLOW_BLOCKS_CAPABILITY would fail on retry or ignore the loop params, so such a
-   * task is refused with a clear message instead.
+   * task is refused with a clear message instead. Likewise the task error handler (onerror) and
+   * --onerror:continue for an agent without ERROR_HANDLING_CAPABILITY.
    */
   private ensureAgentRunsFlowBlocks(agentId: number, trees: readonly (readonly Command[])[]): void {
-    if (!this.hub.isAgentConnected(agentId) || this.hub.agentSupports(agentId, FLOW_BLOCKS_CAPABILITY)) return;
+    if (!this.hub.isAgentConnected(agentId)) return;
+    // The task error handler (onerror) and --onerror:continue run in the agent too (ERROR_HANDLING_CAPABILITY).
+    const checks = [
+      ...(this.hub.agentSupports(agentId, FLOW_BLOCKS_CAPABILITY) ? [] : [flowFeatureNeedingNewAgent]),
+      ...(this.hub.agentSupports(agentId, ERROR_HANDLING_CAPABILITY) ? [] : [errorHandlingNeedingNewAgent]),
+      // capture --action:extract (Extract data wizard) is run by the agent (WEB_EXTRACT_CAPABILITY).
+      ...(this.hub.agentSupports(agentId, WEB_EXTRACT_CAPABILITY) ? [] : [webExtractNeedingNewAgent]),
+      // Formulas in values (=$a$ * 2) are calculated by the agent (FORMULAS_CAPABILITY); older agents would take them as text.
+      ...(this.hub.agentSupports(agentId, FORMULAS_CAPABILITY) ? [] : [formulaNeedingNewAgent]),
+    ];
     for (const tree of trees) {
-      const feature = flowFeatureNeedingNewAgent(tree);
-      if (feature) throw AppError.badRequest(`The task uses ${feature}, which this agent's version cannot run. Update the agent to the current Botream Agent version`);
+      for (const check of checks) {
+        const feature = check(tree);
+        if (feature) throw AppError.badRequest(`The task uses ${feature}, which this agent's version cannot run. Update the agent to the current Botream Agent version`);
+      }
     }
   }
 

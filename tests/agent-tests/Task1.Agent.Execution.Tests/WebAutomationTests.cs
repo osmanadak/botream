@@ -770,6 +770,118 @@ public sealed class WebAutomationTests : IDisposable
         Assert.Equal("Order form", context.GetVariable("newTabTitle"));
     }
 
+    /// <summary>A product list page of the extraction tests; the last page's Next link is disabled.</summary>
+    private string ShopPage(int page, bool last)
+    {
+        var next = last ? """<a class="next disabled" aria-disabled="true">Next</a>""" : $"""<a class="next" href="shop{page + 1}.html">Next</a>""";
+        var path = Path.Combine(_folder, $"shop{page}.html");
+        File.WriteAllText(path, $"""
+            <html><head><title>Shop page {page}</title></head><body>
+              <div id="results"><ul>
+                <li><div class="card"><h3>Product {page}A</h3><span class="price">{page}0.00</span><a href="item-{page}a.html">Details</a></div></li>
+                <li><div class="card"><h3>  Product
+                  {page}B </h3><a href="item-{page}b.html">Details</a></div></li>
+              </ul></div>
+              {next}
+            </body></html>
+            """);
+        return path;
+    }
+
+    private const string ShopColumns = """[{"name":"Title","path":"./h3","read":"text"},{"name":"Price","path":"span.price","read":"text"},{"name":"Link","path":".//a","read":"href"}]""";
+
+    [Fact]
+    public async Task Extracts_repeating_items_page_after_page_until_the_next_link_is_disabled()
+    {
+        var first = ShopPage(1, last: false);
+        ShopPage(2, last: false);
+        ShopPage(3, last: true);
+        CommandNode Extract(string output, params (string Name, string Value)[] extra) =>
+            Cmd("capture", [P("action", "extract"), P("dompath", "//div[@id='results']/ul/li/div"), P("columns", ShopColumns), P("next", "a.next"), P("output", output), .. extra]);
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", new Uri(first).AbsoluteUri), P("headless", "true")),
+            Extract("all"),
+            Cmd("browser", P("action", "navigate"), P("url", new Uri(first).AbsoluteUri)),
+            Extract("firstThree", P("maxrows", "3")),
+            Cmd("browser", P("action", "navigate"), P("url", new Uri(first).AbsoluteUri)),
+            Extract("twoPages", P("maxpages", "2")),
+            Cmd("browser", P("action", "navigate"), P("url", new Uri(first).AbsoluteUri)),
+            // Without --next only the page shown is read.
+            Cmd("capture", P("action", "extract"), P("dompath", "div.card"), P("columns", """[{"name":"Title","path":"h3"}]"""), P("output", "onePage")),
+            // No item at all: an empty table with the columns, not an error.
+            Cmd("capture", P("action", "extract"), P("dompath", "div.missing"), P("columns", ShopColumns), P("timeout", "1"), P("output", "none")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        var all = Assert.IsType<Variables.DataTableValue>(context.GetVariable("all"));
+        Assert.Equal(["Title", "Price", "Link"], all.Columns);
+        Assert.Equal(6, all.Count);
+        var rows = all.Cast<IDictionary<string, object?>>().ToList();
+        Assert.Equal(["Product 1A", "Product 1B", "Product 2A", "Product 2B", "Product 3A", "Product 3B"], rows.Select(row => (string)row["Title"]!));
+        Assert.Equal("10.00", rows[0]["Price"]);
+        // A value an item does not have is empty.
+        Assert.Equal(string.Empty, rows[1]["Price"]);
+        Assert.Equal(new Uri(new Uri(first), "item-3b.html").AbsoluteUri, rows[5]["Link"]);
+        Assert.Equal(3, Assert.IsType<Variables.DataTableValue>(context.GetVariable("firstThree")).Count);
+        Assert.Equal(4, Assert.IsType<Variables.DataTableValue>(context.GetVariable("twoPages")).Count);
+        var onePage = Assert.IsType<Variables.DataTableValue>(context.GetVariable("onePage"));
+        Assert.Equal(["Title"], onePage.Columns);
+        Assert.Equal(2, onePage.Count);
+        var none = Assert.IsType<Variables.DataTableValue>(context.GetVariable("none"));
+        Assert.Equal(["Title", "Price", "Link"], none.Columns);
+        Assert.Empty(none);
+        Assert.Contains(log.Messages(), message => message.Contains("Extracted 6 row(s) from 3 page(s)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Extracts_lists_a_script_redraws_or_extends_and_stops_when_the_page_does_not_change()
+    {
+        var page = Path.Combine(_folder, "app.html");
+        File.WriteAllText(page, """
+            <html><body>
+              <div id="list"></div>
+              <button id="next">Next</button><button id="more">Load more</button><button id="stuck">Nothing</button>
+              <script>
+                const data = [['A1', 'A2'], ['B1', 'B2'], ['C1']];
+                let page = 0;
+                const row = (text) => { const div = document.createElement('div'); div.className = 'row'; div.innerHTML = '<b>' + text + '</b><img src="' + text + '.png">'; return div; };
+                const show = (append) => {
+                  const list = document.getElementById('list');
+                  if (!append) list.innerHTML = '';
+                  for (const text of data[page]) list.appendChild(row(text));
+                  document.getElementById('next').disabled = page === data.length - 1;
+                  if (page === data.length - 1) document.getElementById('more').remove();
+                };
+                document.getElementById('next').onclick = () => setTimeout(() => { page++; show(false); }, 300);
+                document.getElementById('more').onclick = () => setTimeout(() => { page++; show(true); }, 300);
+                show(false);
+              </script>
+            </body></html>
+            """);
+        const string columns = """[{"name":"Name","path":"./b"},{"name":"Picture","path":"./img","read":"src"}]""";
+        var url = new Uri(page).AbsoluteUri;
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("browser", P("action", "open"), P("url", url), P("headless", "true")),
+            Cmd("capture", P("action", "extract"), P("dompath", "#list > div.row"), P("columns", columns), P("next", "#next"), P("output", "paged")),
+            Cmd("browser", P("action", "navigate"), P("url", url)),
+            Cmd("capture", P("action", "extract"), P("dompath", "#list > div.row"), P("columns", columns), P("next", "#more"), P("output", "loaded")),
+            Cmd("browser", P("action", "navigate"), P("url", url)),
+            Cmd("capture", P("action", "extract"), P("dompath", "#list > div.row"), P("columns", columns), P("next", "#stuck"), P("timeout", "2"), P("output", "stuck")),
+        ], engine: WebEngine());
+
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        string Names(string variable) => string.Join(",", Assert.IsType<Variables.DataTableValue>(context.GetVariable(variable)).Cast<IDictionary<string, object?>>().Select(row => (string)row["Name"]!));
+        Assert.Equal("A1,A2,B1,B2,C1", Names("paged"));
+        // "Load more" keeps the earlier rows on the page: they are not read twice.
+        Assert.Equal("A1,A2,B1,B2,C1", Names("loaded"));
+        Assert.Equal("A1,A2", Names("stuck"));
+        var first = (IDictionary<string, object?>)Assert.IsType<Variables.DataTableValue>(context.GetVariable("paged"))[0]!;
+        Assert.Equal(new Uri(new Uri(url), "A1.png").AbsoluteUri, first["Picture"]);
+        Assert.Contains(log.Messages(), message => message.Contains("did not change after clicking Next", StringComparison.Ordinal));
+    }
+
     /// <summary>Botream browser profiles whose browser is running (it keeps the profile's lockfile open).</summary>
     private static List<string> RunningProfiles(string profiles)
     {

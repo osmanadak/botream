@@ -118,7 +118,8 @@ public sealed class JsonExecutor : ICommandExecutor
             case "json":
                 return value is string ? JsonData.Parse(text) : value;
             case "auto":
-                return context.EvaluateTyped(raw);
+                // A formula already has its type; other text is read as a typed literal.
+                return command.IsFormula("value") ? value : context.EvaluateTyped(raw);
             default:
                 throw new DslRuntimeException($"Unknown --valuetype '{command.Param("valuetype")}'. Use auto, string, number, boolean or json.");
         }

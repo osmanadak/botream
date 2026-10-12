@@ -8,11 +8,12 @@ import { palette } from '@/theme/themeConfig';
 import { ClauseIconTile, CommandIconTile } from './commandVisuals';
 import { editorActions } from './editorActions';
 import { quickAddEntries, searchQuickAdd, type QuickAddEntry } from './quickAddEntries';
+import { addExtractData } from '@/components/PropertiesPanel/ExtractWizard/extractWizardStore';
 
 const RECENT_KEY = 'botream.quickAdd.recent';
 const RECENT_LIMIT = 8;
 /** Shown before anything is typed, after the recent ones. */
-const STARTERS = ['browser:open', 'capture:click', 'capture:settext', 'excel:read', 'loop', 'if', 'set', 'log', 'delay', 'mail:send'];
+const STARTERS = ['browser:open', 'capture:click', 'capture:settext', 'capture:extract:wizard', 'excel:read', 'loop', 'if', 'set', 'log', 'delay', 'mail:send'];
 
 function readRecent(): string[] {
   try {
@@ -94,6 +95,10 @@ export function QuickAdd() {
         message.info(problem);
         return;
       }
+    } else if (entry.wizard === 'webExtract' || (entry.type === 'capture' && entry.params?.action === 'extract')) {
+      // Extract data is made with its wizard; the properties panel opens it for the new block.
+      addExtractData();
+      keepOpen = false;
     } else {
       editorActions.add(entry.type, undefined, entry.params);
     }

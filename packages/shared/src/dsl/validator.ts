@@ -8,11 +8,14 @@ import type {
 } from '../types/commands.js';
 import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getSpecParams, isClauseName, isCommandName } from './command-definitions.js';
 import { didYouMean, sortDiagnostics, type DslDiagnostic, type SourceSpan } from './diagnostics.js';
+import { acceptsErrorOption, ERROR_OPTION_PARAMS, ERROR_TO_PARAM, ON_ERROR_PARAM } from './error-handling.js';
+import { formulaParamNames, isFormula, validateFormula } from './formulas.js';
 import { parseKeySequence } from './keys.js';
 import { parseDsl, type ParseOptions, type ParseResult, type SourceMap } from './parser.js';
 import { codeParamNames, findOpenReferences, isVariableReference, VARIABLE_REFERENCE_PATTERN } from './references.js';
 import { checkTypedValue, NUMBER_LITERAL } from './values.js';
 import { collectVariables, RESERVED_VARIABLE_NAMES } from './variables.js';
+import { parseExtractColumns } from './web-extract.js';
 
 export { VARIABLE_REFERENCE_PATTERN };
 export const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -33,6 +36,8 @@ interface Scope {
 
 class CommandValidator {
   readonly diagnostics: DslDiagnostic[] = [];
+  /** The task already has its (enabled) error handler: a second onerror is never used. */
+  private seenErrorHandler = false;
 
   /**
    * @param variableNames lower-cased names of the task's variables; `$name` without the closing
@@ -85,9 +90,13 @@ class CommandValidator {
         this.report(command, 'missing-param', "Set --message (only inside a catch section can 'throw' pass the caught error on without one)", 'message');
       }
 
+      if (command.type === 'onerror') this.validateErrorHandlerPosition(command, isRoot);
+
       const definition = COMMAND_DEFINITIONS[command.type];
-      this.validateParams(command, definition);
+      this.validateParams(command, withErrorOption(definition));
+      this.validateErrorOption(command, definition);
       this.validateBrowserReference(command);
+      this.validateExtractColumns(command);
       this.validateStructure(command, definition);
       this.validateChildren(command, scope);
     }
@@ -111,8 +120,47 @@ class CommandValidator {
     );
   }
 
+  /** One task error handler, on the main level. */
+  private validateErrorHandlerPosition(command: Command, isRoot: boolean): void {
+    if (!isRoot) {
+      this.report(command, 'onerror-position', 'The task error handler (onerror) goes on the main level of the task, not inside another block');
+    } else if (this.seenErrorHandler) {
+      this.report(command, 'duplicate-onerror', 'A task has only one error handler (onerror): this one would never run');
+    }
+    if (isRoot) this.seenErrorHandler = true;
+  }
+
+  /**
+   * The reserved `--onerror` / `--errorto` option: simple commands only (blocks use try or the
+   * task's onerror), and `--errorto` only means something with `--onerror:continue`.
+   */
+  private validateErrorOption(command: Command, definition: CommandDefinition): void {
+    const onError = command.params[ON_ERROR_PARAM];
+    const errorTo = command.params[ERROR_TO_PARAM];
+    if (onError === undefined && errorTo === undefined) return;
+    const param = onError !== undefined ? ON_ERROR_PARAM : ERROR_TO_PARAM;
+    if (!acceptsErrorOption(command.type)) {
+      this.report(
+        command,
+        'error-option-not-allowed',
+        definition.kind === 'block'
+          ? `--${param} is not available on block commands: put the commands in a try block, or handle errors for the whole task with onerror`
+          : `'${command.type}' has no on-error option`,
+        param,
+      );
+      return;
+    }
+    if (errorTo !== undefined && onError?.trim().toLowerCase() !== 'continue') {
+      this.report(command, 'errorto-without-continue', '--errorto is only filled when the command continues on error (--onerror:continue)', ERROR_TO_PARAM, 'name', 'warning');
+    }
+  }
+
   private validateChildren(command: Command, scope: Scope): void {
-    const inner: Scope = { loopDepth: scope.loopDepth + (command.type === 'loop' ? 1 : 0), catchDepth: scope.catchDepth };
+    const inner: Scope = {
+      loopDepth: scope.loopDepth + (command.type === 'loop' ? 1 : 0),
+      // The task error handler holds the error like a catch section: a bare throw passes it on (the run fails).
+      catchDepth: scope.catchDepth + (command.type === 'onerror' ? 1 : 0),
+    };
     if (command.body) this.validateList(command.body, inner, false);
     for (const clause of command.branches ?? []) {
       if (isClauseName(clause.type)) this.validateClauseParams(clause);
@@ -192,6 +240,13 @@ class CommandValidator {
     }
   }
 
+  /** `capture --action:extract --columns`: a JSON list of named columns (see dsl/web-extract.ts). */
+  private validateExtractColumns(command: Command): void {
+    if (command.type !== 'capture' || command.params.action !== 'extract' || command.params.columns === undefined) return;
+    const { problem } = parseExtractColumns(command.params.columns);
+    if (problem) this.report(command, 'invalid-value', `--columns: ${problem}`, 'columns', 'value');
+  }
+
   private validateClauseParams(clause: CommandClause): void {
     if (this.sourceMap?.[clause.id]?.hasSyntaxError) return;
     this.validateParams(clause, CLAUSE_DEFINITIONS[clause.type]);
@@ -256,9 +311,15 @@ class CommandValidator {
     label: string,
   ): void {
     const byName = new Map(allowed.map((param) => [param.name, param]));
+    const formulas = formulaParamNames(node.type, params);
 
     for (const [name, value] of Object.entries(params)) {
       const definition = byName.get(name);
+      // `=…` is a formula: checked as one instead of as a literal of the param's kind.
+      if (formulas.has(name) && isFormula(value)) {
+        this.checkFormula(node, name, value);
+        continue;
+      }
       if (!definition) {
         if (!allowExtra) {
           const hint = didYouMean(name, [...byName.keys()]);
@@ -278,12 +339,34 @@ class CommandValidator {
     }
   }
 
+  /** A formula's syntax error (or references to variables the task does not have), at its position in the value. */
+  private checkFormula(node: Command | CommandClause, name: string, value: string): void {
+    for (const problem of validateFormula(value, { variableNames: this.variableNames })) {
+      const hint = problem.code === 'formula-syntax' ? ` (a value that starts with = is a formula; for text that starts with =, write '= instead)` : '';
+      const source = this.sourceMap?.[node.id]?.params[name]?.valueSpan;
+      let span: SourceSpan | undefined;
+      if (source) {
+        const width = source.endColumn - source.column;
+        // Exact columns when the value is written as it is (unquoted) or quoted without escapes.
+        const offset = width === value.length ? 0 : width === value.length + 2 ? 1 : undefined;
+        span =
+          offset === undefined
+            ? source
+            : { line: source.line, column: source.column + offset + problem.start, endColumn: Math.min(source.column + offset + Math.max(problem.end, problem.start + 1), source.endColumn) };
+      }
+      if (span) this.diagnostics.push({ severity: problem.severity, code: problem.code, message: `--${name}: ${problem.message}${hint}`, ...span, commandId: node.id, param: name });
+      else this.report(node, problem.code, `--${name}: ${problem.message}${hint}`, name, 'value', problem.severity);
+    }
+  }
+
   /** `$name` of a known variable without its closing `$` is plain text: most likely a mistake. */
   private checkOpenReferences(node: Command | CommandClause): void {
     if (this.variableNames.size === 0) return;
     const code = codeParamNames(node.type, node.params);
+    const formulas = formulaParamNames(node.type, node.params);
     for (const [name, value] of Object.entries(node.params)) {
-      if (code.has(name) || !value.includes('$')) continue;
+      // Formulas report their own unclosed references.
+      if (code.has(name) || !value.includes('$') || (formulas.has(name) && isFormula(value))) continue;
       const open = findOpenReferences(value).find((reference) => this.variableNames.has(reference.name.toLowerCase()));
       if (open) {
         this.report(
@@ -303,6 +386,7 @@ class CommandValidator {
     const param = node.type === 'set' ? 'value' : node.type === 'input' ? 'default' : undefined;
     const value = param ? node.params[param] : undefined;
     if (!param || value === undefined) return;
+    if (isFormula(value) && formulaParamNames(node.type, node.params).has(param)) return;
     const problem = checkTypedValue(node.params.type, value);
     if (problem) this.report(node, 'invalid-value', `--${param}: ${problem}`, param, 'value');
   }
@@ -321,6 +405,16 @@ class CommandValidator {
       source?.keywordSpan ?? { line: node.line ?? 0, column: 1, endColumn: 1 };
     this.diagnostics.push({ severity, code, message, ...span, commandId: node.id, ...(param ? { param } : {}) });
   }
+}
+
+/**
+ * The command's spec with the reserved `--onerror` / `--errorto` params added, so they are never
+ * reported as unknown (validateErrorOption says where they are not allowed) and their values are checked.
+ */
+function withErrorOption(definition: CommandDefinition): ParamSpec {
+  const own = new Set(definition.params.map((param) => param.name));
+  const extra = ERROR_OPTION_PARAMS.filter((param) => !own.has(param.name));
+  return extra.length > 0 ? { ...definition, params: [...definition.params, ...extra] } : definition;
 }
 
 /** Returns a description of what is wrong with a param value, or null when it is valid. */

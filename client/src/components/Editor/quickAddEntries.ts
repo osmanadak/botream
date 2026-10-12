@@ -13,6 +13,8 @@ export interface QuickAddEntry {
   params?: CommandParams;
   /** A section (else, catch…) of the selected block instead of a command. */
   clause?: ClauseName;
+  /** Opens a wizard for the new block (Extract data). */
+  wizard?: 'webExtract';
   /** Lowercase text the search looks in. */
   haystack: string;
 }
@@ -46,6 +48,7 @@ const SYNONYMS: Partial<Record<CommandName, string>> = {
   datatable: 'table rows columns cell filter sort',
   if: 'condition when check compare else',
   try: 'error catch handle exception finally',
+  onerror: 'error handler global exception fails failure whole task on error report cleanup',
   throw: 'error fail raise',
   log: 'write print trace',
   runtask: 'call subtask another task',
@@ -97,6 +100,17 @@ export function quickAddEntries(): QuickAddEntry[] {
       });
     }
   }
+  // The Extract data wizard: what people call scraping a list or table off a web page.
+  const extractLabel = t('Extract data from a web page');
+  entries.push({
+    key: 'capture:extract:wizard',
+    label: extractLabel,
+    detail: t('Reads repeating items (product cards, search results, list rows) into a table, page after page: click two items, then the values you want.'),
+    type: 'capture',
+    params: { action: 'extract' },
+    wizard: 'webExtract',
+    haystack: fold(`${extractLabel} extract data scrape scraping web page list table rows items cards products search results pages pagination next capture`),
+  });
   for (const clause of CLAUSE_NAMES) {
     const owner = CLAUSE_OWNERS[clause];
     entries.push({

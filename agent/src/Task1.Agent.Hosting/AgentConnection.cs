@@ -665,6 +665,28 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             }
             await context.SendAckDataAsync([reply]);
         });
+        client.On(AgentEvents.CaptureWebPreview, async context =>
+        {
+            var request = context.GetValue<JsonElement>(0);
+            object reply;
+            if (!_webCapture.IsRunning)
+            {
+                reply = new { reason = "The live preview needs the Botream Agent tray app on the computer where Chrome runs" };
+            }
+            else
+            {
+                string? Text(JsonElement source, string name) => source.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+                var columns = request.TryGetProperty("columns", out var list) && list.ValueKind == JsonValueKind.Array
+                    ? list.EnumerateArray().Select(column => new Task1.Agent.Core.Interfaces.WebExtractColumn(Text(column, "name") ?? string.Empty, Text(column, "path") ?? ".", Text(column, "read") ?? "text")).ToList()
+                    : [];
+                var maxRows = request.TryGetProperty("maxRows", out var max) && max.TryGetInt32(out var rows) ? rows : 5;
+                var item = Text(request, "item");
+                reply = string.IsNullOrWhiteSpace(item)
+                    ? new { reason = "No item selector to check" }
+                    : await _webCapture.PreviewExtractAsync(Text(request, "url"), item, columns, maxRows);
+            }
+            await context.SendAckDataAsync([reply]);
+        });
         client.On(AgentEvents.CaptureWebCancel, async context =>
         {
             var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;

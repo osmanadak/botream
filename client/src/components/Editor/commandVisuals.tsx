@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Icon from '@ant-design/icons';
 import {
   AimOutlined,
+  AlertOutlined,
   ApartmentOutlined,
   ApiOutlined,
   BranchesOutlined,
@@ -112,6 +113,7 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   try: <SafetyOutlined />,
   switch: <SisternodeOutlined />,
   retry: <RedoOutlined />,
+  onerror: <AlertOutlined />,
   break: <StopOutlined />,
   continue: <StepForwardOutlined />,
   throw: <WarningOutlined />,
@@ -181,6 +183,7 @@ const LABELS: Partial<Record<CommandName | ClauseName, string>> = {
   datetime: 'Date & time',
   datatable: 'Data table',
   elseif: 'Else if',
+  onerror: 'Task error handler',
 };
 
 export function commandLabel(type: CommandName | ClauseName): string {
@@ -213,8 +216,11 @@ export function ClauseIconTile({ type, size = 26 }: { type: ClauseName; size?: n
   );
 }
 
+/** The task error handler stands out: it runs only when the task fails, outside the normal flow. */
+export const ERROR_HANDLER_COLORS = { color: '#b42318', background: '#fef3f2' };
+
 export function commandColors(type: CommandName) {
-  return CATEGORY_COLORS[COMMAND_DEFINITIONS[type].category];
+  return type === 'onerror' ? ERROR_HANDLER_COLORS : CATEGORY_COLORS[COMMAND_DEFINITIONS[type].category];
 }
 
 interface CommandIconTileProps {

@@ -140,6 +140,7 @@ Boş bir sayfadan başlamak zorunda değilsiniz. Botream şablonlarla gelir: sı
 | **Type Excel rows into a web form** | Bir sayfayı okur ([excel](cmd:excel) `readrange`) ve her satır için bir web formunu doldurur. |
 | **Extract invoice fields from PDFs with AI** | Bir klasördeki her PDF'yi [ai](cmd:ai) `extract` ile okur ve alanları bir Excel raporuna yazar. |
 | **Copy a web page table into Excel** | Bir HTML tablosunu okur ([capture](cmd:capture) `gettable`) ve bir Excel dosyasına yazar. |
+| **Collect search results from several pages into Excel** | Her arama sonucunu [Veri çıkar sihirbazıyla](web-automation.html#extracting-data-from-lists-and-multiple-pages) ([capture](cmd:capture) `extract`) sayfa sayfa okur ve bir Excel dosyasına yazar. |
 | **Process work queue items** | Bir [iş kuyruğunun](queues.html) öğelerini teker teker alır; her birini bir `try`/`catch` içinde tamamlar ya da başarısız olarak işaretler. |
 | **Daily report e-mail about yesterday** | Dünün tarihini hesaplar ([datetime](cmd:datetime)), o günün rapor dosyalarını bulur ve bir özet e-postası gönderir. |
 | **Archive files older than N days** | Bir klasörde belirli bir gün sayısından beri değişmemiş dosyaları bir arşiv klasörüne taşır. |

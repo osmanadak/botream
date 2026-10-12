@@ -27,7 +27,8 @@ function startCommand(commands: readonly Command[], id: string): Command | null 
 /** True when a run can start at this command (or step): it is on the main level and enabled. */
 export function canRunFrom(commands: readonly Command[], id: string): boolean {
   const start = startCommand(commands, id);
-  return start !== null && !start.disabled && !isInsideDisabledStep(commands, id);
+  // The task error handler only runs after an error, never as a starting point.
+  return start !== null && !start.disabled && start.type !== 'onerror' && !isInsideDisabledStep(commands, id);
 }
 
 function isInsideDisabledStep(commands: readonly Command[], id: string, disabled = false): boolean {
@@ -57,7 +58,8 @@ export function runFrom(commands: readonly Command[], id: string): Command[] | n
   const start = startCommand(next, id)!;
   for (const command of mainLevel(next)) {
     if (command === start) break;
-    if (!isDeclaration(command)) command.disabled = true;
+    // The task error handler stays: it still handles the errors of the commands that run.
+    if (!isDeclaration(command) && command.type !== 'onerror') command.disabled = true;
   }
   return next;
 }

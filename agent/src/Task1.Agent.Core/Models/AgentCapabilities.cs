@@ -20,6 +20,27 @@ public static class AgentCapabilities
     /// </summary>
     public const string ScreenConditions = "screen-conditions";
 
+    /// <summary>
+    /// Task-level error handling: the task error handler (<c>onerror … endonerror</c>) and the
+    /// per-command <c>--onerror:continue</c> / <c>--errorto</c>. The server refuses tasks with them
+    /// for agents that do not announce it.
+    /// </summary>
+    public const string ErrorHandling = "error-handling";
+
+    /// <summary>
+    /// <c>capture --action:extract</c> (the Extract data wizard: repeating items into a datatable,
+    /// page after page) and the wizard's live preview (<c>capture:web:preview</c>). The server
+    /// refuses tasks with it for agents that do not announce it.
+    /// </summary>
+    public const string WebExtract = "web-extract";
+
+    /// <summary>
+    /// Formulas in values (<c>--value:=$price$ * 1.2</c>): the agent calculates the params the server
+    /// lists in <see cref="CommandNode.Formulas"/>. The server refuses tasks with formulas for agents
+    /// that do not announce it.
+    /// </summary>
+    public const string Formulas = "formulas";
+
     /// <summary>Capabilities every agent of this version has.</summary>
-    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions];
+    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas];
 }

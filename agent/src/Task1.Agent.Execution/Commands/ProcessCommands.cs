@@ -242,7 +242,8 @@ public sealed class RunTaskExecutor(Func<ExecutionEngine> engine, ITaskResolver?
     /// <summary>Guards against tasks that call each other forever.</summary>
     public const int MaxCallDepth = 20;
 
-    private static readonly HashSet<string> ReservedParams = new(StringComparer.OrdinalIgnoreCase) { "name", "retry", "retryinterval" };
+    /// <summary>Params of runtask itself (and the on-error option of every command), not inputs of the called task.</summary>
+    private static readonly HashSet<string> ReservedParams = new(StringComparer.OrdinalIgnoreCase) { "name", "retry", "retryinterval", "onerror", "errorto" };
 
     public string CommandType => "runtask";
 
@@ -259,7 +260,7 @@ public sealed class RunTaskExecutor(Func<ExecutionEngine> engine, ITaskResolver?
         {
             if (ReservedParams.Contains(key)) continue;
             if (key.Length > 2 && key.EndsWith("To", StringComparison.Ordinal)) outputs.Add((key[..^2], raw));
-            else inputs[key] = context.Evaluate(raw);
+            else inputs[key] = command.Evaluated(context, key, raw);
         }
 
         context.Log(ExecutionLogLevel.Info, $"Calling task '{task.Name}'");

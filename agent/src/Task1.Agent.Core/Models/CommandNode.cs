@@ -27,6 +27,19 @@ public sealed class CommandNode
 
     public List<CommandNode>? Branches { get; init; }
 
+    /// <summary>
+    /// The params whose value is a formula (<c>=$price$ * 1.2</c>), listed by the server when it
+    /// sends the task. Null from servers that predate formulas: then no value is a formula.
+    /// </summary>
+    public List<string>? Formulas { get; init; }
+
     /// <summary>The raw value of a parameter, or null when it is not set.</summary>
     public string? Param(string name) => Params.TryGetValue(name, out var value) ? value : null;
+
+    /// <summary>True when the param is listed in <see cref="Formulas"/> and its value starts with <c>=</c>.</summary>
+    public bool IsFormula(string name) =>
+        Formulas is { Count: > 0 } formulas
+        && formulas.Contains(name, StringComparer.Ordinal)
+        && Params.TryGetValue(name, out var value)
+        && value.StartsWith('=');
 }

@@ -240,6 +240,11 @@ export function CommandDoc({ definition, highlight = '', activeVariant }: Comman
                       <ParamTable params={variant.params} />
                     </div>
                   )}
+                  {variant.excludes && variant.excludes.length > 0 && (
+                    <div className="mt-1" style={{ color: palette.textMuted, fontSize: 12.5 }}>
+                      {t('Does not use: {params}', { params: variant.excludes.map((name) => `--${name}`).join(', ') })}
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -140,6 +140,42 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
         Assert.Equal("captured", results[0].Status);
     }
 
+    [Fact]
+    public async Task Asks_the_browsers_for_an_extraction_preview_and_takes_the_one_with_the_page()
+    {
+        using var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcba");
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+        await Task.Delay(100);
+        var columns = new[] { new Task1.Agent.Core.Interfaces.WebExtractColumn("Title", "./h3", "text") };
+
+        var pending = _bridge.PreviewExtractAsync("https://shop.example/list?page=1", "li.card", columns, 5);
+        var asked = await ReceiveAsync(chrome);
+        Assert.Equal("extract:preview", asked.GetProperty("type").GetString());
+        Assert.Equal("li.card", asked.GetProperty("item").GetString());
+        Assert.Equal("./h3", asked.GetProperty("columns")[0].GetProperty("path").GetString());
+        var requestId = asked.GetProperty("requestId").GetString();
+        Assert.Equal(requestId, (await ReceiveAsync(edge)).GetProperty("requestId").GetString());
+
+        // Edge has only the same site open; Chrome has the page itself and wins.
+        await SendAsync(edge, new { type = "extract:preview:result", requestId, ok = true, match = "site", count = 9, rows = new[] { new[] { "Other" } }, url = "https://shop.example/", title = "Shop" });
+        await SendAsync(chrome, new { type = "extract:preview:result", requestId, ok = true, match = "exact", count = 2, rows = new[] { new[] { "Lamp" }, new[] { "Desk" } }, url = "https://shop.example/list?page=1", title = "List" });
+        var reply = JsonSerializer.SerializeToElement(await pending.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(2, reply.GetProperty("count").GetInt32());
+        Assert.Equal("Desk", reply.GetProperty("rows")[1][0].GetString());
+        Assert.Equal("List", reply.GetProperty("title").GetString());
+
+        // No browser has the page: the reason comes back.
+        var missing = _bridge.PreviewExtractAsync("https://elsewhere.example/", "li", columns, 5);
+        foreach (var browser in new[] { chrome, edge })
+        {
+            var id = (await ReceiveAsync(browser)).GetProperty("requestId").GetString();
+            await SendAsync(browser, new { type = "extract:preview:result", requestId = id, ok = false, message = "The page is not open in this browser" });
+        }
+        var refused = JsonSerializer.SerializeToElement(await missing.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal("The page is not open in this browser", refused.GetProperty("reason").GetString());
+    }
+
     [Theory]
     [InlineData("https://evil.example")]
     [InlineData("null")]

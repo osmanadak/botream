@@ -55,7 +55,7 @@ The other `browser` actions are `navigate`, `refresh`, `back`, `forward`, `scrol
 |---|---|
 | Mouse | `click`, `doubleclick`, `rightclick`, `hover` |
 | Input | `settext` (replaces the field's text), `clear`, `select`, `check`, `uncheck`, `sendkeys`, `focus`, `submit` |
-| Read | `gettext`, `getproperty`, `getattribute`, `exists`, `gettable` |
+| Read | `gettext`, `getproperty`, `getattribute`, `exists`, `gettable`, `extract` |
 | Write | `setproperty` |
 | Wait and scroll | `waitfor`, `scrollto`, `scroll` |
 | Files | `upload`, `download`, `screenshot` |
@@ -209,6 +209,33 @@ endloop
 - With `--header:false`, the columns are `Column1`, `Column2`… and every row is data.
 - Cell texts are trimmed. A cell spanning several columns or rows is repeated in each.
 - The command fails when there is no table at that element.
+
+## Extracting data from lists and multiple pages
+
+Many pages show their data as repeating items rather than an HTML table: product cards, search results, rows of a list built from `div`s, often spread over several pages with a **Next** button. `extract` reads them into a `datatable`, one row per item, page after page — like *Data scraping* in UiPath or *Extract data* in Automation Anywhere. You make it with the **Extract data** wizard; no selectors to write.
+
+**Starting the wizard.** Press **Ctrl+K** and type *extract data*, or open the **Web** group of the palette and click **Extract data**. A `capture --action:extract` block is added and the wizard opens. On an existing block, click **Edit in wizard** under **Columns** (or **Wizard** next to **Selector**). Open the page in Chrome first (or run the task up to it), so the wizard can show what it finds.
+
+1. **Items.** Click **Click the first item**, switch to the browser and click one item — the whole product card, the whole search result. The wizard then asks for a **second item of the same kind**. From the two it makes a selector that matches every item: `…/ul/li[1]/div` and `…/ul/li[3]/div` become `…/ul/li/div`. When the items also share a class, or sit under an element with an id, those choices are offered too, each with the number of items it finds on the page. *"N items found on the page"* confirms the choice.
+2. **Values.** Click **Click values** and click, in one item, each value you want: the title, the price, the link, the picture. Each click adds a column with a suggested name (from the element's label or class), where it is inside the item, and what to read: the text, the address of a picture (`src`) or the value of a field. A link reads its text; choose **Link address (href)** to get the address. Press **Esc** in the page when you have them all. In the list you can rename columns (letters, digits and `_`, so they become `$row.Price$`), change what is read (any attribute name works too), edit the path, move columns up or down and remove them. The first rows of the page show below as a preview.
+3. **Pages** (optional). Choose **The data is on several pages**, click **Click the Next button** and click the page's Next button or link. Set how many pages to read at most (10 by default).
+4. **Preview.** Check the first rows, then click **Finish**. The wizard writes `--dompath`, `--columns`, `--next` and `--maxpages` and names the result `results` (change **Output** if you like).
+
+```botream
+capture --browser:$shop$ --action:extract --dompath:"//div[@id='results']/ul/li/div" --columns:[{"name":"Title","path":".//h3","read":"text"},{"name":"Price","path":".//span[@class='price']","read":"text"},{"name":"Link","path":".//a","read":"href"}] --next:"//a[normalize-space()='Next']" --maxpages:10 --output:products
+loop --type:datatable --table:$products$ --variable:row
+    log --message:"$row.Title$ costs $row.Price$"
+endloop
+```
+
+- **Columns** are a JSON list: `name`, `path` (where the value is inside the item: an XPath starting with `.`, where `.` is the item itself, or a CSS selector) and `read` (`text`, `value`, `href`, `src`, `html` or any attribute name). The properties panel shows them as a list; **Edit as text** shows the JSON.
+- **Missing values** are empty cells, never an error. When no item is found at all, the result is an empty table with the columns and the log says so.
+- **Pages:** after each page the robot clicks `--next` and waits until the items change (a new page loaded, or the list redrawn by the page). It stops when the Next button is missing, hidden or disabled, after `--maxpages` pages, when the items did not change within `--timeout`, or when a page shows the same rows again. A **Load more** button that adds rows below the earlier ones works too: each row is read once.
+- `--maxrows` limits the number of rows (0, the default, reads all). `--frame` reads items inside an iframe.
+- The live preview works in Chrome or Edge with the Botream extension and in browsers your tasks opened; it reads the tab with the page you clicked in. Without it the wizard still works — run the task to see the result.
+- `extract` needs a current Botream Agent; an older agent refuses the task with a message to update it.
+
+> **Tip:** The template **Collect search results from several pages into Excel** (New task → Start from a template) is a ready-made example: open the search page, extract, write to Excel.
 
 ## Scrolling
 

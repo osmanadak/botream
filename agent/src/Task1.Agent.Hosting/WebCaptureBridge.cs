@@ -123,6 +123,157 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
         return false;
     }
 
+    /// <summary>How long the browsers get to answer an extraction preview.</summary>
+    private static readonly TimeSpan PreviewTimeout = TimeSpan.FromSeconds(15);
+
+    /// <summary>Extraction previews waiting for the browsers' answers, by request id.</summary>
+    private readonly Dictionary<string, PendingPreview> _previews = [];
+
+    /// <summary>
+    /// The Extract data wizard's live check: reads the items matching <paramref name="itemSelector"/>
+    /// in the page at <paramref name="url"/> — in a browser a task opened (over DevTools) or in the
+    /// user's browsers (through the extension, which picks the tab with that address). The answer
+    /// for the ack: <c>{ count, rows, url, title }</c>, or <c>{ reason }</c>.
+    /// </summary>
+    public async Task<object> PreviewExtractAsync(string? url, string itemSelector, IReadOnlyList<WebExtractColumn> columns, int maxRows)
+    {
+        static object Reply(WebExtractPreviewResult result) => new { count = result.Count, rows = result.Rows, url = result.Url, title = result.Title };
+        string? problem = null;
+        if (robots is not null && robots.HasOpenBrowsers && url is not null)
+        {
+            try
+            {
+                if (await robots.PreviewExtractAsync(url, itemSelector, columns, maxRows, CancellationToken.None) is { } robot) return Reply(robot);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                problem = exception.Message.Split('\n')[0];
+            }
+        }
+        if (IsExtensionConnected)
+        {
+            var answer = await PreviewInExtensionsAsync(url, itemSelector, columns, maxRows);
+            if (answer.Result is { } found) return Reply(found);
+            problem ??= answer.Problem;
+        }
+        else if (robots is not null && robots.HasOpenBrowsers)
+        {
+            try
+            {
+                // No extension to look in: the newest page of the task's browsers.
+                if (await robots.PreviewExtractAsync(null, itemSelector, columns, maxRows, CancellationToken.None) is { } robot) return Reply(robot);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                problem ??= exception.Message.Split('\n')[0];
+            }
+        }
+        return new
+        {
+            reason = problem ?? (IsExtensionConnected || HasRobotBrowsers
+                ? "The page is not open in the browser any more"
+                : "The Botream Chrome extension is not connected to this agent: keep Chrome open with the page"),
+        };
+    }
+
+    private sealed record PreviewAnswer(WebExtractPreviewResult? Result, string? Problem);
+
+    /// <summary>Asks every connected browser; the one that has the page itself (else the same site) answers.</summary>
+    private async Task<PreviewAnswer> PreviewInExtensionsAsync(string? url, string itemSelector, IReadOnlyList<WebExtractColumn> columns, int maxRows)
+    {
+        var requestId = Guid.NewGuid().ToString("N");
+        var sockets = OpenExtensions();
+        var pending = new PendingPreview(sockets.Count);
+        lock (_gate) _previews[requestId] = pending;
+        try
+        {
+            var message = new
+            {
+                type = "extract:preview",
+                requestId,
+                url,
+                item = itemSelector,
+                columns = columns.Select(column => new { name = column.Name, path = column.Path, read = column.Read }),
+                maxRows,
+            };
+            var sent = 0;
+            foreach (var socket in sockets)
+            {
+                if (await SendAsync(message, socket)) sent++;
+            }
+            if (sent == 0) return new PreviewAnswer(null, "Could not reach the Chrome extension");
+            pending.Expect(sent);
+            await Task.WhenAny(pending.Done, Task.Delay(PreviewTimeout));
+            return pending.Best();
+        }
+        finally
+        {
+            lock (_gate) _previews.Remove(requestId);
+        }
+    }
+
+    /// <summary>The answers of the browsers to one preview request.</summary>
+    private sealed class PendingPreview(int expected)
+    {
+        private readonly object _lock = new();
+        private readonly List<(int Rank, WebExtractPreviewResult Result)> _found = [];
+        private readonly List<string> _problems = [];
+        private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _expected = expected;
+        private int _answers;
+
+        public Task Done => _done.Task;
+
+        public void Expect(int count)
+        {
+            lock (_lock)
+            {
+                _expected = count;
+                if (_answers >= _expected) _done.TrySetResult();
+            }
+        }
+
+        public void Add(int rank, WebExtractPreviewResult? result, string? problem)
+        {
+            lock (_lock)
+            {
+                if (result is not null) _found.Add((rank, result));
+                else if (problem is not null) _problems.Add(problem);
+                // The page itself was found: no need to wait for the other browsers.
+                if (++_answers >= _expected || rank >= 2) _done.TrySetResult();
+            }
+        }
+
+        public PreviewAnswer Best()
+        {
+            lock (_lock)
+            {
+                var best = _found.OrderByDescending(entry => entry.Rank).ThenByDescending(entry => entry.Result.Count).Select(entry => entry.Result).FirstOrDefault();
+                return new PreviewAnswer(best, best is null ? _problems.FirstOrDefault() ?? "The browser did not answer in time" : null);
+            }
+        }
+    }
+
+    private void HandlePreviewResult(JsonElement message)
+    {
+        var requestId = message.TryGetProperty("requestId", out var id) ? id.GetString() : null;
+        PendingPreview? pending;
+        lock (_gate) pending = requestId is null ? null : _previews.GetValueOrDefault(requestId);
+        if (pending is null) return;
+        if (!(message.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True))
+        {
+            pending.Add(0, null, message.TryGetProperty("message", out var m) ? m.GetString() : null);
+            return;
+        }
+        var rank = (message.TryGetProperty("match", out var match) ? match.GetString() : null) switch { "exact" => 2, "site" => 1, _ => 0 };
+        var rows = message.TryGetProperty("rows", out var r) && r.ValueKind == JsonValueKind.Array
+            ? r.EnumerateArray().Select(row => (IReadOnlyList<string>)(row.ValueKind == JsonValueKind.Array ? row.EnumerateArray().Select(cell => cell.ValueKind == JsonValueKind.String ? cell.GetString() ?? string.Empty : cell.ToString()).ToList() : [])).ToList()
+            : [];
+        var count = message.TryGetProperty("count", out var c) && c.TryGetInt32(out var number) ? number : rows.Count;
+        string Text(string name) => message.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : string.Empty;
+        pending.Add(rank, new WebExtractPreviewResult(count, rows, Text("url"), Text("title")), null);
+    }
+
     /// <summary>Stop clicked in the editor: the browser answers with the steps recorded so far.</summary>
     public async Task FinishRecordingAsync(string captureId)
     {
@@ -413,6 +564,9 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
                 JsonElement? steps = message.TryGetProperty("steps", out var st) && st.ValueKind == JsonValueKind.Array ? st.Clone() : null;
                 var text = message.TryGetProperty("message", out var m) ? m.GetString() : null;
                 await FinishAsync(captureId, status, element, text, from, steps);
+                break;
+            case "extract:preview:result":
+                HandlePreviewResult(message);
                 break;
         }
     }

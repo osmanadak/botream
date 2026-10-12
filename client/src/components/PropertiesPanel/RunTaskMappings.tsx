@@ -1,6 +1,6 @@
 import { App, Alert, Button, Form, Input, Skeleton, Tooltip } from 'antd';
 import { DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { referenceTo, resolveTaskReference, type CommandParams, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import { ERROR_TO_PARAM, ON_ERROR_PARAM, referenceTo, resolveTaskReference, type CommandParams, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { useFolders, useTaskInterface, useTaskList } from '@/hooks/useTasks';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
@@ -59,7 +59,8 @@ export function RunTaskMappings({ params, variables, onChange }: RunTaskMappings
 
   const inputNames = new Set(contract.inputs.map((input) => input.name));
   const outputKeys = new Set(contract.outputs.map((output) => `${output.name}${OUTPUT_SUFFIX}`));
-  const unknown = Object.keys(params).filter((key) => key !== 'name' && !inputNames.has(key) && !outputKeys.has(key));
+  // --onerror / --errorto are the command's on-error option, not mappings.
+  const unknown = Object.keys(params).filter((key) => key !== 'name' && key !== ON_ERROR_PARAM && key !== ERROR_TO_PARAM && !inputNames.has(key) && !outputKeys.has(key));
 
   /** Fills only empty mappings: inputs from same-named variables, outputs into same-named variables. */
   const autoMap = () => {

@@ -106,6 +106,17 @@ const tr: Record<string, string> = {
   'The address of the page': 'Sayfanın adresi',
   'The table on the page (Capture)': 'Sayfadaki tablo (Yakala)',
   'The Excel file to write': 'Yazılacak Excel dosyası',
+  // Extract data in the palette and Ctrl+K
+  'Extract data': 'Veri çıkar',
+  'Extract data from a web page': 'Bir web sayfasından veri çıkar',
+  'Reads repeating items (product cards, search results, list rows) into a table, page after page: click two items, then the values you want.':
+    'Tekrarlanan öğeleri (ürün kartları, arama sonuçları, liste satırları) sayfa sayfa bir tabloya okur: iki öğeye, sonra istediğiniz değerlere tıklayın.',
+  'Collect search results from several pages into Excel': 'Birkaç sayfadaki arama sonuçlarını Excel’e topla',
+  'Opens a search page, reads every result (title, link, text) page after page with Extract data and writes them into an Excel file.':
+    'Bir arama sayfası açar, Veri çıkar ile her sonucu (başlık, bağlantı, metin) sayfa sayfa okur ve bir Excel dosyasına yazar.',
+  'The address of the search results': 'Arama sonuçlarının adresi',
+  'The results, their values and the Next button (Extract data wizard)': 'Sonuçlar, değerleri ve Sonraki düğmesi (Veri çıkarma sihirbazı)',
+  'The number of pages and the Excel file': 'Sayfa sayısı ve Excel dosyası',
   'Process work queue items': 'İş kuyruğu öğelerini işle',
   'Takes the items of a work queue one at a time; a finished item is completed, an item that fails is marked failed with the reason (and retried by the queue).':
     'Bir iş kuyruğunun öğelerini teker teker alır; biten öğe tamamlanır, başarısız olan öğe nedeniyle birlikte başarısız olarak işaretlenir (ve kuyruk tarafından yeniden denenir).',
@@ -234,6 +245,7 @@ const tr: Record<string, string> = {
   '(optional, default: {value})': '(isteğe bağlı, varsayılan: {value})',
   '(optional)': '(isteğe bağlı)',
   'used here': 'burada kullanılıyor',
+  'Does not use: {params}': 'Kullanılmayan parametreler: {params}',
   'Other --name:value parameters are accepted.': 'Diğer --name:value parametreleri de kabul edilir.',
 
   // Version history and comparison
@@ -335,6 +347,13 @@ const tr: Record<string, string> = {
   // The toolbar's recorder button ("Kaydet" is Save).
   Record: 'Kayıt',
   'Stop and use the steps so far':'Durdur ve şimdiye kadarki adımları kullan',
+  // Task error handler block and the "continues on error" marker
+  'Runs only when an error that no catch handled is about to fail the task; it does not run in the normal flow.':
+    'Yalnızca hiçbir catch bloğunun ele almadığı bir hata görevi başarısız kılmak üzereyken çalışır; normal akışta çalışmaz.',
+  'Only when the task fails': 'Yalnızca görev başarısız olursa',
+  'On error: continue. When this command fails (after its retries), the failure is logged and the task goes on with the next command.':
+    'Hata olursa: devam et. Bu komut (yeniden denemelerinden sonra da) başarısız olursa hata günlüğe yazılır ve görev bir sonraki komutla devam eder.',
+  'Continues on error': 'Hatada devam eder',
 };
 
 export default tr;

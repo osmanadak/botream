@@ -31,10 +31,16 @@ public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null, IScreen
     private static readonly string[] TextOperators = ["contains", "startswith", "endswith", "matches"];
 
     /// <summary>Evaluates an <c>if</c>/<c>elseif</c>/<c>loop --type:condition</c> by its params.</summary>
-    public async Task<bool> EvaluateAsync(IReadOnlyDictionary<string, string> p, TaskExecutionContext context, CancellationToken cancellationToken)
+    /// <param name="p">The params of the command or clause.</param>
+    /// <param name="context">The run.</param>
+    /// <param name="cancellationToken">Stops waiting conditions.</param>
+    /// <param name="formulas">The params that hold formulas (<see cref="CommandNode.Formulas"/>); null: none.</param>
+    public async Task<bool> EvaluateAsync(IReadOnlyDictionary<string, string> p, TaskExecutionContext context, CancellationToken cancellationToken, IReadOnlyCollection<string>? formulas = null)
     {
+        bool IsFormula(string name, string value) => formulas is not null && value.StartsWith('=') && formulas.Contains(name);
         string Raw(string name) => p.TryGetValue(name, out var value) ? value : throw new DslRuntimeException($"Missing --{name}");
-        object? Value(string name) => p.TryGetValue(name, out var value) ? context.Evaluate(value) : null;
+        object? Value(string name) => p.TryGetValue(name, out var value) ? IsFormula(name, value) ? context.EvaluateFormula(value) : context.Evaluate(value) : null;
+        string PathText(string name) => IsFormula(name, Raw(name)) ? ValueConverter.ToText(context.EvaluateFormula(Raw(name))) : context.Interpolate(Raw(name));
 
         var type = p.TryGetValue("type", out var t) ? t.ToLowerInvariant() : "expression";
         switch (type)
@@ -49,13 +55,13 @@ public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null, IScreen
             case "boolean":
                 return ValueConverter.ToBoolean(Value("value"), "--value") == (p.GetValueOrDefault("is") != "false");
             case "fileexists":
-                return PathExists(context.Interpolate(Raw("path")), files: true);
+                return PathExists(PathText("path"), files: true);
             case "filenotexists":
-                return !PathExists(context.Interpolate(Raw("path")), files: true);
+                return !PathExists(PathText("path"), files: true);
             case "folderexists":
-                return PathExists(context.Interpolate(Raw("path")), files: false);
+                return PathExists(PathText("path"), files: false);
             case "foldernotexists":
-                return !PathExists(context.Interpolate(Raw("path")), files: false);
+                return !PathExists(PathText("path"), files: false);
             case "windowexists":
             case "windownotexists":
                 if (windowProbe is null) throw new CommandNotSupportedException("Window conditions need desktop automation, which this agent does not provide yet");
@@ -65,13 +71,13 @@ public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null, IScreen
                 return await windowProbe.WaitForWindowStateAsync(window, shouldExist: type == "windowexists", timeout, cancellationToken);
             case "elementexists":
             case "elementnotexists":
-                return await ScreenStateAsync(ScreenTarget.WebElement, type == "elementexists", p, context, cancellationToken);
+                return await ScreenStateAsync(ScreenTarget.WebElement, type == "elementexists", p, formulas, context, cancellationToken);
             case "desktopelementexists":
             case "desktopelementnotexists":
-                return await ScreenStateAsync(ScreenTarget.DesktopElement, type == "desktopelementexists", p, context, cancellationToken);
+                return await ScreenStateAsync(ScreenTarget.DesktopElement, type == "desktopelementexists", p, formulas, context, cancellationToken);
             case "imageexists":
             case "imagenotexists":
-                return await ScreenStateAsync(ScreenTarget.Image, type == "imageexists", p, context, cancellationToken);
+                return await ScreenStateAsync(ScreenTarget.Image, type == "imageexists", p, formulas, context, cancellationToken);
             default:
                 throw new DslRuntimeException($"Unknown condition type '{type}'");
         }
@@ -81,10 +87,10 @@ public sealed class ConditionEvaluator(IWindowProbe? windowProbe = null, IScreen
     /// A screen condition: the element or picture is there (<paramref name="shouldExist"/>) or not,
     /// waiting up to <c>--timeout</c> seconds (default 0: check once) for that state.
     /// </summary>
-    private async Task<bool> ScreenStateAsync(ScreenTarget target, bool shouldExist, IReadOnlyDictionary<string, string> p, TaskExecutionContext context, CancellationToken cancellationToken)
+    private async Task<bool> ScreenStateAsync(ScreenTarget target, bool shouldExist, IReadOnlyDictionary<string, string> p, IReadOnlyCollection<string>? formulas, TaskExecutionContext context, CancellationToken cancellationToken)
     {
         if (screenProbe is null) throw new CommandNotSupportedException("Element and picture conditions need screen automation, which this agent does not provide");
-        var command = new CommandNode { Id = context.CurrentCommand?.Id ?? string.Empty, Type = "if", Params = new Dictionary<string, string>(p, StringComparer.Ordinal) };
+        var command = new CommandNode { Id = context.CurrentCommand?.Id ?? string.Empty, Type = "if", Params = new Dictionary<string, string>(p, StringComparer.Ordinal), Formulas = formulas?.ToList() };
         var seconds = command.Number(context, "timeout", 0);
         if (seconds < 0) throw new DslRuntimeException("--timeout cannot be negative");
         return await screenProbe.WaitForStateAsync(target, shouldExist, command, context, TimeSpan.FromSeconds((double)seconds), cancellationToken);

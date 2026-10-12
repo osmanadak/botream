@@ -98,6 +98,10 @@ Değişkenler dolar işaretleri arasında yazılır. `$` içeren diğer her şey
 
 Veri tipleri ve sabit değerleri için [Değişkenler ve veri tipleri](variables.html) sayfasına bakın.
 
+### Değerlerde formüller {#formulas-in-values}
+
+`=` ile başlayan bir değer bir **formüldür** ve Excel'deki gibi komut çalıştığında hesaplanır: `--value:=$price$ * 1.2`, `--message:="Order " & $id$ & " is ready"`, `--value:=round($total$ * 0.18, 2)`. Formüller boşluk içerse de tırnak gerektirmez. İşleçler ve fonksiyonlar için [Formüller](formulas.html) sayfasına bakın. `=` ile başlayan bir metin yazmak için başına kesme işareti koyun: `--message:'=== done ===` (kesme işareti görev çalışırken kaldırılır).
+
 ### Eski `$name` sözdizimi {#older-name-syntax}
 
 Bu sözdiziminden önce yazılmış görevler açık bir biçim kullanıyordu (kapanış `$` işareti olmadan `$name`). Bunlar açıldıklarında otomatik olarak `$name$` biçimine yükseltilir; değiştirmeniz gerekmez. Görevde bulunan bir değişken için `$name` yazarsanız düzenleyici bir uyarı gösterir, çünkü kapanış `$` olmadan bu düz metindir.

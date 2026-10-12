@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseTargetTab } from '../../extension/src/background/targetTab';
+import { chooseTargetTab, previewTab } from '../../extension/src/background/targetTab';
 
 const tabs = [
   { id: 1, url: 'http://localhost:5173/tasks/7', lastAccessed: 500 }, // the editor
@@ -25,5 +25,14 @@ describe('chooseTargetTab', () => {
   it('skips other tabs of the Botream editor site', () => {
     const withSecondEditor = [...tabs, { id: 6, url: 'http://localhost:5173/tasks', lastAccessed: 490 }];
     expect(chooseTargetTab(withSecondEditor, 1, null)?.id).toBe(3);
+  });
+});
+
+describe('previewTab', () => {
+  it('reads the page the items were clicked in, else the same site, never another page', () => {
+    expect(previewTab(tabs, 'https://shop.example/orders?page=2')).toEqual({ tab: tabs[1], match: 'exact' });
+    expect(previewTab(tabs, 'https://shop.example/orders?page=3')).toEqual({ tab: tabs[4], match: 'site' });
+    expect(previewTab(tabs, 'https://elsewhere.example/')).toBeUndefined();
+    expect(previewTab(tabs, 'chrome://settings')).toBeUndefined();
   });
 });

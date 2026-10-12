@@ -20,20 +20,27 @@ public static class CommandParamExtensions
     public static string Required(this CommandNode command, string name) =>
         command.Param(name) ?? throw new DslRuntimeException($"Missing required parameter --{name}");
 
-    /// <summary>Evaluated value (a lone <c>$reference$</c> keeps its type), or <paramref name="fallback"/>.</summary>
+    /// <summary>
+    /// The value of a set param: a formula the server listed (<see cref="CommandNode.Formulas"/>) is
+    /// calculated, a lone <c>$reference$</c> keeps its type, other text has its references filled in.
+    /// </summary>
+    public static object? Evaluated(this CommandNode command, TaskExecutionContext context, string name, string raw) =>
+        command.IsFormula(name) ? context.EvaluateFormula(raw) : context.Evaluate(raw);
+
+    /// <summary>Evaluated value (a lone <c>$reference$</c> or a formula keeps its type), or <paramref name="fallback"/>.</summary>
     public static object? Value(this CommandNode command, TaskExecutionContext context, string name, object? fallback = null) =>
-        command.Param(name) is { } raw ? context.Evaluate(raw) : fallback;
+        command.Param(name) is { } raw ? command.Evaluated(context, name, raw) : fallback;
 
     public static string Text(this CommandNode command, TaskExecutionContext context, string name, string? fallback = null) =>
         command.Param(name) is { } raw
-            ? ValueConverter.ToText(context.Evaluate(raw))
+            ? ValueConverter.ToText(command.Evaluated(context, name, raw))
             : fallback ?? throw new DslRuntimeException($"Missing required parameter --{name}");
 
     public static decimal Number(this CommandNode command, TaskExecutionContext context, string name, decimal? fallback = null) =>
         command.Param(name) is { } raw
-            ? ValueConverter.ToNumber(context.Evaluate(raw), $"--{name}")
+            ? ValueConverter.ToNumber(command.Evaluated(context, name, raw), $"--{name}")
             : fallback ?? throw new DslRuntimeException($"Missing required parameter --{name}");
 
     public static bool Bool(this CommandNode command, TaskExecutionContext context, string name, bool fallback) =>
-        command.Param(name) is { } raw ? ValueConverter.ToBoolean(context.Evaluate(raw), $"--{name}") : fallback;
+        command.Param(name) is { } raw ? ValueConverter.ToBoolean(command.Evaluated(context, name, raw), $"--{name}") : fallback;
 }

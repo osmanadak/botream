@@ -100,7 +100,10 @@ export {
   withScreenConditionCommands,
 } from './dsl/screen-conditions.js';
 export * from './dsl/recording.js';
+export * from './dsl/web-extract.js';
 export { canRunFrom, isDeclaration, runFrom } from './dsl/run-from.js';
+export * from './dsl/error-handling.js';
+export * from './dsl/formulas.js';
 export {
   folderPathOf,
   resolveTaskReference,

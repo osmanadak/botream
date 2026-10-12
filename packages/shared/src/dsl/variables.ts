@@ -3,6 +3,7 @@ import type { VariableType } from '../types/enums.js';
 import { VARIABLE_TYPES } from '../constants/index.js';
 import { getSpecParams, specFor } from './command-definitions.js';
 import { referenceTo, replaceReferences } from './references.js';
+import { parseExtractColumns } from './web-extract.js';
 
 export interface DeclaredVariable {
   name: string;
@@ -16,6 +17,8 @@ export interface DeclaredVariable {
   initialValue?: string;
   /** Fields of a record the variable is known to hold (e.g. a file of loop --type:eachfile). */
   fields?: string[];
+  /** Columns of a datatable the variable is known to hold (e.g. capture --action:extract --columns). */
+  columns?: string[];
 }
 
 const LOOP_VARIABLE_TYPES: Partial<Record<string, VariableType>> = {
@@ -77,7 +80,7 @@ const VARIABLE_ACTION_TYPES: Partial<Record<string, VariableType>> = {
 const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, VariableType>>>> = {
   variable: VARIABLE_ACTION_TYPES,
   browser: { open: 'browser', gettabs: 'list', getcookies: 'list', getlastdialog: 'string' },
-  capture: { download: 'string', gettable: 'datatable' },
+  capture: { download: 'string', gettable: 'datatable', extract: 'datatable' },
   excel: { find: 'list' },
   window: { open: 'window', attach: 'window' },
   database: { query: 'datatable' },
@@ -234,7 +237,7 @@ export function variableParts(variable: DeclaredVariable): VariableParts {
     case 'list':
       return { shape: 'list', keys: [] };
     case 'datatable':
-      return { shape: 'table', keys: identifiers(literalKeys('datatable', variable.initialValue)) };
+      return { shape: 'table', keys: identifiers(variable.columns ?? literalKeys('datatable', variable.initialValue)) };
     case 'dictionary':
     case 'record':
       return { shape: 'keyed', keys: identifiers(literalKeys(variable.type, variable.initialValue)) };
@@ -283,7 +286,7 @@ export function collectVariables(commands: readonly Command[], options: CollectV
           if (p.variable && p.type === 'datatable') {
             // The row has the columns of the table, when its declaration shows them.
             const table = found.get(/^\$([A-Za-z_][A-Za-z0-9_]*)\$$/.exec(p.table?.trim() ?? '')?.[1] ?? '');
-            const columns = table?.type === 'datatable' ? literalKeys('datatable', table.initialValue) : [];
+            const columns = table?.type === 'datatable' ? (table.columns ?? literalKeys('datatable', table.initialValue)) : [];
             const row = found.get(p.variable);
             if (row && !row.fields && columns.length > 0) row.fields = columns;
           }
@@ -297,6 +300,20 @@ export function collectVariables(commands: readonly Command[], options: CollectV
             if (key.endsWith('To') && key.length > 2) add(value, 'runtask output', undefined, command.id);
           }
           break;
+        case 'onerror': {
+          // The agent fills `error` when --error is not set.
+          const name = p.error?.trim() || 'error';
+          add(name, 'task error handler', 'record', command.id);
+          const error = found.get(name);
+          if (error && !error.fields) error.fields = [...ERROR_FIELDS];
+          break;
+        }
+      }
+      // --onerror:continue --errorto:err (any simple command): the error record, when it failed.
+      if (p.errorto) {
+        add(p.errorto, 'error of a command', 'record', command.id);
+        const error = found.get(p.errorto);
+        if (error && !error.fields) error.fields = [...ERROR_FIELDS];
       }
       if (p.output) add(p.output, `${command.type} output`, outputType(command), command.id);
       const fields =
@@ -310,6 +327,12 @@ export function collectVariables(commands: readonly Command[], options: CollectV
       if (p.output && fields && fields.length > 0) {
         const record = found.get(p.output);
         if (record && !record.fields) record.fields = fields;
+      }
+      // Extract data: the table has the columns the wizard made ($row.Title$ in a loop over it).
+      if (p.output && command.type === 'capture' && p.action === 'extract') {
+        const table = found.get(p.output);
+        const columns = parseExtractColumns(p.columns).columns.map((column) => column.name).filter(Boolean);
+        if (table && !table.columns && columns.length > 0) table.columns = columns;
       }
       if (command.body) visit(command.body);
       for (const clause of command.branches ?? []) {
@@ -357,13 +380,19 @@ export function renameVariable(commands: readonly Command[], oldName: string, ne
         continue;
       }
       // runtask maps callee outputs with --<output>To:<variable>.
-      const namesVariable = kinds.get(key) === 'identifier' || (type === 'runtask' && !kinds.has(key) && key.endsWith('To') && key.length > 2);
+      const namesVariable =
+        kinds.get(key) === 'identifier' ||
+        // The reserved --errorto (on-error option) names the variable that receives the error.
+        key === 'errorto' ||
+        (type === 'runtask' && !kinds.has(key) && key.endsWith('To') && key.length > 2);
       next[key] = namesVariable
         ? same(value)
           ? newName
           : value
         : replaceReferences(value, (match) => (same(match.name) ? referenceTo(newName, match.path) : match.text));
     }
+    // onerror without --error fills `error`: renaming that variable names it explicitly.
+    if (type === 'onerror' && params.error === undefined && same('error')) next.error = newName;
     return next;
   };
 

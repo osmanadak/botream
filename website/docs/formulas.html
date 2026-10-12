@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulas · Botream Docs</title>
+<meta name="description" content="A formula calculates a value when the command runs, the way a formula does in an Excel cell. Any value that starts with = is a formula, so a small calculation goes right into the command that needs it. You do not need a separate block for it:">
+<link rel="alternate" hreflang="tr" href="tr/formulas.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <a class="lang-link" href="tr/formulas.html" hreflang="tr" lang="tr">Türkçe</a>
+  <span class="version">v0.1.1</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Botream documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="formulas.html" aria-current="page">Formulas</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="sap.html">SAP automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="triggers.html">Triggers</a></li><li><a href="queues.html">Work queues</a></li><li><a href="inbox.html">Inbox and human tasks</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Formulas</h1>
+      <p>A formula calculates a value when the command runs, the way a formula does in an Excel cell. Any value that starts with <code>=</code> is a formula, so a small calculation goes right into the command that needs it. You do not need a separate block for it:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>gross <span class="tok-param">--type:</span>number <span class="tok-param">--value:</span>=<span class="tok-var">$net$</span> * 1.2
+<span class="tok-cmd">log</span> <span class="tok-param">--message:</span>=<span class="tok-str">&quot;Order &quot;</span> &amp; <span class="tok-var">$orderId$</span> &amp; <span class="tok-str">&quot; is ready&quot;</span>
+<span class="tok-cmd">set</span> <span class="tok-param">--name:</span>vat <span class="tok-param">--type:</span>number <span class="tok-param">--value:</span>=round(<span class="tok-var">$total$</span> * 0.18, 2)
+<span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writecell <span class="tok-param">--session:</span>Book <span class="tok-param">--col:</span>B <span class="tok-param">--row:</span>2 <span class="tok-param">--value:</span>=format(adddays(today(), -1), <span class="tok-str">&quot;dd.MM.yyyy&quot;</span>)
+<span class="tok-cmd">if</span> <span class="tok-param">--type:</span>string <span class="tok-param">--left:</span>=upper(trim(<span class="tok-var">$status$</span>)) <span class="tok-param">--operator:</span>equals <span class="tok-param">--right:</span>APPROVED
+<span class="tok-cmd">endif</span></code></pre>
+<h2 id="in-the-editor"><a class="anchor" href="#in-the-editor" aria-hidden="true">#</a>In the editor</h2>
+<p>Fields that can hold a formula have a small <strong>fx</strong> button next to their name. It opens the <strong>formula builder</strong>:</p>
+<ul>
+<li>an input with colours for functions, text, numbers and variables; mistakes are underlined, with the reason below;</li>
+<li>the functions, grouped and searchable, each with a one-line description and an example. Click one to insert it;</li>
+<li>buttons for the operators and <strong>Insert variable</strong> (or type <code>$</code> to choose a variable);</li>
+<li>the <strong>result preview</strong>. It is calculated in the browser with sample values: the variable&#39;s initial value when the editor knows it (<code>set --value</code>, <code>input --default</code>), otherwise a value you type. Sample values are only for the preview; the task uses the real values.</li>
+</ul>
+<p>You can also type <code>=</code> at the start of a text field: the field turns into a formula field (marked <strong>fx</strong>), with a hint and the result calculated with the variables&#39; initial values. Number and true/false fields get their formula through the <strong>fx</strong> button. To go back to a plain value, remove the formula with the <strong>×</strong> in the field.</p>
+<p>In the code editor formulas are coloured too, and the editor checks them as you type: a syntax error, an unknown function or a wrong number of values is an error, and a variable the task does not have is a warning.</p>
+<h2 id="writing-formulas"><a class="anchor" href="#writing-formulas" aria-hidden="true">#</a>Writing formulas</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Written as</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Numbers</td>
+<td>With a dot, no thousands separator</td>
+<td><code>1.5</code>, <code>1000</code></td>
+</tr>
+<tr>
+<td>Text</td>
+<td>In double quotes; <code>&quot;&quot;</code> is a quote inside</td>
+<td><code>&quot;Order &quot;</code>, <code>&quot;say &quot;&quot;hi&quot;&quot;&quot;</code></td>
+</tr>
+<tr>
+<td>Variables</td>
+<td>Between dollar signs, with fields and items</td>
+<td><code>$total$</code>, <code>$order.Total$</code>, <code>$items[0]$</code>, <code>$list.Count$</code></td>
+</tr>
+<tr>
+<td>True/false, empty</td>
+<td></td>
+<td><code>true</code>, <code>false</code>, <code>null</code></td>
+</tr>
+<tr>
+<td>Arithmetic</td>
+<td><code>+ - * /</code>, <code>%</code> (remainder), parentheses</td>
+<td><code>=($a$ + $b$) * 2</code></td>
+</tr>
+<tr>
+<td>Join text</td>
+<td><code>&amp;</code></td>
+<td><code>=$first$ &amp; &quot; &quot; &amp; $last$</code></td>
+</tr>
+<tr>
+<td>Comparison</td>
+<td><code>=</code> (or <code>==</code>), <code>!=</code> (or <code>&lt;&gt;</code>), <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code></td>
+<td><code>=$amount$ &gt; 1000</code></td>
+</tr>
+<tr>
+<td>Logic</td>
+<td><code>and</code>, <code>or</code>, <code>not</code></td>
+<td><code>=$a$ &gt; 0 and not $done$</code></td>
+</tr>
+<tr>
+<td>Functions</td>
+<td><code>name(value, value, …)</code>; <code>;</code> also separates values</td>
+<td><code>=round($x$, 2)</code>, <code>=round($x$; 2)</code></td>
+</tr>
+</tbody></table>
+</div><ul>
+<li>Function names and <code>and</code>/<code>or</code>/<code>not</code> are not case-sensitive (<code>ROUND</code>, <code>Round</code> and <code>round</code> are the same).</li>
+<li><code>$references$</code> inside text are filled in too: <code>=&quot;Dear $name$,&quot;</code>.</li>
+<li>Results keep their type: a number, text, true/false, a date or empty. <code>set --type:number --value:=$a$ + 1</code> stores a number. A formula in a text field gives text (a number like <code>120</code>, a date like <code>2026-03-05 14:30:00</code>), and a number field gets the number.</li>
+<li>An empty value counts as 0 in a calculation. Text that is not a number cannot be added (<code>&quot;abc&quot; + 1</code> fails: join text with <code>&amp;</code>).</li>
+<li>Comparisons compare numbers as numbers (<code>&quot;10&quot; &gt; &quot;9&quot;</code> is true), dates by time, and everything else as text (case matters).</li>
+<li>Formulas need no quotes around the whole value, even with spaces.</li>
+</ul>
+<h3 id="text-that-starts-with"><a class="anchor" href="#text-that-starts-with" aria-hidden="true">#</a>Text that starts with =</h3>
+<p>Text that should start with <code>=</code> gets an apostrophe in front, as in Excel: <code>log --message:&#39;=== done ===</code> writes <code>=== done ===</code>. The apostrophe is removed when the task runs. Tasks saved before formulas existed are converted this way automatically, so their values keep their meaning.</p>
+<p>Some values are never formulas: conditions (<code>--condition</code>, which has its <a href="dsl.html#condition-expressions">own syntax</a>), variable names, choices from a list, JavaScript code, comments, step descriptions, and the Excel formula of <code>excel --action:writeformula</code> (it goes into the cell as written: <code>--formula:=SUM(C2:C10)</code>).</p>
+<h3 id="numbers-dates-and-cultures"><a class="anchor" href="#numbers-dates-and-cultures" aria-hidden="true">#</a>Numbers, dates and cultures</h3>
+<p>Numbers in formulas are written and read with a dot, whatever the language of the computer. A number becomes text with a dot and without trailing zeros (<code>1.50</code> becomes <code>1.5</code>). Use <code>format</code> for any other form. <code>format</code> and <code>value</code> take an optional culture: <code>format($total$, &quot;#,##0.00&quot;, &quot;tr-TR&quot;)</code> gives <code>1.234,50</code>, and <code>value(&quot;1.234,56&quot;, &quot;tr-TR&quot;)</code> gives 1234.56.</p>
+<p>Formats are .NET format strings. For numbers: <code>0</code> (a digit), <code>#</code> (a digit if there is one), <code>.</code> (decimal point), <code>,</code> (thousands), <code>%</code> (percent), or <code>N2</code> / <code>F2</code>. For dates: <code>dd</code>, <code>MM</code>, <code>yyyy</code>, <code>HH</code> (0 to 23), <code>hh</code>, <code>mm</code>, <code>ss</code>, <code>MMM</code>/<code>MMMM</code> (month name), <code>ddd</code>/<code>dddd</code> (day name), and text in single quotes.</p>
+<h2 id="functions"><a class="anchor" href="#functions" aria-hidden="true">#</a>Functions</h2>
+<h3 id="text"><a class="anchor" href="#text" aria-hidden="true">#</a>Text</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>upper(text)</code></td>
+<td>The text in capital letters</td>
+<td><code>=upper($name$)</code></td>
+</tr>
+<tr>
+<td><code>lower(text)</code></td>
+<td>The text in small letters</td>
+<td><code>=lower($email$)</code></td>
+</tr>
+<tr>
+<td><code>proper(text)</code></td>
+<td>Every word starting with a capital letter</td>
+<td><code>=proper(&quot;ali veli&quot;)</code> → <code>Ali Veli</code></td>
+</tr>
+<tr>
+<td><code>trim(text)</code></td>
+<td>The text without spaces at the start and end</td>
+<td><code>=trim($name$)</code></td>
+</tr>
+<tr>
+<td><code>len(text)</code></td>
+<td>How many characters the text has (items, for a list)</td>
+<td><code>=len($code$)</code></td>
+</tr>
+<tr>
+<td><code>left(text, count?)</code></td>
+<td>The first characters (1 when no count is given)</td>
+<td><code>=left($code$, 3)</code></td>
+</tr>
+<tr>
+<td><code>right(text, count?)</code></td>
+<td>The last characters (1 when no count is given)</td>
+<td><code>=right($iban$, 4)</code></td>
+</tr>
+<tr>
+<td><code>mid(text, start, count)</code></td>
+<td>Characters from the middle; the first character is 1</td>
+<td><code>=mid($code$, 4, 2)</code></td>
+</tr>
+<tr>
+<td><code>replace(text, find, with)</code></td>
+<td>The text with every &quot;find&quot; replaced (case-sensitive)</td>
+<td><code>=replace($amount$, &quot;,&quot;, &quot;.&quot;)</code></td>
+</tr>
+<tr>
+<td><code>substitute(text, find, with)</code></td>
+<td>Same as replace (the Excel name)</td>
+<td><code>=substitute($phone$, &quot; &quot;, &quot;&quot;)</code></td>
+</tr>
+<tr>
+<td><code>contains(text, part)</code></td>
+<td>true when the text contains the part (case-sensitive)</td>
+<td><code>=contains($subject$, &quot;Invoice&quot;)</code></td>
+</tr>
+<tr>
+<td><code>startswith(text, part)</code></td>
+<td>true when the text starts with the part</td>
+<td><code>=startswith($code$, &quot;TR&quot;)</code></td>
+</tr>
+<tr>
+<td><code>endswith(text, part)</code></td>
+<td>true when the text ends with the part</td>
+<td><code>=endswith($file$, &quot;.pdf&quot;)</code></td>
+</tr>
+<tr>
+<td><code>concat(value, …)</code></td>
+<td>The values joined into one text (like <code>&amp;</code>)</td>
+<td><code>=concat($first$, &quot; &quot;, $last$)</code></td>
+</tr>
+<tr>
+<td><code>format(value, format, culture?)</code></td>
+<td>A number or date as text in the given format</td>
+<td><code>=format($date$, &quot;dd.MM.yyyy&quot;)</code></td>
+</tr>
+<tr>
+<td><code>text(value, format, culture?)</code></td>
+<td>Same as format (the Excel name)</td>
+<td><code>=text($total$, &quot;#,##0.00&quot;)</code></td>
+</tr>
+</tbody></table>
+</div><h3 id="numbers"><a class="anchor" href="#numbers" aria-hidden="true">#</a>Numbers</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>round(number, digits?)</code></td>
+<td>Rounded to the digits after the point (0 when not given); 0.5 rounds away from zero; negative digits round to tens, hundreds…</td>
+<td><code>=round($total$ * 0.18, 2)</code></td>
+</tr>
+<tr>
+<td><code>roundup(number, digits?)</code></td>
+<td>Rounded away from zero</td>
+<td><code>=roundup($hours$, 0)</code></td>
+</tr>
+<tr>
+<td><code>rounddown(number, digits?)</code></td>
+<td>Rounded toward zero (the extra digits cut off)</td>
+<td><code>=rounddown($price$, 1)</code></td>
+</tr>
+<tr>
+<td><code>abs(number)</code></td>
+<td>The number without its sign</td>
+<td><code>=abs($difference$)</code></td>
+</tr>
+<tr>
+<td><code>min(number, …)</code></td>
+<td>The smallest of the numbers (lists included)</td>
+<td><code>=min($a$, $b$)</code></td>
+</tr>
+<tr>
+<td><code>max(number, …)</code></td>
+<td>The largest of the numbers (lists included)</td>
+<td><code>=max($a$, 0)</code></td>
+</tr>
+<tr>
+<td><code>int(number)</code></td>
+<td>The number rounded down to a whole number</td>
+<td><code>=int($amount$)</code></td>
+</tr>
+<tr>
+<td><code>mod(number, divisor)</code></td>
+<td>The remainder of a division (with the sign of the divisor)</td>
+<td><code>=mod($row$, 2)</code></td>
+</tr>
+<tr>
+<td><code>power(number, power)</code></td>
+<td>The number raised to a power</td>
+<td><code>=power(1.1, 3)</code></td>
+</tr>
+<tr>
+<td><code>sqrt(number)</code></td>
+<td>The square root</td>
+<td><code>=sqrt($area$)</code></td>
+</tr>
+<tr>
+<td><code>value(text, culture?)</code></td>
+<td>Text as a number</td>
+<td><code>=value(&quot;1.234,56&quot;, &quot;tr-TR&quot;)</code></td>
+</tr>
+</tbody></table>
+</div><h3 id="dates"><a class="anchor" href="#dates" aria-hidden="true">#</a>Dates</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>today()</code></td>
+<td>Today at 00:00</td>
+<td><code>=today()</code></td>
+</tr>
+<tr>
+<td><code>now()</code></td>
+<td>The current date and time</td>
+<td><code>=now()</code></td>
+</tr>
+<tr>
+<td><code>date(year, month, day, hour?, minute?, second?)</code></td>
+<td>A date from its parts</td>
+<td><code>=date(2026, 12, 31)</code></td>
+</tr>
+<tr>
+<td><code>adddays(date, days)</code></td>
+<td>The date plus (or minus) days</td>
+<td><code>=adddays(today(), -1)</code></td>
+</tr>
+<tr>
+<td><code>addmonths(date, months)</code></td>
+<td>The date plus months (the day is kept, or the month&#39;s last day)</td>
+<td><code>=addmonths($start$, 1)</code></td>
+</tr>
+<tr>
+<td><code>addyears(date, years)</code></td>
+<td>The date plus years</td>
+<td><code>=addyears(today(), 1)</code></td>
+</tr>
+<tr>
+<td><code>addhours(date, hours)</code></td>
+<td>The date plus hours</td>
+<td><code>=addhours(now(), 2)</code></td>
+</tr>
+<tr>
+<td><code>addminutes(date, minutes)</code></td>
+<td>The date plus minutes</td>
+<td><code>=addminutes(now(), 30)</code></td>
+</tr>
+<tr>
+<td><code>year(date)</code>, <code>month(date)</code>, <code>day(date)</code></td>
+<td>The year; the month, 1 to 12; the day, 1 to 31</td>
+<td><code>=year($date$)</code></td>
+</tr>
+<tr>
+<td><code>hour(date)</code>, <code>minute(date)</code></td>
+<td>The hour, 0 to 23; the minute, 0 to 59</td>
+<td><code>=hour(now())</code></td>
+</tr>
+<tr>
+<td><code>weekday(date)</code></td>
+<td>The day of the week: 1 Monday … 7 Sunday</td>
+<td><code>=weekday(today())</code></td>
+</tr>
+<tr>
+<td><code>datediff(start, end, unit?)</code></td>
+<td>Whole days from start to end; the unit may be <code>&quot;hours&quot;</code>, <code>&quot;minutes&quot;</code>, <code>&quot;seconds&quot;</code>, <code>&quot;months&quot;</code> or <code>&quot;years&quot;</code></td>
+<td><code>=datediff($invoiceDate$, today())</code></td>
+</tr>
+</tbody></table>
+</div><p>A date may also be written as text: <code>adddays(&quot;2026-01-31&quot;, 1)</code>.</p>
+<h3 id="logic"><a class="anchor" href="#logic" aria-hidden="true">#</a>Logic</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>if(condition, then, else?)</code></td>
+<td>One value when the condition is true, another when it is not (empty without else)</td>
+<td><code>=if($amount$ &gt; 1000, &quot;Large&quot;, &quot;Small&quot;)</code></td>
+</tr>
+<tr>
+<td><code>and(condition, …)</code></td>
+<td>true when every condition is true</td>
+<td><code>=and($a$ &gt; 0, $b$ &gt; 0)</code></td>
+</tr>
+<tr>
+<td><code>or(condition, …)</code></td>
+<td>true when any condition is true</td>
+<td><code>=or($status$ = &quot;New&quot;, $status$ = &quot;Open&quot;)</code></td>
+</tr>
+<tr>
+<td><code>not(condition)</code></td>
+<td>true when the condition is false</td>
+<td><code>=not(isempty($email$))</code></td>
+</tr>
+<tr>
+<td><code>isempty(value)</code></td>
+<td>true for empty text (spaces only included), an empty list or no value</td>
+<td><code>=isempty($note$)</code></td>
+</tr>
+<tr>
+<td><code>iferror(value, fallback)</code></td>
+<td>The value, or the fallback when calculating it fails</td>
+<td><code>=iferror(value($text$), 0)</code></td>
+</tr>
+</tbody></table>
+</div><p><code>if</code> and <code>iferror</code> calculate only the part they use, so <code>=if($count$ &gt; 0, $total$ / $count$, 0)</code> never divides by zero.</p>
+<h3 id="conversion"><a class="anchor" href="#conversion" aria-hidden="true">#</a>Conversion</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>tonumber(value)</code></td>
+<td>The value as a number</td>
+<td><code>=tonumber($quantity$) + 1</code></td>
+</tr>
+<tr>
+<td><code>totext(value)</code></td>
+<td>The value as text</td>
+<td><code>=totext($count$)</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="when-a-formula-fails"><a class="anchor" href="#when-a-formula-fails" aria-hidden="true">#</a>When a formula fails</h2>
+<p>A formula that cannot be calculated stops the command with an error that shows the formula and where the problem is, for example <code>=$a$ / 0: division by zero (position 6)</code>. As with any error, a <code>try</code> block or <code>--onerror</code> handles it. To give a value instead, use <code>iferror</code>.</p>
+<h2 id="agents"><a class="anchor" href="#agents" aria-hidden="true">#</a>Agents</h2>
+<p>Formulas are calculated by the agent. An agent from before formulas cannot run a task that uses them: the server does not send it the task and says which formula needs a newer agent. Update the agent to the current version.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="variables.html"><span>Previous</span>Variables and data types</a>
+      <a class="next" href="web-automation.html"><span>Next</span>Web automation</a>
+    </nav>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#in-the-editor">In the editor</a></li><li class="d2"><a href="#writing-formulas">Writing formulas</a></li><li class="d3"><a href="#text-that-starts-with">Text that starts with =</a></li><li class="d3"><a href="#numbers-dates-and-cultures">Numbers, dates and cultures</a></li><li class="d2"><a href="#functions">Functions</a></li><li class="d3"><a href="#text">Text</a></li><li class="d3"><a href="#numbers">Numbers</a></li><li class="d3"><a href="#dates">Dates</a></li><li class="d3"><a href="#logic">Logic</a></li><li class="d3"><a href="#conversion">Conversion</a></li><li class="d2"><a href="#when-a-formula-fails">When a formula fails</a></li><li class="d2"><a href="#agents">Agents</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

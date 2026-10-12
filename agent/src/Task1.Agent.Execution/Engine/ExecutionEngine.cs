@@ -21,7 +21,7 @@ public enum FlowSignal
 /// Runs a JSON command tree. Flow control (<c>if</c>, <c>loop</c>, <c>try</c>, <c>retry</c>, <c>break</c>,
 /// <c>continue</c>) lives here; every other command is dispatched to its <see cref="ICommandExecutor"/>.
 /// </summary>
-public sealed class ExecutionEngine
+public sealed partial class ExecutionEngine
 {
     private readonly Dictionary<string, ICommandExecutor> _executors;
     private readonly ConditionEvaluator _conditions;
@@ -71,6 +71,17 @@ public sealed class ExecutionEngine
             var error = new ExecutionError(message, exception.Line, exception.CommandType, DateTimeOffset.Now, exception.Snapshot ?? TakeSnapshot(context), exception.Type);
             context.Log(ExecutionLogLevel.Error, $"Failed at line {exception.Line?.ToString() ?? "?"} ({exception.CommandType}): {message}");
             _logger.LogWarning("Task failed at line {Line}: {Message}", exception.Line, message);
+            // The task's error handler (onerror) runs now: the screen and the variables are already kept.
+            if (FindErrorHandler(commands) is { } handler)
+            {
+                switch (await RunErrorHandlerAsync(handler, exception, context, cancellationToken))
+                {
+                    case ErrorHandlerOutcome.Completed:
+                        return Completed();
+                    case ErrorHandlerOutcome.Cancelled:
+                        return new ExecutionResult(ExecutionStatus.Cancelled, new Dictionary<string, object?>(), null);
+                }
+            }
             return new ExecutionResult(ExecutionStatus.Failed, new Dictionary<string, object?>(), error);
         }
         finally
@@ -110,7 +121,13 @@ public sealed class ExecutionEngine
         return FlowSignal.Next;
     }
 
-    private async Task<FlowSignal> ExecuteCommandAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    private async Task<FlowSignal> ExecuteCommandAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken) =>
+        // --onerror:continue: a failure (after the --retry attempts) is logged and the task goes on.
+        ContinuesOnError(command)
+            ? await ContinueOnErrorAsync(command, context, cancellationToken)
+            : await ExecuteCommandCoreAsync(command, context, cancellationToken);
+
+    private async Task<FlowSignal> ExecuteCommandCoreAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
         context.CurrentCommand = command;
         try
@@ -128,6 +145,9 @@ public sealed class ExecutionEngine
                     return await InBlockAsync(context, () => RunTryAsync(command, context, cancellationToken));
                 case "retry":
                     return await InBlockAsync(context, () => RunRetryAsync(command, context, cancellationToken));
+                case "onerror":
+                    // The task error handler does not run in the normal flow (see RunErrorHandlerAsync).
+                    return FlowSignal.Next;
                 case "break":
                     return FlowSignal.Break;
                 case "continue":
@@ -332,14 +352,14 @@ public sealed class ExecutionEngine
 
     private async Task<FlowSignal> RunIfAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        if (await _conditions.EvaluateAsync(command.Params, context, cancellationToken))
+        if (await _conditions.EvaluateAsync(command.Params, context, cancellationToken, command.Formulas))
         {
             return await ExecuteBlockAsync(command.Body ?? [], context, cancellationToken);
         }
         foreach (var clause in command.Branches ?? [])
         {
             context.CurrentCommand = clause;
-            var matches = clause.Type == "else" || await _conditions.EvaluateAsync(clause.Params, context, cancellationToken);
+            var matches = clause.Type == "else" || await _conditions.EvaluateAsync(clause.Params, context, cancellationToken, clause.Formulas);
             if (matches) return await ExecuteBlockAsync(clause.Body ?? [], context, cancellationToken);
         }
         return FlowSignal.Next;
@@ -404,10 +424,10 @@ public sealed class ExecutionEngine
                         cancellationToken.ThrowIfCancellationRequested();
                         if (!await IterationAsync(null)) break;
                     }
-                    while (await _conditions.EvaluateAsync(command.Params, context, cancellationToken));
+                    while (await _conditions.EvaluateAsync(command.Params, context, cancellationToken, command.Formulas));
                     break;
                 }
-                while (await _conditions.EvaluateAsync(command.Params, context, cancellationToken))
+                while (await _conditions.EvaluateAsync(command.Params, context, cancellationToken, command.Formulas))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!await IterationAsync(null)) break;
@@ -723,12 +743,7 @@ public sealed class ExecutionEngine
         }
 
         var message = context.Secrets.Redact(exception.Message);
-        var error = ValueConverter.NewRecord();
-        error["Message"] = message;
-        error["Type"] = exception.Type.ToString();
-        error["CommandLine"] = exception.Line is { } line ? (decimal)line : null;
-        error["CommandType"] = exception.CommandType;
-        error["Timestamp"] = DateTime.Now;
+        var error = ErrorRecord(exception, message);
         if (handler.Param("error") is { } errorVariable) context.SetVariable(errorVariable, error);
         // Tasks from servers before catch declared its error variable read a built-in $error$.
         else if (context.ImplicitErrorVariable) context.SetVariable("error", error);

@@ -24,10 +24,17 @@ import {
   directoryListingSchema,
   openWindowListSchema,
   pickPathResultSchema,
+  WEB_EXTRACT_CAPABILITY,
+  webExtractPreviewSchema,
+  type WebExtractPreview,
+  type WebExtractPreviewRequest,
 } from '@task1/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
+
+/** The page may be busy (a large list, a slow site); the agent itself gives up after 15 seconds. */
+const WEB_PREVIEW_TIMEOUT_MS = 20_000;
 
 interface CapturedElements {
   web: CapturedWebElement;
@@ -142,6 +149,22 @@ export class CaptureService {
     const reply = await this.askAgent(agentId, CAPTURE_EVENTS.pathPick, payload, PATH_PICK_TIMEOUT_SECONDS * 1000);
     const parsed = pickPathResultSchema.safeParse(reply);
     if (!parsed.success) throw AppError.conflict('The agent sent an invalid answer');
+    return parsed.data;
+  }
+
+  /**
+   * The Extract data wizard's live check: the agent reads the items (count and first rows) in the
+   * page at `url` — a browser a task opened, or the user's Chrome through the extension.
+   */
+  async previewWebExtract(request: WebExtractPreviewRequest): Promise<WebExtractPreview> {
+    const { agentId, ...payload } = request;
+    const agent = await this.pickAgent(agentId);
+    if (!this.hub.agentSupports(agent, WEB_EXTRACT_CAPABILITY)) {
+      throw AppError.conflict('The live preview needs the current Botream Agent version');
+    }
+    const reply = await this.askAgent(agent, CAPTURE_EVENTS.webPreview, payload, WEB_PREVIEW_TIMEOUT_MS);
+    const parsed = webExtractPreviewSchema.safeParse(reply);
+    if (!parsed.success) throw AppError.conflict('The agent sent an invalid preview');
     return parsed.data;
   }
 

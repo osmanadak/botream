@@ -1,6 +1,6 @@
 # Error handling and retries
 
-When a command fails, the run stops with an error unless your task handles it. Use `try`/`catch`/`finally` to react to errors, `--retry` to try flaky steps again, and `throw` to stop on purpose when the data breaks a rule of your process.
+When a command fails, the run stops with an error unless your task handles it. Use `try`/`catch`/`finally` to react to errors, `--retry` to try flaky steps again, and `throw` to stop on purpose when the data breaks a rule of your process. A [task error handler](#task-error-handler) reports and cleans up when the whole task fails, and [continue on error](#continue-on-error) lets single commands fail without stopping the task.
 
 ## try, catch and finally
 
@@ -174,6 +174,51 @@ endretry
 
 In the editor, add **Retry** from the palette (Error Handling), drop the commands into it and set the attempts in its properties. The retry block needs the current agent: an older agent is not sent such a task, and the run is refused with a message to update the agent.
 
+## The task error handler {#task-error-handler}
+
+A production robot should never just stop: when something goes wrong, it should tell someone, mark the work item and close the application it was using. Instead of wrapping the whole task in a `try`, add one **task error handler** (UiPath's Global Exception Handler, Automation Anywhere's error handler). It runs only when an error that no `catch` handled is about to fail the task:
+
+```botream
+onerror --error:err
+    log --message:"Failed at line $err.CommandLine$ ($err.CommandType$): $err.Message$" --level:error
+    screenshot --file:"C:\Botream\Errors\$System.ExecutionId$.png" --onerror:continue
+    mail --action:send --smtp:smtp.company.com --port:587 --from:robot@company.com --to:support@company.com --subject:"Robot failed: $System.TaskName$" --body:$err.Message$ --onerror:continue
+    window --action:close --window:$erp$ --onerror:continue
+endonerror
+```
+
+- Put it at the end of the task, on the main level. A task has one handler; it never runs in the normal flow.
+- `--error` names the record variable that receives the error (default `error`), with the same fields as in a catch: `$err.Message$`, `$err.Type$`, `$err.CommandLine$`, `$err.CommandType$`, `$err.Timestamp$`.
+- `--then` says how the run ends after the handler: `fail` (the default) — the run fails with the original error, as it would without a handler; `complete` — the error counts as handled and the run ends as **Completed**, with a warning in the log. Use `complete` only for tasks that must report "handled", e.g. when the handler already put the work back.
+- The screenshot and the variables of the failed run are taken **before** the handler runs, so the execution page shows the screen as it was at the failure, not after the handler closed the application. Browsers and sessions are still open while the handler runs.
+- An error inside the handler is written to the log and the run fails with the original error; the handler never runs a second time. Give its commands `--onerror:continue` (see below), so that one failing clean-up step does not skip the others.
+- It does **not** run for errors a `catch` handles, for the failed rounds of `loop --type:queue` (the loop handles those itself), for `stoptask`, or when the run is stopped or cancelled (from the web app, the tray app or because the agent shuts down). A command that times out (`--timeout`, `wait --failontimeout:true`) fails like any other command, so the handler does run.
+- **Called tasks** (`runtask`): every task's own handler handles its own errors. Afterwards the error goes on to the calling task as usual (a catch there, or the caller's handler, handles it) — unless the called task's handler says `--then:complete`; then the called task returns normally.
+- **Work queues**: when a run ends, the server puts the item it was processing back into the queue (or fails it when it is out of retries). To fail it for good with a reason, add `queue --action:fail --item:$item$ --reason:$err.Message$` to the handler.
+- **Debugging**: with *Stop at errors no catch handles* on, the debug run first stops at the command that failed; **Continue** then runs the handler, where breakpoints work as usual.
+
+In the editor, add **Task error handler** from the palette (Error Handling) or with Ctrl+K: it always goes to the end of the task, wherever you drop it, and its card is tinted red with the marker *Only when the task fails*. Its properties are **Error** and **Then**.
+
+## Continuing after a failed command {#continue-on-error}
+
+Some commands may fail without harm: deleting a temporary file that is not there, closing a window that is already closed, sending a notification. Instead of a try block around each of them, set **On error** to **Continue with the next command** in the command's optional settings (`--onerror:continue`):
+
+```botream
+file --action:delete --path:"C:\Temp\export.csv" --onerror:continue --errorto:deleteError
+if --condition:"$deleteError$ != null"
+    log --message:"Could not delete the export: $deleteError.Message$" --level:warning
+endif
+```
+
+- The command's own retries (`--retry`, and the automatic second try) happen first. When it still fails, the log gets a warning ("Line 1 (file) failed and the task goes on (--onerror:continue): …") and the task goes on with the next command.
+- `--errorto` (**Save the error to**) keeps the error as a record, with the fields of a catch's error variable. When the command went through, the variable is empty (`null`), so in a loop you never see the error of an earlier round.
+- **Stop the task** (`--onerror:stop`) is the default: a failure stops the task unless a catch or the task error handler handles it.
+- It is available on every command except blocks (if, loop, try, switch, retry, step and the task error handler) and `comment`, `input`, `output`, `break`, `continue` and `throw`. For a group of commands, use a `try` block.
+- An error the command continues after is handled: the debugger does not stop at it and the task error handler does not run.
+- In the blocks editor, such a command shows the marker *Continues on error*.
+
+The task error handler and *continue on error* need the current agent: an older agent is not sent such a task, and the run is refused with a message to update the agent.
+
 ## Waits that time out
 
 `wait` does not fail when its time is up: it logs a warning, the task goes on, and `--output` receives `false`. Add `--failontimeout:true` to make it fail, so that a catch handles it.
@@ -194,7 +239,7 @@ When an error that no catch handles ends a run, the agent keeps a snapshot befor
 - **Screen when the task failed**: a picture of the agent machine's screen at that moment (click for full size);
 - **Variables at the failure**: every variable of the task, with passwords masked and long values shortened.
 
-When the failure happens inside a called task, the snapshot is the called task's, where it actually failed.
+When the failure happens inside a called task, the snapshot is the called task's, where it actually failed. When the task has an [error handler](#task-error-handler), the snapshot is taken before the handler runs.
 
 ### AI failure analysis
 
@@ -211,3 +256,5 @@ In a debug run, **Stop at errors no catch handles** (on by default) pauses the r
 - Wrap steps that fail now and then as a whole (sign in, open the page) in a `retry` block, and put a `try` around it for what to do when every attempt failed.
 - Name the error in catch sections (`catch --error:err`) and log `$err.Message$` and `$err.CommandLine$`; the line number matches the editor.
 - In loops over many items, put the try inside the loop so one bad item does not stop the batch, or use `loop --type:queue`, which handles each item's failure for you.
+- Give every unattended task a [task error handler](#task-error-handler) that logs the error, notifies someone and closes the applications, with `--onerror:continue` on its clean-up commands.
+- Use `--onerror:continue` only for commands whose failure really does not matter; when it does matter, handle it with a catch.

@@ -21,6 +21,8 @@ export interface CommandClause {
   /** 1-based line in the canonical DSL text. */
   line?: number;
   body: Command[];
+  /** Set at dispatch only: the params holding formulas (`=…`), which the agent calculates. See dsl/formulas.ts. */
+  formulas?: string[];
 }
 
 /**
@@ -42,6 +44,8 @@ export interface Command {
   disabled?: boolean;
   body?: Command[];
   branches?: CommandClause[];
+  /** Set at dispatch only: the params holding formulas (`=…`), which the agent calculates. See dsl/formulas.ts. */
+  formulas?: string[];
 }
 
 // ─── Command definitions (drive validation, the palette and the properties panel) ───
@@ -92,6 +96,7 @@ export interface ParamDefinition {
    * suggest the vaults (and their credentials) the user can use. `webProperties`/`desktopProperties`
    * edit the object properties of a captured element (see dsl/element-properties.ts). screenImage`n   * marks an area on the agent's screen and keeps its picture (the param gets the picture's id).
    * `webAnchor`/`desktopAnchor` capture a nearby element into --anchor (its selector only).
+   * `webExtract` edits the columns of `capture --action:extract` (and opens the extraction wizard).
    */
   picker?:
     | 'task'
@@ -112,6 +117,7 @@ export interface ParamDefinition {
     | 'webProperties'
     | 'desktopProperties'
     | 'humanTaskForm'
+    | 'webExtract'
     | 'duration'
     | 'outcomes'
     | 'assignee';
@@ -134,6 +140,11 @@ export interface ParamDefinition {
   /** The value is source code in this language, taken as written (no `$variable` interpolation); editors show a code editor. */
   language?: 'javascript';
   /**
+   * The text is taken as written even when it starts with `=` (e.g. an Excel formula for
+   * `excel --action:writeformula`, a comment): it is never a Botream formula (see dsl/formulas.ts).
+   */
+  literal?: boolean;
+  /**
    * The type of variable the value usually is (e.g. the left side of `if --type:number`): editors
    * list variables of this type first and create new ones with it.
    */
@@ -149,6 +160,11 @@ export interface ParamSuggestion {
 export interface CommandVariant {
   description?: string;
   params: readonly ParamDefinition[];
+  /**
+   * Common params of the command that do not apply to this variant (e.g. the object properties of
+   * one element for `capture --action:extract`, which reads many): not accepted and not shown.
+   */
+  excludes?: readonly string[];
 }
 
 export type CommandKind = 'simple' | 'block';
