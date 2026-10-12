@@ -37,7 +37,13 @@ const SYNONYMS: Partial<Record<CommandName, string>> = {
   file: 'copy move delete rename exists read write',
   folder: 'directory create list files',
   set: 'variable assign value declare create',
-  variable: 'string number date list add format replace split',
+  string: 'text uppercase lowercase trim replace split substring between regex length',
+  number: 'math calculate add subtract multiply divide round increment counter',
+  boolean: 'true false toggle not and or flag',
+  list: 'array items add remove count sort join',
+  dictionary: 'record key value map field',
+  datetime: 'date time now today add days format parse difference',
+  datatable: 'table rows columns cell filter sort',
   if: 'condition when check compare else',
   try: 'error catch handle exception finally',
   throw: 'error fail raise',
@@ -73,6 +79,8 @@ export function quickAddEntries(): QuickAddEntry[] {
   const entries: QuickAddEntry[] = [];
   for (const type of COMMAND_NAMES) {
     const definition = COMMAND_DEFINITIONS[type];
+    // Commands replaced by others (variable → string, number…) are not offered for new blocks.
+    if (definition.supersededBy) continue;
     const label = commandLabel(type);
     const common = `${type} ${label} ${definition.category} ${SYNONYMS[type] ?? ''}`;
     entries.push({ key: type, label, detail: definition.description, type, haystack: fold(`${common} ${definition.description}`) });

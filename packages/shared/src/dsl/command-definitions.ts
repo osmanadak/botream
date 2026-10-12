@@ -11,6 +11,7 @@ import type {
   ParamSuggestion,
   ParamKind,
 } from '../types/commands.js';
+import type { VariableType } from '../types/enums.js';
 
 export const COMMAND_NAMES = [
   // General
@@ -54,6 +55,13 @@ export const COMMAND_NAMES = [
   'sap',
   // Data
   'variable',
+  'string',
+  'number',
+  'boolean',
+  'list',
+  'dictionary',
+  'datetime',
+  'datatable',
   'excel',
   'xml',
   'json',
@@ -104,8 +112,8 @@ function oneOf(name: string, values: readonly string[], options: ParamOptions = 
 }
 
 /** Builds variants that share the same param list. */
-function variantsWith(names: readonly string[], params: readonly ParamDefinition[]): Record<string, CommandVariant> {
-  return Object.fromEntries(names.map((name) => [name, { params }]));
+function variantsWith(names: readonly string[], params: readonly ParamDefinition[], description?: string): Record<string, CommandVariant> {
+  return Object.fromEntries(names.map((name) => [name, description ? { description, params } : { params }]));
 }
 
 const OUTPUT = optional('output', 'identifier', { description: 'Variable that receives the result' });
@@ -292,30 +300,94 @@ const PDF_PASSWORD = optional('password', 'string', { description: 'Password tha
 const PDF_PAGES_DESCRIPTION = 'Page numbers and ranges, e.g. 1-3,5 or 4- (page 4 to the last)';
 const PDF_DESTINATION = required('destination', 'string', { pathType: 'file', newFile: true, description: 'PDF file to write (replaced when it exists)' });
 /**
- * How the mail server is signed in to: password (the default), or OAuth 2.0 for Microsoft 365
- * mailboxes where basic authentication is switched off (an app registration with application
- * permissions; the credential holds its client id and secret).
+ * Signing in to a mail server. The user name and password never appear in the task: they come
+ * from a vault credential (--vault + --credential name, or a credential variable). --authtype
+ * picks password, oauth2 (Microsoft 365 app registration) or, for sending only, none.
  */
-const MAIL_AUTH = [
-  oneOf('authtype', ['password', 'oauth2'], {
-    default: 'password',
-    description: 'oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp); the credential is its client id and secret',
-  }),
+const MAIL_VAULT = optional('vault', 'string', {
+  description: 'Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it',
+  picker: 'vault',
+  primary: true,
+});
+const MAIL_CREDENTIAL_DESCRIPTION =
+  'The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). ' +
+  'Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret)';
+const MAIL_OAUTH = [
   optional('tenant', 'string', { description: 'oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id' }),
   optional('mailbox', 'string', { description: 'oauth2: the address whose mailbox is used (send: the --from address when empty)' }),
 ] as const;
-/** The IMAP mailbox the mail read/saveattachments/move/delete/markread actions work on. */
+const MAIL_OAUTH_DESCRIPTION =
+  'oauth2: Microsoft 365 sign-in with an app registration (IMAP.AccessAsApp / SMTP.SendAsApp), for mailboxes where password sign-in is switched off';
+/**
+ * Connection settings shared by SMTP and IMAP. --security replaces the older --ssl (true/false),
+ * which still works: ssl:false is none, ssl:true TLS on the TLS port and STARTTLS elsewhere.
+ */
+const MAIL_CONNECTION = [
+  oneOf('security', ['auto', 'ssl', 'starttls', 'none'], {
+    default: 'auto',
+    description:
+      'auto: TLS on ports 465/993, STARTTLS when the server offers it on other ports (a password is never sent unencrypted); ' +
+      'ssl: TLS from the start; starttls: must switch to TLS; none: unencrypted (internal servers only)',
+  }),
+  optional('ssl', 'boolean', { description: 'Older form of --security: false = none, true = TLS or STARTTLS (--security wins when both are set)' }),
+  optional('timeout', 'number', { default: '60', description: 'Seconds to wait for the mail server before giving up' }),
+  optional('ignoresslerrors', 'boolean', {
+    default: 'false',
+    description: 'Accept any server certificate (internal servers with a self-signed certificate); keep false for public servers',
+  }),
+] as const;
+const SMTP_SERVERS: readonly ParamSuggestion[] = [
+  { value: 'smtp.gmail.com', description: 'Gmail: port 587 (app password)' },
+  { value: 'smtp.office365.com', description: 'Microsoft 365: port 587' },
+  { value: 'smtp-mail.outlook.com', description: 'Outlook.com / Hotmail: port 587 (app password)' },
+  { value: 'smtp.mail.yahoo.com', description: 'Yahoo: port 465 (app password)' },
+  { value: 'smtp.yandex.com', description: 'Yandex: port 465 (app password)' },
+];
+const IMAP_SERVERS: readonly ParamSuggestion[] = [
+  { value: 'imap.gmail.com', description: 'Gmail: port 993 (app password)' },
+  { value: 'outlook.office365.com', description: 'Microsoft 365: port 993' },
+  { value: 'imap-mail.outlook.com', description: 'Outlook.com / Hotmail: port 993 (app password)' },
+  { value: 'imap.mail.yahoo.com', description: 'Yahoo: port 993 (app password)' },
+  { value: 'imap.yandex.com', description: 'Yandex: port 993 (app password)' },
+];
+/** The IMAP account the mailbox actions sign in to (mail --action:folders needs nothing more). */
+const MAIL_ACCOUNT = [
+  required('server', 'string', { description: 'IMAP server, e.g. imap.gmail.com or outlook.office365.com', suggestions: IMAP_SERVERS }),
+  optional('port', 'number', { default: '993', description: '993 for TLS (usual), 143 for STARTTLS or unencrypted' }),
+  MAIL_VAULT,
+  required('credential', 'value', { description: MAIL_CREDENTIAL_DESCRIPTION, picker: 'vaultCredential' }),
+  ...MAIL_CONNECTION,
+  oneOf('authtype', ['password', 'oauth2'], { default: 'password', description: MAIL_OAUTH_DESCRIPTION }),
+  ...MAIL_OAUTH,
+] as const;
+/** The IMAP mailbox the mail read/count/saveattachments/move/delete/markread actions work on. */
 const MAILBOX = [
-  required('server', 'string', { description: 'IMAP server, e.g. imap.gmail.com or outlook.office365.com' }),
-  optional('port', 'number', { default: '993' }),
-  optional('ssl', 'boolean', { default: 'true' }),
-  required('credential', 'variable', { description: 'Mailbox user name and password (a credential variable); with --authtype:oauth2 the app registration (client id / secret)' }),
-  optional('folder', 'string', { default: 'INBOX', description: 'Mail folder' }),
-  ...MAIL_AUTH,
+  ...MAIL_ACCOUNT,
+  optional('folder', 'string', { default: 'INBOX', description: 'Mail folder, e.g. INBOX or Processed (mail --action:folders lists them)' }),
+] as const;
+/** Which messages mail read and count look at. */
+const MAIL_FILTERS = [
+  optional('unread', 'boolean', { default: 'true', description: 'Only unread messages' }),
+  optional('from', 'string', { description: 'Only messages whose sender contains this' }),
+  optional('to', 'string', { description: 'Only messages whose recipients contain this' }),
+  optional('subject', 'string', { description: 'Only messages whose subject contains this' }),
+  optional('body', 'string', { description: 'Only messages whose text contains this' }),
+  optional('since', 'value', { description: 'Only messages received on or after this date' }),
+  optional('before', 'value', { description: 'Only messages received before this date' }),
+  optional('hasattachments', 'boolean', { description: 'true: only messages with attachments; false: only messages without' }),
 ] as const;
 const MAIL_ID = required('id', 'value', { description: 'Id of a message from mail read, e.g. $message.Id$ (valid in the folder it was read from)' });
 const PROCESS_NAME_DESCRIPTION = 'Program name (notepad or notepad.exe; * and ? allowed) or a process id';
 const NAME = required('name', 'identifier', { description: 'Variable to operate on' });
+/** The variable a typed data command (string, number, list…) works on; editors list variables of that type. */
+const typedName = (variableType: VariableType, description: string) => required('name', 'identifier', { description, variableType });
+const TEXT_NAME = typedName('string', 'The text variable');
+const NUMBER_NAME = typedName('number', 'The number variable');
+const BOOLEAN_NAME = typedName('boolean', 'The true/false variable');
+const LIST_NAME = typedName('list', 'The list variable');
+const DICTIONARY_NAME = typedName('dictionary', 'The dictionary or record variable');
+const DATETIME_NAME = typedName('datetime', 'The date/time variable');
+const TABLE_NAME = typedName('datatable', 'The data table variable');
 const FILE_PATH = required('path', 'string', { description: 'File path', pathType: 'file' });
 /** A file the command writes (created when missing). */
 const FILE_PATH_TO_WRITE = required('path', 'string', { description: 'File path (created when missing)', pathType: 'file', newFile: true });
@@ -532,8 +604,12 @@ const definitions: readonly CommandDefinition[] = [
     name: 'delay',
     category: 'Wait & Delay',
     kind: 'simple',
-    description: 'Pauses execution.',
-    params: [optional('seconds', 'number'), optional('milliseconds', 'number')],
+    description: 'Pauses execution for a number of seconds or milliseconds.',
+    params: [
+      // Editors show one duration with a unit choice; it writes --seconds or --milliseconds.
+      optional('seconds', 'number', { description: 'How long to wait, in seconds (fractions allowed, e.g. 1.5); use --milliseconds instead for milliseconds', picker: 'duration', primary: true }),
+      optional('milliseconds', 'number', { description: 'How long to wait, in milliseconds (1000 = 1 second)', managedBy: 'seconds' }),
+    ],
     requiresOneOf: ['seconds', 'milliseconds'],
   },
   {
@@ -1327,7 +1403,9 @@ const definitions: readonly CommandDefinition[] = [
     name: 'variable',
     category: 'Variables',
     kind: 'simple',
-    description: 'Variable operations. Without --output, the result updates the variable in place.',
+    description:
+      'Variable operations for every type in one command. Kept for existing tasks: new tasks use string, number, boolean, list, dictionary, datetime and datatable. Without --output, the result updates the variable in place.',
+    supersededBy: ['string', 'number', 'boolean', 'list', 'dictionary', 'datetime', 'datatable'],
     params: [],
     discriminator: {
       param: 'action',
@@ -1419,6 +1497,7 @@ const definitions: readonly CommandDefinition[] = [
           params: [NAME, optional('column', 'string'), optional('ascending', 'boolean', { default: 'true' }), OUTPUT],
         },
         ...variantsWith(['getat', 'getrow'], [NAME, required('index', 'number'), OUTPUT]),
+        join: { description: 'List: the items as one text with --separator between them.', params: [NAME, optional('separator', 'string', { default: ', ' }), OUTPUT] },
         setat: { params: [NAME, required('index', 'number'), required('value', 'value')] },
         // Dictionary
         addkey: { params: [NAME, required('key', 'string'), required('value', 'value')] },
@@ -1471,6 +1550,255 @@ const definitions: readonly CommandDefinition[] = [
             OUTPUT,
           ],
         },
+      },
+    },
+  },
+  {
+    name: 'string',
+    category: 'Variables',
+    kind: 'simple',
+    description: 'Text operations on a text variable. Without --output, the result replaces the variable.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ...variantsWith(['trim', 'trimleft', 'trimright'], [TEXT_NAME, OUTPUT], 'Removes spaces, tabs and line breaks from both ends (trim), the start or the end.'),
+        uppercase: { description: 'All letters as capitals.', params: [TEXT_NAME, OUTPUT] },
+        lowercase: { description: 'All letters as small letters.', params: [TEXT_NAME, OUTPUT] },
+        titlecase: { description: 'The first letter of every word as a capital.', params: [TEXT_NAME, OUTPUT] },
+        replace: { description: 'Replaces every occurrence of --old with --new (case-sensitive).', params: [TEXT_NAME, required('old', 'string'), required('new', 'string'), OUTPUT] },
+        substring: {
+          description: 'Part of the text: from --start (0 = first character), --length characters (to the end when empty).',
+          params: [TEXT_NAME, required('start', 'number'), optional('length', 'number'), OUTPUT],
+        },
+        between: {
+          description: 'The text after the first --start and before the next --end (empty when either is not found).',
+          params: [
+            TEXT_NAME,
+            optional('start', 'string', { primary: true, description: 'Text before the part you want; from the beginning when empty' }),
+            optional('end', 'string', { primary: true, description: 'Text after the part you want; to the end when empty' }),
+            OUTPUT,
+          ],
+        },
+        concat: { description: 'Adds --value to the end of the text.', params: [TEXT_NAME, required('value', 'value'), OUTPUT] },
+        insert: { description: 'Inserts --value at position --index (0 = before the first character).', params: [TEXT_NAME, required('index', 'number'), required('value', 'value'), OUTPUT] },
+        remove: {
+          description: 'Removes --length characters from --start (to the end when --length is empty).',
+          params: [TEXT_NAME, required('start', 'number'), optional('length', 'number'), OUTPUT],
+        },
+        ...variantsWith(['padleft', 'padright'], [TEXT_NAME, required('totalwidth', 'number'), optional('paddingchar', 'string', { default: ' ' }), OUTPUT], 'Fills the text to --totalwidth characters with --paddingchar at the start (padleft) or the end, e.g. 42 → 00042.'),
+        repeat: { description: 'The text repeated --count times.', params: [TEXT_NAME, required('count', 'number'), OUTPUT] },
+        reverse: { description: 'The characters in reverse order.', params: [TEXT_NAME, OUTPUT] },
+        split: { description: 'Splits the text at every --separator into a list.', params: [TEXT_NAME, required('separator', 'string'), OUTPUT_REQUIRED] },
+        length: { description: 'Number of characters.', params: [TEXT_NAME, OUTPUT_REQUIRED] },
+        isempty: { description: 'true when the text is empty or only spaces.', params: [TEXT_NAME, OUTPUT_REQUIRED] },
+        isnumber: { description: 'true when the text is a number.', params: [TEXT_NAME, OUTPUT_REQUIRED] },
+        ...variantsWith(['contains', 'startswith', 'endswith'], [TEXT_NAME, required('value', 'string'), OUTPUT_REQUIRED], 'true when the text contains, starts with or ends with --value (case-sensitive).'),
+        indexof: { description: 'Position of the first --value (0 = first character, -1 when missing).', params: [TEXT_NAME, required('value', 'string'), OUTPUT_REQUIRED] },
+        lastindexof: { description: 'Position of the last --value (-1 when missing).', params: [TEXT_NAME, required('value', 'string'), OUTPUT_REQUIRED] },
+        regex: { description: 'Every match of the regular expression --pattern, as a list.', params: [TEXT_NAME, required('pattern', 'string'), OUTPUT_REQUIRED] },
+        regexmatch: { description: 'true when the regular expression --pattern matches.', params: [TEXT_NAME, required('pattern', 'string'), OUTPUT_REQUIRED] },
+        regexreplace: {
+          description: 'Replaces the matches of --pattern with --replacement ($1 for a group).',
+          params: [TEXT_NAME, required('pattern', 'string'), required('replacement', 'string'), OUTPUT],
+        },
+        format: {
+          description: 'Puts the text and --args into --format: {0} is the text, {1}… the args, e.g. "Order {0} of {1}".',
+          params: [TEXT_NAME, required('format', 'string'), optional('args', 'string', { description: 'Comma-separated values for {1}, {2}…' }), OUTPUT],
+        },
+        ...variantsWith(['base64encode', 'base64decode', 'urlencode', 'urldecode'], [TEXT_NAME, OUTPUT], 'Encodes or decodes the text as Base64 or for a URL.'),
+        hash: { description: 'The hash of the text as lowercase hex.', params: [TEXT_NAME, oneOf('algorithm', ['md5', 'sha1', 'sha256', 'sha512'], { default: 'sha256' }), OUTPUT] },
+        tonumber: { description: 'The text as a number (fails when it is not one).', params: [TEXT_NAME, OUTPUT_REQUIRED] },
+        toboolean: { description: 'The text as true/false (true, yes, 1 / false, no, 0).', params: [TEXT_NAME, OUTPUT_REQUIRED] },
+        todatetime: {
+          description: 'The text as a date/time (e.g. 2026-09-30 14:30, or with --format like dd.MM.yyyy).',
+          params: [TEXT_NAME, optional('format', 'string', { description: 'e.g. dd.MM.yyyy HH:mm; any common format when empty' }), OUTPUT_REQUIRED],
+        },
+      },
+    },
+  },
+  {
+    name: 'number',
+    category: 'Variables',
+    kind: 'simple',
+    description: 'Calculations on a number variable. Without --output, the result replaces the variable.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ...variantsWith(['increment', 'decrement'], [NUMBER_NAME, optional('by', 'number', { default: '1' })], 'Adds --by to the variable (increment) or takes it away (decrement), in place.'),
+        add: { description: 'The number plus --value.', params: [NUMBER_NAME, required('value', 'number'), OUTPUT] },
+        subtract: { description: 'The number minus --value.', params: [NUMBER_NAME, required('value', 'number'), OUTPUT] },
+        multiply: { description: 'The number times --value.', params: [NUMBER_NAME, required('value', 'number'), OUTPUT] },
+        divide: { description: 'The number divided by --value (fails on 0).', params: [NUMBER_NAME, required('value', 'number'), OUTPUT] },
+        modulo: { description: 'The remainder of dividing by --value.', params: [NUMBER_NAME, required('value', 'number'), OUTPUT] },
+        power: { description: 'The number raised to the power --value.', params: [NUMBER_NAME, required('value', 'number'), OUTPUT] },
+        ...variantsWith(['min', 'max'], [NUMBER_NAME, required('value', 'number'), OUTPUT], 'The smaller (min) or larger (max) of the number and --value.'),
+        round: { description: 'Rounded to --decimals places (halves away from zero).', params: [NUMBER_NAME, optional('decimals', 'number', { default: '0' }), OUTPUT] },
+        ...variantsWith(['floor', 'ceiling', 'truncate'], [NUMBER_NAME, OUTPUT], 'Down (floor), up (ceiling) or toward zero (truncate) to a whole number.'),
+        abs: { description: 'The number without its sign.', params: [NUMBER_NAME, OUTPUT] },
+        sqrt: { description: 'The square root.', params: [NUMBER_NAME, OUTPUT] },
+        random: { description: 'A random whole number from --min to --max.', params: [required('min', 'number'), required('max', 'number'), OUTPUT_REQUIRED] },
+        format: {
+          description: 'The number as text in a .NET format, e.g. {0:N2} → 1,234.50, {0:00000} → 00042 (invariant culture).',
+          params: [NUMBER_NAME, required('format', 'string'), OUTPUT_REQUIRED],
+        },
+        tostring: { description: 'The number as text.', params: [NUMBER_NAME, OUTPUT_REQUIRED] },
+      },
+    },
+  },
+  {
+    name: 'boolean',
+    category: 'Variables',
+    kind: 'simple',
+    description: 'Logic on a true/false variable. Without --output, the result replaces the variable.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        toggle: { description: 'Turns true into false and false into true, in place.', params: [BOOLEAN_NAME] },
+        not: { description: 'The opposite value.', params: [BOOLEAN_NAME, OUTPUT] },
+        and: { description: 'true when both the variable and --value are true.', params: [BOOLEAN_NAME, required('value', 'boolean'), OUTPUT] },
+        or: { description: 'true when the variable or --value is true.', params: [BOOLEAN_NAME, required('value', 'boolean'), OUTPUT] },
+        tostring: { description: 'true or false as text.', params: [BOOLEAN_NAME, OUTPUT_REQUIRED] },
+      },
+    },
+  },
+  {
+    name: 'list',
+    category: 'Variables',
+    kind: 'simple',
+    description: 'Works with a list variable (index 0 is the first item). Without --output, the result replaces the variable.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        add: { description: 'Adds --value to the end.', params: [LIST_NAME, required('value', 'value'), OUTPUT] },
+        insert: { description: 'Inserts --value at --index.', params: [LIST_NAME, required('index', 'number'), required('value', 'value'), OUTPUT] },
+        setat: { description: 'Replaces the item at --index, in place.', params: [LIST_NAME, required('index', 'number'), required('value', 'value')] },
+        remove: { description: 'Removes the first item equal to --value.', params: [LIST_NAME, required('value', 'value'), OUTPUT] },
+        removeat: { description: 'Removes the item at --index, in place.', params: [LIST_NAME, required('index', 'number')] },
+        clear: { description: 'Removes every item, in place.', params: [LIST_NAME] },
+        getat: { description: 'The item at --index.', params: [LIST_NAME, required('index', 'number'), OUTPUT_REQUIRED] },
+        count: { description: 'Number of items.', params: [LIST_NAME, OUTPUT_REQUIRED] },
+        isempty: { description: 'true when the list has no items.', params: [LIST_NAME, OUTPUT_REQUIRED] },
+        contains: { description: 'true when an item equals --value.', params: [LIST_NAME, required('value', 'value'), OUTPUT_REQUIRED] },
+        indexof: { description: 'Index of the first item equal to --value (-1 when missing).', params: [LIST_NAME, required('value', 'value'), OUTPUT_REQUIRED] },
+        sort: {
+          description: 'Sorts the items (numbers by value, text alphabetically); a list of records by --column.',
+          params: [LIST_NAME, optional('ascending', 'boolean', { default: 'true' }), optional('column', 'string', { description: 'For a list of records: the field to sort by' }), OUTPUT],
+        },
+        reverse: { description: 'The items in reverse order.', params: [LIST_NAME, OUTPUT] },
+        join: { description: 'The items as one text with --separator between them, e.g. a, b, c.', params: [LIST_NAME, optional('separator', 'string', { default: ', ' }), OUTPUT_REQUIRED] },
+      },
+    },
+  },
+  {
+    name: 'dictionary',
+    category: 'Variables',
+    kind: 'simple',
+    description: 'Works with a dictionary or record variable (keys and their values). Without --output, the result replaces the variable.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        addkey: { description: 'Sets the value of --key (adds the key when it is new), in place.', params: [DICTIONARY_NAME, required('key', 'string'), required('value', 'value')] },
+        removekey: { description: 'Removes --key, in place.', params: [DICTIONARY_NAME, required('key', 'string')] },
+        getvalue: { description: 'The value of --key (fails when the key is missing).', params: [DICTIONARY_NAME, required('key', 'string'), OUTPUT_REQUIRED] },
+        containskey: { description: 'true when --key exists.', params: [DICTIONARY_NAME, required('key', 'string'), OUTPUT_REQUIRED] },
+        keys: { description: 'The keys as a list.', params: [DICTIONARY_NAME, OUTPUT_REQUIRED] },
+        values: { description: 'The values as a list.', params: [DICTIONARY_NAME, OUTPUT_REQUIRED] },
+        count: { description: 'Number of keys.', params: [DICTIONARY_NAME, OUTPUT_REQUIRED] },
+        isempty: { description: 'true when there are no keys.', params: [DICTIONARY_NAME, OUTPUT_REQUIRED] },
+        clear: { description: 'Removes every key, in place.', params: [DICTIONARY_NAME] },
+      },
+    },
+  },
+  {
+    name: 'datetime',
+    category: 'Variables',
+    kind: 'simple',
+    description: 'Dates and times: the current time, reading a date from text, adding time, differences, parts and formatting.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        now: { description: 'The current date and time of the agent machine.', params: [OUTPUT_REQUIRED] },
+        parse: {
+          description: 'A date/time read from text, e.g. 30.09.2026 with --format dd.MM.yyyy.',
+          params: [required('value', 'string', { description: 'The text, e.g. $invoice.Date$' }), optional('format', 'string', { description: 'e.g. dd.MM.yyyy HH:mm; any common format when empty' }), OUTPUT_REQUIRED],
+        },
+        ...variantsWith(
+          ['adddays', 'addhours', 'addminutes', 'addseconds', 'addmonths', 'addyears'],
+          [DATETIME_NAME, required('value', 'number', { description: 'How many; negative goes back' }), OUTPUT],
+          'Adds days, hours, minutes, seconds, months or years (negative values go back).',
+        ),
+        datediff: {
+          description: 'Days from --value to the date (fractions for hours; negative when --value is later).',
+          params: [DATETIME_NAME, required('value', 'value', { description: 'The other date: a $variable$ or a date like 2026-01-31' }), OUTPUT_REQUIRED],
+        },
+        getpart: {
+          description: 'One part of the date as a number (dayofweek: 0 = Sunday).',
+          params: [
+            DATETIME_NAME,
+            oneOf('part', ['year', 'month', 'day', 'hour', 'minute', 'second', 'millisecond', 'dayofweek', 'dayofyear'], { required: true }),
+            OUTPUT_REQUIRED,
+          ],
+        },
+        format: {
+          description: 'The date as text in a format, e.g. dd.MM.yyyy, yyyy-MM-dd HH:mm or MMMM yyyy.',
+          params: [DATETIME_NAME, required('format', 'string', { description: 'd day, M month, y year, H hour, m minute, s second; e.g. dd.MM.yyyy' }), OUTPUT_REQUIRED],
+        },
+      },
+    },
+  },
+  {
+    name: 'datatable',
+    category: 'Variables',
+    kind: 'simple',
+    description: 'Works with a data table variable (rows with named columns; row 0 is the first). Without --output, the result replaces the variable.',
+    params: [],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        addrow: {
+          description: 'Appends a row: a record variable or a JSON object, e.g. {"Name": "Ali", "Age": 30}. New keys become columns.',
+          params: [TABLE_NAME, required('value', 'value', { description: '$record$ or {"Column": value, ...}' })],
+        },
+        removerow: { description: 'Removes the row at --index, in place.', params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' })] },
+        getrow: { description: 'The row at --index as a record ($row.Column$).', params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), OUTPUT_REQUIRED] },
+        getcell: { description: 'The value in row --index, column --column.', params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), required('column', 'string'), OUTPUT_REQUIRED] },
+        setcell: {
+          description: 'Changes the value in row --index, column --column, in place.',
+          params: [TABLE_NAME, required('index', 'number', { description: 'Row index, 0 for the first row' }), required('column', 'string'), required('value', 'value')],
+        },
+        rowcount: { description: 'Number of rows.', params: [TABLE_NAME, OUTPUT_REQUIRED] },
+        columncount: { description: 'Number of columns.', params: [TABLE_NAME, OUTPUT_REQUIRED] },
+        columns: { description: 'The column names as a list.', params: [TABLE_NAME, OUTPUT_REQUIRED] },
+        addcolumn: { description: 'Adds an empty column, in place.', params: [TABLE_NAME, required('column', 'string')] },
+        removecolumn: { description: 'Removes a column, in place.', params: [TABLE_NAME, required('column', 'string')] },
+        getcolumn: { description: 'The values of one column as a list.', params: [TABLE_NAME, required('column', 'string'), OUTPUT_REQUIRED] },
+        filter: {
+          description: 'The rows whose --column compares to --value, as a new data table.',
+          params: [
+            TABLE_NAME,
+            required('column', 'string'),
+            oneOf('operator', ['=', '!=', '>', '<', '>=', '<=', 'contains', 'startswith', 'endswith'], { required: true }),
+            required('value', 'value'),
+            OUTPUT,
+          ],
+        },
+        sort: { description: 'Sorts the rows by --column.', params: [TABLE_NAME, required('column', 'string'), optional('ascending', 'boolean', { default: 'true' }), OUTPUT] },
+        reverse: { description: 'The rows in reverse order.', params: [TABLE_NAME, OUTPUT] },
+        isempty: { description: 'true when the table has no rows.', params: [TABLE_NAME, OUTPUT_REQUIRED] },
+        clear: { description: 'Removes every row (the columns stay), in place.', params: [TABLE_NAME] },
       },
     },
   },
@@ -1776,41 +2104,58 @@ const definitions: readonly CommandDefinition[] = [
     kind: 'simple',
     description:
       'Sends email (SMTP) and works with a mailbox (IMAP): read lists messages as records; their Id is what ' +
-      'saveattachments, move, delete and markread take.',
+      'saveattachments, move, delete and markread take. The account (user name and password) comes from a vault ' +
+      'credential: choose --vault and --credential.',
     params: [...RETRY],
     discriminator: {
       param: 'action',
       required: true,
       variants: {
         send: {
+          description: 'Sends a message through an SMTP server. A failed send is not repeated by --retry once the server may have taken the message.',
           params: [
-            required('smtp', 'string'),
-            required('port', 'number'),
-            optional('ssl', 'boolean', { default: 'true' }),
-            required('from', 'string'),
-            required('to', 'string', { description: 'Comma-separated recipients' }),
-            optional('cc', 'string'),
-            optional('bcc', 'string'),
+            required('smtp', 'string', { description: 'SMTP server, e.g. smtp.gmail.com or smtp.office365.com', suggestions: SMTP_SERVERS }),
+            required('port', 'number', { description: '587 (STARTTLS, usual), 465 (TLS) or 25 (internal relays)' }),
+            MAIL_VAULT,
+            optional('credential', 'value', {
+              description: `${MAIL_CREDENTIAL_DESCRIPTION}. Leave empty for a relay that takes mail without signing in`,
+              picker: 'vaultCredential',
+              primary: true,
+            }),
+            required('from', 'string', { description: 'Sender address, e.g. bot@company.com or "Robot <bot@company.com>"' }),
+            required('to', 'string', { description: 'Recipients, separated by , or ;' }),
+            optional('cc', 'string', { description: 'Copy recipients, separated by , or ;' }),
+            optional('bcc', 'string', { description: 'Blind copy recipients, separated by , or ;' }),
+            optional('replyto', 'string', { description: 'Address that replies go to, when not the sender' }),
             required('subject', 'string'),
             required('body', 'string'),
             oneOf('bodytype', ['text', 'html'], { default: 'text' }),
-            optional('attachment', 'string', { description: 'Comma-separated file paths', pathType: 'file' }),
-            optional('credential', 'variable', { description: 'SMTP user name and password; with --authtype:oauth2 the app registration (client id / secret)' }),
-            ...MAIL_AUTH,
+            optional('attachment', 'string', { description: 'File paths, separated by , or ;', pathType: 'file' }),
+            oneOf('priority', ['low', 'normal', 'high'], { default: 'normal', description: 'Importance shown by mail programs' }),
+            ...MAIL_CONNECTION,
+            oneOf('authtype', ['password', 'oauth2', 'none'], {
+              description: `password: sign in with the credential; none: send without signing in (relays); ${MAIL_OAUTH_DESCRIPTION}. When not set: password when --credential is set, otherwise none`,
+            }),
+            ...MAIL_OAUTH,
           ],
         },
         read: {
           description: 'Messages of a folder, newest first, as a list of records (Id, From, FromName, To, Cc, Subject, Date, Body, HtmlBody, IsRead, Attachments).',
           params: [
             ...MAILBOX,
-            optional('unread', 'boolean', { default: 'true', description: 'Only unread messages' }),
-            optional('from', 'string', { description: 'Only messages whose sender contains this' }),
-            optional('subject', 'string', { description: 'Only messages whose subject contains this' }),
-            optional('since', 'value', { description: 'Only messages received on or after this date' }),
+            ...MAIL_FILTERS,
             optional('max', 'number', { default: '50', description: 'At most this many messages' }),
             optional('markread', 'boolean', { default: 'false', description: 'Mark the returned messages as read' }),
             OUTPUT_REQUIRED,
           ],
+        },
+        count: {
+          description: 'Number of messages in a folder that match the same filters as read (default: the unread ones).',
+          params: [...MAILBOX, ...MAIL_FILTERS, OUTPUT_REQUIRED],
+        },
+        folders: {
+          description: 'The full names of the mail folders of the account (e.g. INBOX, Archive/2024), as a list.',
+          params: [...MAIL_ACCOUNT, OUTPUT_REQUIRED],
         },
         saveattachments: {
           description: 'Saves the attachments of a message into a folder; --output receives the list of files.',

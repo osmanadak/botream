@@ -5,6 +5,9 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   "ai": [
     "ai --action:ask --prompt:\"Summarize this complaint in two sentences\" --input:$mail.Body$ --output:summary\nai --action:extract --file:\"C:\\In\\invoice.pdf\" --fields:\"InvoiceNo, Date:date, Total:number, Lines:list\" --instructions:\"Amounts are in EUR\" --output:invoice\nai --action:classify --input:$mail$ --categories:\"Invoice, Complaint, Order, Other\" --output:kind",
   ],
+  "boolean": [
+    "boolean --action:toggle --name:found\nboolean --action:and --name:valid --value:$hasStock$ --output:canOrder",
+  ],
   "browser": [
     "browser --action:open --url:\"https://example.com\" --output:session\nbrowser --action:navigate --url:\"https://other.com\"\nbrowser --action:close",
     "browser --action:open --url:\"https://shop.example.com\" --output:shop\nbrowser --action:open --url:\"https://erp.local\" --output:erp\ncapture --browser:$shop$ --action:gettext --dompath:\"#price\" --output:price\ncapture --browser:$erp$ --action:settext --dompath:\"#amount\" --value:$price$\nbrowser --browser:$shop$ --action:close",
@@ -25,11 +28,20 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   "database": [
     "database --action:connect --provider:sqlserver --connectionstring:\"Server=...;Database=...;\" --session:Crm\ndatabase --action:query --session:Crm --query:\"SELECT * FROM Users WHERE Status=@status\" --params:\"status=active\" --output:resultTable\ndatabase --action:execute --session:Crm --query:\"UPDATE Users SET Status=@status WHERE Id=@id\" --params:\"status=inactive,id=5\" --output:affectedRows\ndatabase --action:callprocedure --session:Crm --procedure:\"sp_ProcessOrder\" --params:\"orderId=123\" --output:procResult\ndatabase --action:disconnect --session:Crm",
   ],
+  "datatable": [
+    "datatable --action:addrow --name:report --value:{\"Name\": \"$name$\", \"Total\": $total$}\ndatatable --action:getcell --name:orders --index:0 --column:Total --output:firstTotal\ndatatable --action:filter --name:orders --column:Status --operator:= --value:Open --output:open\ndatatable --action:sort --name:orders --column:Date --ascending:false\ndatatable --action:rowcount --name:orders --output:rows",
+  ],
+  "datetime": [
+    "datetime --action:now --output:started\ndatetime --action:parse --value:$invoice.Date$ --format:\"dd.MM.yyyy\" --output:invoiceDate\ndatetime --action:adddays --name:invoiceDate --value:30 --output:dueDate\ndatetime --action:datediff --name:dueDate --value:$started$ --output:daysLeft\ndatetime --action:getpart --name:started --part:month --output:month\ndatetime --action:format --name:dueDate --format:\"dd.MM.yyyy\" --output:dueText",
+  ],
   "delay": [
     "delay --seconds:5\ndelay --milliseconds:500",
   ],
   "desktop": [
     "desktop --action:click --window:$notepadWin$ --by:automationid --target:\"btnSave\"\ndesktop --action:settext --window:$notepadWin$ --by:name --target:\"Text Editor\" --value:\"Hello World\"\ndesktop --action:getproperty --window:$notepadWin$ --by:automationid --target:\"statusBar\" --property:value --output:statusText\ndesktop --action:exists --window:$notepadWin$ --by:name --target:\"Save\" --output:saveExists",
+  ],
+  "dictionary": [
+    "dictionary --action:addkey --name:order --key:Status --value:Done\ndictionary --action:getvalue --name:order --key:Total --output:total\ndictionary --action:keys --name:order --output:fields",
   ],
   "excel": [
     "excel --action:open --file:\"C:\\data.xlsx\" --session:Invoices --sheet:\"Sheet1\"\nexcel --action:readcell --session:Invoices --row:1 --col:2 --output:cellValue\nexcel --action:writecell --session:Invoices --row:1 --col:2 --value:\"Updated\"\nexcel --action:writeformula --session:Invoices --row:10 --col:C --formula:\"=SUM(C2:C9)\"\nexcel --action:find --session:Invoices --value:$orderNo$ --col:A --match:exact --output:cells\nexcel --action:readrow --session:Invoices --row:1 --output:rowData\nexcel --action:writerow --session:Invoices --row:1 --data:$rowRecord$\nexcel --action:readcolumn --session:Invoices --col:\"A\" --output:colData\nexcel --action:readrange --session:Invoices --range:\"A1:D10\" --output:tableData\nexcel --action:writerange --session:Invoices --range:\"A1\" --data:$dataTable$\nexcel --action:deleterow --session:Invoices --row:5\nexcel --action:insertrow --session:Invoices --row:3 --data:$rowRecord$\nexcel --action:getrowcount --session:Invoices --output:rowCount\nexcel --action:getcolumncount --session:Invoices --output:colCount\nexcel --action:createsheet --session:Invoices --sheet:\"NewSheet\"\nexcel --action:deletesheet --session:Invoices --sheet:\"OldSheet\"\nexcel --action:activatesheet --session:Invoices --sheet:\"Sheet2\"\nexcel --action:getsheets --session:Invoices --output:sheetList\nexcel --action:save --session:Invoices\nexcel --action:saveas --session:Invoices --file:\"C:\\output.xlsx\"\nexcel --action:close --session:Invoices",
@@ -55,23 +67,29 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   "javascript": [
     "javascript --code:\"return price * (1 + rate);\" --inputs:\"$price$,rate=0.18\" --output:gross\njavascript --code:\"return orders.filter(o => o.total > 100).map(o => o.id);\" --inputs:\"orders=$response.Json.data$\" --output:bigOrders",
   ],
+  "list": [
+    "list --action:add --name:names --value:$row.Name$\nlist --action:getat --name:names --index:0 --output:first\nlist --action:count --name:names --output:howMany\nlist --action:sort --name:names --ascending:false\nlist --action:join --name:names --separator:\", \" --output:text",
+  ],
   "log": [
     "log --message:\"Processing started\" --level:info\nlog --message:\"Value is: $myVar$\" --level:debug",
   ],
   "loop": [
     "loop --type:range --from:1 --to:10 --step:1 --variable:i\n    log --message:\"Index: $i$\"\nendloop",
     "loop --type:list --list:$myList$ --variable:item\n    log --message:\"Item: $item$\"\nendloop",
-    "loop --type:condition --condition:$counter$<100\n    variable --action:increment --name:counter --by:1\nendloop",
+    "loop --type:condition --condition:$counter$<100\n    number --action:increment --name:counter --by:1\nendloop",
   ],
   "mail": [
-    "mail --action:send --smtp:\"smtp.gmail.com\" --port:587 --ssl:true --from:\"bot@company.com\" --to:\"admin@company.com\" --cc:\"manager@company.com\" --subject:\"RPA Report\" --body:$reportContent$ --bodytype:html --attachment:\"C:\\report.pdf\" --credential:$mailCred$",
-    "mail --action:read --server:\"imap.gmail.com\" --credential:$mailCred$ --subject:\"Invoice\" --since:$yesterday$ --max:20 --output:messages\nmail --action:saveattachments --server:\"imap.gmail.com\" --credential:$mailCred$ --id:$message.Id$ --destination:\"C:\\Inbox\" --filter:\"*.pdf\" --output:files\nmail --action:move --server:\"imap.gmail.com\" --credential:$mailCred$ --id:$message.Id$ --target:\"Processed\"\nmail --action:markread --server:\"imap.gmail.com\" --credential:$mailCred$ --id:$message.Id$\nmail --action:delete --server:\"imap.gmail.com\" --credential:$mailCred$ --id:$message.Id$",
+    "mail --action:send --smtp:\"smtp.gmail.com\" --port:587 --vault:\"Mail\" --credential:\"Robot mailbox\" --from:\"bot@company.com\" --to:\"admin@company.com\" --cc:\"manager@company.com\" --subject:\"RPA Report\" --body:$reportContent$ --bodytype:html --attachment:\"C:\\report.pdf\"\nmail --action:send --smtp:\"relay.company.local\" --port:25 --authtype:none --from:\"bot@company.com\" --to:\"team@company.com; boss@company.com\" --replyto:\"help@company.com\" --priority:high --subject:\"Done\" --body:\"All invoices are booked\"",
+    "mail --action:read --server:\"imap.gmail.com\" --vault:\"Mail\" --credential:\"Robot mailbox\" --subject:\"Invoice\" --since:$yesterday$ --hasattachments:true --max:20 --output:messages\nmail --action:count --server:\"imap.gmail.com\" --vault:\"Mail\" --credential:\"Robot mailbox\" --output:unreadCount\nmail --action:folders --server:\"imap.gmail.com\" --vault:\"Mail\" --credential:\"Robot mailbox\" --output:folders\nmail --action:saveattachments --server:\"imap.gmail.com\" --credential:$mailCred$ --id:$message.Id$ --destination:\"C:\\Inbox\" --filter:\"*.pdf\" --output:files\nmail --action:move --server:\"imap.gmail.com\" --credential:$mailCred$ --id:$message.Id$ --target:\"Processed\"\nmail --action:markread --server:\"imap.gmail.com\" --credential:$mailCred$ --id:$message.Id$\nmail --action:delete --server:\"imap.gmail.com\" --credential:$mailCred$ --id:$message.Id$",
   ],
   "messagebox": [
     "messagebox --title:\"Confirmation\" --message:\"Continue processing?\" --buttons:yesno --output:userChoice",
   ],
   "mouse": [
     "mouse --action:click --x:420 --y:310\nmouse --action:doubleclick --window:$erp$ --x:120 --y:80\nmouse --action:rightclick\nmouse --action:drag --window:$erp$ --x:100 --y:200 --tox:400 --toy:200\nmouse --action:scroll --amount:-3\nmouse --action:move --x:10 --y:10\nmouse --action:getposition --output:pos",
+  ],
+  "number": [
+    "number --action:increment --name:counter\nnumber --action:add --name:total --value:$line.Amount$\nnumber --action:multiply --name:price --value:1.2 --output:gross\nnumber --action:round --name:gross --decimals:2\nnumber --action:random --min:1 --max:100 --output:pick\nnumber --action:format --name:gross --format:\"{0:N2}\" --output:grossText",
   ],
   "ocr": [
     "ocr --action:read --window:$terminal$ --x:0 --y:60 --width:900 --height:400 --language:tr --output:screenText\nocr --action:readlines --window:$erp$ --output:lines\nocr --action:find --window:$erp$ --text:\"Toplam\" --output:pos\nmouse --action:click --window:$erp$ --x:$pos.CenterX$ --y:$pos.CenterY$\nocr --action:read --file:\"C:\\Scans\\invoice.png\" --output:scanText\nocr --action:languages --output:installed",
@@ -112,6 +130,9 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   ],
   "stoptask": [
     "stoptask --message:\"No orders today\"            # ends the run, Completed (finally runs, catch does not see it)\nstoptask --scope:task                           # ends only this task: a called task returns to its caller\npausetask --message:\"Check the invoice\" --timeout:600\nstoptask --name:\"Finance/Import\" --output:stopped\npausetask --name:Export\nresumetask --name:Export",
+  ],
+  "string": [
+    "string --action:trim --name:customer\nstring --action:uppercase --name:code --output:upper\nstring --action:replace --name:text --old:\",\" --new:\".\" --output:fixed\nstring --action:substring --name:iban --start:0 --length:4 --output:country\nstring --action:between --name:mail --start:\"Order no: \" --end:\" \" --output:orderNo\nstring --action:split --name:csvLine --separator:\";\" --output:parts\nstring --action:padleft --name:id --totalwidth:6 --paddingchar:0 --output:padded\nstring --action:regexreplace --name:phone --pattern:\"[^0-9]\" --replacement:\"\" --output:digits\nstring --action:contains --name:subject --value:\"Invoice\" --output:isInvoice\nstring --action:length --name:text --output:size\nstring --action:tonumber --name:amountText --output:amount\nstring --action:todatetime --name:dateText --format:\"dd.MM.yyyy\" --output:date",
   ],
   "try": [
     "try\n    browser --action:open --url:\"https://portal.example.com\" --output:web\n    capture --browser:$web$ --action:click --dompath:\"//button[@id='submit']\"\ncatch --error:err\n    log --message:\"Error occurred: $err.Message$\" --level:error\n    mail --to:\"admin@company.com\" --subject:\"RPA Error\" --body:$err.Message$\nfinally\n    browser --browser:$web$ --action:close\nendtry",

@@ -53,6 +53,13 @@ import {
   ForkOutlined,
   RobotOutlined,
   SolutionOutlined,
+  FontSizeOutlined,
+  NumberOutlined,
+  CheckSquareOutlined,
+  UnorderedListOutlined,
+  BookOutlined,
+  CalendarOutlined,
+  InsertRowBelowOutlined,
 } from '@ant-design/icons';
 import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@task1/shared';
 
@@ -116,6 +123,13 @@ const COMMAND_ICONS: Record<CommandName, ReactNode> = {
   desktop: <DesktopOutlined />,
   sendkeys: <KeyboardOutlined />,
   variable: <EditOutlined />,
+  string: <FontSizeOutlined />,
+  number: <NumberOutlined />,
+  boolean: <CheckSquareOutlined />,
+  list: <UnorderedListOutlined />,
+  dictionary: <BookOutlined />,
+  datetime: <CalendarOutlined />,
+  datatable: <InsertRowBelowOutlined />,
   excel: <FileExcelOutlined />,
   xml: <ApartmentOutlined />,
   json: <PartitionOutlined />,
@@ -159,6 +173,8 @@ const LABELS: Partial<Record<CommandName | ClauseName, string>> = {
   // Desktop element interaction; the DSL keyword stays `desktop` because `capture` is the web command.
   desktop: 'Capture',
   logtofile: 'Log to file',
+  datetime: 'Date & time',
+  datatable: 'Data table',
   elseif: 'Else if',
 };
 

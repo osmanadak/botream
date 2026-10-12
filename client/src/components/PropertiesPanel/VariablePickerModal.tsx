@@ -3,7 +3,7 @@ import { AutoComplete, Button, Checkbox, Empty, Input, InputNumber, Modal, Radio
 import { PlusOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
 import { referenceTo, variableParts, type DeclaredVariable, type VariableShape, type VariableType } from '@task1/shared';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
-import { variableTypeLabel } from '@/components/Variables/values/valueModel';
+import { variableTypeFits, variableTypeLabel } from '@/components/Variables/values/valueModel';
 import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 
@@ -76,8 +76,8 @@ interface VariablePickerModalProps {
  */
 export function VariablePickerModal({ open, variables, onPick, onClose, wholeOnly = false, type }: VariablePickerModalProps) {
   const [showAll, setShowAll] = useState(false);
-  const hasOtherTypes = type !== undefined && variables.some((variable) => variable.type !== type);
-  const listed = useMemo(() => (type && !showAll ? variables.filter((variable) => variable.type === type) : variables), [variables, type, showAll]);
+  const hasOtherTypes = type !== undefined && variables.some((variable) => !variableTypeFits(type, variable.type));
+  const listed = useMemo(() => (type && !showAll ? variables.filter((variable) => variableTypeFits(type, variable.type)) : variables), [variables, type, showAll]);
   const typeName = type ? variableTypeLabel(type).toLocaleLowerCase(getLocale()) : '';
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);

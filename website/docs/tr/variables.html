@@ -118,10 +118,10 @@
 <span class="tok-cmd">set</span> <span class="tok-param">--name:</span>rate <span class="tok-param">--type:</span>number <span class="tok-param">--value:</span>0.18
 <span class="tok-cmd">set</span> <span class="tok-param">--name:</span>isTest <span class="tok-param">--type:</span>boolean <span class="tok-param">--value:</span>true
 <span class="tok-cmd">set</span> <span class="tok-param">--name:</span>deadline <span class="tok-param">--type:</span>datetime <span class="tok-param">--value:</span><span class="tok-str">&quot;2026-12-31 17:00&quot;</span></code></pre>
-<p>Sayılarda ondalık ayırıcı olarak nokta kullanılır. Metni dönüştürmek için <code>variable</code> komutunu kullanın: <code>--action:tonumber</code>, <code>--action:todatetime --format:dd.MM.yyyy</code>, <code>--action:toboolean</code>, <code>--action:tostring</code>.</p>
+<p>Sayılarda ondalık ayırıcı olarak nokta kullanılır. Metni dönüştürmek için <code>string</code> komutunu kullanın: <code>--action:tonumber</code>, <code>--action:todatetime --format:dd.MM.yyyy</code>, <code>--action:toboolean</code>; <code>number --action:tostring</code> ve <code>datetime --action:format</code> değerleri yeniden metne çevirir.</p>
 <h3 id="lists"><a class="anchor" href="#lists" aria-hidden="true">#</a>Listeler</h3>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>countries <span class="tok-param">--type:</span>list <span class="tok-param">--value:</span>[<span class="tok-str">&quot;DE&quot;</span>, <span class="tok-str">&quot;AT&quot;</span>, <span class="tok-str">&quot;CH&quot;</span>]
-<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>add <span class="tok-param">--name:</span>countries <span class="tok-param">--value:</span>FR
+<span class="tok-cmd">list</span> <span class="tok-param">--action:</span>add <span class="tok-param">--name:</span>countries <span class="tok-param">--value:</span>FR
 <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;First: <span class="tok-var">$countries[0]$</span>, total: <span class="tok-var">$countries.Count$</span>&quot;</span>
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$countries$</span> <span class="tok-param">--variable:</span>country
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-var">$country$</span>
@@ -131,10 +131,10 @@
 <p>Her ikisi de bir JSON nesnesi olarak yazılır ve nokta ile okunur: <code>$config.env$</code>, <code>$person.Name$</code>. Bir <strong>sözlük</strong> serbest bir anahtar kümesidir; bir <strong>kayıt</strong> ise Excel satırları, veri tabloları, dosyalar ve kuyruk öğeleri üzerindeki döngülerin size verdiği gibi adlandırılmış alanlardan oluşan tek bir satırdır. Alan adları büyük/küçük harf gözetilmeden eşleştirilir.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>config <span class="tok-param">--type:</span>dictionary <span class="tok-param">--value:</span>{<span class="tok-str">&quot;env&quot;</span>: <span class="tok-str">&quot;prod&quot;</span>, <span class="tok-str">&quot;retries&quot;</span>: 3}
 <span class="tok-cmd">set</span> <span class="tok-param">--name:</span>person <span class="tok-param">--type:</span>record <span class="tok-param">--value:</span>{<span class="tok-str">&quot;Name&quot;</span>: <span class="tok-str">&quot;Ali&quot;</span>, <span class="tok-str">&quot;Age&quot;</span>: 30}
-<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>addkey <span class="tok-param">--name:</span>config <span class="tok-param">--key:</span>region <span class="tok-param">--value:</span>eu-west
+<span class="tok-cmd">dictionary</span> <span class="tok-param">--action:</span>addkey <span class="tok-param">--name:</span>config <span class="tok-param">--key:</span>region <span class="tok-param">--value:</span>eu-west
 <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$person.Name$</span> (<span class="tok-var">$person.Age$</span>) on <span class="tok-var">$config.env$</span>&quot;</span></code></pre>
 <p>Boşluk veya başka karakterler içeren bir anahtar noktadan sonra yazılamaz; onu <code>getvalue</code> ile okuyun:</p>
-<pre class="code"><code class="language-botream"><span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--name:</span>config <span class="tok-param">--key:</span><span class="tok-str">&quot;Order No&quot;</span> <span class="tok-param">--output:</span>orderNo</code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">dictionary</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--name:</span>config <span class="tok-param">--key:</span><span class="tok-str">&quot;Order No&quot;</span> <span class="tok-param">--output:</span>orderNo</code></pre>
 <h3 id="data-tables"><a class="anchor" href="#data-tables" aria-hidden="true">#</a>Veri tabloları</h3>
 <p>Bir veri tablosunun adlandırılmış sütunları ve satırları vardır. Onu sütunlar ve satırlar olarak ya da aynı anahtarlara sahip nesnelerden oluşan bir liste olarak yazın:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>people <span class="tok-param">--type:</span>datatable <span class="tok-param">--value:</span>{<span class="tok-str">&quot;columns&quot;</span>: [<span class="tok-str">&quot;Name&quot;</span>, <span class="tok-str">&quot;Age&quot;</span>], <span class="tok-str">&quot;rows&quot;</span>: [[<span class="tok-str">&quot;Ali&quot;</span>, 30], [<span class="tok-str">&quot;Veli&quot;</span>, 25]]}
@@ -171,7 +171,7 @@
 <pre class="code"><code class="language-botream"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>login <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span>Production <span class="tok-param">--credential:</span>PortalUser
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#user&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Username$</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#password&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Password$</span></code></pre>
-<p>Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, bir catch&#39;in hata değişkeni, görev çıktıları) <code>***</code> ile değiştirilir. <code>--credential</code> parametresi olan komutlar (örneğin <code>mail</code> ve <code>restapi</code>) değişkenin tamamını alır: <code>--credential:$login$</code>. Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. <a href="vaults.html">Kasalar</a>.</p>
+<p>Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, bir catch&#39;in hata değişkeni, görev çıktıları) <code>***</code> ile değiştirilir. <code>--credential</code> parametresi olan komutlar (örneğin <code>mail</code> ve <code>restapi</code>) değişkenin tamamını alır: <code>--credential:$login$</code>; <code>mail</code> ayrıca kasayı ve kimlik bilgisinin adını doğrudan alır (<code>--vault:&quot;Mail&quot; --credential:&quot;Robot mailbox&quot;</code>). Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. <a href="vaults.html">Kasalar</a>.</p>
 <h2 id="command-outputs"><a class="anchor" href="#command-outputs" aria-hidden="true">#</a>Komut çıktıları</h2>
 <p>Bir değer üreten komutlar onu <code>--output</code> ile adlandırılan değişkene yazar. Tip, komuta bağlıdır:</p>
 <div class="table-wrap"><table>
@@ -231,56 +231,52 @@
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Status <span class="tok-var">$response.StatusCode$</span> in <span class="tok-var">$response.ElapsedMs$</span> ms&quot;</span>
 <span class="tok-cmd">endif</span></code></pre>
 <p>Her komutun çıktısı için <a href="commands.html">komut başvurusuna</a> bakın.</p>
-<h2 id="the-variable-command"><a class="anchor" href="#the-variable-command" aria-hidden="true">#</a>variable komutu</h2>
-<p><code>variable</code> bir değişkeni değiştirir veya inceler. <code>--output</code> ile sonuç başka bir değişkene gider; olmadan <code>--name</code> ile adlandırılan değişken yerinde güncellenir.</p>
-<pre class="code"><code class="language-botream"><span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count
-<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count <span class="tok-param">--by:</span>5
-<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>uppercase <span class="tok-param">--name:</span>code
-<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>replace <span class="tok-param">--name:</span>text <span class="tok-param">--old:</span><span class="tok-str">&quot;;&quot;</span> <span class="tok-param">--new:</span><span class="tok-str">&quot;,&quot;</span> <span class="tok-param">--output:</span>cleaned
-<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>split <span class="tok-param">--name:</span>line <span class="tok-param">--separator:</span><span class="tok-str">&quot;;&quot;</span> <span class="tok-param">--output:</span>parts
-<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>adddays <span class="tok-param">--name:</span>today <span class="tok-param">--value:</span>-1 <span class="tok-param">--output:</span>yesterday
-<span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>filter <span class="tok-param">--name:</span>orders <span class="tok-param">--column:</span>Total <span class="tok-param">--operator:</span><span class="tok-str">&quot;&gt;&quot;</span> <span class="tok-param">--value:</span>1000 <span class="tok-param">--output:</span>bigOrders</code></pre>
+<h2 id="working-with-variables"><a class="anchor" href="#working-with-variables" aria-hidden="true">#</a>Değişkenlerle çalışma: string, number, list…</h2>
+<p>Her değişken tipinin yalnızca ona uyan eylemleri içeren kendi komutu vardır: <strong>string</strong>, <strong>number</strong>, <strong>boolean</strong>, <strong>list</strong>, <strong>dictionary</strong> (kayıtlar için de), <strong>datetime</strong> ve <strong>datatable</strong>. <code>--name</code> üzerinde çalışılan değişkendir; düzenleyicide listesi yalnızca o tipteki değişkenleri gösterir. <code>--output</code> ile sonuç başka bir değişkene gider; olmadan değişken yerinde güncellenir. Başka bir şey döndüren eylemler (bir uzunluk, doğru/yanlış, bir öğe) <code>--output</code> ister.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">number</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count
+<span class="tok-cmd">number</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count <span class="tok-param">--by:</span>5
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>uppercase <span class="tok-param">--name:</span>code
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>replace <span class="tok-param">--name:</span>text <span class="tok-param">--old:</span><span class="tok-str">&quot;;&quot;</span> <span class="tok-param">--new:</span><span class="tok-str">&quot;,&quot;</span> <span class="tok-param">--output:</span>cleaned
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>split <span class="tok-param">--name:</span>line <span class="tok-param">--separator:</span><span class="tok-str">&quot;;&quot;</span> <span class="tok-param">--output:</span>parts
+<span class="tok-cmd">datetime</span> <span class="tok-param">--action:</span>adddays <span class="tok-param">--name:</span>today <span class="tok-param">--value:</span>-1 <span class="tok-param">--output:</span>yesterday
+<span class="tok-cmd">datatable</span> <span class="tok-param">--action:</span>filter <span class="tok-param">--name:</span>orders <span class="tok-param">--column:</span>Total <span class="tok-param">--operator:</span><span class="tok-str">&quot;&gt;&quot;</span> <span class="tok-param">--value:</span>1000 <span class="tok-param">--output:</span>bigOrders</code></pre>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Kullanım alanı</th>
+<th>Komut</th>
 <th>Eylemler</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Her tip</td>
-<td><code>assign</code>, <code>tostring</code>, <code>tonumber</code>, <code>toboolean</code>, <code>todatetime</code></td>
+<td><a href="commands-variables.html#string">string</a></td>
+<td><code>trim</code>, <code>trimleft</code>, <code>trimright</code>, <code>uppercase</code>, <code>lowercase</code>, <code>titlecase</code>, <code>replace</code>, <code>substring</code>, <code>between</code>, <code>concat</code>, <code>insert</code>, <code>remove</code>, <code>padleft</code>, <code>padright</code>, <code>repeat</code>, <code>reverse</code>, <code>split</code>, <code>length</code>, <code>isempty</code>, <code>isnumber</code>, <code>contains</code>, <code>startswith</code>, <code>endswith</code>, <code>indexof</code>, <code>lastindexof</code>, <code>regex</code>, <code>regexmatch</code>, <code>regexreplace</code>, <code>format</code>, <code>base64encode</code>, <code>base64decode</code>, <code>urlencode</code>, <code>urldecode</code>, <code>hash</code>, <code>tonumber</code>, <code>toboolean</code>, <code>todatetime</code></td>
 </tr>
 <tr>
-<td>Metin</td>
-<td><code>substring</code>, <code>replace</code>, <code>trim</code>, <code>trimleft</code>, <code>trimright</code>, <code>uppercase</code>, <code>lowercase</code>, <code>titlecase</code>, <code>length</code>, <code>isempty</code>, <code>isnumber</code>, <code>split</code>, <code>concat</code>, <code>padleft</code>, <code>padright</code>, <code>insert</code>, <code>format</code>, <code>regex</code>, <code>regexmatch</code>, <code>regexreplace</code>, <code>between</code>, <code>startswith</code>, <code>endswith</code>, <code>indexof</code>, <code>lastindexof</code>, <code>repeat</code>, <code>hash</code>, <code>base64encode</code>, <code>base64decode</code>, <code>urlencode</code>, <code>urldecode</code></td>
+<td><a href="commands-variables.html#number">number</a></td>
+<td><code>increment</code>, <code>decrement</code>, <code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>, <code>modulo</code>, <code>power</code>, <code>min</code>, <code>max</code>, <code>round</code>, <code>floor</code>, <code>ceiling</code>, <code>truncate</code>, <code>abs</code>, <code>sqrt</code>, <code>random</code>, <code>format</code> (ör. <code>{0:N2}</code>), <code>tostring</code></td>
 </tr>
 <tr>
-<td>Sayılar</td>
-<td><code>increment</code>, <code>decrement</code>, <code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>, <code>modulo</code>, <code>min</code>, <code>max</code>, <code>round</code>, <code>abs</code>, <code>floor</code>, <code>ceiling</code>, <code>truncate</code>, <code>sqrt</code>, <code>power</code>, <code>random</code></td>
+<td><a href="commands-variables.html#boolean">boolean</a></td>
+<td><code>toggle</code>, <code>not</code>, <code>and</code>, <code>or</code>, <code>tostring</code></td>
 </tr>
 <tr>
-<td>Listeler</td>
-<td><code>add</code>, <code>remove</code>, <code>removeat</code>, <code>clear</code>, <code>count</code>, <code>contains</code>, <code>indexof</code>, <code>sort</code>, <code>reverse</code>, <code>getat</code>, <code>setat</code></td>
+<td><a href="commands-variables.html#list">list</a></td>
+<td><code>add</code>, <code>insert</code>, <code>setat</code>, <code>remove</code>, <code>removeat</code>, <code>clear</code>, <code>getat</code>, <code>count</code>, <code>isempty</code>, <code>contains</code>, <code>indexof</code>, <code>sort</code>, <code>reverse</code>, <code>join</code></td>
 </tr>
 <tr>
-<td>Sözlükler</td>
-<td><code>addkey</code>, <code>removekey</code>, <code>getvalue</code>, <code>containskey</code>, <code>keys</code>, <code>values</code>, <code>count</code>, <code>clear</code></td>
+<td><a href="commands-variables.html#dictionary">dictionary</a></td>
+<td><code>addkey</code>, <code>removekey</code>, <code>getvalue</code>, <code>containskey</code>, <code>keys</code>, <code>values</code>, <code>count</code>, <code>isempty</code>, <code>clear</code></td>
 </tr>
 <tr>
-<td>Tarihler</td>
+<td><a href="commands-variables.html#datetime">datetime</a></td>
 <td><code>now</code>, <code>parse</code>, <code>adddays</code>, <code>addhours</code>, <code>addminutes</code>, <code>addseconds</code>, <code>addmonths</code>, <code>addyears</code>, <code>datediff</code>, <code>getpart</code>, <code>format</code></td>
 </tr>
 <tr>
-<td>Mantıksal değerler</td>
-<td><code>toggle</code>, <code>and</code>, <code>or</code>, <code>not</code></td>
-</tr>
-<tr>
-<td>Veri tabloları</td>
-<td><code>addrow</code>, <code>removerow</code>, <code>getrow</code>, <code>rowcount</code>, <code>columncount</code>, <code>columns</code>, <code>addcolumn</code>, <code>removecolumn</code>, <code>getcolumn</code>, <code>getcell</code>, <code>setcell</code>, <code>filter</code>, <code>sort</code>, <code>reverse</code></td>
+<td><a href="commands-variables.html#datatable">datatable</a></td>
+<td><code>addrow</code>, <code>removerow</code>, <code>getrow</code>, <code>getcell</code>, <code>setcell</code>, <code>rowcount</code>, <code>columncount</code>, <code>columns</code>, <code>addcolumn</code>, <code>removecolumn</code>, <code>getcolumn</code>, <code>filter</code>, <code>sort</code>, <code>reverse</code>, <code>isempty</code>, <code>clear</code></td>
 </tr>
 </tbody></table>
-</div><p><a href="commands.html">Komut başvurusu</a> her eylemin parametrelerini listeler.</p>
+</div><p><a href="commands.html">Komut başvurusu</a> her eylemin parametrelerini listeler. Eski, her tipi tek komutta toplayan <code>variable</code> komutuyla (<code>variable --action:uppercase …</code>) yazılmış görevler değişmeden çalışmaya devam eder; yeni bloklar yukarıdaki komutları kullanır.</p>
 <h2 id="task-inputs-and-outputs"><a class="anchor" href="#task-inputs-and-outputs" aria-hidden="true">#</a>Görev girdileri ve çıktıları</h2>
 <p>Bir görev, kendisini çağırandan değer alabilir ve ona değer geri verebilir. Bunları görevin en üstünde <code>input</code> ve <code>output</code> ile tanımlayın:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>invoiceNo <span class="tok-param">--type:</span>string
@@ -424,9 +420,9 @@
       <a class="prev" href="dsl.html"><span>Önceki</span>Görev dili (DSL)</a>
       <a class="next" href="web-automation.html"><span>Sonraki</span>Web otomasyonu</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-09</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#declaring-a-variable">Değişken tanımlama</a></li><li class="d2"><a href="#types">Veri tipleri</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Metin, sayılar, mantıksal değerler ve tarihler</a></li><li class="d3"><a href="#lists">Listeler</a></li><li class="d3"><a href="#dictionaries-and-records">Sözlükler ve kayıtlar</a></li><li class="d3"><a href="#data-tables">Veri tabloları</a></li><li class="d3"><a href="#files">Dosyalar</a></li><li class="d3"><a href="#windows">Pencereler</a></li><li class="d3"><a href="#browser-pages">Tarayıcı sayfaları</a></li><li class="d3"><a href="#credentials">Kimlik bilgileri</a></li><li class="d2"><a href="#command-outputs">Komut çıktıları</a></li><li class="d2"><a href="#the-variable-command">variable komutu</a></li><li class="d2"><a href="#task-inputs-and-outputs">Görev girdileri ve çıktıları</a></li><li class="d3"><a href="#calling-another-task">Başka bir görevi çağırma</a></li><li class="d2"><a href="#system-variables">Sistem değişkenleri</a></li><li class="d2"><a href="#global-values">Global değerler</a></li><li class="d2"><a href="#the-error-of-a-catch">catch'in hatası</a></li><li class="d2"><a href="#inspecting-variables">Değişkenleri inceleme</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#declaring-a-variable">Değişken tanımlama</a></li><li class="d2"><a href="#types">Veri tipleri</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Metin, sayılar, mantıksal değerler ve tarihler</a></li><li class="d3"><a href="#lists">Listeler</a></li><li class="d3"><a href="#dictionaries-and-records">Sözlükler ve kayıtlar</a></li><li class="d3"><a href="#data-tables">Veri tabloları</a></li><li class="d3"><a href="#files">Dosyalar</a></li><li class="d3"><a href="#windows">Pencereler</a></li><li class="d3"><a href="#browser-pages">Tarayıcı sayfaları</a></li><li class="d3"><a href="#credentials">Kimlik bilgileri</a></li><li class="d2"><a href="#command-outputs">Komut çıktıları</a></li><li class="d2"><a href="#working-with-variables">Değişkenlerle çalışma: string, number, list…</a></li><li class="d2"><a href="#task-inputs-and-outputs">Görev girdileri ve çıktıları</a></li><li class="d3"><a href="#calling-another-task">Başka bir görevi çağırma</a></li><li class="d2"><a href="#system-variables">Sistem değişkenleri</a></li><li class="d2"><a href="#global-values">Global değerler</a></li><li class="d2"><a href="#the-error-of-a-catch">catch'in hatası</a></li><li class="d2"><a href="#inspecting-variables">Değişkenleri inceleme</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

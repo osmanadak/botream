@@ -260,6 +260,16 @@ describe('params', () => {
     ['mail --action:markread --server:imap.example.com --credential:$mailbox$ --id:7 --read:false', null],
     ['mail --action:read --server:imap.example.com --output:messages', 'Missing required parameter --credential'],
     ['mail --action:move --server:imap.example.com --credential:$mailbox$ --id:7', 'Missing required parameter --target'],
+    // The account by vault and credential name, the connection settings, the newer filters and actions.
+    ['mail --action:send --smtp:smtp.gmail.com --port:587 --vault:Mail --credential:"Robot box" --security:starttls --timeout:30 --from:bot@company.com --to:a@company.com --replyto:help@company.com --priority:high --subject:Hi --body:Hello', null],
+    ['mail --action:send --smtp:relay.company.local --port:25 --authtype:none --security:none --from:bot@company.com --to:a@company.com --subject:Hi --body:Hello', null],
+    ['mail --action:send --smtp:smtp.gmail.com --port:587 --ssl:true --credential:$mailCred$ --from:bot@company.com --to:a@company.com --subject:Hi --body:Hello', null],
+    ['mail --action:read --server:imap.gmail.com --vault:Mail --credential:"Robot box" --to:robot --body:invoice --before:$today$ --hasattachments:true --ignoresslerrors:true --output:messages', null],
+    ['mail --action:count --server:imap.gmail.com --vault:Mail --credential:"Robot box" --unread:true --output:n', null],
+    ['mail --action:folders --server:imap.gmail.com --credential:$mailbox$ --output:folders', null],
+    ['mail --action:folders --server:imap.gmail.com --credential:$mailbox$ --folder:INBOX --output:folders', 'Unknown parameter --folder'],
+    ['mail --action:read --server:imap.gmail.com --credential:$mailbox$ --authtype:none --output:messages', '--authtype'],
+    ['mail --action:send --smtp:smtp.gmail.com --port:587 --security:tls13 --from:a@b.c --to:a@b.c --subject:Hi --body:Hello', '--security'],
   ])('%s', (source, expected) => {
     const diagnostics = analyze(source);
     if (expected === null) expect(diagnostics).toEqual([]);

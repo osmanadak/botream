@@ -7,7 +7,7 @@ input --name:folder --type:string --default:"C:\Invoices"
 set --name:count --type:number --value:0
 loop --type:eachfile --folder:$folder$ --filter:*.pdf --variable:file
     log --message:"Processing $file.Name$"
-    variable --action:increment --name:count
+    number --action:increment --name:count
 endloop
 log --message:"$count$ invoices processed"
 ```
@@ -169,7 +169,7 @@ loop --type:list --list:$customers$ --variable:customer
     log --message:"Customer $customer$"
 endloop
 loop --type:condition --condition:$pending$ > 0
-    variable --action:decrement --name:pending
+    number --action:decrement --name:pending
 endloop
 ```
 

@@ -167,7 +167,7 @@
 <li><strong>Tarayıcının bir resmi</strong>, üzerine element numaraları çizilmiş olarak; <strong>Administration → Settings → AI</strong> altında <strong>Show the page to the model while exploring</strong> açıksa (varsayılan olarak açıktır). Resim okuyabilen modeller sayfaları çok daha iyi tanır. Yalnızca metin okuyan bir model resmi reddeder; keşif o zaman resimsiz devam eder ve bunu günlükte belirtir.</li>
 </ul>
 <p><strong>Görev çalışırken hesaplanan değerler</strong></p>
-<p>Açıklama güne veya önceki adımlara bağlı bir değer istediğinde, örneğin &quot;2 gün önceki tarih&quot; ya da &quot;bu ayın ilk günü&quot;, model bugün için değeri yazar ve nasıl bulunduğunu not eder. Kaydedilen adıma <em>Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)</em> gibi bir yorum eklenir. İyileştirme (refine) bunu her çalıştırmada değeri hesaplayan komutlara çevirir (<code>set --type:datetime --value:now</code>, <code>variable --action:adddays</code>, <code>variable --action:format</code>); böylece görev hiçbir zaman sabit bir tarih yazmaz.</p>
+<p>Açıklama güne veya önceki adımlara bağlı bir değer istediğinde, örneğin &quot;2 gün önceki tarih&quot; ya da &quot;bu ayın ilk günü&quot;, model bugün için değeri yazar ve nasıl bulunduğunu not eder. Kaydedilen adıma <em>Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)</em> gibi bir yorum eklenir. İyileştirme (refine) bunu her çalıştırmada değeri hesaplayan komutlara çevirir (<code>set --type:datetime --value:now</code>, <code>datetime --action:adddays</code>, <code>datetime --action:format</code>); böylece görev hiçbir zaman sabit bir tarih yazmaz.</p>
 <p><strong>Sürece katılma</strong></p>
 <p>Model üç durumda durur ve sizi bekler:</p>
 <div class="table-wrap"><table>
@@ -298,7 +298,7 @@
       <a class="prev" href="debugging.html"><span>Önceki</span>Hata ayıklama</a>
       <a class="next" href="agents.html"><span>Sonraki</span>Ajanlar</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-09</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#setting-up-a-model">Bir model ayarlama</a></li><li class="d3"><a href="#on-premise-models">Şirket içi (on-premise) modeller</a></li><li class="d3"><a href="#choosing-timeout-and-answer-length">Zaman aşımını ve yanıt uzunluğunu seçme</a></li><li class="d2"><a href="#privacy-what-is-sent-where">Gizlilik: ne nereye gönderilir</a></li><li class="d2"><a href="#ai-task-generator">AI Görev Üreticisi</a></li><li class="d3"><a href="#write-the-task">Görevi yazma</a></li><li class="d3"><a href="#explore-in-a-browser">Tarayıcıda keşfetme</a></li><li class="d2"><a href="#recording-ai">Kayıt + AI</a></li><li class="d2"><a href="#the-ai-command">ai komutu</a></li><li class="d3"><a href="#ask">Ask</a></li><li class="d3"><a href="#extract">Extract</a></li><li class="d3"><a href="#classify">Classify</a></li><li class="d3"><a href="#files-the-model-can-read">Modelin okuyabileceği dosyalar</a></li><li class="d3"><a href="#when-the-ai-command-fails">ai komutu başarısız olduğunda</a></li><li class="d2"><a href="#ai-failure-analysis">AI hata analizi</a></li></ul></aside>
 </div>

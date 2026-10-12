@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Değişkenler komutları · Botream Dokümanlar</title>
-<meta name="description" content="Değişkenler komutlarının referansı: set, input, output, variable.">
+<meta name="description" content="Değişkenler komutlarının referansı: set, input, output, variable, string, number, boolean, list, dictionary, datetime, datatable.">
 <link rel="alternate" hreflang="en" href="../commands-variables.html">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
   <main class="content">
     <article>
       <h1>Değişkenler komutları</h1>
-      <p class="lead"><a href="#set"><code>set</code></a> · <a href="#input"><code>input</code></a> · <a href="#output"><code>output</code></a> · <a href="#variable"><code>variable</code></a></p><section class="command" id="set">
+      <p class="lead"><a href="#set"><code>set</code></a> · <a href="#input"><code>input</code></a> · <a href="#output"><code>output</code></a> · <a href="#variable"><code>variable</code></a> · <a href="#string"><code>string</code></a> · <a href="#number"><code>number</code></a> · <a href="#boolean"><code>boolean</code></a> · <a href="#list"><code>list</code></a> · <a href="#dictionary"><code>dictionary</code></a> · <a href="#datetime"><code>datetime</code></a> · <a href="#datatable"><code>datatable</code></a></p><section class="command" id="set">
 <h2 id="set-heading"><code>set</code> <span class="command-label">Set</span></h2>
 <p>Bir değişken tanımlar veya günceller.</p>
 <h4>Tüm türlerde geçerli parametreler</h4>
@@ -109,7 +109,7 @@
 </section>
 <section class="command" id="variable">
 <h2 id="variable-heading"><code>variable</code> <span class="command-label">Variable</span></h2>
-<p>Değişken işlemleri. --output olmadan sonuç değişkeni yerinde günceller.</p>
+<p>Tek komutta her tür için değişken işlemleri. Mevcut görevler için korunur: yeni görevler string, number, boolean, list, dictionary, datetime ve datatable kullanır. --output olmadan sonuç değişkeni yerinde günceller.</p>
 <h4>İşlemler (<code>--action</code>)</h4>
 <div class="variant"><h5 id="variable-assign"><code>--action:assign</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Üzerinde işlem yapılacak değişken</td></tr>
@@ -441,6 +441,12 @@
 <tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
 <tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
 </div>
+<div class="variant"><h5 id="variable-join"><code>--action:join</code></h5>
+<p>Liste: öğeler, aralarında --separator olan tek bir metin olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Üzerinde işlem yapılacak değişken</td></tr>
+<tr><td><code>--separator</code></td><td>metin</td><td><code>, </code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
 <div class="variant"><h5 id="variable-setat"><code>--action:setat</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Üzerinde işlem yapılacak değişken</td></tr>
 <tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
@@ -628,14 +634,723 @@
 <span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>power <span class="tok-param">--name:</span>numVar <span class="tok-param">--value:</span>2 <span class="tok-param">--output:</span>res
 <span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>tostring <span class="tok-param">--name:</span>numVar <span class="tok-param">--output:</span>res</code></pre>
 </section>
+<section class="command" id="string">
+<h2 id="string-heading"><code>string</code> <span class="command-label">String</span></h2>
+<p>Bir metin değişkeni üzerinde metin işlemleri. --output olmadan sonuç değişkenin yerine geçer.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="string-trim"><code>--action:trim</code></h5>
+<p>Boşlukları, sekmeleri ve satır sonlarını her iki uçtan (trim), baştan veya sondan kaldırır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-trimleft"><code>--action:trimleft</code></h5>
+<p>Boşlukları, sekmeleri ve satır sonlarını her iki uçtan (trim), baştan veya sondan kaldırır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-trimright"><code>--action:trimright</code></h5>
+<p>Boşlukları, sekmeleri ve satır sonlarını her iki uçtan (trim), baştan veya sondan kaldırır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-uppercase"><code>--action:uppercase</code></h5>
+<p>Tüm harfler büyük harf.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-lowercase"><code>--action:lowercase</code></h5>
+<p>Tüm harfler küçük harf.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-titlecase"><code>--action:titlecase</code></h5>
+<p>Her sözcüğün ilk harfi büyük.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-replace"><code>--action:replace</code></h5>
+<p>--old değerinin her geçişini --new ile değiştirir (büyük/küçük harf duyarlı).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--old</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--new</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-substring"><code>--action:substring</code></h5>
+<p>Metnin bir parçası: --start konumundan (0 = ilk karakter) --length karakter (boşsa sonuna kadar).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--start</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--length</code></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-between"><code>--action:between</code></h5>
+<p>İlk --start sonrasındaki ve sonraki --end öncesindeki metin (biri bulunamazsa boş).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--start</code></td><td>metin</td><td></td><td>İstediğiniz bölümden önceki metin; boşsa baştan itibaren</td></tr>
+<tr><td><code>--end</code></td><td>metin</td><td></td><td>İstediğiniz bölümden sonraki metin; boşsa sona kadar</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-concat"><code>--action:concat</code></h5>
+<p>--value değerini metnin sonuna ekler.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-insert"><code>--action:insert</code></h5>
+<p>--value değerini --index konumuna ekler (0 = ilk karakterden önce).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-remove"><code>--action:remove</code></h5>
+<p>--start konumundan --length karakter kaldırır (--length boşsa sonuna kadar).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--start</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--length</code></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-padleft"><code>--action:padleft</code></h5>
+<p>Metni --paddingchar ile başta (padleft) veya sonda --totalwidth karaktere tamamlar, ör. 42 → 00042.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--totalwidth</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--paddingchar</code></td><td>metin</td><td><code> </code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-padright"><code>--action:padright</code></h5>
+<p>Metni --paddingchar ile başta (padleft) veya sonda --totalwidth karaktere tamamlar, ör. 42 → 00042.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--totalwidth</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--paddingchar</code></td><td>metin</td><td><code> </code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-repeat"><code>--action:repeat</code></h5>
+<p>--count kez tekrarlanan metin.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--count</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-reverse"><code>--action:reverse</code></h5>
+<p>Karakterler ters sırada.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-split"><code>--action:split</code></h5>
+<p>Metni her --separator noktasında bölerek bir liste yapar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--separator</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-length"><code>--action:length</code></h5>
+<p>Karakter sayısı.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-isempty"><code>--action:isempty</code></h5>
+<p>Metin boşsa veya yalnızca boşluksa true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-isnumber"><code>--action:isnumber</code></h5>
+<p>Metin bir sayıysa true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-contains"><code>--action:contains</code></h5>
+<p>Metin --value değerini içeriyorsa, onunla başlıyorsa veya bitiyorsa true (büyük/küçük harf duyarlı).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-startswith"><code>--action:startswith</code></h5>
+<p>Metin --value değerini içeriyorsa, onunla başlıyorsa veya bitiyorsa true (büyük/küçük harf duyarlı).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-endswith"><code>--action:endswith</code></h5>
+<p>Metin --value değerini içeriyorsa, onunla başlıyorsa veya bitiyorsa true (büyük/küçük harf duyarlı).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-indexof"><code>--action:indexof</code></h5>
+<p>İlk --value değerinin konumu (0 = ilk karakter, yoksa -1).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-lastindexof"><code>--action:lastindexof</code></h5>
+<p>Son --value değerinin konumu (yoksa -1).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-regex"><code>--action:regex</code></h5>
+<p>--pattern düzenli ifadesinin tüm eşleşmeleri, liste olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--pattern</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-regexmatch"><code>--action:regexmatch</code></h5>
+<p>--pattern düzenli ifadesi eşleşiyorsa true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--pattern</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-regexreplace"><code>--action:regexreplace</code></h5>
+<p>--pattern eşleşmelerini --replacement ile değiştirir (grup için $1).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--pattern</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--replacement</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-format"><code>--action:format</code></h5>
+<p>Metni ve --args değerlerini --format içine yerleştirir: {0} metin, {1}… argümanlardır, ör. &quot;Order {0} of {1}&quot;.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--format</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--args</code></td><td>metin</td><td></td><td>{1}, {2}… için virgülle ayrılmış değerler</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-base64encode"><code>--action:base64encode</code></h5>
+<p>Metni Base64 olarak veya URL için kodlar ya da çözer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-base64decode"><code>--action:base64decode</code></h5>
+<p>Metni Base64 olarak veya URL için kodlar ya da çözer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-urlencode"><code>--action:urlencode</code></h5>
+<p>Metni Base64 olarak veya URL için kodlar ya da çözer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-urldecode"><code>--action:urldecode</code></h5>
+<p>Metni Base64 olarak veya URL için kodlar ya da çözer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-hash"><code>--action:hash</code></h5>
+<p>Metnin özeti (hash), küçük harfli onaltılık olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--algorithm</code></td><td>şunlardan biri: <code>md5</code>, <code>sha1</code>, <code>sha256</code>, <code>sha512</code></td><td><code>sha256</code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-tonumber"><code>--action:tonumber</code></h5>
+<p>Metnin sayı karşılığı (sayı değilse başarısız olur).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-toboolean"><code>--action:toboolean</code></h5>
+<p>Metnin doğru/yanlış karşılığı (true, yes, 1 / false, no, 0).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="string-todatetime"><code>--action:todatetime</code></h5>
+<p>Metnin tarih/saat karşılığı (ör. 2026-09-30 14:30 veya dd.MM.yyyy gibi bir --format ile).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Metin değişkeni</td></tr>
+<tr><td><code>--format</code></td><td>metin</td><td></td><td>ör. dd.MM.yyyy HH:mm; boşsa yaygın herhangi bir biçim</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">string</span> <span class="tok-param">--action:</span>trim <span class="tok-param">--name:</span>customer
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>uppercase <span class="tok-param">--name:</span>code <span class="tok-param">--output:</span>upper
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>replace <span class="tok-param">--name:</span>text <span class="tok-param">--old:</span><span class="tok-str">&quot;,&quot;</span> <span class="tok-param">--new:</span><span class="tok-str">&quot;.&quot;</span> <span class="tok-param">--output:</span>fixed
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>substring <span class="tok-param">--name:</span>iban <span class="tok-param">--start:</span>0 <span class="tok-param">--length:</span>4 <span class="tok-param">--output:</span>country
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>between <span class="tok-param">--name:</span>mail <span class="tok-param">--start:</span><span class="tok-str">&quot;Order no: &quot;</span> <span class="tok-param">--end:</span><span class="tok-str">&quot; &quot;</span> <span class="tok-param">--output:</span>orderNo
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>split <span class="tok-param">--name:</span>csvLine <span class="tok-param">--separator:</span><span class="tok-str">&quot;;&quot;</span> <span class="tok-param">--output:</span>parts
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>padleft <span class="tok-param">--name:</span>id <span class="tok-param">--totalwidth:</span>6 <span class="tok-param">--paddingchar:</span>0 <span class="tok-param">--output:</span>padded
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>regexreplace <span class="tok-param">--name:</span>phone <span class="tok-param">--pattern:</span><span class="tok-str">&quot;[^0-9]&quot;</span> <span class="tok-param">--replacement:</span><span class="tok-str">&quot;&quot;</span> <span class="tok-param">--output:</span>digits
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>contains <span class="tok-param">--name:</span>subject <span class="tok-param">--value:</span><span class="tok-str">&quot;Invoice&quot;</span> <span class="tok-param">--output:</span>isInvoice
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>length <span class="tok-param">--name:</span>text <span class="tok-param">--output:</span>size
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>tonumber <span class="tok-param">--name:</span>amountText <span class="tok-param">--output:</span>amount
+<span class="tok-cmd">string</span> <span class="tok-param">--action:</span>todatetime <span class="tok-param">--name:</span>dateText <span class="tok-param">--format:</span><span class="tok-str">&quot;dd.MM.yyyy&quot;</span> <span class="tok-param">--output:</span>date</code></pre>
+</section>
+<section class="command" id="number">
+<h2 id="number-heading"><code>number</code> <span class="command-label">Number</span></h2>
+<p>Bir sayı değişkeni üzerinde hesaplamalar. --output olmadan sonuç değişkenin yerine geçer.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="number-increment"><code>--action:increment</code></h5>
+<p>--by değerini değişkene ekler (increment) veya ondan çıkarır (decrement), yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--by</code></td><td>sayı</td><td><code>1</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-decrement"><code>--action:decrement</code></h5>
+<p>--by değerini değişkene ekler (increment) veya ondan çıkarır (decrement), yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--by</code></td><td>sayı</td><td><code>1</code></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-add"><code>--action:add</code></h5>
+<p>Sayı artı --value.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-subtract"><code>--action:subtract</code></h5>
+<p>Sayı eksi --value.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-multiply"><code>--action:multiply</code></h5>
+<p>Sayı çarpı --value.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-divide"><code>--action:divide</code></h5>
+<p>Sayı bölü --value (0'da başarısız olur).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-modulo"><code>--action:modulo</code></h5>
+<p>--value ile bölümden kalan.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-power"><code>--action:power</code></h5>
+<p>Sayının --value kuvveti.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-min"><code>--action:min</code></h5>
+<p>Sayı ile --value değerinden küçük olanı (min) veya büyük olanı (max).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-max"><code>--action:max</code></h5>
+<p>Sayı ile --value değerinden küçük olanı (min) veya büyük olanı (max).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-round"><code>--action:round</code></h5>
+<p>--decimals basamağa yuvarlanmış (yarımlar sıfırdan uzağa).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--decimals</code></td><td>sayı</td><td><code>0</code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-floor"><code>--action:floor</code></h5>
+<p>Tam sayıya aşağı (floor), yukarı (ceiling) veya sıfıra doğru (truncate) yuvarlar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-ceiling"><code>--action:ceiling</code></h5>
+<p>Tam sayıya aşağı (floor), yukarı (ceiling) veya sıfıra doğru (truncate) yuvarlar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-truncate"><code>--action:truncate</code></h5>
+<p>Tam sayıya aşağı (floor), yukarı (ceiling) veya sıfıra doğru (truncate) yuvarlar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-abs"><code>--action:abs</code></h5>
+<p>Sayının işaretsiz hali.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-sqrt"><code>--action:sqrt</code></h5>
+<p>Karekök.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-random"><code>--action:random</code></h5>
+<p>--min ile --max arasında rastgele bir tam sayı.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--min</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--max</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-format"><code>--action:format</code></h5>
+<p>Sayının bir .NET biçimindeki metni, ör. {0:N2} → 1,234.50, {0:00000} → 00042 (sabit kültür).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--format</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="number-tostring"><code>--action:tostring</code></h5>
+<p>Sayının metin hali.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sayı değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">number</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>counter
+<span class="tok-cmd">number</span> <span class="tok-param">--action:</span>add <span class="tok-param">--name:</span>total <span class="tok-param">--value:</span><span class="tok-var">$line.Amount$</span>
+<span class="tok-cmd">number</span> <span class="tok-param">--action:</span>multiply <span class="tok-param">--name:</span>price <span class="tok-param">--value:</span>1.2 <span class="tok-param">--output:</span>gross
+<span class="tok-cmd">number</span> <span class="tok-param">--action:</span>round <span class="tok-param">--name:</span>gross <span class="tok-param">--decimals:</span>2
+<span class="tok-cmd">number</span> <span class="tok-param">--action:</span>random <span class="tok-param">--min:</span>1 <span class="tok-param">--max:</span>100 <span class="tok-param">--output:</span>pick
+<span class="tok-cmd">number</span> <span class="tok-param">--action:</span>format <span class="tok-param">--name:</span>gross <span class="tok-param">--format:</span><span class="tok-str">&quot;{0:N2}&quot;</span> <span class="tok-param">--output:</span>grossText</code></pre>
+</section>
+<section class="command" id="boolean">
+<h2 id="boolean-heading"><code>boolean</code> <span class="command-label">Boolean</span></h2>
+<p>Bir doğru/yanlış değişkeni üzerinde mantık işlemleri. --output olmadan sonuç değişkenin yerine geçer.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="boolean-toggle"><code>--action:toggle</code></h5>
+<p>true değerini false, false değerini true yapar, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Doğru/yanlış değişkeni</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="boolean-not"><code>--action:not</code></h5>
+<p>Karşıt değer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Doğru/yanlış değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="boolean-and"><code>--action:and</code></h5>
+<p>Hem değişken hem --value true ise true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Doğru/yanlış değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>true / false</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="boolean-or"><code>--action:or</code></h5>
+<p>Değişken veya --value true ise true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Doğru/yanlış değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>true / false</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="boolean-tostring"><code>--action:tostring</code></h5>
+<p>Metin olarak true veya false.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Doğru/yanlış değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">boolean</span> <span class="tok-param">--action:</span>toggle <span class="tok-param">--name:</span>found
+<span class="tok-cmd">boolean</span> <span class="tok-param">--action:</span>and <span class="tok-param">--name:</span>valid <span class="tok-param">--value:</span><span class="tok-var">$hasStock$</span> <span class="tok-param">--output:</span>canOrder</code></pre>
+</section>
+<section class="command" id="list">
+<h2 id="list-heading"><code>list</code> <span class="command-label">List</span></h2>
+<p>Bir liste değişkeniyle çalışır (dizin 0 ilk öğedir). --output olmadan sonuç değişkenin yerine geçer.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="list-add"><code>--action:add</code></h5>
+<p>--value değerini sona ekler.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-insert"><code>--action:insert</code></h5>
+<p>--value değerini --index konumuna ekler.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-setat"><code>--action:setat</code></h5>
+<p>--index konumundaki öğeyi değiştirir, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-remove"><code>--action:remove</code></h5>
+<p>--value değerine eşit ilk öğeyi kaldırır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-removeat"><code>--action:removeat</code></h5>
+<p>--index konumundaki öğeyi kaldırır, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-clear"><code>--action:clear</code></h5>
+<p>Tüm öğeleri kaldırır, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-getat"><code>--action:getat</code></h5>
+<p>--index konumundaki öğe.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-count"><code>--action:count</code></h5>
+<p>Öğe sayısı.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-isempty"><code>--action:isempty</code></h5>
+<p>Listede hiç öğe yoksa true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-contains"><code>--action:contains</code></h5>
+<p>Bir öğe --value değerine eşitse true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-indexof"><code>--action:indexof</code></h5>
+<p>--value değerine eşit ilk öğenin dizini (yoksa -1).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-sort"><code>--action:sort</code></h5>
+<p>Öğeleri sıralar (sayılar değere göre, metinler alfabetik); kayıt listesini --column alanına göre.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--ascending</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--column</code></td><td>metin</td><td></td><td>Kayıt listesi için: sıralama alanı</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-reverse"><code>--action:reverse</code></h5>
+<p>Öğeler ters sırada.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="list-join"><code>--action:join</code></h5>
+<p>Öğeler, aralarında --separator olan tek bir metin olarak, ör. a, b, c.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Liste değişkeni</td></tr>
+<tr><td><code>--separator</code></td><td>metin</td><td><code>, </code></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">list</span> <span class="tok-param">--action:</span>add <span class="tok-param">--name:</span>names <span class="tok-param">--value:</span><span class="tok-var">$row.Name$</span>
+<span class="tok-cmd">list</span> <span class="tok-param">--action:</span>getat <span class="tok-param">--name:</span>names <span class="tok-param">--index:</span>0 <span class="tok-param">--output:</span>first
+<span class="tok-cmd">list</span> <span class="tok-param">--action:</span>count <span class="tok-param">--name:</span>names <span class="tok-param">--output:</span>howMany
+<span class="tok-cmd">list</span> <span class="tok-param">--action:</span>sort <span class="tok-param">--name:</span>names <span class="tok-param">--ascending:</span>false
+<span class="tok-cmd">list</span> <span class="tok-param">--action:</span>join <span class="tok-param">--name:</span>names <span class="tok-param">--separator:</span><span class="tok-str">&quot;, &quot;</span> <span class="tok-param">--output:</span>text</code></pre>
+</section>
+<section class="command" id="dictionary">
+<h2 id="dictionary-heading"><code>dictionary</code> <span class="command-label">Dictionary</span></h2>
+<p>Bir sözlük veya kayıt değişkeniyle çalışır (anahtarlar ve değerleri). --output olmadan sonuç değişkenin yerine geçer.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="dictionary-addkey"><code>--action:addkey</code></h5>
+<p>--key değerini ayarlar (anahtar yeniyse ekler), yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr>
+<tr><td><code>--key</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="dictionary-removekey"><code>--action:removekey</code></h5>
+<p>--key anahtarını kaldırır, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr>
+<tr><td><code>--key</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="dictionary-getvalue"><code>--action:getvalue</code></h5>
+<p>--key anahtarının değeri (anahtar yoksa başarısız olur).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr>
+<tr><td><code>--key</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="dictionary-containskey"><code>--action:containskey</code></h5>
+<p>--key varsa true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr>
+<tr><td><code>--key</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="dictionary-keys"><code>--action:keys</code></h5>
+<p>Anahtarlar, liste olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="dictionary-values"><code>--action:values</code></h5>
+<p>Değerler, liste olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="dictionary-count"><code>--action:count</code></h5>
+<p>Anahtar sayısı.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="dictionary-isempty"><code>--action:isempty</code></h5>
+<p>Hiç anahtar yoksa true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="dictionary-clear"><code>--action:clear</code></h5>
+<p>Tüm anahtarları kaldırır, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sözlük veya kayıt değişkeni</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">dictionary</span> <span class="tok-param">--action:</span>addkey <span class="tok-param">--name:</span>order <span class="tok-param">--key:</span>Status <span class="tok-param">--value:</span>Done
+<span class="tok-cmd">dictionary</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--name:</span>order <span class="tok-param">--key:</span>Total <span class="tok-param">--output:</span>total
+<span class="tok-cmd">dictionary</span> <span class="tok-param">--action:</span>keys <span class="tok-param">--name:</span>order <span class="tok-param">--output:</span>fields</code></pre>
+</section>
+<section class="command" id="datetime">
+<h2 id="datetime-heading"><code>datetime</code> <span class="command-label">Datetime</span></h2>
+<p>Tarih ve saatler: geçerli zaman, metinden tarih okuma, süre ekleme, farklar, parçalar ve biçimlendirme.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="datetime-now"><code>--action:now</code></h5>
+<p>Ajan makinesinin geçerli tarih ve saati.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-parse"><code>--action:parse</code></h5>
+<p>Metinden okunan bir tarih/saat, ör. --format dd.MM.yyyy ile 30.09.2026.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Metin, ör. $invoice.Date$</td></tr>
+<tr><td><code>--format</code></td><td>metin</td><td></td><td>ör. dd.MM.yyyy HH:mm; boşsa yaygın herhangi bir biçim</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-adddays"><code>--action:adddays</code></h5>
+<p>Gün, saat, dakika, saniye, ay veya yıl ekler (negatif değerler geri gider).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Ne kadar; negatif geri gider</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-addhours"><code>--action:addhours</code></h5>
+<p>Gün, saat, dakika, saniye, ay veya yıl ekler (negatif değerler geri gider).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Ne kadar; negatif geri gider</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-addminutes"><code>--action:addminutes</code></h5>
+<p>Gün, saat, dakika, saniye, ay veya yıl ekler (negatif değerler geri gider).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Ne kadar; negatif geri gider</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-addseconds"><code>--action:addseconds</code></h5>
+<p>Gün, saat, dakika, saniye, ay veya yıl ekler (negatif değerler geri gider).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Ne kadar; negatif geri gider</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-addmonths"><code>--action:addmonths</code></h5>
+<p>Gün, saat, dakika, saniye, ay veya yıl ekler (negatif değerler geri gider).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Ne kadar; negatif geri gider</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-addyears"><code>--action:addyears</code></h5>
+<p>Gün, saat, dakika, saniye, ay veya yıl ekler (negatif değerler geri gider).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Ne kadar; negatif geri gider</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-datediff"><code>--action:datediff</code></h5>
+<p>--value tarihinden bu tarihe kadar geçen gün (saatler için kesirli; --value daha sonraysa negatif).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Diğer tarih: bir $variable$ veya 2026-01-31 gibi bir tarih</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-getpart"><code>--action:getpart</code></h5>
+<p>Tarihin bir parçası, sayı olarak (dayofweek: 0 = Pazar).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--part</code> <span class="req">zorunlu</span></td><td>şunlardan biri: <code>year</code>, <code>month</code>, <code>day</code>, <code>hour</code>, <code>minute</code>, <code>second</code>, <code>millisecond</code>, <code>dayofweek</code>, <code>dayofyear</code></td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datetime-format"><code>--action:format</code></h5>
+<p>Tarihin bir biçimdeki metni, ör. dd.MM.yyyy, yyyy-MM-dd HH:mm veya MMMM yyyy.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Tarih/saat değişkeni</td></tr>
+<tr><td><code>--format</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>d gün, M ay, y yıl, H saat, m dakika, s saniye; ör. dd.MM.yyyy</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">datetime</span> <span class="tok-param">--action:</span>now <span class="tok-param">--output:</span>started
+<span class="tok-cmd">datetime</span> <span class="tok-param">--action:</span>parse <span class="tok-param">--value:</span><span class="tok-var">$invoice.Date$</span> <span class="tok-param">--format:</span><span class="tok-str">&quot;dd.MM.yyyy&quot;</span> <span class="tok-param">--output:</span>invoiceDate
+<span class="tok-cmd">datetime</span> <span class="tok-param">--action:</span>adddays <span class="tok-param">--name:</span>invoiceDate <span class="tok-param">--value:</span>30 <span class="tok-param">--output:</span>dueDate
+<span class="tok-cmd">datetime</span> <span class="tok-param">--action:</span>datediff <span class="tok-param">--name:</span>dueDate <span class="tok-param">--value:</span><span class="tok-var">$started$</span> <span class="tok-param">--output:</span>daysLeft
+<span class="tok-cmd">datetime</span> <span class="tok-param">--action:</span>getpart <span class="tok-param">--name:</span>started <span class="tok-param">--part:</span>month <span class="tok-param">--output:</span>month
+<span class="tok-cmd">datetime</span> <span class="tok-param">--action:</span>format <span class="tok-param">--name:</span>dueDate <span class="tok-param">--format:</span><span class="tok-str">&quot;dd.MM.yyyy&quot;</span> <span class="tok-param">--output:</span>dueText</code></pre>
+</section>
+<section class="command" id="datatable">
+<h2 id="datatable-heading"><code>datatable</code> <span class="command-label">Datatable</span></h2>
+<p>Bir veri tablosu değişkeniyle çalışır (adlandırılmış sütunlu satırlar; satır 0 ilk satırdır). --output olmadan sonuç değişkenin yerine geçer.</p>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="datatable-addrow"><code>--action:addrow</code></h5>
+<p>Bir satır ekler: bir kayıt değişkeni veya bir JSON nesnesi, ör. {&quot;Name&quot;: &quot;Ali&quot;, &quot;Age&quot;: 30}. Yeni anahtarlar sütun olur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>$record$ veya {&quot;Column&quot;: value, ...}</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-removerow"><code>--action:removerow</code></h5>
+<p>--index konumundaki satırı kaldırır, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Satır indeksi, ilk satır için 0</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-getrow"><code>--action:getrow</code></h5>
+<p>--index konumundaki satır, kayıt olarak ($row.Column$).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Satır indeksi, ilk satır için 0</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-getcell"><code>--action:getcell</code></h5>
+<p>--index satırındaki, --column sütunundaki değer.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Satır indeksi, ilk satır için 0</td></tr>
+<tr><td><code>--column</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-setcell"><code>--action:setcell</code></h5>
+<p>--index satırındaki, --column sütunundaki değeri değiştirir, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--index</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Satır indeksi, ilk satır için 0</td></tr>
+<tr><td><code>--column</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-rowcount"><code>--action:rowcount</code></h5>
+<p>Satır sayısı.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-columncount"><code>--action:columncount</code></h5>
+<p>Sütun sayısı.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-columns"><code>--action:columns</code></h5>
+<p>Sütun adları, liste olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-addcolumn"><code>--action:addcolumn</code></h5>
+<p>Boş bir sütun ekler, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--column</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-removecolumn"><code>--action:removecolumn</code></h5>
+<p>Bir sütunu kaldırır, yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--column</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-getcolumn"><code>--action:getcolumn</code></h5>
+<p>Bir sütunun değerleri, liste olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--column</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-filter"><code>--action:filter</code></h5>
+<p>--column değeri --value ile karşılaştırmayı sağlayan satırlar, yeni bir veri tablosu olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--column</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--operator</code> <span class="req">zorunlu</span></td><td>şunlardan biri: <code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>contains</code>, <code>startswith</code>, <code>endswith</code></td><td></td><td></td></tr>
+<tr><td><code>--value</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-sort"><code>--action:sort</code></h5>
+<p>Satırları --column sütununa göre sıralar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--column</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
+<tr><td><code>--ascending</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-reverse"><code>--action:reverse</code></h5>
+<p>Satırlar ters sırada.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-isempty"><code>--action:isempty</code></h5>
+<p>Tabloda hiç satır yoksa true.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="datatable-clear"><code>--action:clear</code></h5>
+<p>Tüm satırları kaldırır (sütunlar kalır), yerinde.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Veri tablosu değişkeni</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">datatable</span> <span class="tok-param">--action:</span>addrow <span class="tok-param">--name:</span>report <span class="tok-param">--value:</span>{<span class="tok-str">&quot;Name&quot;</span>: <span class="tok-str">&quot;<span class="tok-var">$name$</span>&quot;</span>, <span class="tok-str">&quot;Total&quot;</span>: <span class="tok-var">$total$</span>}
+<span class="tok-cmd">datatable</span> <span class="tok-param">--action:</span>getcell <span class="tok-param">--name:</span>orders <span class="tok-param">--index:</span>0 <span class="tok-param">--column:</span>Total <span class="tok-param">--output:</span>firstTotal
+<span class="tok-cmd">datatable</span> <span class="tok-param">--action:</span>filter <span class="tok-param">--name:</span>orders <span class="tok-param">--column:</span>Status <span class="tok-param">--operator:</span>= <span class="tok-param">--value:</span>Open <span class="tok-param">--output:</span>open
+<span class="tok-cmd">datatable</span> <span class="tok-param">--action:</span>sort <span class="tok-param">--name:</span>orders <span class="tok-param">--column:</span>Date <span class="tok-param">--ascending:</span>false
+<span class="tok-cmd">datatable</span> <span class="tok-param">--action:</span>rowcount <span class="tok-param">--name:</span>orders <span class="tok-param">--output:</span>rows</code></pre>
+</section>
     </article>
     <nav class="pager">
       <a class="prev" href="commands.html"><span>Önceki</span>Komut referansı</a>
       <a class="next" href="commands-condition.html"><span>Sonraki</span>Koşul komutları</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-09</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#set">set</a></li><li class="d2"><a href="#input">input</a></li><li class="d2"><a href="#output">output</a></li><li class="d2"><a href="#variable">variable</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#set">set</a></li><li class="d2"><a href="#input">input</a></li><li class="d2"><a href="#output">output</a></li><li class="d2"><a href="#variable">variable</a></li><li class="d2"><a href="#string">string</a></li><li class="d2"><a href="#number">number</a></li><li class="d2"><a href="#boolean">boolean</a></li><li class="d2"><a href="#list">list</a></li><li class="d2"><a href="#dictionary">dictionary</a></li><li class="d2"><a href="#datetime">datetime</a></li><li class="d2"><a href="#datatable">datatable</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

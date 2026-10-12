@@ -221,7 +221,7 @@ public sealed class ExecutionEngine
     /// </summary>
     private static readonly HashSet<string> OnceOnlyActions = new(StringComparer.OrdinalIgnoreCase)
     {
-        "click", "doubleclick", "rightclick", "submit", "sendkeys", "keys", "check", "uncheck", "select", "selectindex", "appendtext", "upload", "download", "drag", "press", "close", "transaction",
+        "click", "doubleclick", "rightclick", "submit", "sendkeys", "keys", "check", "uncheck", "select", "selectindex", "appendtext", "upload", "download", "drag", "press", "close", "transaction", "send",
     };
 
     /// <summary>Problems that stop an action before it happens: the target was covered, gone for a moment or not reachable.</summary>
@@ -314,7 +314,9 @@ public sealed class ExecutionEngine
                 return;
             }
             // Business errors (a rule of the process, e.g. from a called task) are not cured by trying again.
+            // Nor are errors after which the action may already have happened (a mail the server may have taken).
             catch (Exception exception) when (attempt < retries && exception is not OperationCanceledException and not CommandNotSupportedException and not StopTaskException and not DslRuntimeException { Type: ErrorType.Business }
+                and not DslRuntimeException { Retryable: false }
                 && (explicitRetry || IsTransient(exception, onceOnly)))
             {
                 var problem = context.Secrets.Redact(exception.Message.Split('\n')[0]);

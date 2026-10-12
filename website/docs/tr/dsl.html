@@ -34,7 +34,7 @@
 <span class="tok-cmd">set</span> <span class="tok-param">--name:</span>count <span class="tok-param">--type:</span>number <span class="tok-param">--value:</span>0
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>eachfile <span class="tok-param">--folder:</span><span class="tok-var">$folder$</span> <span class="tok-param">--filter:</span>*.pdf <span class="tok-param">--variable:</span>file
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Processing <span class="tok-var">$file.Name$</span>&quot;</span>
-    <span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count
+    <span class="tok-cmd">number</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count
 <span class="tok-cmd">endloop</span>
 <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;<span class="tok-var">$count$</span> invoices processed&quot;</span></code></pre>
 <blockquote class="callout note"><p><strong>Not:</strong> Metin, görevin bir görünümüdür. Botream görevi yapılandırılmış komutlar olarak saklar ve ajanlar bunları çalıştırır; metni ve blokları kendiniz eşitlemek zorunda kalmazsınız.</p>
@@ -250,7 +250,7 @@
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$customer$</span>&quot;</span>
 <span class="tok-cmd">endloop</span>
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$pending$</span> &gt; 0
-    <span class="tok-cmd">variable</span> <span class="tok-param">--action:</span>decrement <span class="tok-param">--name:</span>pending
+    <span class="tok-cmd">number</span> <span class="tok-param">--action:</span>decrement <span class="tok-param">--name:</span>pending
 <span class="tok-cmd">endloop</span></code></pre>
 <p><code>break</code> en içteki döngüden çıkar, <code>continue</code> bir sonraki turla devam eder. Her ikisine de yalnızca bir döngü içinde izin verilir.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>datatable <span class="tok-param">--table:</span><span class="tok-var">$orders$</span> <span class="tok-param">--variable:</span>row
@@ -344,7 +344,7 @@
       <a class="prev" href="editor.html"><span>Önceki</span>Görev düzenleyici</a>
       <a class="next" href="variables.html"><span>Sonraki</span>Değişkenler ve veri tipleri</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-09</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#lines-and-commands">Satırlar ve komutlar</a></li><li class="d2"><a href="#parameters">Parametreler</a></li><li class="d3"><a href="#unquoted-values">Tırnaksız değerler</a></li><li class="d3"><a href="#quoted-values">Tırnaklı değerler</a></li><li class="d3"><a href="#switching-a-command-off">Bir komutu kapatma</a></li><li class="d2"><a href="#variables-in-values">Değerlerde değişkenler</a></li><li class="d3"><a href="#older-name-syntax">Eski $name sözdizimi</a></li><li class="d2"><a href="#declarations-come-first">Önce tanımlar gelir</a></li><li class="d2"><a href="#blocks">Bloklar</a></li><li class="d3"><a href="#if-elseif-else">if / elseif / else</a></li><li class="d3"><a href="#loop">loop</a></li><li class="d3"><a href="#try-catch-finally">try / catch / finally</a></li><li class="d3"><a href="#step">step</a></li><li class="d2"><a href="#condition-expressions">Koşul ifadeleri</a></li><li class="d2"><a href="#how-the-editor-checks-the-text">Düzenleyici metni nasıl denetler</a></li></ul></aside>
 </div>

@@ -31,56 +31,114 @@
       <h1>E-posta ve API komutları</h1>
       <p class="lead"><a href="#mail"><code>mail</code></a> · <a href="#restapi"><code>restapi</code></a></p><section class="command" id="mail">
 <h2 id="mail-heading"><code>mail</code> <span class="command-label">Mail</span></h2>
-<p>E-posta gönderir (SMTP) ve bir posta kutusuyla çalışır (IMAP): read mesajları kayıt olarak listeler; saveattachments, move, delete ve markread bu kayıtların Id değerini alır.</p>
+<p>E-posta gönderir (SMTP) ve bir posta kutusuyla çalışır (IMAP): read mesajları kayıt olarak listeler; saveattachments, move, delete ve markread bu kayıtların Id değerini alır. Hesap (kullanıcı adı ve parola) bir kasa kimlik bilgisinden gelir: --vault ve --credential seçin.</p>
 <h4>Tüm türlerde geçerli parametreler</h4>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--retry</code></td><td>sayı</td><td></td><td>Yeniden deneme sayısı. Belirtilmezse ekran ve dosya komutları geçici bir sorundan (hâlâ yüklenen bir sayfa, örtülü bir öğe, kilitli bir dosya) sonra bir kez daha dener; 0 bunu kapatır</td></tr>
 <tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr></tbody></table></div>
 <h4>İşlemler (<code>--action</code>)</h4>
 <div class="variant"><h5 id="mail-send"><code>--action:send</code></h5>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--smtp</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
-<tr><td><code>--port</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
-<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
-<tr><td><code>--from</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
-<tr><td><code>--to</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Virgülle ayrılmış alıcılar</td></tr>
-<tr><td><code>--cc</code></td><td>metin</td><td></td><td></td></tr>
-<tr><td><code>--bcc</code></td><td>metin</td><td></td><td></td></tr>
+<p>Bir SMTP sunucusu üzerinden mesaj gönderir. Sunucu mesajı almış olabileceğinden, başarısız bir gönderim --retry ile tekrarlanmaz.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--smtp</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>SMTP sunucusu, ör. smtp.gmail.com veya smtp.office365.com</td></tr>
+<tr><td><code>--port</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>587 (STARTTLS, olağan), 465 (TLS) veya 25 (iç aktarıcılar)</td></tr>
+<tr><td><code>--vault</code></td><td>metin</td><td></td><td>Posta hesabını tutan kasa (Kasalar sayfası); --credential bu durumda içindeki kimlik bilgisinin adıdır</td></tr>
+<tr><td><code>--credential</code></td><td>herhangi bir değer</td><td></td><td>Posta hesabı: --vault içindeki bir kimlik bilgisinin adı (Kasalar sayfasında tutulan kullanıcı adı ve parolası) veya bir kimlik bilgisi değişkeni ($cred$). Gmail, Outlook.com ve Yahoo uygulama şifresi ister; --authtype:oauth2 ile kimlik bilgisi uygulama kaydıdır (client id / client secret). Oturum açmadan posta kabul eden bir aktarıcı için boş bırakın</td></tr>
+<tr><td><code>--from</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Gönderen adresi, ör. bot@company.com veya &quot;Robot &lt;bot@company.com&gt;&quot;</td></tr>
+<tr><td><code>--to</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Alıcılar, , veya ; ile ayrılmış</td></tr>
+<tr><td><code>--cc</code></td><td>metin</td><td></td><td>Bilgi (CC) alıcıları, , veya ; ile ayrılmış</td></tr>
+<tr><td><code>--bcc</code></td><td>metin</td><td></td><td>Gizli bilgi (BCC) alıcıları, , veya ; ile ayrılmış</td></tr>
+<tr><td><code>--replyto</code></td><td>metin</td><td></td><td>Gönderen değilse, yanıtların gideceği adres</td></tr>
 <tr><td><code>--subject</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
 <tr><td><code>--body</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td></td></tr>
 <tr><td><code>--bodytype</code></td><td>şunlardan biri: <code>text</code>, <code>html</code></td><td><code>text</code></td><td></td></tr>
-<tr><td><code>--attachment</code></td><td>metin</td><td></td><td>Virgülle ayrılmış dosya yolları Ajan makinesindeki bir dosya.</td></tr>
-<tr><td><code>--credential</code></td><td>$değişken$</td><td></td><td>SMTP kullanıcı adı ve parolası; --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
-<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--attachment</code></td><td>metin</td><td></td><td>Dosya yolları, , veya ; ile ayrılmış Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--priority</code></td><td>şunlardan biri: <code>low</code>, <code>normal</code>, <code>high</code></td><td><code>normal</code></td><td>Posta programlarında gösterilen önem derecesi</td></tr>
+<tr><td><code>--security</code></td><td>şunlardan biri: <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: 465/993 portlarında TLS, diğer portlarda sunucu sunuyorsa STARTTLS (parola asla şifrelenmeden gönderilmez); ssl: baştan TLS; starttls: TLS'ye geçmek zorunludur; none: şifresiz (yalnızca iç sunucular)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>--security parametresinin eski biçimi: false = none, true = TLS veya STARTTLS (ikisi de ayarlıysa --security geçerlidir)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Vazgeçmeden önce posta sunucusunun bekleneceği saniye</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Her sunucu sertifikasını kabul et (kendinden imzalı sertifikalı iç sunucular); genel sunucular için false bırakın</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code>, <code>none</code></td><td></td><td>password: kimlik bilgisiyle oturum açar; none: oturum açmadan gönderir (aktarıcılar); oauth2: parolayla oturum açmanın kapalı olduğu posta kutuları için uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp). Ayarlanmazsa: --credential ayarlıysa password, değilse none</td></tr>
 <tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
 <tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="mail-read"><code>--action:read</code></h5>
 <p>Bir klasörün mesajları, en yeni önce, kayıt listesi olarak (Id, From, FromName, To, Cc, Subject, Date, Body, HtmlBody, IsRead, Attachments).</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
-<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
-<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
-<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
-<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
-<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td>TLS için 993 (olağan), STARTTLS veya şifresiz için 143</td></tr>
+<tr><td><code>--vault</code></td><td>metin</td><td></td><td>Posta hesabını tutan kasa (Kasalar sayfası); --credential bu durumda içindeki kimlik bilgisinin adıdır</td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Posta hesabı: --vault içindeki bir kimlik bilgisinin adı (Kasalar sayfasında tutulan kullanıcı adı ve parolası) veya bir kimlik bilgisi değişkeni ($cred$). Gmail, Outlook.com ve Yahoo uygulama şifresi ister; --authtype:oauth2 ile kimlik bilgisi uygulama kaydıdır (client id / client secret)</td></tr>
+<tr><td><code>--security</code></td><td>şunlardan biri: <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: 465/993 portlarında TLS, diğer portlarda sunucu sunuyorsa STARTTLS (parola asla şifrelenmeden gönderilmez); ssl: baştan TLS; starttls: TLS'ye geçmek zorunludur; none: şifresiz (yalnızca iç sunucular)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>--security parametresinin eski biçimi: false = none, true = TLS veya STARTTLS (ikisi de ayarlıysa --security geçerlidir)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Vazgeçmeden önce posta sunucusunun bekleneceği saniye</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Her sunucu sertifikasını kabul et (kendinden imzalı sertifikalı iç sunucular); genel sunucular için false bırakın</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: parolayla oturum açmanın kapalı olduğu posta kutuları için uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp)</td></tr>
 <tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
 <tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü, ör. INBOX veya Processed (mail --action:folders bunları listeler)</td></tr>
 <tr><td><code>--unread</code></td><td>true / false</td><td><code>true</code></td><td>Yalnızca okunmamış mesajlar</td></tr>
 <tr><td><code>--from</code></td><td>metin</td><td></td><td>Yalnızca göndereni bunu içeren mesajlar</td></tr>
+<tr><td><code>--to</code></td><td>metin</td><td></td><td>Yalnızca alıcıları bunu içeren mesajlar</td></tr>
 <tr><td><code>--subject</code></td><td>metin</td><td></td><td>Yalnızca konusu bunu içeren mesajlar</td></tr>
+<tr><td><code>--body</code></td><td>metin</td><td></td><td>Yalnızca metni bunu içeren mesajlar</td></tr>
 <tr><td><code>--since</code></td><td>herhangi bir değer</td><td></td><td>Yalnızca bu tarihte veya sonrasında alınan mesajlar</td></tr>
+<tr><td><code>--before</code></td><td>herhangi bir değer</td><td></td><td>Yalnızca bu tarihten önce alınan mesajlar</td></tr>
+<tr><td><code>--hasattachments</code></td><td>true / false</td><td></td><td>true: yalnızca ekli mesajlar; false: yalnızca eksiz mesajlar</td></tr>
 <tr><td><code>--max</code></td><td>sayı</td><td><code>50</code></td><td>En fazla bu kadar mesaj</td></tr>
 <tr><td><code>--markread</code></td><td>true / false</td><td><code>false</code></td><td>Döndürülen mesajları okundu olarak işaretle</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-count"><code>--action:count</code></h5>
+<p>Bir klasördeki, read ile aynı filtrelere uyan mesajların sayısı (varsayılan: okunmamış olanlar).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td>TLS için 993 (olağan), STARTTLS veya şifresiz için 143</td></tr>
+<tr><td><code>--vault</code></td><td>metin</td><td></td><td>Posta hesabını tutan kasa (Kasalar sayfası); --credential bu durumda içindeki kimlik bilgisinin adıdır</td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Posta hesabı: --vault içindeki bir kimlik bilgisinin adı (Kasalar sayfasında tutulan kullanıcı adı ve parolası) veya bir kimlik bilgisi değişkeni ($cred$). Gmail, Outlook.com ve Yahoo uygulama şifresi ister; --authtype:oauth2 ile kimlik bilgisi uygulama kaydıdır (client id / client secret)</td></tr>
+<tr><td><code>--security</code></td><td>şunlardan biri: <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: 465/993 portlarında TLS, diğer portlarda sunucu sunuyorsa STARTTLS (parola asla şifrelenmeden gönderilmez); ssl: baştan TLS; starttls: TLS'ye geçmek zorunludur; none: şifresiz (yalnızca iç sunucular)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>--security parametresinin eski biçimi: false = none, true = TLS veya STARTTLS (ikisi de ayarlıysa --security geçerlidir)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Vazgeçmeden önce posta sunucusunun bekleneceği saniye</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Her sunucu sertifikasını kabul et (kendinden imzalı sertifikalı iç sunucular); genel sunucular için false bırakın</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: parolayla oturum açmanın kapalı olduğu posta kutuları için uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp)</td></tr>
+<tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
+<tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü, ör. INBOX veya Processed (mail --action:folders bunları listeler)</td></tr>
+<tr><td><code>--unread</code></td><td>true / false</td><td><code>true</code></td><td>Yalnızca okunmamış mesajlar</td></tr>
+<tr><td><code>--from</code></td><td>metin</td><td></td><td>Yalnızca göndereni bunu içeren mesajlar</td></tr>
+<tr><td><code>--to</code></td><td>metin</td><td></td><td>Yalnızca alıcıları bunu içeren mesajlar</td></tr>
+<tr><td><code>--subject</code></td><td>metin</td><td></td><td>Yalnızca konusu bunu içeren mesajlar</td></tr>
+<tr><td><code>--body</code></td><td>metin</td><td></td><td>Yalnızca metni bunu içeren mesajlar</td></tr>
+<tr><td><code>--since</code></td><td>herhangi bir değer</td><td></td><td>Yalnızca bu tarihte veya sonrasında alınan mesajlar</td></tr>
+<tr><td><code>--before</code></td><td>herhangi bir değer</td><td></td><td>Yalnızca bu tarihten önce alınan mesajlar</td></tr>
+<tr><td><code>--hasattachments</code></td><td>true / false</td><td></td><td>true: yalnızca ekli mesajlar; false: yalnızca eksiz mesajlar</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="mail-folders"><code>--action:folders</code></h5>
+<p>Hesabın posta klasörlerinin tam adları (ör. INBOX, Archive/2024), liste olarak.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td>TLS için 993 (olağan), STARTTLS veya şifresiz için 143</td></tr>
+<tr><td><code>--vault</code></td><td>metin</td><td></td><td>Posta hesabını tutan kasa (Kasalar sayfası); --credential bu durumda içindeki kimlik bilgisinin adıdır</td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Posta hesabı: --vault içindeki bir kimlik bilgisinin adı (Kasalar sayfasında tutulan kullanıcı adı ve parolası) veya bir kimlik bilgisi değişkeni ($cred$). Gmail, Outlook.com ve Yahoo uygulama şifresi ister; --authtype:oauth2 ile kimlik bilgisi uygulama kaydıdır (client id / client secret)</td></tr>
+<tr><td><code>--security</code></td><td>şunlardan biri: <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: 465/993 portlarında TLS, diğer portlarda sunucu sunuyorsa STARTTLS (parola asla şifrelenmeden gönderilmez); ssl: baştan TLS; starttls: TLS'ye geçmek zorunludur; none: şifresiz (yalnızca iç sunucular)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>--security parametresinin eski biçimi: false = none, true = TLS veya STARTTLS (ikisi de ayarlıysa --security geçerlidir)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Vazgeçmeden önce posta sunucusunun bekleneceği saniye</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Her sunucu sertifikasını kabul et (kendinden imzalı sertifikalı iç sunucular); genel sunucular için false bırakın</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: parolayla oturum açmanın kapalı olduğu posta kutuları için uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp)</td></tr>
+<tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
+<tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
 <tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="mail-saveattachments"><code>--action:saveattachments</code></h5>
 <p>Bir mesajın eklerini bir klasöre kaydeder; --output dosya listesini alır.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
-<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
-<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
-<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
-<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
-<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td>TLS için 993 (olağan), STARTTLS veya şifresiz için 143</td></tr>
+<tr><td><code>--vault</code></td><td>metin</td><td></td><td>Posta hesabını tutan kasa (Kasalar sayfası); --credential bu durumda içindeki kimlik bilgisinin adıdır</td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Posta hesabı: --vault içindeki bir kimlik bilgisinin adı (Kasalar sayfasında tutulan kullanıcı adı ve parolası) veya bir kimlik bilgisi değişkeni ($cred$). Gmail, Outlook.com ve Yahoo uygulama şifresi ister; --authtype:oauth2 ile kimlik bilgisi uygulama kaydıdır (client id / client secret)</td></tr>
+<tr><td><code>--security</code></td><td>şunlardan biri: <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: 465/993 portlarında TLS, diğer portlarda sunucu sunuyorsa STARTTLS (parola asla şifrelenmeden gönderilmez); ssl: baştan TLS; starttls: TLS'ye geçmek zorunludur; none: şifresiz (yalnızca iç sunucular)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>--security parametresinin eski biçimi: false = none, true = TLS veya STARTTLS (ikisi de ayarlıysa --security geçerlidir)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Vazgeçmeden önce posta sunucusunun bekleneceği saniye</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Her sunucu sertifikasını kabul et (kendinden imzalı sertifikalı iç sunucular); genel sunucular için false bırakın</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: parolayla oturum açmanın kapalı olduğu posta kutuları için uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp)</td></tr>
 <tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
 <tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü, ör. INBOX veya Processed (mail --action:folders bunları listeler)</td></tr>
 <tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>mail read ile alınan bir mesajın kimliği, ör. $message.Id$ (okunduğu klasörde geçerlidir)</td></tr>
 <tr><td><code>--destination</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Dosyalar için klasör (mevcut dosyalar korunur; ada bir numara eklenir) Ajan makinesindeki bir klasör.</td></tr>
 <tr><td><code>--filter</code></td><td>metin</td><td><code>*</code></td><td>Dosya adı deseni, ör. *.pdf</td></tr>
@@ -88,42 +146,57 @@
 </div>
 <div class="variant"><h5 id="mail-move"><code>--action:move</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
-<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
-<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
-<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
-<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
-<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td>TLS için 993 (olağan), STARTTLS veya şifresiz için 143</td></tr>
+<tr><td><code>--vault</code></td><td>metin</td><td></td><td>Posta hesabını tutan kasa (Kasalar sayfası); --credential bu durumda içindeki kimlik bilgisinin adıdır</td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Posta hesabı: --vault içindeki bir kimlik bilgisinin adı (Kasalar sayfasında tutulan kullanıcı adı ve parolası) veya bir kimlik bilgisi değişkeni ($cred$). Gmail, Outlook.com ve Yahoo uygulama şifresi ister; --authtype:oauth2 ile kimlik bilgisi uygulama kaydıdır (client id / client secret)</td></tr>
+<tr><td><code>--security</code></td><td>şunlardan biri: <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: 465/993 portlarında TLS, diğer portlarda sunucu sunuyorsa STARTTLS (parola asla şifrelenmeden gönderilmez); ssl: baştan TLS; starttls: TLS'ye geçmek zorunludur; none: şifresiz (yalnızca iç sunucular)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>--security parametresinin eski biçimi: false = none, true = TLS veya STARTTLS (ikisi de ayarlıysa --security geçerlidir)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Vazgeçmeden önce posta sunucusunun bekleneceği saniye</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Her sunucu sertifikasını kabul et (kendinden imzalı sertifikalı iç sunucular); genel sunucular için false bırakın</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: parolayla oturum açmanın kapalı olduğu posta kutuları için uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp)</td></tr>
 <tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
 <tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü, ör. INBOX veya Processed (mail --action:folders bunları listeler)</td></tr>
 <tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>mail read ile alınan bir mesajın kimliği, ör. $message.Id$ (okunduğu klasörde geçerlidir)</td></tr>
 <tr><td><code>--target</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Mesajın taşınacağı posta klasörü, ör. Processed</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="mail-delete"><code>--action:delete</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
-<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
-<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
-<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
-<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
-<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td>TLS için 993 (olağan), STARTTLS veya şifresiz için 143</td></tr>
+<tr><td><code>--vault</code></td><td>metin</td><td></td><td>Posta hesabını tutan kasa (Kasalar sayfası); --credential bu durumda içindeki kimlik bilgisinin adıdır</td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Posta hesabı: --vault içindeki bir kimlik bilgisinin adı (Kasalar sayfasında tutulan kullanıcı adı ve parolası) veya bir kimlik bilgisi değişkeni ($cred$). Gmail, Outlook.com ve Yahoo uygulama şifresi ister; --authtype:oauth2 ile kimlik bilgisi uygulama kaydıdır (client id / client secret)</td></tr>
+<tr><td><code>--security</code></td><td>şunlardan biri: <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: 465/993 portlarında TLS, diğer portlarda sunucu sunuyorsa STARTTLS (parola asla şifrelenmeden gönderilmez); ssl: baştan TLS; starttls: TLS'ye geçmek zorunludur; none: şifresiz (yalnızca iç sunucular)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>--security parametresinin eski biçimi: false = none, true = TLS veya STARTTLS (ikisi de ayarlıysa --security geçerlidir)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Vazgeçmeden önce posta sunucusunun bekleneceği saniye</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Her sunucu sertifikasını kabul et (kendinden imzalı sertifikalı iç sunucular); genel sunucular için false bırakın</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: parolayla oturum açmanın kapalı olduğu posta kutuları için uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp)</td></tr>
 <tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
 <tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü, ör. INBOX veya Processed (mail --action:folders bunları listeler)</td></tr>
 <tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>mail read ile alınan bir mesajın kimliği, ör. $message.Id$ (okunduğu klasörde geçerlidir)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="mail-markread"><code>--action:markread</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--server</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>IMAP sunucusu, ör. imap.gmail.com veya outlook.office365.com</td></tr>
-<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td></td></tr>
-<tr><td><code>--ssl</code></td><td>true / false</td><td><code>true</code></td><td></td></tr>
-<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td>Posta kutusu kullanıcı adı ve parolası (bir kimlik bilgisi değişkeni); --authtype:oauth2 ile uygulama kaydı (client id / secret)</td></tr>
-<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü</td></tr>
-<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: bir uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp); kimlik bilgisi bu kaydın client id ve secret değeridir</td></tr>
+<tr><td><code>--port</code></td><td>sayı</td><td><code>993</code></td><td>TLS için 993 (olağan), STARTTLS veya şifresiz için 143</td></tr>
+<tr><td><code>--vault</code></td><td>metin</td><td></td><td>Posta hesabını tutan kasa (Kasalar sayfası); --credential bu durumda içindeki kimlik bilgisinin adıdır</td></tr>
+<tr><td><code>--credential</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Posta hesabı: --vault içindeki bir kimlik bilgisinin adı (Kasalar sayfasında tutulan kullanıcı adı ve parolası) veya bir kimlik bilgisi değişkeni ($cred$). Gmail, Outlook.com ve Yahoo uygulama şifresi ister; --authtype:oauth2 ile kimlik bilgisi uygulama kaydıdır (client id / client secret)</td></tr>
+<tr><td><code>--security</code></td><td>şunlardan biri: <code>auto</code>, <code>ssl</code>, <code>starttls</code>, <code>none</code></td><td><code>auto</code></td><td>auto: 465/993 portlarında TLS, diğer portlarda sunucu sunuyorsa STARTTLS (parola asla şifrelenmeden gönderilmez); ssl: baştan TLS; starttls: TLS'ye geçmek zorunludur; none: şifresiz (yalnızca iç sunucular)</td></tr>
+<tr><td><code>--ssl</code></td><td>true / false</td><td></td><td>--security parametresinin eski biçimi: false = none, true = TLS veya STARTTLS (ikisi de ayarlıysa --security geçerlidir)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Vazgeçmeden önce posta sunucusunun bekleneceği saniye</td></tr>
+<tr><td><code>--ignoresslerrors</code></td><td>true / false</td><td><code>false</code></td><td>Her sunucu sertifikasını kabul et (kendinden imzalı sertifikalı iç sunucular); genel sunucular için false bırakın</td></tr>
+<tr><td><code>--authtype</code></td><td>şunlardan biri: <code>password</code>, <code>oauth2</code></td><td><code>password</code></td><td>oauth2: parolayla oturum açmanın kapalı olduğu posta kutuları için uygulama kaydıyla Microsoft 365 oturum açma (IMAP.AccessAsApp / SMTP.SendAsApp)</td></tr>
 <tr><td><code>--tenant</code></td><td>metin</td><td></td><td>oauth2: Microsoft 365 dizini, ör. contoso.onmicrosoft.com veya kimliği</td></tr>
 <tr><td><code>--mailbox</code></td><td>metin</td><td></td><td>oauth2: posta kutusu kullanılan adres (send: boşsa --from adresi)</td></tr>
+<tr><td><code>--folder</code></td><td>metin</td><td><code>INBOX</code></td><td>Posta klasörü, ör. INBOX veya Processed (mail --action:folders bunları listeler)</td></tr>
 <tr><td><code>--id</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>mail read ile alınan bir mesajın kimliği, ör. $message.Id$ (okunduğu klasörde geçerlidir)</td></tr>
 <tr><td><code>--read</code></td><td>true / false</td><td><code>true</code></td><td>false mesajı okunmadı olarak işaretler</td></tr></tbody></table></div>
 </div>
 <h4>Örnekler</h4>
-<pre class="code"><code class="language-botream"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--smtp:</span><span class="tok-str">&quot;smtp.gmail.com&quot;</span> <span class="tok-param">--port:</span>587 <span class="tok-param">--ssl:</span>true <span class="tok-param">--from:</span><span class="tok-str">&quot;bot@company.com&quot;</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--cc:</span><span class="tok-str">&quot;manager@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Report&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$reportContent$</span> <span class="tok-param">--bodytype:</span>html <span class="tok-param">--attachment:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span></code></pre>
-<pre class="code"><code class="language-botream"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>read <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice&quot;</span> <span class="tok-param">--since:</span><span class="tok-var">$yesterday$</span> <span class="tok-param">--max:</span>20 <span class="tok-param">--output:</span>messages
+<pre class="code"><code class="language-botream"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--smtp:</span><span class="tok-str">&quot;smtp.gmail.com&quot;</span> <span class="tok-param">--port:</span>587 <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--from:</span><span class="tok-str">&quot;bot@company.com&quot;</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--cc:</span><span class="tok-str">&quot;manager@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Report&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$reportContent$</span> <span class="tok-param">--bodytype:</span>html <span class="tok-param">--attachment:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span>
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--smtp:</span><span class="tok-str">&quot;relay.company.local&quot;</span> <span class="tok-param">--port:</span>25 <span class="tok-param">--authtype:</span>none <span class="tok-param">--from:</span><span class="tok-str">&quot;bot@company.com&quot;</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;team@company.com; boss@company.com&quot;</span> <span class="tok-param">--replyto:</span><span class="tok-str">&quot;help@company.com&quot;</span> <span class="tok-param">--priority:</span>high <span class="tok-param">--subject:</span><span class="tok-str">&quot;Done&quot;</span> <span class="tok-param">--body:</span><span class="tok-str">&quot;All invoices are booked&quot;</span></code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>read <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice&quot;</span> <span class="tok-param">--since:</span><span class="tok-var">$yesterday$</span> <span class="tok-param">--hasattachments:</span>true <span class="tok-param">--max:</span>20 <span class="tok-param">--output:</span>messages
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>count <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--output:</span>unreadCount
+<span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>folders <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--vault:</span><span class="tok-str">&quot;Mail&quot;</span> <span class="tok-param">--credential:</span><span class="tok-str">&quot;Robot mailbox&quot;</span> <span class="tok-param">--output:</span>folders
 <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>saveattachments <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Inbox&quot;</span> <span class="tok-param">--filter:</span><span class="tok-str">&quot;*.pdf&quot;</span> <span class="tok-param">--output:</span>files
 <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>move <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span> <span class="tok-param">--target:</span><span class="tok-str">&quot;Processed&quot;</span>
 <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>markread <span class="tok-param">--server:</span><span class="tok-str">&quot;imap.gmail.com&quot;</span> <span class="tok-param">--credential:</span><span class="tok-var">$mailCred$</span> <span class="tok-param">--id:</span><span class="tok-var">$message.Id$</span>
@@ -198,7 +271,7 @@
       <a class="prev" href="commands-files-folders.html"><span>Önceki</span>Dosyalar ve Klasörler komutları</a>
       <a class="next" href="commands-scripts-programs.html"><span>Sonraki</span>Betikler ve Programlar komutları</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-09</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#mail">mail</a></li><li class="d2"><a href="#restapi">restapi</a></li></ul></aside>
 </div>

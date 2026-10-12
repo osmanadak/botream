@@ -97,7 +97,7 @@ At every step the agent reads the page the way a person sees it, and the model g
 
 **Values computed when the task runs**
 
-When the description asks for a value that depends on the day or on earlier steps, such as "the date 2 days ago" or "the first day of this month", the model types the value for today and notes how it is worked out. The recorded step gets a comment such as *Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)*. Refining then writes the commands that compute it on every run (`set --type:datetime --value:now`, `variable --action:adddays`, `variable --action:format`), so the task never types a fixed date.
+When the description asks for a value that depends on the day or on earlier steps, such as "the date 2 days ago" or "the first day of this month", the model types the value for today and notes how it is worked out. The recorded step gets a comment such as *Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)*. Refining then writes the commands that compute it on every run (`set --type:datetime --value:now`, `datetime --action:adddays`, `datetime --action:format`), so the task never types a fixed date.
 
 **Taking part**
 

@@ -31,11 +31,11 @@
       <h1>Wait &amp; Delay commands</h1>
       <p class="lead"><a href="#delay"><code>delay</code></a> · <a href="#wait"><code>wait</code></a></p><section class="command" id="delay">
 <h2 id="delay-heading"><code>delay</code> <span class="command-label">Delay</span></h2>
-<p>Pauses execution.</p>
+<p>Pauses execution for a number of seconds or milliseconds.</p>
 <p class="block-note">Give at least one of <code>--seconds</code>, <code>--milliseconds</code>.</p>
 <h4>Parameters</h4>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--seconds</code></td><td>number</td><td></td><td></td></tr>
-<tr><td><code>--milliseconds</code></td><td>number</td><td></td><td></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--seconds</code></td><td>number</td><td></td><td>How long to wait, in seconds (fractions allowed, e.g. 1.5); use --milliseconds instead for milliseconds</td></tr>
+<tr><td><code>--milliseconds</code></td><td>number</td><td></td><td>How long to wait, in milliseconds (1000 = 1 second)</td></tr></tbody></table></div>
 <h4>Examples</h4>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">delay</span> <span class="tok-param">--seconds:</span>5
 <span class="tok-cmd">delay</span> <span class="tok-param">--milliseconds:</span>500</code></pre>
@@ -151,7 +151,7 @@
       <a class="prev" href="commands-error-handling.html"><span>Previous</span>Error Handling commands</a>
       <a class="next" href="commands-messages-logs.html"><span>Next</span>Messages &amp; Logs commands</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-09</footer>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#delay">delay</a></li><li class="d2"><a href="#wait">wait</a></li></ul></aside>
 </div>

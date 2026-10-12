@@ -171,7 +171,8 @@ export function CommandPalette() {
       category,
       commands: COMMAND_NAMES.filter((name) => {
         const definition = COMMAND_DEFINITIONS[name];
-        if (definition.category !== category) return false;
+        // Commands replaced by others (variable → string, number…) are not offered for new blocks.
+        if (definition.category !== category || definition.supersededBy) return false;
         if (!needle) return true;
         return (
           name.includes(needle) ||

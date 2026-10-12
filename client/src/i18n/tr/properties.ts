@@ -55,6 +55,7 @@ const tr: Record<string, string> = {
   'Vault name': 'Kasa adı',
   'Credential name': 'Kimlik bilgisi adı',
   'Choose the vault first': 'Önce kasayı seçin',
+  'Choose the vault, or a credential variable': 'Kasayı seçin ya da bir kimlik bilgisi değişkeni girin',
   'Session name': 'Oturum adı',
   "The task's business unit": 'Görevin iş birimi',
   '{queue}  ·  {count} new': '{queue}  ·  {count} yeni',
@@ -461,6 +462,15 @@ const tr: Record<string, string> = {
   // Typed variable fields (if --type:string|number|boolean)
   'No true/false variables yet - use New': 'Henüz doğru/yanlış değişkeni yok - Yeni ile oluşturun',
   'Create a true/false variable': 'Doğru/yanlış değişkeni oluştur',
+  'Choose a variable': 'Bir değişken seçin',
+  // delay: one duration with its unit
+  Seconds: 'Saniye',
+  Milliseconds: 'Milisaniye',
+  Unit: 'Birim',
+  'e.g. 2': 'ör. 2',
+  'e.g. 500': 'ör. 500',
+  'No variables of this type yet - use New': 'Henüz bu tipte değişken yok - Yeni ile oluşturun',
+  'Create a variable of this type': 'Bu tipte bir değişken oluştur',
   'No {type} variables yet': 'Henüz {type} değişkeni yok',
   'Show all variables, not only {type}': 'Yalnızca {type} değil, tüm değişkenleri göster',
   // humantask form editor

@@ -33,6 +33,8 @@ export {
   withFallbackLocators,
   withoutDisabled,
   withoutSteps,
+  withVariableCommands,
+  DATA_COMMANDS,
   type SerializeOptions,
 } from './dsl/serializer.js';
 export {

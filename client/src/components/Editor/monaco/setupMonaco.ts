@@ -175,7 +175,8 @@ function describeParam(param: ParamDefinition): string {
 }
 
 function keywordSuggestions(range: monaco.IRange): monaco.languages.CompletionItem[] {
-  const commands = COMMAND_NAMES.map((name, index): monaco.languages.CompletionItem => {
+  // Commands replaced by others (variable → string, number…) are not suggested; they still read and run.
+  const commands = COMMAND_NAMES.filter((name) => !COMMAND_DEFINITIONS[name].supersededBy).map((name, index): monaco.languages.CompletionItem => {
     const definition = COMMAND_DEFINITIONS[name];
     const snippetParts: string[] = [name];
     let tab = 1;

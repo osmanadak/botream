@@ -240,6 +240,23 @@ public class VariableExecutorTests
         Assert.IsType<DateTime>(context.GetVariable("now"));
     }
 
+    /// <summary>Actions the typed commands added: list join, and number formats applied to the number itself.</summary>
+    [Fact]
+    public async Task Joins_lists_and_formats_numbers()
+    {
+        var context = await Run(
+            Cmd("set", P("name", "items"), P("type", "list"), P("value", "[\"a\", 2, \"c\"]")),
+            Var("join", P("name", "items"), P("output", "joined")),
+            Var("join", P("name", "items"), P("separator", " | "), P("output", "piped")),
+            Cmd("set", P("name", "n"), P("type", "number"), P("value", "1234.5")),
+            Var("format", P("name", "n"), P("format", "{0:N2}"), P("output", "money")),
+            Var("format", P("name", "n"), P("format", "{0:00000}"), P("output", "padded")));
+        Assert.Equal("a, 2, c", context.GetVariable("joined"));
+        Assert.Equal("a | 2 | c", context.GetVariable("piped"));
+        Assert.Equal("1,234.50", context.GetVariable("money"));
+        Assert.Equal("01235", context.GetVariable("padded"));
+    }
+
     [Fact]
     public async Task Boolean_actions()
     {

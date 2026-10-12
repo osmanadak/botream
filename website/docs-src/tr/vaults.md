@@ -52,6 +52,19 @@ capture --browser:$web$ --action:click --dompath:"//button[@type='submit']"
 
 [mail](cmd:mail) gibi bir kimlik bilgisi değişkeni alan komutlar onu doğrudan kabul eder, örneğin `--credential:$mailbox$`.
 
+### E-posta hesapları {#email-accounts}
+
+[mail](cmd:mail) komutu hesabını kendisi sorar: özellikler panelinde **vault** ve **credential** alanlarından kasayı ve kimlik bilgisini seçin (bu alanlar zorunlu alanlarla birlikte gösterilir); komut o kimlik bilgisinin kullanıcı adı ve parolasıyla oturum açar. Ayrı bir `set` satırı gerekmez ve parola görevde hiçbir zaman görünmez:
+
+```botream
+mail --action:send --smtp:"smtp.gmail.com" --port:587 --vault:"Mail" --credential:"Robot mailbox" --from:"robot@company.com" --to:"team@company.com" --subject:"Report" --body:"The report is attached" --attachment:"C:\Reports\daily.pdf"
+mail --action:read --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --subject:"Invoice" --output:messages
+```
+
+Kimlik bilgisinin kullanıcı adı olarak e-posta adresini (veya hesabın kullanıcı adını) kaydedin. Gmail, Outlook.com ve Yahoo, programlardan gelen normal parolayı kabul etmez: hesapta iki adımlı doğrulamayı açın ve bunun yerine bir **uygulama parolası** kaydedin. Parolayla oturum açmanın kapalı olduğu Microsoft 365 posta kutuları, bir uygulama kaydıyla `--authtype:oauth2` kullanır; bkz. [mail](cmd:mail). Oturum açmadan posta kabul eden bir aktarma (relay) sunucusu kimlik bilgisi gerektirmez (`--authtype:none`).
+
+Sunucu oturum açmayı reddederse hata bunu söyler ve komut `--retry` ile tekrarlanmaz, çünkü art arda başarısız denemeler hesabı kilitleyebilir.
+
 ### Parola ne zaman okunur {#when-the-password-is-read}
 
 Ajan, `set --type:credential` komutu çalıştığında kimlik bilgisini sunucudan ister. Sunucu onu yalnızca şu koşullarda teslim eder:

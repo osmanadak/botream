@@ -48,13 +48,13 @@ set --name:isTest --type:boolean --value:true
 set --name:deadline --type:datetime --value:"2026-12-31 17:00"
 ```
 
-Numbers use a dot as the decimal separator. Use the `variable` command to convert text: `--action:tonumber`, `--action:todatetime --format:dd.MM.yyyy`, `--action:toboolean`, `--action:tostring`.
+Numbers use a dot as the decimal separator. Use the `string` command to convert text: `--action:tonumber`, `--action:todatetime --format:dd.MM.yyyy`, `--action:toboolean`; `number --action:tostring` and `datetime --action:format` turn values back into text.
 
 ### Lists
 
 ```botream
 set --name:countries --type:list --value:["DE", "AT", "CH"]
-variable --action:add --name:countries --value:FR
+list --action:add --name:countries --value:FR
 log --message:"First: $countries[0]$, total: $countries.Count$"
 loop --type:list --list:$countries$ --variable:country
     log --message:$country$
@@ -70,14 +70,14 @@ Both are written as a JSON object and read with a dot: `$config.env$`, `$person.
 ```botream
 set --name:config --type:dictionary --value:{"env": "prod", "retries": 3}
 set --name:person --type:record --value:{"Name": "Ali", "Age": 30}
-variable --action:addkey --name:config --key:region --value:eu-west
+dictionary --action:addkey --name:config --key:region --value:eu-west
 log --message:"$person.Name$ ($person.Age$) on $config.env$"
 ```
 
 A key with spaces or other characters cannot follow a dot; read it with `getvalue`:
 
 ```botream
-variable --action:getvalue --name:config --key:"Order No" --output:orderNo
+dictionary --action:getvalue --name:config --key:"Order No" --output:orderNo
 ```
 
 ### Data tables
@@ -146,7 +146,7 @@ capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Use
 capture --browser:$portal$ --action:settext --dompath:"#password" --value:$login.Password$
 ```
 
-The password is never written to logs: wherever it would appear (log lines, error messages, the error variable of a catch, task outputs) it is replaced with `***`. Commands with a `--credential` parameter (such as `mail` and `restapi`) take the whole variable: `--credential:$login$`. Whether a run may read a vault depends on the user who started it; see [Vaults](vaults.html).
+The password is never written to logs: wherever it would appear (log lines, error messages, the error variable of a catch, task outputs) it is replaced with `***`. Commands with a `--credential` parameter (such as `mail` and `restapi`) take the whole variable: `--credential:$login$`; `mail` also takes the vault and the credential's name directly (`--vault:"Mail" --credential:"Robot mailbox"`). Whether a run may read a vault depends on the user who started it; see [Vaults](vaults.html).
 
 ## Command outputs
 
@@ -175,32 +175,31 @@ endif
 
 See the [command reference](commands.html) for every command's output.
 
-## The variable command
+## Working with variables: string, number, list… {#working-with-variables}
 
-`variable` changes or inspects a variable. With `--output` the result goes into another variable; without it, the variable named by `--name` is updated in place.
+Each variable type has its own command, with only the actions that fit it: **string**, **number**, **boolean**, **list**, **dictionary** (also records), **datetime** and **datatable**. `--name` is the variable worked on; in the editor its list shows only variables of that type. With `--output` the result goes into another variable; without it, the variable is updated in place. Actions that give something else back (a length, true/false, an item) need `--output`.
 
 ```botream
-variable --action:increment --name:count
-variable --action:increment --name:count --by:5
-variable --action:uppercase --name:code
-variable --action:replace --name:text --old:";" --new:"," --output:cleaned
-variable --action:split --name:line --separator:";" --output:parts
-variable --action:adddays --name:today --value:-1 --output:yesterday
-variable --action:filter --name:orders --column:Total --operator:">" --value:1000 --output:bigOrders
+number --action:increment --name:count
+number --action:increment --name:count --by:5
+string --action:uppercase --name:code
+string --action:replace --name:text --old:";" --new:"," --output:cleaned
+string --action:split --name:line --separator:";" --output:parts
+datetime --action:adddays --name:today --value:-1 --output:yesterday
+datatable --action:filter --name:orders --column:Total --operator:">" --value:1000 --output:bigOrders
 ```
 
-| For | Actions |
+| Command | Actions |
 |---|---|
-| Any type | `assign`, `tostring`, `tonumber`, `toboolean`, `todatetime` |
-| Text | `substring`, `replace`, `trim`, `trimleft`, `trimright`, `uppercase`, `lowercase`, `titlecase`, `length`, `isempty`, `isnumber`, `split`, `concat`, `padleft`, `padright`, `insert`, `format`, `regex`, `regexmatch`, `regexreplace`, `between`, `startswith`, `endswith`, `indexof`, `lastindexof`, `repeat`, `hash`, `base64encode`, `base64decode`, `urlencode`, `urldecode` |
-| Numbers | `increment`, `decrement`, `add`, `subtract`, `multiply`, `divide`, `modulo`, `min`, `max`, `round`, `abs`, `floor`, `ceiling`, `truncate`, `sqrt`, `power`, `random` |
-| Lists | `add`, `remove`, `removeat`, `clear`, `count`, `contains`, `indexof`, `sort`, `reverse`, `getat`, `setat` |
-| Dictionaries | `addkey`, `removekey`, `getvalue`, `containskey`, `keys`, `values`, `count`, `clear` |
-| Dates | `now`, `parse`, `adddays`, `addhours`, `addminutes`, `addseconds`, `addmonths`, `addyears`, `datediff`, `getpart`, `format` |
-| Booleans | `toggle`, `and`, `or`, `not` |
-| Data tables | `addrow`, `removerow`, `getrow`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `getcell`, `setcell`, `filter`, `sort`, `reverse` |
+| [string](cmd:string) | `trim`, `trimleft`, `trimright`, `uppercase`, `lowercase`, `titlecase`, `replace`, `substring`, `between`, `concat`, `insert`, `remove`, `padleft`, `padright`, `repeat`, `reverse`, `split`, `length`, `isempty`, `isnumber`, `contains`, `startswith`, `endswith`, `indexof`, `lastindexof`, `regex`, `regexmatch`, `regexreplace`, `format`, `base64encode`, `base64decode`, `urlencode`, `urldecode`, `hash`, `tonumber`, `toboolean`, `todatetime` |
+| [number](cmd:number) | `increment`, `decrement`, `add`, `subtract`, `multiply`, `divide`, `modulo`, `power`, `min`, `max`, `round`, `floor`, `ceiling`, `truncate`, `abs`, `sqrt`, `random`, `format` (e.g. `{0:N2}`), `tostring` |
+| [boolean](cmd:boolean) | `toggle`, `not`, `and`, `or`, `tostring` |
+| [list](cmd:list) | `add`, `insert`, `setat`, `remove`, `removeat`, `clear`, `getat`, `count`, `isempty`, `contains`, `indexof`, `sort`, `reverse`, `join` |
+| [dictionary](cmd:dictionary) | `addkey`, `removekey`, `getvalue`, `containskey`, `keys`, `values`, `count`, `isempty`, `clear` |
+| [datetime](cmd:datetime) | `now`, `parse`, `adddays`, `addhours`, `addminutes`, `addseconds`, `addmonths`, `addyears`, `datediff`, `getpart`, `format` |
+| [datatable](cmd:datatable) | `addrow`, `removerow`, `getrow`, `getcell`, `setcell`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `filter`, `sort`, `reverse`, `isempty`, `clear` |
 
-The [command reference](commands.html) lists the parameters of each action.
+The [command reference](commands.html) lists the parameters of each action. Tasks written with the older all-in-one `variable` command (`variable --action:uppercase …`) keep working unchanged; new blocks use the commands above.
 
 ## Task inputs and outputs
 

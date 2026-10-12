@@ -112,6 +112,7 @@ export interface ParamDefinition {
     | 'webProperties'
     | 'desktopProperties'
     | 'humanTaskForm'
+    | 'duration'
     | 'outcomes'
     | 'assignee';
   /**
@@ -185,6 +186,11 @@ export interface CommandDefinition extends ParamSpec {
   clauses?: readonly ClauseName[];
   /** At least one of these clauses must be present (`try` needs `catch` or `finally`). */
   requiresOneClauseOf?: readonly ClauseName[];
+  /**
+   * Replaced by other commands (named here): tasks that use it still run and edit as before, but
+   * editors and the AI do not offer it for new commands.
+   */
+  supersededBy?: readonly CommandName[];
 }
 
 export interface ClauseDefinition extends ParamSpec {

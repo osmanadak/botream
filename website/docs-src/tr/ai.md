@@ -97,7 +97,7 @@ Ajan her adımda sayfayı bir kişinin gördüğü gibi okur ve model şunları 
 
 **Görev çalışırken hesaplanan değerler**
 
-Açıklama güne veya önceki adımlara bağlı bir değer istediğinde, örneğin "2 gün önceki tarih" ya da "bu ayın ilk günü", model bugün için değeri yazar ve nasıl bulunduğunu not eder. Kaydedilen adıma *Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)* gibi bir yorum eklenir. İyileştirme (refine) bunu her çalıştırmada değeri hesaplayan komutlara çevirir (`set --type:datetime --value:now`, `variable --action:adddays`, `variable --action:format`); böylece görev hiçbir zaman sabit bir tarih yazmaz.
+Açıklama güne veya önceki adımlara bağlı bir değer istediğinde, örneğin "2 gün önceki tarih" ya da "bu ayın ilk günü", model bugün için değeri yazar ve nasıl bulunduğunu not eder. Kaydedilen adıma *Computed value: today minus 2 days, as dd.MM.yyyy (recorded: 05.10.2026)* gibi bir yorum eklenir. İyileştirme (refine) bunu her çalıştırmada değeri hesaplayan komutlara çevirir (`set --type:datetime --value:now`, `datetime --action:adddays`, `datetime --action:format`); böylece görev hiçbir zaman sabit bir tarih yazmaz.
 
 **Sürece katılma**
 

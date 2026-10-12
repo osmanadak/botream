@@ -1,4 +1,4 @@
-import type { Command, CommandClause, CommandParams } from '../types/commands.js';
+import type { Command, CommandClause, CommandName, CommandParams } from '../types/commands.js';
 import { BLOCK_END_KEYWORDS, DISABLED_PARAM } from './command-definitions.js';
 import { cloneCommands } from './command-tree.js';
 import { fallbackParamFor, type ElementKind } from './element-properties.js';
@@ -123,6 +123,23 @@ export function withFallbackLocators(commands: readonly Command[]): Command[] {
       ...(command.branches ? { branches: command.branches.map((clause) => ({ ...clause, body: withFallbackLocators(clause.body) })) } : {}),
     };
   });
+}
+
+/** The typed data commands; each action is the `variable` action of the same name. */
+export const DATA_COMMANDS: readonly CommandName[] = ['string', 'number', 'boolean', 'list', 'dictionary', 'datetime', 'datatable'];
+
+/**
+ * The tree as agents run it: the typed data commands (string, number, list…) become the
+ * `variable` command with the same action and params, which every agent knows. Only for
+ * dispatch; the stored task keeps what the author wrote.
+ */
+export function withVariableCommands(commands: readonly Command[]): Command[] {
+  return commands.map((command) => ({
+    ...command,
+    ...(DATA_COMMANDS.includes(command.type) ? { type: 'variable' as const } : {}),
+    ...(command.body ? { body: withVariableCommands(command.body) } : {}),
+    ...(command.branches ? { branches: command.branches.map((clause) => ({ ...clause, body: withVariableCommands(clause.body) })) } : {}),
+  }));
 }
 
 /**

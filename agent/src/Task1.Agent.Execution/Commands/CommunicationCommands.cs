@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using MailKit.Net.Smtp;
-using MailKit.Security;
 using MimeKit;
 using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
@@ -32,35 +31,128 @@ internal static class Credentials
         return new CredentialSecret(Field("Username"), Field("Password"));
     }
 
+    /// <summary>
+    /// The <c>--credential</c> of a command that also takes <c>--vault</c>: a credential variable
+    /// (as <see cref="ResolveAsync"/>), or the name of a credential in <c>--vault</c>, read through
+    /// the server like <c>set --type:credential</c> (with the same vault access checks). Null when
+    /// the command has no <c>--credential</c>. The password is registered as a secret, so it is
+    /// masked wherever it could show up (logs, error messages).
+    /// </summary>
+    public static async Task<CredentialSecret?> FromCommandAsync(CommandNode command, TaskExecutionContext context, ICredentialProvider? provider, CancellationToken cancellationToken)
+    {
+        if (command.Param("credential") is null)
+        {
+            if (command.Param("vault") is not null) throw new DslRuntimeException("--vault needs --credential: the name of the credential in that vault");
+            return null;
+        }
+        var value = command.Value(context, "credential");
+        CredentialSecret secret;
+        if (value is IDictionary<string, object?>)
+        {
+            secret = await ResolveAsync(value, provider, cancellationToken);
+        }
+        else
+        {
+            var name = ValueConverter.ToText(value).Trim();
+            if (command.Param("vault") is null || name.Length == 0)
+            {
+                throw new DslRuntimeException("--credential must be a credential variable ($cred$) or, with --vault, the name of a credential in that vault (Vaults page)");
+            }
+            var vault = command.Text(context, "vault").Trim();
+            if (vault.Length == 0) throw new DslRuntimeException("--vault is empty: choose the vault that holds the credential");
+            if (provider is null) throw new CommandNotSupportedException("Vault credentials need a connection to the Botream server, which this agent does not have");
+            secret = await provider.GetAsync(vault, name, cancellationToken);
+            context.Log(ExecutionLogLevel.Debug, $"Credential '{name}' read from vault '{vault}'");
+        }
+        if (secret.Password.Length > 0) context.Secrets.Add(secret.Password);
+        return secret;
+    }
+
     public static IEnumerable<string> SplitList(string text) =>
         text.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
 /// <summary>
-/// <c>mail --action:send</c> through SMTP and <c>read|saveattachments|move|delete|markread</c> on an
-/// IMAP mailbox (<see cref="Mailbox"/>), both with MailKit.
+/// <c>mail --action:send</c> through SMTP and <c>read|count|folders|saveattachments|move|delete|markread</c>
+/// on an IMAP mailbox (<see cref="Mailbox"/>), both with MailKit. The account comes from a vault
+/// credential (<c>--vault</c> + <c>--credential</c> name, or a credential variable); see
+/// <see cref="MailConnection"/> for the connection settings and error messages.
 /// </summary>
 public sealed class MailExecutor(ICredentialProvider? credentials = null) : ICommandExecutor
 {
+    /// <summary>The TLS-from-the-start SMTP port (submissions).</summary>
+    private const int SmtpTlsPort = 465;
+
+    /// <inheritdoc />
     public string CommandType => "mail";
 
+    /// <inheritdoc />
     public Task ExecuteAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken) =>
         command.Required("action").ToLowerInvariant() switch
         {
             "send" => SendAsync(command, context, cancellationToken),
-            "read" or "saveattachments" or "move" or "delete" or "markread" => Mailbox.ExecuteAsync(command, context, credentials, cancellationToken),
+            "read" or "count" or "folders" or "saveattachments" or "move" or "delete" or "markread" => Mailbox.ExecuteAsync(command, context, credentials, cancellationToken),
             _ => throw new DslRuntimeException($"Unknown mail action '{command.Param("action")}'"),
         };
 
     private async Task SendAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
+        var message = await BuildMessageAsync(command, context, cancellationToken);
+        // Without --authtype it signs in when a credential is given, as it always did.
+        var connection = await MailConnection.FromCommandAsync(
+            command, context, credentials, "smtp", defaultPort: null, SmtpTlsPort,
+            secret => secret is null ? MailAuthType.None : MailAuthType.Password,
+            allowNoSignIn: true,
+            // The mailbox sent from is the one the application signs in to, unless --mailbox says otherwise.
+            oauthMailbox: message.From.Mailboxes.First().Address,
+            cancellationToken);
+
+        using var client = new SmtpClient();
+        try
+        {
+            await connection.OpenAsync(client, cancellationToken);
+            try
+            {
+                await client.SendAsync(message, cancellationToken);
+            }
+            catch (Exception exception) when (MailConnection.ShouldDescribe(exception, cancellationToken))
+            {
+                var problem = connection.Describe(exception);
+                // A refusal from the server means the message was not taken. Anything else (the
+                // connection dropped, no answer) may have come after the server took it: it is not
+                // sent again by --retry, so nobody gets it twice.
+                if (exception is SmtpCommandException) throw problem;
+                throw new DslRuntimeException($"{problem.Message}. The message may have been sent anyway, so it is not sent again automatically", exception)
+                {
+                    Retryable = false,
+                };
+            }
+        }
+        finally
+        {
+            await MailConnection.CloseAsync(client);
+        }
+        var recipients = message.To.Count + message.Cc.Count + message.Bcc.Count;
+        context.Log(ExecutionLogLevel.Info, $"Mail '{message.Subject}' sent to {recipients} recipient(s) through {connection.Server}");
+    }
+
+    /// <summary>The message from --from/--to/--cc/--bcc/--replyto/--subject/--body/--attachment/--priority.</summary>
+    private static async Task<MimeMessage> BuildMessageAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
         var message = new MimeMessage();
-        message.From.Add(MailboxAddress.Parse(command.Text(context, "from")));
+        var from = command.Text(context, "from").Trim();
+        if (!MailboxAddress.TryParse(from, out var sender) || string.IsNullOrEmpty(sender.Address))
+        {
+            throw new DslRuntimeException($"Invalid email address in --from: '{from}' (e.g. bot@company.com or \"Robot <bot@company.com>\")");
+        }
+        message.From.Add(sender);
         AddAddresses(message.To, command, context, "to");
         AddAddresses(message.Cc, command, context, "cc");
         AddAddresses(message.Bcc, command, context, "bcc");
+        AddAddresses(message.ReplyTo, command, context, "replyto");
         if (message.To.Count == 0) throw new DslRuntimeException("--to has no recipients");
         message.Subject = command.Text(context, "subject");
+        SetPriority(message, command.Param("priority") is null ? "normal" : command.Text(context, "priority").Trim().ToLowerInvariant());
 
         var body = new BodyBuilder();
         var text = ValueConverter.ToText(command.Value(context, "body"));
@@ -76,31 +168,29 @@ public sealed class MailExecutor(ICredentialProvider? credentials = null) : ICom
             }
         }
         message.Body = body.ToMessageBody();
+        return message;
+    }
 
-        var port = (int)command.Number(context, "port");
-        var security = !command.Bool(context, "ssl", true) ? SecureSocketOptions.None
-            : port == 465 ? SecureSocketOptions.SslOnConnect
-            : SecureSocketOptions.StartTls;
-
-        using var client = new SmtpClient { Timeout = 60_000 };
-        await client.ConnectAsync(command.Text(context, "smtp"), port, security, cancellationToken);
-        if (command.Param("credential") is not null)
+    /// <summary><c>--priority</c>: the headers Outlook, Thunderbird and webmail read (Importance, X-Priority, Priority).</summary>
+    private static void SetPriority(MimeMessage message, string priority)
+    {
+        switch (priority)
         {
-            var secret = await Credentials.ResolveAsync(command.Value(context, "credential"), credentials, cancellationToken);
-            if (MailOAuth.IsOAuth(command, context))
-            {
-                // The mailbox sent from is the one the application signs in to, unless --mailbox says otherwise.
-                var mailbox = command.Param("mailbox") is null ? message.From.Mailboxes.First().Address : command.Text(context, "mailbox").Trim();
-                await MailOAuth.AuthenticateAsync(client, command, context, secret, mailbox, cancellationToken);
-            }
-            else
-            {
-                await client.AuthenticateAsync(secret.Username, secret.Password, cancellationToken);
-            }
+            case "" or "normal":
+                return;
+            case "high":
+                message.Importance = MessageImportance.High;
+                message.XPriority = XMessagePriority.High;
+                message.Priority = MessagePriority.Urgent;
+                return;
+            case "low":
+                message.Importance = MessageImportance.Low;
+                message.XPriority = XMessagePriority.Low;
+                message.Priority = MessagePriority.NonUrgent;
+                return;
+            default:
+                throw new DslRuntimeException($"Unknown --priority '{priority}'. Use low, normal or high");
         }
-        await client.SendAsync(message, cancellationToken);
-        await client.DisconnectAsync(quit: true, cancellationToken);
-        context.Log(ExecutionLogLevel.Info, $"Mail '{message.Subject}' sent to {message.To.Count + message.Cc.Count + message.Bcc.Count} recipient(s)");
     }
 
     private static void AddAddresses(InternetAddressList list, CommandNode command, TaskExecutionContext context, string name)

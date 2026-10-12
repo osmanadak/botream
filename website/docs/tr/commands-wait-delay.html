@@ -31,11 +31,11 @@
       <h1>Bekleme ve Gecikme komutları</h1>
       <p class="lead"><a href="#delay"><code>delay</code></a> · <a href="#wait"><code>wait</code></a></p><section class="command" id="delay">
 <h2 id="delay-heading"><code>delay</code> <span class="command-label">Delay</span></h2>
-<p>Çalıştırmayı duraklatır.</p>
+<p>Çalışmayı belirli sayıda saniye veya milisaniye duraklatır.</p>
 <p class="block-note">Şunlardan en az birini verin: <code>--seconds</code>, <code>--milliseconds</code>.</p>
 <h4>Parametreler</h4>
-<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--seconds</code></td><td>sayı</td><td></td><td></td></tr>
-<tr><td><code>--milliseconds</code></td><td>sayı</td><td></td><td></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--seconds</code></td><td>sayı</td><td></td><td>Ne kadar bekleneceği, saniye cinsinden (kesirli olabilir, ör. 1.5); milisaniye için bunun yerine --milliseconds kullanın</td></tr>
+<tr><td><code>--milliseconds</code></td><td>sayı</td><td></td><td>Ne kadar bekleneceği, milisaniye cinsinden (1000 = 1 saniye)</td></tr></tbody></table></div>
 <h4>Örnekler</h4>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">delay</span> <span class="tok-param">--seconds:</span>5
 <span class="tok-cmd">delay</span> <span class="tok-param">--milliseconds:</span>500</code></pre>
@@ -151,7 +151,7 @@
       <a class="prev" href="commands-error-handling.html"><span>Önceki</span>Hata Yönetimi komutları</a>
       <a class="next" href="commands-messages-logs.html"><span>Sonraki</span>Mesajlar ve Günlükler komutları</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-09</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#delay">delay</a></li><li class="d2"><a href="#wait">wait</a></li></ul></aside>
 </div>

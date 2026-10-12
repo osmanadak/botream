@@ -31,6 +31,7 @@ import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { ElementPropertiesEditor } from './ElementPropertiesEditor';
 import { HealingSuggestionCard } from './HealingSuggestionCard';
+import { DurationEditor } from './DurationEditor';
 import { HumanTaskFormEditor } from './HumanTaskFormEditor';
 import { ParamField, paramLabel } from './ParamField';
 import { RunTaskMappings } from './RunTaskMappings';
@@ -65,7 +66,8 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
             key={definition.name}
             label={
               <span className="inline-flex items-center gap-1.5">
-                {paramLabel(definition.name)}
+                {/* The duration field edits --seconds or --milliseconds, whichever unit is chosen. */}
+                {definition.picker === 'duration' ? t('Duration') : paramLabel(definition.name)}
                 {definition.description && (
                   <Tooltip title={commandText(definition.description)}>
                     <InfoCircleOutlined style={{ color: palette.textSubtle, fontSize: 12 }} />
@@ -83,6 +85,8 @@ function FieldList({ definitions, params, errors, variables, typedValue, onChang
               <ElementPropertiesEditor kind={definition.picker === 'webProperties' ? 'web' : 'desktop'} params={params} onChange={onPatch} />
             ) : definition.picker === 'humanTaskForm' ? (
               <HumanTaskFormEditor params={params} onChange={onPatch} />
+            ) : definition.picker === 'duration' ? (
+              <DurationEditor params={params} onChange={onPatch} />
             ) : isTyped ? (
               <TypedValueInput
                 // A new type starts a new editor (list rows, table columns…).

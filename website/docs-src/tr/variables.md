@@ -48,13 +48,13 @@ set --name:isTest --type:boolean --value:true
 set --name:deadline --type:datetime --value:"2026-12-31 17:00"
 ```
 
-Sayılarda ondalık ayırıcı olarak nokta kullanılır. Metni dönüştürmek için `variable` komutunu kullanın: `--action:tonumber`, `--action:todatetime --format:dd.MM.yyyy`, `--action:toboolean`, `--action:tostring`.
+Sayılarda ondalık ayırıcı olarak nokta kullanılır. Metni dönüştürmek için `string` komutunu kullanın: `--action:tonumber`, `--action:todatetime --format:dd.MM.yyyy`, `--action:toboolean`; `number --action:tostring` ve `datetime --action:format` değerleri yeniden metne çevirir.
 
 ### Listeler {#lists}
 
 ```botream
 set --name:countries --type:list --value:["DE", "AT", "CH"]
-variable --action:add --name:countries --value:FR
+list --action:add --name:countries --value:FR
 log --message:"First: $countries[0]$, total: $countries.Count$"
 loop --type:list --list:$countries$ --variable:country
     log --message:$country$
@@ -70,14 +70,14 @@ Her ikisi de bir JSON nesnesi olarak yazılır ve nokta ile okunur: `$config.env
 ```botream
 set --name:config --type:dictionary --value:{"env": "prod", "retries": 3}
 set --name:person --type:record --value:{"Name": "Ali", "Age": 30}
-variable --action:addkey --name:config --key:region --value:eu-west
+dictionary --action:addkey --name:config --key:region --value:eu-west
 log --message:"$person.Name$ ($person.Age$) on $config.env$"
 ```
 
 Boşluk veya başka karakterler içeren bir anahtar noktadan sonra yazılamaz; onu `getvalue` ile okuyun:
 
 ```botream
-variable --action:getvalue --name:config --key:"Order No" --output:orderNo
+dictionary --action:getvalue --name:config --key:"Order No" --output:orderNo
 ```
 
 ### Veri tabloları {#data-tables}
@@ -146,7 +146,7 @@ capture --browser:$portal$ --action:settext --dompath:"#user" --value:$login.Use
 capture --browser:$portal$ --action:settext --dompath:"#password" --value:$login.Password$
 ```
 
-Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, bir catch'in hata değişkeni, görev çıktıları) `***` ile değiştirilir. `--credential` parametresi olan komutlar (örneğin `mail` ve `restapi`) değişkenin tamamını alır: `--credential:$login$`. Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. [Kasalar](vaults.html).
+Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, bir catch'in hata değişkeni, görev çıktıları) `***` ile değiştirilir. `--credential` parametresi olan komutlar (örneğin `mail` ve `restapi`) değişkenin tamamını alır: `--credential:$login$`; `mail` ayrıca kasayı ve kimlik bilgisinin adını doğrudan alır (`--vault:"Mail" --credential:"Robot mailbox"`). Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. [Kasalar](vaults.html).
 
 ## Komut çıktıları {#command-outputs}
 
@@ -175,32 +175,31 @@ endif
 
 Her komutun çıktısı için [komut başvurusuna](commands.html) bakın.
 
-## variable komutu {#the-variable-command}
+## Değişkenlerle çalışma: string, number, list… {#working-with-variables}
 
-`variable` bir değişkeni değiştirir veya inceler. `--output` ile sonuç başka bir değişkene gider; olmadan `--name` ile adlandırılan değişken yerinde güncellenir.
+Her değişken tipinin yalnızca ona uyan eylemleri içeren kendi komutu vardır: **string**, **number**, **boolean**, **list**, **dictionary** (kayıtlar için de), **datetime** ve **datatable**. `--name` üzerinde çalışılan değişkendir; düzenleyicide listesi yalnızca o tipteki değişkenleri gösterir. `--output` ile sonuç başka bir değişkene gider; olmadan değişken yerinde güncellenir. Başka bir şey döndüren eylemler (bir uzunluk, doğru/yanlış, bir öğe) `--output` ister.
 
 ```botream
-variable --action:increment --name:count
-variable --action:increment --name:count --by:5
-variable --action:uppercase --name:code
-variable --action:replace --name:text --old:";" --new:"," --output:cleaned
-variable --action:split --name:line --separator:";" --output:parts
-variable --action:adddays --name:today --value:-1 --output:yesterday
-variable --action:filter --name:orders --column:Total --operator:">" --value:1000 --output:bigOrders
+number --action:increment --name:count
+number --action:increment --name:count --by:5
+string --action:uppercase --name:code
+string --action:replace --name:text --old:";" --new:"," --output:cleaned
+string --action:split --name:line --separator:";" --output:parts
+datetime --action:adddays --name:today --value:-1 --output:yesterday
+datatable --action:filter --name:orders --column:Total --operator:">" --value:1000 --output:bigOrders
 ```
 
-| Kullanım alanı | Eylemler |
+| Komut | Eylemler |
 |---|---|
-| Her tip | `assign`, `tostring`, `tonumber`, `toboolean`, `todatetime` |
-| Metin | `substring`, `replace`, `trim`, `trimleft`, `trimright`, `uppercase`, `lowercase`, `titlecase`, `length`, `isempty`, `isnumber`, `split`, `concat`, `padleft`, `padright`, `insert`, `format`, `regex`, `regexmatch`, `regexreplace`, `between`, `startswith`, `endswith`, `indexof`, `lastindexof`, `repeat`, `hash`, `base64encode`, `base64decode`, `urlencode`, `urldecode` |
-| Sayılar | `increment`, `decrement`, `add`, `subtract`, `multiply`, `divide`, `modulo`, `min`, `max`, `round`, `abs`, `floor`, `ceiling`, `truncate`, `sqrt`, `power`, `random` |
-| Listeler | `add`, `remove`, `removeat`, `clear`, `count`, `contains`, `indexof`, `sort`, `reverse`, `getat`, `setat` |
-| Sözlükler | `addkey`, `removekey`, `getvalue`, `containskey`, `keys`, `values`, `count`, `clear` |
-| Tarihler | `now`, `parse`, `adddays`, `addhours`, `addminutes`, `addseconds`, `addmonths`, `addyears`, `datediff`, `getpart`, `format` |
-| Mantıksal değerler | `toggle`, `and`, `or`, `not` |
-| Veri tabloları | `addrow`, `removerow`, `getrow`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `getcell`, `setcell`, `filter`, `sort`, `reverse` |
+| [string](cmd:string) | `trim`, `trimleft`, `trimright`, `uppercase`, `lowercase`, `titlecase`, `replace`, `substring`, `between`, `concat`, `insert`, `remove`, `padleft`, `padright`, `repeat`, `reverse`, `split`, `length`, `isempty`, `isnumber`, `contains`, `startswith`, `endswith`, `indexof`, `lastindexof`, `regex`, `regexmatch`, `regexreplace`, `format`, `base64encode`, `base64decode`, `urlencode`, `urldecode`, `hash`, `tonumber`, `toboolean`, `todatetime` |
+| [number](cmd:number) | `increment`, `decrement`, `add`, `subtract`, `multiply`, `divide`, `modulo`, `power`, `min`, `max`, `round`, `floor`, `ceiling`, `truncate`, `abs`, `sqrt`, `random`, `format` (ör. `{0:N2}`), `tostring` |
+| [boolean](cmd:boolean) | `toggle`, `not`, `and`, `or`, `tostring` |
+| [list](cmd:list) | `add`, `insert`, `setat`, `remove`, `removeat`, `clear`, `getat`, `count`, `isempty`, `contains`, `indexof`, `sort`, `reverse`, `join` |
+| [dictionary](cmd:dictionary) | `addkey`, `removekey`, `getvalue`, `containskey`, `keys`, `values`, `count`, `isempty`, `clear` |
+| [datetime](cmd:datetime) | `now`, `parse`, `adddays`, `addhours`, `addminutes`, `addseconds`, `addmonths`, `addyears`, `datediff`, `getpart`, `format` |
+| [datatable](cmd:datatable) | `addrow`, `removerow`, `getrow`, `getcell`, `setcell`, `rowcount`, `columncount`, `columns`, `addcolumn`, `removecolumn`, `getcolumn`, `filter`, `sort`, `reverse`, `isempty`, `clear` |
 
-[Komut başvurusu](commands.html) her eylemin parametrelerini listeler.
+[Komut başvurusu](commands.html) her eylemin parametrelerini listeler. Eski, her tipi tek komutta toplayan `variable` komutuyla (`variable --action:uppercase …`) yazılmış görevler değişmeden çalışmaya devam eder; yeni bloklar yukarıdaki komutları kullanır.
 
 ## Görev girdileri ve çıktıları {#task-inputs-and-outputs}
 

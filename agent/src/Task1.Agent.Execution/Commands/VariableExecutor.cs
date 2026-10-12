@@ -175,6 +175,7 @@ public sealed class VariableExecutor : ICommandExecutor
                 List<object?> reverseList => Enumerable.Reverse(reverseList).ToList(),
                 var other => new string(ValueConverter.ToText(other).Reverse().ToArray()),
             },
+            "join" => string.Join(command.Text(context, "separator", ", "), TargetList().Select(ValueConverter.ToText)),
             "getat" => At(TargetList(), IntParam("index")),
             "setat" => SetAt(TargetList(), IntParam("index"), Value()),
 
@@ -272,10 +273,11 @@ public sealed class VariableExecutor : ICommandExecutor
         return text.Length == 1 ? text[0] : throw new DslRuntimeException("--paddingchar must be a single character");
     }
 
+    /// <summary>{0} is the variable (a number stays a number, so {0:N2} formats it), {1}… the comma-separated --args.</summary>
     private static object?[] FormatArgs(CommandNode command, TaskExecutionContext context, object? target)
     {
         var args = command.Param("args") is null ? [] : command.Text(context, "args").Split(',').Select(arg => (object?)arg.Trim());
-        return [ValueConverter.ToText(target), .. args];
+        return [target is decimal number ? number : ValueConverter.ToText(target), .. args];
     }
 
     private static string Substring(string text, int start, int? length)

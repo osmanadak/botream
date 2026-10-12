@@ -52,6 +52,19 @@ In the properties panel, the **vault** and **credential** fields offer pickers w
 
 Commands that take a credential variable, such as [mail](cmd:mail), accept it directly, for example `--credential:$mailbox$`.
 
+### Email accounts
+
+The [mail](cmd:mail) command asks for its account itself: choose the **vault** and the **credential** in the properties panel (they are shown with the required fields), and it signs in with that credential's user name and password. There is no separate `set` line, and the password never appears in the task:
+
+```botream
+mail --action:send --smtp:"smtp.gmail.com" --port:587 --vault:"Mail" --credential:"Robot mailbox" --from:"robot@company.com" --to:"team@company.com" --subject:"Report" --body:"The report is attached" --attachment:"C:\Reports\daily.pdf"
+mail --action:read --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --subject:"Invoice" --output:messages
+```
+
+Store the mail address (or the account's user name) as the credential's user name. Gmail, Outlook.com and Yahoo do not accept the normal password from programs: turn on 2-step verification for the account and store an **app password** instead. Microsoft 365 mailboxes where password sign-in is switched off use `--authtype:oauth2` with an app registration; see [mail](cmd:mail). A relay server that takes mail without signing in needs no credential (`--authtype:none`).
+
+If the server refuses the sign-in, the error says so and the command is not repeated by `--retry`, because repeated failures can lock the account.
+
 ### When the password is read
 
 The agent asks the server for the credential when the `set --type:credential` command runs. The server hands it over only if:

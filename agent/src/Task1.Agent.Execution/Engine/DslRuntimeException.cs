@@ -20,6 +20,13 @@ public class DslRuntimeException : Exception
 
     public string? CommandType { get; internal set; }
 
+    /// <summary>
+    /// False when trying the command again must not happen even with <c>--retry</c>: the action may
+    /// already have taken effect (a mail the server may have taken) or repeating it cannot help and
+    /// may harm (a refused password, which can lock the account).
+    /// </summary>
+    public bool Retryable { get; init; } = true;
+
     /// <summary>The debugger already stopped at this error (it is not shown again by outer blocks).</summary>
     internal bool SeenByDebugger { get; set; }
 

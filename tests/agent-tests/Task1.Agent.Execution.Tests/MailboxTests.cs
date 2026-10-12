@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 using MimeKit;
+using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Commands;
 using static Task1.Agent.Execution.Tests.Dsl;
@@ -39,15 +40,113 @@ public sealed class MailboxTests : IDisposable
         return message;
     }
 
-    private (string, string)[] Imap(string action, params (string, string)[] more) =>
-    [
-        P("action", action), P("server", "127.0.0.1"), P("port", _server.Port.ToString()), P("ssl", "false"), P("credential", "$box$"), .. more,
-    ];
+    /// <summary>A mailbox command for the fake server; <paramref name="more"/> adds params or replaces these.</summary>
+    private (string, string)[] Imap(string action, params (string Name, string Value)[] more) =>
+        new (string Name, string Value)[] { P("action", action), P("server", "127.0.0.1"), P("port", _server.Port.ToString()), P("ssl", "false"), P("credential", "$box$") }
+            .Where(param => !more.Any(other => other.Name == param.Name))
+            .Concat(more)
+            .Select(param => (param.Name, param.Value))
+            .ToArray();
 
     private Task<(ExecutionResult Result, Context.TaskExecutionContext Context, CollectingSink Log)> Run(params CommandNode[] commands) =>
+        RunWith(null, commands);
+
+    private static Task<(ExecutionResult Result, Context.TaskExecutionContext Context, CollectingSink Log)> RunWith(ICredentialProvider? vault, params CommandNode[] commands) =>
         RunAsync(
             [Cmd("set", P("name", "box"), P("type", "record"), P("value", """{"Username": "robot", "Password": "s3cret"}""")), .. commands],
-            engine: CreateEngine(new MailExecutor()));
+            engine: CreateEngine(new MailExecutor(vault)));
+
+    /// <summary>A vault with one mail account, as the server would hand it out.</summary>
+    internal sealed class FakeVault : ICredentialProvider
+    {
+        public List<(string Vault, string Credential)> Requests { get; } = [];
+
+        public Task<CredentialSecret> GetAsync(string vault, string credential, CancellationToken cancellationToken)
+        {
+            Requests.Add((vault, credential));
+            return vault == "Mail" && credential == "Robot box"
+                ? Task.FromResult(new CredentialSecret("robot", "s3cret-from-vault"))
+                : throw new InvalidOperationException($"Credential '{credential}' not found in vault '{vault}'");
+        }
+    }
+
+    private static List<string> Logins(FakeImapServer server) =>
+        server.Commands.Where(command => command.StartsWith("LOGIN", StringComparison.OrdinalIgnoreCase)).Select(command => command.Replace("\"", string.Empty)).ToList();
+
+    [Fact]
+    public async Task Signs_in_with_a_credential_named_in_a_vault()
+    {
+        var vault = new FakeVault();
+        var (result, context, log) = await RunWith(vault, Cmd("mail", Imap("count", P("vault", "Mail"), P("credential", "Robot box"), P("output", "n"))));
+
+        Assert.True(result.Error is null, result.Error?.Message);
+        Assert.Equal([("Mail", "Robot box")], vault.Requests);
+        Assert.Equal(["LOGIN robot s3cret-from-vault"], Logins(_server));
+        Assert.Equal(1m, context.GetVariable("n"));
+        Assert.All(log.Messages(), message => Assert.DoesNotContain("s3cret-from-vault", message));
+
+        var (noVault, _, _) = await RunWith(vault, Cmd("mail", Imap("count", P("credential", "Robot box"), P("output", "n"))));
+        Assert.Contains("--credential must be a credential variable ($cred$) or, with --vault, the name", noVault.Error!.Message);
+        var (unknown, _, _) = await RunWith(vault, Cmd("mail", Imap("count", P("vault", "Mail"), P("credential", "Other"), P("output", "n"))));
+        Assert.Contains("Credential 'Other' not found in vault 'Mail'", unknown.Error!.Message);
+        var (offline, _, _) = await RunWith(null, Cmd("mail", Imap("count", P("vault", "Mail"), P("credential", "Robot box"), P("output", "n"))));
+        Assert.Contains("need a connection to the Botream server", offline.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Read_and_count_filter_by_recipient_text_date_and_attachments()
+    {
+        var (result, context, log) = await Run(
+            Cmd("mail", Imap("read", P("unread", "false"), P("to", "robot"), P("body", "attached"), P("before", "2099-01-01"), P("output", "filtered"))),
+            Cmd("mail", Imap("read", P("unread", "false"), P("hasattachments", "true"), P("output", "with"))),
+            Cmd("mail", Imap("count", P("unread", "false"), P("hasattachments", "false"), P("output", "without"))),
+            Cmd("mail", Imap("count", P("output", "unread"))),
+            Cmd("mail", Imap("folders", P("output", "folders"))));
+
+        Assert.True(result.Error is null, string.Join("\n", log.Messages()) + "\n" + string.Join("\n", _server.Commands));
+        var search = _server.Commands.First(command => command.StartsWith("UID SEARCH", StringComparison.Ordinal) && command.Contains("BODY", StringComparison.Ordinal));
+        Assert.Matches("TO robot", search);
+        Assert.Matches("BODY attached", search);
+        Assert.Matches("BEFORE 1-Jan-2099", search);
+        var with = ((List<object?>)context.GetVariable("with")!).Cast<Dictionary<string, object?>>().ToList();
+        Assert.Equal([2m], with.Select(message => message["Id"]));
+        Assert.Equal(1m, context.GetVariable("without"));
+        Assert.Equal(1m, context.GetVariable("unread"));
+        Assert.Equal(["INBOX", "Archive/2024", "Processed"], (List<object?>)context.GetVariable("folders")!);
+        Assert.DoesNotContain(_server.Commands, command => command.Contains("STORE", StringComparison.Ordinal)); // counting changes nothing
+    }
+
+    [Fact]
+    public async Task Auto_security_never_sends_a_password_over_an_unencrypted_connection()
+    {
+        // The fake server offers no STARTTLS; --security wins over the older --ssl:false.
+        var (refused, _, _) = await Run(Cmd("mail", Imap("count", P("security", "auto"), P("output", "n"))));
+        Assert.Contains("is not encrypted", refused.Error!.Message);
+        Assert.Empty(Logins(_server));
+
+        var (allowed, _, _) = await Run(Cmd("mail", Imap("count", P("security", "none"), P("output", "n"))));
+        Assert.True(allowed.Error is null, allowed.Error?.Message);
+        Assert.Single(Logins(_server));
+    }
+
+    [Fact]
+    public async Task A_refused_password_is_not_tried_again_by_retry()
+    {
+        _server.RejectLogin = true;
+        var (result, _, _) = await Run(Cmd("mail", Imap("read", P("retry", "2"), P("retryinterval", "0"), P("output", "x"))));
+
+        Assert.Contains("did not accept the user name or password of 'robot'", result.Error!.Message);
+        Assert.Contains("app password", result.Error.Message);
+        Assert.DoesNotContain("s3cret", result.Error.Message);
+        Assert.Single(Logins(_server));
+    }
+
+    [Fact]
+    public async Task Authtype_none_is_only_for_sending()
+    {
+        var (result, _, _) = await Run(Cmd("mail", Imap("read", P("authtype", "none"), P("output", "x"))));
+        Assert.Contains("--authtype:none is only for sending", result.Error!.Message);
+    }
 
     [Fact]
     public async Task Reads_unread_messages_and_saves_their_attachments()
@@ -199,7 +298,14 @@ public sealed class MailboxTests : IDisposable
                     else if (upper.StartsWith("LIST", StringComparison.Ordinal))
                     {
                         var name = command.Split(' ', 3)[2].Trim('"');
-                        await SendAsync(name.Length == 0 ? "* LIST (\\Noselect) \"/\" \"\"" : $"* LIST () \"/\" {name}");
+                        if (name is "*" or "%")
+                        {
+                            await SendAsync("* LIST (\\HasNoChildren) \"/\" INBOX");
+                            await SendAsync("* LIST (\\HasNoChildren) \"/\" Processed");
+                            await SendAsync("* LIST (\\Noselect \\HasChildren) \"/\" Archive");
+                            await SendAsync("* LIST (\\HasNoChildren) \"/\" Archive/2024");
+                        }
+                        else await SendAsync(name.Length == 0 ? "* LIST (\\Noselect) \"/\" \"\"" : $"* LIST () \"/\" {name}");
                     }
                     else if (upper.StartsWith("SELECT", StringComparison.Ordinal) || upper.StartsWith("EXAMINE", StringComparison.Ordinal))
                     {
@@ -224,7 +330,11 @@ public sealed class MailboxTests : IDisposable
                         var set = command.Split(' ')[2];
                         foreach (var (uid, seen, raw) in _messages.Where(message => InSet(message.Uid, set)))
                         {
-                            if (upper.Contains("BODY.PEEK[]") || upper.Contains("BODY[]"))
+                            if (upper.Contains("BODYSTRUCTURE"))
+                            {
+                                await SendAsync($"* {uid} FETCH (UID {uid} BODYSTRUCTURE {BodyStructure(raw)})");
+                            }
+                            else if (upper.Contains("BODY.PEEK[]") || upper.Contains("BODY[]"))
                             {
                                 await stream.WriteAsync(Encoding.Latin1.GetBytes($"* {uid} FETCH (UID {uid} BODY[] {{{raw.Length}}}\r\n"));
                                 await stream.WriteAsync(raw);
@@ -246,6 +356,17 @@ public sealed class MailboxTests : IDisposable
             {
                 // The client went away.
             }
+        }
+
+        /// <summary>A plain text body, or text plus one attachment per attached file (enough for MailKit's attachment list).</summary>
+        private static string BodyStructure(byte[] raw)
+        {
+            const string text = "(\"TEXT\" \"PLAIN\" (\"CHARSET\" \"utf-8\") NIL NIL \"7BIT\" 12 1 NIL NIL NIL NIL)";
+            var attachments = MimeMessage.Load(new MemoryStream(raw)).Attachments.OfType<MimePart>().ToList();
+            if (attachments.Count == 0) return text;
+            var parts = attachments.Select(part =>
+                $"(\"APPLICATION\" \"OCTET-STREAM\" (\"NAME\" \"{part.FileName}\") NIL NIL \"BASE64\" 12 NIL (\"ATTACHMENT\" (\"FILENAME\" \"{part.FileName}\")) NIL NIL)");
+            return $"({text}{string.Concat(parts)} \"MIXED\" (\"BOUNDARY\" \"b\") NIL NIL NIL)";
         }
 
         private static bool InSet(uint uid, string set) => set.Split(',').Any(part =>

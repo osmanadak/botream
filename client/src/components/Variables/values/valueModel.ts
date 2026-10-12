@@ -26,6 +26,11 @@ const TYPE_LABELS: Readonly<Record<VariableType, string>> = {
 };
 
 /** The name a variable type is shown with: "Data table" for datatable. */
+/** Whether a variable of type ctual fits a field that expects expected (dictionary fields take records too). */
+export function variableTypeFits(expected: VariableType, actual: VariableType | undefined): boolean {
+  return actual === expected || (expected === 'dictionary' && actual === 'record');
+}
+
 export function variableTypeLabel(type: VariableType): string {
   return TYPE_LABELS[type] ?? type;
 }

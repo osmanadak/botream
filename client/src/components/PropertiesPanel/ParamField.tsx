@@ -4,6 +4,7 @@ import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, PlusO
 import { collectSessions, findNode, formatDesktopLocator, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
+import { variableTypeFits } from '@/components/Variables/values/valueModel';
 import { useBusinessUnits } from '@/hooks/usePerformance';
 import { t } from '@/i18n';
 import { useQueues } from '@/hooks/useQueues';
@@ -144,7 +145,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const windowVariables = useMemo(() => variables.filter((variable) => variable.type === 'window'), [variables]);
   // The variable type the field expects: the variable picker lists those and new variables get it.
   const variableType = definition.variableType ?? (definition.kind === 'number' ? 'number' : definition.kind === 'boolean' ? 'boolean' : undefined);
-  const typedVariables = useMemo(() => (variableType ? variables.filter((variable) => variable.type === variableType) : []), [variables, variableType]);
+  const typedVariables = useMemo(() => (variableType ? variables.filter((variable) => variableTypeFits(variableType, variable.type)) : []), [variables, variableType]);
   const [newTypedOpen, setNewTypedOpen] = useState(false);
   const { message } = App.useApp();
   const currentTaskId = useEditorStore((state) => state.taskId);
@@ -220,7 +221,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
 
   const insertVariable = (reference: string, variable: DeclaredVariable) => {
     if (definition.kind === 'identifier') return set(variable.name);
-    if (definition.kind === 'variable' || definition.kind === 'boolean' || definition.kind === 'number') return set(reference);
+    // A credential is a name or a variable, never both.
+    if (definition.kind === 'variable' || definition.kind === 'boolean' || definition.kind === 'number' || definition.picker === 'vaultCredential') return set(reference);
     insertAtCursor(reference);
   };
 
@@ -429,6 +431,26 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
               setPickerOpen(true);
             }}
           />
+        ) : isVaultField && definition.kind === 'value' ? (
+          // A credential name in the chosen vault, or a credential variable ($cred$) through the $ button (F2).
+          <div
+            className="flex items-center gap-1"
+            onKeyDown={(event) => {
+              if (event.key !== 'F2') return;
+              event.preventDefault();
+              setPickerOpen(true);
+            }}
+          >
+            <AutoComplete
+              value={value}
+              className="w-full"
+              options={vaultOptions}
+              placeholder={chosenVault ? t('Credential name') : t('Choose the vault, or a credential variable')}
+              onChange={(next: string) => set(next)}
+              filterOption={(input, option) => String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
+            />
+            {variableButton}
+          </div>
         ) : isVaultField ? (
           <AutoComplete
             value={value}
@@ -464,6 +486,31 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           <OutcomesInput value={value} onChange={set} />
         ) : definition.picker === 'assignee' ? (
           <AssigneeInput value={value} onChange={set} />
+        ) : definition.kind === 'identifier' && definition.variableType ? (
+          // The variable a typed data command works on (string, number, list…): those of its type are listed.
+          <Space.Compact className="w-full">
+            <AutoComplete
+              value={value}
+              allowClear
+              className="w-full"
+              style={MONOSPACE}
+              placeholder={t('Choose a variable')}
+              options={typedVariables.map((variable) => ({ value: variable.name }))}
+              notFoundContent={t('No variables of this type yet - use New')}
+              filterOption={(input, option) => !input || String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
+              onChange={(next: string) => set(next.replace(/\$/g, ''))}
+              onKeyDown={(event) => {
+                if (event.key !== 'F2') return;
+                event.preventDefault();
+                setPickerOpen(true);
+              }}
+            />
+            <Tooltip title={t('Create a variable of this type')}>
+              <Button icon={<PlusOutlined />} onClick={() => setNewTypedOpen(true)}>
+                {t('New')}
+              </Button>
+            </Tooltip>
+          </Space.Compact>
         ) : definition.kind === 'value' && variableType === 'boolean' ? (
           // A true/false value to check: nearly always a variable, so they are listed (true/false can be typed too).
           <Space.Compact className="w-full">
@@ -620,13 +667,14 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onClose={() => setPickerOpen(false)}
         />
       )}
-      {variableType && definition.kind === 'value' && (
+      {variableType && (definition.kind === 'value' || (definition.kind === 'identifier' && definition.variableType)) && (
         <AddVariableModal
           open={newTypedOpen}
           existing={variables}
           keepSelection
           initialType={variableType}
-          onAdded={(name) => set(referenceTo(name))}
+          // A field naming a variable takes its name; a value field its reference.
+          onAdded={(name) => set(definition.kind === 'identifier' ? name : referenceTo(name))}
           onClose={() => setNewTypedOpen(false)}
         />
       )}

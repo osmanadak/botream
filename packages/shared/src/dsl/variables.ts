@@ -94,9 +94,28 @@ const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, Va
   ai: { ask: 'string', extract: 'record', classify: 'record' },
 };
 
+/** The typed data commands and the type they work on (and mostly give back). */
+const DATA_COMMAND_TYPES: Partial<Record<CommandName, VariableType>> = {
+  string: 'string',
+  number: 'number',
+  boolean: 'boolean',
+  list: 'list',
+  dictionary: 'dictionary',
+  datetime: 'datetime',
+  datatable: 'datatable',
+};
+
+/** Typed data command actions whose result is not of the command's type (beyond VARIABLE_ACTION_TYPES). */
+const DATA_ACTION_TYPES: Partial<Record<string, VariableType>> = { ...VARIABLE_ACTION_TYPES, join: 'string', format: 'string', contains: 'boolean' };
+
+/** Typed data command actions that give an item or cell of any type. */
+const DATA_ACTIONS_OF_ANY_TYPE = new Set(['getat', 'getvalue', 'getcell']);
+
 /** Known type of a command's --output. */
 function outputType(command: Command): VariableType | undefined {
   const { action } = command.params;
+  const dataType = DATA_COMMAND_TYPES[command.type];
+  if (dataType) return !action || DATA_ACTIONS_OF_ANY_TYPE.has(action) ? undefined : (DATA_ACTION_TYPES[action] ?? dataType);
   if (command.type === 'restapi') return 'record';
   if (command.type === 'prompt') return command.params.type === 'number' ? 'number' : 'string';
   if (command.type === 'screenshot') return 'string';

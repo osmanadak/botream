@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Search;
-using MailKit.Security;
 using MimeKit;
 using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
@@ -15,36 +14,49 @@ namespace Task1.Agent.Execution.Commands;
 /// <summary>
 /// The IMAP side of <c>mail</c>: <c>read</c> lists messages as records (their <c>Id</c> is what
 /// <c>saveattachments</c>, <c>move</c>, <c>delete</c> and <c>markread</c> take; it is valid within
-/// its folder). Every command connects, works and disconnects.
+/// its folder), <c>count</c> counts them, <c>folders</c> lists the folders. Every command connects,
+/// works and disconnects (also when it fails).
 /// </summary>
 internal static class Mailbox
 {
+    /// <summary>The TLS-from-the-start IMAP port.</summary>
+    private const int ImapTlsPort = 993;
+
     public static async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, ICredentialProvider? credentials, CancellationToken cancellationToken)
     {
         var action = command.Required("action").ToLowerInvariant();
-        using var client = new ImapClient { Timeout = 60_000 };
-        var server = command.Text(context, "server");
-        var port = (int)command.Number(context, "port", 993);
-        var security = !command.Bool(context, "ssl", true) ? SecureSocketOptions.None
-            : port == 993 ? SecureSocketOptions.SslOnConnect
-            : SecureSocketOptions.StartTls;
-        var secret = await Credentials.ResolveAsync(
-            command.Value(context, "credential") ?? throw new DslRuntimeException("Missing required parameter --credential"), credentials, cancellationToken);
-        var oauth = MailOAuth.IsOAuth(command, context);
+        if (command.Param("credential") is null) throw new DslRuntimeException("Missing required parameter --credential");
+        var connection = await MailConnection.FromCommandAsync(
+            command, context, credentials, "server", ImapTlsPort, ImapTlsPort,
+            _ => MailAuthType.Password, allowNoSignIn: false, oauthMailbox: null, cancellationToken);
+
+        using var client = new ImapClient();
         try
         {
-            await client.ConnectAsync(server, port, security, cancellationToken);
-            if (oauth) await MailOAuth.AuthenticateAsync(client, command, context, secret, command.Param("mailbox") is null ? string.Empty : command.Text(context, "mailbox").Trim(), cancellationToken);
-            else await client.AuthenticateAsync(secret.Username, secret.Password, cancellationToken);
+            await connection.OpenAsync(client, cancellationToken);
+            await WorkAsync(action, client, command, context, cancellationToken);
         }
-        catch (AuthenticationException)
+        catch (Exception exception) when (MailConnection.ShouldDescribe(exception, cancellationToken))
         {
-            throw new DslRuntimeException($"The mail server {server} did not accept the user name or password of '{secret.Username}'");
+            throw connection.Describe(exception);
+        }
+        finally
+        {
+            await MailConnection.CloseAsync(client);
+        }
+    }
+
+    private static async Task WorkAsync(string action, ImapClient client, CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        if (action == "folders")
+        {
+            Web.SetOutput(command, context, await FoldersAsync(client, cancellationToken), required: true);
+            return;
         }
 
         var folder = await FolderAsync(client, command.Text(context, "folder", "INBOX"), cancellationToken);
         // Reading leaves the mailbox as it is unless it is asked to mark the messages read.
-        var changes = action != "saveattachments" && (action != "read" || command.Bool(context, "markread", false));
+        var changes = action is not ("saveattachments" or "count") && (action != "read" || command.Bool(context, "markread", false));
         await folder.OpenAsync(changes ? FolderAccess.ReadWrite : FolderAccess.ReadOnly, cancellationToken);
 
         switch (action)
@@ -52,6 +64,13 @@ internal static class Mailbox
             case "read":
                 Web.SetOutput(command, context, await ReadAsync(folder, command, context, cancellationToken), required: true);
                 break;
+            case "count":
+            {
+                var count = (await FindAsync(folder, command, context, cancellationToken)).Count;
+                context.Log(ExecutionLogLevel.Info, $"{count} matching message(s) in {folder.FullName}");
+                Web.SetOutput(command, context, (decimal)count, required: true);
+                break;
+            }
             case "saveattachments":
             {
                 var message = await MessageAsync(folder, Id(command, context), cancellationToken);
@@ -77,21 +96,58 @@ internal static class Mailbox
                 if (command.Bool(context, "read", true)) await folder.AddFlagsAsync(Id(command, context), MessageFlags.Seen, silent: true, cancellationToken);
                 else await folder.RemoveFlagsAsync(Id(command, context), MessageFlags.Seen, silent: true, cancellationToken);
                 break;
+            default:
+                throw new DslRuntimeException($"Unknown mail action '{action}'");
         }
-        await client.DisconnectAsync(quit: true, cancellationToken);
+    }
+
+    /// <summary>
+    /// The ids of the messages that match the read/count filters (--unread, --from, --to, --subject,
+    /// --body, --since, --before, --hasattachments), newest first.
+    /// </summary>
+    private static async Task<List<UniqueId>> FindAsync(IMailFolder folder, CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        var query = command.Bool(context, "unread", true) ? SearchQuery.NotSeen : SearchQuery.All;
+        if (command.Param("from") is not null) query = query.And(SearchQuery.FromContains(command.Text(context, "from")));
+        if (command.Param("to") is not null) query = query.And(SearchQuery.ToContains(command.Text(context, "to")));
+        if (command.Param("subject") is not null) query = query.And(SearchQuery.SubjectContains(command.Text(context, "subject")));
+        if (command.Param("body") is not null) query = query.And(SearchQuery.BodyContains(command.Text(context, "body")));
+        if (command.Param("since") is not null) query = query.And(SearchQuery.DeliveredAfter(ValueConverter.ToDateTime(command.Value(context, "since")).Date));
+        if (command.Param("before") is not null) query = query.And(SearchQuery.DeliveredBefore(ValueConverter.ToDateTime(command.Value(context, "before")).Date));
+
+        // Ids grow with arrival, so the highest ones are the newest messages.
+        var ids = (await folder.SearchAsync(query, cancellationToken)).OrderByDescending(id => id.Id).ToList();
+        if (command.Param("hasattachments") is null || ids.Count == 0) return ids;
+
+        // IMAP cannot search for attachments: the structure of the found messages tells (without downloading them).
+        var wanted = command.Bool(context, "hasattachments", true);
+        var withAttachments = (await folder.FetchAsync(ids, MessageSummaryItems.UniqueId | MessageSummaryItems.BodyStructure, cancellationToken))
+            .Where(summary => summary.Attachments.Any())
+            .Select(summary => summary.UniqueId)
+            .ToHashSet();
+        return ids.Where(id => withAttachments.Contains(id) == wanted).ToList();
+    }
+
+    /// <summary>The full names of the folders that can hold messages, INBOX first.</summary>
+    private static async Task<List<object?>> FoldersAsync(ImapClient client, CancellationToken cancellationToken)
+    {
+        var root = client.PersonalNamespaces.Count > 0 ? client.PersonalNamespaces[0] : new FolderNamespace(client.Inbox.DirectorySeparator, string.Empty);
+        var folders = await client.GetFoldersAsync(root, subscribedOnly: false, cancellationToken);
+        return folders
+            .Where(folder => !folder.Attributes.HasFlag(FolderAttributes.NoSelect) && !folder.Attributes.HasFlag(FolderAttributes.NonExistent))
+            .Select(folder => folder.FullName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => !name.Equals("INBOX", StringComparison.OrdinalIgnoreCase))
+            .ThenBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .Select(name => (object?)name)
+            .ToList();
     }
 
     private static async Task<List<object?>> ReadAsync(IMailFolder folder, CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
-        var query = command.Bool(context, "unread", true) ? SearchQuery.NotSeen : SearchQuery.All;
-        if (command.Param("from") is not null) query = query.And(SearchQuery.FromContains(command.Text(context, "from")));
-        if (command.Param("subject") is not null) query = query.And(SearchQuery.SubjectContains(command.Text(context, "subject")));
-        if (command.Param("since") is not null) query = query.And(SearchQuery.DeliveredAfter(ValueConverter.ToDateTime(command.Value(context, "since")).Date));
-
         var max = (int)command.Number(context, "max", 50);
         if (max < 1) throw new DslRuntimeException("--max must be at least 1");
-        // Ids grow with arrival, so the highest ones are the newest messages.
-        var ids = (await folder.SearchAsync(query, cancellationToken)).OrderByDescending(id => id.Id).Take(max).ToList();
+        var ids = (await FindAsync(folder, command, context, cancellationToken)).Take(max).ToList();
         var flags = ids.Count == 0
             ? []
             : (await folder.FetchAsync(ids, MessageSummaryItems.UniqueId | MessageSummaryItems.Flags, cancellationToken))

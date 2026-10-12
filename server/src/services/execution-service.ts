@@ -11,6 +11,7 @@ import {
   VARIABLE_SYNTAX_VERSION,
   withCanonicalLineNumbers,
   withFallbackLocators,
+  withVariableCommands,
   withoutDisabled,
   withoutSteps,
   type AgentCompletePayload,
@@ -265,7 +266,7 @@ export class ExecutionService {
       throw AppError.badRequest('Run from here starts at a command of the main level: not inside if, loop or try, and not a disabled one');
     }
     // Element commands also get the fallback locators derived from their properties table.
-    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withFallbackLocators(withoutSteps(withoutDisabled(source))), localUserId);
+    const called = await this.collectCalledTasks({ id: task.id, name: task.name, folderId: task.folderId }, withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(source)))), localUserId);
     const { commands, tasks } = called;
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
@@ -515,7 +516,8 @@ export class ExecutionService {
     if (command.run) {
       // In the variable syntax the agent knows, like the run itself.
       const enclosed = this.hub.agentSupports(session.agentId, ENCLOSED_VARIABLES_CAPABILITY);
-      const commands = enclosed ? command.run.commands : downgradeCommandReferences(command.run.commands);
+      // Typed data commands (string, number…) run as the variable command every agent knows.
+      const commands = enclosed ? withVariableCommands(command.run.commands) : downgradeCommandReferences(withVariableCommands(command.run.commands));
       const reply = (await this.hub.requestFromAgent(session.agentId, AGENT_EVENTS.debug, { executionId: command.executionId, run: { commands } }, DEBUG_RUN_TIMEOUT_MS)) as { ok?: boolean; error?: string | null } | null;
       if (!reply) return { ok: false, message: 'The agent did not answer in time (the commands may still be running)' };
       return reply.ok ? { ok: true } : { ok: false, message: reply.error ?? 'The commands did not go through' };
@@ -774,7 +776,7 @@ export class ExecutionService {
       const entry: ExecuteTaskPayload['tasks'][number] = { name: path, commands: [], ...(policy ? { healingMode: policy } : {}) };
       found.set(target.id, entry);
       const calledCommands = calledCopy ? localCopyCommands(calledCopy) : parseStoredCommands(called!.currentVersion!);
-      entry.commands = rewrite(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands)))), target.folderId);
+      entry.commands = rewrite(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands))))), target.folderId);
     }
     return { commands: rootCommands, tasks: [...found.values()] };
   }

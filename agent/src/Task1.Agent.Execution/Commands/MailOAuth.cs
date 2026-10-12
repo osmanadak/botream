@@ -25,31 +25,32 @@ internal static class MailOAuth
     /// <summary>Where tokens come from; tests point it at a fake server.</summary>
     internal static Func<string, string> TokenUrl { get; set; } = tenant => $"https://login.microsoftonline.com/{Uri.EscapeDataString(tenant)}/oauth2/v2.0/token";
 
-    /// <summary><c>--authtype</c>: password (the default) or oauth2.</summary>
-    public static bool IsOAuth(CommandNode command, TaskExecutionContext context)
-    {
-        var type = command.Param("authtype") is null ? "password" : command.Text(context, "authtype").Trim().ToLowerInvariant();
-        return type switch
-        {
-            "" or "password" or "basic" => false,
-            "oauth2" => true,
-            _ => throw new DslRuntimeException($"Unknown --authtype '{type}'. Use password or oauth2"),
-        };
-    }
-
-    /// <summary>Signs the client in with a token for the mailbox (the credential is the app registration).</summary>
-    public static async Task AuthenticateAsync(IMailService client, CommandNode command, TaskExecutionContext context, CredentialSecret application, string mailbox, CancellationToken cancellationToken)
+    /// <summary>
+    /// The XOAUTH2 sign-in for the mailbox, with a token fetched for the app registration (the
+    /// credential). Done before connecting, so missing settings fail before the server is contacted.
+    /// </summary>
+    public static async Task<SaslMechanismOAuth2> SignInAsync(CommandNode command, TaskExecutionContext context, CredentialSecret application, string mailbox, CancellationToken cancellationToken)
     {
         if (command.Param("tenant") is null) throw new DslRuntimeException("--authtype:oauth2 needs --tenant (the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id)");
         if (string.IsNullOrWhiteSpace(mailbox)) throw new DslRuntimeException("--authtype:oauth2 needs --mailbox (the address whose mailbox is used)");
         var token = await TokenAsync(command.Text(context, "tenant").Trim(), application.Username, application.Password, cancellationToken);
+        context.Secrets.Add(token);
+        return new SaslMechanismOAuth2(mailbox, token);
+    }
+
+    /// <summary>Signs the client in with the token; a refusal says what to grant in Microsoft 365.</summary>
+    public static async Task AuthenticateAsync(IMailService client, SaslMechanismOAuth2 signIn, CancellationToken cancellationToken)
+    {
         try
         {
-            await client.AuthenticateAsync(new SaslMechanismOAuth2(mailbox, token), cancellationToken);
+            await client.AuthenticateAsync(signIn, cancellationToken);
         }
         catch (AuthenticationException exception)
         {
-            throw new DslRuntimeException($"Microsoft 365 did not let the application into the mailbox {mailbox}: {exception.Message}. Grant it IMAP.AccessAsApp / SMTP.SendAsApp and register the service principal for the mailbox (New-ServicePrincipal, Add-MailboxPermission)");
+            throw new DslRuntimeException($"Microsoft 365 did not let the application into the mailbox {signIn.Credentials.UserName}: {exception.Message}. Grant it IMAP.AccessAsApp / SMTP.SendAsApp and register the service principal for the mailbox (New-ServicePrincipal, Add-MailboxPermission)", exception)
+            {
+                Retryable = false,
+            };
         }
     }
 
