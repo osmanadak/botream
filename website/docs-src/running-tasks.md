@@ -66,13 +66,13 @@ When the run ends, the card closes and a notification shows the result. On the a
 
 Filter the list with **Search tasks** (task name), the status list (**Any status**) and the agent list (**Any agent**). Click a row to open the run.
 
-Admins and Developers see every execution. Runners see only the runs they started.
+Users with the **See all runs** permission (Admin and Developer by default) see every execution; everyone else sees only the runs they started.
 
 ## The execution page
 
 The execution page shows one run:
 
-- The task name (a link to the task for Admins and Developers), the status and the version.
+- The task name (a link to the task for users with **Edit tasks**), the status and the version.
 - **Agent**, **Started** (or *Waiting for the agent*), **Duration** (live while running) and **Started by**.
 - **Inputs**: the values the run received.
 - **Outputs**: the values of the task's `output` variables, once it has finished.
@@ -160,6 +160,6 @@ The card counts what happened to the element commands of recent runs:
 - **Broken**: selectors whose element was not found in their latest run.
 - **Healthy**: element commands that found their element as captured.
 
-Admins and Developers can click **View report** for the full **Selector health** page. See [Finding elements reliably](finding-elements.html).
+Users with **Edit tasks** can click **View report** for the full **Selector health** page. See [Finding elements reliably](finding-elements.html).
 
 Users with the **User** role see a welcome page instead of the dashboard figures; see [Users and roles](users-roles.html).

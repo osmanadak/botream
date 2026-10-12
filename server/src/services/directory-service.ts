@@ -1,5 +1,7 @@
 import { Client, InvalidCredentialsError } from 'ldapts';
-import type { DirectoryTestResult, RoleName } from '@task1/shared';
+import type { DirectoryTestResult } from '@task1/shared';
+import type { PrismaClient } from '../generated/prisma/client.js';
+import { sortedRoleNames } from './access-service.js';
 import type { SettingsService } from './settings-service.js';
 
 /** What a directory answers to a wrong password (fakes in tests throw it too). */
@@ -25,8 +27,16 @@ export interface DirectoryUser {
   dn: string;
   /** DNs of the groups it belongs to (nested ones too in Active Directory). */
   groups: string[];
-  /** Its Botream role from the configured groups; null when it is in none of them. */
-  role: RoleName | null;
+  /** Its Botream roles: every role whose directory groups name one of its groups (empty: it may not sign in). */
+  roles: string[];
+}
+
+/** A role as directory sign-in sees it. */
+export interface DirectoryRole {
+  name: string;
+  isSystem: boolean;
+  /** Group names (CN) or DNs; `*` admits every directory user. */
+  groups: readonly string[];
 }
 
 /** The directory answered, but not with a usable account. */
@@ -41,14 +51,6 @@ export class DirectoryRejection extends Error {
 
 /** The directory could not be reached or refused the lookup account. */
 export class DirectoryUnavailable extends Error {}
-
-const ROLE_ORDER: readonly RoleName[] = ['Admin', 'Developer', 'Runner', 'User'];
-const GROUP_SETTINGS = {
-  Admin: 'ldap.adminGroups',
-  Developer: 'ldap.developerGroups',
-  Runner: 'ldap.runnerGroups',
-  User: 'ldap.userGroups',
-} as const satisfies Record<RoleName, string>;
 
 /** Active Directory's "member of, also through nested groups" matching rule. */
 const IN_CHAIN = '1.2.840.113556.1.4.1941';
@@ -75,7 +77,7 @@ function commonName(dn: string): string {
 }
 
 /** Group names separated by commas; DNs (which contain commas themselves) by semicolons or lines. */
-function splitList(value: string): string[] {
+export function splitList(value: string): string[] {
   return value
     .split(/[;\n]/)
     .flatMap((part) => (part.includes('=') ? [part] : part.split(',')))
@@ -105,14 +107,22 @@ export const ldaptsConnect: DirectoryConnect = (url, verifyCertificate) =>
 
 /**
  * Sign-in against Active Directory or another LDAP directory: the password is checked by binding
- * as the user (never stored), the account's details and groups are read, and its role is the
- * highest of the configured group lists.
+ * as the user (never stored), the account's details and groups are read, and it gets every role
+ * whose directory groups include one of its groups.
  */
 export class DirectoryService {
   constructor(
     private readonly settings: SettingsService,
     private readonly connect: DirectoryConnect = ldaptsConnect,
+    private readonly prisma?: PrismaClient,
   ) {}
+
+  /** The roles with directory groups, as directory sign-in matches them. */
+  private async directoryRoles(): Promise<DirectoryRole[]> {
+    if (!this.prisma) return [];
+    const roles = await this.prisma.role.findMany({ where: { directoryGroups: { not: null } }, select: { name: true, isSystem: true, directoryGroups: true } });
+    return roles.map((role) => ({ name: role.name, isSystem: role.isSystem, groups: parseDirectoryGroups(role.directoryGroups) }));
+  }
 
   async isEnabled(): Promise<boolean> {
     return this.settings.get('ldap.enabled');
@@ -128,10 +138,6 @@ export class DirectoryService {
       'ldap.bindUser',
       'ldap.bindPassword',
       'ldap.usernameAttribute',
-      'ldap.adminGroups',
-      'ldap.developerGroups',
-      'ldap.runnerGroups',
-      'ldap.userGroups',
     ]);
     const urls = config['ldap.url'].split(/\s+/).filter(Boolean);
     const baseDn = config['ldap.baseDn'].trim();
@@ -187,7 +193,7 @@ export class DirectoryService {
           lastName: text(entry, 'sn'),
           dn: entry.dn,
           groups,
-          role: roleFor(groups, config),
+          roles: rolesFor(groups, await this.directoryRoles()),
         };
       } catch (error) {
         if (error instanceof DirectoryRejection || error instanceof DirectoryUnavailable) throw error;
@@ -204,8 +210,8 @@ export class DirectoryService {
     try {
       const user = await this.authenticate(username, password);
       return {
-        ok: user.role !== null,
-        message: user.role ? `${user.username} signs in as ${user.role}` : `${user.username} is in none of the configured groups and cannot sign in`,
+        ok: user.roles.length > 0,
+        message: user.roles.length > 0 ? `${user.username} signs in as ${user.roles.join(', ')}` : `${user.username} is in none of the configured groups and cannot sign in`,
         user,
       };
     } catch (error) {
@@ -227,13 +233,27 @@ export class DirectoryService {
   }
 }
 
-/** The highest role whose group list names one of the groups (by CN or DN); `*` among User groups admits everyone. */
-export function roleFor(groups: readonly string[], config: Record<(typeof GROUP_SETTINGS)[RoleName], string>): RoleName | null {
-  const names = new Set(groups.flatMap((dn) => [dn.toLowerCase(), commonName(dn).toLowerCase()]));
-  for (const role of ROLE_ORDER) {
-    const wanted = splitList(config[GROUP_SETTINGS[role]]);
-    if (role === 'User' && wanted.includes('*')) return role;
-    if (wanted.some((group) => names.has(group.toLowerCase()))) return role;
+/**
+ * A role's stored directory groups: a JSON array (written by the Roles page), or a list as typed in
+ * the former group settings (names separated by commas, DNs by semicolons).
+ */
+export function parseDirectoryGroups(stored: string | null): string[] {
+  if (!stored || stored.trim() === '') return [];
+  const text = stored.trim();
+  if (text.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (Array.isArray(parsed)) return parsed.filter((item): item is string => typeof item === 'string').map((item) => item.trim()).filter(Boolean);
+    } catch {
+      // Not JSON after all: read it as a typed list.
+    }
   }
-  return null;
+  return splitList(text);
+}
+
+/** Every role whose groups name one of the account's groups (by CN or DN) or `*`; Admin first, then by name. */
+export function rolesFor(groups: readonly string[], roles: readonly DirectoryRole[]): string[] {
+  const names = new Set(groups.flatMap((dn) => [dn.toLowerCase(), commonName(dn).toLowerCase()]));
+  const matching = roles.filter((role) => role.groups.some((group) => group === '*' || names.has(group.toLowerCase())));
+  return sortedRoleNames(matching);
 }

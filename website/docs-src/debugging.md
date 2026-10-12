@@ -10,7 +10,7 @@ The debugger runs a task on an agent and lets you stop it before any command, st
 4. In the dialog, choose the **Agent** (or **Any available agent**), fill in the task's **INPUTS**, and decide whether to **Stop at errors no catch handles (to look at the variables)**.
 5. Click **Start debugging**.
 
-The debug panel opens under the editor. **Debug** is available to Admins and Developers; in a local copy it runs your saved local copy, in the public view the public version.
+The debug panel opens under the editor. **Debug** needs the **Debug tasks** permission (Developer by default); in a local copy it runs your saved local copy, in the public view the public version.
 
 > **Note:** Without breakpoints the run stops only at an unhandled error (when that option is on) or when you press **Pause**.
 

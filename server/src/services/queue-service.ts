@@ -13,6 +13,7 @@ import type {
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
+import { can } from './access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 
 const QUEUE_INCLUDE = { createdBy: { select: { username: true } } } satisfies Prisma.WorkQueueInclude;
@@ -68,8 +69,6 @@ function toItemDto(item: WorkItemRow, creators: ReadonlyMap<number, string> = ne
   };
 }
 
-/** Roles that create queues and change items; everyone who runs tasks may look. */
-const MANAGER_ROLES = new Set(['Admin', 'Developer']);
 
 /**
  * Work queues: items added by tasks or people, taken by tasks one at a time (highest priority,
@@ -247,7 +246,8 @@ export class QueueService {
   // ─── Internals ──────────────────────────────────────────────────────
 
   private requireManager(actor: AuthUser): void {
-    if (!MANAGER_ROLES.has(actor.role)) throw AppError.forbidden('Only Admins and Developers can change queues');
+    // queues.manage creates queues and adds or changes items; everyone who runs tasks may look.
+    if (!can(actor, 'queues.manage')) throw AppError.forbidden('You do not have permission to change queues');
   }
 
   private async byName(name: string) {

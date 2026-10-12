@@ -19,7 +19,7 @@ For a single run, open it from **Executions** to follow its live log and see its
 
 ## System health
 
-**Administration → System health** (Admins) checks the parts of Botream Server every 10 seconds; **Check now** checks at once. A banner sums up the result: *All systems are working*, *Some parts need attention* or *The database is unreachable*.
+**Administration → System health** (**See system health** permission) checks the parts of Botream Server every 10 seconds; **Check now** checks at once. A banner sums up the result: *All systems are working*, *Some parts need attention* or *The database is unreachable*.
 
 | Card | What it shows |
 |------|---------------|
@@ -36,7 +36,7 @@ Each component shows **Healthy**, **Degraded**, **Down** or **Disabled**.
 
 ## Audit log
 
-**Administration → Audit log** (Admins) lists security-relevant actions, newest first: sign-ins, changes, credential use and administration.
+**Administration → Audit log** (**See the audit log** permission) lists security-relevant actions, newest first: sign-ins, changes, credential use and administration.
 
 Each entry shows **When**, the **Action**, the **User** (or *system*), the **Target** (for example *Vault #3*), a **Summary** of its details and the **IP address**. Expand an entry to see all its details. Failed and denied actions are highlighted in red, deletions and deactivations in amber.
 
@@ -86,7 +86,7 @@ To keep the database smaller, you can also turn off **Keep debug log lines**: De
 
 ## Selector health
 
-**Selector health** (Admins and Developers) shows how the element commands of recent runs found their elements: healthy, found by a fallback, healed, drifting or broken. Drifting selectors still work, but their element changed: re-capture them before they break. A daily email report can be sent to the addresses in **Daily selector health report** under [Notifications](settings.html#notifications).
+**Selector health** (**Edit tasks** permission) shows how the element commands of recent runs found their elements: healthy, found by a fallback, healed, drifting or broken. Drifting selectors still work, but their element changed: re-capture them before they break. A daily email report can be sent to the addresses in **Daily selector health report** under [Notifications](settings.html#notifications).
 
 See [Finding elements reliably](finding-elements.html) for the full page and what to do about each status.
 

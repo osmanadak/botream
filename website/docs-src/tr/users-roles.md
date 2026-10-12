@@ -1,59 +1,78 @@
 # Kullanıcılar ve roller
 
-Botream'de oturum açan her kişinin tam olarak bir role sahip bir kullanıcı hesabı vardır; rol, kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini belirler.
+Botream'de oturum açan her kişinin bir veya daha fazla role sahip bir kullanıcı hesabı vardır. Rol bir **yetkiler** kümesidir; kullanıcı, rollerinden herhangi birinin izin verdiği her şeyi yapabilir. Kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini yetkiler belirler.
 
 ## Roller {#roles}
 
-Botream'in dört yerleşik rolü vardır. Rol ekleyemez veya rollerin yetkilerini değiştiremezsiniz; her kullanıcıya bir rol atarsınız.
+Botream dört rolle başlar. Yöneticiler bunları değiştirebilir ve **Administration → Roles** altında kendi rollerini ekleyebilir.
 
-| Rol | Tipik kullanıcı | Kısaca |
+| Rol | Tipik kullanıcı | Yetkiler |
 |------|--------------|----------|
-| **Admin** | Platform yöneticisi | Kullanıcılar, ajanlar, kasalar, ayarlar ve denetim kaydı dahil her şey. |
-| **Developer** | RPA geliştiricisi | Görev oluşturur, çalıştırır, hata ayıklar ve zamanlar; tüm kasaları kullanır. |
-| **Runner** | Operatör | Görev çalıştırır ve kendi çalıştırmalarını takip eder; kendisine erişim izni verilen kasaları kullanır. |
-| **User** | İş kullanıcısı | Oturum açabilir ve gösterge panelinin karşılama sayfasını görebilir; görevlere veya çalıştırmalara erişimi yoktur. |
+| **Admin** | Platform yöneticisi | Her zaman tüm yetkiler (sonraki sürümlerde eklenenler de). |
+| **Developer** | RPA geliştiricisi | Edit tasks, Debug tasks, Run tasks, See all runs, Manage schedules, Manage triggers, Manage queues, Manage global values, Use every vault. |
+| **Runner** | Operatör | Run tasks. |
+| **User** | İş kullanıcısı | Yok: yalnızca gösterge paneli ve kendi Inbox'ı. |
 
-### Her rol neler yapabilir {#what-each-role-can-do}
+**Admin** yerleşik bir roldür: yeniden adlandırılamaz, değiştirilemez ve silinemez; en az bir etkin kullanıcı her zaman bu role sahip olur. Developer, Runner ve User sıradan rollerdir: adlarını ve yetkilerini değiştirebilir, artık kimsede yoklarsa silebilirsiniz.
 
-Bunlar sunucunun uyguladığı yetkilerdir. **Administration → Roles** sayfası aynı tabloyu gösterir.
+### Yetkiler {#permissions}
 
-| Yetenek | Admin | Developer | Runner | User |
-|------------|:-----:|:---------:|:------:|:----:|
-| Görev ve klasör oluşturma, düzenleme ve silme | Evet | Evet | – | – |
-| Web ve masaüstü öğelerini yakalama | Evet | Evet | – | – |
-| Görev çalıştırmalarını başlatma ve durdurma | Evet | Evet | Evet | – |
-| Tüm çalıştırmaları ve canlı günlüklerini görme | Evet | Evet | – | – |
-| Kendi başlattığı çalıştırmaları görme | Evet | Evet | Evet | – |
-| Zamanlama oluşturma, değiştirme ve çalıştırma (API) | Evet | Evet | Evet | – |
-| Web uygulamasındaki Schedules sayfası | Evet | Evet | – | – |
-| Kasa oluşturma ve kasalara erişim izni verme | Evet | – | – | – |
-| Kimlik bilgilerini kullanma | Tüm kasalar | Tüm kasalar | İzin verilen kasalar | – |
-| Kimlik bilgisi ekleme, değiştirme ve silme | Evet | – | – | – |
-| Kullanıcıları ve rolleri yönetme | Evet | – | – | – |
-| Ajanları onaylama ve ajan gruplarını yönetme | Evet | – | – | – |
-| Ayarlar, denetim kaydı, sistem sağlığı, performans raporu | Evet | – | – | – |
-| Oturum açma ve gösterge panelini görme | Evet | Evet | Evet | Evet |
+Bir rolün sahip olabileceği yetkiler şunlardır. Sunucu bunları her istekte denetler ve bir değişiklik hemen geçerli olur: kişilerin yeniden oturum açması gerekmez.
 
-### Role göre sayfalar {#pages-per-role}
+| Grup | Yetki | İzin verdiği |
+|-------|------------|--------|
+| Tasks | **Edit tasks** | Görev ve klasör oluşturma, düzenleme ve silme; öğe yakalama, kaydetme, AI üreticisini ve iyileştirme önerilerini kullanma. |
+| Tasks | **Debug tasks** | Görevlerde hata ayıklama, yerel kopyaları ve seçili blokları düzenleyiciden çalıştırma. |
+| Tasks | **Run tasks** | Run iletişim kutusundan veya [API](api.html) üzerinden çalıştırma başlatma, duraklatma ve durdurma; kendi çalıştırmalarını, kuyrukları ve kendisine erişim izni verilen kasaları görme. |
+| Tasks | **Release task locks** | Başka bir kullanıcının çektiği görevdeki kilidi kaldırma (yerel değişiklikleri atılır). |
+| Runs and automation | **See all runs** | Yalnızca kendi başlattıklarını değil, tüm çalıştırmaları ve canlı günlüklerini görme. |
+| Runs and automation | **Manage schedules** | [Zamanlamaları](schedules.html) oluşturma, değiştirme, silme ve çalıştırma. |
+| Runs and automation | **Manage triggers** | Olay tetikleyicilerini oluşturma, değiştirme ve silme. |
+| Runs and automation | **Manage queues** | [İş kuyruklarını](queues.html) oluşturma, değiştirme ve silme; öğe ekleme, yeniden deneme ve silme. |
+| Runs and automation | **Manage global values** | Görevlerin kullandığı genel değerleri (`$Global.Name$`) görme ve değiştirme. |
+| Credentials | **Use every vault** | Erişim izni olmadan tüm kasaları okuma ve kimlik bilgilerini kullanma. |
+| Credentials | **Manage vaults** | Kasaları, kimlik bilgilerini ve bunları kimin kullanabileceğini oluşturma, değiştirme ve silme. |
+| Administration | **Manage users and roles** | Kullanıcıları, rollerini ve rollerin kendisini oluşturma ve değiştirme. |
+| Administration | **Manage agents** | Ajanları ve ajan gruplarını, kayıt belirtecini, yükleyicileri ve güncellemeleri onaylama ve değiştirme. |
+| Administration | **Manage settings** | Sistem ayarlarını ve dizin ile oturum açmayı değiştirme. |
+| Administration | **See the audit log** | Denetim kaydında arama. |
+| Administration | **See system health** | SQL Server, zamanlayıcı ve süreç sağlığı ayrıntılarını görme. |
+| Administration | **See performance** | [Performans raporunu](performance.html) görme ve dışa aktarma, iş birimlerini yönetme. |
 
-Menü yalnızca bir rolün açabileceği sayfaları gösterir:
+Oturum açan herkes, rolleri ne olursa olsun gösterge panelini ve kendi [Inbox](inbox.html)'ını görür.
 
-| Sayfa | Roller |
+### Sayfalar ve yetkiler {#pages-per-role}
+
+Menü yalnızca kullanıcının yetkilerinin açtığı sayfaları gösterir:
+
+| Sayfa | Yetki (herhangi biri) |
 |------|-------|
-| **Dashboard** | Tümü (**User** rolü, çalıştırma rakamları olmayan bir karşılama sayfası görür) |
-| **Tasks**, **Selector health**, **Schedules** | Admin, Developer |
-| **Executions**, **Queues**, **Vaults** | Admin, Developer, Runner |
-| **Administration**: **Users**, **Roles**, **Agents**, **Settings**, **Performance**, **Audit log**, **System health** | Admin |
+| **Dashboard**, **Inbox** | Herkes (Run tasks veya See all runs olmadan gösterge paneli, çalıştırma rakamları olmayan bir karşılama sayfasıdır) |
+| **Tasks**, **Selector health** | Edit tasks |
+| **Executions** | Run tasks, See all runs |
+| **Schedules** | Manage schedules |
+| **Queues** | Run tasks, Manage queues |
+| **Vaults** | Run tasks, Use every vault, Manage vaults |
+| **Administration → Users**, **Roles** | Manage users and roles |
+| **Administration → Agents** | Manage agents |
+| **Administration → Settings** | Manage settings |
+| **Administration → Performance** | See performance |
+| **Administration → Audit log** | See the audit log |
+| **Administration → System health** | See system health |
 
-Runner rolündekiler görevleri başlatır ve zamanlamaları [API](api.html) üzerinden yönetir; web uygulamasında çalıştırmalarını **Executions** altında takip eder, kuyrukları görür ve kendilerine erişim izni verilen kasaları kullanır. Bkz. [Görevleri çalıştırma](running-tasks.html) ve [Kasalar ve kimlik bilgileri](vaults.html).
+### Rolleri yönetme {#manage-roles}
 
-### Rol açıklamaları {#role-descriptions}
+**Administration → Roles**'u açın. Liste her rolü açıklamasıyla, kaç yetkisi olduğuyla (Admin: **All permissions**), dizin gruplarıyla ve kaç etkin kullanıcının bu role sahip olduğuyla gösterir.
 
-**Administration → Roles** sayfasında her rol kartı etkin kullanıcı sayısını ve bir açıklamayı gösterir. Açıklamayı değiştirmek için, örneğin şirketinizde rolü kimin aldığını belirtmek üzere, karttaki düzenleme düğmesine tıklayın.
+- **New role** rol formunu açar: **Name** (benzersiz, en fazla 50 karakter), **Description**, yukarıdaki tablodaki gibi gruplanmış **Permissions** (bir grubun tümünü işaretlemek için grubun kutusunu işaretleyin; her yetki neye izin verdiğini söyler) ve **Directory groups** (bkz. [Dizin ile oturum açma](#directory-sign-in)).
+- **Edit**, aynı formu role sahip kullanıcılarla birlikte açar. **Admin** için yalnızca açıklama ve dizin grupları değiştirilebilir.
+- **Delete**, kimsenin sahip olmadığı bir rolü kaldırır (devre dışı kullanıcılar da sayılır). Role verilen kasa erişimi de onunla birlikte sona erer. Admin silinemez.
+
+> **İpucu:** Rolleri kişilerin yaptığı işe göre oluşturun; örneğin **Run tasks** yetkisiyle *Finans operatörü* rolü oluşturup bir kasayı bu role verin. Görev de geliştiren biri ikinci rol olarak *Developer* alır.
 
 ## Kullanıcıları yönetme {#manage-users}
 
-**Administration → Users**'ı açın. Liste her kullanıcının adını, kullanıcı adını ve e-postasını, **Role**, **Status** (**Active** veya **Inactive**) ve **Last login** değerlerini gösterir. Ada, kullanıcı adına veya e-postaya göre arama yapın.
+**Administration → Users**'ı açın. Liste her kullanıcının adını, kullanıcı adını ve e-postasını, **Roles**, **Status** (**Active** veya **Inactive**) ve **Last login** değerlerini gösterir. Ada, kullanıcı adına veya e-postaya göre arama yapın.
 
 ### Kullanıcı ekleme {#add-a-user}
 
@@ -65,16 +84,16 @@ Runner rolündekiler görevleri başlatır ve zamanlamaları [API](api.html) üz
 | **Email** | Geçerli bir adres; her adres yalnızca bir kullanıcıya ait olabilir. |
 | **First name**, **Last name** | İsteğe bağlı. |
 | **Password** | Aşağıdaki parola ilkesine bakın. |
-| **Role** | Dört rolden biri (varsayılan **Developer**). |
+| **Roles** | Bir veya daha fazla rol. Kullanıcı, bunlardan herhangi birinin izin verdiği her şeyi yapabilir. |
 | **Active** | Kullanıcının oturum açıp açamayacağı. |
 
 ### Kullanıcıyı düzenleme {#edit-a-user}
 
 Satırın menüsünde **Edit**'i seçin veya satıra çift tıklayın. Geçerli parolayı korumak için **New password** alanını boş bırakın.
 
-Bir kullanıcının parolasını veya rolünü değiştirmek ya da onu devre dışı bırakmak, kullanıcının tüm cihazlardaki oturumunu anında kapatır.
+Rol değişikliği kullanıcının bir sonraki tıklamasında geçerli olur; oturumu açık kalır. Bir kullanıcının parolasını değiştirmek ya da onu devre dışı bırakmak, kullanıcının tüm cihazlardaki oturumunu anında kapatır.
 
-> **Not:** Kendi rolünüzü değiştiremez veya kendi hesabınızı devre dışı bırakamazsınız; ayrıca her zaman en az bir etkin Admin kalmalıdır.
+> **Not:** Admin rolünü kendinizden kaldıramaz veya kendi hesabınızı devre dışı bırakamazsınız; ayrıca en az bir etkin kullanıcı her zaman Admin rolüne sahip olmalıdır.
 
 ### Kullanıcıyı devre dışı bırakma {#deactivate-a-user}
 
@@ -92,15 +111,19 @@ Kullanıcılar, Botream'in tuttuğu bir parola yerine Active Directory (veya ba�
 | **Sign-in domain** | `company.local` | Active Directory: `ali`, `ali@company.local` olarak oturum açar. |
 | **Lookup account** ve parolası | `CN=svc-botream,OU=Service,DC=company,DC=local` | Active Directory'de isteğe bağlı; diğer dizinler için gereklidir. |
 | **User name attribute** | `sAMAccountName` | Diğer dizinlerin çoğunda `uid`. |
-| **Admin / Developer / Runner / User groups** | `Botream Admins` | Virgülle ayrılmış grup adları veya noktalı virgülle ayrılmış tam DN'ler. **User groups** içinde `*`, her dizin kullanıcısının User olarak girmesine izin verir. |
+
+Dizin kullanıcılarının hangi rolleri alacağı rollerin üzerinde belirlenir: **Administration → Roles** altında bir rolü açın ve **Directory groups** alanına grup adlarını (örneğin `Botream Admins`) veya tam DN'leri girin. `*`, rolü her dizin kullanıcısına verir.
 
 - Kullanıcılar `ali`, `COMPANY\ali` veya `ali@company.local` olarak oturum açar. Parolayı dizin denetler; Botream onu asla saklamaz.
-- İlk oturum açma Botream hesabını oluşturur (ad ve e-posta dizinden gelir). Her oturum açmada rol, gruplardan yeniden belirlenir: kişinin bulunduğu grupların en yüksek rolü (Active Directory'de iç içe gruplar dahil). Hiçbir grupta olmayan biri oturum açamaz.
+- İlk oturum açma Botream hesabını oluşturur (ad ve e-posta dizinden gelir). Her oturum açmada roller gruplardan yeniden belirlenir: kişi, dizin grupları kendi gruplarından birini içeren **her** rolü alır (Active Directory'de iç içe gruplar dahil). Hiç rol almayan biri oturum açamaz.
 - **Users** sayfasında dizin hesapları **Directory** etiketi taşır. Parolaları ve rolleri Botream'de değiştirilemez; **Deactivate** onları dışarıda tutar.
 - Yerel bir hesap, aynı adlı bir dizin hesabı tarafından asla ele geçirilmez.
-- Ayar kartındaki **Test sign-in**, kayıtlı ayarlarla bir hesabı dener ve hiçbir şey oluşturmadan gruplarını ve alacağı rolü gösterir.
+- Ayar kartındaki **Test sign-in**, kayıtlı ayarlarla bir hesabı dener ve hiçbir şey oluşturmadan gruplarını ve alacağı rolleri gösterir.
+
+> **Not:** Rollerin dizin grupları olmadan önce gruplar dört ayardı (Admin, Developer, Runner ve User groups). Yükseltme bunları bu dört rolün dizin gruplarına taşır.
 
 > **İpucu:** Dizine ulaşılamadığında da oturum açabilmek için bir yerel Admin hesabı tutun.
+
 ## Parola ilkesi {#password-policy}
 
 Parolalar:
@@ -123,4 +146,4 @@ Belirteç ömürleri ve oturum açma hız sınırı, sunucunun yapılandırma do
 
 ## Denetim {#audit}
 
-Oturum açmalar (başarılı ve başarısız), oturum kapatmalar, yenileme belirtecinin yeniden kullanımı, kullanıcı oluşturma, değiştirme ve devre dışı bırakma ile rol açıklaması değişiklikleri [denetim kaydına](monitoring.html#audit-log) işlenir. Başarısız oturum açmalar nedeni içerir; örneğin bilinmeyen bir kullanıcı, yanlış bir parola, hiçbir grupta olmayan bir dizin hesabı veya ulaşılamayan bir dizin. Ayarlar sayfasındaki **Test sign-in** de kaydedilir.
+Oturum açmalar (başarılı ve başarısız), oturum kapatmalar, yenileme belirtecinin yeniden kullanımı, kullanıcı oluşturma, değiştirme (önceki ve sonraki rollerle) ve devre dışı bırakma ile oluşturulan, değiştirilen ve silinen roller [denetim kaydına](monitoring.html#audit-log) işlenir. Başarısız oturum açmalar nedeni içerir; örneğin bilinmeyen bir kullanıcı, yanlış bir parola, hiç rol almayan bir dizin hesabı veya ulaşılamayan bir dizin. Ayarlar sayfasındaki **Test sign-in** de kaydedilir.

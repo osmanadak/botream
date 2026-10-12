@@ -107,6 +107,29 @@ describe('vaults and credentials', () => {
     expect((await call('developer', 'POST', '/api/vaults', { name: 'Mine' })).statusCode).toBe(403);
   });
 
+  it('grants a vault through any of the user\'s roles and lets vaults.manage change it', async () => {
+    const { vault } = await createVaultWithCredential();
+    const finance = (await call('admin', 'POST', '/api/roles', { name: 'Finance', permissions: [] })).json<RoleDto>();
+    await call('admin', 'PUT', `/api/vaults/${vault.id}/permissions`, { permissions: [{ roleId: finance.id, canRead: true, canWrite: false }] });
+    expect((await call('runner', 'GET', '/api/vaults')).json<VaultDto[]>()).toEqual([]);
+
+    const runnerId = (await app.prisma.user.findUniqueOrThrow({ where: { username: 'runner' } })).id;
+    expect((await call('admin', 'PUT', `/api/users/${runnerId}`, { roles: ['Runner', 'Finance'] })).statusCode).toBe(200);
+    expect((await call('runner', 'GET', '/api/vaults')).json<VaultDto[]>()).toMatchObject([{ name: 'Production', access: { canRead: true, canWrite: false } }]);
+    expect((await call('runner', 'GET', `/api/vaults/${vault.id}/credentials`)).statusCode).toBe(200);
+
+    // A role with vaults.manage has full access everywhere.
+    await call('admin', 'PUT', `/api/roles/${finance.id}`, { permissions: ['vaults.manage'] });
+    expect((await call('runner', 'GET', '/api/vaults')).json<VaultDto[]>()).toMatchObject([{ name: 'Production', access: { canRead: true, canWrite: true } }]);
+    expect((await call('runner', 'POST', `/api/vaults/${vault.id}/credentials`, { name: 'Other', password: 'x' })).statusCode).toBe(201);
+
+    // Deleting the role takes its grants with it, once nobody has it.
+    expect((await call('admin', 'DELETE', `/api/roles/${finance.id}`)).statusCode).toBe(409);
+    await call('admin', 'PUT', `/api/users/${runnerId}`, { roles: ['Runner'] });
+    expect((await call('admin', 'DELETE', `/api/roles/${finance.id}`)).statusCode).toBe(204);
+    expect(await app.prisma.vaultPermission.count({ where: { vaultId: vault.id } })).toBe(0);
+  });
+
   it('rejects duplicate names and ambiguous grants', async () => {
     const { vault } = await createVaultWithCredential();
     expect((await call('admin', 'POST', '/api/vaults', { name: 'Production' })).statusCode).toBe(409);
@@ -138,7 +161,8 @@ describe('vaults and credentials', () => {
     expect(await intruder.emitWithAck(CREDENTIAL_EVENTS.get, request)).toMatchObject({ ok: false });
     expect(await agent.emitWithAck(CREDENTIAL_EVENTS.get, { ...request, credential: 'Missing' })).toMatchObject({ ok: false });
     // A runner's task needs a grant on the vault.
-    await app.prisma.user.update({ where: { username: 'developer' }, data: { role: { connect: { id: await roleId('Runner') } } } });
+    const developerId = (await app.prisma.user.findUniqueOrThrow({ where: { username: 'developer' } })).id;
+    expect((await call('admin', 'PUT', `/api/users/${developerId}`, { roles: ['Runner'] })).statusCode).toBe(200);
     expect(await agent.emitWithAck(CREDENTIAL_EVENTS.get, request)).toMatchObject({ ok: false, reason: expect.stringContaining('no access') });
     await call('admin', 'PUT', `/api/vaults/${vault.id}/permissions`, { permissions: [{ roleId: await roleId('Runner'), canRead: true, canWrite: false }] });
     expect(await agent.emitWithAck(CREDENTIAL_EVENTS.get, request)).toEqual({ ok: true, username: 'erp.bot', password: PASSWORD });

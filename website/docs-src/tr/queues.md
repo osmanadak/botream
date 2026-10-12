@@ -33,7 +33,7 @@ Bir referansla öğe eklediğinizde, aynı referansa sahip bir öğe zaten **New
 - **Description**: öğelerin ne olduğu ve hangi görevin onları işlediği.
 - **Retries**: başarısız bir öğenin kalıcı olarak başarısız kalmadan önce kuyruğa kaç kez geri döneceği (0: hiçbir zaman, en fazla 100).
 
-Liste her kuyruğu öğe sayılarıyla (**new**, **in progress**, **completed**, **failed**), **Retries** değeriyle ve ne zaman değiştiğiyle gösterir. Admin ve Developer rolleri bir kuyruğu düzenleyebilir veya silebilir.
+Liste her kuyruğu öğe sayılarıyla (**new**, **in progress**, **completed**, **failed**), **Retries** değeriyle ve ne zaman değiştiğiyle gösterir. **Manage queues** yetkisine sahip kullanıcılar (varsayılan olarak Developer) bir kuyruğu düzenleyebilir veya silebilir.
 
 > **Uyarı:** Bir kuyruğu silmek tüm öğelerini siler. Onu kullanan görevler, bu adla bir kuyruk yeniden var olana kadar başarısız olur.
 
@@ -134,7 +134,7 @@ Bir kuyruğun öğelerini açmak için öğeler düğmesine tıklayın (veya kuy
 - **Reference**'a göre arayın.
 - Her öğe referansını (veya numarasını), ne zaman ve kim tarafından eklendiğini, durumunu, denemesini ve önceliğini, **Data** değerini (tüm değer için üzerine gelin) ve **Outcome** değerini gösterir: hata, sonuç veya onu işleyen çalıştırmaya bir bağlantı.
 
-Admin ve Developer rolleri ayrıca şunları yapabilir:
+**Manage queues** yetkisine sahip kullanıcılar ayrıca şunları yapabilir:
 
 - **Back to the queue**: **Failed** durumundaki bir öğeyi, denemeleri sıfırlanmış olarak **New** durumuna geri koyar.
 - **Delete**: işlenmekte olmayan bir öğeyi siler.
@@ -155,10 +155,10 @@ Görevler bu alanları `$item.Data.invoiceNo$` olarak okur. Tek seferde en fazla
 
 ## Kuyrukları kimler kullanabilir {#who-can-use-queues}
 
-| Rol | Erişim |
+| Yetki | Erişim |
 |------|--------|
-| Admin, Developer | Kuyruk oluşturma, düzenleme ve silme; öğe ekleme, yeniden deneme ve silme. |
-| Runner | Kuyrukları ve öğelerini görme. |
+| **Manage queues** (varsayılan olarak Admin, Developer) | Kuyruk oluşturma, düzenleme ve silme; öğe ekleme, yeniden deneme ve silme. |
+| **Run tasks** (Runner da) | Kuyrukları ve öğelerini görme. |
 
 Kuyrukların oluşturulması, değiştirilmesi ve silinmesi [denetim kaydına](monitoring.html#audit-log) işlenir.
 

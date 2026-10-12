@@ -11,9 +11,9 @@ export interface ScheduleRoutesOptions {
   scheduleService: ScheduleService;
 }
 
-/** Schedules: Admin, Developer and Runner (who may run and schedule tasks). */
+/** Schedules: the schedules.manage permission. */
 export const scheduleRoutes: FastifyPluginAsync<ScheduleRoutesOptions> = async (app, { scheduleService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer', 'Runner'));
+  app.addHook('preHandler', app.requirePermission('schedules.manage'));
 
   app.get('/schedules', async (): Promise<ScheduleDto[]> => scheduleService.list());
 

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { RoleName } from '../types/enums.js';
 import { agentDtoSchema } from './execution-schemas.js';
 
 // ─── System settings ─────────────────────────────────────────────────
@@ -46,7 +45,7 @@ export const SETTING_DEFINITIONS = {
     category: 'Directory (LDAP)',
     label: 'Sign in with directory accounts',
     description:
-      'People sign in with their Active Directory (or other LDAP) user name and password. Their Botream account is created at the first sign-in and its role follows their groups (below). Local accounts keep working.',
+      'People sign in with their Active Directory (or other LDAP) user name and password. Their Botream account is created at the first sign-in and its roles follow their groups (each role lists its directory groups under Administration → Roles). Local accounts keep working.',
     defaultValue: false,
   },
   'ldap.url': {
@@ -107,42 +106,6 @@ export const SETTING_DEFINITIONS = {
     description: 'The attribute people sign in with: sAMAccountName for Active Directory, uid for most other directories.',
     defaultValue: 'sAMAccountName',
     maxLength: 100,
-  },
-  'ldap.adminGroups': {
-    type: 'string',
-    category: 'Directory (LDAP)',
-    label: 'Admin groups',
-    description: 'Members of these groups sign in as Admin. Group names (CN) separated by commas, or full DNs separated by semicolons; nested groups count in Active Directory.',
-    defaultValue: '',
-    maxLength: 2000,
-    placeholder: 'Botream Admins',
-  },
-  'ldap.developerGroups': {
-    type: 'string',
-    category: 'Directory (LDAP)',
-    label: 'Developer groups',
-    description: 'Members sign in as Developer (build and run tasks).',
-    defaultValue: '',
-    maxLength: 2000,
-    placeholder: 'Botream Developers',
-  },
-  'ldap.runnerGroups': {
-    type: 'string',
-    category: 'Directory (LDAP)',
-    label: 'Runner groups',
-    description: 'Members sign in as Runner (run tasks and watch them).',
-    defaultValue: '',
-    maxLength: 2000,
-    placeholder: 'Botream Operators',
-  },
-  'ldap.userGroups': {
-    type: 'string',
-    category: 'Directory (LDAP)',
-    label: 'User groups',
-    description: 'Members sign in as User (dashboard only). * lets every directory user in. People in none of the groups cannot sign in; the highest role of their groups applies.',
-    defaultValue: '',
-    maxLength: 2000,
-    placeholder: 'Botream Users',
   },
   'agents.requireApproval': {
     type: 'boolean',
@@ -437,7 +400,8 @@ export const directoryTestResultSchema = z.object({
       lastName: z.string().nullable(),
       dn: z.string(),
       groups: z.array(z.string()),
-      role: z.enum(['Admin', 'Developer', 'Runner', 'User']).nullable(),
+      /** The roles the account would get (empty: it cannot sign in). */
+      roles: z.array(z.string()),
     })
     .nullable(),
 });
@@ -647,40 +611,6 @@ export const auditFacetsSchema = z.object({
   entityTypes: z.array(z.string()),
 });
 export type AuditFacets = z.infer<typeof auditFacetsSchema>;
-
-// ─── Roles ───────────────────────────────────────────────────────────
-
-export const updateRoleRequestSchema = z.object({
-  description: z.string().trim().max(255).nullable(),
-});
-export type UpdateRoleRequest = z.infer<typeof updateRoleRequestSchema>;
-
-export interface RoleCapability {
-  area: string;
-  capability: string;
-  roles: readonly RoleName[];
-}
-
-/**
- * What each role may do. Roles are built in: this table documents the checks the server
- * enforces and is shown on the Roles page.
- */
-export const ROLE_CAPABILITIES: readonly RoleCapability[] = [
-  { area: 'Tasks', capability: 'Create, edit and delete tasks and folders', roles: ['Admin', 'Developer'] },
-  { area: 'Tasks', capability: 'Capture web and desktop elements', roles: ['Admin', 'Developer'] },
-  { area: 'Executions', capability: 'Start and stop task runs', roles: ['Admin', 'Developer', 'Runner'] },
-  { area: 'Executions', capability: 'See every execution and its live log', roles: ['Admin', 'Developer'] },
-  { area: 'Executions', capability: 'See the executions they started', roles: ['Admin', 'Developer', 'Runner'] },
-  { area: 'Schedules', capability: 'Create, change and run schedules (API)', roles: ['Admin', 'Developer', 'Runner'] },
-  { area: 'Schedules', capability: 'Schedules page in the web UI', roles: ['Admin', 'Developer'] },
-  { area: 'Vaults', capability: 'Create vaults and grant access to them', roles: ['Admin'] },
-  { area: 'Vaults', capability: 'Use or manage credentials (per vault grant)', roles: ['Admin', 'Developer', 'Runner'] },
-  { area: 'Vaults', capability: 'Access every vault without a grant', roles: ['Admin'] },
-  { area: 'Administration', capability: 'Manage users and roles', roles: ['Admin'] },
-  { area: 'Administration', capability: 'Approve agents and manage agent groups', roles: ['Admin'] },
-  { area: 'Administration', capability: 'System settings, audit log and system health', roles: ['Admin'] },
-  { area: 'Account', capability: 'Sign in and see the dashboard', roles: ['Admin', 'Developer', 'Runner', 'User'] },
-];
 
 // ─── System health ───────────────────────────────────────────────────
 

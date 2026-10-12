@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { App, Button, Checkbox, Drawer, Empty, Select, Spin, Tooltip } from 'antd';
 import { DeleteOutlined, PlusOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
-import type { VaultDto } from '@task1/shared';
+import type { Permission, VaultDto } from '@task1/shared';
 import { useRoles, useUsers } from '@/hooks/useUsers';
 import { useVaultMutations, useVaultPermissions } from '@/hooks/useVaults';
 import { palette } from '@/theme/themeConfig';
@@ -18,12 +18,15 @@ interface Grant {
 
 let nextKey = 0;
 
+/** Who has one of these already uses every vault, so needs no grant. */
+const ALL_VAULTS: readonly Permission[] = ['vaults.readAll', 'vaults.manage'];
+
 interface VaultAccessDrawerProps {
   vault: VaultDto | null;
   onClose: () => void;
 }
 
-/** Who may use (read) or change (write) the credentials of a vault. Admins always may. */
+/** Who may use (read) the credentials of a vault. Roles and users that read or manage all vaults always may. */
 export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
   const { message } = App.useApp();
   const open = vault !== null;
@@ -46,22 +49,24 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
   }, [open, permissions]);
 
   const taken = new Set(grants.map((grant) => grant.principal));
+  // Grants saved earlier stay selectable even when the principal no longer needs one.
+  const granted = useMemo(() => new Set((permissions ?? []).map((permission) => (permission.roleId ? `role:${permission.roleId}` : `user:${permission.userId}`))), [permissions]);
   const options = useMemo(
     () => [
       {
         label: t('Roles'),
         options: roles
-          .filter((role) => role.name !== 'Admin')
+          .filter((role) => granted.has(`role:${role.id}`) || (!role.isSystem && !role.permissions.some((permission) => ALL_VAULTS.includes(permission))))
           .map((role) => ({ value: `role:${role.id}`, label: <span><TeamOutlined /> {role.name}</span> })),
       },
       {
         label: t('Users'),
         options: (users?.items ?? [])
-          .filter((user) => user.isActive && user.role !== 'Admin')
+          .filter((user) => granted.has(`user:${user.id}`) || (user.isActive && !user.permissions.some((permission) => ALL_VAULTS.includes(permission))))
           .map((user) => ({ value: `user:${user.id}`, label: <span><UserOutlined /> {user.username}</span> })),
       },
     ],
-    [roles, users],
+    [roles, users, granted],
   );
 
   const change = (key: string, patch: Partial<Grant>) =>
@@ -85,7 +90,7 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
         request: {
           permissions: complete.map((grant) => {
             const [kind, id] = grant.principal!.split(':');
-            // Changing credentials is for admins only, so a grant never carries write access.
+            // Changing credentials needs the vaults.manage permission, so a grant never carries write access.
             return { ...(kind === 'role' ? { roleId: Number(id) } : { userId: Number(id) }), canRead: grant.canRead, canWrite: false };
           }),
         },
@@ -111,7 +116,7 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
     >
       <p style={{ color: palette.textMuted, marginTop: 0 }}>
         {t(
-          'Tasks started by these roles and users may read the credentials of this vault. Admins and developers can use every vault without a grant; only admins add, change and delete credentials. Nobody can view a stored password.',
+          'Tasks started by these roles and users may read the credentials of this vault. Roles with the Use every vault or Manage vaults permission (Admin and Developer by default) use every vault without a grant; only Manage vaults adds, changes and deletes credentials. Nobody can view a stored password.',
         )}
       </p>
       {isPending ? (
@@ -120,7 +125,7 @@ export function VaultAccessDrawer({ vault, onClose }: VaultAccessDrawerProps) {
         </div>
       ) : (
         <>
-          {grants.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Only admins and developers can use this vault')} />}
+          {grants.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Only roles with the Use every vault or Manage vaults permission can use this vault')} />}
           <div className="flex flex-col gap-2">
             {grants.map((grant) => (
               <div key={grant.key} className="flex items-center gap-3 rounded-lg px-3 py-2" style={{ border: `1px solid ${palette.border}` }}>

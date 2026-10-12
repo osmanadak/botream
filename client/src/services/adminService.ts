@@ -22,9 +22,11 @@ import {
   type RetentionResult,
   type RoleDto,
   type SaveAgentGroupRequest,
+  type SaveRoleRequest,
   type SettingDto,
   type SystemHealth,
   type UpdateAgentRequest,
+  type UpdateRoleRequest,
 } from '@task1/shared';
 import { httpClient } from './httpClient';
 
@@ -60,9 +62,18 @@ export const adminService = {
     return auditFacetsSchema.parse(data);
   },
 
-  async updateRole(id: number, description: string | null): Promise<RoleDto> {
-    const { data } = await httpClient.put<unknown>(`/roles/${id}`, { description });
+  async createRole(request: SaveRoleRequest): Promise<RoleDto> {
+    const { data } = await httpClient.post<unknown>('/roles', request);
     return roleDtoSchema.parse(data);
+  },
+  /** The Admin role (isSystem) only takes description and directoryGroups. */
+  async updateRole(id: number, request: UpdateRoleRequest): Promise<RoleDto> {
+    const { data } = await httpClient.put<unknown>(`/roles/${id}`, request);
+    return roleDtoSchema.parse(data);
+  },
+  /** Refused (409) for the Admin role and for a role that users still have. */
+  async deleteRole(id: number): Promise<void> {
+    await httpClient.delete(`/roles/${id}`);
   },
 
   async agents(): Promise<AdminAgentDto[]> {

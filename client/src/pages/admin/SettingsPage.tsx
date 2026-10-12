@@ -13,6 +13,7 @@ import {
   type SettingKey,
 } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
+import { RoleBadges } from '@/components/Users/RoleBadge';
 import { useSettings, useSettingsMutations } from '@/hooks/useAdmin';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -22,7 +23,7 @@ import { t } from '@/i18n';
 type Value = boolean | number | string;
 
 const CATEGORY_DESCRIPTIONS: Record<SettingCategory, string> = {
-  'Directory (LDAP)': t('Sign-in with Active Directory or LDAP accounts, and which groups get which role.'),
+  'Directory (LDAP)': t('Sign-in with Active Directory or LDAP accounts. Which groups get which roles is set on each role (Administration → Roles).'),
   Agents: t('Which machines may run tasks.'),
   Executions: t('How much execution history is kept.'),
   'Self-healing': t('What robots do when an element is not found by its selector.'),
@@ -360,7 +361,7 @@ export default function SettingsPage() {
                 <Descriptions.Item label={t('Account')}>{directoryResult.user.dn}</Descriptions.Item>
                 <Descriptions.Item label={t('Name')}>{[directoryResult.user.firstName, directoryResult.user.lastName].filter(Boolean).join(' ') || '–'}</Descriptions.Item>
                 <Descriptions.Item label={t('Email')}>{directoryResult.user.email ?? '–'}</Descriptions.Item>
-                <Descriptions.Item label={t('Role')}>{directoryResult.user.role ?? t('None (cannot sign in)')}</Descriptions.Item>
+                <Descriptions.Item label={t('Roles')}>{directoryResult.user.roles.length > 0 ? <RoleBadges roles={directoryResult.user.roles} /> : t('None (cannot sign in)')}</Descriptions.Item>
                 <Descriptions.Item label={t('Groups')}>
                   {directoryResult.user.groups.length === 0 ? '–' : (
                     <div className="flex max-h-40 flex-col overflow-auto" style={{ fontSize: 12 }}>

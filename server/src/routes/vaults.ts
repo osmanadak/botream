@@ -20,12 +20,12 @@ export interface VaultRoutesOptions {
 }
 
 /**
- * Vaults: Admins manage vaults and their access; Admins, Developers and Runners see the vaults
- * granted to them and their credentials (never passwords).
+ * Vaults: vaults.manage manages vaults and their access; users who run tasks (or read every
+ * vault) see the vaults granted to them and their credentials (never passwords).
  */
 export const vaultRoutes: FastifyPluginAsync<VaultRoutesOptions> = async (app, { vaultService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer', 'Runner'));
-  const adminOnly = { preHandler: app.requireRole('Admin') };
+  app.addHook('preHandler', app.requirePermission('tasks.run', 'vaults.readAll', 'vaults.manage'));
+  const adminOnly = { preHandler: app.requirePermission('vaults.manage') };
 
   app.get('/vaults', async (request): Promise<VaultDto[]> => vaultService.list(requireUser(request)));
 

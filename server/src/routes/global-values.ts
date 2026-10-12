@@ -16,7 +16,7 @@ export interface GlobalValueRoutesOptions {
 
 /** Global values ($Global.Name$): kept by the roles that build tasks. */
 export const globalValueRoutes: FastifyPluginAsync<GlobalValueRoutesOptions> = async (app, { globalValueService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
+  app.addHook('preHandler', app.requirePermission('globals.manage'));
 
   app.get('/global-values', async (): Promise<GlobalValueDto[]> => globalValueService.list());
 

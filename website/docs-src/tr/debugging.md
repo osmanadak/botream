@@ -10,7 +10,7 @@ Hata ayıklayıcı bir görevi bir ajan üzerinde çalıştırır ve tümü düz
 4. Pencerede **Agent** (veya **Any available agent**) seçin, görevin **INPUTS** alanlarını doldurun ve **Stop at errors no catch handles (to look at the variables)** seçeneğini kullanıp kullanmayacağınıza karar verin.
 5. **Start debugging** düğmesine tıklayın.
 
-Hata ayıklama paneli düzenleyicinin altında açılır. **Debug**, Admin ve Developer kullanıcıları tarafından kullanılabilir; yerel bir kopyada kaydedilmiş yerel kopyanızı, genel görünümde ise genel sürümü çalıştırır.
+Hata ayıklama paneli düzenleyicinin altında açılır. **Debug**, **Debug tasks** yetkisi (varsayılan olarak Developer) gerektirir; yerel bir kopyada kaydedilmiş yerel kopyanızı, genel görünümde ise genel sürümü çalıştırır.
 
 > **Not:** Kesme noktası olmadan çalıştırma yalnızca ele alınmamış bir hatada (bu seçenek açıksa) veya **Pause** düğmesine bastığınızda durur.
 

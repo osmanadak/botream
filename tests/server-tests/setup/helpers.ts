@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
-import type { AuthResponse } from '@task1/shared';
+import { DEFAULT_ROLES, type AuthResponse } from '@task1/shared';
 import { buildApp, type BuildAppOptions } from '../../../server/src/app.js';
 import { loadEnv } from '../../../server/src/config/env.js';
 import { REFRESH_COOKIE } from '../../../server/src/routes/auth.js';
@@ -28,7 +28,10 @@ export async function createTestApp(options: BuildAppOptions = {}, env: Record<s
   return app;
 }
 
-/** Wipes test data and seeds roles plus one active user per role (username = lowercase role name). */
+/**
+ * Wipes test data and seeds the default roles (Admin, Developer, Runner, User with their default
+ * permissions) plus one active user per role (username = lowercase role name).
+ */
 export async function resetData(app: FastifyInstance): Promise<void> {
   const { prisma } = app;
   await prisma.vault.deleteMany(); // cascades credentials and grants
@@ -38,7 +41,8 @@ export async function resetData(app: FastifyInstance): Promise<void> {
   await prisma.trigger.deleteMany();
   await prisma.workQueue.deleteMany(); // cascades items
   await prisma.agentGroup.deleteMany(); // cascades members
-  await prisma.systemSetting.deleteMany();
+  await prisma.systemSetting.deleteMany(); // also the trial start: every test file starts a fresh trial
+  await prisma.license.deleteMany();
   await prisma.agent.deleteMany();
   await prisma.task.updateMany({ data: { currentVersionId: null } });
   await prisma.task.deleteMany(); // cascades versions, inputs, outputs
@@ -51,17 +55,27 @@ export async function resetData(app: FastifyInstance): Promise<void> {
   await prisma.role.deleteMany();
 
   const passwordHash = await bcrypt.hash(TEST_PASSWORD, 4);
-  for (const name of ['Admin', 'Developer', 'Runner', 'User'] as const) {
-    const role = await prisma.role.create({ data: { name } });
+  for (const defaults of DEFAULT_ROLES) {
+    const role = await prisma.role.create({
+      data: { name: defaults.name, description: defaults.description, isSystem: defaults.isSystem, permissionsJson: JSON.stringify(defaults.isSystem ? [] : defaults.permissions) },
+    });
     await prisma.user.create({
       data: {
-        username: name.toLowerCase(),
-        email: `${name.toLowerCase()}@test.local`,
+        username: defaults.name.toLowerCase(),
+        email: `${defaults.name.toLowerCase()}@test.local`,
         passwordHash,
-        roleId: role.id,
+        roles: { create: [{ roleId: role.id }] },
       },
     });
   }
+}
+
+/** Gives a user exactly these roles (by name), straight in the database. */
+export async function setUserRoles(app: FastifyInstance, username: string, roleNames: string[]): Promise<void> {
+  const user = await app.prisma.user.findUniqueOrThrow({ where: { username } });
+  const roles = await app.prisma.role.findMany({ where: { name: { in: roleNames } } });
+  await app.prisma.userRole.deleteMany({ where: { userId: user.id } });
+  await app.prisma.userRole.createMany({ data: roles.map((role) => ({ userId: user.id, roleId: role.id })) });
 }
 
 export interface LoginResult {

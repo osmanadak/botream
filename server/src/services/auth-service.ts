@@ -1,12 +1,13 @@
 import bcrypt from 'bcryptjs';
 import type { AuthResponse, LoginRequest } from '@task1/shared';
-import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import type { PrismaClient } from '../generated/prisma/client.js';
 import { generateOpaqueToken, sha256 } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
 import { signAccessToken } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import { DirectoryRejection, DirectoryUnavailable, plainUsername, type DirectoryService, type DirectoryUser } from './directory-service.js';
-import { BCRYPT_ROUNDS, toUserDto } from './user-service.js';
+import { BCRYPT_ROUNDS, toUserDto, type UserSeatGuard, type UserWithRoles } from './user-service.js';
+import { sortedRoleNames, USER_ROLES_INCLUDE, type AccessService } from './access-service.js';
 
 export interface AuthConfig {
   accessSecret: string;
@@ -26,7 +27,7 @@ export interface IssuedSession {
   refreshExpiresAt: Date;
 }
 
-type UserWithRole = Prisma.UserGetPayload<{ include: { role: true } }>;
+type UserWithRole = UserWithRoles;
 
 const INVALID_CREDENTIALS = 'Invalid username or password';
 const INVALID_REFRESH = 'Invalid or expired refresh token';
@@ -39,16 +40,19 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly config: AuthConfig,
     private readonly directory?: DirectoryService,
+    private readonly access?: AccessService,
+    /** Refuses directory sign-ins that would need more licensed seats (new users, changed roles). */
+    private readonly license?: Pick<UserSeatGuard, 'assertUserSeats'>,
   ) {}
 
   async login(input: LoginRequest, meta: ClientMeta): Promise<IssuedSession> {
     const user = await this.prisma.user.findUnique({
       where: { username: input.username },
-      include: { role: true },
+      include: USER_ROLES_INCLUDE,
     });
     // Local accounts always sign in here; everyone else may be a directory account.
     if (user?.authSource !== 'local' && this.directory && (await this.directory.isEnabled())) {
-      const directoryUser = user ?? (await this.prisma.user.findUnique({ where: { username: plainUsername(input.username).toLowerCase() }, include: { role: true } }));
+      const directoryUser = user ?? (await this.prisma.user.findUnique({ where: { username: plainUsername(input.username).toLowerCase() }, include: USER_ROLES_INCLUDE }));
       if (directoryUser?.authSource !== 'local') return this.directoryLogin(input, meta);
     }
 
@@ -71,7 +75,7 @@ export class AuthService {
     const updated = await this.prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
-      include: { role: true },
+      include: USER_ROLES_INCLUDE,
     });
     const session = await this.issueSession(updated, meta);
     await this.audit.record({
@@ -110,39 +114,58 @@ export class AuthService {
       throw error;
     }
 
-    const existing = await this.prisma.user.findUnique({ where: { username: account.username }, include: { role: true } });
+    const existing = await this.prisma.user.findUnique({ where: { username: account.username }, include: USER_ROLES_INCLUDE });
     // A local account of the same name is never taken over by the directory.
     if (existing?.authSource === 'local') return fail('local_account_exists', existing.id);
     if (existing && !existing.isActive) return fail('inactive_user', existing.id);
-    if (!account.role) return fail('no_group', existing?.id ?? null, 'Your directory account has no access to Botream. Ask your administrator to add you to a Botream group.');
+    if (account.roles.length === 0) return fail('no_group', existing?.id ?? null, 'Your directory account has no access to Botream. Ask your administrator to add you to a Botream group.');
 
-    const role = await this.prisma.role.findUnique({ where: { name: account.role } });
-    if (!role) return fail('unknown_role', existing?.id ?? null);
+    const roles = await this.prisma.role.findMany({ where: { name: { in: account.roles } }, select: { id: true, name: true } });
+    if (roles.length === 0) return fail('unknown_role', existing?.id ?? null);
+    // A new account or other roles may need a license seat (Administrators, Bot Creators).
+    const roleIds = roles.map((role) => role.id).sort((a, b) => a - b);
+    const previousRoleIds = (existing?.roles.map((link) => link.role.id) ?? []).sort((a, b) => a - b);
+    if (this.license && (!existing || roleIds.join(',') !== previousRoleIds.join(','))) {
+      try {
+        await this.license.assertUserSeats({ userId: existing?.id ?? null, isActive: true, roleIds });
+      } catch (error) {
+        if (error instanceof AppError) return fail('license_limit', existing?.id ?? null, error.message);
+        throw error;
+      }
+    }
     const email = await this.freeEmail(account, existing?.id);
-    const details = { email, firstName: account.firstName, lastName: account.lastName, roleId: role.id, lastLoginAt: new Date() };
-    const user = existing
-      ? await this.prisma.user.update({ where: { id: existing.id }, data: details, include: { role: true } })
-      : await this.prisma.user.create({
-          // The password lives in the directory; this hash matches nothing.
-          data: { ...details, username: account.username, authSource: 'directory', passwordHash: await bcrypt.hash(generateOpaqueToken(32), BCRYPT_ROUNDS) },
-          include: { role: true },
-        });
+    const details = { email, firstName: account.firstName, lastName: account.lastName, lastLoginAt: new Date() };
+    // The roles follow the groups at every sign-in.
+    const user = await this.prisma.$transaction(async (tx) => {
+      const saved = existing
+        ? await tx.user.update({ where: { id: existing.id }, data: details })
+        : await tx.user.create({
+            // The password lives in the directory; this hash matches nothing.
+            data: { ...details, username: account.username, authSource: 'directory', passwordHash: await bcrypt.hash(generateOpaqueToken(32), BCRYPT_ROUNDS) },
+          });
+      await tx.userRole.deleteMany({ where: { userId: saved.id } });
+      await tx.userRole.createMany({ data: roles.map((role) => ({ userId: saved.id, roleId: role.id })) });
+      return tx.user.findUniqueOrThrow({ where: { id: saved.id }, include: USER_ROLES_INCLUDE });
+    });
+    this.access?.invalidate(user.id);
+    const previousRoles = existing ? sortedRoleNames(existing.roles.map((link) => link.role)) : [];
+    const currentRoles = sortedRoleNames(user.roles.map((link) => link.role));
     if (!existing) {
       await this.audit.record({
         userId: user.id,
         action: AUDIT_ACTIONS.userCreate,
         entityType: 'User',
         entityId: user.id,
-        details: { username: user.username, role: account.role, source: 'directory', dn: account.dn },
+        details: { username: user.username, roles: currentRoles, source: 'directory', dn: account.dn },
         ipAddress: meta.ipAddress,
       });
-    } else if (existing.roleId !== role.id) {
+    } else if (previousRoles.join('\n') !== currentRoles.join('\n')) {
       await this.audit.record({
         userId: user.id,
         action: AUDIT_ACTIONS.userUpdate,
         entityType: 'User',
         entityId: user.id,
-        details: { changedFields: ['role'], role: account.role, previousRole: existing.role.name, source: 'directory groups' },
+        details: { changedFields: ['roles'], roles: currentRoles, previousRoles, source: 'directory groups' },
         ipAddress: meta.ipAddress,
       });
     }
@@ -164,7 +187,7 @@ export class AuthService {
   async refresh(rawToken: string, meta: ClientMeta): Promise<IssuedSession> {
     const session = await this.prisma.userSession.findUnique({
       where: { token: sha256(rawToken) },
-      include: { user: { include: { role: true } } },
+      include: { user: { include: USER_ROLES_INCLUDE } },
     });
     if (!session) throw AppError.unauthorized(INVALID_REFRESH);
 
@@ -221,7 +244,7 @@ export class AuthService {
 
     const userDto = toUserDto(user);
     const accessToken = signAccessToken(
-      { id: user.id, username: user.username, role: userDto.role },
+      { id: user.id, username: user.username },
       this.config.accessSecret,
       this.config.accessTtlSeconds,
     );

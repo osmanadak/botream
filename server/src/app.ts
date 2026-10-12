@@ -29,6 +29,10 @@ import { systemRoutes } from './routes/system.js';
 import { taskRoutes } from './routes/tasks.js';
 import { userRoutes } from './routes/users.js';
 import { vaultRoutes } from './routes/vaults.js';
+import { AccessService } from './services/access-service.js';
+import { LICENSE_PUBLIC_KEY_PEM } from './licensing/license-public-key.js';
+import { LicenseService } from './licensing/license-service.js';
+import { licenseRoutes } from './routes/license.js';
 import { AgentGroupService } from './services/agent-group-service.js';
 import { AgentService } from './services/agent-service.js';
 import { HealthService } from './services/health-service.js';
@@ -94,6 +98,10 @@ export interface BuildAppOptions {
   triggerRetryMs?: number;
   /** Replaces the UDP sender of Wake-on-LAN packets (tests). */
   wakeSender?: WakeSender;
+  /** PEM of the key that verifies license files (default: the built-in one; tests use their own). */
+  licensePublicKey?: string;
+  /** The current time for licensing (tests move it to check trials and expiry). */
+  licenseClock?: () => Date;
 }
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -108,18 +116,27 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
   await app.register(prismaPlugin, { databaseUrl: env.DATABASE_URL });
-  await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET });
+  const accessService = new AccessService(app.prisma);
+  await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET, access: accessService });
   // Before the routes: it documents every route registered after it.
   if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.1' });
   if (webRoot) await app.register(webAppPlugin, { root: webRoot });
 
   const auditService = new AuditService(app.prisma);
+  const licenseService = new LicenseService(app.prisma, auditService, accessService, {
+    publicKeyPem: options.licensePublicKey ?? LICENSE_PUBLIC_KEY_PEM,
+    now: options.licenseClock,
+  });
+  // The trial starts at the first start (after migrations; a failure here only delays it to the first status check).
+  app.addHook('onReady', async () => {
+    await licenseService.ensureTrialStarted().catch((error: unknown) => app.log.warn({ err: error }, 'Recording the trial start failed'));
+  });
   const secretBox = new SecretBox(env.CREDENTIAL_ENCRYPTION_KEY);
   const settingsService = new SettingsService(app.prisma, secretBox, auditService);
   const mailService = new MailService(settingsService, auditService, options.mailTransport);
   const maintenanceService = new MaintenanceService(app.prisma, settingsService, mailService, auditService, app.log);
-  const userService = new UserService(app.prisma, auditService);
-  const directoryService = new DirectoryService(settingsService, options.directoryConnect);
+  const userService = new UserService(app.prisma, auditService, accessService, licenseService);
+  const directoryService = new DirectoryService(settingsService, options.directoryConnect, app.prisma);
   const authService = new AuthService(
     app.prisma,
     auditService,
@@ -130,6 +147,8 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       refreshReuseGraceSeconds: env.REFRESH_REUSE_GRACE_SECONDS,
     },
     directoryService,
+    accessService,
+    licenseService,
   );
 
   await app.register(authRoutes, {
@@ -147,6 +166,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(userRoutes, { prefix: '/api', userService });
   await app.register(settingsRoutes, { prefix: '/api', settingsService, mailService, maintenanceService, directoryService, auditService });
   await app.register(auditRoutes, { prefix: '/api', auditService });
+  await app.register(licenseRoutes, { prefix: '/api', licenseService });
 
   const folderService = new FolderService(app.prisma);
   const taskService = new TaskService(app.prisma, folderService, auditService);
@@ -155,10 +175,10 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
 
   const hub = new RealtimeHub();
   const wakeService = new WakeService(app.prisma, hub, app.log, options.wakeSender);
-  const agentService = new AgentService(app.prisma, hub, settingsService, auditService, wakeService);
+  const agentService = new AgentService(app.prisma, hub, settingsService, auditService, wakeService, licenseService);
   const globalValueService = new GlobalValueService(app.prisma, auditService);
   await app.register(globalValueRoutes, { prefix: '/api', globalValueService });
-  const executionService = new ExecutionService(app.prisma, hub, auditService, settingsService, globalValueService);
+  const executionService = new ExecutionService(app.prisma, hub, auditService, settingsService, globalValueService, licenseService);
   executionService.onFinished((execution) => void maintenanceService.onExecutionFinished(execution));
   await app.register(agentRoutes, {
     prefix: '/api',
@@ -173,12 +193,12 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const aiClient = new AiClient(settingsService, options.aiFetch);
   const aiCommandService = new AiCommandService(app.prisma, aiClient, settingsService, auditService);
   const failureAnalysisService = new FailureAnalysisService(app.prisma, executionService, aiClient, settingsService, auditService);
-  await app.register(executionRoutes, { prefix: '/api', agentService, executionService, dashboardService, failureAnalysisService });
+  await app.register(executionRoutes, { prefix: '/api', executionService, dashboardService, failureAnalysisService });
   const healingService = new HealingService(app.prisma, auditService);
   await app.register(healingRoutes, { prefix: '/api', healingService });
   const selectorHealthService = new SelectorHealthService(app.prisma, settingsService, mailService, app.log);
   await app.register(selectorHealthRoutes, { prefix: '/api', selectorHealthService });
-  const vaultService = new VaultService(app.prisma, secretBox, auditService);
+  const vaultService = new VaultService(app.prisma, secretBox, auditService, accessService);
   await app.register(vaultRoutes, { prefix: '/api', vaultService });
   await app.register(credentialRoutes, { prefix: '/api', vaultService });
   const triggerService = new TriggerService(app.prisma, hub, executionService, vaultService, auditService);
@@ -244,6 +264,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       triggerService,
       humanTaskService,
       auditService,
+      accessService,
     });
     if (!env.AGENT_REGISTRATION_TOKEN) app.log.warn('AGENT_REGISTRATION_TOKEN is not set: agents cannot connect');
   }

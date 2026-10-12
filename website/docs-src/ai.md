@@ -48,7 +48,7 @@ Only the Botream Server talks to the model, and only for the features below. Eve
 
 ## AI Task Generator
 
-Open a task you can edit (pulled into your local workspace, see [Versions](versions.html)) and click **AI Task Generator** in the editor toolbar. Admins and Developers can use it. The dialog has two modes.
+Open a task you can edit (pulled into your local workspace, see [Versions](versions.html)) and click **AI Task Generator** in the editor toolbar. Users with the **Edit tasks** permission (Developer by default) can use it. The dialog has two modes.
 
 ### Write the task
 
@@ -194,6 +194,6 @@ When a run fails, its execution page shows the error, the screen picture and the
 1. Open the failed run from **Executions**.
 2. Click **Analyze with AI**.
 
-The model writes what happened, the likely cause and how to fix it, in your browser's language. The answer is stored with the run, so others see it too, together with the model and the time. **Analyze again** asks for a new answer. Admins, Developers and Runners can use it on the runs they can see; only failed runs can be analyzed.
+The model writes what happened, the likely cause and how to fix it, in your browser's language. The answer is stored with the run, so others see it too, together with the model and the time. **Analyze again** asks for a new answer. Users who run tasks or see all runs can use it on the runs they can see; only failed runs can be analyzed.
 
 > **Warning:** AI can be wrong. Check the explanation before you act on it.

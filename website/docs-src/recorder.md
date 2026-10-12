@@ -126,6 +126,6 @@ The dialog shows both versions side by side, **As recorded** and **Refined by** 
 - **Insert as recorded** inserts the original commands.
 - **Refine again** asks the model for another version.
 
-> **Note:** **Improve with AI** needs an AI model configured by an administrator, and the Admin or Developer role. See [AI features](ai.html).
+> **Note:** **Improve with AI** needs an AI model configured by an administrator, and the **Edit tasks** permission (Developer by default). See [AI features](ai.html).
 
 > **Tip:** The AI Task Generator can also explore a site in a browser by itself and capture the elements as it goes; its result goes through the same refinement. See [AI features](ai.html).

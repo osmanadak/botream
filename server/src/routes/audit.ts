@@ -9,7 +9,7 @@ export interface AuditRoutesOptions {
 
 /** The audit log (read only). Admin only. */
 export const auditRoutes: FastifyPluginAsync<AuditRoutesOptions> = async (app, { auditService }) => {
-  app.addHook('preHandler', app.requireRole('Admin'));
+  app.addHook('preHandler', app.requirePermission('audit.view'));
 
   app.get('/audit-logs', async (request): Promise<PaginatedAuditLogs> => auditService.list(parseOrThrow(listAuditLogsQuerySchema, request.query)));
 

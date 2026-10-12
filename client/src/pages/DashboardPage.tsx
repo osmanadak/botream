@@ -86,13 +86,13 @@ const TrendChart = lazy(() => import('@/components/Dashboard/TrendChart'));
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user);
-  const canMonitor = useAuthStore((state) => state.hasRole('Admin', 'Developer', 'Runner'));
+  const canMonitor = useAuthStore((state) => state.can('tasks.run', 'executions.viewAll'));
   if (!canMonitor) {
     return (
       <div>
         <PageHeader title={user ? t('Welcome, {name}', { name: user.username }) : t('Welcome')} description={t('Your account has no access to task runs yet.')} />
         <Card>
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Ask an administrator for the Runner role to see and start tasks.')} />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('Ask an administrator for a role that may run tasks (such as Runner) to see and start them.')} />
         </Card>
       </div>
     );
@@ -103,7 +103,7 @@ export default function DashboardPage() {
 function MonitoringDashboard() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
-  const isAuthor = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
+  const isAuthor = useAuthStore((state) => state.can('tasks.edit'));
   useLiveExecutionUpdates();
   const [days, setDays] = useState(14);
   const { data: stats, isPending } = useDashboardStats(days);

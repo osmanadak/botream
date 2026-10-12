@@ -94,8 +94,8 @@ const tr: Record<string, string> = {
   'Welcome, {name}': 'Hoş geldiniz, {name}',
   Welcome: 'Hoş geldiniz',
   'Your account has no access to task runs yet.': 'Hesabınızın henüz görev çalıştırmalarına erişimi yok.',
-  'Ask an administrator for the Runner role to see and start tasks.':
-    'Görevleri görmek ve başlatmak için bir yöneticiden Runner rolünü isteyin.',
+  'Ask an administrator for a role that may run tasks (such as Runner) to see and start them.':
+    'Görevleri görmek ve başlatmak için bir yöneticiden görev çalıştırabilen bir rol (Runner gibi) isteyin.',
   Task: 'Görev',
   Status: 'Durum',
   Agent: 'Ajan',
@@ -336,8 +336,8 @@ const tr: Record<string, string> = {
     'Oturumu hemen kapatılır ve artık oturum açamaz. Daha sonra yeniden etkinleştirebilirsiniz.',
   '{name} has been deactivated': '{name} devre dışı bırakıldı',
   '(you)': '(siz)',
-  'Signs in with the directory (Active Directory / LDAP) password; the role follows the directory groups':
-    'Dizin (Active Directory / LDAP) parolasıyla oturum açar; rolü dizin gruplarına göre belirlenir',
+  'Signs in with the directory (Active Directory / LDAP) password; the roles follow the directory groups':
+    'Dizin (Active Directory / LDAP) parolasıyla oturum açar; rolleri dizin gruplarına göre belirlenir',
   Directory: 'Dizin',
   'Last login': 'Son oturum açma',
   'Manage who can access Botream and what they are allowed to do.': 'Botream’e kimlerin erişebileceğini ve neler yapabileceklerini yönetin.',

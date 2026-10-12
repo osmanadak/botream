@@ -16,7 +16,7 @@ SMTP parolası, yapay zekâ API anahtarı ve dizin arama hesabının parolası �
 ### Sayfadaki eylemler {#actions-on-the-page}
 
 - **Send test email** (Mail (SMTP)): kaydedilmiş posta ayarlarıyla, girdiğiniz bir adrese mesaj gönderir. Önce değişikliklerinizi kaydedin.
-- **Test sign-in** (Directory (LDAP)): kayıtlı ayarlarla bir dizin hesabını dener ve gruplarını ve alacağı rolü gösterir. Bkz. [Dizin ile oturum açma](users-roles.html#directory-sign-in).
+- **Test sign-in** (Directory (LDAP)): kayıtlı ayarlarla bir dizin hesabını dener ve gruplarını ve alacağı rolleri gösterir (dizin grupları her rolde **Administration → Roles** altında belirlenir). Bkz. [Dizin ile oturum açma](users-roles.html#directory-sign-in).
 - **Clean up now** (Executions): birkaç saatte bir çalışan bir sonraki otomatik temizliği beklemek yerine saklama süresi ayarlarını hemen uygular.
 
 > **İpucu:** Kendi kendini onarma görev bazında da ayarlanabilir: görevin ayrıntılarını açın ve **Self-healing** altında seçim yapın. Kendi seçimi olmayan bir görev aşağıdaki ayarları izler. Bkz. [Öğeleri güvenilir şekilde bulma](finding-elements.html).

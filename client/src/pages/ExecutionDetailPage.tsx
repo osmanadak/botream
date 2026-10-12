@@ -49,7 +49,7 @@ export default function ExecutionDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { message } = App.useApp();
-  const canEditTasks = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
+  const canEditTasks = useAuthStore((state) => state.can('tasks.edit'));
   const { execution, logs, finished, notFound } = useExecutionMonitor(id);
   const { cancel, pause, resume } = useExecutionMutations();
   const duration = useDuration(execution, finished);

@@ -11,9 +11,9 @@ export interface FolderRoutesOptions {
   folderService: FolderService;
 }
 
-/** Task folders. Admin and Developer only. */
+/** Task folders: the tasks.edit permission. */
 export const folderRoutes: FastifyPluginAsync<FolderRoutesOptions> = async (app, { folderService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
+  app.addHook('preHandler', app.requirePermission('tasks.edit'));
 
   app.get('/folders', async (request): Promise<FolderDto[]> => {
     const { workspace } = parseOrThrow(listFoldersQuerySchema, request.query);

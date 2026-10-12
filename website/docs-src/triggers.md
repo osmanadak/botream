@@ -38,7 +38,7 @@ The trigger can also give the task's other inputs fixed values (under **INPUTS**
 
 ## Create a trigger {#create-a-trigger}
 
-Open **Triggers** (Admins and Developers) and click **New trigger**. Choose what starts the task, then fill in:
+Open **Triggers** (**Manage triggers** permission, Developer by default) and click **New trigger**. Choose what starts the task, then fill in:
 
 | Field | Description |
 |---|---|

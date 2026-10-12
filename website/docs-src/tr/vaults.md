@@ -23,14 +23,14 @@ Bir kimlik bilgisini değiştirmek için menüsünü açın ve **Edit or replace
 
 ## Bir kasayı kimler kullanabilir {#who-can-use-a-vault}
 
-| Rol | Erişim |
+| Yetki | Erişim |
 |------|--------|
-| Admin | Tüm kasalar: kasa ve kimlik bilgisi oluşturma, değiştirme ve silme ile erişim izni verme. |
-| Developer | Tüm kasaları kullanma: kimlik bilgisi adlarını ve kullanıcı adlarını görme ve bunları okuyan görevleri çalıştırma. |
-| Runner | Yalnızca kendilerine veya rollerine erişim izni verilen kasaları kullanma. |
-| User | Erişim yok. |
+| **Manage vaults** (varsayılan olarak Admin) | Tüm kasalar: kasa ve kimlik bilgisi oluşturma, değiştirme ve silme ile erişim izni verme. |
+| **Use every vault** (varsayılan olarak Developer) | Tüm kasaları kullanma: kimlik bilgisi adlarını ve kullanıcı adlarını görme ve bunları okuyan görevleri çalıştırma. |
+| Yukarıdaki ikisi olmadan **Run tasks** (varsayılan olarak Runner) | Yalnızca kendilerine veya rollerinden birine erişim izni verilen kasaları kullanma. |
+| Hiçbiri (varsayılan olarak User) | Erişim yok. |
 
-Erişim izni vermek için kasayı seçin ve **Access**'e tıklayın (yalnızca yöneticiler). **Access to** *kasa* çekmecesinde **Add role or user**'a tıklayın, bir rol veya kullanıcı seçin ve **Use** işaretli kalsın, ardından **Save**'e tıklayın. Boş bir liste, kasayı yalnızca Admin ve Developer rollerinin kullanabileceği anlamına gelir.
+Erişim izni vermek için kasayı seçin ve **Access**'e tıklayın (yalnızca **Manage vaults**). **Access to** *kasa* çekmecesinde **Add role or user**'a tıklayın, bir rol veya kullanıcı seçin ve **Use** işaretli kalsın, ardından **Save**'e tıklayın. Boş bir liste, kasayı yalnızca **Manage vaults** veya **Use every vault** yetkisine sahip kullanıcıların kullanabileceği anlamına gelir. Birden fazla rolü olan bir kullanıcı, bu rollerden herhangi birine izin verilen kasaları kullanabilir.
 
 Bir erişim izni her zaman *kullanım* anlamına gelir: o rol veya kullanıcı tarafından başlatılan görevler kasanın kimlik bilgilerini okuyabilir. Bir yönetici dışında hiç kimse kimlik bilgisi ekleyemez, değiştiremez veya silemez ve hiç kimse kayıtlı bir parolayı görüntüleyemez.
 

@@ -13,7 +13,7 @@ export interface CredentialRoutesOptions {
 
 /** Changing and deleting credentials; the vault's write access is checked per request. */
 export const credentialRoutes: FastifyPluginAsync<CredentialRoutesOptions> = async (app, { vaultService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer', 'Runner'));
+  app.addHook('preHandler', app.requirePermission('tasks.run', 'vaults.readAll', 'vaults.manage'));
 
   app.put('/credentials/:id', async (request): Promise<CredentialDto> => {
     const { id } = parseOrThrow(idParamsSchema, request.params);

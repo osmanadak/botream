@@ -5,7 +5,6 @@ import {
   failureAnalysisRequestSchema,
   listExecutionsQuerySchema,
   startExecutionRequestSchema,
-  type AgentDto,
   type DashboardStats,
   type PaginatedExecutions,
   type ExecutionDto,
@@ -14,7 +13,6 @@ import {
   type FailureAnalysis,
 } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
-import type { AgentService } from '../services/agent-service.js';
 import type { DashboardService } from '../services/dashboard-service.js';
 import type { ExecutionService } from '../services/execution-service.js';
 import type { FailureAnalysisService } from '../services/failure-analysis-service.js';
@@ -26,19 +24,18 @@ const executionParamsSchema = z.object({ id: z.string().regex(/^\d+$/, 'Invalid 
 const START_BODY_LIMIT = 5 * 1024 * 1024;
 
 export interface ExecutionRoutesOptions {
-  agentService: AgentService;
   executionService: ExecutionService;
   dashboardService: DashboardService;
   failureAnalysisService: FailureAnalysisService;
 }
 
-/** Running tasks and watching agents: Admin, Developer and Runner. */
-export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async (app, { agentService, executionService, dashboardService, failureAnalysisService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer', 'Runner'));
+/** Running tasks and watching agents: tasks.run (or executions.viewAll to look). */
+export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async (app, { executionService, dashboardService, failureAnalysisService }) => {
+  app.addHook('preHandler', app.requirePermission('tasks.run', 'executions.viewAll'));
+  // Seeing every run is not running them.
+  const runner = { preHandler: app.requirePermission('tasks.run') };
 
-  app.get('/agents', async (): Promise<AgentDto[]> => agentService.list());
-
-  app.post('/executions', { bodyLimit: START_BODY_LIMIT }, async (request, reply): Promise<ExecutionDto> => {
+  app.post('/executions', { bodyLimit: START_BODY_LIMIT, ...runner }, async (request, reply): Promise<ExecutionDto> => {
     const body = parseOrThrow(startExecutionRequestSchema, request.body);
     const execution = await executionService.start(body.taskId, body.agentId, body.inputs, requireUser(request), request.ip, body.debug, body.startAt, body.workspace);
     reply.status(201);
@@ -81,17 +78,17 @@ export const executionRoutes: FastifyPluginAsync<ExecutionRoutesOptions> = async
     return dashboardService.stats(requireUser(request), parseOrThrow(dashboardQuerySchema, request.query).days);
   });
 
-  app.post('/executions/:id/cancel', async (request): Promise<ExecutionDto> => {
+  app.post('/executions/:id/cancel', runner, async (request): Promise<ExecutionDto> => {
     const { id } = parseOrThrow(executionParamsSchema, request.params);
     return executionService.cancel(id, requireUser(request), request.ip);
   });
 
-  app.post('/executions/:id/pause', async (request): Promise<ExecutionDto> => {
+  app.post('/executions/:id/pause', runner, async (request): Promise<ExecutionDto> => {
     const { id } = parseOrThrow(executionParamsSchema, request.params);
     return executionService.pause(id, requireUser(request), request.ip);
   });
 
-  app.post('/executions/:id/resume', async (request): Promise<ExecutionDto> => {
+  app.post('/executions/:id/resume', runner, async (request): Promise<ExecutionDto> => {
     const { id } = parseOrThrow(executionParamsSchema, request.params);
     return executionService.resume(id, requireUser(request), request.ip);
   });

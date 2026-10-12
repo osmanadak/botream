@@ -13,6 +13,7 @@ import {
   HeartOutlined,
   IdcardOutlined,
   InboxOutlined,
+  KeyOutlined,
   DownOutlined,
   HistoryOutlined,
   MedicineBoxOutlined,
@@ -26,9 +27,11 @@ import {
   ThunderboltOutlined,
   TranslationOutlined,
 } from '@ant-design/icons';
-import type { RoleName } from '@task1/shared';
+import type { Permission } from '@task1/shared';
 import { getLanguage, getLocale, LANGUAGES, setLanguage, t } from '@/i18n';
 import { useHumanTasks } from '@/hooks/useHumanTasks';
+import { useIsAdminRole } from '@/hooks/useLicense';
+import { LicenseBanner } from '@/components/License/LicenseBanner';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
@@ -42,7 +45,10 @@ interface NavItem {
   path: string;
   label: string;
   icon: ReactNode;
-  roles?: RoleName[];
+  /** Shown when the user has any of these permissions. */
+  permissions?: Permission[];
+  /** Shown only to members of the Admin role (the license). */
+  adminRole?: boolean;
 }
 
 interface NavGroup {
@@ -56,26 +62,27 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { path: '/dashboard', label: t('Dashboard'), icon: <AppstoreOutlined /> },
       { path: '/inbox', label: t('Inbox'), icon: <InboxOutlined /> },
-      { path: '/tasks', label: t('Tasks'), icon: <ThunderboltOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/executions', label: t('Executions'), icon: <HistoryOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
-        { path: '/selector-health', label: t('Selector health'), icon: <MedicineBoxOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/schedules', label: t('Schedules'), icon: <ClockCircleOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/triggers', label: t('Triggers'), icon: <NotificationOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/queues', label: t('Queues'), icon: <OrderedListOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
-      { path: '/global-values', label: t('Global values'), icon: <GlobalOutlined />, roles: ['Admin', 'Developer'] },
-      { path: '/vaults', label: t('Vaults'), icon: <SafetyCertificateOutlined />, roles: ['Admin', 'Developer', 'Runner'] },
+      { path: '/tasks', label: t('Tasks'), icon: <ThunderboltOutlined />, permissions: ['tasks.edit'] },
+      { path: '/executions', label: t('Executions'), icon: <HistoryOutlined />, permissions: ['tasks.run', 'executions.viewAll'] },
+        { path: '/selector-health', label: t('Selector health'), icon: <MedicineBoxOutlined />, permissions: ['tasks.edit'] },
+      { path: '/schedules', label: t('Schedules'), icon: <ClockCircleOutlined />, permissions: ['schedules.manage'] },
+      { path: '/triggers', label: t('Triggers'), icon: <NotificationOutlined />, permissions: ['triggers.manage'] },
+      { path: '/queues', label: t('Queues'), icon: <OrderedListOutlined />, permissions: ['tasks.run', 'queues.manage'] },
+      { path: '/global-values', label: t('Global values'), icon: <GlobalOutlined />, permissions: ['globals.manage'] },
+      { path: '/vaults', label: t('Vaults'), icon: <SafetyCertificateOutlined />, permissions: ['tasks.run', 'vaults.readAll', 'vaults.manage'] },
     ],
   },
   {
     label: t('Administration'),
     items: [
-      { path: '/admin/users', label: t('Users'), icon: <TeamOutlined />, roles: ['Admin'] },
-      { path: '/admin/roles', label: t('Roles'), icon: <IdcardOutlined />, roles: ['Admin'] },
-      { path: '/admin/agents', label: t('Agents'), icon: <DesktopOutlined />, roles: ['Admin'] },
-      { path: '/admin/settings', label: t('Settings'), icon: <SettingOutlined />, roles: ['Admin'] },
-      { path: '/admin/performance', label: t('Performance'), icon: <LineChartOutlined />, roles: ['Admin'] },
-      { path: '/admin/audit', label: t('Audit log'), icon: <FileSearchOutlined />, roles: ['Admin'] },
-      { path: '/admin/health', label: t('System health'), icon: <HeartOutlined />, roles: ['Admin'] },
+      { path: '/admin/users', label: t('Users'), icon: <TeamOutlined />, permissions: ['users.manage'] },
+      { path: '/admin/roles', label: t('Roles'), icon: <IdcardOutlined />, permissions: ['users.manage'] },
+      { path: '/admin/agents', label: t('Agents'), icon: <DesktopOutlined />, permissions: ['agents.manage'] },
+      { path: '/admin/settings', label: t('Settings'), icon: <SettingOutlined />, permissions: ['settings.manage'] },
+      { path: '/admin/performance', label: t('Performance'), icon: <LineChartOutlined />, permissions: ['performance.view'] },
+      { path: '/admin/audit', label: t('Audit log'), icon: <FileSearchOutlined />, permissions: ['audit.view'] },
+      { path: '/admin/health', label: t('System health'), icon: <HeartOutlined />, permissions: ['system.view'] },
+      { path: '/admin/licenses', label: t('Licenses'), icon: <KeyOutlined />, adminRole: true },
     ],
   },
 ];
@@ -85,7 +92,8 @@ export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
-  const hasRole = useAuthStore((state) => state.hasRole);
+  const can = useAuthStore((state) => state.can);
+  const isAdminRole = useIsAdminRole();
   // What waits for the signed-in user in the Inbox.
   const openTasks = useHumanTasks('open').data?.filter((task) => task.canComplete).length ?? 0;
 
@@ -104,7 +112,7 @@ export function AppLayout() {
     key: group.label,
     label: collapsed ? null : group.label.toLocaleUpperCase(getLocale()),
     children: group.items
-      .filter((item) => !item.roles || hasRole(...item.roles))
+      .filter((item) => (item.adminRole ? isAdminRole : !item.permissions || can(...item.permissions)))
       .map((item) => ({
         key: item.path,
         icon: item.icon,
@@ -183,12 +191,13 @@ export function AppLayout() {
               {user && <UserAvatar username={user.username} firstName={user.firstName} lastName={user.lastName} />}
               <span className="flex flex-col items-start leading-tight">
                 <span style={{ fontWeight: 600, color: palette.textStrong, fontSize: 14 }}>{displayName}</span>
-                <span style={{ color: palette.textSubtle, fontSize: 12 }}>{user?.role}</span>
+                <span style={{ color: palette.textSubtle, fontSize: 12 }}>{user?.roles.join(', ')}</span>
               </span>
               <DownOutlined style={{ fontSize: 10, color: palette.textSubtle }} />
             </button>
           </Dropdown>
         </Header>
+        <LicenseBanner />
         <Content className={isFullBleed ? 'overflow-hidden' : 'overflow-auto'}>
           <Suspense
             fallback={

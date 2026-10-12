@@ -1,6 +1,7 @@
 import fp from 'fastify-plugin';
 import type { FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
-import type { RoleName } from '@task1/shared';
+import type { Permission } from '@task1/shared';
+import type { AccessService } from '../services/access-service.js';
 import { AppError } from '../utils/errors.js';
 import { verifyAccessToken, type AuthUser } from '../utils/jwt.js';
 
@@ -13,7 +14,8 @@ declare module 'fastify' {
     user: AuthUser | null;
   }
   interface FastifyInstance {
-    requireRole: (...roles: RoleName[]) => preHandlerAsyncHookHandler;
+    /** Allows the request when the user has any of the permissions (403 otherwise). */
+    requirePermission: (...permissions: Permission[]) => preHandlerAsyncHookHandler;
   }
 }
 
@@ -30,7 +32,7 @@ function extractBearerToken(header: string | undefined): string | null {
 }
 
 export const authPlugin = fp(
-  async (app, options: { accessSecret: string }) => {
+  async (app, options: { accessSecret: string; access: AccessService }) => {
     app.decorateRequest('user', null);
 
     // Default-deny: every matched /api route requires a valid access token unless marked public.
@@ -41,15 +43,18 @@ export const authPlugin = fp(
       if (request.routeOptions.config.public) return;
 
       const token = extractBearerToken(request.headers.authorization);
-      const user = token ? verifyAccessToken(token, options.accessSecret) : null;
-      if (!user) throw AppError.unauthorized('Invalid or expired access token');
-      request.user = user;
+      const tokenUser = token ? verifyAccessToken(token, options.accessSecret) : null;
+      if (!tokenUser) throw AppError.unauthorized('Invalid or expired access token');
+      // Roles and permissions as they are now, so changes apply without signing in again.
+      const access = await options.access.of(tokenUser.id);
+      if (!access?.isActive) throw AppError.unauthorized('Invalid or expired access token');
+      request.user = { id: access.id, username: access.username, roles: access.roles, permissions: access.permissions };
     });
 
-    app.decorate('requireRole', (...roles: RoleName[]): preHandlerAsyncHookHandler => {
+    app.decorate('requirePermission', (...permissions: Permission[]): preHandlerAsyncHookHandler => {
       return async (request) => {
         const user = requireUser(request);
-        if (!roles.includes(user.role)) throw AppError.forbidden();
+        if (!permissions.some((permission) => user.permissions.has(permission))) throw AppError.forbidden();
       };
     });
   },

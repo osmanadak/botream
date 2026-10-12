@@ -24,9 +24,9 @@ export interface QueueRoutesOptions {
   queueService: QueueService;
 }
 
-/** Work queues: everyone who runs tasks may look; Admins and Developers change them. */
+/** Work queues: everyone who runs tasks may look; queues.manage changes them. */
 export const queueRoutes: FastifyPluginAsync<QueueRoutesOptions> = async (app, { queueService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer', 'Runner'));
+  app.addHook('preHandler', app.requirePermission('tasks.run', 'queues.manage'));
 
   app.get('/queues', async (): Promise<WorkQueueDto[]> => queueService.list());
 

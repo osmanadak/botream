@@ -51,7 +51,8 @@ import type { HumanTaskService } from '../services/human-task-service.js';
 import type { VaultService } from '../services/vault-service.js';
 import { secretsMatch } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
-import { verifyAccessToken, type AuthUser } from '../utils/jwt.js';
+import { verifyAccessToken, type AuthUser, type TokenUser } from '../utils/jwt.js';
+import { can, type AccessService } from '../services/access-service.js';
 import { executionRoom, type RealtimeHub } from './realtime-hub.js';
 
 export interface SocketOptions {
@@ -71,10 +72,8 @@ export interface SocketOptions {
   triggerService: TriggerService;
   humanTaskService: HumanTaskService;
   auditService: AuditService;
+  accessService: AccessService;
 }
-
-/** Roles that may watch executions live (the same roles that may start them). */
-const MONITOR_ROLES = new Set(['Admin', 'Developer', 'Runner']);
 
 /**
  * Socket.io on the Fastify HTTP server: `/agents` for agents (registration token + machine
@@ -95,7 +94,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
   });
 
   registerAgentNamespace(app, agents, options);
-  registerMonitorNamespace(monitor, options.accessSecret, options.executionService);
+  registerMonitorNamespace(monitor, options.accessSecret, options.executionService, options.accessService);
   return io;
 }
 
@@ -265,21 +264,35 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
   });
 }
 
-function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecret: string, executionService: ExecutionService): void {
+function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecret: string, executionService: ExecutionService, accessService: AccessService): void {
+  /** The watching user with their current roles and permissions (changes apply without reconnecting). */
+  const currentUser = async (socket: Socket): Promise<AuthUser> => {
+    const access = await accessService.of((socket.data.user as TokenUser).id);
+    if (!access?.isActive) throw AppError.unauthorized();
+    return access;
+  };
+
   monitor.use((socket, next) => {
     const token: unknown = socket.handshake.auth.token;
-    const user = typeof token === 'string' ? verifyAccessToken(token, accessSecret) : null;
-    if (!user) return next(new Error('Authentication required'));
-    if (!MONITOR_ROLES.has(user.role)) return next(new Error('You do not have permission to monitor executions'));
-    socket.data.user = user satisfies AuthUser;
-    next();
+    const tokenUser = typeof token === 'string' ? verifyAccessToken(token, accessSecret) : null;
+    if (!tokenUser) return next(new Error('Authentication required'));
+    void accessService.of(tokenUser.id).then(
+      (user) => {
+        if (!user?.isActive) return next(new Error('Authentication required'));
+        // Who may watch runs live: those who may run tasks or see every run.
+        if (!can(user, 'tasks.run', 'executions.viewAll')) return next(new Error('You do not have permission to monitor executions'));
+        socket.data.user = tokenUser satisfies TokenUser;
+        next();
+      },
+      () => next(new Error('Authentication required')),
+    );
   });
 
   monitor.on('connection', (socket: Socket) => {
     socket.on(MONITOR_EVENTS.subscribe, (executionId: unknown, ack?: (reply: unknown) => void) => {
       if (typeof executionId !== 'string' || !/^\d+$/.test(executionId)) return ack?.({ ok: false });
       // Live logs follow the same visibility as the REST API.
-      executionService.getVisible(executionId, socket.data.user as AuthUser).then(
+      currentUser(socket).then((user) => executionService.getVisible(executionId, user)).then(
         () => {
           void socket.join(executionRoom(executionId));
           executionService.watch(executionId, socket.id);
@@ -299,7 +312,7 @@ function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecre
     socket.on(MONITOR_EVENTS.debugCommand, (raw: unknown, ack?: (reply: unknown) => void) => {
       const parsed = debugCommandSchema.safeParse(raw);
       if (!parsed.success) return ack?.({ ok: false, message: 'Invalid debug command' });
-      executionService.sendDebugCommand(parsed.data, socket.data.user as AuthUser).then(
+      currentUser(socket).then((user) => executionService.sendDebugCommand(parsed.data, user)).then(
         (reply) => ack?.(reply),
         (error: unknown) => ack?.({ ok: false, message: error instanceof AppError ? error.message : 'The debug command failed' }),
       );

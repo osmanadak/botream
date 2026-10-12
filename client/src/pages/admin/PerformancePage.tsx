@@ -309,7 +309,7 @@ function BusinessUnitsTab() {
   );
 }
 
-/** Robot time against human time per business unit, task and robot; Admins only. */
+/** Robot time against human time per business unit, task and robot (performance.view). */
 export default function PerformancePage() {
   return (
     <div>

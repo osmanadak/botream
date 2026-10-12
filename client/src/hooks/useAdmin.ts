@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MONITOR_EVENTS, type ListAuditLogsQuery, type SaveAgentGroupRequest, type UpdateAgentRequest } from '@task1/shared';
+import { MONITOR_EVENTS, type ListAuditLogsQuery, type SaveAgentGroupRequest, type SaveRoleRequest, type UpdateAgentRequest, type UpdateRoleRequest } from '@task1/shared';
 import { adminService } from '@/services/adminService';
 import { getMonitorSocket } from '@/services/monitorSocket';
+import { refreshCurrentUser } from './useUsers';
 
 export const adminKeys = {
   settings: ['admin', 'settings'] as const,
@@ -40,11 +41,18 @@ export function useAuditFacets() {
 
 export function useRoleMutations() {
   const queryClient = useQueryClient();
+  const invalidate = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['roles'] });
+    await queryClient.invalidateQueries({ queryKey: ['users'] }); // role names and permissions shown with users
+    await refreshCurrentUser();
+  };
   return {
+    create: useMutation({ mutationFn: (request: SaveRoleRequest) => adminService.createRole(request), onSuccess: invalidate }),
     update: useMutation({
-      mutationFn: ({ id, description }: { id: number; description: string | null }) => adminService.updateRole(id, description),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['roles'] }),
+      mutationFn: ({ id, request }: { id: number; request: UpdateRoleRequest }) => adminService.updateRole(id, request),
+      onSuccess: invalidate,
     }),
+    remove: useMutation({ mutationFn: (id: number) => adminService.deleteRole(id), onSuccess: invalidate }),
   };
 }
 

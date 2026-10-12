@@ -12,9 +12,9 @@ export interface HealingRoutesOptions {
   healingService: HealingService;
 }
 
-/** Self-healing suggestions for the editor (task authors: Admin and Developer). */
+/** Self-healing suggestions for the editor (the tasks.edit permission). */
 export const healingRoutes: FastifyPluginAsync<HealingRoutesOptions> = async (app, { healingService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
+  app.addHook('preHandler', app.requirePermission('tasks.edit'));
 
   /** A POST because a task can have thousands of command ids. */
   app.post('/healings/lookup', async (request): Promise<HealingSuggestion[]> =>

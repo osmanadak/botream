@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type { AuthResponse, DirectoryTestResult, PaginatedUsers, UserDto } from '@task1/shared';
+import type { AuthResponse, DirectoryTestResult, PaginatedUsers, RoleDto, UserDto } from '@task1/shared';
 import type { DirectoryConnection, DirectoryEntry } from '../../server/src/services/directory-service.js';
-import { escapeFilterValue, InvalidCredentialsError, plainUsername, roleFor } from '../../server/src/services/directory-service.js';
+import { escapeFilterValue, InvalidCredentialsError, parseDirectoryGroups, plainUsername, rolesFor } from '../../server/src/services/directory-service.js';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 interface Account {
@@ -98,11 +98,19 @@ beforeEach(async () => {
     'ldap.url': 'ldaps://dc01.company.local:636',
     'ldap.baseDn': 'DC=company,DC=local',
     'ldap.domain': 'company.local',
-    'ldap.adminGroups': 'Botream Admins',
-    'ldap.developerGroups': DEVELOPERS,
-    'ldap.runnerGroups': 'Botream Operators',
   });
+  await setGroups('Admin', ['Botream Admins']);
+  await setGroups('Developer', [DEVELOPERS]);
+  await setGroups('Runner', ['Botream Operators']);
 });
+
+/** The directory groups of a role (Administration → Roles). */
+async function setGroups(roleName: string, directoryGroups: string[]): Promise<void> {
+  const roles = (await app.inject({ method: 'GET', url: '/api/roles', headers: bearer(adminToken) })).json<RoleDto[]>();
+  const role = roles.find((candidate) => candidate.name === roleName)!;
+  const response = await app.inject({ method: 'PUT', url: `/api/roles/${role.id}`, headers: bearer(adminToken), payload: { directoryGroups } });
+  expect(response.statusCode).toBe(200);
+}
 
 async function configure(values: Record<string, boolean | string>): Promise<void> {
   const response = await app.inject({ method: 'PUT', url: '/api/settings', headers: bearer(adminToken), payload: { values } });
@@ -119,20 +127,28 @@ async function auditReasons(): Promise<unknown[]> {
 }
 
 describe('directory sign-in', () => {
-  it('creates the account at the first sign-in with the role of its groups, and follows the directory afterwards', async () => {
+  it('creates the account at the first sign-in with the roles of its groups, and follows the directory afterwards', async () => {
     const first = await signIn('COMPANY\\ali', 'ali-pass');
     expect(first.statusCode).toBe(200);
-    expect(first.json<AuthResponse>().user).toMatchObject({ username: 'ali', email: 'ali@company.com', firstName: 'Ali', lastName: 'Veli', role: 'Developer', authSource: 'directory' });
+    expect(first.json<AuthResponse>().user).toMatchObject({ username: 'ali', email: 'ali@company.com', firstName: 'Ali', lastName: 'Veli', roles: ['Developer'], role: 'Developer', authSource: 'directory' });
     expect(directory.binds).toContain('ali@company.local');
 
-    // Moved into a group nested in the admin group: the next sign-in is as Admin.
+    // Moved into a group nested in the admin group: the next sign-in is as Admin only.
     directory.accounts[0]!.memberOf = [IT];
     const second = await signIn('ali@company.local', 'ali-pass');
-    expect(second.json<AuthResponse>().user.role).toBe('Admin');
+    expect(second.json<AuthResponse>().user.roles).toEqual(['Admin']);
     expect(await app.prisma.user.count({ where: { username: 'ali' } })).toBe(1);
 
     const actions = (await app.prisma.auditLog.findMany({ where: { entityType: 'User', entityId: String(first.json<AuthResponse>().user.id) }, orderBy: { id: 'asc' } })).map((entry) => entry.action);
     expect(actions).toEqual(['USER_CREATE', 'LOGIN_SUCCESS', 'USER_UPDATE', 'LOGIN_SUCCESS']);
+  });
+
+  it('gives every role whose groups the account is in, with the union of their permissions', async () => {
+    directory.accounts[0]!.memberOf = [DEVELOPERS, 'CN=Botream Operators,OU=Groups,DC=company,DC=local'];
+    const user = (await signIn('ali', 'ali-pass')).json<AuthResponse>().user;
+    expect(user.roles).toEqual(['Developer', 'Runner']);
+    expect(user.permissions).toContain('tasks.edit');
+    expect(user.permissions).not.toContain('users.manage');
   });
 
   it('refuses wrong passwords, unknown people, people in no group and deactivated accounts', async () => {
@@ -144,9 +160,9 @@ describe('directory sign-in', () => {
     expect(noGroup.json<{ message: string }>().message).toContain('has no access to Botream');
     expect(await app.prisma.user.count({ where: { username: 'guest' } })).toBe(0);
 
-    // * among the user groups lets everyone in.
-    await configure({ 'ldap.userGroups': '*' });
-    expect((await signIn('guest', 'guest-pass')).json<AuthResponse>().user.role).toBe('User');
+    // * among a role's groups lets everyone in.
+    await setGroups('User', ['*']);
+    expect((await signIn('guest', 'guest-pass')).json<AuthResponse>().user.roles).toEqual(['User']);
 
     const ali = (await signIn('ali', 'ali-pass')).json<AuthResponse>().user;
     await app.inject({ method: 'DELETE', url: `/api/users/${ali.id}`, headers: bearer(adminToken) });
@@ -173,7 +189,7 @@ describe('directory sign-in', () => {
     directory.accounts[1]!.memberOf = [ADMINS];
     await configure({ 'ldap.bindUser': LOOKUP.dn, 'ldap.bindPassword': LOOKUP.password, 'ldap.usernameAttribute': 'uid', 'ldap.domain': '' });
     const signedIn = await signIn('ayse', 'ayse-pass');
-    expect(signedIn.json<AuthResponse>().user).toMatchObject({ username: 'ayse', role: 'Admin', email: 'ayse@directory.invalid' });
+    expect(signedIn.json<AuthResponse>().user).toMatchObject({ username: 'ayse', roles: ['Admin'], email: 'ayse@directory.invalid' });
     expect(directory.binds).toEqual([LOOKUP.dn, 'CN=Ayse Kaya,OU=Staff,DC=company,DC=local']);
 
     await configure({ 'ldap.bindPassword': 'changed' });
@@ -191,11 +207,14 @@ describe('directory sign-in', () => {
     expect(down.json<{ message: string }>().message).toBe('The directory server cannot be reached. Try again later or ask your administrator.');
   });
 
-  it('leaves the password and the role of directory accounts to the directory', async () => {
+  it('leaves the password and the roles of directory accounts to the directory', async () => {
     const ali = (await signIn('ali', 'ali-pass')).json<AuthResponse>().user;
     const update = (payload: object) => app.inject({ method: 'PUT', url: `/api/users/${ali.id}`, headers: bearer(adminToken), payload });
     expect((await update({ password: 'New-Passw0rd!' })).statusCode).toBe(400);
     expect((await update({ role: 'Admin' })).statusCode).toBe(400);
+    expect((await update({ roles: ['Developer', 'Runner'] })).statusCode).toBe(400);
+    // The same roles (the form sends them back unchanged) are fine.
+    expect((await update({ roles: ['developer'] })).statusCode).toBe(200);
     expect((await update({ firstName: 'Ali K.' })).statusCode).toBe(200);
     const users = (await app.inject({ method: 'GET', url: '/api/users?search=ali', headers: bearer(adminToken) })).json<PaginatedUsers>();
     expect(users.items.map((user: UserDto) => user.authSource)).toEqual(['directory']);
@@ -204,8 +223,8 @@ describe('directory sign-in', () => {
   it('tests an account from the settings page without creating it', async () => {
     const test = (username: string, password: string) =>
       app.inject({ method: 'POST', url: '/api/settings/directory/test', headers: bearer(adminToken), payload: { username, password } }).then((response) => response.json<DirectoryTestResult>());
-    expect(await test('ayse', 'ayse-pass')).toMatchObject({ ok: true, message: 'ayse signs in as Admin', user: { groups: [IT, ADMINS], role: 'Admin' } });
-    expect(await test('guest', 'guest-pass')).toMatchObject({ ok: false, user: { role: null } });
+    expect(await test('ayse', 'ayse-pass')).toMatchObject({ ok: true, message: 'ayse signs in as Admin', user: { groups: [IT, ADMINS], roles: ['Admin'] } });
+    expect(await test('guest', 'guest-pass')).toMatchObject({ ok: false, user: { roles: [] } });
     expect(await test('ali', 'nope')).toEqual({ ok: false, message: 'Invalid user name or password', user: null });
     expect(await app.prisma.user.count({ where: { authSource: 'directory' } })).toBe(0);
     expect(await app.prisma.auditLog.count({ where: { action: 'DIRECTORY_TEST' } })).toBe(3);
@@ -218,10 +237,22 @@ describe('directory helpers', () => {
     expect(['COMPANY\\ali', 'ali@company.local', ' ali '].map(plainUsername)).toEqual(['ali', 'ali', 'ali']);
   });
 
-  it('takes the highest role whose groups match by name or DN', () => {
-    const config = { 'ldap.adminGroups': 'Botream Admins', 'ldap.developerGroups': DEVELOPERS, 'ldap.runnerGroups': '', 'ldap.userGroups': '' };
-    expect(roleFor([DEVELOPERS, ADMINS], config)).toBe('Admin');
-    expect(roleFor(['CN=botream developers,OU=Groups,DC=company,DC=local'], config)).toBe('Developer');
-    expect(roleFor([IT], config)).toBeNull();
+  it('gives every role whose groups match by name or DN, Admin first', () => {
+    const roles = [
+      { name: 'Developer', isSystem: false, groups: [DEVELOPERS] },
+      { name: 'Admin', isSystem: true, groups: ['Botream Admins'] },
+      { name: 'Auditors', isSystem: false, groups: [] },
+    ];
+    expect(rolesFor([DEVELOPERS, ADMINS], roles)).toEqual(['Admin', 'Developer']);
+    expect(rolesFor(['CN=botream developers,OU=Groups,DC=company,DC=local'], roles)).toEqual(['Developer']);
+    expect(rolesFor([IT], roles)).toEqual([]);
+    expect(rolesFor([IT], [...roles, { name: 'Everyone', isSystem: false, groups: ['*'] }])).toEqual(['Everyone']);
+  });
+
+  it('reads stored directory groups as JSON or as the list typed in the former settings', () => {
+    expect(parseDirectoryGroups('["Botream Admins","CN=A,DC=x"]')).toEqual(['Botream Admins', 'CN=A,DC=x']);
+    expect(parseDirectoryGroups('Botream Admins, Botream Ops')).toEqual(['Botream Admins', 'Botream Ops']);
+    expect(parseDirectoryGroups(`${DEVELOPERS};CN=Dev2,DC=x`)).toEqual([DEVELOPERS, 'CN=Dev2,DC=x']);
+    expect(parseDirectoryGroups(null)).toEqual([]);
   });
 });

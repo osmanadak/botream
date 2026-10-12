@@ -23,7 +23,7 @@ Business units are the departments your automations work for, such as Finance, H
 
 ## Measure every run of a task
 
-Developers set measurement per task. In **Tasks**, open the task's menu and choose **Edit details**. Under **Performance** in the **Task details** dialog:
+Task authors (the **Edit tasks** permission, Developer by default) set measurement per task. In **Tasks**, open the task's menu and choose **Edit details**. Under **Performance** in the **Task details** dialog:
 
 | Field | Description |
 |-------|-------------|
@@ -104,10 +104,10 @@ Click **Export to Excel** to download a workbook for the current filters:
 
 ## Who can see it
 
-| Role | Access |
+| Permission | Access |
 |------|--------|
-| Admin | The Performance report, the Excel export and the business units list. |
-| Developer | Measurement settings in **Task details** and `loop --measure` in tasks. |
-| Runner, User | No access. |
+| **See performance** (Admin by default) | The Performance report, the Excel export and the business units list. |
+| **Edit tasks** (Developer by default) | Measurement settings in **Task details** and `loop --measure` in tasks. |
+| Neither (Runner, User by default) | No access. |
 
-The report shows what every robot and department does, so it is limited to administrators. Creating, changing and deleting business units is recorded in the [audit log](monitoring.html#audit-log).
+The report shows what every robot and department does, so only roles with **See performance** see it. Creating, changing and deleting business units is recorded in the [audit log](monitoring.html#audit-log).

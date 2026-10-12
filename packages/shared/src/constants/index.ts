@@ -1,7 +1,6 @@
 export const APP_NAME = 'Botream';
 
-/** System roles, seeded in the database. */
-export const ROLE_NAMES = ['Admin', 'Developer', 'Runner', 'User'] as const;
+export * from './permissions.js';
 
 /** Variable types supported by the DSL (`set --type:<type>`). */
 export const VARIABLE_TYPES = [

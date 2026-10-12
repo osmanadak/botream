@@ -18,6 +18,7 @@ export * from './schemas/healing-schemas.js';
 export * from './schemas/ai-command-schemas.js';
 export * from './schemas/ai-explore-schemas.js';
 export * from './schemas/admin-schemas.js';
+export * from './schemas/license-schemas.js';
 export { cronError, describeCron, nextRunTimes } from './schedule/cron.js';
 export * from './templates/task-templates.js';
 

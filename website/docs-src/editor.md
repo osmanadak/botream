@@ -18,7 +18,7 @@ See [Versions and workspaces](versions.html) for pull, push and clone.
 - A task's menu (**⋯**) has the workspace actions, **Edit details** and **Delete**. **Edit details** also holds the task's performance settings and its **Self-healing** choice (**When an element is not found**); see [Finding elements](finding-elements.html).
 - Click a task to open it in the editor.
 
-> **Note:** Only Admins and Developers create and change tasks. A public version is read-only in the editor; pull the task to change it.
+> **Note:** Only users with the **Edit tasks** permission (Developer by default) create and change tasks. A public version is read-only in the editor; pull the task to change it.
 
 ## Editor layout
 
@@ -39,7 +39,7 @@ The panels can be resized by dragging their borders. The line under the center s
 - **Undo** and **Redo** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z).
 - **Record** records what you do in Chrome and in Windows programs; see [Recording](recorder.html). **AI Task Generator** writes commands from a description; see [AI features](ai.html).
 - **History** opens the version history, the compare button next to it compares versions; see [Versions and workspaces](versions.html).
-- **Run** starts the task on an agent, **Debug** starts it with the debugger (Admins and Developers); see [Running tasks](running-tasks.html) and [Debugging](debugging.html).
+- **Run** starts the task on an agent, **Debug** starts it with the debugger (**Debug tasks** permission); see [Running tasks](running-tasks.html) and [Debugging](debugging.html).
 - **Save** (Ctrl+S) writes your local copy. **Push** publishes it as the next public version.
 
 > **Note:** **Run** and **Debug** are disabled while you have unsaved changes: agents run the saved local copy (or the public version), never what is only in your browser.

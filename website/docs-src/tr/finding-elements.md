@@ -140,7 +140,7 @@ Bir seçicinin durumu en son çalıştırmasından gelir:
 
 ### Selector health sayfası {#the-selector-health-page}
 
-Ana menüdeki **Selector health** (Admin ve Developer), ölçülen her seçiciyi en kötüden başlayarak son **24 hours**, **7 days** veya **30 days** için listeler:
+Ana menüdeki **Selector health** (**Edit tasks** yetkisi), ölçülen her seçiciyi en kötüden başlayarak son **24 hours**, **7 days** veya **30 days** için listeler:
 
 - **Status**, **Task**, **Line** ve **Command**.
 - En son çalıştırmadaki ve dönemin en düşük **Similarity** değeri.

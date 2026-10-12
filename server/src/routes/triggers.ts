@@ -16,7 +16,7 @@ export interface TriggerRoutesOptions {
 
 /** Event triggers: kept by the roles that build and schedule tasks. */
 export const triggerRoutes: FastifyPluginAsync<TriggerRoutesOptions> = async (app, { triggerService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
+  app.addHook('preHandler', app.requirePermission('triggers.manage'));
 
   app.get('/triggers', async (): Promise<TriggerDto[]> => triggerService.list());
 

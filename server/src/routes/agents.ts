@@ -5,6 +5,7 @@ import {
   saveAgentGroupRequestSchema,
   updateAgentRequestSchema,
   type AdminAgentDto,
+  type AgentDto,
   type AgentGroupDto,
   type AgentInstallationCheckResponse,
   type AgentInstallerInfoDto,
@@ -40,11 +41,14 @@ const INSTALLER_UPLOAD_LIMIT = 600 * 1024 * 1024;
 const installerUploadQuerySchema = z.object({ fileName: z.string().min(1).max(100) });
 
 /**
- * Agent administration (approval, deactivation) and agent groups. Groups can be read by the
- * roles that create schedules; everything else is Admin only.
+ * Agent administration (approval, deactivation) and agent groups. Groups can be read by users
+ * who run tasks or set up schedules and triggers; everything else needs agents.manage.
  */
 export const agentRoutes: FastifyPluginAsync<AgentRoutesOptions> = async (app, { agentService, agentGroupService, auditService, agentRegistrationToken, downloadsDir, settingsService }) => {
-  const adminOnly = { preHandler: app.requireRole('Admin') };
+  const adminOnly = { preHandler: app.requirePermission('agents.manage') };
+
+  /** Active agents with their live status: for running, capturing and choosing where schedules and triggers run. */
+  app.get('/agents', { preHandler: app.requirePermission('tasks.run', 'executions.viewAll', 'tasks.edit', 'schedules.manage', 'triggers.manage', 'agents.manage') }, async (): Promise<AgentDto[]> => agentService.list());
 
   app.get('/admin/agents', adminOnly, async (): Promise<AdminAgentDto[]> => agentService.adminList());
 
@@ -128,7 +132,7 @@ export const agentRoutes: FastifyPluginAsync<AgentRoutesOptions> = async (app, {
     return agentService.wake(id, requireUser(request), request.ip);
   });
 
-  app.get('/agent-groups', { preHandler: app.requireRole('Admin', 'Developer', 'Runner') }, async (): Promise<AgentGroupDto[]> => agentGroupService.list());
+  app.get('/agent-groups', { preHandler: app.requirePermission('tasks.run', 'agents.manage', 'schedules.manage', 'triggers.manage') }, async (): Promise<AgentGroupDto[]> => agentGroupService.list());
 
   app.post('/agent-groups', adminOnly, async (request, reply): Promise<AgentGroupDto> => {
     const body = parseOrThrow(saveAgentGroupRequestSchema, request.body);

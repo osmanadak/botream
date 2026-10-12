@@ -7,7 +7,7 @@ Her görevin, zamanlamaların ve çalıştırmaların kullandığı numaralı s�
 | | Genel | Yerel |
 |---|---|---|
 | İçerdikleri | Yayınlanmış sürümler; 1, 2, 3… şeklinde numaralanır. Sürümler yayınlandıktan sonra asla değişmez. | Kopyalarınız: çektiğiniz veya klonladığınız görevler ve henüz yayınlamadığınız yeni görevler |
-| Kimler görür | Tüm Admin ve Developer kullanıcıları | Yalnızca siz; hiç yayınlanmamış bir görev başkalarına görünmez |
+| Kimler görür | **Edit tasks** yetkisine sahip herkes | Yalnızca siz; hiç yayınlanmamış bir görev başkalarına görünmez |
 | Kullananlar | Zamanlamalar, görev listesinden yapılan çalıştırmalar, API | Kopyanız üzerinde çalışırken düzenleyiciden başlattığınız çalıştırmalar |
 | Düzenleyicide | Salt okunur | Çekildiğinde düzenlenebilir, klonlandığında salt okunur |
 
@@ -69,7 +69,7 @@ Düğme hangi sürümü oluşturacağınızı belirtir (**Push as version 5**). 
 
 ## Kilidi kaldırma {#release-lock}
 
-Admin kullanıcıları bir kilidi birinin elinden alabilir: **Public** listesindeki görev menüsünde **Release lock of …**. Kişi yayınlamadığı değişiklikleri kaybeder ve ardından herkes görevi çekebilir. Çekme, çekmeyi iptal etme, klonlama ve kaldırılan kilitler denetim günlüğüne kaydedilir.
+**Release task locks** yetkisine sahip kullanıcılar (varsayılan olarak Admin) bir kilidi birinin elinden alabilir: **Public** listesindeki görev menüsünde **Release lock of …**. Kişi yayınlamadığı değişiklikleri kaybeder ve ardından herkes görevi çekebilir. Çekme, çekmeyi iptal etme, klonlama ve kaldırılan kilitler denetim günlüğüne kaydedilir.
 
 ## Sürüm geçmişi {#version-history}
 
@@ -87,7 +87,7 @@ Geçmişteki **Compare** veya **History** yanındaki karşılaştırma düğmesi
 
 ## Yerel kopyayı çalıştırma {#running-a-local-copy}
 
-Düzenleyici gösterdiğini çalıştırır. Yerel bir kopyada (çekilmiş bir kopya veya hiç yayınlanmamış bir görev) **Run**, kaydedilmiş yerel kopyanızı çalıştırır; genel görünümde ise genel sürümü çalıştırır. Yerel çalıştırmalar Admin ve Developer kullanıcıları tarafından kullanılabilir.
+Düzenleyici gösterdiğini çalıştırır. Yerel bir kopyada (çekilmiş bir kopya veya hiç yayınlanmamış bir görev) **Run**, kaydedilmiş yerel kopyanızı çalıştırır; genel görünümde ise genel sürümü çalıştırır. Yerel çalıştırmalar **Debug tasks** yetkisi (varsayılan olarak Developer) gerektirir.
 
 Yerel bir çalıştırma `runtask` ile başka görevleri çağırdığında, varsa bunların yerel kopyalarınızı (çekilmiş veya klonlanmış), yoksa genel sürümlerini kullanır. Bu, bir değişikliği hiçbirini yayınlamadan önce birden fazla görev genelinde test etmenizi sağlar.
 
@@ -97,8 +97,8 @@ Yerel bir çalıştırma `runtask` ile başka görevleri çağırdığında, var
 
 | Eylem | Roller |
 |---|---|
-| Oluşturma, çekme, kaydetme, yayınlama, klonlama, çekmeyi iptal etme | Admin, Developer |
-| Yerel kopyayı çalıştırma | Admin, Developer |
-| Başka birinin kilidini kaldırma | Admin |
+| Oluşturma, çekme, kaydetme, yayınlama, klonlama, çekmeyi iptal etme | Edit tasks |
+| Yerel kopyayı çalıştırma | Debug tasks |
+| Başka birinin kilidini kaldırma | Release task locks |
 
 Bkz. [Kullanıcılar ve roller](users-roles.html).

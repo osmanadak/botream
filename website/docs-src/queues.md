@@ -33,7 +33,7 @@ Open **Queues** and click **New queue**:
 - **Description**: what the items are and which task processes them.
 - **Retries**: how many times a failed item goes back to the queue before it stays failed (0: never, up to 100).
 
-The list shows each queue with its item counts (**new**, **in progress**, **completed**, **failed**), its **Retries** and when it changed. Admins and Developers can edit or delete a queue.
+The list shows each queue with its item counts (**new**, **in progress**, **completed**, **failed**), its **Retries** and when it changed. Users with the **Manage queues** permission (Developer by default) can edit or delete a queue.
 
 > **Warning:** Deleting a queue deletes all its items. Tasks that use it fail until a queue with that name exists again.
 
@@ -134,7 +134,7 @@ Click the items button (or double-click a queue) to open its items:
 - Search by **Reference**.
 - Each item shows its reference (or number), when and by whom it was added, its status, attempt and priority, its **Data** (hover for the whole value) and its **Outcome**: the error, the result, or a link to the execution processing it.
 
-Admins and Developers can also:
+Users with **Manage queues** can also:
 
 - **Back to the queue**: put a **Failed** item back to **New** with its attempts reset.
 - **Delete** an item that is not in progress.
@@ -155,10 +155,10 @@ Tasks read these fields as `$item.Data.invoiceNo$`. Up to 5,000 items can be add
 
 ## Who can use queues
 
-| Role | Access |
+| Permission | Access |
 |------|--------|
-| Admin, Developer | Create, edit and delete queues; add, retry and delete items. |
-| Runner | See queues and their items. |
+| **Manage queues** (Admin, Developer by default) | Create, edit and delete queues; add, retry and delete items. |
+| **Run tasks** (also Runner) | See queues and their items. |
 
 Creating, changing and deleting queues is recorded in the [audit log](monitoring.html#audit-log).
 

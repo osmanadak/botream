@@ -421,7 +421,7 @@ const HUMAN_TASK_FORM = [
     primary: true,
   }),
   optional('assignee', 'string', {
-    description: 'Who may complete it: user names and roles (Admin, Developer, Runner, User), comma separated; anyone with the Inbox when empty',
+    description: 'Who may complete it: user names and role names, comma separated; anyone with the Inbox when empty',
     picker: 'assignee',
   }),
   optional('description', 'string', { description: 'Instructions shown above the form' }),

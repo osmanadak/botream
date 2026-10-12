@@ -14,6 +14,7 @@ import type { HumanTask, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
+import { isAdmin } from './access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 
 const TASK_SELECT = {
@@ -200,13 +201,12 @@ export class HumanTaskService {
   }
 
   private visibleTo(row: Pick<TaskRow, 'assigneesJson'>, user: AuthUser): boolean {
-    if (user.role === 'Admin') return true;
+    if (isAdmin(user)) return true;
     const assignees = parse<string[]>(row.assigneesJson, []);
     if (assignees.length === 0) return true;
-    return assignees.some((assignee) => {
-      const name = assignee.toLowerCase();
-      return name === user.username.toLowerCase() || name === user.role.toLowerCase();
-    });
+    // The user's name or any of their roles' names.
+    const names = new Set([user.username, ...user.roles].map((name) => name.toLowerCase()));
+    return assignees.some((assignee) => names.has(assignee.trim().toLowerCase()));
   }
 
   private async rowOrThrow(id: number): Promise<TaskRow> {

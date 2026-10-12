@@ -83,7 +83,7 @@ Pages and programs change, and an element that was found yesterday may not be fo
 
 Where to look:
 
-- **Selector health** (Admins and Developers) lists every element command that ran recently, worst first, with a status: **Healed**, **Fallback**, **Drifting** (found, but the element changed since it was captured: re-capture it before it breaks) and broken ones. A row opens the editor at that command.
+- **Selector health** (**Edit tasks** permission) lists every element command that ran recently, worst first, with a status: **Healed**, **Fallback**, **Drifting** (found, but the element changed since it was captured: re-capture it before it breaks) and broken ones. A row opens the editor at that command.
 - The failed run's page shows the screen picture and the variables at the moment of the failure; [AI failure analysis](ai.html#ai-failure-analysis) can explain it.
 - An administrator can have a daily selector health report emailed (**Daily selector health report** under **Administration → Settings**, Notifications).
 

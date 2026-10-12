@@ -261,7 +261,7 @@ file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFold
 
 ## Global values {#global-values}
 
-Values that many tasks share — a folder, a web address, a limit, a list of recipients — are kept once on the **Global values** page (Admins and Developers) and read in any task as `$Global.Name$`:
+Values that many tasks share — a folder, a web address, a limit, a list of recipients — are kept once on the **Global values** page (**Manage global values** permission, Developer by default) and read in any task as `$Global.Name$`:
 
 ```botream
 loop --type:eachfile --folder:$Global.InvoiceFolder$ --filter:*.pdf --variable:file
@@ -276,7 +276,7 @@ endloop
 - `$Global$` is read-only in a task (`set --name:Global` is refused) and no variable may be named `Global`. The editor offers the names after `$Global.`.
 - Creating, changing and deleting global values is recorded in the [audit log](monitoring.html#audit-log).
 
-> **Note:** Global values are not secret: every Admin and Developer sees them, and they may appear in logs. Keep passwords and keys in [vaults](vaults.html).
+> **Note:** Global values are not secret: everyone with **Manage global values** sees them, and they may appear in logs. Keep passwords and keys in [vaults](vaults.html).
 
 ## The error of a catch
 

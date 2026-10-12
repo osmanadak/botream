@@ -52,6 +52,7 @@ import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
+import { can } from './access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { GlobalValueService } from './global-value-service.js';
 import type { SettingsService } from './settings-service.js';
@@ -74,9 +75,9 @@ type ExecutionWithRelations = Prisma.ExecutionGetPayload<{ include: typeof EXECU
 
 const ACTIVE_STATUSES: ExecutionStatus[] = ['Pending', 'Running'];
 
-/** Admins and Developers see every execution; other roles only the runs they started. */
+/** executions.viewAll sees every execution; everyone else only the runs they started. */
 export function visibleTo(user: AuthUser): Prisma.ExecutionWhereInput {
-  return user.role === 'Admin' || user.role === 'Developer' ? {} : { triggeredById: user.id };
+  return can(user, 'executions.viewAll') ? {} : { triggeredById: user.id };
 }
 
 function parseJsonRecord(json: string | null): Record<string, unknown> | null {
@@ -166,7 +167,7 @@ interface DebugSession {
 /** How long a debug run may wait with no IDE watching it (closed tab, lost connection) before it is stopped. */
 export const DEBUG_ABANDON_MS = 2 * 60 * 1000;
 
-const DEBUG_ROLES = new Set(['Admin', 'Developer']);
+
 /** How long commands run in a stopped debug run may take (a page load, a long wait…). */
 const DEBUG_RUN_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -189,6 +190,8 @@ export class ExecutionService {
     private readonly audit: AuditService,
     private readonly settings: SettingsService,
     private readonly globalValues: GlobalValueService,
+    /** Refuses runs once the license or the trial is over (every start goes through launch). */
+    private readonly license?: { assertRunsAllowed(): Promise<void> },
   ) {}
 
   private readonly finishListeners: ((execution: ExecutionDto) => void)[] = [];
@@ -211,9 +214,9 @@ export class ExecutionService {
     startAt?: string,
     workspace: TaskWorkspace = 'public',
   ): Promise<ExecutionDto> {
-    // Debugging shows every variable's value, so it is for the roles that edit tasks.
-    if (debug && !DEBUG_ROLES.has(actor.role)) throw AppError.forbidden('Only Admins and Developers can debug tasks');
-    if (workspace === 'local' && !DEBUG_ROLES.has(actor.role)) throw AppError.forbidden('Only Admins and Developers can run local copies');
+    // Debugging shows every variable's value, so it needs its own permission.
+    if (debug && !can(actor, 'tasks.debug')) throw AppError.forbidden('You do not have permission to debug tasks');
+    if (workspace === 'local' && !can(actor, 'tasks.debug')) throw AppError.forbidden('You do not have permission to run local copies');
     return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress, debug, startAt, local: workspace === 'local' });
   }
 
@@ -269,6 +272,8 @@ export class ExecutionService {
     local?: boolean;
   }): Promise<ExecutionDto> {
     const { taskId, agentId, inputs } = request;
+    // Runs of every kind (Run dialog, API, debug, schedules, triggers) stop when the license is over.
+    await this.license?.assertRunsAllowed();
     const localUserId = request.local ? request.triggeredById : null;
     const task = await this.prisma.task.findFirst({
       where: { id: taskId, isActive: true },
@@ -535,7 +540,7 @@ export class ExecutionService {
    * in the stopped run (answered with whether they went through, and why not).
    */
   async sendDebugCommand(command: DebugCommand, user: AuthUser): Promise<{ ok: boolean; message?: string }> {
-    if (!DEBUG_ROLES.has(user.role)) throw AppError.forbidden('Only Admins and Developers can debug tasks');
+    if (!can(user, 'tasks.debug')) throw AppError.forbidden('You do not have permission to debug tasks');
     await this.getVisible(command.executionId, user);
     const session = this.debugSessions.get(command.executionId);
     if (!session) throw AppError.conflict('The execution is not being debugged (it may have finished)');

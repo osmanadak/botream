@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { performanceQuerySchema, saveBusinessUnitRequestSchema, type BusinessUnitDto, type PerformanceReport } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
+import { can } from '../services/access-service.js';
 import type { PerformanceService } from '../services/performance-service.js';
 import { parseOrThrow } from '../utils/errors.js';
 
@@ -13,16 +14,16 @@ export interface PerformanceRoutesOptions {
 }
 
 /**
- * Business units (read by everyone who edits tasks, changed by Admins) and the performance
- * report (Admins only: it shows what every robot and department does).
+ * Business units (read by everyone who edits tasks, changed with performance.view) and the
+ * performance report (performance.view: it shows what every robot and department does).
  */
 export const performanceRoutes: FastifyPluginAsync<PerformanceRoutesOptions> = async (app, { performanceService }) => {
-  const editors = { preHandler: app.requireRole('Admin', 'Developer') };
-  const adminOnly = { preHandler: app.requireRole('Admin') };
+  const editors = { preHandler: app.requirePermission('tasks.edit', 'performance.view') };
+  const adminOnly = { preHandler: app.requirePermission('performance.view') };
 
   app.get('/business-units', editors, async (request): Promise<BusinessUnitDto[]> => {
     const { includeInactive } = parseOrThrow(listUnitsQuerySchema, request.query);
-    return performanceService.listBusinessUnits(includeInactive === 'true' && requireUser(request).role === 'Admin');
+    return performanceService.listBusinessUnits(includeInactive === 'true' && can(requireUser(request), 'performance.view'));
   });
 
   app.post('/business-units', adminOnly, async (request, reply): Promise<BusinessUnitDto> => {

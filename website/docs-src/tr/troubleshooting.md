@@ -83,7 +83,7 @@ Sayfalar ve programlar değişir; dün bulunan bir öğe bugün bulunamayabilir.
 
 Nereye bakmalı:
 
-- **Selector health** (Admin'ler ve Developer'lar), yakın zamanda çalışan her öğe komutunu en kötüden başlayarak bir durumla listeler: **Healed**, **Fallback**, **Drifting** (bulundu, ancak öğe yakalandığından beri değişti: bozulmadan önce yeniden yakalayın) ve bozuk olanlar. Bir satır, düzenleyiciyi o komutta açar.
+- **Selector health** (**Edit tasks** yetkisi), yakın zamanda çalışan her öğe komutunu en kötüden başlayarak bir durumla listeler: **Healed**, **Fallback**, **Drifting** (bulundu, ancak öğe yakalandığından beri değişti: bozulmadan önce yeniden yakalayın) ve bozuk olanlar. Bir satır, düzenleyiciyi o komutta açar.
 - Başarısız çalıştırmanın sayfası, hata anındaki ekran görüntüsünü ve değişkenleri gösterir; [yapay zeka hata analizi](ai.html#ai-failure-analysis) hatayı açıklayabilir.
 - Bir yönetici, günlük seçici sağlığı raporunun e-postayla gönderilmesini sağlayabilir (**Administration → Settings** altında, Notifications bölümünde **Daily selector health report**).
 

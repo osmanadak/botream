@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
-import { App, Form, Input, Modal, Select, Switch } from 'antd';
-import type { RoleName, UserDto } from '@task1/shared';
+import { App, Form, Input, Modal, Select, Switch, Tag } from 'antd';
+import type { UserDto } from '@task1/shared';
+import { roleStyle } from '@/components/Users/RoleBadge';
 import { useRoles, useUserMutations } from '@/hooks/useUsers';
+import { palette } from '@/theme/themeConfig';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
 import { t } from '@/i18n';
 
@@ -11,7 +13,7 @@ interface UserFormValues {
   password?: string;
   firstName?: string;
   lastName?: string;
-  role: RoleName;
+  roles: string[];
   isActive: boolean;
 }
 
@@ -35,8 +37,10 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
   const { data: roles, isLoading: rolesLoading } = useRoles();
   const { create, update } = useUserMutations();
   const isEdit = user !== null;
-  /** The directory keeps the password and decides the role (through the groups). */
+  /** The directory keeps the password and decides the roles (through the groups). */
   const isDirectory = user?.authSource === 'directory';
+  /** Editing yourself as an administrator: the Admin role stays. */
+  const selfAdmin = isSelf && (roles ?? []).some((role) => role.isSystem && user?.roles.includes(role.name));
 
   useEffect(() => {
     if (!open) return;
@@ -47,18 +51,26 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
         email: user.email,
         firstName: user.firstName ?? undefined,
         lastName: user.lastName ?? undefined,
-        role: user.role,
+        roles: user.roles,
         isActive: user.isActive,
       });
     }
   }, [open, user, form]);
+
+  // A new user starts with the Developer role when there is one (as before roles could be changed).
+  useEffect(() => {
+    if (!open || user || !roles) return;
+    if (((form.getFieldValue('roles') as string[] | undefined) ?? []).length > 0) return;
+    const developer = roles.find((role) => role.name === 'Developer');
+    if (developer) form.setFieldValue('roles', [developer.name]);
+  }, [open, user, roles, form]);
 
   const handleSubmit = async (values: UserFormValues) => {
     const common = {
       email: values.email,
       firstName: values.firstName?.trim() || null,
       lastName: values.lastName?.trim() || null,
-      ...(isDirectory ? {} : { role: values.role }),
+      ...(isDirectory ? {} : { roles: values.roles }),
       isActive: values.isActive,
     };
     try {
@@ -69,7 +81,7 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
         });
         message.success(t('User updated'));
       } else {
-        await create.mutateAsync({ ...common, role: values.role, username: values.username, password: values.password ?? '' });
+        await create.mutateAsync({ ...common, roles: values.roles, username: values.username, password: values.password ?? '' });
         message.success(t('User created'));
       }
       onClose();
@@ -96,7 +108,7 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
       confirmLoading={create.isPending || update.isPending}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={handleSubmit} initialValues={{ role: 'Developer', isActive: true }}>
+      <Form form={form} layout="vertical" onFinish={handleSubmit} initialValues={{ roles: [], isActive: true }}>
         <Form.Item
           name="username"
           label={t('Username')}
@@ -129,7 +141,7 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
         {isDirectory ? (
           <p style={{ color: '#475467', fontSize: 13 }}>
             {t(
-              'This is a directory account: it signs in with its Active Directory / LDAP password, and its role follows its directory groups at every sign-in (Settings → Directory). Deactivate it here to keep it out of Botream.',
+              'This is a directory account: it signs in with its Active Directory / LDAP password, and its roles follow its directory groups at every sign-in (the directory groups of each role, on the Roles page). Deactivate it here to keep it out of Botream.',
             )}
           </p>
         ) : (
@@ -143,11 +155,46 @@ export function UserFormModal({ open, user, isSelf, onClose }: UserFormModalProp
           </Form.Item>
         )}
         <div className="flex gap-4">
-          <Form.Item name="role" label={t('Role')} className="flex-1" rules={[{ required: true }]}>
+          <Form.Item
+            name="roles"
+            label={t('Roles')}
+            className="min-w-0 flex-1"
+            rules={[{ required: true, type: 'array', min: 1, message: t('Choose at least one role') }]}
+            extra={
+              isDirectory
+                ? t('Set by the directory groups at every sign-in.')
+                : selfAdmin
+                  ? t('You cannot remove the Admin role from yourself.')
+                  : t('The user may do what any of their roles allows.')
+            }
+          >
             <Select
+              mode="multiple"
               loading={rolesLoading}
-              disabled={isSelf || isDirectory}
-              options={roles?.map((role) => ({ value: role.name, label: role.name, title: role.description ?? '' }))}
+              disabled={isDirectory}
+              placeholder={t('Choose one or more roles')}
+              optionFilterProp="label"
+              tagRender={({ label, value, closable, onClose }) => {
+                const style = roleStyle(String(value));
+                return (
+                  <Tag bordered={false} closable={closable} onClose={onClose} style={{ ...style, marginInlineEnd: 4, fontWeight: 500 }}>
+                    {label}
+                  </Tag>
+                );
+              }}
+              options={roles?.map((role) => ({
+                value: role.name,
+                label: role.name,
+                // Admins keep their own Admin role.
+                disabled: selfAdmin && role.isSystem,
+                description: role.isSystem ? t('All permissions') : role.description,
+              }))}
+              optionRender={(option) => (
+                <div className="leading-tight">
+                  <div>{option.label}</div>
+                  {option.data.description && <div style={{ color: palette.textMuted, fontSize: 12, whiteSpace: 'normal' }}>{option.data.description}</div>}
+                </div>
+              )}
             />
           </Form.Item>
           <Form.Item name="isActive" label={t('Active')} valuePropName="checked">

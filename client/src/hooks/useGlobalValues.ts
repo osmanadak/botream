@@ -13,9 +13,9 @@ const globalValuesKey = ['global-values'] as const;
  */
 export const useGlobalValueNames = create<{ names: readonly string[] }>(() => ({ names: [] }));
 
-/** The global values (Admins and Developers); also keeps {@link useGlobalValueNames} current. */
+/** The global values (users with the globals.manage permission); also keeps {@link useGlobalValueNames} current. */
 export function useGlobalValues() {
-  const canRead = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
+  const canRead = useAuthStore((state) => state.can('globals.manage'));
   const query = useQuery({ queryKey: globalValuesKey, queryFn: globalValueService.list, enabled: canRead, staleTime: 30_000 });
   useEffect(() => {
     if (query.data) useGlobalValueNames.setState({ names: query.data.map((global) => global.name) });

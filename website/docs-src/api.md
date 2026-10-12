@@ -100,20 +100,20 @@ The documentation is on by default except in production. An installed Botream Se
 
 The table summarizes the main groups. The Swagger UI lists every route.
 
-| Group | Main routes | Roles |
+| Group | Main routes | Permissions (any of) |
 |---|---|---|
 | Auth | `POST /api/auth/login`, `/refresh`, `/logout`, `GET /api/auth/me` | Public / any signed-in user |
-| Tasks | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, versions, pull, push, clone, `GET/POST /api/folders` | Admin, Developer |
-| Executions | `POST /api/executions` (run a task), `GET /api/executions`, `GET /api/executions/{id}`, `/logs`, `/failure`, `/cancel`, `GET /api/dashboard/stats` | Admin, Developer, Runner |
-| Schedules | `GET/POST /api/schedules`, `PUT/DELETE /api/schedules/{id}`, `POST /api/schedules/{id}/run`, `GET /api/schedules/status` | Admin, Developer, Runner |
-| Queues | `GET /api/queues`, `GET /api/queues/{id}/items` (Runner too); create and change queues, `POST /api/queues/{id}/items` to add items, retry and delete items | Admin, Developer (read: also Runner) |
-| Vaults | `GET /api/vaults`, `GET /api/vaults/{id}/credentials`, credential routes (subject to the user's vault access); creating vaults and granting access is for Admins. No route ever returns a password. | Admin, Developer, Runner / Admin |
-| Agents | `GET /api/agents` (live status), `GET /api/agent-groups`; approve and manage agents under `/api/admin/agents`, manage groups | Admin, Developer, Runner / Admin |
-| Self-healing | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary` | Admin, Developer (summary: also Runner) |
-| Performance | `GET /api/performance`, `GET /api/performance/export` (Excel), business units | Admin (business unit list: Admin, Developer) |
-| AI | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Admin, Developer; analysis also Runner |
-| Administration | `/api/users`, `/api/roles`, `/api/settings`, `/api/audit-logs` | Admin |
-| System | `GET /api/system/health` (public probe), `GET /api/system/health/details` | Public / Admin |
+| Tasks | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, versions, pull, push, clone, `GET/POST /api/folders` | Edit tasks (release a lock: Release task locks) |
+| Executions | `POST /api/executions` (run a task), `GET /api/executions`, `GET /api/executions/{id}`, `/logs`, `/failure`, `/cancel`, `GET /api/dashboard/stats` | Run tasks (to look only: See all runs) |
+| Schedules | `GET/POST /api/schedules`, `PUT/DELETE /api/schedules/{id}`, `POST /api/schedules/{id}/run`, `GET /api/schedules/status` | Manage schedules |
+| Queues | `GET /api/queues`, `GET /api/queues/{id}/items`; create and change queues, `POST /api/queues/{id}/items` to add items, retry and delete items | Manage queues (read: also Run tasks) |
+| Vaults | `GET /api/vaults`, `GET /api/vaults/{id}/credentials`, credential routes (subject to the user's vault access); creating vaults and granting access needs Manage vaults. No route ever returns a password. | Run tasks, Use every vault, Manage vaults / Manage vaults |
+| Agents | `GET /api/agents` (live status), `GET /api/agent-groups`; approve and manage agents under `/api/admin/agents`, manage groups | Run tasks (and the other permissions that pick agents) / Manage agents |
+| Self-healing | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary` | Edit tasks (summary: also Run tasks) |
+| Performance | `GET /api/performance`, `GET /api/performance/export` (Excel), business units | See performance (business unit list: also Edit tasks) |
+| AI | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Edit tasks; analysis: Run tasks or See all runs |
+| Administration | `/api/users`, `/api/roles` (`GET /api/roles/names`: everyone), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |
+| System | `GET /api/system/health` (public probe), `GET /api/system/health/details` | Public / See system health |
 
 Live updates (execution logs, agent status) are not part of the REST API: the web app receives them over Socket.io on `/monitor`.
 
@@ -151,14 +151,16 @@ Poll `GET /api/executions/{id}` until the status is final. When a run failed, `G
 
 > **Tip:** To feed a robot with work instead of starting it per item, add items to a [work queue](queues.html) with `POST /api/queues/{id}/items` and let a schedule process the queue.
 
-## Roles
+## Roles and permissions {#roles}
 
-API calls follow the same rules as the web app. In short:
+API calls follow the same rules as the web app: the user's roles and their [permissions](users-roles.html#permissions) decide, and a change of roles applies to the next call (no new token needed). Each route in the Swagger UI lists the permissions that allow it. With the default roles:
 
 | Role | Through the API |
 |---|---|
-| **Admin** | Everything, including users, settings, agents, vault administration, audit log and performance |
-| **Developer** | Tasks and folders, runs (including the user's local copies with `"workspace": "local"`), schedules, queues, vaults, self-healing, AI features |
-| **Runner** | Run tasks, see the runs they started, schedules, read queues, use the vaults granted to them, agent status, failure analysis |
+| **Admin** | Everything, including users and roles, settings, agents, vault administration, audit log and performance |
+| **Developer** | Tasks and folders, runs (including the user's local copies with `"workspace": "local"`), schedules, triggers, queues, global values, every vault, self-healing, AI features |
+| **Runner** | Run tasks, see the runs they started, read queues, use the vaults granted to them, agent status, failure analysis |
 
-Runners only see the executions they started; for executions they may not see, the API answers `404`. Every security-relevant call (sign-ins, changes, credential access) is written to the audit log. See [Users and roles](users-roles.html) for details.
+`GET /api/auth/me` returns the signed-in user with `roles` (names) and `permissions` (what they may do). Users are created and changed with `roles: ["Runner", "Finance"]`; the older `role: "Runner"` is still accepted, and `role` in answers is the first of `roles` (deprecated).
+
+Without **See all runs**, users only see the executions they started; for executions they may not see, the API answers `404`. Every security-relevant call (sign-ins, changes, credential access) is written to the audit log. See [Users and roles](users-roles.html) for details.

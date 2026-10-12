@@ -1,61 +1,80 @@
 # Users and roles
 
-Every person who signs in to Botream has a user account with exactly one role, and the role decides which pages they see and what the server lets them do.
+Every person who signs in to Botream has a user account with one or more roles. A role is a set of **permissions**; a user may do what any of their roles allows. The permissions decide which pages people see and what the server lets them do.
 
-## Roles
+## Roles {#roles}
 
-Botream has four built-in roles. You cannot add roles or change their permissions; you assign a role to each user.
+Botream starts with four roles. Administrators can change them and add their own under **Administration → Roles**.
 
-| Role | Typical user | In short |
-|------|--------------|----------|
-| **Admin** | Platform administrator | Everything, including users, agents, vaults, settings and the audit log. |
-| **Developer** | RPA developer | Builds, runs, debugs and schedules tasks; uses every vault. |
-| **Runner** | Operator | Runs tasks and follows their own runs; uses the vaults granted to them. |
-| **User** | Business user | Can sign in and see the dashboard welcome page; no access to tasks or runs. |
+| Role | Typical user | Permissions |
+|------|--------------|-------------|
+| **Admin** | Platform administrator | All permissions, always (also those added in later versions). |
+| **Developer** | RPA developer | Edit tasks, Debug tasks, Run tasks, See all runs, Manage schedules, Manage triggers, Manage queues, Manage global values, Use every vault. |
+| **Runner** | Operator | Run tasks. |
+| **User** | Business user | None: the dashboard and their Inbox only. |
 
-### What each role can do
+**Admin** is built in: it cannot be renamed, changed or deleted, and at least one active user always keeps it. Developer, Runner and User are ordinary roles: rename them, change their permissions or delete them when nobody has them any more.
 
-These are the permissions the server enforces. The **Administration → Roles** page shows the same table.
+### Permissions {#permissions}
 
-| Capability | Admin | Developer | Runner | User |
-|------------|:-----:|:---------:|:------:|:----:|
-| Create, edit and delete tasks and folders | Yes | Yes | – | – |
-| Capture web and desktop elements | Yes | Yes | – | – |
-| Start and stop task runs | Yes | Yes | Yes | – |
-| See every execution and its live log | Yes | Yes | – | – |
-| See the executions they started | Yes | Yes | Yes | – |
-| Create, change and run schedules (API) | Yes | Yes | Yes | – |
-| Schedules page in the web app | Yes | Yes | – | – |
-| Create vaults and grant access to them | Yes | – | – | – |
-| Use credentials | Every vault | Every vault | Granted vaults | – |
-| Add, change and delete credentials | Yes | – | – | – |
-| Manage users and roles | Yes | – | – | – |
-| Approve agents and manage agent groups | Yes | – | – | – |
-| Settings, audit log, system health, performance report | Yes | – | – | – |
-| Sign in and see the dashboard | Yes | Yes | Yes | Yes |
+These are the permissions a role can have. The server checks them on every request, and a change applies at once: people do not need to sign in again.
 
-### Pages per role
+| Group | Permission | Allows |
+|-------|------------|--------|
+| Tasks | **Edit tasks** | Create, edit and delete tasks and folders; capture elements, record, use the AI generator and healing suggestions. |
+| Tasks | **Debug tasks** | Debug tasks, run local copies and run selected blocks from the editor. |
+| Tasks | **Run tasks** | Start, pause and stop runs from the Run dialog or the [API](api.html); see their own runs, the queues, and the vaults granted to them. |
+| Tasks | **Release task locks** | Release another user's lock on a pulled task (their local changes are discarded). |
+| Runs and automation | **See all runs** | See every run and its live log, not only the runs they started. |
+| Runs and automation | **Manage schedules** | Create, change, delete and run [schedules](schedules.html). |
+| Runs and automation | **Manage triggers** | Create, change and delete event triggers. |
+| Runs and automation | **Manage queues** | Create, change and delete [work queues](queues.html); add, retry and delete their items. |
+| Runs and automation | **Manage global values** | See and change the global values tasks use (`$Global.Name$`). |
+| Credentials | **Use every vault** | Read every vault and use its credentials without a grant. |
+| Credentials | **Manage vaults** | Create, change and delete vaults, their credentials and who may use them. |
+| Administration | **Manage users and roles** | Create and change users, their roles and the roles themselves. |
+| Administration | **Manage agents** | Approve and change agents and agent groups, the registration token, installers and updates. |
+| Administration | **Manage settings** | Change system settings and directory sign-in. |
+| Administration | **See the audit log** | Search the audit log. |
+| Administration | **See system health** | See SQL Server, scheduler and process health details. |
+| Administration | **See performance** | See and export the [performance report](performance.html) and manage business units. |
 
-The menu shows only the pages a role may open:
+Everyone who signs in sees the dashboard and their [Inbox](inbox.html), whatever their roles.
 
-| Page | Roles |
-|------|-------|
-| **Dashboard** | All (the **User** role sees a welcome page without run figures) |
-| **Tasks**, **Selector health**, **Schedules** | Admin, Developer |
-| **Executions**, **Queues**, **Vaults** | Admin, Developer, Runner |
-| **Administration**: **Users**, **Roles**, **Agents**, **Settings**, **Performance**, **Audit log**, **System health** | Admin |
+### Pages and permissions {#pages-per-role}
 
-Runners start tasks and manage schedules through the [API](api.html); in the web app they follow their runs under **Executions**, see the queues and use the vaults granted to them. See [Running tasks](running-tasks.html) and [Vaults and credentials](vaults.html).
+The menu shows only the pages a user's permissions open:
 
-### Role descriptions
+| Page | Permission (any of) |
+|------|---------------------|
+| **Dashboard**, **Inbox** | Everyone (without Run tasks or See all runs the dashboard is a welcome page without run figures) |
+| **Tasks**, **Selector health** | Edit tasks |
+| **Executions** | Run tasks, See all runs |
+| **Schedules** | Manage schedules |
+| **Queues** | Run tasks, Manage queues |
+| **Vaults** | Run tasks, Use every vault, Manage vaults |
+| **Administration → Users**, **Roles** | Manage users and roles |
+| **Administration → Agents** | Manage agents |
+| **Administration → Settings** | Manage settings |
+| **Administration → Performance** | See performance |
+| **Administration → Audit log** | See the audit log |
+| **Administration → System health** | See system health |
 
-On **Administration → Roles**, each role card shows the number of active users and a description. Click the edit button on a card to change the description, for example to say who in your company gets the role.
+### Manage roles {#manage-roles}
 
-## Manage users
+Open **Administration → Roles**. The list shows each role with its description, how many permissions it has (Admin: **All permissions**), its directory groups and how many active users have it.
 
-Open **Administration → Users**. The list shows each user's name, username and email, **Role**, **Status** (**Active** or **Inactive**) and **Last login**. Search by name, username or email.
+- **New role** opens the role form: **Name** (unique, at most 50 characters), **Description**, the **Permissions** grouped as in the table above (tick a group's box to tick all of it; each permission says what it allows) and **Directory groups** (see [Directory sign-in](#directory-sign-in)).
+- **Edit** opens the same form, with the users who have the role. For **Admin** only the description and the directory groups can change.
+- **Delete** removes a role nobody has (deactivated users count too). Vault access given to the role ends with it. Admin cannot be deleted.
 
-### Add a user
+> **Tip:** Make roles from what people do, for example *Finance operator* with **Run tasks**, and give a vault to that role. Someone who also builds tasks gets *Developer* as a second role.
+
+## Manage users {#manage-users}
+
+Open **Administration → Users**. The list shows each user's name, username and email, **Roles**, **Status** (**Active** or **Inactive**) and **Last login**. Search by name, username or email.
+
+### Add a user {#add-a-user}
 
 Click **Add user** and fill in the **New user** dialog:
 
@@ -65,18 +84,18 @@ Click **Add user** and fill in the **New user** dialog:
 | **Email** | A valid address; each address can belong to one user only. |
 | **First name**, **Last name** | Optional. |
 | **Password** | See the password policy below. |
-| **Role** | One of the four roles (default **Developer**). |
+| **Roles** | One or more roles. The user may do what any of them allows. |
 | **Active** | Whether the user can sign in. |
 
-### Edit a user
+### Edit a user {#edit-a-user}
 
 Choose **Edit** in the row's menu, or double-click the row. Leave **New password** blank to keep the current password.
 
-Changing a user's password or role, or deactivating them, signs them out on every device at once.
+A change of roles applies to the user's next click; they stay signed in. Changing a user's password, or deactivating them, signs them out on every device at once.
 
-> **Note:** You cannot change your own role or deactivate your own account, and at least one active Admin must always remain.
+> **Note:** You cannot remove the Admin role from yourself or deactivate your own account, and at least one active user must always keep the Admin role.
 
-### Deactivate a user
+### Deactivate a user {#deactivate-a-user}
 
 Choose **Deactivate** in the row's menu. The user is signed out immediately and can no longer log in. Users are never deleted: their history, such as the runs they started and their audit entries, stays intact. To let them back in, edit the user and switch **Active** on.
 
@@ -92,16 +111,20 @@ People can sign in with their Active Directory (or other LDAP directory) user na
 | **Sign-in domain** | `company.local` | Active Directory: `ali` signs in as `ali@company.local`. |
 | **Lookup account** and its password | `CN=svc-botream,OU=Service,DC=company,DC=local` | Optional with Active Directory; needed for other directories. |
 | **User name attribute** | `sAMAccountName` | `uid` for most other directories. |
-| **Admin / Developer / Runner / User groups** | `Botream Admins` | Group names separated by commas, or full DNs separated by semicolons. `*` in **User groups** lets every directory user in as User. |
+
+Which roles directory users get is set on the roles: open a role under **Administration → Roles** and enter its **Directory groups**, as group names (for example `Botream Admins`) or full DNs. `*` gives the role to every directory user.
 
 - People sign in as `ali`, `COMPANY\ali` or `ali@company.local`. The directory checks the password; Botream never stores it.
-- The first sign-in creates the Botream account (name and email from the directory). Every sign-in sets the role again from the groups: the highest role whose groups the person is in, nested groups included in Active Directory. Someone in none of the groups cannot sign in.
-- On **Users**, directory accounts carry a **Directory** tag. Their password and role cannot be changed in Botream; **Deactivate** keeps them out.
+- The first sign-in creates the Botream account (name and email from the directory). Every sign-in sets the roles again from the groups: the person gets **every** role whose directory groups include one of their groups, nested groups included in Active Directory. Someone who gets no role cannot sign in.
+- On **Users**, directory accounts carry a **Directory** tag. Their password and roles cannot be changed in Botream; **Deactivate** keeps them out.
 - A local account is never taken over by a directory account of the same name.
-- **Test sign-in** on the settings card tries an account with the saved settings and shows its groups and the role it would get, without creating anything.
+- **Test sign-in** on the settings card tries an account with the saved settings and shows its groups and the roles it would get, without creating anything.
+
+> **Note:** Before roles had directory groups, the groups were four settings (Admin, Developer, Runner and User groups). An upgrade moves them to the directory groups of those four roles.
 
 > **Tip:** Keep one local Admin account, so you can still sign in when the directory cannot be reached.
-## Password policy
+
+## Password policy {#password-policy}
 
 Passwords must:
 
@@ -111,7 +134,7 @@ Passwords must:
 
 Passwords are stored only as bcrypt hashes; nobody, administrators included, can read them.
 
-## Signing in and sessions
+## Signing in and sessions {#signing-in-and-sessions}
 
 - Sign in with your username and password. A failed sign-in does not tell whether the username exists.
 - Sign-in attempts are rate limited per minute (10 by default), so passwords cannot be guessed quickly.
@@ -121,6 +144,6 @@ Passwords are stored only as bcrypt hashes; nobody, administrators included, can
 
 The token lifetimes and the sign-in rate limit are part of the server's configuration file; see [Install the server](install-server.html).
 
-## Audit
+## Audit {#audit}
 
-Sign-ins (successful and failed), sign-outs, refresh-token reuse, user creation, changes and deactivation, and role description changes are recorded in the [audit log](monitoring.html#audit-log). Failed sign-ins include the reason, for example an unknown user, a wrong password, a directory account in none of the groups or an unreachable directory. **Test sign-in** on the settings page is recorded too.
+Sign-ins (successful and failed), sign-outs, refresh-token reuse, user creation, changes (with the roles before and after) and deactivation, and roles created, changed and deleted are recorded in the [audit log](monitoring.html#audit-log). Failed sign-ins include the reason, for example an unknown user, a wrong password, a directory account that gets no role or an unreachable directory. **Test sign-in** on the settings page is recorded too.

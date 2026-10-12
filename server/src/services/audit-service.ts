@@ -57,7 +57,9 @@ export const AUDIT_ACTIONS = {
   agentTokenView: 'AGENT_TOKEN_VIEW',
   mailTest: 'MAIL_TEST',
   retentionRun: 'RETENTION_RUN',
+  roleCreate: 'ROLE_CREATE',
   roleUpdate: 'ROLE_UPDATE',
+  roleDelete: 'ROLE_DELETE',
   agentApprove: 'AGENT_APPROVE',
   agentReject: 'AGENT_REJECT',
   agentActivate: 'AGENT_ACTIVATE',
@@ -76,6 +78,8 @@ export const AUDIT_ACTIONS = {
   queueCreate: 'QUEUE_CREATE',
   queueUpdate: 'QUEUE_UPDATE',
   queueDelete: 'QUEUE_DELETE',
+  /** An administrator installed a license file (Administration → Licenses). */
+  licenseUpload: 'LICENSE_UPLOAD',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

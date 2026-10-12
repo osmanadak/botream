@@ -9,11 +9,11 @@ export interface SelectorHealthRoutesOptions {
 
 /** Selector health: the figures for the dashboard, and the report of every selector for task authors. */
 export const selectorHealthRoutes: FastifyPluginAsync<SelectorHealthRoutesOptions> = async (app, { selectorHealthService }) => {
-  app.get('/selector-health/summary', { preHandler: app.requireRole('Admin', 'Developer', 'Runner') }, async (request): Promise<SelectorHealthSummary> =>
+  app.get('/selector-health/summary', { preHandler: app.requirePermission('tasks.run', 'tasks.edit') }, async (request): Promise<SelectorHealthSummary> =>
     selectorHealthService.summary(parseOrThrow(selectorHealthQuerySchema, request.query).days),
   );
 
-  app.get('/selector-health', { preHandler: app.requireRole('Admin', 'Developer') }, async (request): Promise<SelectorHealthReport> =>
+  app.get('/selector-health', { preHandler: app.requirePermission('tasks.edit') }, async (request): Promise<SelectorHealthReport> =>
     selectorHealthService.report(parseOrThrow(selectorHealthQuerySchema, request.query).days),
   );
 };

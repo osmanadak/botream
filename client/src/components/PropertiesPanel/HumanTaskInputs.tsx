@@ -1,6 +1,6 @@
 import { Select } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { ROLE_NAMES } from '@task1/shared';
+import { useRoleNames } from '@/hooks/useUsers';
 import { t } from '@/i18n';
 import { userService } from '@/services/userService';
 import { useAuthStore } from '@/store/authStore';
@@ -36,18 +36,18 @@ export function OutcomesInput({ value, onChange }: ListInputProps) {
 }
 
 /**
- * Who may complete the task: roles, and user names (listed for administrators, who can see the
+ * Who may complete the task: roles, and user names (listed for user managers, who can see the
  * users; others type them). Empty: anyone with the Inbox.
  */
 export function AssigneeInput({ value, onChange }: ListInputProps) {
-  const isAdmin = useAuthStore((state) => state.hasRole('Admin'));
+  const canListUsers = useAuthStore((state) => state.can('users.manage'));
   const { data: users } = useQuery({
     queryKey: ['users', 'assignee-options'],
     queryFn: () => userService.list({ page: 1, pageSize: 100 }),
-    enabled: isAdmin,
+    enabled: canListUsers,
     staleTime: 60_000,
   });
-  const roles = ROLE_NAMES.map((role) => ({ value: role, label: t('{role} (role)', { role }) }));
+  const roles = useRoleNames().map((role) => ({ value: role, label: t('{role} (role)', { role }) }));
   const userOptions = (users?.items ?? [])
     .filter((user) => user.isActive)
     .map((user) => ({
@@ -62,7 +62,7 @@ export function AssigneeInput({ value, onChange }: ListInputProps) {
       tokenSeparators={[',']}
       placeholder={t('Anyone who has the Inbox')}
       options={[
-        { label: t('Roles'), options: roles },
+        ...(roles.length > 0 ? [{ label: t('Roles'), options: roles }] : []),
         ...(userOptions.length > 0 ? [{ label: t('Users'), options: userOptions }] : []),
       ]}
       onChange={(next: string[]) => onChange(join(next))}

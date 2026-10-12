@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { App, Button, Card, Dropdown, Input, Modal, Table, Tag, Tooltip, type MenuProps, type TableProps } from 'antd';
 import { EditOutlined, MoreOutlined, PlusOutlined, SearchOutlined, StopOutlined } from '@ant-design/icons';
-import type { RoleName, UserDto } from '@task1/shared';
+import type { UserDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { UserAvatar } from '@/components/Common/UserAvatar';
-import { RoleBadge } from '@/components/Users/RoleBadge';
+import { RoleBadges } from '@/components/Users/RoleBadge';
 import { UserFormModal } from '@/components/Users/UserFormModal';
 import { useUserMutations, useUsers } from '@/hooks/useUsers';
 import { t } from '@/i18n';
@@ -83,7 +83,7 @@ export default function UsersPage() {
                   <span style={{ marginLeft: 8, color: palette.textSubtle, fontWeight: 400, fontSize: 12 }}>{t('(you)')}</span>
                 )}
                 {user.authSource === 'directory' && (
-                  <Tooltip title={t('Signs in with the directory (Active Directory / LDAP) password; the role follows the directory groups')}>
+                  <Tooltip title={t('Signs in with the directory (Active Directory / LDAP) password; the roles follow the directory groups')}>
                     <Tag bordered={false} color="blue" style={{ marginLeft: 8, fontWeight: 500 }}>
                       {t('Directory')}
                     </Tag>
@@ -99,7 +99,7 @@ export default function UsersPage() {
         );
       },
     },
-    { title: t('Role'), dataIndex: 'role', width: 140, render: (role: RoleName) => <RoleBadge role={role} /> },
+    { title: t('Roles'), dataIndex: 'roles', width: 240, render: (roles: string[]) => <RoleBadges roles={roles} /> },
     { title: t('Status'), dataIndex: 'isActive', width: 130, render: (active: boolean) => <StatusIndicator active={active} /> },
     {
       title: t('Last login'),

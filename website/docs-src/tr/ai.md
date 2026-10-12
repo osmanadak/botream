@@ -48,7 +48,7 @@ Modelle yalnızca Botream Server konuşur ve yalnızca aşağıdaki özellikler 
 
 ## AI Görev Üreticisi {#ai-task-generator}
 
-Düzenleyebileceğiniz bir görevi açın (yerel çalışma alanınıza çekilmiş, bkz. [Sürümler](versions.html)) ve düzenleyici araç çubuğunda **AI Task Generator** düğmesine tıklayın. Admin ve Developer rolleri bunu kullanabilir. İletişim kutusunun iki modu vardır.
+Düzenleyebileceğiniz bir görevi açın (yerel çalışma alanınıza çekilmiş, bkz. [Sürümler](versions.html)) ve düzenleyici araç çubuğunda **AI Task Generator** düğmesine tıklayın. **Edit tasks** yetkisine sahip kullanıcılar (varsayılan olarak Developer) bunu kullanabilir. İletişim kutusunun iki modu vardır.
 
 ### Görevi yazma {#write-the-task}
 
@@ -194,6 +194,6 @@ Bir çalıştırma başarısız olduğunda yürütme sayfası, hata anındaki ha
 1. Başarısız çalıştırmayı **Executions** üzerinden açın.
 2. **Analyze with AI** düğmesine tıklayın.
 
-Model, ne olduğunu, olası nedeni ve nasıl düzeltileceğini tarayıcınızın dilinde yazar. Yanıt çalıştırmayla birlikte saklanır; böylece başkaları da onu model ve zamanla birlikte görür. **Analyze again** yeni bir yanıt ister. Admin, Developer ve Runner rolleri bunu görebildikleri çalıştırmalarda kullanabilir; yalnızca başarısız çalıştırmalar analiz edilebilir.
+Model, ne olduğunu, olası nedeni ve nasıl düzeltileceğini tarayıcınızın dilinde yazar. Yanıt çalıştırmayla birlikte saklanır; böylece başkaları da onu model ve zamanla birlikte görür. **Analyze again** yeni bir yanıt ister. Görev çalıştıran veya tüm çalıştırmaları gören kullanıcılar bunu görebildikleri çalıştırmalarda kullanabilir; yalnızca başarısız çalıştırmalar analiz edilebilir.
 
 > **Uyarı:** AI yanılabilir. Harekete geçmeden önce açıklamayı kontrol edin.

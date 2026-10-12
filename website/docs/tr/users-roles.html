@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kullanıcılar ve roller · Botream Dokümanlar</title>
-<meta name="description" content="Botream'de oturum açan her kişinin tam olarak bir role sahip bir kullanıcı hesabı vardır; rol, kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini belirler.">
+<meta name="description" content="Botream'de oturum açan her kişinin bir veya daha fazla role sahip bir kullanıcı hesabı vardır. Rol bir yetkiler kümesidir; kullanıcı, rollerinden herhangi birinin izin verdiği her şeyi yapabilir. Kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini yetkiler belirler.">
 <link rel="alternate" hreflang="en" href="../users-roles.html">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,184 +25,209 @@
   <span class="version">v0.1.1</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Botream dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="formulas.html">Formüller</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="sap.html">SAP otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="triggers.html">Tetikleyiciler</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="inbox.html">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html" aria-current="page">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Botream dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="formulas.html">Formüller</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="sap.html">SAP otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="triggers.html">Tetikleyiciler</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="inbox.html">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html" aria-current="page">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="licenses.html">Lisanslar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
   <main class="content">
     <article>
       <h1>Kullanıcılar ve roller</h1>
-      <p>Botream&#39;de oturum açan her kişinin tam olarak bir role sahip bir kullanıcı hesabı vardır; rol, kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini belirler.</p>
+      <p>Botream&#39;de oturum açan her kişinin bir veya daha fazla role sahip bir kullanıcı hesabı vardır. Rol bir <strong>yetkiler</strong> kümesidir; kullanıcı, rollerinden herhangi birinin izin verdiği her şeyi yapabilir. Kişinin hangi sayfaları göreceğini ve sunucunun ona neler yapma izni vereceğini yetkiler belirler.</p>
 <h2 id="roles"><a class="anchor" href="#roles" aria-hidden="true">#</a>Roller</h2>
-<p>Botream&#39;in dört yerleşik rolü vardır. Rol ekleyemez veya rollerin yetkilerini değiştiremezsiniz; her kullanıcıya bir rol atarsınız.</p>
+<p>Botream dört rolle başlar. Yöneticiler bunları değiştirebilir ve <strong>Administration → Roles</strong> altında kendi rollerini ekleyebilir.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Rol</th>
 <th>Tipik kullanıcı</th>
-<th>Kısaca</th>
+<th>Yetkiler</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><strong>Admin</strong></td>
 <td>Platform yöneticisi</td>
-<td>Kullanıcılar, ajanlar, kasalar, ayarlar ve denetim kaydı dahil her şey.</td>
+<td>Her zaman tüm yetkiler (sonraki sürümlerde eklenenler de).</td>
 </tr>
 <tr>
 <td><strong>Developer</strong></td>
 <td>RPA geliştiricisi</td>
-<td>Görev oluşturur, çalıştırır, hata ayıklar ve zamanlar; tüm kasaları kullanır.</td>
+<td>Edit tasks, Debug tasks, Run tasks, See all runs, Manage schedules, Manage triggers, Manage queues, Manage global values, Use every vault.</td>
 </tr>
 <tr>
 <td><strong>Runner</strong></td>
 <td>Operatör</td>
-<td>Görev çalıştırır ve kendi çalıştırmalarını takip eder; kendisine erişim izni verilen kasaları kullanır.</td>
+<td>Run tasks.</td>
 </tr>
 <tr>
 <td><strong>User</strong></td>
 <td>İş kullanıcısı</td>
-<td>Oturum açabilir ve gösterge panelinin karşılama sayfasını görebilir; görevlere veya çalıştırmalara erişimi yoktur.</td>
+<td>Yok: yalnızca gösterge paneli ve kendi Inbox&#39;ı.</td>
 </tr>
 </tbody></table>
-</div><h3 id="what-each-role-can-do"><a class="anchor" href="#what-each-role-can-do" aria-hidden="true">#</a>Her rol neler yapabilir</h3>
-<p>Bunlar sunucunun uyguladığı yetkilerdir. <strong>Administration → Roles</strong> sayfası aynı tabloyu gösterir.</p>
+</div><p><strong>Admin</strong> yerleşik bir roldür: yeniden adlandırılamaz, değiştirilemez ve silinemez; en az bir etkin kullanıcı her zaman bu role sahip olur. Developer, Runner ve User sıradan rollerdir: adlarını ve yetkilerini değiştirebilir, artık kimsede yoklarsa silebilirsiniz.</p>
+<h3 id="permissions"><a class="anchor" href="#permissions" aria-hidden="true">#</a>Yetkiler</h3>
+<p>Bir rolün sahip olabileceği yetkiler şunlardır. Sunucu bunları her istekte denetler ve bir değişiklik hemen geçerli olur: kişilerin yeniden oturum açması gerekmez.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Yetenek</th>
-<th align="center">Admin</th>
-<th align="center">Developer</th>
-<th align="center">Runner</th>
-<th align="center">User</th>
+<th>Grup</th>
+<th>Yetki</th>
+<th>İzin verdiği</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Görev ve klasör oluşturma, düzenleme ve silme</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Tasks</td>
+<td><strong>Edit tasks</strong></td>
+<td>Görev ve klasör oluşturma, düzenleme ve silme; öğe yakalama, kaydetme, AI üreticisini ve iyileştirme önerilerini kullanma.</td>
 </tr>
 <tr>
-<td>Web ve masaüstü öğelerini yakalama</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Tasks</td>
+<td><strong>Debug tasks</strong></td>
+<td>Görevlerde hata ayıklama, yerel kopyaları ve seçili blokları düzenleyiciden çalıştırma.</td>
 </tr>
 <tr>
-<td>Görev çalıştırmalarını başlatma ve durdurma</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
+<td>Tasks</td>
+<td><strong>Run tasks</strong></td>
+<td>Run iletişim kutusundan veya <a href="api.html">API</a> üzerinden çalıştırma başlatma, duraklatma ve durdurma; kendi çalıştırmalarını, kuyrukları ve kendisine erişim izni verilen kasaları görme.</td>
 </tr>
 <tr>
-<td>Tüm çalıştırmaları ve canlı günlüklerini görme</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Tasks</td>
+<td><strong>Release task locks</strong></td>
+<td>Başka bir kullanıcının çektiği görevdeki kilidi kaldırma (yerel değişiklikleri atılır).</td>
 </tr>
 <tr>
-<td>Kendi başlattığı çalıştırmaları görme</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
+<td>Runs and automation</td>
+<td><strong>See all runs</strong></td>
+<td>Yalnızca kendi başlattıklarını değil, tüm çalıştırmaları ve canlı günlüklerini görme.</td>
 </tr>
 <tr>
-<td>Zamanlama oluşturma, değiştirme ve çalıştırma (API)</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
+<td>Runs and automation</td>
+<td><strong>Manage schedules</strong></td>
+<td><a href="schedules.html">Zamanlamaları</a> oluşturma, değiştirme, silme ve çalıştırma.</td>
 </tr>
 <tr>
-<td>Web uygulamasındaki Schedules sayfası</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Runs and automation</td>
+<td><strong>Manage triggers</strong></td>
+<td>Olay tetikleyicilerini oluşturma, değiştirme ve silme.</td>
 </tr>
 <tr>
-<td>Kasa oluşturma ve kasalara erişim izni verme</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Runs and automation</td>
+<td><strong>Manage queues</strong></td>
+<td><a href="queues.html">İş kuyruklarını</a> oluşturma, değiştirme ve silme; öğe ekleme, yeniden deneme ve silme.</td>
 </tr>
 <tr>
-<td>Kimlik bilgilerini kullanma</td>
-<td align="center">Tüm kasalar</td>
-<td align="center">Tüm kasalar</td>
-<td align="center">İzin verilen kasalar</td>
-<td align="center">–</td>
+<td>Runs and automation</td>
+<td><strong>Manage global values</strong></td>
+<td>Görevlerin kullandığı genel değerleri (<code>$Global.Name$</code>) görme ve değiştirme.</td>
 </tr>
 <tr>
-<td>Kimlik bilgisi ekleme, değiştirme ve silme</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Credentials</td>
+<td><strong>Use every vault</strong></td>
+<td>Erişim izni olmadan tüm kasaları okuma ve kimlik bilgilerini kullanma.</td>
 </tr>
 <tr>
-<td>Kullanıcıları ve rolleri yönetme</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Credentials</td>
+<td><strong>Manage vaults</strong></td>
+<td>Kasaları, kimlik bilgilerini ve bunları kimin kullanabileceğini oluşturma, değiştirme ve silme.</td>
 </tr>
 <tr>
-<td>Ajanları onaylama ve ajan gruplarını yönetme</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Administration</td>
+<td><strong>Manage users and roles</strong></td>
+<td>Kullanıcıları, rollerini ve rollerin kendisini oluşturma ve değiştirme.</td>
 </tr>
 <tr>
-<td>Ayarlar, denetim kaydı, sistem sağlığı, performans raporu</td>
-<td align="center">Evet</td>
-<td align="center">–</td>
-<td align="center">–</td>
-<td align="center">–</td>
+<td>Administration</td>
+<td><strong>Manage agents</strong></td>
+<td>Ajanları ve ajan gruplarını, kayıt belirtecini, yükleyicileri ve güncellemeleri onaylama ve değiştirme.</td>
 </tr>
 <tr>
-<td>Oturum açma ve gösterge panelini görme</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
-<td align="center">Evet</td>
+<td>Administration</td>
+<td><strong>Manage settings</strong></td>
+<td>Sistem ayarlarını ve dizin ile oturum açmayı değiştirme.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>See the audit log</strong></td>
+<td>Denetim kaydında arama.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>See system health</strong></td>
+<td>SQL Server, zamanlayıcı ve süreç sağlığı ayrıntılarını görme.</td>
+</tr>
+<tr>
+<td>Administration</td>
+<td><strong>See performance</strong></td>
+<td><a href="performance.html">Performans raporunu</a> görme ve dışa aktarma, iş birimlerini yönetme.</td>
 </tr>
 </tbody></table>
-</div><h3 id="pages-per-role"><a class="anchor" href="#pages-per-role" aria-hidden="true">#</a>Role göre sayfalar</h3>
-<p>Menü yalnızca bir rolün açabileceği sayfaları gösterir:</p>
+</div><p>Oturum açan herkes, rolleri ne olursa olsun gösterge panelini ve kendi <a href="inbox.html">Inbox</a>&#39;ını görür.</p>
+<h3 id="pages-per-role"><a class="anchor" href="#pages-per-role" aria-hidden="true">#</a>Sayfalar ve yetkiler</h3>
+<p>Menü yalnızca kullanıcının yetkilerinin açtığı sayfaları gösterir:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Sayfa</th>
-<th>Roller</th>
+<th>Yetki (herhangi biri)</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><strong>Dashboard</strong></td>
-<td>Tümü (<strong>User</strong> rolü, çalıştırma rakamları olmayan bir karşılama sayfası görür)</td>
+<td><strong>Dashboard</strong>, <strong>Inbox</strong></td>
+<td>Herkes (Run tasks veya See all runs olmadan gösterge paneli, çalıştırma rakamları olmayan bir karşılama sayfasıdır)</td>
 </tr>
 <tr>
-<td><strong>Tasks</strong>, <strong>Selector health</strong>, <strong>Schedules</strong></td>
-<td>Admin, Developer</td>
+<td><strong>Tasks</strong>, <strong>Selector health</strong></td>
+<td>Edit tasks</td>
 </tr>
 <tr>
-<td><strong>Executions</strong>, <strong>Queues</strong>, <strong>Vaults</strong></td>
-<td>Admin, Developer, Runner</td>
+<td><strong>Executions</strong></td>
+<td>Run tasks, See all runs</td>
 </tr>
 <tr>
-<td><strong>Administration</strong>: <strong>Users</strong>, <strong>Roles</strong>, <strong>Agents</strong>, <strong>Settings</strong>, <strong>Performance</strong>, <strong>Audit log</strong>, <strong>System health</strong></td>
-<td>Admin</td>
+<td><strong>Schedules</strong></td>
+<td>Manage schedules</td>
+</tr>
+<tr>
+<td><strong>Queues</strong></td>
+<td>Run tasks, Manage queues</td>
+</tr>
+<tr>
+<td><strong>Vaults</strong></td>
+<td>Run tasks, Use every vault, Manage vaults</td>
+</tr>
+<tr>
+<td><strong>Administration → Users</strong>, <strong>Roles</strong></td>
+<td>Manage users and roles</td>
+</tr>
+<tr>
+<td><strong>Administration → Agents</strong></td>
+<td>Manage agents</td>
+</tr>
+<tr>
+<td><strong>Administration → Settings</strong></td>
+<td>Manage settings</td>
+</tr>
+<tr>
+<td><strong>Administration → Performance</strong></td>
+<td>See performance</td>
+</tr>
+<tr>
+<td><strong>Administration → Audit log</strong></td>
+<td>See the audit log</td>
+</tr>
+<tr>
+<td><strong>Administration → System health</strong></td>
+<td>See system health</td>
 </tr>
 </tbody></table>
-</div><p>Runner rolündekiler görevleri başlatır ve zamanlamaları <a href="api.html">API</a> üzerinden yönetir; web uygulamasında çalıştırmalarını <strong>Executions</strong> altında takip eder, kuyrukları görür ve kendilerine erişim izni verilen kasaları kullanır. Bkz. <a href="running-tasks.html">Görevleri çalıştırma</a> ve <a href="vaults.html">Kasalar ve kimlik bilgileri</a>.</p>
-<h3 id="role-descriptions"><a class="anchor" href="#role-descriptions" aria-hidden="true">#</a>Rol açıklamaları</h3>
-<p><strong>Administration → Roles</strong> sayfasında her rol kartı etkin kullanıcı sayısını ve bir açıklamayı gösterir. Açıklamayı değiştirmek için, örneğin şirketinizde rolü kimin aldığını belirtmek üzere, karttaki düzenleme düğmesine tıklayın.</p>
+</div><h3 id="manage-roles"><a class="anchor" href="#manage-roles" aria-hidden="true">#</a>Rolleri yönetme</h3>
+<p><strong>Administration → Roles</strong>&#39;u açın. Liste her rolü açıklamasıyla, kaç yetkisi olduğuyla (Admin: <strong>All permissions</strong>), dizin gruplarıyla ve kaç etkin kullanıcının bu role sahip olduğuyla gösterir.</p>
+<ul>
+<li><strong>New role</strong> rol formunu açar: <strong>Name</strong> (benzersiz, en fazla 50 karakter), <strong>Description</strong>, yukarıdaki tablodaki gibi gruplanmış <strong>Permissions</strong> (bir grubun tümünü işaretlemek için grubun kutusunu işaretleyin; her yetki neye izin verdiğini söyler) ve <strong>Directory groups</strong> (bkz. <a href="#directory-sign-in">Dizin ile oturum açma</a>).</li>
+<li><strong>Edit</strong>, aynı formu role sahip kullanıcılarla birlikte açar. <strong>Admin</strong> için yalnızca açıklama ve dizin grupları değiştirilebilir.</li>
+<li><strong>Delete</strong>, kimsenin sahip olmadığı bir rolü kaldırır (devre dışı kullanıcılar da sayılır). Role verilen kasa erişimi de onunla birlikte sona erer. Admin silinemez.</li>
+</ul>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Rolleri kişilerin yaptığı işe göre oluşturun; örneğin <strong>Run tasks</strong> yetkisiyle <em>Finans operatörü</em> rolü oluşturup bir kasayı bu role verin. Görev de geliştiren biri ikinci rol olarak <em>Developer</em> alır.</p>
+</blockquote>
 <h2 id="manage-users"><a class="anchor" href="#manage-users" aria-hidden="true">#</a>Kullanıcıları yönetme</h2>
-<p><strong>Administration → Users</strong>&#39;ı açın. Liste her kullanıcının adını, kullanıcı adını ve e-postasını, <strong>Role</strong>, <strong>Status</strong> (<strong>Active</strong> veya <strong>Inactive</strong>) ve <strong>Last login</strong> değerlerini gösterir. Ada, kullanıcı adına veya e-postaya göre arama yapın.</p>
+<p><strong>Administration → Users</strong>&#39;ı açın. Liste her kullanıcının adını, kullanıcı adını ve e-postasını, <strong>Roles</strong>, <strong>Status</strong> (<strong>Active</strong> veya <strong>Inactive</strong>) ve <strong>Last login</strong> değerlerini gösterir. Ada, kullanıcı adına veya e-postaya göre arama yapın.</p>
 <h3 id="add-a-user"><a class="anchor" href="#add-a-user" aria-hidden="true">#</a>Kullanıcı ekleme</h3>
 <p><strong>Add user</strong>&#39;a tıklayın ve <strong>New user</strong> iletişim kutusunu doldurun:</p>
 <div class="table-wrap"><table>
@@ -229,8 +254,8 @@
 <td>Aşağıdaki parola ilkesine bakın.</td>
 </tr>
 <tr>
-<td><strong>Role</strong></td>
-<td>Dört rolden biri (varsayılan <strong>Developer</strong>).</td>
+<td><strong>Roles</strong></td>
+<td>Bir veya daha fazla rol. Kullanıcı, bunlardan herhangi birinin izin verdiği her şeyi yapabilir.</td>
 </tr>
 <tr>
 <td><strong>Active</strong></td>
@@ -239,8 +264,8 @@
 </tbody></table>
 </div><h3 id="edit-a-user"><a class="anchor" href="#edit-a-user" aria-hidden="true">#</a>Kullanıcıyı düzenleme</h3>
 <p>Satırın menüsünde <strong>Edit</strong>&#39;i seçin veya satıra çift tıklayın. Geçerli parolayı korumak için <strong>New password</strong> alanını boş bırakın.</p>
-<p>Bir kullanıcının parolasını veya rolünü değiştirmek ya da onu devre dışı bırakmak, kullanıcının tüm cihazlardaki oturumunu anında kapatır.</p>
-<blockquote class="callout note"><p><strong>Not:</strong> Kendi rolünüzü değiştiremez veya kendi hesabınızı devre dışı bırakamazsınız; ayrıca her zaman en az bir etkin Admin kalmalıdır.</p>
+<p>Rol değişikliği kullanıcının bir sonraki tıklamasında geçerli olur; oturumu açık kalır. Bir kullanıcının parolasını değiştirmek ya da onu devre dışı bırakmak, kullanıcının tüm cihazlardaki oturumunu anında kapatır.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Admin rolünü kendinizden kaldıramaz veya kendi hesabınızı devre dışı bırakamazsınız; ayrıca en az bir etkin kullanıcı her zaman Admin rolüne sahip olmalıdır.</p>
 </blockquote>
 <h3 id="deactivate-a-user"><a class="anchor" href="#deactivate-a-user" aria-hidden="true">#</a>Kullanıcıyı devre dışı bırakma</h3>
 <p>Satırın menüsünde <strong>Deactivate</strong>&#39;i seçin. Kullanıcının oturumu hemen kapatılır ve artık oturum açamaz. Kullanıcılar hiçbir zaman silinmez: başlattıkları çalıştırmalar ve denetim kayıtları gibi geçmişleri olduğu gibi kalır. Yeniden giriş yapabilmelerini sağlamak için kullanıcıyı düzenleyin ve <strong>Active</strong>&#39;i açın.</p>
@@ -284,19 +309,17 @@
 <td><code>sAMAccountName</code></td>
 <td>Diğer dizinlerin çoğunda <code>uid</code>.</td>
 </tr>
-<tr>
-<td><strong>Admin / Developer / Runner / User groups</strong></td>
-<td><code>Botream Admins</code></td>
-<td>Virgülle ayrılmış grup adları veya noktalı virgülle ayrılmış tam DN&#39;ler. <strong>User groups</strong> içinde <code>*</code>, her dizin kullanıcısının User olarak girmesine izin verir.</td>
-</tr>
 </tbody></table>
-</div><ul>
+</div><p>Dizin kullanıcılarının hangi rolleri alacağı rollerin üzerinde belirlenir: <strong>Administration → Roles</strong> altında bir rolü açın ve <strong>Directory groups</strong> alanına grup adlarını (örneğin <code>Botream Admins</code>) veya tam DN&#39;leri girin. <code>*</code>, rolü her dizin kullanıcısına verir.</p>
+<ul>
 <li>Kullanıcılar <code>ali</code>, <code>COMPANY\ali</code> veya <code>ali@company.local</code> olarak oturum açar. Parolayı dizin denetler; Botream onu asla saklamaz.</li>
-<li>İlk oturum açma Botream hesabını oluşturur (ad ve e-posta dizinden gelir). Her oturum açmada rol, gruplardan yeniden belirlenir: kişinin bulunduğu grupların en yüksek rolü (Active Directory&#39;de iç içe gruplar dahil). Hiçbir grupta olmayan biri oturum açamaz.</li>
+<li>İlk oturum açma Botream hesabını oluşturur (ad ve e-posta dizinden gelir). Her oturum açmada roller gruplardan yeniden belirlenir: kişi, dizin grupları kendi gruplarından birini içeren <strong>her</strong> rolü alır (Active Directory&#39;de iç içe gruplar dahil). Hiç rol almayan biri oturum açamaz.</li>
 <li><strong>Users</strong> sayfasında dizin hesapları <strong>Directory</strong> etiketi taşır. Parolaları ve rolleri Botream&#39;de değiştirilemez; <strong>Deactivate</strong> onları dışarıda tutar.</li>
 <li>Yerel bir hesap, aynı adlı bir dizin hesabı tarafından asla ele geçirilmez.</li>
-<li>Ayar kartındaki <strong>Test sign-in</strong>, kayıtlı ayarlarla bir hesabı dener ve hiçbir şey oluşturmadan gruplarını ve alacağı rolü gösterir.</li>
+<li>Ayar kartındaki <strong>Test sign-in</strong>, kayıtlı ayarlarla bir hesabı dener ve hiçbir şey oluşturmadan gruplarını ve alacağı rolleri gösterir.</li>
 </ul>
+<blockquote class="callout note"><p><strong>Not:</strong> Rollerin dizin grupları olmadan önce gruplar dört ayardı (Admin, Developer, Runner ve User groups). Yükseltme bunları bu dört rolün dizin gruplarına taşır.</p>
+</blockquote>
 <blockquote class="callout tip"><p><strong>İpucu:</strong> Dizine ulaşılamadığında da oturum açabilmek için bir yerel Admin hesabı tutun.</p>
 </blockquote>
 <h2 id="password-policy"><a class="anchor" href="#password-policy" aria-hidden="true">#</a>Parola ilkesi</h2>
@@ -317,7 +340,7 @@
 </ul>
 <p>Belirteç ömürleri ve oturum açma hız sınırı, sunucunun yapılandırma dosyasının bir parçasıdır; bkz. <a href="install-server.html">Sunucuyu kurma</a>.</p>
 <h2 id="audit"><a class="anchor" href="#audit" aria-hidden="true">#</a>Denetim</h2>
-<p>Oturum açmalar (başarılı ve başarısız), oturum kapatmalar, yenileme belirtecinin yeniden kullanımı, kullanıcı oluşturma, değiştirme ve devre dışı bırakma ile rol açıklaması değişiklikleri <a href="monitoring.html#audit-log">denetim kaydına</a> işlenir. Başarısız oturum açmalar nedeni içerir; örneğin bilinmeyen bir kullanıcı, yanlış bir parola, hiçbir grupta olmayan bir dizin hesabı veya ulaşılamayan bir dizin. Ayarlar sayfasındaki <strong>Test sign-in</strong> de kaydedilir.</p>
+<p>Oturum açmalar (başarılı ve başarısız), oturum kapatmalar, yenileme belirtecinin yeniden kullanımı, kullanıcı oluşturma, değiştirme (önceki ve sonraki rollerle) ve devre dışı bırakma ile oluşturulan, değiştirilen ve silinen roller <a href="monitoring.html#audit-log">denetim kaydına</a> işlenir. Başarısız oturum açmalar nedeni içerir; örneğin bilinmeyen bir kullanıcı, yanlış bir parola, hiç rol almayan bir dizin hesabı veya ulaşılamayan bir dizin. Ayarlar sayfasındaki <strong>Test sign-in</strong> de kaydedilir.</p>
 
     </article>
     <nav class="pager">
@@ -326,7 +349,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#roles">Roller</a></li><li class="d3"><a href="#what-each-role-can-do">Her rol neler yapabilir</a></li><li class="d3"><a href="#pages-per-role">Role göre sayfalar</a></li><li class="d3"><a href="#role-descriptions">Rol açıklamaları</a></li><li class="d2"><a href="#manage-users">Kullanıcıları yönetme</a></li><li class="d3"><a href="#add-a-user">Kullanıcı ekleme</a></li><li class="d3"><a href="#edit-a-user">Kullanıcıyı düzenleme</a></li><li class="d3"><a href="#deactivate-a-user">Kullanıcıyı devre dışı bırakma</a></li><li class="d2"><a href="#directory-sign-in">Dizin ile oturum açma (Active Directory / LDAP)</a></li><li class="d2"><a href="#password-policy">Parola ilkesi</a></li><li class="d2"><a href="#signing-in-and-sessions">Oturum açma ve oturumlar</a></li><li class="d2"><a href="#audit">Denetim</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#roles">Roller</a></li><li class="d3"><a href="#permissions">Yetkiler</a></li><li class="d3"><a href="#pages-per-role">Sayfalar ve yetkiler</a></li><li class="d3"><a href="#manage-roles">Rolleri yönetme</a></li><li class="d2"><a href="#manage-users">Kullanıcıları yönetme</a></li><li class="d3"><a href="#add-a-user">Kullanıcı ekleme</a></li><li class="d3"><a href="#edit-a-user">Kullanıcıyı düzenleme</a></li><li class="d3"><a href="#deactivate-a-user">Kullanıcıyı devre dışı bırakma</a></li><li class="d2"><a href="#directory-sign-in">Dizin ile oturum açma (Active Directory / LDAP)</a></li><li class="d2"><a href="#password-policy">Parola ilkesi</a></li><li class="d2"><a href="#signing-in-and-sessions">Oturum açma ve oturumlar</a></li><li class="d2"><a href="#audit">Denetim</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

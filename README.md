@@ -170,6 +170,24 @@ The installer also adds the Botream browser extension to the Chrome and Edge Ext
 
 Server settings and logs live in `%ProgramData%\Botream\Server` (readable only by SYSTEM, Administrators and the service); logs rotate daily and are kept 14 days. Uninstalling keeps that folder, so a reinstall or upgrade finds its settings again.
 
+### License generator (internal, never shipped)
+
+Licenses (`.lic`) are signed files with an expiry date and counts of Administrators, Bot Creators and Runners; customers upload them under **Administration → Licenses** (without one a server runs a 30-day trial). See `architecture.md` → LICENSING for the format and the enforcement.
+
+```powershell
+.\tools\build-license-generator.ps1 [-Test]   # -> installer\out\Botream-License-Generator.exe (self-contained, one file)
+dotnet test tools\Botream.LicenseGenerator.sln  # signing and canonical form tests
+```
+
+Start the program, fill in the customer, expiry (**+1 year** / **+3 years**), the three counts and notes, and choose **Create license…**; it saves `<customer>-<expiry>.lic` and shows a summary. The same from the command line:
+
+```powershell
+Botream-License-Generator.exe --create --customer "Acme" --expires 2027-12-31 --administrators 2 --bot-creators 5 --runners 10 [--notes "…"] [--out acme.lic]
+Botream-License-Generator.exe --verify acme.lic      # also --init-key, --public-key, --export-backup, --import-backup, --help
+```
+
+**The signing key.** At its first start the generator offers **Create signing key** or **Import key backup**. The private key is kept only in `%LOCALAPPDATA%\Botream License Generator\signing-key.dpapi`, encrypted with DPAPI for that Windows user on that computer; it is never in this repository. **Back it up**: Key → **Export key backup…** writes a password-protected PEM; keep the file and its password in separate safe places. If the key is lost, no new licenses can be made for servers already installed: a new key means a new public key in `server/src/licensing/license-public-key.ts` (Key → **Show public key…** or `--public-key`) and a new server build, after which older licenses are refused.
+
 ## Configuration
 
 Server settings come from environment variables (`server/.env`, validated at start-up by `server/src/config/env.ts`). Runtime settings are changed by administrators under **Administration → Settings** and stored in the database, so they need no restart. They cover agent approval, execution and audit-log retention, debug-log storage, failure notification emails and SMTP.
@@ -180,7 +198,7 @@ Server settings come from environment variables (`server/.env`, validated at sta
 - Refresh tokens are rotated HttpOnly cookies; reuse of an old token revokes the session.
 - Vault and SMTP passwords are encrypted with AES-256-GCM. They are never returned by the API and are masked in agent logs.
 - Security-relevant actions (sign-ins, changes, credential access, administration) are written to the audit log (**Administration → Audit log**).
-- Never commit `server/.env` or the extension signing key (`*.pem`); both are ignored by git.
+- Never commit `server/.env` or the extension signing key (`*.pem`); both are ignored by git. The license signing key never leaves `%LOCALAPPDATA%\Botream License Generator` except as a password-protected backup.
 
 ## Troubleshooting
 

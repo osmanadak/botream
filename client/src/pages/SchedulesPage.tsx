@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Dropdown, Empty, Switch, Table, Tag, Tooltip,
 import { CaretRightFilled, ClockCircleOutlined, DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined } from '@ant-design/icons';
 import type { ScheduleDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
+import { RunsBlockedAlert } from '@/components/License/RunsBlockedAlert';
 import { ScheduleFormModal } from '@/components/Schedules/ScheduleFormModal';
 import { useScheduleMutations, useSchedulerStatus, useSchedules } from '@/hooks/useSchedules';
 import { t } from '@/i18n';
@@ -167,6 +168,7 @@ export default function SchedulesPage() {
           </Button>
         }
       />
+      <RunsBlockedAlert className="mb-4" />
       {status && !status.schedulerAvailable && (
         <Alert
           type="warning"

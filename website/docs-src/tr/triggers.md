@@ -38,7 +38,7 @@ Tetikleyici, görevin diğer girdilerine de sabit değerler verebilir (tetikleyi
 
 ## Tetikleyici oluşturma {#create-a-trigger}
 
-**Triggers** sayfasını açın (Admin ve Developer) ve **New trigger**'a tıklayın. Görevi neyin başlatacağını seçin, ardından doldurun:
+**Triggers** sayfasını açın (**Manage triggers** yetkisi, varsayılan olarak Developer) ve **New trigger**'a tıklayın. Görevi neyin başlatacağını seçin, ardından doldurun:
 
 | Alan | Açıklama |
 |---|---|

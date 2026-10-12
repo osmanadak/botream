@@ -66,13 +66,13 @@ Düzenleyicinin üzerinde önce *Starting the task…* yazan küçük bir kart, 
 
 Listeyi **Search tasks** (görev adı), durum listesi (**Any status**) ve ajan listesi (**Any agent**) ile filtreleyin. Çalıştırmayı açmak için bir satıra tıklayın.
 
-Admin ve Developer rolleri tüm çalıştırmaları görür. Runner rolündekiler yalnızca kendi başlattıkları çalıştırmaları görür.
+**See all runs** yetkisine sahip kullanıcılar (varsayılan olarak Admin ve Developer) tüm çalıştırmaları görür; diğer herkes yalnızca kendi başlattığı çalıştırmaları görür.
 
 ## Çalıştırma sayfası {#the-execution-page}
 
 Çalıştırma sayfası tek bir çalıştırmayı gösterir:
 
-- Görev adı (Admin ve Developer rolleri için göreve bir bağlantı), durum ve sürüm.
+- Görev adı (**Edit tasks** yetkisine sahip kullanıcılar için göreve bir bağlantı), durum ve sürüm.
 - **Agent**, **Started** (veya *Waiting for the agent*), **Duration** (çalışırken canlı) ve **Started by**.
 - **Inputs**: çalıştırmanın aldığı değerler.
 - **Outputs**: görev bittikten sonra görevin `output` değişkenlerinin değerleri.
@@ -160,6 +160,6 @@ Kart, son çalıştırmalardaki öğe komutlarına ne olduğunu sayar:
 - **Broken**: öğesi en son çalıştırmalarında bulunamayan seçiciler.
 - **Healthy**: öğesini yakalandığı gibi bulan öğe komutları.
 
-Admin ve Developer rolleri, tam **Selector health** sayfası için **View report**'a tıklayabilir. Bkz. [Öğeleri güvenilir şekilde bulma](finding-elements.html).
+**Edit tasks** yetkisine sahip kullanıcılar, tam **Selector health** sayfası için **View report**'a tıklayabilir. Bkz. [Öğeleri güvenilir şekilde bulma](finding-elements.html).
 
 **User** rolündeki kullanıcılar gösterge paneli rakamları yerine bir karşılama sayfası görür; bkz. [Kullanıcılar ve roller](users-roles.html).

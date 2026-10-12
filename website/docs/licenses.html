@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licenses · Botream Docs</title>
+<meta name="description" content="A Botream license says until when the server may run tasks and how many people and machines may use it. Administrators upload it under Administration → Licenses; without one, Botream runs as a 30-day trial.">
+<link rel="alternate" hreflang="tr" href="tr/licenses.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <a class="site-link" href="../index.html">Website</a>
+  <a class="lang-link" href="tr/licenses.html" hreflang="tr" lang="tr">Türkçe</a>
+  <span class="version">v0.1.1</span>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Docs"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Botream documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="formulas.html">Formulas</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="sap.html">SAP automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="triggers.html">Triggers</a></li><li><a href="queues.html">Work queues</a></li><li><a href="inbox.html">Inbox and human tasks</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="licenses.html" aria-current="page">Licenses</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <main class="content">
+    <article>
+      <h1>Licenses</h1>
+      <p>A Botream license says until when the server may run tasks and how many people and machines may use it. Administrators upload it under <strong>Administration → Licenses</strong>; without one, Botream runs as a 30-day trial.</p>
+<h2 id="what-a-license-counts"><a class="anchor" href="#what-a-license-counts" aria-hidden="true">#</a>What a license counts</h2>
+<p>A license has an expiry date and three counts:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Count</th>
+<th>Who or what takes one</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Administrators</strong></td>
+<td>Every active user who may manage users and roles (the <em>Manage users and roles</em> permission, through any of their roles).</td>
+</tr>
+<tr>
+<td><strong>Bot Creators</strong></td>
+<td>Every active user who may edit tasks (the <em>Edit tasks</em> permission).</td>
+</tr>
+<tr>
+<td><strong>Runners</strong></td>
+<td>Every approved agent, that is every machine that runs tasks.</td>
+</tr>
+</tbody></table>
+</div><p>A user who has both permissions (for example a member of the Admin role) takes an Administrator and a Bot Creator seat. Deactivated users, users who only run tasks or use the Inbox, and agents that are waiting for approval, rejected or deactivated take no seat.</p>
+<p>The license is valid through the end of its expiry day (UTC).</p>
+<h2 id="the-trial"><a class="anchor" href="#the-trial" aria-hidden="true">#</a>The trial</h2>
+<p>A server without a license runs as a <strong>30-day trial</strong> from its first start, with no limits on users and agents. Administrators see a banner at the top of the app with the days left. When the trial ends, tasks no longer run until a license is uploaded; everything else keeps working.</p>
+<h2 id="uploading-a-license"><a class="anchor" href="#uploading-a-license" aria-hidden="true">#</a>Uploading a license</h2>
+<p>Only members of the <strong>Admin</strong> role see the <strong>Licenses</strong> page (it is a role, not a permission: no other role can be given it).</p>
+<ol>
+<li>Open <strong>Administration → Licenses</strong>.</li>
+<li>Click <strong>Browse…</strong> and choose the <code>.lic</code> file you received.</li>
+<li>Botream checks the file&#39;s signature and shows what it contains: customer, license id, issue and expiry dates, and the three counts. If the new license allows fewer seats than are in use, the confirmation says so.</li>
+<li>Click <strong>Install license</strong>. The new license is in force at once; every upload is kept in the history and recorded in the <a href="monitoring.html">audit log</a> (<code>LICENSE_UPLOAD</code>).</li>
+</ol>
+<p>A file is refused when it is not a Botream license, when it was changed after it was issued (the signature no longer matches), when it was issued for another Botream installation, or when it has already expired.</p>
+<p>The page shows the license in force with a status — <strong>Valid</strong>, <strong>Expires soon</strong> (30 days or less), <strong>Expired</strong>, <strong>Trial</strong> or <strong>Trial expired</strong> — the seats in use against what the license allows, and the uploaded licenses. When several licenses were uploaded, the newest one that has not expired is in force.</p>
+<h2 id="when-the-license-expires"><a class="anchor" href="#when-the-license-expires" aria-hidden="true">#</a>When the license expires</h2>
+<ul>
+<li>Administrators see a banner 30 days before the expiry date, and a red banner once it has passed.</li>
+<li>After the expiry date, <strong>runs do not start</strong>: the Run dialog, debugging, the API, schedules and triggers are refused with <em>&quot;The Botream license expired on … An administrator can upload a new license under Administration → Licenses.&quot;</em> Everyone sees this message where runs are started, and schedules and triggers record each refused run in their last result.</li>
+<li>Signing in, editing tasks and uploading a new license keep working. As soon as a new license is installed, runs start again.</li>
+</ul>
+<h2 id="when-the-seats-are-used-up"><a class="anchor" href="#when-the-seats-are-used-up" aria-hidden="true">#</a>When the seats are used up</h2>
+<p>Users and agents already in use always keep working, even when a smaller license is uploaded. Only <strong>additions</strong> beyond the license are refused, with a message that names the count, for example <em>&quot;The license allows 5 Bot Creators (users who edit tasks) and 5 are in use.&quot;</em>:</p>
+<ul>
+<li>creating or activating a user, or giving a user roles, so that more active users can manage users (Administrators) or edit tasks (Bot Creators);</li>
+<li>giving a role the <em>Manage users and roles</em> or <em>Edit tasks</em> permission when its users would need more seats;</li>
+<li>a directory account signing in for the first time, or with new groups, that would need a seat (the sign-in is refused);</li>
+<li>approving an agent, turning an approved agent on again, or a new machine connecting when approval is not required, beyond the licensed <strong>Runners</strong>.</li>
+</ul>
+<p>To free a seat, deactivate a user, take the permission away from one of their roles, or deactivate or reject an agent.</p>
+<h2 id="for-whoever-issues-licenses"><a class="anchor" href="#for-whoever-issues-licenses" aria-hidden="true">#</a>For whoever issues licenses</h2>
+<p>Licenses are made with the <strong>Botream License Generator</strong> (<code>Botream-License-Generator.exe</code>), an internal tool that is not part of the server or agent installers. It signs each file with a private key that never leaves the computer it was created on; the server only holds the matching public key. See the repository README for how to build it and back up its key.</p>
+
+    </article>
+    <nav class="pager">
+      <a class="prev" href="settings.html"><span>Previous</span>Settings</a>
+      <a class="next" href="monitoring.html"><span>Next</span>Monitoring and administration</a>
+    </nav>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
+  </main>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#what-a-license-counts">What a license counts</a></li><li class="d2"><a href="#the-trial">The trial</a></li><li class="d2"><a href="#uploading-a-license">Uploading a license</a></li><li class="d2"><a href="#when-the-license-expires">When the license expires</a></li><li class="d2"><a href="#when-the-seats-are-used-up">When the seats are used up</a></li><li class="d2"><a href="#for-whoever-issues-licenses">For whoever issues licenses</a></li></ul></aside>
+</div>
+<script src="search-index.js"></script>
+<script src="docs.js"></script>
+</body>
+</html>

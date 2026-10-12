@@ -116,10 +116,11 @@ The email (subject *Scheduled run failed:* followed by the task name) gives the 
 
 ## Who can use schedules
 
-| Role | Access |
+| Permission | Access |
 |------|--------|
-| Admin, Developer | The **Schedules** page: create, change, delete and run schedules. |
-| Runner | Schedules through the [API](api.html) only. |
-| User | No access. |
+| **Manage schedules** (Admin, Developer by default) | The **Schedules** page and the [API](api.html): create, change, delete and run schedules. |
+| Without it (Runner, User by default) | No access. |
+
+A scheduled run runs on behalf of the user who created the schedule: their vault access applies. See [Users and roles](users-roles.html#permissions).
 
 Creating, changing, deleting and running a schedule now are recorded in the [audit log](monitoring.html#audit-log).

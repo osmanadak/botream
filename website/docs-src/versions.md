@@ -7,7 +7,7 @@ Every task has a public workspace, with the numbered versions that schedules and
 | | Public | Local |
 |---|---|---|
 | What it holds | The pushed versions, numbered 1, 2, 3… Versions never change once pushed. | Your copies: tasks you pulled or cloned, and new tasks you have not pushed yet |
-| Who sees it | Every Admin and Developer | Only you; a task that was never pushed is invisible to others |
+| Who sees it | Everyone with **Edit tasks** | Only you; a task that was never pushed is invisible to others |
 | Used by | Schedules, runs from the task list, the API | Runs you start from the editor while you work on your copy |
 | In the editor | Read-only | Editable when pulled, read-only when cloned |
 
@@ -69,7 +69,7 @@ The button says which version you create (**Push as version 5**). Push is disabl
 
 ## Release lock
 
-Admins can take a lock away from someone: **Release lock of …** in the task's menu on the **Public** list. The person loses the changes they have not pushed, and anyone can then pull the task. Pull, cancel pull, clone and released locks are recorded in the audit log.
+Users with **Release task locks** (Admin by default) can take a lock away from someone: **Release lock of …** in the task's menu on the **Public** list. The person loses the changes they have not pushed, and anyone can then pull the task. Pull, cancel pull, clone and released locks are recorded in the audit log.
 
 ## Version history
 
@@ -87,7 +87,7 @@ In a pulled copy, **Load** puts an older version into the editor, for example to
 
 ## Running a local copy
 
-The editor runs what it shows. **Run** in a local copy (a pulled copy or a never-pushed task) runs your saved local copy; in the public view it runs the public version. Local runs are available to Admins and Developers.
+The editor runs what it shows. **Run** in a local copy (a pulled copy or a never-pushed task) runs your saved local copy; in the public view it runs the public version. Local runs need the **Debug tasks** permission (Developer by default).
 
 When a local run calls other tasks through `runtask`, it uses your local copies of them (pulled or cloned) where you have one, and their public versions otherwise. This lets you test a change across several tasks before you push any of them.
 
@@ -97,8 +97,8 @@ Executions record whether they ran a local copy and which version it was based o
 
 | Action | Roles |
 |---|---|
-| Create, pull, save, push, clone, cancel pull | Admin, Developer |
-| Run a local copy | Admin, Developer |
-| Release someone else's lock | Admin |
+| Create, pull, save, push, clone, cancel pull | Edit tasks |
+| Run a local copy | Debug tasks |
+| Release someone else's lock | Release task locks |
 
 See [Users and roles](users-roles.html).

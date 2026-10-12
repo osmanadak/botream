@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AuthResponse, RoleName, UserDto } from '@task1/shared';
+import type { AuthResponse, Permission, UserDto } from '@task1/shared';
 
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
 
@@ -10,7 +10,8 @@ interface AuthState {
   user: UserDto | null;
   setSession: (session: AuthResponse) => void;
   clearSession: () => void;
-  hasRole: (...roles: RoleName[]) => boolean;
+  /** True when the signed-in user has any of the given permissions (the union of all their roles). */
+  can: (...permissions: Permission[]) => boolean;
 }
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
@@ -20,8 +21,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   setSession: (session) =>
     set({ status: 'authenticated', accessToken: session.accessToken, user: session.user }),
   clearSession: () => set({ status: 'anonymous', accessToken: null, user: null }),
-  hasRole: (...roles) => {
-    const role = get().user?.role;
-    return role !== undefined && roles.includes(role);
+  can: (...permissions) => {
+    const granted = get().user?.permissions;
+    return granted !== undefined && permissions.some((permission) => granted.includes(permission));
   },
 }));

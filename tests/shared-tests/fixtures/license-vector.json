@@ -1,0 +1,50 @@
+{
+  "description": "License canonical form and signature vector, checked by tests/shared-tests/license.test.ts, tests/server-tests/license.test.ts and tests/license-generator-tests (C#). 'signed' was made by the Botream License Generator with a throwaway test key (publicKeyPem); never use that key for real licenses.",
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExelXatLtIJSAdXh7SJgXOE072Y8g\n2O8yUu51/m1gm7N7pcXoqUFIr1QAgje55EYnbI7BRFZR5JfonbrXLsjREg==\n-----END PUBLIC KEY-----\n",
+  "signed": {
+    "file": {
+      "format": 1,
+      "license": {
+        "licenseId": "338aa97a-5b12-4f6a-a96b-8ac507f2e8cb",
+        "customer": "Müşteri \"Ünal\" A.Ş. \\ Test/Örnek",
+        "issuedAt": "2026-10-12T12:09:11Z",
+        "expiresAt": "2099-12-31",
+        "administrators": 2,
+        "botCreators": 5,
+        "runners": 10,
+        "notes": "Line 1\nLine 2\ttab — 日本 😀"
+      },
+      "signature": "Xx6fFnl40U0JZ1E2/9Rl19c3iDhjKXkq+D4HuW1rrJUf/4KEIxPCoN0mF8o3zsplkHxDbI9JVKtV2XrUvcMINA=="
+    },
+    "canonical": "{\"licenseId\":\"338aa97a-5b12-4f6a-a96b-8ac507f2e8cb\",\"customer\":\"Müşteri \\\"Ünal\\\" A.Ş. \\\\ Test/Örnek\",\"issuedAt\":\"2026-10-12T12:09:11Z\",\"expiresAt\":\"2099-12-31\",\"administrators\":2,\"botCreators\":5,\"runners\":10,\"notes\":\"Line 1\\nLine 2\\ttab — 日本 😀\"}"
+  },
+  "canonicalCases": [
+    {
+      "name": "control characters, empty notes left out, zero and large counts",
+      "license": {
+        "licenseId": "00000000-0000-4000-8000-000000000000",
+        "customer": "A\u0001B\u001fC\b\f\r/ ",
+        "issuedAt": "2026-01-01T00:00:00Z",
+        "expiresAt": "2026-12-31",
+        "administrators": 0,
+        "botCreators": 1000000,
+        "runners": 7,
+        "notes": ""
+      },
+      "canonical": "{\"licenseId\":\"00000000-0000-4000-8000-000000000000\",\"customer\":\"A\\u0001B\\u001fC\\b\\f\\r/ \",\"issuedAt\":\"2026-01-01T00:00:00Z\",\"expiresAt\":\"2026-12-31\",\"administrators\":0,\"botCreators\":1000000,\"runners\":7}"
+    },
+    {
+      "name": "no notes",
+      "license": {
+        "licenseId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+        "customer": "Acme Corp",
+        "issuedAt": "2026-10-12T09:30:00Z",
+        "expiresAt": "2027-10-12",
+        "administrators": 1,
+        "botCreators": 3,
+        "runners": 2
+      },
+      "canonical": "{\"licenseId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"customer\":\"Acme Corp\",\"issuedAt\":\"2026-10-12T09:30:00Z\",\"expiresAt\":\"2027-10-12\",\"administrators\":1,\"botCreators\":3,\"runners\":2}"
+    }
+  ]
+}

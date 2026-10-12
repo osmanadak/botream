@@ -29,9 +29,9 @@ export interface TaskRoutesOptions {
   taskService: TaskService;
 }
 
-/** Task authoring. Admin and Developer only (runners get their own endpoints later). */
+/** Task authoring: the tasks.edit permission. */
 export const taskRoutes: FastifyPluginAsync<TaskRoutesOptions> = async (app, { taskService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
+  app.addHook('preHandler', app.requirePermission('tasks.edit'));
 
   app.get('/tasks', async (request): Promise<TaskSummaryDto[]> => {
     return taskService.list(parseOrThrow(listTasksQuerySchema, request.query), requireUser(request));
@@ -123,7 +123,7 @@ export const taskRoutes: FastifyPluginAsync<TaskRoutesOptions> = async (app, { t
     return reply.status(204).send();
   });
 
-  app.post('/tasks/:id/release-lock', { preHandler: app.requireRole('Admin') }, async (request): Promise<TaskDetailDto> => {
+  app.post('/tasks/:id/release-lock', { preHandler: app.requirePermission('tasks.releaseLocks') }, async (request): Promise<TaskDetailDto> => {
     const { id } = parseOrThrow(idParamsSchema, request.params);
     return taskService.releaseLock(id, requireUser(request), request.ip);
   });

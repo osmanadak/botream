@@ -18,7 +18,7 @@ export interface SettingsRoutesOptions {
 
 /** Global system settings. Admin only. */
 export const settingsRoutes: FastifyPluginAsync<SettingsRoutesOptions> = async (app, { settingsService, mailService, maintenanceService, directoryService, auditService }) => {
-  app.addHook('preHandler', app.requireRole('Admin'));
+  app.addHook('preHandler', app.requirePermission('settings.manage'));
 
   app.get('/settings', async (): Promise<SettingDto[]> => settingsService.list());
 
@@ -42,7 +42,7 @@ export const settingsRoutes: FastifyPluginAsync<SettingsRoutesOptions> = async (
       userId: actor.id,
       action: AUDIT_ACTIONS.directoryTest,
       entityType: 'SystemSetting',
-      details: { username: body.username, ok: result.ok, role: result.user?.role ?? null },
+      details: { username: body.username, ok: result.ok, roles: result.user?.roles ?? [] },
       ipAddress: request.ip,
     });
     return result;

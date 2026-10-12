@@ -33,6 +33,12 @@ tests/agent-tests/**/bin/
 tests/agent-tests/**/obj/
 installer/**/bin/
 installer/**/obj/
+tools/**/bin/
+tools/**/obj/
+tests/license-generator-tests/**/bin/
+tests/license-generator-tests/**/obj/
+# License signing keys and their backups (the generator keeps the key in %LOCALAPPDATA%)
+*.dpapi
 
 # Installer build output (staged files and MSI packages)
 installer/out/

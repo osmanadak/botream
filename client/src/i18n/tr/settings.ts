@@ -11,7 +11,8 @@ const tr: Record<string, string> = {
   'AI': 'AI',
   'Audit': 'Denetim',
   // Category descriptions
-  'Sign-in with Active Directory or LDAP accounts, and which groups get which role.': 'Active Directory veya LDAP hesaplarıyla oturum açma ve hangi grubun hangi rolü alacağı.',
+  'Sign-in with Active Directory or LDAP accounts. Which groups get which roles is set on each role (Administration → Roles).':
+    'Active Directory veya LDAP hesaplarıyla oturum açma. Hangi grubun hangi rolleri alacağı her rolde ayarlanır (Yönetim → Roller).',
   'Which machines may run tasks.': 'Hangi makinelerin görev çalıştırabileceği.',
   'How much execution history is kept.': 'Ne kadar çalıştırma geçmişinin tutulacağı.',
   'What robots do when an element is not found by its selector.': 'Bir element seçicisiyle bulunamadığında robotların ne yapacağı.',

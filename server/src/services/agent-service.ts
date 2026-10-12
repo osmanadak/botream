@@ -55,6 +55,8 @@ export class AgentService {
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly wakeService: WakeService,
+    /** Refuses approving more agents than the license's runners. */
+    private readonly license?: { assertRunnerSeat(agentId: number | null): Promise<void> },
   ) {}
 
   private readonly approvalListeners: ((agentId: number) => void)[] = [];
@@ -119,6 +121,10 @@ export class AgentService {
       throw AppError.conflict(`Another machine already uses the agent name '${handshake.name}'`);
     }
 
+    // A new machine that is approved at once (no approval required) takes a runner seat.
+    const approveNew = !existing && !(await this.settings.get('agents.requireApproval'));
+    if (approveNew) await this.license?.assertRunnerSeat(null);
+
     const details = {
       name: handshake.name,
       machineName: handshake.machineName ?? null,
@@ -133,7 +139,7 @@ export class AgentService {
     return this.prisma.agent.upsert({
       where: { machineKey: handshake.machineKey },
       // New agents wait for an administrator when approval is required.
-      create: { machineKey: handshake.machineKey, approvalStatus: (await this.settings.get('agents.requireApproval')) ? 'Pending' : 'Approved', ...details },
+      create: { machineKey: handshake.machineKey, approvalStatus: approveNew ? 'Approved' : 'Pending', ...details },
       update: details,
     });
   }
@@ -186,6 +192,10 @@ export class AgentService {
   async update(id: number, input: UpdateAgentRequest, actor: AuthUser, ipAddress: string): Promise<AdminAgentDto> {
     const agent = await this.prisma.agent.findUnique({ where: { id } });
     if (!agent) throw AppError.notFound('Agent not found');
+    // Approving, or turning an approved agent on again, takes a runner seat of the license.
+    const approvedAfter = (input.approvalStatus ?? agent.approvalStatus) === 'Approved' && (input.isActive ?? agent.isActive);
+    const approvedBefore = agent.approvalStatus === 'Approved' && agent.isActive;
+    if (approvedAfter && !approvedBefore) await this.license?.assertRunnerSeat(id);
     await this.prisma.agent.update({
       where: { id },
       data: {

@@ -4,6 +4,7 @@ import { Alert, App, Button, Card, Dropdown, Empty, Modal, Switch, Table, Tag, T
 import { DeleteOutlined, EditOutlined, KeyOutlined, MoreOutlined, NotificationOutlined, PlusOutlined } from '@ant-design/icons';
 import type { TriggerDto, TriggerWithToken } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
+import { RunsBlockedAlert } from '@/components/License/RunsBlockedAlert';
 import { TRIGGER_TYPE_VIEW, TriggerFormModal } from '@/components/Triggers/TriggerFormModal';
 import { useTriggerMutations, useTriggers } from '@/hooks/useTriggers';
 import { t } from '@/i18n';
@@ -184,6 +185,7 @@ export default function TriggersPage() {
           </Button>
         }
       />
+      <RunsBlockedAlert className="mb-4" />
       <Card styles={{ body: { padding: 0 } }}>
         <Table<TriggerDto>
           rowKey="id"

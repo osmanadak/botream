@@ -23,14 +23,14 @@ To change a credential, open its menu and choose **Edit or replace password**. L
 
 ## Who can use a vault
 
-| Role | Access |
+| Permission | Access |
 |------|--------|
-| Admin | Every vault: create, change and delete vaults and credentials, and grant access. |
-| Developer | Use every vault: see credential names and usernames, and run tasks that read them. |
-| Runner | Use only the vaults granted to them or to their role. |
-| User | No access. |
+| **Manage vaults** (Admin by default) | Every vault: create, change and delete vaults and credentials, and grant access. |
+| **Use every vault** (Developer by default) | Use every vault: see credential names and usernames, and run tasks that read them. |
+| **Run tasks** without the two above (Runner by default) | Use only the vaults granted to them or to one of their roles. |
+| None of them (User by default) | No access. |
 
-To grant access, select the vault and click **Access** (administrators only). In the **Access to** *vault* drawer, click **Add role or user**, choose a role or a user and keep **Use** ticked, then click **Save**. An empty list means only Admins and Developers can use the vault.
+To grant access, select the vault and click **Access** (**Manage vaults** only). In the **Access to** *vault* drawer, click **Add role or user**, choose a role or a user and keep **Use** ticked, then click **Save**. An empty list means only users with **Manage vaults** or **Use every vault** can use the vault. A user with several roles can use the vaults granted to any of them.
 
 A grant always means *use*: tasks started by that role or user may read the vault's credentials. Nobody but an administrator can add, change or delete credentials, and nobody can view a stored password.
 

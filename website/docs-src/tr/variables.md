@@ -261,7 +261,7 @@ file --action:copy --source:C:\In\report.xlsx --destination:"$System.DesktopFold
 
 ## Global değerler {#global-values}
 
-Birçok görevin paylaştığı değerler — bir klasör, bir web adresi, bir limit, bir alıcı listesi — **Global values** sayfasında (Admin ve Developer) bir kez tutulur ve herhangi bir görevde `$Global.Ad$` olarak okunur:
+Birçok görevin paylaştığı değerler — bir klasör, bir web adresi, bir limit, bir alıcı listesi — **Global values** sayfasında (**Manage global values** yetkisi, varsayılan olarak Developer) bir kez tutulur ve herhangi bir görevde `$Global.Ad$` olarak okunur:
 
 ```botream
 loop --type:eachfile --folder:$Global.InvoiceFolder$ --filter:*.pdf --variable:file
@@ -276,7 +276,7 @@ endloop
 - `$Global$` görev içinde salt okunurdur (`set --name:Global` reddedilir) ve hiçbir değişkene `Global` adı verilemez. Düzenleyici, `$Global.` yazıldıktan sonra adları önerir.
 - Global değerleri oluşturmak, değiştirmek ve silmek [denetim kaydına](monitoring.html#audit-log) yazılır.
 
-> **Not:** Global değerler gizli değildir: her Admin ve Developer bunları görür ve günlüklerde görünebilirler. Parolaları ve anahtarları [kasalarda](vaults.html) tutun.
+> **Not:** Global değerler gizli değildir: **Manage global values** yetkisine sahip herkes bunları görür ve günlüklerde görünebilirler. Parolaları ve anahtarları [kasalarda](vaults.html) tutun.
 
 ## catch'in hatası {#the-error-of-a-catch}
 

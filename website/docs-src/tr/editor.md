@@ -18,7 +18,7 @@ Otomasyonlarınızı görmek için **Tasks** sayfasını açın. Üstteki anahta
 - Bir görevin menüsünde (**⋯**) çalışma alanı eylemleri, **Edit details** ve **Delete** bulunur. **Edit details** ayrıca görevin performans ayarlarını ve **Self-healing** seçimini (**When an element is not found**) içerir; bkz. [Elementleri bulma](finding-elements.html).
 - Bir görevi düzenleyicide açmak için üzerine tıklayın.
 
-> **Not:** Görevleri yalnızca Admin ve Developer rolündeki kullanıcılar oluşturup değiştirebilir. Genel sürüm düzenleyicide salt okunurdur; değiştirmek için görevi çekin.
+> **Not:** Görevleri yalnızca **Edit tasks** yetkisine sahip kullanıcılar (varsayılan olarak Developer) oluşturup değiştirebilir. Genel sürüm düzenleyicide salt okunurdur; değiştirmek için görevi çekin.
 
 ## Düzenleyici yerleşimi {#editor-layout}
 
@@ -39,7 +39,7 @@ Panellerin kenarlarını sürükleyerek boyutlarını değiştirebilirsiniz. Ort
 - **Undo** ve **Redo** (Ctrl+Z, Ctrl+Y veya Ctrl+Shift+Z).
 - **Record**, Chrome'da ve Windows programlarında yaptıklarınızı kaydeder; bkz. [Kayıt](recorder.html). **AI Task Generator** bir açıklamadan komutlar yazar; bkz. [Yapay zekâ özellikleri](ai.html).
 - **History** sürüm geçmişini açar, yanındaki karşılaştırma düğmesi sürümleri karşılaştırır; bkz. [Sürümler ve çalışma alanları](versions.html).
-- **Run** görevi bir ajan üzerinde başlatır, **Debug** ise hata ayıklayıcıyla başlatır (Admin ve Developer); bkz. [Görevleri çalıştırma](running-tasks.html) ve [Hata ayıklama](debugging.html).
+- **Run** görevi bir ajan üzerinde başlatır, **Debug** ise hata ayıklayıcıyla başlatır (**Debug tasks** yetkisi); bkz. [Görevleri çalıştırma](running-tasks.html) ve [Hata ayıklama](debugging.html).
 - **Save** (Ctrl+S) yerel kopyanızı kaydeder. **Push** onu bir sonraki genel sürüm olarak yayınlar.
 
 > **Not:** Kaydedilmemiş değişiklikleriniz varken **Run** ve **Debug** devre dışıdır: ajanlar kaydedilmiş yerel kopyayı (veya genel sürümü) çalıştırır, asla yalnızca tarayıcınızda bulunanı çalıştırmaz.

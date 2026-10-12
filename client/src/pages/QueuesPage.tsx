@@ -14,7 +14,7 @@ import { formatRelativeTime } from '@/utils/format';
 
 export default function QueuesPage() {
   const { message, modal } = App.useApp();
-  const canManage = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
+  const canManage = useAuthStore((state) => state.can('queues.manage'));
   const { data: queues, isPending } = useQueues();
   const { remove } = useQueueMutations();
   const [form, setForm] = useState<{ open: boolean; queue: WorkQueueDto | null }>({ open: false, queue: null });

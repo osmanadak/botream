@@ -35,7 +35,7 @@ function usageLine(vault: string, credential: string): string {
 
 export default function VaultsPage() {
   const { message, modal } = App.useApp();
-  const isAdmin = useAuthStore((state) => state.hasRole('Admin'));
+  const canManageVaults = useAuthStore((state) => state.can('vaults.manage'));
   const { data: vaults, isPending } = useVaults();
   const [selectedId, setSelectedId] = useState<number | undefined>();
   const selected = vaults?.find((vault) => vault.id === selectedId);
@@ -144,7 +144,7 @@ export default function VaultsPage() {
         title={t('Vaults')}
         description={t('Credentials for your tasks. Passwords are encrypted and never shown; agents receive them only while running a task.')}
         actions={
-          isAdmin && (
+          canManageVaults && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setVaultForm({ open: true, vault: null })}>
               {t('New vault')}
             </Button>
@@ -160,9 +160,9 @@ export default function VaultsPage() {
         <Card>
           <Empty
             image={<SafetyCertificateOutlined style={{ fontSize: 48, color: palette.textSubtle }} />}
-            description={isAdmin ? t('No vaults yet. Create one to store credentials.') : t('No vaults you can use yet. Admins create vaults and grant access.')}
+            description={canManageVaults ? t('No vaults yet. Create one to store credentials.') : t('No vaults you can use yet. Admins create vaults and grant access.')}
           >
-            {isAdmin && (
+            {canManageVaults && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setVaultForm({ open: true, vault: null })}>
                 {t('New vault')}
               </Button>
@@ -216,7 +216,7 @@ export default function VaultsPage() {
                       {t('New credential')}
                     </Button>
                   )}
-                  {isAdmin && (
+                  {canManageVaults && (
                     <>
                       <Button icon={<TeamOutlined />} onClick={() => setAccessVault(selected)}>
                         {t('Access')}
@@ -263,7 +263,7 @@ export default function VaultsPage() {
           onClose={() => setCredentialForm({ open: false, credential: null })}
         />
       )}
-      {isAdmin && <VaultAccessDrawer vault={accessVault} onClose={() => setAccessVault(null)} />}
+      {canManageVaults && <VaultAccessDrawer vault={accessVault} onClose={() => setAccessVault(null)} />}
     </div>
   );
 }

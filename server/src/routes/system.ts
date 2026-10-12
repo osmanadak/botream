@@ -19,7 +19,7 @@ export const systemRoutes: FastifyPluginAsync<SystemRoutesOptions> = async (app,
   }));
 
   // SQL Server, scheduler, process and connection details. Answers 503 when the database is down.
-  app.get('/health/details', { preHandler: app.requireRole('Admin') }, async (_request, reply): Promise<SystemHealth> => {
+  app.get('/health/details', { preHandler: app.requirePermission('system.view') }, async (_request, reply): Promise<SystemHealth> => {
     const health = await healthService.check();
     if (health.status === 'down') reply.status(503);
     return health;

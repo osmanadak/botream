@@ -23,9 +23,9 @@ export interface CaptureRoutesOptions {
   captureService: CaptureService;
 }
 
-/** Element capture for the editor: Admin and Developer. */
+/** Element capture for the editor: the tasks.edit permission. */
 export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (app, { captureService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
+  app.addHook('preHandler', app.requirePermission('tasks.edit'));
 
   /**
    * Waits until the user picks an element in the browser (or cancels, or it times out). Closing

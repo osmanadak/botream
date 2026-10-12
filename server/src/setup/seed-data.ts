@@ -1,14 +1,10 @@
 import bcrypt from 'bcryptjs';
+import { ADMIN_ROLE_NAME, DEFAULT_ROLES } from '@task1/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 
 const BCRYPT_ROUNDS = 12;
 
-export const ROLES = [
-  { name: 'Admin', description: 'System Administrator with full access' },
-  { name: 'Developer', description: 'Task creator and developer' },
-  { name: 'Runner', description: 'Can only execute tasks assigned to them' },
-  { name: 'User', description: 'General user with read-only access where permitted' },
-] as const;
+export const ROLES = DEFAULT_ROLES;
 
 const SYSTEM_SETTINGS = [
   { settingKey: 'AgentHeartbeatTimeoutSeconds', settingValue: '300', description: 'Time before an agent is considered offline', category: 'Agents' },
@@ -22,20 +18,33 @@ const SYSTEM_SETTINGS = [
   },
 ] as const;
 
-/** Roles and default settings; existing rows are left as they are. */
+/**
+ * The default roles (only into a database without roles: roles an administrator renamed or deleted
+ * are not brought back), the system role (Admin) always, and default settings. Existing rows are
+ * left as they are.
+ */
 export async function ensureBaseData(prisma: PrismaClient): Promise<void> {
-  for (const role of ROLES) {
-    await prisma.role.upsert({ where: { name: role.name }, update: {}, create: role });
+  const hasRoles = (await prisma.role.count()) > 0;
+  for (const role of DEFAULT_ROLES) {
+    if (hasRoles && !role.isSystem) continue;
+    const data = { name: role.name, description: role.description, isSystem: role.isSystem, permissionsJson: JSON.stringify(role.isSystem ? [] : role.permissions) };
+    if (role.isSystem) {
+      const system = await prisma.role.findFirst({ where: { isSystem: true } });
+      if (system) continue;
+      await prisma.role.upsert({ where: { name: role.name }, update: { isSystem: true }, create: data });
+    } else {
+      await prisma.role.upsert({ where: { name: role.name }, update: {}, create: data });
+    }
   }
   for (const setting of SYSTEM_SETTINGS) {
     await prisma.systemSetting.upsert({ where: { settingKey: setting.settingKey }, update: {}, create: setting });
   }
 }
 
-/** Creates the administrator unless the username is taken; returns whether it was created. */
+/** Creates the administrator (with the Admin role) unless the username is taken; returns whether it was created. */
 export async function ensureAdmin(prisma: PrismaClient, admin: { username: string; email: string; password: string }): Promise<boolean> {
   if (await prisma.user.findUnique({ where: { username: admin.username } })) return false;
-  const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'Admin' } });
+  const adminRole = (await prisma.role.findFirst({ where: { isSystem: true } })) ?? (await prisma.role.findUniqueOrThrow({ where: { name: ADMIN_ROLE_NAME } }));
   await prisma.user.create({
     data: {
       username: admin.username,
@@ -43,7 +52,7 @@ export async function ensureAdmin(prisma: PrismaClient, admin: { username: strin
       passwordHash: await bcrypt.hash(admin.password, BCRYPT_ROUNDS),
       firstName: 'System',
       lastName: 'Admin',
-      roleId: adminRole.id,
+      roles: { create: [{ roleId: adminRole.id }] },
     },
   });
   return true;

@@ -116,10 +116,11 @@ E-posta (konusu *Scheduled run failed:* ve ardından görev adı) zamanlamayı, 
 
 ## Zamanlamaları kimler kullanabilir {#who-can-use-schedules}
 
-| Rol | Erişim |
+| Yetki | Erişim |
 |------|--------|
-| Admin, Developer | **Schedules** sayfası: zamanlama oluşturma, değiştirme, silme ve çalıştırma. |
-| Runner | Zamanlamalara yalnızca [API](api.html) üzerinden. |
-| User | Erişim yok. |
+| **Manage schedules** (varsayılan olarak Admin, Developer) | **Schedules** sayfası ve [API](api.html): zamanlama oluşturma, değiştirme, silme ve çalıştırma. |
+| Bu yetki olmadan (varsayılan olarak Runner, User) | Erişim yok. |
+
+Zamanlanmış bir çalıştırma, zamanlamayı oluşturan kullanıcı adına çalışır: onun kasa erişimi geçerlidir. Bkz. [Kullanıcılar ve roller](users-roles.html#permissions).
 
 Bir zamanlamanın oluşturulması, değiştirilmesi, silinmesi ve hemen çalıştırılması [denetim kaydına](monitoring.html#audit-log) işlenir.

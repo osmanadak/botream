@@ -21,9 +21,9 @@ export interface AiRoutesOptions {
 
 const exploreParamsSchema = z.object({ id: z.string().uuid() });
 
-/** AI Task Generator for the editor: Admin and Developer. */
+/** AI Task Generator for the editor: the tasks.edit permission. */
 export const aiRoutes: FastifyPluginAsync<AiRoutesOptions> = async (app, { aiTaskService, aiExploreService }) => {
-  app.addHook('preHandler', app.requireRole('Admin', 'Developer'));
+  app.addHook('preHandler', app.requirePermission('tasks.edit'));
 
   /** Turns a description into task DSL (only the new commands when appending). */
   app.post('/ai/generate-task', async (request): Promise<GenerateTaskResponse> => {

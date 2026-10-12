@@ -20,6 +20,7 @@ const SettingsPage = lazy(() => import('@/pages/admin/SettingsPage'));
 const AuditLogPage = lazy(() => import('@/pages/admin/AuditLogPage'));
 const PerformancePage = lazy(() => import('@/pages/admin/PerformancePage'));
 const SystemHealthPage = lazy(() => import('@/pages/admin/SystemHealthPage'));
+const LicensesPage = lazy(() => import('@/pages/admin/LicensesPage'));
 const VaultsPage = lazy(() => import('@/pages/VaultsPage'));
 const SchedulesPage = lazy(() => import('@/pages/SchedulesPage'));
 const QueuesPage = lazy(() => import('@/pages/QueuesPage'));
@@ -78,7 +79,7 @@ export default function App() {
             <Route
               path="/executions"
               element={
-                <RequireAuth roles={['Admin', 'Developer', 'Runner']}>
+                <RequireAuth permissions={['tasks.run', 'executions.viewAll']}>
                   <ExecutionHistoryPage />
                 </RequireAuth>
               }
@@ -86,7 +87,7 @@ export default function App() {
             <Route
               path="/executions/:id"
               element={
-                <RequireAuth roles={['Admin', 'Developer', 'Runner']}>
+                <RequireAuth permissions={['tasks.run', 'executions.viewAll']}>
                   <ExecutionDetailPage />
                 </RequireAuth>
               }
@@ -94,7 +95,7 @@ export default function App() {
             <Route
               path="/selector-health"
               element={
-                <RequireAuth roles={['Admin', 'Developer']}>
+                <RequireAuth permissions={['tasks.edit']}>
                   <SelectorHealthPage />
                 </RequireAuth>
               }
@@ -102,7 +103,7 @@ export default function App() {
             <Route
               path="/schedules"
               element={
-                <RequireAuth roles={['Admin', 'Developer']}>
+                <RequireAuth permissions={['schedules.manage']}>
                   <SchedulesPage />
                 </RequireAuth>
               }
@@ -110,7 +111,7 @@ export default function App() {
             <Route
               path="/queues"
               element={
-                <RequireAuth roles={['Admin', 'Developer', 'Runner']}>
+                <RequireAuth permissions={['tasks.run', 'queues.manage']}>
                   <QueuesPage />
                 </RequireAuth>
               }
@@ -118,7 +119,7 @@ export default function App() {
             <Route
               path="/triggers"
               element={
-                <RequireAuth roles={['Admin', 'Developer']}>
+                <RequireAuth permissions={['triggers.manage']}>
                   <TriggersPage />
                 </RequireAuth>
               }
@@ -126,7 +127,7 @@ export default function App() {
             <Route
               path="/global-values"
               element={
-                <RequireAuth roles={['Admin', 'Developer']}>
+                <RequireAuth permissions={['globals.manage']}>
                   <GlobalValuesPage />
                 </RequireAuth>
               }
@@ -134,7 +135,7 @@ export default function App() {
             <Route
               path="/vaults"
               element={
-                <RequireAuth roles={['Admin', 'Developer', 'Runner']}>
+                <RequireAuth permissions={['tasks.run', 'vaults.readAll', 'vaults.manage']}>
                   <VaultsPage />
                 </RequireAuth>
               }
@@ -142,7 +143,7 @@ export default function App() {
             <Route
               path="/tasks"
               element={
-                <RequireAuth roles={['Admin', 'Developer']}>
+                <RequireAuth permissions={['tasks.edit']}>
                   <TaskListPage />
                 </RequireAuth>
               }
@@ -150,7 +151,7 @@ export default function App() {
             <Route
               path="/tasks/:id"
               element={
-                <RequireAuth roles={['Admin', 'Developer']}>
+                <RequireAuth permissions={['tasks.edit']}>
                   <TaskEditorPage />
                 </RequireAuth>
               }
@@ -158,7 +159,7 @@ export default function App() {
             <Route
               path="/admin/users"
               element={
-                <RequireAuth roles={['Admin']}>
+                <RequireAuth permissions={['users.manage']}>
                   <UsersPage />
                 </RequireAuth>
               }
@@ -166,7 +167,7 @@ export default function App() {
             <Route
               path="/admin/roles"
               element={
-                <RequireAuth roles={['Admin']}>
+                <RequireAuth permissions={['users.manage']}>
                   <RolesPage />
                 </RequireAuth>
               }
@@ -174,7 +175,7 @@ export default function App() {
             <Route
               path="/admin/agents"
               element={
-                <RequireAuth roles={['Admin']}>
+                <RequireAuth permissions={['agents.manage']}>
                   <AgentsPage />
                 </RequireAuth>
               }
@@ -182,7 +183,7 @@ export default function App() {
             <Route
               path="/admin/settings"
               element={
-                <RequireAuth roles={['Admin']}>
+                <RequireAuth permissions={['settings.manage']}>
                   <SettingsPage />
                 </RequireAuth>
               }
@@ -190,7 +191,7 @@ export default function App() {
             <Route
               path="/admin/performance"
               element={
-                <RequireAuth roles={['Admin']}>
+                <RequireAuth permissions={['performance.view']}>
                   <PerformancePage />
                 </RequireAuth>
               }
@@ -198,7 +199,7 @@ export default function App() {
             <Route
               path="/admin/audit"
               element={
-                <RequireAuth roles={['Admin']}>
+                <RequireAuth permissions={['audit.view']}>
                   <AuditLogPage />
                 </RequireAuth>
               }
@@ -206,11 +207,13 @@ export default function App() {
             <Route
               path="/admin/health"
               element={
-                <RequireAuth roles={['Admin']}>
+                <RequireAuth permissions={['system.view']}>
                   <SystemHealthPage />
                 </RequireAuth>
               }
             />
+            {/* Members of the Admin role only: the page checks it (a role, not a permission). */}
+            <Route path="/admin/licenses" element={<LicensesPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

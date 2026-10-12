@@ -126,6 +126,6 @@ AI, kaydedilen elementleri yeniden kullanabilir, yeniden sıralayabilir veya ç�
 - **Insert as recorded**, özgün komutları ekler.
 - **Refine again**, modelden başka bir sürüm ister.
 
-> **Not:** **Improve with AI**, bir yönetici tarafından yapılandırılmış bir AI modeli ve Admin veya Developer rolü gerektirir. Bkz. [AI özellikleri](ai.html).
+> **Not:** **Improve with AI**, bir yönetici tarafından yapılandırılmış bir AI modeli ve **Edit tasks** yetkisi (varsayılan olarak Developer) gerektirir. Bkz. [AI özellikleri](ai.html).
 
 > **İpucu:** AI Görev Üreticisi de bir siteyi tarayıcıda kendi başına keşfedebilir ve ilerledikçe elementleri yakalayabilir; sonucu aynı iyileştirme sürecinden geçer. Bkz. [AI özellikleri](ai.html).

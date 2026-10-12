@@ -15,7 +15,7 @@ A task is completed once: if two people open it, the second gets *Someone else c
 
 ### Who sees a task
 
-The task names who may complete it with `--assignee`: user names and roles (Admin, Developer, Runner, User), comma separated. A task naming nobody is for everyone. Administrators see every task. A task meant for others does not appear in your Inbox, and opening it by its address answers *not found*.
+The task names who may complete it with `--assignee`: user names and role names, comma separated. A task naming nobody is for everyone; a task naming a role is for everyone who has that role among their roles. Members of the Admin role see every task. A task meant for others does not appear in your Inbox, and opening it by its address answers *not found*.
 
 ## In a task
 

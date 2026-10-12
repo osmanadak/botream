@@ -2,7 +2,9 @@ import { useEffect } from 'react';
 import { Alert, App, Checkbox, Form, Input, Modal, Select, Tag } from 'antd';
 import { findNode, summarizeCommand, type AgentDto, type Command, type ExecutionDto, type TaskDetailDto } from '@task1/shared';
 import { commandLabel } from '@/components/Editor/commandVisuals';
+import { RunsBlockedAlert } from '@/components/License/RunsBlockedAlert';
 import { useAgents, useExecutionMutations } from '@/hooks/useExecutions';
+import { useRunsBlocked } from '@/hooks/useLicense';
 import { useEditorStore } from '@/store/editorStore';
 import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
@@ -103,6 +105,7 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const { start } = useExecutionMutations();
   const available = agents.filter((agent) => agent.status === 'Online' && agent.approvalStatus === 'Approved');
+  const { blocked: licenseBlocked } = useRunsBlocked();
 
   useEffect(() => {
     if (!open) return;
@@ -145,9 +148,10 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
       onCancel={onClose}
       onOk={() => void submit()}
       okText={debug ? t('Start debugging') : t('Run')}
-      okButtonProps={{ loading: start.isPending, disabled: !agentsLoading && available.length === 0 }}
+      okButtonProps={{ loading: start.isPending, disabled: licenseBlocked || (!agentsLoading && available.length === 0) }}
       destroyOnHidden
     >
+      <RunsBlockedAlert className="mb-4 mt-2" />
       <Form form={form} layout="vertical" requiredMark="optional" className="pt-2">
         {startAt && <StartPoint id={startAt} />}
         {debug?.stopAt && <StopPoint id={debug.stopAt} />}

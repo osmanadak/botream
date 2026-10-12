@@ -33,7 +33,7 @@ export interface WorkspaceActionCallbacks {
 export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
   const { message, modal } = App.useApp();
   const mutations = useTaskMutations();
-  const isAdmin = useAuthStore((state) => state.hasRole('Admin'));
+  const canReleaseLocks = useAuthStore((state) => state.can('tasks.releaseLocks'));
   const me = useAuthStore((state) => state.user?.username);
   const [pushing, setPushing] = useState<Task | null>(null);
   const [pullingAdvanced, setPullingAdvanced] = useState<Task | null>(null);
@@ -145,7 +145,7 @@ export function useWorkspaceActions(callbacks: WorkspaceActionCallbacks = {}) {
         items.push({ key: 'clone', icon: <CopyOutlined />, label: t('Clone (read-only copy)'), onClick: () => void clone(task) });
       }
     }
-    if (workspace === 'public' && isAdmin && lockedByOther(task) && task.versionNumber !== null) {
+    if (workspace === 'public' && canReleaseLocks && lockedByOther(task) && task.versionNumber !== null) {
       items.push({ type: 'divider' }, { key: 'release', icon: <UnlockOutlined />, label: t('Release lock of {user}', { user: task.pulledBy }), danger: true, onClick: () => releaseLock(task) });
     }
     return items;

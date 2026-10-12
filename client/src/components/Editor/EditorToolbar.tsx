@@ -127,7 +127,7 @@ function WorkspaceTags({ task }: { task: TaskDetailDto }) {
 }
 
 export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onCompare, workspaceActions, onRun, onDebug, debugging }: EditorToolbarProps) {
-  const canDebug = useAuthStore((state) => state.hasRole('Admin', 'Developer'));
+  const canDebug = useAuthStore((state) => state.can('tasks.debug'));
   const commands = useEditorStore((state) => state.commands);
   const code = useEditorStore((state) => state.code);
   const codeHasSyntaxErrors = useEditorStore((state) => state.codeHasSyntaxErrors);

@@ -100,20 +100,20 @@ Belgeler, üretim ortamı dışında varsayılan olarak açıktır. Kurulu bir B
 
 Tablo ana grupları özetler. Swagger UI tüm rotaları listeler.
 
-| Grup | Ana rotalar | Roller |
+| Grup | Ana rotalar | Yetkiler (herhangi biri) |
 |---|---|---|
 | Kimlik doğrulama | `POST /api/auth/login`, `/refresh`, `/logout`, `GET /api/auth/me` | Herkese açık / oturum açmış her kullanıcı |
-| Görevler | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, sürümler, pull, push, klonlama, `GET/POST /api/folders` | Admin, Developer |
-| Çalıştırmalar | `POST /api/executions` (görev çalıştırma), `GET /api/executions`, `GET /api/executions/{id}`, `/logs`, `/failure`, `/cancel`, `GET /api/dashboard/stats` | Admin, Developer, Runner |
-| Zamanlamalar | `GET/POST /api/schedules`, `PUT/DELETE /api/schedules/{id}`, `POST /api/schedules/{id}/run`, `GET /api/schedules/status` | Admin, Developer, Runner |
-| Kuyruklar | `GET /api/queues`, `GET /api/queues/{id}/items` (Runner da); kuyruk oluşturma ve değiştirme, öğe eklemek için `POST /api/queues/{id}/items`, öğeleri yeniden deneme ve silme | Admin, Developer (okuma: Runner da) |
-| Kasalar | `GET /api/vaults`, `GET /api/vaults/{id}/credentials`, kimlik bilgisi rotaları (kullanıcının kasa erişimine bağlı); kasa oluşturma ve erişim verme Admin'lere aittir. Hiçbir rota parola döndürmez. | Admin, Developer, Runner / Admin |
-| Ajanlar | `GET /api/agents` (canlı durum), `GET /api/agent-groups`; `/api/admin/agents` altında ajanları onaylama ve yönetme, grupları yönetme | Admin, Developer, Runner / Admin |
-| Kendi kendini onarma | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary` | Admin, Developer (özet: Runner da) |
-| Performans | `GET /api/performance`, `GET /api/performance/export` (Excel), iş birimleri | Admin (iş birimi listesi: Admin, Developer) |
-| Yapay zeka | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Admin, Developer; analiz için Runner da |
-| Yönetim | `/api/users`, `/api/roles`, `/api/settings`, `/api/audit-logs` | Admin |
-| Sistem | `GET /api/system/health` (herkese açık denetim), `GET /api/system/health/details` | Herkese açık / Admin |
+| Görevler | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, sürümler, pull, push, klonlama, `GET/POST /api/folders` | Edit tasks (kilit kaldırma: Release task locks) |
+| Çalıştırmalar | `POST /api/executions` (görev çalıştırma), `GET /api/executions`, `GET /api/executions/{id}`, `/logs`, `/failure`, `/cancel`, `GET /api/dashboard/stats` | Run tasks (yalnızca bakmak için: See all runs) |
+| Zamanlamalar | `GET/POST /api/schedules`, `PUT/DELETE /api/schedules/{id}`, `POST /api/schedules/{id}/run`, `GET /api/schedules/status` | Manage schedules |
+| Kuyruklar | `GET /api/queues`, `GET /api/queues/{id}/items`; kuyruk oluşturma ve değiştirme, öğe eklemek için `POST /api/queues/{id}/items`, öğeleri yeniden deneme ve silme | Manage queues (okuma: Run tasks da) |
+| Kasalar | `GET /api/vaults`, `GET /api/vaults/{id}/credentials`, kimlik bilgisi rotaları (kullanıcının kasa erişimine bağlı); kasa oluşturma ve erişim verme Manage vaults gerektirir. Hiçbir rota parola döndürmez. | Run tasks, Use every vault, Manage vaults / Manage vaults |
+| Ajanlar | `GET /api/agents` (canlı durum), `GET /api/agent-groups`; `/api/admin/agents` altında ajanları onaylama ve yönetme, grupları yönetme | Run tasks (ve ajan seçen diğer yetkiler) / Manage agents |
+| Kendi kendini onarma | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary` | Edit tasks (özet: Run tasks da) |
+| Performans | `GET /api/performance`, `GET /api/performance/export` (Excel), iş birimleri | See performance (iş birimi listesi: Edit tasks da) |
+| Yapay zeka | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Edit tasks; analiz: Run tasks veya See all runs |
+| Yönetim | `/api/users`, `/api/roles` (`GET /api/roles/names`: herkes), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |
+| Sistem | `GET /api/system/health` (herkese açık denetim), `GET /api/system/health/details` | Herkese açık / See system health |
 
 Canlı güncellemeler (çalıştırma günlükleri, ajan durumu) REST API'nin parçası değildir: web uygulaması bunları Socket.io üzerinden `/monitor` ile alır.
 
@@ -151,14 +151,16 @@ Durum kesinleşene kadar `GET /api/executions/{id}` uç noktasını yoklayın. B
 
 > **İpucu:** Bir robotu her öğe için ayrı ayrı başlatmak yerine ona iş beslemek için `POST /api/queues/{id}/items` ile bir [iş kuyruğuna](queues.html) öğe ekleyin ve kuyruğu bir zamanlamanın işlemesini sağlayın.
 
-## Roller {#roles}
+## Roller ve yetkiler {#roles}
 
-API çağrıları web uygulamasıyla aynı kurallara uyar. Kısaca:
+API çağrıları web uygulamasıyla aynı kurallara uyar: kullanıcının rolleri ve bu rollerin [yetkileri](users-roles.html#permissions) belirleyicidir; rol değişikliği bir sonraki çağrıda geçerli olur (yeni belirteç gerekmez). Swagger UI'daki her rota, ona izin veren yetkileri listeler. Varsayılan rollerle:
 
 | Rol | API üzerinden |
 |---|---|
-| **Admin** | Kullanıcılar, ayarlar, ajanlar, kasa yönetimi, denetim günlüğü ve performans dahil her şey |
-| **Developer** | Görevler ve klasörler, çalıştırmalar (`"workspace": "local"` ile kullanıcının yerel kopyaları dahil), zamanlamalar, kuyruklar, kasalar, kendi kendini onarma, yapay zeka özellikleri |
-| **Runner** | Görev çalıştırma, kendi başlattığı çalıştırmaları görme, zamanlamalar, kuyrukları okuma, kendisine erişim verilen kasaları kullanma, ajan durumu, hata analizi |
+| **Admin** | Kullanıcılar ve roller, ayarlar, ajanlar, kasa yönetimi, denetim günlüğü ve performans dahil her şey |
+| **Developer** | Görevler ve klasörler, çalıştırmalar (`"workspace": "local"` ile kullanıcının yerel kopyaları dahil), zamanlamalar, tetikleyiciler, kuyruklar, genel değerler, tüm kasalar, kendi kendini onarma, yapay zeka özellikleri |
+| **Runner** | Görev çalıştırma, kendi başlattığı çalıştırmaları görme, kuyrukları okuma, kendisine erişim verilen kasaları kullanma, ajan durumu, hata analizi |
 
-Runner'lar yalnızca kendi başlattıkları çalıştırmaları görür; göremeyecekleri çalıştırmalar için API `404` yanıtı verir. Güvenlikle ilgili her çağrı (oturum açmalar, değişiklikler, kimlik bilgisi erişimi) denetim günlüğüne yazılır. Ayrıntılar için bkz. [Kullanıcılar ve roller](users-roles.html).
+`GET /api/auth/me`, oturum açmış kullanıcıyı `roles` (rol adları) ve `permissions` (neler yapabileceği) ile döndürür. Kullanıcılar `roles: ["Runner", "Finance"]` ile oluşturulur ve değiştirilir; eski `role: "Runner"` biçimi hâlâ kabul edilir ve yanıtlardaki `role`, `roles` listesinin ilkidir (kullanımdan kalkıyor).
+
+**See all runs** yetkisi olmayan kullanıcılar yalnızca kendi başlattıkları çalıştırmaları görür; göremeyecekleri çalıştırmalar için API `404` yanıtı verir. Güvenlikle ilgili her çağrı (oturum açmalar, değişiklikler, kimlik bilgisi erişimi) denetim günlüğüne yazılır. Ayrıntılar için bkz. [Kullanıcılar ve roller](users-roles.html).

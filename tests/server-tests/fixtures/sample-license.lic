@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "license": {
+    "licenseId": "a0a8d524-3fc4-4015-9682-8cf429d7b594",
+    "customer": "Botream sample (test fixture)",
+    "issuedAt": "2026-10-12T12:16:09Z",
+    "expiresAt": "2026-10-13",
+    "administrators": 1,
+    "botCreators": 1,
+    "runners": 1,
+    "notes": "Created by the License Generator CLI to check the server verifies real signatures."
+  },
+  "signature": "JDEnhpi2zW3tG7CpRhHq6bN7Ajh86OG8MyZAogW6dIucRc1gNwnoRgXT9vxwaHd8DKW2VgTfjhw7GgbOygaGCw=="
+}

@@ -15,6 +15,7 @@ import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import type { SecretBox } from '../utils/secret-box.js';
+import { can, type AccessService } from './access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 
 type PermissionInput = z.output<typeof replaceVaultPermissionsRequestSchema>['permissions'][number];
@@ -22,9 +23,9 @@ type PermissionInput = z.output<typeof replaceVaultPermissionsRequestSchema>['pe
 const FULL_ACCESS: VaultAccess = { canRead: true, canWrite: true };
 const READ_ONLY: VaultAccess = { canRead: true, canWrite: false };
 
-/** Grants that apply to a user: to them directly or to their role. */
-function grantsFor(user: { id: number; role: string }): Prisma.VaultPermissionWhereInput {
-  return { OR: [{ userId: user.id }, { role: { name: user.role } }] };
+/** Grants that apply to a user: to them directly or to any of their roles. */
+function grantsFor(user: Pick<AuthUser, 'id' | 'roles'>): Prisma.VaultPermissionWhereInput {
+  return { OR: [{ userId: user.id }, ...(user.roles.length > 0 ? [{ role: { name: { in: user.roles } } }] : [])] };
 }
 
 function toCredentialDto(credential: Prisma.CredentialGetPayload<{ include: { createdBy: { select: { username: true } } } }>): CredentialDto {
@@ -41,31 +42,33 @@ function toCredentialDto(credential: Prisma.CredentialGetPayload<{ include: { cr
 }
 
 /**
- * Vaults, their access grants and credentials. Admins manage vaults, grants and credentials and
- * have full access everywhere; developers use every vault; everyone else uses the vaults the
- * grants of their user and role allow. Passwords are encrypted at rest and only ever decrypted
- * for an agent running a task (audited).
+ * Vaults, their access grants and credentials. Users with vaults.manage manage vaults, grants and
+ * credentials and have full access everywhere; vaults.readAll uses every vault; everyone else uses
+ * the vaults the grants of their user and roles allow. Passwords are encrypted at rest and only
+ * ever decrypted for an agent running a task (audited).
  */
 export class VaultService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly secrets: SecretBox,
     private readonly audit: AuditService,
+    private readonly accessService?: AccessService,
   ) {}
 
   /**
-   * Admins manage everything. Developers use every vault (their tasks need the credentials);
-   * others use the vaults granted to them or their role. Only admins change credentials.
+   * vaults.manage manages everything. vaults.readAll uses every vault (their tasks need the
+   * credentials); others use the vaults granted to them or one of their roles. Only vaults.manage
+   * changes credentials.
    */
   async access(user: AuthUser, vaultId: number): Promise<VaultAccess> {
-    if (user.role === 'Admin') return FULL_ACCESS;
-    if (user.role === 'Developer') return READ_ONLY;
+    if (can(user, 'vaults.manage')) return FULL_ACCESS;
+    if (can(user, 'vaults.readAll')) return READ_ONLY;
     const grants = await this.prisma.vaultPermission.findMany({ where: { vaultId, ...grantsFor(user) } });
     return { canRead: grants.some((grant) => grant.canRead || grant.canWrite), canWrite: false };
   }
 
   async list(user: AuthUser): Promise<VaultDto[]> {
-    const seesAll = user.role === 'Admin' || user.role === 'Developer';
+    const seesAll = can(user, 'vaults.manage', 'vaults.readAll');
     const vaults = await this.prisma.vault.findMany({
       where: seesAll ? {} : { permissions: { some: grantsFor(user) } },
       include: { createdBy: { select: { username: true } }, _count: { select: { credentials: true } } },
@@ -79,7 +82,7 @@ export class VaultService {
       createdBy: vault.createdBy.username,
       createdAt: vault.createdAt.toISOString(),
       updatedAt: vault.updatedAt.toISOString(),
-      access: user.role === 'Admin' ? FULL_ACCESS : READ_ONLY,
+      access: can(user, 'vaults.manage') ? FULL_ACCESS : READ_ONLY,
     }));
   }
 
@@ -244,7 +247,7 @@ export class VaultService {
   async resolveForExecution(agentId: number, request: CredentialRequestPayload): Promise<{ username: string; password: string }> {
     const execution = await this.prisma.execution.findUnique({
       where: { id: BigInt(request.executionId) },
-      include: { triggeredBy: { select: { id: true, isActive: true, role: { select: { name: true } } } } },
+      include: { triggeredBy: { select: { id: true, isActive: true } } },
     });
     const deny = async (reason: string): Promise<never> => {
       await this.audit.record({
@@ -263,7 +266,7 @@ export class VaultService {
     if (!vault) return deny(`Vault '${request.vault}' not found`);
     const owner = execution.triggeredBy;
     if (!owner?.isActive) return deny('The user who started the execution may not use credentials');
-    const access = owner.role.name === 'Admin' ? FULL_ACCESS : await this.access({ id: owner.id, role: owner.role.name } as AuthUser, vault.id);
+    const access = await this.accessOf(owner.id, vault.id);
     if (!access.canRead) return deny(`The user who started the execution has no access to vault '${request.vault}'`);
     const credential = await this.prisma.credential.findUnique({ where: { vaultId_name: { vaultId: vault.id, name: request.credential } } });
     if (!credential) return deny(`Credential '${request.credential}' not found in vault '${request.vault}'`);
@@ -283,7 +286,7 @@ export class VaultService {
    * set the trigger up: only with that user's vault access. Every attempt is audited.
    */
   async resolveForUser(userId: number, vaultName: string, credentialName: string, context: Record<string, unknown>): Promise<{ username: string; password: string }> {
-    const owner = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, isActive: true, role: { select: { name: true } } } });
+    const owner = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, isActive: true } });
     const deny = async (reason: string): Promise<never> => {
       await this.audit.record({ userId, action: AUDIT_ACTIONS.credentialAccessDenied, entityType: 'Credential', details: { ...context, vault: vaultName, credential: credentialName, reason } });
       throw AppError.forbidden(reason);
@@ -291,7 +294,7 @@ export class VaultService {
     if (!owner?.isActive) return deny('The user who set this up may not use credentials any more');
     const vault = await this.prisma.vault.findUnique({ where: { name: vaultName } });
     if (!vault) return deny(`Vault '${vaultName}' not found`);
-    const access = owner.role.name === 'Admin' ? FULL_ACCESS : await this.access({ id: owner.id, role: owner.role.name } as AuthUser, vault.id);
+    const access = await this.accessOf(owner.id, vault.id);
     if (!access.canRead) return deny(`The user who set this up has no access to vault '${vaultName}'`);
     const credential = await this.prisma.credential.findUnique({ where: { vaultId_name: { vaultId: vault.id, name: credentialName } } });
     if (!credential) return deny(`Credential '${credentialName}' not found in vault '${vaultName}'`);
@@ -300,6 +303,13 @@ export class VaultService {
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────
+
+  /** Vault access of a user who is not making this request (the owner of a run or a trigger), with their current roles. */
+  private async accessOf(userId: number, vaultId: number): Promise<VaultAccess> {
+    const user = await this.accessService?.of(userId);
+    if (!user) return { canRead: false, canWrite: false };
+    return this.access(user, vaultId);
+  }
 
   private async get(id: number, user: AuthUser): Promise<VaultDto> {
     const vault = (await this.list(user)).find((candidate) => candidate.id === id);

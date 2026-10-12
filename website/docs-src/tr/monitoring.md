@@ -19,7 +19,7 @@ Tek bir çalıştırma için, canlı günlüğünü takip etmek ve hata ayrınt�
 
 ## Sistem sağlığı {#system-health}
 
-**Administration → System health** (Admin rolü), Botream Server'ın bileşenlerini her 10 saniyede bir denetler; **Check now** hemen denetler. Bir başlık sonucu özetler: *All systems are working*, *Some parts need attention* veya *The database is unreachable*.
+**Administration → System health** (**See system health** yetkisi), Botream Server'ın bileşenlerini her 10 saniyede bir denetler; **Check now** hemen denetler. Bir başlık sonucu özetler: *All systems are working*, *Some parts need attention* veya *The database is unreachable*.
 
 | Kart | Ne gösterir |
 |------|---------------|
@@ -36,7 +36,7 @@ Her bileşen **Healthy**, **Degraded**, **Down** veya **Disabled** gösterir.
 
 ## Denetim kaydı {#audit-log}
 
-**Administration → Audit log** (Admin rolü), güvenlikle ilgili eylemleri en yeniden başlayarak listeler: oturum açmalar, değişiklikler, kimlik bilgisi kullanımı ve yönetim.
+**Administration → Audit log** (**See the audit log** yetkisi), güvenlikle ilgili eylemleri en yeniden başlayarak listeler: oturum açmalar, değişiklikler, kimlik bilgisi kullanımı ve yönetim.
 
 Her girdi **When**, **Action**, **User** (veya *system*), **Target** (örneğin *Vault #3*), ayrıntılarının bir **Summary** özeti ve **IP address** değerlerini gösterir. Tüm ayrıntılarını görmek için bir girdiyi genişletin. Başarısız ve reddedilen eylemler kırmızıyla, silmeler ve devre dışı bırakmalar kehribar rengiyle vurgulanır.
 
@@ -86,7 +86,7 @@ Veritabanını daha küçük tutmak için **Keep debug log lines** ayarını da 
 
 ## Selector health {#selector-health}
 
-**Selector health** (Admin ve Developer rolleri), son çalıştırmalardaki öğe komutlarının öğelerini nasıl bulduğunu gösterir: sağlıklı, yedek konumlayıcıyla bulunmuş, onarılmış, kayan (drifting) veya bozuk. Kayan seçiciler hâlâ çalışır ancak öğeleri değişmiştir: bozulmadan önce onları yeniden yakalayın. [Bildirimler](settings.html#notifications) altındaki **Daily selector health report** alanında belirtilen adreslere günlük bir e-posta raporu gönderilebilir.
+**Selector health** (**Edit tasks** yetkisi), son çalıştırmalardaki öğe komutlarının öğelerini nasıl bulduğunu gösterir: sağlıklı, yedek konumlayıcıyla bulunmuş, onarılmış, kayan (drifting) veya bozuk. Kayan seçiciler hâlâ çalışır ancak öğeleri değişmiştir: bozulmadan önce onları yeniden yakalayın. [Bildirimler](settings.html#notifications) altındaki **Daily selector health report** alanında belirtilen adreslere günlük bir e-posta raporu gönderilebilir.
 
 Sayfanın tamamı ve her durumda ne yapılması gerektiği için bkz. [Öğeleri güvenilir şekilde bulma](finding-elements.html).
 

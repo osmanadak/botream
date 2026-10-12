@@ -1,6 +1,7 @@
 import {
   paginatedUsersSchema,
   roleListSchema,
+  roleNameListSchema,
   userDtoSchema,
   type CreateUserRequest,
   type ListUsersQuery,
@@ -34,5 +35,11 @@ export const userService = {
   async listRoles(): Promise<RoleDto[]> {
     const { data } = await httpClient.get<unknown>('/roles');
     return roleListSchema.parse(data);
+  },
+
+  /** The names of all roles, for any signed-in user (the human task assignee picker). */
+  async listRoleNames(): Promise<string[]> {
+    const { data } = await httpClient.get<unknown>('/roles/names');
+    return roleNameListSchema.parse(data);
   },
 };

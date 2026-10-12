@@ -16,7 +16,7 @@ The SMTP password, the AI API key and the directory lookup account's password ar
 ### Actions on the page
 
 - **Send test email** (Mail (SMTP)): sends a message with the saved mail settings to an address you enter. Save your changes first.
-- **Test sign-in** (Directory (LDAP)): tries a directory account with the saved settings and shows its groups and the role it would get. See [Directory sign-in](users-roles.html#directory-sign-in).
+- **Test sign-in** (Directory (LDAP)): tries a directory account with the saved settings and shows its groups and the roles it would get (directory groups are set on each role under **Administration → Roles**). See [Directory sign-in](users-roles.html#directory-sign-in).
 - **Clean up now** (Executions): applies the retention settings at once instead of waiting for the next automatic cleanup, which runs every few hours.
 
 > **Tip:** Self-healing can also be set per task: open the task's details and choose under **Self-healing**. A task without its own choice follows the settings below. See [Finding elements reliably](finding-elements.html).

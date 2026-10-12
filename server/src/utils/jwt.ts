@@ -1,25 +1,31 @@
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { roleNameSchema, type RoleName } from '@task1/shared';
+import type { Permission } from '@task1/shared';
 
 const ISSUER = 'task1';
 const AUDIENCE = 'task1-api';
 const ALGORITHM = 'HS256';
 
-export interface AuthUser {
+/** Who an access token was issued to. Roles and permissions are not in the token: they are read live. */
+export interface TokenUser {
   id: number;
   username: string;
-  role: RoleName;
+}
+
+/** The signed-in user with their current roles and effective permissions (see AccessService). */
+export interface AuthUser extends TokenUser {
+  /** Role names, Admin first. */
+  roles: string[];
+  permissions: ReadonlySet<Permission>;
 }
 
 const accessTokenPayloadSchema = z.object({
   sub: z.string().regex(/^\d+$/),
   username: z.string(),
-  role: roleNameSchema,
 });
 
-export function signAccessToken(user: AuthUser, secret: string, ttlSeconds: number): string {
-  return jwt.sign({ username: user.username, role: user.role }, secret, {
+export function signAccessToken(user: TokenUser, secret: string, ttlSeconds: number): string {
+  return jwt.sign({ username: user.username }, secret, {
     subject: String(user.id),
     issuer: ISSUER,
     audience: AUDIENCE,
@@ -28,8 +34,8 @@ export function signAccessToken(user: AuthUser, secret: string, ttlSeconds: numb
   });
 }
 
-/** Returns the authenticated user, or null if the token is invalid or expired. */
-export function verifyAccessToken(token: string, secret: string): AuthUser | null {
+/** Returns who the token was issued to, or null if the token is invalid or expired. */
+export function verifyAccessToken(token: string, secret: string): TokenUser | null {
   try {
     const decoded = jwt.verify(token, secret, {
       issuer: ISSUER,
@@ -38,7 +44,7 @@ export function verifyAccessToken(token: string, secret: string): AuthUser | nul
     });
     const payload = accessTokenPayloadSchema.safeParse(decoded);
     if (!payload.success) return null;
-    return { id: Number(payload.data.sub), username: payload.data.username, role: payload.data.role };
+    return { id: Number(payload.data.sub), username: payload.data.username };
   } catch {
     return null;
   }

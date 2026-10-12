@@ -104,10 +104,10 @@ Geçerli filtreler için bir çalışma kitabı indirmek üzere **Export to Exce
 
 ## Kimler görebilir {#who-can-see-it}
 
-| Rol | Erişim |
+| Yetki | Erişim |
 |------|--------|
-| Admin | Performans raporu, Excel'e aktarma ve iş birimleri listesi. |
-| Developer | **Task details** içindeki ölçüm ayarları ve görevlerde `loop --measure`. |
-| Runner, User | Erişim yok. |
+| **See performance** (varsayılan olarak Admin) | Performans raporu, Excel'e aktarma ve iş birimleri listesi. |
+| **Edit tasks** (varsayılan olarak Developer) | **Task details** içindeki ölçüm ayarları ve görevlerde `loop --measure`. |
+| İkisi de yok (varsayılan olarak Runner, User) | Erişim yok. |
 
-Rapor her robotun ve departmanın ne yaptığını gösterdiğinden yöneticilerle sınırlıdır. İş birimlerinin oluşturulması, değiştirilmesi ve silinmesi [denetim kaydına](monitoring.html#audit-log) işlenir.
+Rapor her robotun ve departmanın ne yaptığını gösterdiğinden yalnızca **See performance** yetkisine sahip roller onu görür. İş birimlerinin oluşturulması, değiştirilmesi ve silinmesi [denetim kaydına](monitoring.html#audit-log) işlenir.
