@@ -5,6 +5,7 @@ using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Input;
 using FlaUI.Core.WindowsAPI;
+using FlaUI.UIA2;
 using FlaUI.UIA3;
 using Task1.Agent.Core.Input;
 using Task1.Agent.Core.Interfaces;
@@ -19,8 +20,9 @@ public sealed class FlaUiDesktopAutomationFactory(IScreenHighlighter? highlighte
 }
 
 /// <summary>
-/// FlaUI (UIA3) implementation of <see cref="IDesktopAutomation"/>. Prefers UI Automation
-/// patterns (Invoke, Value, Toggle...) over simulated mouse/keyboard input.
+/// FlaUI implementation of <see cref="IDesktopAutomation"/>. Prefers UI Automation
+/// patterns (Invoke, Value, Toggle...) over simulated mouse/keyboard input. Windows are found
+/// with UIA3; elements with the query's <see cref="DesktopTechnology"/> (UIA3, UIA2, or UIA3 then UIA2).
 /// </summary>
 public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = null) : IDesktopAutomation
 {
@@ -28,6 +30,8 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
     /// <summary>How long the orange frame stays around the element an action worked on.</summary>
     private static readonly TimeSpan ActionMarkTime = TimeSpan.FromMilliseconds(900);
     private readonly UIA3Automation _automation = new();
+    /// <summary>Created on the first UIA2 lookup, so tasks that never need it never load it.</summary>
+    private UIA2Automation? _uia2;
 
     /// <summary>
     /// Shows which element the action works on: the mouse pointer goes there (also when UI Automation
@@ -220,6 +224,11 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
             ActivateWindowOf(query.Window);
             Indicate(element, movePointer: action != ElementAction.ScrollTo);
         }
+        Uia2Proxies.For(element, () => Act(element, action, value));
+    }
+
+    private static void Act(AutomationElement element, ElementAction action, string? value)
+    {
         switch (action)
         {
             case ElementAction.WaitFor:
@@ -267,6 +276,11 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
     public async Task<string?> GetElementPropertyAsync(ElementQuery query, string property, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = await RequireElementAsync(query, timeout, cancellationToken);
+        return Uia2Proxies.For(element, () => ReadProperty(element, property));
+    }
+
+    private static string? ReadProperty(AutomationElement element, string property)
+    {
         var p = element.Properties;
         return property.ToLowerInvariant() switch
         {
@@ -308,7 +322,7 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
         if (!property.Equals("value", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException($"Only 'value' can be set on desktop elements, not '{property}'");
         var element = await RequireElementAsync(query, timeout, cancellationToken);
         ActivateWindowOf(query.Window);
-        SetText(element, value);
+        Uia2Proxies.For(element, () => SetText(element, value));
     }
 
     public async Task<bool> ElementExistsAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken)
@@ -323,11 +337,13 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
         var anchorBounds = anchorElement.BoundingRectangle;
         // The same XPath both lists the matches and, indexed, names the chosen one.
         var xpath = AsXPath(query);
-        var matches = await PollAsync(
-            () => FindWindow(query.Window) is { } window && window.FindAllByXPath(xpath) is { Length: > 0 } found ? found : null,
+        var fallback = Uia2Fallback(timeout);
+        var hit = await PollAsync(
+            () => FindWindow(query.Window) is { } window ? InTrees(window, query.Technology, root => root.FindAllByXPath(xpath), fallback()) : null,
             timeout,
             cancellationToken)
             ?? throw new TimeoutException($"No element with {query.By.ToString().ToLowerInvariant()} '{query.Target}' in window {query.Window} (waited {timeout.TotalSeconds:0.#}s)");
+        var matches = hit.Result;
 
         var boxes = matches.Select(match =>
         {
@@ -336,17 +352,18 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
         }).ToList();
         var picked = AnchorMath.Pick(position, (anchorBounds.X, anchorBounds.Y, anchorBounds.Width, anchorBounds.Height), boxes);
         if (picked < 0) throw new InvalidOperationException($"None of the {matches.Length} elements matching '{query.Target}' lies {position.ToString().ToLowerInvariant()} the anchor '{anchor.Target}'");
-        return query with { By = ElementLocator.XPath, Target = $"({xpath})[{picked + 1}]" };
+        // The index counts in the tree the matches came from, so the query keeps that tree.
+        return query with { By = ElementLocator.XPath, Target = $"({xpath})[{picked + 1}]", Technology = hit.Tree };
     }
 
-    public async Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, TimeSpan timeout, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, DesktopTechnology technology, TimeSpan timeout, CancellationToken cancellationToken)
     {
         // The same XPath lists the elements and, indexed, names each one.
         var xpath = controlType is { Length: > 0 } && controlType.All(char.IsLetter) ? $"//{controlType}" : "//*";
         var found = await PollAsync(() => FindWindow(window), timeout, cancellationToken)
             ?? throw new TimeoutException($"Window {window} not found (waited {timeout.TotalSeconds:0.#}s)");
         var candidates = new List<ElementCandidate>();
-        var elements = found.FindAllByXPath(xpath);
+        var elements = InTrees(found, technology, root => root.FindAllByXPath(xpath))?.Result ?? [];
         for (var i = 0; i < elements.Length && candidates.Count < MaxCandidates; i++)
         {
             if (ReadProperties(elements[i]) is { } properties) candidates.Add(new ElementCandidate($"({xpath})[{i + 1}]", properties));
@@ -401,11 +418,11 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
     public async Task<IReadOnlyList<ElementInfo>> GetChildrenAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken)
     {
         var element = await RequireElementAsync(query, timeout, cancellationToken);
-        return element.FindAllChildren().Select(child => new ElementInfo(
+        return Uia2Proxies.For(element, () => element.FindAllChildren().Select(child => new ElementInfo(
             child.Properties.Name.ValueOrDefault ?? string.Empty,
             child.Properties.AutomationId.ValueOrDefault ?? string.Empty,
             child.Properties.ClassName.ValueOrDefault ?? string.Empty,
-            child.Properties.ControlType.ValueOrDefault.ToString())).ToList();
+            child.Properties.ControlType.ValueOrDefault.ToString())).ToList());
     }
 
     // ─── Keyboard ──────────────────────────────────────────────────────
@@ -638,17 +655,99 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
         }
     }
 
-    private static AutomationElement? FindElement(AutomationElement window, ElementQuery query) => query.By switch
+    /// <summary>The element in the window (a UIA3 window), searched in the tree(s) of the query's technology.</summary>
+    private AutomationElement? FindElement(AutomationElement window, ElementQuery query, bool uia2Fallback = true) =>
+        InTrees(window, query.Technology, root => FindElementUnder(root, query), uia2Fallback)?.Result;
+
+    /// <summary>
+    /// How long a waiting auto lookup searches UIA3 alone before it also tries UIA2. A window that
+    /// has just opened may not show its elements to UIA3 yet; taking UIA2's copy then would lose
+    /// UIA3's richer patterns (e.g. Value on a Notepad document).
+    /// </summary>
+    private static readonly TimeSpan Uia2Grace = TimeSpan.FromSeconds(1);
+
+    /// <summary>For a poll that waits up to <paramref name="timeout"/>: whether auto may fall back to UIA2 yet (after the grace, or on the last try).</summary>
+    private static Func<bool> Uia2Fallback(TimeSpan timeout)
     {
-        ElementLocator.AutomationId => window.FindFirstDescendant(cf => cf.ByAutomationId(query.Target)),
-        ElementLocator.Name => window.FindFirstDescendant(cf => cf.ByName(query.Target)),
-        ElementLocator.ClassName => window.FindFirstDescendant(cf => cf.ByClassName(query.Target)),
-        ElementLocator.XPath => window.FindFirstByXPath(query.Target),
+        var started = DateTime.UtcNow;
+        var grace = timeout < Uia2Grace ? timeout : Uia2Grace;
+        return () => DateTime.UtcNow - started >= grace;
+    }
+
+    private static AutomationElement? FindElementUnder(AutomationElement root, ElementQuery query) => query.By switch
+    {
+        ElementLocator.AutomationId => root.FindFirstDescendant(cf => cf.ByAutomationId(query.Target)),
+        ElementLocator.Name => root.FindFirstDescendant(cf => cf.ByName(query.Target)),
+        ElementLocator.ClassName => root.FindFirstDescendant(cf => cf.ByClassName(query.Target)),
+        ElementLocator.XPath => root.FindFirstByXPath(query.Target),
         ElementLocator.Index => int.TryParse(query.Target, out var index) && index >= 0
-            ? window.FindAllDescendants().ElementAtOrDefault(index)
+            ? root.FindAllDescendants().ElementAtOrDefault(index)
             : throw new ArgumentException($"Index '{query.Target}' is not a non-negative number"),
         _ => null,
     };
+
+    /// <summary>What a search found and the tree (UIA3 or UIA2) it found it in.</summary>
+    private sealed record Hit<T>(T Result, DesktopTechnology Tree);
+
+    /// <summary>The trees a technology searches, in order.</summary>
+    private static DesktopTechnology[] Trees(DesktopTechnology technology) => technology switch
+    {
+        DesktopTechnology.Uia3 => [DesktopTechnology.Uia3],
+        DesktopTechnology.Uia2 => [DesktopTechnology.Uia2],
+        _ => [DesktopTechnology.Uia3, DesktopTechnology.Uia2],
+    };
+
+    /// <summary>
+    /// Runs <paramref name="search"/> from the window's root in each tree of the technology and
+    /// returns the first result (an empty array counts as nothing). With auto, a UIA2 failure
+    /// counts as nothing found, so it never hides UIA3's answer, and <paramref name="uia2Fallback"/>
+    /// false skips UIA2 for now.
+    /// </summary>
+    private Hit<T>? InTrees<T>(AutomationElement window, DesktopTechnology technology, Func<AutomationElement, T?> search, bool uia2Fallback = true) where T : class
+    {
+        foreach (var tree in Trees(technology))
+        {
+            if (tree == DesktopTechnology.Uia2 && technology == DesktopTechnology.Auto && !uia2Fallback) break;
+            T? result;
+            if (tree == DesktopTechnology.Uia3)
+            {
+                result = search(window);
+            }
+            else
+            {
+                try
+                {
+                    result = Uia2Proxies.Use(() => Uia2Root(window) is { } root ? search(root) : null);
+                }
+                catch (Exception exception) when (technology == DesktopTechnology.Auto && IsAutomationFailure(exception))
+                {
+                    result = null;
+                }
+            }
+            if (result is not null && result is not Array { Length: 0 }) return new Hit<T>(result, tree);
+        }
+        return null;
+    }
+
+    /// <summary>The window in the UIA2 tree (by its window handle); null when it cannot be read (closed meanwhile).</summary>
+    private AutomationElement? Uia2Root(AutomationElement window)
+    {
+        try
+        {
+            var handle = window.Properties.NativeWindowHandle.ValueOrDefault;
+            if (handle == IntPtr.Zero) return null;
+            _uia2 ??= new UIA2Automation();
+            return _uia2.FromHandle(handle);
+        }
+        catch (Exception exception) when (IsAutomationFailure(exception))
+        {
+            return null;
+        }
+    }
+
+    private static bool IsAutomationFailure(Exception exception) =>
+        exception is System.Runtime.InteropServices.COMException or InvalidOperationException or TimeoutException or UnauthorizedAccessException
+            or FlaUI.Core.Exceptions.ElementNotAvailableException or FlaUI.Core.Exceptions.PropertyNotSupportedException;
 
     private async Task<AutomationElement> RequireWindowAsync(WindowQuery query, TimeSpan timeout, CancellationToken cancellationToken)
     {
@@ -661,7 +760,8 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
     private async Task<AutomationElement> RequireElementAsync(ElementQuery query, TimeSpan timeout, CancellationToken cancellationToken)
     {
         if (query.Window.Handle is not null && FindWindow(query.Window) is null) throw ClosedWindow(query.Window);
-        return await PollAsync(() => FindWindow(query.Window) is { } window ? FindElement(window, query) : null, timeout, cancellationToken)
+        var fallback = Uia2Fallback(timeout);
+        return await PollAsync(() => FindWindow(query.Window) is { } window ? FindElement(window, query, fallback()) : null, timeout, cancellationToken)
             ?? throw new TimeoutException($"No element with {query.By.ToString().ToLowerInvariant()} '{query.Target}' in window {query.Window} (waited {timeout.TotalSeconds:0.#}s)");
     }
 
@@ -732,5 +832,9 @@ public sealed class FlaUiDesktopAutomation(IScreenHighlighter? highlighter = nul
         else item.Click();
     }
 
-    public void Dispose() => _automation.Dispose();
+    public void Dispose()
+    {
+        _automation.Dispose();
+        _uia2?.Dispose();
+    }
 }

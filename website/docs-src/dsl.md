@@ -200,11 +200,14 @@ The commands go inside the sections: a switch needs at least one `case`, and `de
 
 ### loop
 
-`--type` chooses what the loop goes over: `range`, `list`, `datatable`, `condition` (while), `excelrows`, `eachfile`, `eachfolder`, `queue` or `mail` (each e-mail of a mailbox folder; see [Looping over e-mails](vaults.html#looping-over-e-mails)). Every type except `condition` names a loop variable with `--variable`.
+`--type` chooses what the loop goes over: `range`, `times` (a fixed number of rounds), `list`, `datatable`, `condition` (while), `excelrows`, `eachfile`, `eachfolder`, `queue` or `mail` (each e-mail of a mailbox folder; see [Looping over e-mails](vaults.html#looping-over-e-mails)). Every type except `times` and `condition` names a loop variable with `--variable`; the variable of a `range` loop is a number.
 
 ```botream
 loop --type:range --from:1 --to:10 --variable:i
     log --message:"Round $i$"
+endloop
+loop --type:times --times:3
+    log --message:"Three times"
 endloop
 loop --type:list --list:$customers$ --variable:customer
     log --message:"Customer $customer$"
@@ -214,7 +217,7 @@ loop --type:condition --condition:$pending$ > 0
 endloop
 ```
 
-`--index` (list, datatable, excelrows, eachfile, eachfolder, queue and mail loops) names a number variable that receives the round's position, starting at 0 like `$list[0]$`. A condition loop tests its condition before every round; with `--check:after` it runs the body first and tests after every round (a do-while: the body always runs at least once).
+`--index` (times, list, datatable, excelrows, eachfile, eachfolder, queue and mail loops) names a number variable that receives the round's position, starting at 0 like `$list[0]$`. A condition loop tests its condition before every round; with `--check:after` it runs the body first and tests after every round (a do-while: the body always runs at least once).
 
 ```botream
 loop --type:list --list:$customers$ --variable:customer --index:i

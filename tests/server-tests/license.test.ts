@@ -6,6 +6,8 @@ import { io, type Socket } from 'socket.io-client';
 import {
   AGENT_NAMESPACE,
   canonicalLicenseJson,
+  normalizeServerKey,
+  SERVER_KEY_PATTERN,
   type AdminAgentDto,
   type LicenseCheckResult,
   type LicenseData,
@@ -18,6 +20,7 @@ import {
 import { LICENSE_PUBLIC_KEY_PEM } from '../../server/src/licensing/license-public-key.js';
 import { daysLeft, licenseStatusAt, trialLastDay, trialStatusAt } from '../../server/src/licensing/license-status.js';
 import { loadLicensePublicKey, readLicenseFile } from '../../server/src/licensing/license-verifier.js';
+import { currentServerKey, serverKeyFor } from '../../server/src/licensing/server-key.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, setUserRoles, sleep } from './setup/helpers.js';
 
 interface Vector {
@@ -33,6 +36,10 @@ const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const otherKeys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const PUBLIC_PEM = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
 
+/** The key of the test server; licenses for other keys are refused. */
+const SERVER_KEY = '7K3QD-M2XRA-9TV4N-HB8EW-C5GJP';
+const OTHER_SERVER_KEY = 'HB8EW-C5GJP-7K3QD-M2XRA-9TV4N';
+
 const START = new Date('2026-10-12T10:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
 let now = START;
@@ -40,6 +47,7 @@ let now = START;
 function signedLicense(overrides: Partial<LicenseData> = {}, privateKey: KeyObject = keys.privateKey): { text: string; license: LicenseData } {
   const license: LicenseData = {
     licenseId: randomUUID(),
+    serverKey: SERVER_KEY,
     customer: 'Acme Robotics',
     issuedAt: '2026-10-01T08:00:00Z',
     expiresAt: '2027-10-01',
@@ -49,7 +57,7 @@ function signedLicense(overrides: Partial<LicenseData> = {}, privateKey: KeyObje
     ...overrides,
   };
   const signature = sign('sha256', Buffer.from(canonicalLicenseJson(license), 'utf8'), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
-  return { text: JSON.stringify({ format: 1, license, signature }, null, 2), license };
+  return { text: JSON.stringify({ format: 2, license, signature }, null, 2), license };
 }
 
 describe('license file format', () => {
@@ -79,6 +87,22 @@ describe('license file format', () => {
     expect(file.license).toMatchObject({ customer: 'Botream sample (test fixture)', administrators: 1, botCreators: 1, runners: 1 });
   });
 
+  it('derives a server key from the machine id and reads it back however it is typed', () => {
+    const key = serverKeyFor('4c4c4544-0042-3510-8048-b4c04f4a4d32');
+    expect(key).toMatch(SERVER_KEY_PATTERN);
+    expect(serverKeyFor('4C4C4544-0042-3510-8048-B4C04F4A4D32 ')).toBe(key);
+    expect(serverKeyFor('4c4c4544-0042-3510-8048-b4c04f4a4d33')).not.toBe(key);
+    // This computer has one, and it stays the same.
+    expect(currentServerKey()).toMatch(SERVER_KEY_PATTERN);
+    expect(currentServerKey()).toBe(currentServerKey());
+
+    expect(normalizeServerKey(key.toLowerCase().replace(/-/g, ''))).toBe(key);
+    expect(normalizeServerKey(' 7k3qd m2xra 9tv4n hb8ew c5gjp ')).toBe(SERVER_KEY);
+    expect(normalizeServerKey('7K3QD-M2XRA-9TV4N-HB8EW-C5GJO')).toBe('7K3QD-M2XRA-9TV4N-HB8EW-C5GJ0'); // O read as 0
+    expect(normalizeServerKey('7K3QD-M2XRA-9TV4N-HB8EW')).toBeNull();
+    expect(normalizeServerKey('7K3QD-M2XRA-9TV4N-HB8EW-C5GJU')).toBeNull();
+  });
+
   it('counts days through the end of the last day (UTC)', () => {
     expect(daysLeft('2026-10-12', new Date('2026-10-12T23:59:59Z'))).toBe(0);
     expect(daysLeft('2026-10-12', new Date('2026-10-11T00:00:00Z'))).toBe(1);
@@ -100,7 +124,7 @@ describe('licensing on the server', () => {
   const sockets: Socket[] = [];
 
   beforeAll(async () => {
-    app = await createTestApp({ scheduler: false, licensePublicKey: PUBLIC_PEM, licenseClock: () => now });
+    app = await createTestApp({ scheduler: false, licensePublicKey: PUBLIC_PEM, licenseClock: () => now, serverKey: SERVER_KEY });
     await app.listen({ host: '127.0.0.1', port: 0 });
     const address = app.server.address();
     if (typeof address !== 'object' || address === null) throw new Error('Server is not listening');
@@ -190,13 +214,24 @@ describe('licensing on the server', () => {
     };
     expect(await bad('not json')).toMatch(/not JSON/);
     expect(await bad('{"hello":"world"}')).toMatch(/not a valid Botream license file/);
-    expect(await bad(JSON.stringify({ ...JSON.parse(signedLicense().text), format: 2 }))).toMatch(/format 2/);
+    expect(await bad(JSON.stringify({ ...JSON.parse(signedLicense().text), format: 3 }))).toMatch(/format 3/);
     const tampered = JSON.parse(signedLicense().text) as { license: LicenseData };
     tampered.license.botCreators = 500;
     expect(await bad(JSON.stringify(tampered))).toMatch(/signature is not valid/);
     expect(await bad(signedLicense({}, otherKeys.privateKey).text)).toMatch(/signature is not valid/);
     expect(await bad(signedLicense({ expiresAt: '2026-10-11' }).text)).toBe('This license expired on 2026-10-11 and cannot be installed. Ask for a new license file.');
+    // Issued for another server, or before licenses named their server.
+    expect(await bad(signedLicense({ serverKey: OTHER_SERVER_KEY }).text)).toBe(
+      `This license was issued for another server (server key ${OTHER_SERVER_KEY}). This server's key is ${SERVER_KEY}: ask for a license for this key.`,
+    );
+    expect((await call(admin, 'POST', '/api/license/check', { content: signedLicense({ serverKey: OTHER_SERVER_KEY }).text })).statusCode).toBe(400);
+    const unbound: Partial<LicenseData> = { ...signedLicense().license };
+    delete unbound.serverKey;
+    expect(await bad(JSON.stringify({ format: 1, license: unbound, signature: 'AAAA' }))).toBe(
+      `This license file was made before licenses were issued for one server. Ask for a new license for this server's key (${SERVER_KEY}), shown under Administration → Licenses.`,
+    );
     expect(await app.prisma.license.count()).toBe(0);
+    expect((await info()).serverKey).toBe(SERVER_KEY);
 
     const { text, license } = signedLicense({ notes: 'Production' });
     const checked = (await call(admin, 'POST', '/api/license/check', { content: text })).json<LicenseCheckResult>();
@@ -221,6 +256,16 @@ describe('licensing on the server', () => {
     // The same license id again is fine (e.g. installed on a second server, or uploaded twice).
     expect((await upload(text)).statusCode).toBe(201);
     expect((await info()).history).toHaveLength(2);
+
+    // The database moved to another server: the license is not in force there.
+    const elsewhere = await createTestApp({ scheduler: false, realtime: false, licensePublicKey: PUBLIC_PEM, licenseClock: () => now, serverKey: OTHER_SERVER_KEY });
+    try {
+      const moved = (await elsewhere.inject({ method: 'GET', url: '/api/license', headers: bearer(admin) })).json<LicenseInfoDto>();
+      expect(moved).toMatchObject({ status: 'trial', license: null, serverKey: OTHER_SERVER_KEY, history: [] });
+    } finally {
+      await elsewhere.close();
+    }
+    expect((await info()).status).toBe('valid');
 
     // A license edited in the database is not trusted.
     await app.prisma.license.updateMany({ data: { rawJson: JSON.stringify({ ...JSON.parse(text), license: { ...license, runners: 99 } }) } });

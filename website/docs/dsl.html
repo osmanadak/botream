@@ -290,9 +290,12 @@ default
 endswitch</code></pre>
 <p>The commands go inside the sections: a switch needs at least one <code>case</code>, and <code>default</code> comes last. In the editor, add sections with <em>Add case</em> and <em>Default</em> in the block&#39;s properties or on its <em>End</em> line, and select a case to type its value. Every agent runs a switch: the server sends it as <code>if</code> / <code>elseif</code> / <code>else</code>, keeping the line numbers of the switch and its cases for the log and the debugger.</p>
 <h3 id="loop"><a class="anchor" href="#loop" aria-hidden="true">#</a>loop</h3>
-<p><code>--type</code> chooses what the loop goes over: <code>range</code>, <code>list</code>, <code>datatable</code>, <code>condition</code> (while), <code>excelrows</code>, <code>eachfile</code>, <code>eachfolder</code>, <code>queue</code> or <code>mail</code> (each e-mail of a mailbox folder; see <a href="vaults.html#looping-over-e-mails">Looping over e-mails</a>). Every type except <code>condition</code> names a loop variable with <code>--variable</code>.</p>
+<p><code>--type</code> chooses what the loop goes over: <code>range</code>, <code>times</code> (a fixed number of rounds), <code>list</code>, <code>datatable</code>, <code>condition</code> (while), <code>excelrows</code>, <code>eachfile</code>, <code>eachfolder</code>, <code>queue</code> or <code>mail</code> (each e-mail of a mailbox folder; see <a href="vaults.html#looping-over-e-mails">Looping over e-mails</a>). Every type except <code>times</code> and <code>condition</code> names a loop variable with <code>--variable</code>; the variable of a <code>range</code> loop is a number.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--variable:</span>i
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Round <span class="tok-var">$i$</span>&quot;</span>
+<span class="tok-cmd">endloop</span>
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>times <span class="tok-param">--times:</span>3
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Three times&quot;</span>
 <span class="tok-cmd">endloop</span>
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$customers$</span> <span class="tok-param">--variable:</span>customer
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$customer$</span>&quot;</span>
@@ -300,7 +303,7 @@ endswitch</code></pre>
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$pending$</span> &gt; 0
     <span class="tok-cmd">number</span> <span class="tok-param">--action:</span>decrement <span class="tok-param">--name:</span>pending
 <span class="tok-cmd">endloop</span></code></pre>
-<p><code>--index</code> (list, datatable, excelrows, eachfile, eachfolder, queue and mail loops) names a number variable that receives the round&#39;s position, starting at 0 like <code>$list[0]$</code>. A condition loop tests its condition before every round; with <code>--check:after</code> it runs the body first and tests after every round (a do-while: the body always runs at least once).</p>
+<p><code>--index</code> (times, list, datatable, excelrows, eachfile, eachfolder, queue and mail loops) names a number variable that receives the round&#39;s position, starting at 0 like <code>$list[0]$</code>. A condition loop tests its condition before every round; with <code>--check:after</code> it runs the body first and tests after every round (a do-while: the body always runs at least once).</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$customers$</span> <span class="tok-param">--variable:</span>customer <span class="tok-param">--index:</span>i
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$i$</span>: <span class="tok-var">$customer$</span>&quot;</span>
 <span class="tok-cmd">endloop</span>
@@ -408,7 +411,7 @@ endretry</code></pre>
       <a class="prev" href="editor.html"><span>Previous</span>The task editor</a>
       <a class="next" href="variables.html"><span>Next</span>Variables and data types</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#lines-and-commands">Lines and commands</a></li><li class="d2"><a href="#parameters">Parameters</a></li><li class="d3"><a href="#unquoted-values">Unquoted values</a></li><li class="d3"><a href="#quoted-values">Quoted values</a></li><li class="d3"><a href="#switching-a-command-off">Switching a command off</a></li><li class="d2"><a href="#variables-in-values">Variables in values</a></li><li class="d3"><a href="#formulas-in-values">Formulas in values</a></li><li class="d3"><a href="#older-name-syntax">Older $name syntax</a></li><li class="d2"><a href="#declarations-come-first">Declarations come first</a></li><li class="d2"><a href="#blocks">Blocks</a></li><li class="d3"><a href="#if-elseif-else">if / elseif / else</a></li><li class="d3"><a href="#switch-case-default">switch / case / default</a></li><li class="d3"><a href="#loop">loop</a></li><li class="d3"><a href="#try-catch-finally">try / catch / finally</a></li><li class="d3"><a href="#retry">retry</a></li><li class="d3"><a href="#step">step</a></li><li class="d2"><a href="#condition-expressions">Condition expressions</a></li><li class="d2"><a href="#how-the-editor-checks-the-text">How the editor checks the text</a></li></ul></aside>
 </div>

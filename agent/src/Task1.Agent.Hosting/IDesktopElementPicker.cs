@@ -38,17 +38,44 @@ public interface IPathPicker
 }
 
 /// <summary>
+/// Asks "Cancel the capture?" after Esc during a capture. Provided by hosts in the user's session
+/// (the tray app); without one Esc cancels right away.
+/// </summary>
+public interface ICaptureCancelConfirmation
+{
+    /// <summary>
+    /// True when the user confirms; false when they keep capturing, or when
+    /// <paramref name="cancellationToken"/> is cancelled (the capture ended meanwhile), which closes the dialog.
+    /// </summary>
+    Task<bool> ConfirmAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Lets the user point at an element on the desktop, or mark an area of the screen. Provided by
 /// hosts in the user's session (the tray app); the Windows service has no desktop and registers none.
 /// </summary>
 public interface IDesktopElementPicker
 {
-    /// <summary>Shows the picker until the user clicks an element or presses Esc, or the token is cancelled.</summary>
-    Task<DesktopPickResult> PickAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// Shows the picker until the user clicks an element or cancels (Esc, confirmed), or the token is cancelled.
+    /// Elements are read with <paramref name="technology"/>; the result's <c>technology</c> names the tree used.
+    /// </summary>
+    Task<DesktopPickResult> PickAsync(CancellationToken cancellationToken, Task1.Agent.Core.Interfaces.DesktopTechnology technology = Task1.Agent.Core.Interfaces.DesktopTechnology.Auto);
 
     /// <summary>
     /// Lets the user drag a rectangle on the screen (wait for a screen change), or with
     /// <paramref name="point"/> click one point (a 1 × 1 area, for mouse positions); Esc or a right-click cancels.
     /// </summary>
     Task<RegionPickResult> PickRegionAsync(CancellationToken cancellationToken, bool point = false);
+
+    /// <summary>
+    /// Watches left clicks on the whole desktop while a web capture runs (<c>technology: auto</c>).
+    /// A click on the own UI of a browser in <paramref name="browserProcesses"/> (its native dialogs,
+    /// address bar, bubbles; see <see cref="BrowserUiRules.IsBrowserUi"/>) is swallowed and the element
+    /// is read with UIA3; every other click (web pages, the tab strip, the title bar, other programs)
+    /// passes through untouched. Completes with the captured element (the shape of a desktop pick,
+    /// with its screenshot), or cancelled once <paramref name="cancellationToken"/> is cancelled,
+    /// which also removes the mouse hook.
+    /// </summary>
+    Task<DesktopPickResult> WatchBrowserUiAsync(IReadOnlyCollection<string> browserProcesses, CancellationToken cancellationToken);
 }

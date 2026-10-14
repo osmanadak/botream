@@ -181,9 +181,9 @@
 <p>Bir web veya masaüstü elementi üzerinde işlem yapan komutlarda bir <strong>Object properties</strong> tablosu bulunur: elementi yakaladığınızda alınan, elementin işaretlendiği ekran görüntüsü ve elementten okunan tüm özellikler. Element, işaretli özelliklerle bulunur; bunların tümü eşleşmelidir.</p>
 <ul>
 <li>Özellikleri işaretleyin veya işareti kaldırın; üstteki seçici bunlardan yeniden oluşturulur.</li>
-<li>Her değerin nasıl karşılaştırılacağını <strong>Operator</strong> sütunundan seçin: <strong>Equals</strong>, <strong>Not equal to</strong>, <strong>Contains</strong>, <strong>Starts with</strong>, <strong>Ends with</strong> veya <strong>Wildcard</strong>. DOM XPath, control type ve index her zaman Equals&#39;tır.</li>
-<li><code>*</code> karakterini joker olarak kullanın (<code>Invoice*</code>, <code>*total*</code>); <code>$variables$</code> da çalışır.</li>
-<li>Elementin sahip olması gereken en az bir özelliği işaretleyin: tek başına Not equal to yalnızca ne olmadığını söyler.</li>
+<li>İşaretli her değer, elementinkine eşit olmalıdır. Değişen kısımlar için <code>*</code> yazın; değeri joker karakterli yapar: <code>Invoice*</code> Invoice ile başlar, <code>*total*</code> total içerir, <code>*.pdf</code> .pdf ile biter. <code>$variables$</code> da çalışır.</li>
+<li>Daha önce yapılmış görevler diğer karşılaştırmalarını (Contains, Starts with…) korur; bunlar özelliğin yanında bir etiket olarak görünür. Eşittir olarak karşılaştırmak için etiketi kapatın.</li>
+<li>Masaüstü elementleri için <strong>teknolojiyi</strong> yakalamadan önce <strong>Capture</strong> düğmesinin yanından seçin: <strong>Otomatik</strong> (UI Automation 3; öğeyi daha iyi gösterdiğinde UI Automation 2), <strong>UI Automation 3</strong> (modern uygulamalar) veya <strong>UI Automation 2</strong> (eski Win32 ve WinForms uygulamaları). Görev çalışırken element aynı teknolojiyle bulunur. Bkz. <a href="desktop-automation.html#ui-technology">Masaüstü otomasyonu</a>.</li>
 <li>Web elementleri için başka bir öznitelik adı (örneğin <code>data-id</code>) yazın ve <strong>Add</strong> düğmesine tıklayın.</li>
 <li>Seçiciyi elle düzenlerseniz tablo artık kullanılmaz; <strong>Use properties</strong> seçiciyi tablodan yeniden oluşturur.</li>
 </ul>
@@ -334,7 +334,7 @@
       <a class="prev" href="upgrade-backup.html"><span>Önceki</span>Yükseltme, yedekleme ve kaldırma</a>
       <a class="next" href="dsl.html"><span>Sonraki</span>Görev dili (DSL)</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#tasks-and-folders">Görevler ve klasörler</a></li><li class="d2"><a href="#editor-layout">Düzenleyici yerleşimi</a></li><li class="d3"><a href="#toolbar">Araç çubuğu</a></li><li class="d2"><a href="#command-palette">Komut paleti</a></li><li class="d2"><a href="#add-a-command-with-the-keyboard-ctrl-k">Klavyeyle komut ekleme (Ctrl+K)</a></li><li class="d2"><a href="#blocks-view">Blok görünümü</a></li><li class="d3"><a href="#selecting-several-blocks">Birden fazla blok seçme</a></li><li class="d3"><a href="#copy-and-paste-as-text">Metin olarak kopyalama ve yapıştırma</a></li><li class="d3"><a href="#disabling-commands">Komutları devre dışı bırakma</a></li><li class="d3"><a href="#steps">Adımlar</a></li><li class="d2"><a href="#code-view">Kod görünümü</a></li><li class="d2"><a href="#properties-panel">Özellikler paneli</a></li><li class="d3"><a href="#object-properties">Nesne özellikleri</a></li><li class="d3"><a href="#run-task-mappings">Run task eşlemeleri</a></li><li class="d2"><a href="#inserting-variables">Değişken ekleme</a></li><li class="d2"><a href="#variables-panel">Değişkenler paneli</a></li><li class="d2"><a href="#validation">Doğrulama</a></li><li class="d2"><a href="#keyboard-shortcuts">Klavye kısayolları</a></li></ul></aside>
 </div>

@@ -293,6 +293,10 @@ const tr: Record<string, string> = {
     'Ekran karartılır; fare işleminin yapılacağı yere tıklayın. --window verildiğinde konum o pencereye göre hesaplanır. Esc veya sağ tıklama iptal eder.',
   'Captured {element}': 'Yakalandı: {element}',
   'Capture cancelled': 'Yakalama iptal edildi',
+  'Cancel the capture?': 'Yakalama iptal edilsin mi?',
+  'Nothing has been captured yet. Are you sure you want to cancel the capture?': 'Henüz hiçbir şey yakalanmadı. Yakalamayı iptal etmek istediğinizden emin misiniz?',
+  'Cancel capture': 'Yakalamayı iptal et',
+  'Keep capturing': 'Yakalamaya devam et',
   'The capture failed': 'Yakalama başarısız oldu',
   'The capture could not start': 'Yakalama başlatılamadı',
   'Start capture': 'Yakalamayı başlat',
@@ -333,8 +337,24 @@ const tr: Record<string, string> = {
   'Check at least one property: the element is found by the checked ones.': 'En az bir özelliği işaretleyin: öğe işaretli özelliklere göre bulunur.',
   'Every checked property says what the element is not: check one it must have too.':
     'İşaretli her özellik öğenin ne olmadığını belirtiyor: sahip olması gereken bir özelliği de işaretleyin.',
-  'The element must match every checked property, compared by its operator. A * typed in a value makes it a wildcard, e.g. Invoice* or *total*. $variables$ work in values.':
-    'Öğe, işaretli her özellikle kendi işlecine göre eşleşmelidir. Bir değere yazılan * onu joker karakter yapar, ör. Invoice* veya *total*. Değerlerde $variables$ kullanılabilir.',
+  'The element must match every checked property. A * typed in a value makes it a wildcard, e.g. Invoice* or *total*. $variables$ work in values.':
+    'Öğe, işaretli her özellikle eşleşmelidir. Bir değere yazılan * onu joker karakter yapar, ör. Invoice* veya *total*. Değerlerde $variables$ kullanılabilir.',
+  'Compare as equal instead': 'Bunun yerine eşittir olarak karşılaştır',
+  Auto: 'Otomatik',
+  'UI Automation 3, and UI Automation 2 where it shows more of the element': 'UI Automation 3; öğeyi daha iyi gösterdiğinde UI Automation 2',
+  'Modern applications: WPF, UWP, Windows 10/11 apps, most Win32 applications': 'Modern uygulamalar: WPF, UWP, Windows 10/11 uygulamaları, çoğu Win32 uygulaması',
+  'Older Win32 and WinForms applications whose elements UI Automation 3 does not show well':
+    'Öğelerini UI Automation 3’ün iyi göstermediği eski Win32 ve WinForms uygulamaları',
+  'Technology: {technology}': 'Teknoloji: {technology}',
+  "Page elements as HTML; the browser's own dialogs and windows (file chooser, alerts) with UI Automation":
+    'Sayfa öğeleri HTML ile; tarayıcının kendi pencere ve iletişim kutuları (dosya seçme, uyarılar) UI Automation ile',
+  'Elements of the page, through the Botream extension': 'Sayfanın öğeleri, Botream eklentisi üzerinden',
+  "The browser's own windows and dialogs, and parts the page cannot reach": 'Tarayıcının kendi pencere ve iletişim kutuları, sayfanın ulaşamadığı kısımlar',
+  'Click the element in the browser window or its dialog': 'Tarayıcı penceresinde veya iletişim kutusunda öğeye tıklayın',
+  "UI Automation: for the browser's own windows and dialogs (file chooser, alerts, the address bar). Elements are highlighted as you move the mouse. Esc or a right-click cancels.":
+    'UI Automation: tarayıcının kendi pencere ve iletişim kutuları için (dosya seçme, uyarılar, adres çubuğu). Fareyi gezdirdikçe öğeler vurgulanır. Esc veya sağ tık iptal eder.',
+  "The browser's own dialogs and windows (file chooser, alerts) are captured with UI Automation when clicked.":
+    'Tarayıcının kendi iletişim kutuları ve pencereleri (dosya seçme, uyarılar) tıklanınca UI Automation ile yakalanır.',
   // Operators (MATCH_OPERATOR_LABELS from @task1/shared)
   Equals: 'Eşittir',
   'Not equal to': 'Eşit değildir',
@@ -632,6 +652,7 @@ const tr: Record<string, string> = {
   'No true/false variables yet - use New': 'Henüz doğru/yanlış değişkeni yok - Yeni ile oluşturun',
   'Create a true/false variable': 'Doğru/yanlış değişkeni oluştur',
   'Choose a variable': 'Bir değişken seçin',
+  'Choose a variable or type a new name': 'Bir değişken seçin veya yeni bir ad yazın',
   // delay: one duration with its unit
   Seconds: 'Saniye',
   Milliseconds: 'Milisaniye',

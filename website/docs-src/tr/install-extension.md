@@ -66,7 +66,7 @@ Eklentinin metinleri (açılır pencere, sayfadaki yakalama başlığı ve kayı
 1. Otomatikleştirmek istediğiniz sayfayı bir Chrome sekmesinde açın.
 2. Düzenleyicide **Selector** alanı olan bir komut seçin (örneğin [capture](cmd:capture)) ve yanındaki **Capture** düğmesine tıklayın.
 3. Tarayıcı doğru sekmeyi gösterir: açıksa komutun `--browser` sayfasının adresine sahip sekmeyi (aynı adres, yoksa aynı site), aksi halde en son kullandığınız sekmeyi.
-4. Fareyi hareket ettirdikçe elementler vurgulanır. Elemente tıklayın: tıklama sayfaya ulaşmaz ve düzenleyici öne gelir. **Esc** işlemi iptal eder.
+4. Fareyi hareket ettirdikçe elementler vurgulanır. Elemente tıklayın: tıklama sayfaya ulaşmaz ve düzenleyici öne gelir. **Esc** yakalamanın iptal edilip edilmeyeceğini sorar.
 5. Birden fazla seçici bulunduysa düzenleyicide birini seçin ve **Use selected** düğmesine tıklayın.
 
 Birden fazla ajan çevrimiçiyse düzenleyici önce bu bilgisayardakini seçmenizi ister.

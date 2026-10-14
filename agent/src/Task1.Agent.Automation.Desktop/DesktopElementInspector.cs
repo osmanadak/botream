@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Text;
+using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
+using FlaUI.UIA2;
 using FlaUI.UIA3;
+using Task1.Agent.Core.Interfaces;
 
 namespace Task1.Agent.Automation.Desktop;
 
@@ -37,33 +40,80 @@ public sealed record InspectedElement(
 
     /// <summary>The window's bounds on the screen (physical pixels), for the screenshot.</summary>
     public Rectangle WindowBounds { get; init; }
+
+    /// <summary>The UI Automation tree the element was read from: <c>uia3</c> or <c>uia2</c> (never auto).</summary>
+    public string Technology { get; init; } = "uia3";
 }
 
 /// <summary>
 /// Finds the element under a screen point and works out how to address it again. Not thread
 /// safe: use one instance per thread.
 /// </summary>
-public sealed class DesktopElementInspector : IDisposable
+/// <param name="technology">
+/// The tree elements are read from: UIA3, UIA2, or (auto) UIA3 unless the element there has
+/// neither AutomationId nor Name and the UIA2 element at the same point has one.
+/// </param>
+public sealed class DesktopElementInspector(DesktopTechnology technology = DesktopTechnology.Auto) : IDisposable
 {
     private readonly UIA3Automation _automation = new();
+    /// <summary>Created on the first UIA2 read.</summary>
+    private UIA2Automation? _uia2;
     private readonly int _ownProcessId = Environment.ProcessId;
+
+    private UIA2Automation Uia2 => _uia2 ??= new UIA2Automation();
 
     /// <summary>The element at a physical screen point, or null (nothing there, or the picker itself).</summary>
     public AutomationElement? ElementAt(int x, int y)
     {
+        switch (technology)
+        {
+            case DesktopTechnology.Uia3:
+                return ElementAt(_automation, x, y);
+            case DesktopTechnology.Uia2:
+                return Uia2Proxies.Use(() => ElementAt(Uia2, x, y));
+            default:
+                var element = ElementAt(_automation, x, y);
+                if (element is not null && Identifies(element)) return element;
+                // Owner-drawn and legacy controls often show nothing to UIA3 that UIA2 can name.
+                var legacy = Uia2Proxies.Use(() => ElementAt(Uia2, x, y) is { } found && Identifies(found) ? found : null);
+                return legacy ?? element;
+        }
+    }
+
+    private AutomationElement? ElementAt(AutomationBase automation, int x, int y)
+    {
         try
         {
-            var element = _automation.FromPoint(new Point(x, y));
+            var element = automation.FromPoint(new Point(x, y));
             return element is null || element.Properties.ProcessId.ValueOrDefault == _ownProcessId ? null : element;
         }
-        catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or TimeoutException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or TimeoutException or UnauthorizedAccessException
+            or InvalidOperationException or FlaUI.Core.Exceptions.ElementNotAvailableException or FlaUI.Core.Exceptions.PropertyNotSupportedException)
         {
             return null; // elements of elevated or hung apps
         }
     }
 
+    /// <summary>True when the element has an AutomationId or a Name to be found by.</summary>
+    private static bool Identifies(AutomationElement element)
+    {
+        try
+        {
+            return !string.IsNullOrEmpty(element.Properties.AutomationId.ValueOrDefault) || !string.IsNullOrEmpty(element.Properties.Name.ValueOrDefault);
+        }
+        catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or InvalidOperationException or FlaUI.Core.Exceptions.ElementNotAvailableException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The tree an element belongs to: <c>uia2</c> or <c>uia3</c>.</summary>
+    public static string TechnologyOf(AutomationElement element) => element.Automation is UIA2Automation ? "uia2" : "uia3";
+
     /// <summary>Quick description for the highlight (no uniqueness checks).</summary>
-    public static (Rectangle Bounds, string Label) Preview(AutomationElement element)
+    public static (Rectangle Bounds, string Label) Preview(AutomationElement element) => Uia2Proxies.For(element, () => PreviewInTree(element));
+
+    private static (Rectangle Bounds, string Label) PreviewInTree(AutomationElement element)
     {
         var type = ControlTypeName(element);
         var name = element.Properties.Name.ValueOrDefault;
@@ -74,8 +124,10 @@ public sealed class DesktopElementInspector : IDisposable
         return (element.BoundingRectangle, label.ToString());
     }
 
-    /// <summary>Full description with the recommended locator, checked against the window.</summary>
-    public InspectedElement Inspect(AutomationElement element)
+    /// <summary>Full description with the recommended locator, checked against the window (in the element's own tree).</summary>
+    public InspectedElement Inspect(AutomationElement element) => Uia2Proxies.For(element, () => InspectInTree(element));
+
+    private static InspectedElement InspectInTree(AutomationElement element)
     {
         var window = TopLevelWindow(element);
         var automationId = element.Properties.AutomationId.ValueOrDefault ?? string.Empty;
@@ -102,6 +154,7 @@ public sealed class DesktopElementInspector : IDisposable
         {
             Properties = element.Equals(window) ? [] : BuildProperties(window, element, automationId, name, className),
             WindowBounds = window.BoundingRectangle,
+            Technology = TechnologyOf(element),
         };
     }
 
@@ -212,17 +265,20 @@ public sealed class DesktopElementInspector : IDisposable
     {
         var element = ElementAt(x, y);
         if (element is null) return null;
-        try
+        return Uia2Proxies.For<(InspectedWindow Window, Rectangle Bounds)?>(element, () =>
         {
-            var window = TopLevelWindow(element);
-            if (window.Equals(_automation.GetDesktop())) return null;
-            if (window.Properties.ClassName.ValueOrDefault is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return null;
-            return (DescribeWindow(window), window.BoundingRectangle);
-        }
-        catch (System.Runtime.InteropServices.COMException)
-        {
-            return null; // the window closed meanwhile
-        }
+            try
+            {
+                var window = TopLevelWindow(element);
+                if (window.Equals(window.Automation.GetDesktop())) return null;
+                if (window.Properties.ClassName.ValueOrDefault is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd") return null;
+                return (DescribeWindow(window), window.BoundingRectangle);
+            }
+            catch (Exception exception) when (exception is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                return null; // the window closed meanwhile
+            }
+        });
     }
 
     /// <summary>The top-level window a window handle belongs to (e.g. the one in front), or null when it cannot be read.</summary>
@@ -267,9 +323,13 @@ public sealed class DesktopElementInspector : IDisposable
     }
 
     /// <summary>The XPath from the element's window (what Inspect falls back to).</summary>
-    public string XPathTo(AutomationElement element) => BuildXPath(TopLevelWindow(element), element);
+    public string XPathTo(AutomationElement element) => Uia2Proxies.For(element, () => BuildXPath(TopLevelWindow(element), element));
 
-    public void Dispose() => _automation.Dispose();
+    public void Dispose()
+    {
+        _automation.Dispose();
+        _uia2?.Dispose();
+    }
 
     private static bool IsUnique(AutomationElement window, AutomationElement element, Func<FlaUI.Core.Conditions.ConditionFactory, FlaUI.Core.Conditions.ConditionBase> condition)
     {
@@ -278,10 +338,11 @@ public sealed class DesktopElementInspector : IDisposable
     }
 
     /// <summary>The ancestor directly below the desktop: the window the element lives in.</summary>
-    private AutomationElement TopLevelWindow(AutomationElement element)
+    private static AutomationElement TopLevelWindow(AutomationElement element)
     {
-        var walker = _automation.TreeWalkerFactory.GetControlViewWalker();
-        var desktop = _automation.GetDesktop();
+        // In the element's own tree (UIA3 or UIA2).
+        var walker = element.Automation.TreeWalkerFactory.GetControlViewWalker();
+        var desktop = element.Automation.GetDesktop();
         var current = element;
         while (walker.GetParent(current) is { } parent && !parent.Equals(desktop)) current = parent;
         return current;
@@ -292,9 +353,9 @@ public sealed class DesktopElementInspector : IDisposable
     /// unique among its siblings by AutomationId, then Name, then position, e.g.
     /// <c>/Pane[@AutomationId='NumberPad']/Button[@Name='Seven']</c>.
     /// </summary>
-    private string BuildXPath(AutomationElement window, AutomationElement element)
+    private static string BuildXPath(AutomationElement window, AutomationElement element)
     {
-        var walker = _automation.TreeWalkerFactory.GetControlViewWalker();
+        var walker = element.Automation.TreeWalkerFactory.GetControlViewWalker();
         var steps = new List<string>();
         for (var current = element; !current.Equals(window);)
         {

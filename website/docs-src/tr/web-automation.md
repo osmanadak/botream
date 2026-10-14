@@ -73,7 +73,7 @@ capture --browser:$shop$ --action:exists --dompath:"//div[@class='error']" --out
 
 Seçicileri nadiren kendiniz yazarsınız. Düzenleyicide bir `capture` komutu seçin ve **Selector** yanındaki **Capture** düğmesine tıklayın; **Capture web element** iletişim kutusu açılır ve tarayıcıya geçip elemente tıklamanızı ister.
 
-- **Elementler vurgulanır:** fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için sayfada **Esc** tuşuna basın.
+- **Elementler vurgulanır:** fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için **Esc** tuşuna basın: Botream önce **Yakalama iptal edilsin mi?** diye sorar (**Enter** iptal eder, yeniden **Esc** yakalamaya devam eder).
 - **Nerede yakalayabilirsiniz:** Botream Element Capture eklentisinin kurulu olduğu Chrome veya Edge'de (bkz. [Eklentiyi kurma](install-extension.html)) ve görevlerinizin açtığı Chrome ve Edge pencerelerinde. Bu pencereler eklenti içermeyen yeni bir profille çalıştığından seçiciyi ajan kendisi gösterir.
 - **Hangi sayfa öne gelir:** komutta, `browser --action:open` komutu sabit bir adrese sahip bir `--browser:$page$` varsa o sekme öne getirilir.
 - **Gereksinimler:** Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister.
@@ -82,9 +82,33 @@ Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tab
 
 > **Not:** Eski ajanlardan veya eklentilerden gelen yakalamalar nesne özellikleri içermez. Bu durumda iletişim kutusu bulduğu seçicileri **Recommended** veya **Not unique** olarak işaretleyip listeler; birini seçin ve **Use selected** düğmesine tıklayın.
 
+### UI teknolojisi {#ui-technology}
+
+Bir `capture` komutunda **Capture** düğmesine tıklamadan önce yanındaki kutudan teknolojiyi seçin. Seçim komutta `--technology` olarak saklanır.
+
+| Teknoloji | Neyi yakalar ve bulur |
+|---|---|
+| **Otomatik** (varsayılan) | Sayfa öğelerini HTML ile. Tarayıcının kendi iletişim kutularına ve pencerelerine (dosya seçme, uyarılar, adres çubuğu, PDF görüntüleyicinin araç çubuğu) yapılan tıklamalar UI Automation ile yakalanır ve komut kendiliğinden **UI Automation**'a geçer. Sekmeler ve başlık çubuğu kullanılabilir kalır; yakalarken sekme değiştirebilirsiniz. |
+| **HTML** | Yalnızca sayfa öğeleri, eklenti üzerinden. |
+| **UI Automation** | Yalnızca tarayıcının kendi pencere ve iletişim kutuları, agent'ın masaüstü seçicisiyle. |
+
+**UI Automation** öğesi bir masaüstü öğesi gibi saklanır:
+
+- **Selector** (`--dompath`) `name=Open`, `automationid=…` gibi bir masaüstü bulucusu veya bir XPath tutar.
+- **Window** (`--window`) tarayıcı penceresi ya da iletişim kutusu için bir pencere değişkenidir, örneğin `set --name:window1 --type:window --path:chrome.exe --title:"* - Google Chrome"`. Ana pencerenin başlığı her sayfada değiştiği için tarayıcının adıyla eşleştirilir.
+- **Object properties** masaüstü özellikleridir (Name, AutomationId, kontrol türü…).
+
+Görev çalışırken komut bir `desktop` komutu olarak çalışır; bu yüzden her agent çalıştırabilir. Tıklama, çift tıklama, sağ tıklama, metin yazma, metin ekleme, temizleme, işaretleme, işareti kaldırma, üzerine gelme, odaklanma, kaydırarak gösterme, bekleme, seçme, özellik okuma/yazma, metin okuma ve exists desteklenir. Yalnızca HTML'de olan eylemler (tablolar, extract, upload, download, ekran görüntüleri…) editörde reddedilir.
+
+```botream
+capture --action:click --technology:uia --window:$window1$ --dompath:"name=Open"
+```
+
+> **Not:** **Otomatik** ile tarayıcının kendi pencerelerini yakalamak güncel Botream Agent'ı gerektirir; eski agent'lar yalnızca sayfa öğelerini yakalar. **UI Automation** her agent ile çalışır.
+
 ## Nesne özellikleri {#object-properties}
 
-**Object properties** tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusu ve bir operatörle birlikte listeler. Tablonun üstündeki **Object type**, elementin ne olduğunu gösterir (Text box, Button, Check box, Drop-down list, Link, Table cell…). Element, **işaretli** özelliklere göre bulunur: her biri kendi operatörüyle eşleşmelidir.
+**Object properties** tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusuyla birlikte listeler. Tablonun üstündeki **Object type**, elementin ne olduğunu gösterir (Text box, Button, Check box, Drop-down list, Link, Table cell…). Element, **işaretli** özelliklere göre bulunur: her biri elementinkine eşit olmalıdır.
 
 | Özellik | Neyi karşılaştırır |
 |---|---|
@@ -97,8 +121,8 @@ Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tab
 | **DOM XPath** | Sayfadaki tam konum. Düzen değiştiğinde bozulur; bu nedenle başka hiçbir şey işe yaramadıkça işaretlemeyin. |
 | **Index** | Diğer işaretli özelliklerle birden çok element eşleştiğinde hangisinin kullanılacağı (1 = sayfadaki ilk element). |
 
-- **Operatörler:** **Equals** (varsayılan), **Not equal to**, **Contains**, **Starts with**, **Ends with** ve **Wildcard**. *Starts with* `Invoice` olan bir inner text "Invoice 2026-10-06" ile eşleşir; *Not equal to* `disabled` olan bir HTML class, butonun devre dışı kopyasını atlar. DOM XPath ve Index her zaman Equals ile karşılaştırılır.
-- **Joker karakterler:** bir değerdeki `*` her şeyle eşleşir: `Invoice*`, `*total*`, `*.pdf`. Bir `*` yazmak operatörü Wildcard yapar.
+- **Joker karakterler:** değişen kısımlar için `*` yazın; her şeyle eşleşir. `Invoice*` olan bir inner text "Invoice 2026-10-06" ile, `*total*` total içeren her metinle, `*.pdf` .pdf ile biten bir bağlantıyla eşleşir.
+- **Eski görevler:** daha önce seçilmiş karşılaştırmalar (Contains, Starts with, Not equal to…) çalışmaya devam eder ve özelliğin yanında bir etiket olarak görünür; eşittir olarak karşılaştırmak için etiketi kapatın.
 - **Değişkenler:** değerlerde `$variables$` kullanılabilir; örneğin `$customerName$` şeklinde bir inner text.
 - **Daha fazla öznitelik:** **Another attribute, e.g. data-id** alanına bir ad yazın ve **Add** düğmesine tıklayın.
 - **Varsayılan seçim:** yakalama işlemi etiketi ve tanımlayıcı özellikleri (önce kararlı bir id, name veya test id) işaretler, element benzersiz olmadığı sürece başka özellikler ekler ve index'i yalnızca son adım olarak kullanır.

@@ -115,10 +115,10 @@ test('switch sections, retry, loop index and element conditions are edited in th
   await expect(fieldLabel(props, 'Interval between attempts \\(s\\)')).toBeVisible();
   await expect(props.getByText('Interval between keys (ms)')).toHaveCount(0);
 
-  // Loop: the index variable.
+  // Loop: the index variable, chosen among the number variables or typed as a new name.
   await selectBlock(page, 'c3');
   await expect(fieldLabel(props, 'Index')).toBeVisible();
-  await props.getByRole('textbox', { name: 'variableName' }).nth(1).fill('i');
+  await props.locator('.ant-form-item').filter({ hasText: /^Index/ }).getByRole('combobox').fill('i');
 
   // If: a web element exists condition shows the selector, Capture and the timeout.
   await addFromPalette(page, 'if', 'If');
@@ -146,7 +146,8 @@ test('the task error handler and continue on error', async ({ adminPage: page })
   await expect(props.getByText('On error', { exact: true })).toBeVisible();
   await pick(page, props.locator('.ant-form-item').filter({ hasText: 'On error' }).getByRole('combobox'), 'Continue with the next command');
   await expect(props.getByText('Save the error to')).toBeVisible();
-  await props.locator('.ant-form-item').filter({ hasText: 'Save the error to' }).getByRole('textbox').first().fill('stepError');
+  // A record variable: chosen among the record variables or typed as a new name.
+  await props.locator('.ant-form-item').filter({ hasText: 'Save the error to' }).getByRole('combobox').first().fill('stepError');
 
   await addFromPalette(page, 'error handler', 'Task error handler');
   await expect(props.getByText('Task error handler', { exact: true }).first()).toBeVisible();
@@ -212,6 +213,7 @@ test('delay switches units, object properties are a table, the human task form w
       'delay --seconds:5',
       'capture --action:click --dompath://input[@id="email"] --properties:{"match": {"tag": "input", "id": "email"}, "other": {"class": "a b"}}',
       'humantask --action:ask --title:"Check" --fields:"InvoiceNo" --output:review',
+      'desktop --action:click --window:$w$ --by:name --target:Save',
     ].join('\n'),
   );
   await page.goto(`/tasks/${id}`);
@@ -223,13 +225,17 @@ test('delay switches units, object properties are a table, the human task form w
   await pick(page, props.getByRole('combobox', { name: 'Unit' }), 'Milliseconds');
   await props.getByRole('spinbutton', { name: 'Duration' }).fill('750');
 
-  // Object properties: name, operator and value on two lines; checking one rewrites the selector.
+  // Object properties: name and value on two lines, no operator to choose; checking one rewrites the selector.
   await selectBlock(page, 'c2');
   await expect(props.getByText('Object type')).toBeVisible();
+  await expect(props.getByRole('combobox', { name: /^Operator of/ })).toHaveCount(0);
   await expect(props.getByText('2 of 3 checked')).toBeVisible();
   await expect(props.getByRole('textbox', { name: 'Value of HTML id' })).toHaveValue('email');
   await props.getByRole('checkbox', { name: 'Use HTML class' }).check();
   await expect(props.getByText('3 of 3 checked')).toBeVisible();
+  // Web capture: Auto, HTML or UI Automation, chosen next to the Capture button.
+  await expect(props.getByRole('combobox', { name: 'Technology' })).toBeVisible();
+  await pick(page, props.getByRole('combobox', { name: 'Technology' }), 'HTML');
 
   // Human task: a choice field with options, required and read-only.
   await selectBlock(page, 'c3');
@@ -246,12 +252,18 @@ test('delay switches units, object properties are a table, the human task form w
   await page.keyboard.press('Escape');
   await props.getByRole('checkbox', { name: 'Required' }).last().check();
 
+  // Desktop capture: the UI technology is chosen next to the Capture button, before capturing.
+  await selectBlock(page, 'c4');
+  await pick(page, props.getByRole('combobox', { name: 'Technology' }), 'UI Automation 2');
+
   const dsl = await savedDsl(page, token, id);
   expect(dsl).toMatch(/^delay --milliseconds:750$/m);
   expect(dsl).toMatch(/"class": ?"a b"/);
   expect(dsl).toMatch(/--fields:"InvoiceNo, Category:choice\(Office\|Travel\)"/);
   expect(dsl).toMatch(/--required:Category/);
   expect(dsl).toMatch(/--readonly:InvoiceNo/);
+  expect(dsl).toMatch(/^desktop --action:click .*--technology:uia2/m);
+  expect(dsl).toMatch(/^capture --action:click .*--technology:html/m);
 });
 
 test('mail asks for its account with vault and credential pickers', async ({ adminPage: page }) => {

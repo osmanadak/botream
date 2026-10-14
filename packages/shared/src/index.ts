@@ -27,6 +27,8 @@ export * from './templates/task-templates.js';
 
 // DSL
 export * from './dsl/command-definitions.js';
+export * from './dsl/desktop-technology.js';
+export * from './dsl/browser-ui.js';
 export * from './dsl/diagnostics.js';
 export { tokenize, tokenizeLine, type TokenizedLine, type TokenizedParam, type TokenizeResult } from './dsl/tokenizer.js';
 export { parseDsl, type NodeSource, type ParamSource, type ParseOptions, type ParseResult, type SourceMap } from './dsl/parser.js';
@@ -40,6 +42,7 @@ export {
   withoutSteps,
   withVariableCommands,
   withSwitchAsIf,
+  withTimesLoopsAsRange,
   flowFeatureNeedingNewAgent,
   FLOW_BLOCKS_CAPABILITY,
   DATA_COMMANDS,
@@ -66,6 +69,7 @@ export {
 export {
   collectSessions,
   collectVariables,
+  filledVariableType,
   ERROR_FIELDS,
   GLOBAL_VARIABLE,
   renameVariable,

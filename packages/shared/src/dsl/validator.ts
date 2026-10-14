@@ -17,6 +17,7 @@ import { checkTypedValue, NUMBER_LITERAL } from './values.js';
 import { collectVariables, RESERVED_VARIABLE_NAMES } from './variables.js';
 import { parseExtractColumns } from './web-extract.js';
 import { parseJoinKeys, parseTableAggregates } from './data-tables.js';
+import { browserUiProblem } from './browser-ui.js';
 
 export { VARIABLE_REFERENCE_PATTERN };
 export const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -98,6 +99,8 @@ class CommandValidator {
       this.validateErrorOption(command, definition);
       this.validateBrowserReference(command);
       this.validateExtractColumns(command);
+      const browserUi = browserUiProblem(command);
+      if (browserUi) this.report(command, 'invalid-value', browserUi.message, browserUi.param, browserUi.param === 'window' ? 'name' : 'value');
       this.validateTableOperation(command);
       this.validateStructure(command, definition);
       this.validateChildren(command, scope);

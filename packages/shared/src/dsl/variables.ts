@@ -1,4 +1,4 @@
-import type { ClauseName, Command, CommandName, CommandParams, SessionKind } from '../types/commands.js';
+import type { ClauseName, Command, CommandClause, CommandName, CommandParams, SessionKind } from '../types/commands.js';
 import type { VariableType } from '../types/enums.js';
 import { VARIABLE_TYPES } from '../constants/index.js';
 import { getSpecParams, specFor } from './command-definitions.js';
@@ -84,22 +84,39 @@ const VARIABLE_ACTION_TYPES: Partial<Record<string, VariableType>> = {
 /** `<command> --action:<action> --output:x`: the type of x, for commands whose actions always give the same type. */
 const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, VariableType>>>> = {
   variable: VARIABLE_ACTION_TYPES,
-  browser: { open: 'browser', gettabs: 'list', getcookies: 'list', getlastdialog: 'string' },
-  capture: { download: 'string', gettable: 'datatable', extract: 'datatable' },
-  excel: { find: 'list', readrange: 'datatable' },
-  window: { open: 'window', attach: 'window' },
-  database: { query: 'datatable' },
-  json: { todatatable: 'datatable' },
+  browser: { open: 'browser', gettabs: 'list', getcookies: 'list', getlastdialog: 'string', getcurrenturl: 'string', gettitle: 'string' },
+  capture: { download: 'string', gettable: 'datatable', extract: 'datatable', gettext: 'string', getattribute: 'string', exists: 'boolean' },
+  excel: { find: 'list', readrange: 'datatable', readrow: 'list', readcolumn: 'list', getrowcount: 'number', getcolumncount: 'number', getsheets: 'list' },
+  window: { open: 'window', attach: 'window', exists: 'boolean', list: 'list' },
+  desktop: { exists: 'boolean', getchildren: 'list' },
+  image: { find: 'record', exists: 'boolean' },
+  sap: { gettext: 'string', exists: 'boolean', gettable: 'datatable', getstatusbar: 'record', windowtitle: 'string' },
+  database: { query: 'datatable', execute: 'number', callprocedure: 'datatable' },
+  json: { todatatable: 'datatable', count: 'number', keys: 'list', stringify: 'string' },
+  xml: { getvalue: 'string', getattribute: 'string', getnodes: 'list', count: 'number', getxml: 'string' },
   csv: { read: 'datatable' },
   pdf: { gettext: 'string', getpagecount: 'number', getinfo: 'record', split: 'list' },
   zip: { list: 'list' },
   clipboard: { gettext: 'string' },
   mouse: { getposition: 'record' },
   process: { exists: 'boolean', kill: 'number', list: 'list' },
-  mail: { read: 'list', saveattachments: 'list' },
+  mail: { read: 'list', saveattachments: 'list', count: 'number', folders: 'list' },
+  file: { exists: 'boolean', getinfo: 'record', read: 'string' },
+  folder: { exists: 'boolean', getinfo: 'record', listfiles: 'list', listfolders: 'list' },
   queue: { add: 'string', next: 'record', count: 'number' },
+  humantask: { ask: 'record', create: 'number', wait: 'record', get: 'record' },
   ocr: { read: 'string', readlines: 'list', find: 'record', languages: 'list' },
   ai: { ask: 'string', extract: 'record', classify: 'record' },
+};
+
+/** Commands whose --output always has the same type, whatever the action. */
+const COMMAND_OUTPUT_TYPES: Partial<Record<CommandName, VariableType>> = {
+  // wait --output: true when the wait succeeded, false on timeout.
+  wait: 'boolean',
+  messagebox: 'string',
+  stoptask: 'number',
+  pausetask: 'number',
+  resumetask: 'number',
 };
 
 /** The typed data commands and the type they work on (and mostly give back). */
@@ -134,7 +151,32 @@ function outputType(command: Command): VariableType | undefined {
   if (command.type === 'restapi') return 'record';
   if (command.type === 'prompt') return command.params.type === 'number' ? 'number' : 'string';
   if (command.type === 'screenshot') return 'string';
+  const fixed = COMMAND_OUTPUT_TYPES[command.type];
+  if (fixed) return fixed;
   return action ? ACTION_OUTPUT_TYPES[command.type]?.[action] : undefined;
+}
+
+/**
+ * The type of the variable a command (or clause) fills through one of its params, when it is
+ * always the same: the loop variable and --index, --output, catch and onerror targets and
+ * --errorto. Variable pickers list variables of that type and new variables get it.
+ */
+export function filledVariableType(command: Pick<Command, 'type' | 'params'> | Pick<CommandClause, 'type' | 'params'>, param: string): VariableType | undefined {
+  const p = command.params;
+  switch (command.type) {
+    case 'loop':
+      if (param === 'variable') return p.type ? LOOP_VARIABLE_TYPES[p.type] : undefined;
+      if (param === 'index') return 'number';
+      break;
+    case 'catch':
+      return param === 'error' ? 'record' : param === 'errormessage' ? 'string' : param === 'errorline' ? 'number' : undefined;
+    case 'onerror':
+      if (param === 'error') return 'record';
+      break;
+  }
+  if (param === 'errorto') return 'record';
+  if (param === 'output') return outputType(command as Command);
+  return undefined;
 }
 
 function asVariableType(value: string | undefined): VariableType | undefined {
@@ -152,6 +194,8 @@ const WORK_ITEM_FIELDS = ['Found', 'Id', 'Reference', 'Data', 'Attempt', 'Priori
 /** A message as `mail --action:read` lists it and `loop --type:mail` gives it. */
 const MAIL_MESSAGE_FIELDS = ['Id', 'From', 'FromName', 'To', 'Cc', 'Subject', 'Date', 'Body', 'HtmlBody', 'IsRead', 'Attachments'];
 const OCR_POSITION_FIELDS = ['Found', 'Text', 'X', 'Y', 'Width', 'Height', 'CenterX', 'CenterY'];
+const IMAGE_MATCH_FIELDS = ['Found', 'X', 'Y', 'Width', 'Height', 'CenterX', 'CenterY', 'Similarity'];
+const SAP_STATUS_FIELDS = ['Type', 'Text'];
 const AI_CLASSIFY_FIELDS = ['Label', 'Confidence', 'Reason'];
 /** The record fields of `ai --action:extract --fields:`Name, Total:number`: the names before any type. */
 function aiFieldNames(fields: string | undefined): string[] {
@@ -388,6 +432,10 @@ export function collectVariables(commands: readonly Command[], options: CollectV
         : command.type === 'mouse' && p.action === 'getposition' ? MOUSE_POSITION_FIELDS
         : command.type === 'queue' && p.action === 'next' ? WORK_ITEM_FIELDS
         : command.type === 'ocr' && p.action === 'find' ? OCR_POSITION_FIELDS
+        : command.type === 'image' && p.action === 'find' ? IMAGE_MATCH_FIELDS
+        : command.type === 'file' && p.action === 'getinfo' ? FILE_FIELDS
+        : command.type === 'folder' && p.action === 'getinfo' ? FOLDER_FIELDS
+        : command.type === 'sap' && p.action === 'getstatusbar' ? SAP_STATUS_FIELDS
         : command.type === 'ai' && p.action === 'classify' ? AI_CLASSIFY_FIELDS
         : command.type === 'ai' && p.action === 'extract' ? aiFieldNames(p.fields)
         : undefined;

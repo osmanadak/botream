@@ -36,6 +36,7 @@ public partial class MainWindow : Window
 
     private void ResetForm()
     {
+        ServerKeyBox.Text = "";
         CustomerBox.Text = "";
         ExpiryPicker.SelectedDate = DateTime.Today.AddYears(1);
         AdministratorsBox.Text = "1";
@@ -165,6 +166,7 @@ public partial class MainWindow : Window
             if (ExpiryPicker.SelectedDate is not { } expiry) throw new ArgumentException("Choose the expiry date.");
             if (expiry.Date < DateTime.Today) throw new ArgumentException("The expiry date is in the past.");
             license = LicenseData.Create(
+                ServerKeyBox.Text,
                 CustomerBox.Text,
                 DateOnly.FromDateTime(expiry),
                 ParseCount(AdministratorsBox.Text, "Administrators"),

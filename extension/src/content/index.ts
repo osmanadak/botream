@@ -1,6 +1,6 @@
 /**
  * Element picker, injected into a tab on demand. While active it highlights the element under
- * the mouse; a click captures it (the page never receives that click), Esc cancels. All UI lives
+ * the mouse; a click captures it (the page never receives that click), Esc asks whether to cancel. All UI lives
  * in a closed shadow root so page styles cannot affect it.
  */
 import type { BackgroundToPicker, CapturedElement, PickerStartReply, PickerToBackground, RecordedStep, RecorderFlushReply } from '../shared/protocol';
@@ -23,6 +23,17 @@ const STYLE = `
             pointer-events: none; font: 600 13px/1.4 'Segoe UI', system-ui, sans-serif; color: #fff;
             background: #42525f; padding: 8px 16px; border-radius: 999px; box-shadow: 0 8px 24px rgba(66,82,95,.35); }
   .banner span { font-weight: 400; opacity: .85; margin-left: 8px; }
+  .confirm { position: fixed; inset: 0; z-index: 2147483647; display: none; align-items: center; justify-content: center;
+             background: rgba(17, 24, 39, .35); font: 14px/1.5 'Segoe UI', system-ui, sans-serif; }
+  .confirm.open { display: flex; }
+  .dialog { width: min(400px, calc(100vw - 32px)); background: #fff; color: #374151; border-radius: 12px; padding: 20px 22px 16px;
+            box-shadow: 0 16px 48px rgba(17,24,39,.3); }
+  .dialog h2 { all: unset; display: block; font-weight: 600; font-size: 16px; color: #111827; margin-bottom: 6px; }
+  .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .buttons button { all: unset; cursor: pointer; font: 600 13px/1 'Segoe UI', system-ui, sans-serif; padding: 9px 14px; border-radius: 8px;
+                    border: 1px solid #d1d5db; color: #374151; background: #fff; }
+  .buttons button.primary { border-color: #dc2626; background: #dc2626; color: #fff; }
+  .buttons button:focus-visible { outline: 2px solid #42525f; outline-offset: 2px; }
 `;
 
 function describe(element: Element): string {
@@ -35,17 +46,50 @@ class Picker {
   private readonly host = document.createElement('task1-picker');
   private readonly box: HTMLDivElement;
   private readonly label: HTMLDivElement;
+  /** "Cancel the capture?", asked after Esc. */
+  private readonly confirm: HTMLDivElement;
+  private readonly cancelButton: HTMLButtonElement;
   private current: Element | null = null;
 
   constructor() {
     const root = this.host.attachShadow({ mode: 'closed' });
-    root.innerHTML = `<style>${STYLE}</style><div class="banner"></div><div class="box"></div><div class="label"></div>`;
+    root.innerHTML =
+      `<style>${STYLE}</style><div class="banner"></div><div class="box"></div><div class="label"></div>` +
+      `<div class="confirm"><div class="dialog" role="alertdialog" aria-modal="true"><h2></h2><div class="text"></div>` +
+      `<div class="buttons"><button type="button" class="keep"></button><button type="button" class="primary"></button></div></div></div>`;
     // Set as text, not markup.
     const banner = root.querySelector('.banner')!;
     banner.textContent = t('Botream: click an element to capture it');
     banner.appendChild(document.createElement('span')).textContent = t('Esc to cancel');
     this.box = root.querySelector('.box')!;
     this.label = root.querySelector('.label')!;
+    this.confirm = root.querySelector('.confirm')!;
+    root.querySelector('h2')!.textContent = t('Cancel the capture?');
+    root.querySelector('.text')!.textContent = t('Nothing has been captured yet. Are you sure you want to cancel the capture?');
+    const keep = root.querySelector<HTMLButtonElement>('button.keep')!;
+    keep.textContent = t('Keep capturing');
+    keep.addEventListener('click', () => this.hideConfirm());
+    this.cancelButton = root.querySelector<HTMLButtonElement>('button.primary')!;
+    this.cancelButton.textContent = t('Cancel capture');
+    this.cancelButton.addEventListener('click', () => this.cancel());
+  }
+
+  private get confirming(): boolean {
+    return this.confirm.classList.contains('open');
+  }
+
+  private showConfirm(): void {
+    this.confirm.classList.add('open');
+    this.cancelButton.focus();
+  }
+
+  private hideConfirm(): void {
+    this.confirm.classList.remove('open');
+  }
+
+  private cancel(): void {
+    this.stop();
+    send({ type: 'picker:cancel' });
   }
 
   start(): void {
@@ -67,11 +111,13 @@ class Picker {
     for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu'] as const) {
       window.removeEventListener(type, this.onPointer, true);
     }
+    this.hideConfirm();
     this.host.remove();
     this.current = null;
   }
 
   private readonly onMove = (event: MouseEvent) => {
+    if (this.confirming) return;
     const target = document.elementFromPoint(event.clientX, event.clientY);
     if (!target || target === this.host) return;
     this.highlight(normalizeTarget(target));
@@ -81,18 +127,23 @@ class Picker {
     if (this.current) this.highlight(this.current);
   };
 
+  /** Esc asks "Cancel the capture?": Enter cancels, Esc again keeps capturing. */
   private readonly onKey = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
+    const confirming = this.confirming;
+    if (event.key !== 'Escape' && !(confirming && event.key === 'Enter')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    this.stop();
-    send({ type: 'picker:cancel' });
+    if (!confirming) this.showConfirm();
+    else if (event.key === 'Enter') this.cancel();
+    else this.hideConfirm();
   };
 
   private readonly onPointer = (event: Event) => {
+    // The dialog's buttons (in the shadow root, so the event's target is the host) get their clicks.
+    if (this.confirming && event.target === this.host) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.type !== 'click' || !this.current) return;
+    if (event.type !== 'click' || !this.current || this.confirming) return;
     const element = this.current;
     this.stop();
     const rect = element.getBoundingClientRect();

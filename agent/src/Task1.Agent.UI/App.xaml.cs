@@ -130,6 +130,7 @@ public partial class App : Application
         builder.Services.AddSingleton(mode);
         builder.Services.AddSingleton<Task1.Agent.Core.Interfaces.IUserPrompt, WpfUserPrompt>();
         builder.Services.AddSingleton<IDesktopElementPicker, DesktopPicker>();
+        builder.Services.AddSingleton<ICaptureCancelConfirmation, CaptureCancelPrompt>();
         builder.Services.AddSingleton<IPathPicker, WpfPathPicker>();
         builder.Services.AddSingleton<IDesktopRecorder, DesktopRecorder>();
         builder.Services.AddSingleton<Task1.Agent.Core.Interfaces.IScreenHighlighter, WpfScreenHighlighter>();

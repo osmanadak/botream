@@ -53,7 +53,7 @@ Ayrıca şunlara dikkat edin:
 
 - `chrome://` sayfaları, Web Mağazası ve PDF görüntüleyici gibi tarayıcı sayfaları yakalanamaz.
 - iframe içindeki öğeler henüz yakalanamaz; iframe'in kendisi seçilir.
-- Bir yakalama, tıklamanız için 120 saniyeye kadar bekler. **Esc** yakalamayı iptal eder.
+- Bir yakalama, tıklamanız için 120 saniyeye kadar bekler. **Esc**, onayladığınızda yakalamayı iptal eder.
 
 ### Masaüstü yakalama veya kayıt başlamıyor {#desktop-capture-or-recording-does-not-start}
 

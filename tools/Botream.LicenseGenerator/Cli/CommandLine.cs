@@ -10,7 +10,7 @@ namespace Botream.LicenseGenerator.Cli;
 /// <code>
 /// Botream-License-Generator.exe --init-key
 /// Botream-License-Generator.exe --public-key [--out key.pem]
-/// Botream-License-Generator.exe --create --customer "Acme" --expires 2027-12-31
+/// Botream-License-Generator.exe --create --server-key 7K3QD-M2XRA-9TV4N-HB8EW-C5GJP --customer "Acme" --expires 2027-12-31
 ///     --administrators 2 --bot-creators 5 --runners 10 [--notes "…"] [--out file.lic]
 /// Botream-License-Generator.exe --verify file.lic
 /// Botream-License-Generator.exe --export-backup --out backup.pem --password "…"
@@ -84,8 +84,9 @@ public static class CommandLine
         Botream License Generator
           --init-key                       create the signing key of this Windows user
           --public-key [--out file.pem]    show (or save) the public key
-          --create --customer NAME --expires YYYY-MM-DD --administrators N --bot-creators N --runners N
+          --create --server-key KEY --customer NAME --expires YYYY-MM-DD --administrators N --bot-creators N --runners N
                    [--notes TEXT] [--out file.lic]
+                   KEY: the server key under Administration → Licenses; the license works on that server only
           --verify file.lic                check a license file against this key
           --export-backup --out file.pem --password PASSWORD
           --import-backup file.pem --password PASSWORD [--replace]
@@ -125,6 +126,7 @@ public static class CommandLine
         if (!DateOnly.TryParseExact(expires, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var expiry)) throw new ArgumentException("--expires must be a date like 2027-12-31.");
         if (expiry < DateOnly.FromDateTime(DateTime.UtcNow)) throw new ArgumentException("--expires is in the past.");
         var license = LicenseData.Create(
+            Require(options, "--server-key"),
             Require(options, "--customer"),
             expiry,
             Count(options, "--administrators"),
@@ -173,6 +175,7 @@ public static class CommandLine
     /// <summary>A few lines describing a license.</summary>
     public static string Summary(LicenseData license) => string.Join(Environment.NewLine,
         $"  License id:      {license.LicenseId}",
+        $"  Server key:      {license.ServerKey}",
         $"  Customer:        {license.Customer}",
         $"  Issued:          {license.IssuedAt}",
         $"  Expires:         {license.ExpiresAt} (end of day, UTC)",

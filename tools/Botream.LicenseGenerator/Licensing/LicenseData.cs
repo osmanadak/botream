@@ -8,6 +8,7 @@ namespace Botream.LicenseGenerator.Licensing;
 /// packages/shared/src/schemas/license-schemas.ts; the server refuses anything else.
 /// </summary>
 /// <param name="LicenseId">Lowercase GUID, new for every file.</param>
+/// <param name="ServerKey">The key of the server the license is for (shown on its Licenses page); other servers refuse the file.</param>
 /// <param name="Customer">Who the license is for (1–200 characters).</param>
 /// <param name="IssuedAt">UTC time with whole seconds: 2026-10-12T09:30:00Z.</param>
 /// <param name="ExpiresAt">Last valid day (YYYY-MM-DD); valid through the end of that day, UTC.</param>
@@ -17,6 +18,7 @@ namespace Botream.LicenseGenerator.Licensing;
 /// <param name="Notes">Optional free text (up to 2000 characters); left out when empty.</param>
 public sealed record LicenseData(
     string LicenseId,
+    string ServerKey,
     string Customer,
     string IssuedAt,
     string ExpiresAt,
@@ -30,13 +32,31 @@ public sealed record LicenseData(
 
     private static readonly Regex GuidPattern = new("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.CultureInvariant);
     private static readonly Regex IssuedAtPattern = new(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", RegexOptions.CultureInvariant);
+    private static readonly Regex ServerKeyPattern = new("^[0-9A-HJKMNP-TV-Z]{5}(-[0-9A-HJKMNP-TV-Z]{5}){4}$", RegexOptions.CultureInvariant);
+    private static readonly Regex PlainServerKey = new("^[0-9A-HJKMNP-TV-Z]{25}$", RegexOptions.CultureInvariant);
 
-    /// <summary>A new license issued now with a fresh id.</summary>
-    public static LicenseData Create(string customer, DateOnly expiresAt, int administrators, int botCreators, int runners, string? notes, DateTime? issuedAtUtc = null)
+    /// <summary>
+    /// A server key as typed or pasted (lowercase, spaces, no dashes, O for 0, I/L for 1) in its
+    /// canonical form (five groups of five); same rules as <c>normalizeServerKey</c> in @task1/shared.
+    /// </summary>
+    public static string NormalizeServerKey(string value)
+    {
+        var plain = new string(value.ToUpperInvariant().Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray())
+            .Replace('O', '0').Replace('I', '1').Replace('L', '1');
+        if (!PlainServerKey.IsMatch(plain))
+        {
+            throw new ArgumentException("Enter the server key shown under Administration → Licenses on the customer's server (25 characters, like 7K3QD-M2XRA-9TV4N-HB8EW-C5GJP).");
+        }
+        return string.Join('-', Enumerable.Range(0, 5).Select(i => plain.Substring(i * 5, 5)));
+    }
+
+    /// <summary>A new license issued now with a fresh id, for the server with <paramref name="serverKey"/>.</summary>
+    public static LicenseData Create(string serverKey, string customer, DateOnly expiresAt, int administrators, int botCreators, int runners, string? notes, DateTime? issuedAtUtc = null)
     {
         var issued = issuedAtUtc ?? DateTime.UtcNow;
         var license = new LicenseData(
             Guid.NewGuid().ToString("D"),
+            NormalizeServerKey(serverKey),
             customer.Trim(),
             issued.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
             expiresAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -55,6 +75,7 @@ public sealed record LicenseData(
     public void Validate()
     {
         if (!GuidPattern.IsMatch(LicenseId)) throw new ArgumentException("The license id must be a lowercase GUID.");
+        if (!ServerKeyPattern.IsMatch(ServerKey)) throw new ArgumentException("The server key must look like 7K3QD-M2XRA-9TV4N-HB8EW-C5GJP.");
         if (string.IsNullOrWhiteSpace(Customer)) throw new ArgumentException("Enter the customer.");
         if (Customer.Length > 200) throw new ArgumentException("The customer name is longer than 200 characters.");
         if (!IssuedAtPattern.IsMatch(IssuedAt)) throw new ArgumentException("The issue time must look like 2026-10-12T09:30:00Z.");

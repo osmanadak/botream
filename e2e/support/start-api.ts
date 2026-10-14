@@ -4,12 +4,12 @@
  * from server/.env.
  *
  * Licensing: the server trusts a throwaway public key made here (not the product key); its
- * private key is written to a temporary file so the tests can sign their own license files.
+ * private key is written to a temporary file so the tests can sign their own license files, for a\n * fixed server key (E2E_SERVER_KEY).
  */
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { getTestDatabaseUrl } from '../../tests/server-tests/setup/test-database.js';
-import { LICENSE_TEST_KEY_FILE } from './license-key.js';
+import { E2E_SERVER_KEY, LICENSE_TEST_KEY_FILE } from './license-key.js';
 
 const apiPort = process.env.E2E_API_PORT ?? '3200';
 const webPort = process.env.E2E_WEB_PORT ?? '5175';
@@ -39,7 +39,7 @@ try {
 } finally {
   await prisma.$disconnect();
 }
-const app = await buildApp(env, { licensePublicKey: keys.publicKey.export({ type: 'spki', format: 'pem' }).toString() });
+const app = await buildApp(env, { licensePublicKey: keys.publicKey.export({ type: 'spki', format: 'pem' }).toString(), serverKey: E2E_SERVER_KEY });
 await app.listen({ host: env.HOST, port: env.PORT });
 // Only once listening: a second start that cannot get the port must not replace the key.
 writeFileSync(LICENSE_TEST_KEY_FILE, keys.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(), 'utf8');

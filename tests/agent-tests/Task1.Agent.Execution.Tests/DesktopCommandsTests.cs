@@ -70,9 +70,12 @@ public class DesktopCommandsTests
             return Task.CompletedTask;
         }
 
+        public ElementQuery? LastAnchor { get; private set; }
+
         public Task<ElementQuery> ResolveNearAsync(ElementQuery element, ElementQuery anchor, AnchorPosition position, TimeSpan timeout, CancellationToken cancellationToken)
         {
             if (Missing.Contains(element.Target)) throw new TimeoutException($"No element with {element.By} '{element.Target}'");
+            LastAnchor = anchor;
             Calls.Add($"near {anchor.By}:{anchor.Target} {position}");
             return Task.FromResult(element with { By = ElementLocator.XPath, Target = $"(//*[@Name=\"{element.Target}\"])[2]" });
         }
@@ -95,10 +98,17 @@ public class DesktopCommandsTests
         /// <summary>What self-healing finds in the window.</summary>
         public List<ElementCandidate> Candidates { get; } = [];
 
-        public Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, TimeSpan timeout, CancellationToken cancellationToken)
+        /// <summary>The tree the candidates are in; null: every tree has them.</summary>
+        public DesktopTechnology? CandidatesIn { get; set; }
+
+        /// <summary>The technologies candidates were asked for, in order.</summary>
+        public List<DesktopTechnology> CandidateTechnologies { get; } = [];
+
+        public Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, DesktopTechnology technology, TimeSpan timeout, CancellationToken cancellationToken)
         {
             Calls.Add($"candidates {controlType}");
-            return Task.FromResult<IReadOnlyList<ElementCandidate>>(Candidates);
+            CandidateTechnologies.Add(technology);
+            return Task.FromResult<IReadOnlyList<ElementCandidate>>(CandidatesIn is null || CandidatesIn == technology ? Candidates : []);
         }
 
         /// <summary>What the element looks like now, by target (for drift measurement); absent: not readable.</summary>
@@ -376,6 +386,59 @@ public class DesktopCommandsTests
         };
         var (result, _, _) = await Run(command);
         Assert.Contains(expected, result.Error!.Message);
+    }
+
+    [Theory]
+    [InlineData(null, DesktopTechnology.Auto)]
+    [InlineData("", DesktopTechnology.Auto)]
+    [InlineData("auto", DesktopTechnology.Auto)]
+    [InlineData("uia3", DesktopTechnology.Uia3)]
+    [InlineData("UIA2", DesktopTechnology.Uia2)]
+    public async Task Technology_picks_the_ui_automation_tree_of_the_element(string? technology, DesktopTechnology expected)
+    {
+        var parameters = new List<(string, string)> { P("action", "click"), P("window", "Invoices*"), P("by", "name"), P("target", "Save") };
+        if (technology is not null) parameters.Add(P("technology", technology));
+        var (result, _, desktop) = await Run(Cmd("desktop", [.. parameters]));
+
+        Assert.Null(result.Error);
+        Assert.Equal(expected, desktop.LastElement!.Technology);
+    }
+
+    [Fact]
+    public async Task An_unknown_technology_fails_the_command()
+    {
+        var (result, _, _) = await Run(Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "name"), P("target", "Save"), P("technology", "msaa")));
+
+        Assert.Contains("--technology must be auto, uia3 or uia2", result.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Anchors_and_fallbacks_use_the_technology_of_the_command()
+    {
+        var (anchored, _, desktop) = await Run(
+            Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "name"), P("target", "OK"), P("anchor", "name=Total"), P("technology", "uia2")));
+        Assert.Null(anchored.Error);
+        Assert.Equal(DesktopTechnology.Uia2, desktop.LastAnchor!.Technology);
+        Assert.Equal(DesktopTechnology.Uia2, desktop.LastElement!.Technology);
+
+        var fallbackDesktop = new FakeDesktop();
+        fallbackDesktop.Missing.Add("btnSaveOld");
+        fallbackDesktop.Present.Add("Save document");
+        var (fellBack, _, _) = await Run(fallbackDesktop,
+            Cmd("desktop", P("action", "click"), P("window", "Invoices*"), P("by", "automationid"), P("target", "btnSaveOld"), P("fallback", "name=Save document"), P("technology", "uia2")));
+        Assert.Null(fellBack.Error);
+        Assert.Equal(new ElementQuery(new WindowQuery(null, "Invoices*"), ElementLocator.Name, "Save document") { Technology = DesktopTechnology.Uia2 }, fallbackDesktop.LastElement);
+    }
+
+    [Fact]
+    public void Locators_and_technologies_parse()
+    {
+        Assert.Equal(DesktopTechnology.Uia2, DesktopParams.ParseLocator("name=OK", new WindowQuery(null, "X"), DesktopTechnology.Uia2).Technology);
+        Assert.Equal(DesktopTechnology.Auto, DesktopParams.ParseLocator("//Button", new WindowQuery(null, "X")).Technology);
+        Assert.True(DesktopTechnologies.TryParse(" Uia3 ", out var uia3));
+        Assert.Equal(DesktopTechnology.Uia3, uia3);
+        Assert.False(DesktopTechnologies.TryParse("uia1", out _));
+        Assert.Equal("uia2", DesktopTechnologies.ToText(DesktopTechnology.Uia2));
     }
 
     [Fact]

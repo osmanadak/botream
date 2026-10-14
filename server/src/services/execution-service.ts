@@ -16,6 +16,8 @@ import {
   tableOperationNeedingNewAgent,
   EXCEL_APP_CAPABILITY,
   excelAppNeedingNewAgent,
+  DESKTOP_TECHNOLOGY_CAPABILITY,
+  desktopTechnologyNeedingNewAgent,
   MONITOR_EVENTS,
   resolveTaskReference,
   taskReferenceFor,
@@ -31,6 +33,8 @@ import {
   withVariableCommands,
   withSwitchAsIf,
   withMailLoopsAsRead,
+  withTimesLoopsAsRange,
+  withBrowserUiCapturesAsDesktop,
   withoutDisabled,
   withoutSteps,
   type AgentCompletePayload,
@@ -298,10 +302,11 @@ export class ExecutionService {
       throw AppError.badRequest('Run from here starts at a command of the main level: not inside if, loop or try, and not a disabled one');
     }
     // Element commands also get the fallback locators derived from their properties table.
-    // switch runs as if/elseif/else and loop --type:mail as mail --action:read + loop --type:list, which every agent knows.
+    // switch runs as if/elseif/else, loop --type:mail as mail --action:read + loop --type:list, loop --type:times
+    // as a range loop and capture --technology:uia as a desktop command, which every agent knows.
     const called = await this.collectCalledTasks(
       { id: task.id, name: task.name, folderId: task.folderId },
-      withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(source)))))),
+      withTimesLoopsAsRange(withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(withFallbackLocators(withBrowserUiCapturesAsDesktop(withoutSteps(withoutDisabled(source)))))))),
       localUserId,
     );
     const { commands, tasks } = called;
@@ -559,7 +564,7 @@ export class ExecutionService {
       // Typed data commands (string, number…) run as the variable command every agent knows.
       // switch runs as if/elseif/else, which every agent knows.
       // loop --type:mail runs as mail --action:read + loop --type:list.
-      const known = withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(command.run.commands)));
+      const known = withTimesLoopsAsRange(withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(withBrowserUiCapturesAsDesktop(command.run.commands)))));
       this.ensureAgentRunsFlowBlocks(session.agentId, [known]);
       const { commands: forAgent } = withFormulasMarked(this.withScreenConditionsFor(session.agentId, { commands: known, tasks: [] }));
       const commands = enclosed ? forAgent : downgradeCommandReferences(forAgent);
@@ -591,6 +596,8 @@ export class ExecutionService {
       ...(this.hub.agentSupports(agentId, TABLE_OPERATIONS_CAPABILITY) ? [] : [tableOperationNeedingNewAgent]),
       // excel --engine:excel and the actions only Microsoft Excel has (EXCEL_APP_CAPABILITY).
       ...(this.hub.agentSupports(agentId, EXCEL_APP_CAPABILITY) ? [] : [excelAppNeedingNewAgent]),
+      // --technology:uia2/uia3 on desktop elements (DESKTOP_TECHNOLOGY_CAPABILITY); older agents always use UI Automation 3.
+      ...(this.hub.agentSupports(agentId, DESKTOP_TECHNOLOGY_CAPABILITY) ? [] : [desktopTechnologyNeedingNewAgent]),
     ];
     for (const tree of trees) {
       for (const check of checks) {
@@ -874,7 +881,7 @@ export class ExecutionService {
       const entry: ExecuteTaskPayload['tasks'][number] = { name: path, commands: [], ...(policy ? { healingMode: policy } : {}) };
       found.set(target.id, entry);
       const calledCommands = calledCopy ? localCopyCommands(calledCopy) : parseStoredCommands(called!.currentVersion!);
-      entry.commands = rewrite(withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(withFallbackLocators(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands))))))), target.folderId);
+      entry.commands = rewrite(withTimesLoopsAsRange(withMailLoopsAsRead(withSwitchAsIf(withVariableCommands(withFallbackLocators(withBrowserUiCapturesAsDesktop(withoutSteps(withoutDisabled(withCanonicalLineNumbers(calledCommands))))))))), target.folderId);
     }
     return { commands: rootCommands, tasks: [...found.values()] };
   }

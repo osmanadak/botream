@@ -44,6 +44,8 @@ export function runsBlockedMessage(status: LicenseStatus, expiresAt: string | nu
 export interface LicenseServiceOptions {
   /** PEM of the ECDSA P-256 public key that verifies license files. */
   publicKeyPem: string;
+  /** This server's key (see server-key.ts); licenses for another key are refused. */
+  serverKey: string;
   /** The current time (tests move it). */
   now?: () => Date;
 }
@@ -70,6 +72,8 @@ interface LicenseState {
 export class LicenseService {
   private readonly publicKey: KeyObject;
   private readonly now: () => Date;
+  /** Licenses are issued for this server key and work on this server only. */
+  readonly serverKey: string;
 
   constructor(
     private readonly prisma: PrismaClient,
@@ -78,6 +82,7 @@ export class LicenseService {
     options: LicenseServiceOptions,
   ) {
     this.publicKey = loadLicensePublicKey(options.publicKeyPem);
+    this.serverKey = options.serverKey;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -97,6 +102,7 @@ export class LicenseService {
       status: state.status,
       expiresAt: state.expiresAt,
       daysLeft: state.daysLeft,
+      serverKey: this.serverKey,
       license: state.license ? (history.find((entry) => entry.id === state.license!.row.id) ?? null) : null,
       usage,
       trialStartedAt: state.license ? null : (state.trialStartedAt?.toISOString() ?? null),
@@ -149,7 +155,8 @@ export class LicenseService {
 
   /**
    * The license in force: the newest upload that has not expired, else the newest upload. Stored
-   * files are verified again, so a license edited in the database is ignored.
+   * files are verified again, so a license edited in the database, or a database moved to another
+   * server, is ignored.
    */
   private async installed(now: Date): Promise<InstalledLicense | null> {
     const rows = await this.prisma.license.findMany({ orderBy: [{ uploadedAt: 'desc' }, { id: 'desc' }] });
@@ -164,7 +171,7 @@ export class LicenseService {
   private verifiedData(row: License): LicenseData | null {
     try {
       const parsed = licenseFileSchema.safeParse(JSON.parse(row.rawJson));
-      return parsed.success && hasValidSignature(parsed.data, this.publicKey) ? parsed.data.license : null;
+      return parsed.success && parsed.data.license.serverKey === this.serverKey && hasValidSignature(parsed.data, this.publicKey) ? parsed.data.license : null;
     } catch {
       return null;
     }
@@ -174,7 +181,7 @@ export class LicenseService {
 
   /** Verifies a file without installing it (the confirmation before the upload). */
   async check(content: string): Promise<LicenseCheckResult> {
-    const file = readLicenseFile(content, this.publicKey);
+    const file = readLicenseFile(content, this.publicKey, this.serverKey);
     this.assertNotExpired(file.license);
     return { license: file.license, warnings: overuseWarnings(file.license, await this.usage()) };
   }
@@ -184,7 +191,7 @@ export class LicenseService {
    * existing users and agents keep working, only additions are refused.
    */
   async upload(content: string, actor: AuthUser, ipAddress: string): Promise<LicenseUploadResult> {
-    const file = readLicenseFile(content, this.publicKey);
+    const file = readLicenseFile(content, this.publicKey, this.serverKey);
     this.assertNotExpired(file.license);
     const license = file.license;
     const row = await this.prisma.license.create({
@@ -210,6 +217,7 @@ export class LicenseService {
       entityId: row.id,
       details: {
         licenseId: license.licenseId,
+        serverKey: license.serverKey,
         customer: license.customer,
         expiresAt: license.expiresAt,
         administrators: license.administrators,
@@ -304,6 +312,7 @@ export class LicenseService {
         {
           id: row.id,
           licenseId: data.licenseId,
+          serverKey: data.serverKey,
           customer: data.customer,
           issuedAt: data.issuedAt,
           expiresAt: data.expiresAt,

@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import type { DesktopTechnology, WebTechnology } from '../dsl/command-definitions.js';
+
+/** --technology values of desktop elements and of web elements, for the capture request. */
+const CAPTURE_TECHNOLOGIES = ['auto', 'uia3', 'uia2', 'html', 'uia'] as const satisfies readonly (DesktopTechnology | WebTechnology)[];
 
 /**
  * Web element capture: IDE → server (REST, waits) → agent (`capture:web:start`) → Chrome
@@ -140,6 +144,12 @@ export const startWebCaptureRequestSchema = z.object({
   picture: z.boolean().optional(),
   /** Point capture in SAP GUI (`sap --id`): the result carries the SAP component under the point. */
   sap: z.boolean().optional(),
+  /**
+   * Desktop capture: the UI technology elements are inspected with (auto when omitted). Web
+   * capture (capture --dompath): auto also captures the browser's own windows with UI Automation,
+   * uia only those (omitted: page elements only, as for anchors and conditions).
+   */
+  technology: z.enum(CAPTURE_TECHNOLOGIES).optional(),
 });
 export type StartWebCaptureRequest = z.input<typeof startWebCaptureRequestSchema>;
 
@@ -209,9 +219,26 @@ export const capturedDesktopElementSchema = z.object({
   /** Object properties, in table order (older agents omit them). */
   properties: z.array(elementPropertySchema).max(100).nullish(),
   screenshot: captureScreenshotSchema.nullish(),
+  /** The UI technology the element was read with (older agents omit it: UI Automation 3). */
+  technology: z.enum(['uia3', 'uia2']).nullish(),
 });
 export type CapturedDesktopElement = z.infer<typeof capturedDesktopElementSchema>;
 const agentCapturedDesktopElementSchema = capturedDesktopElementSchema.extend({ screenshot: captureScreenshotUploadSchema.nullish() });
+
+/**
+ * A web capture's element in the browser's own windows (a dialog, the file chooser…), read with
+ * UI Automation: a desktop element, marked so the editor stores it as capture --technology:uia.
+ */
+export const capturedBrowserUiElementSchema = capturedDesktopElementSchema.extend({ browserUi: z.literal(true) });
+export type CapturedBrowserUiElement = z.infer<typeof capturedBrowserUiElementSchema>;
+
+/** What a web element capture (POST /captures/web) gives: a page element, or with auto/uia one of the browser's own windows. */
+export const webCaptureElementSchema = z.union([capturedBrowserUiElementSchema, capturedWebElementSchema]);
+export type WebCaptureElement = z.infer<typeof webCaptureElementSchema>;
+
+export function isBrowserUiElement(element: WebCaptureElement): element is CapturedBrowserUiElement {
+  return 'browserUi' in element && element.browserUi === true;
+}
 
 export const desktopCaptureResultPayloadSchema = z.object({
   captureId: z.string().min(1).max(100),
@@ -284,6 +311,8 @@ export const webCaptureResultPayloadSchema = z.object({
   status: z.enum(['captured', 'recorded', 'cancelled', 'failed']),
   // .NET agents send null for absent values.
   element: agentCapturedWebElementSchema.nullish(),
+  /** Captured with auto in the browser's own windows (agents with WEB_TECHNOLOGY_CAPABILITY): a desktop element instead of `element`. */
+  desktopElement: agentCapturedDesktopElementSchema.nullish(),
   steps: z.array(recordedStepSchema).max(MAX_RECORDED_STEPS).nullish(),
   message: z.string().max(500).nullish(),
 });

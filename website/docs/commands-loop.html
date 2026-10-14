@@ -43,7 +43,12 @@
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--from</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
 <tr><td><code>--to</code> <span class="req">required</span></td><td>number</td><td></td><td></td></tr>
 <tr><td><code>--step</code></td><td>number</td><td><code>1</code></td><td></td></tr>
-<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">required</span></td><td>variable name</td><td></td><td>The current number: --from, then --from + --step… up to --to</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-times"><code>--type:times</code></h5>
+<p>Runs the enclosed commands a fixed number of times (0 or less: not at all).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--times</code> <span class="req">required</span></td><td>number</td><td></td><td>How many times, e.g. 5 or $count$</td></tr>
+<tr><td><code>--index</code></td><td>variable name</td><td></td><td>Variable that receives the round's position, starting at 0 (the first item is 0, as in $list[0]$)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-list"><code>--type:list</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--list</code> <span class="req">required</span></td><td>$variable$</td><td></td><td></td></tr>
@@ -137,7 +142,7 @@
       <a class="prev" href="commands-condition.html"><span>Previous</span>Condition commands</a>
       <a class="next" href="commands-flow-control.html"><span>Next</span>Flow Control commands</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#loop">loop</a></li><li class="d2"><a href="#break">break</a></li><li class="d2"><a href="#continue">continue</a></li></ul></aside>
 </div>

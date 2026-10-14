@@ -33,42 +33,54 @@ public static class DesktopParams
     public static WindowQuery Window(CommandNode command, TaskExecutionContext context) =>
         ToWindowQuery(command.Value(context, "window") ?? throw new DslRuntimeException("Missing required parameter --window"));
 
-    /// <summary>The element from <c>--window --by --target</c>.</summary>
+    /// <summary>The element from <c>--window --by --target</c>, searched with <c>--technology</c>.</summary>
     public static ElementQuery Element(CommandNode command, TaskExecutionContext context)
     {
         var locatorName = command.Required("by");
         return Enum.TryParse<ElementLocator>(locatorName, ignoreCase: true, out var locator)
-            ? new ElementQuery(Window(command, context), locator, command.Text(context, "target"))
+            ? new ElementQuery(Window(command, context), locator, command.Text(context, "target")) { Technology = Technology(command, context) }
             : throw new DslRuntimeException($"Unknown locator '{locatorName}'. Use automationid, name, classname, xpath or index.");
+    }
+
+    /// <summary><c>--technology:auto|uia3|uia2</c> (case-insensitive); absent or empty is auto.</summary>
+    public static DesktopTechnology Technology(CommandNode command, TaskExecutionContext context)
+    {
+        var text = command.Param("technology") is null ? null : command.Text(context, "technology");
+        return DesktopTechnologies.TryParse(text, out var technology)
+            ? technology
+            : throw new DslRuntimeException($"--technology must be auto, uia3 or uia2, not '{text}'");
     }
 
     /// <summary>
     /// A locator written as text: <c>name=OK</c>, <c>automationid=btnSave</c>, <c>classname=Button</c>,
     /// or an XPath (anything starting with <c>/</c> or <c>(</c>); used by <c>--anchor</c> and <c>--fallback</c>.
     /// </summary>
-    public static ElementQuery ParseLocator(string text, WindowQuery window)
+    public static ElementQuery ParseLocator(string text, WindowQuery window, DesktopTechnology technology = DesktopTechnology.Auto)
     {
         var trimmed = text.Trim();
-        if (trimmed.StartsWith('/') || trimmed.StartsWith('(')) return new ElementQuery(window, ElementLocator.XPath, trimmed);
+        if (trimmed.StartsWith('/') || trimmed.StartsWith('(')) return new ElementQuery(window, ElementLocator.XPath, trimmed) { Technology = technology };
         var separator = trimmed.IndexOf('=');
         if (separator > 0 && Enum.TryParse<ElementLocator>(trimmed[..separator].Trim(), ignoreCase: true, out var locator) && locator != ElementLocator.Index)
         {
-            return new ElementQuery(window, locator, trimmed[(separator + 1)..].Trim());
+            return new ElementQuery(window, locator, trimmed[(separator + 1)..].Trim()) { Technology = technology };
         }
         throw new DslRuntimeException($"'{trimmed}' is not a locator. Write name=…, automationid=…, classname=… or an XPath");
     }
 
-    /// <summary>The <c>--anchor</c> element (in the command's window), or null.</summary>
+    /// <summary>The <c>--anchor</c> element (in the command's window, with its technology), or null.</summary>
     public static ElementQuery? Anchor(CommandNode command, TaskExecutionContext context, WindowQuery window)
     {
         if (command.Param("anchor") is null) return null;
         var text = command.Text(context, "anchor");
-        return string.IsNullOrWhiteSpace(text) ? null : ParseLocator(text, window);
+        return string.IsNullOrWhiteSpace(text) ? null : ParseLocator(text, window, Technology(command, context));
     }
 
-    /// <summary>The <c>--fallback</c> locators (in the command's window).</summary>
-    public static IReadOnlyList<ElementQuery> Fallbacks(CommandNode command, TaskExecutionContext context, WindowQuery window) =>
-        ElementLocating.Fallbacks(command, context).Select(text => ParseLocator(text, window)).ToList();
+    /// <summary>The <c>--fallback</c> locators (in the command's window, with its technology).</summary>
+    public static IReadOnlyList<ElementQuery> Fallbacks(CommandNode command, TaskExecutionContext context, WindowQuery window)
+    {
+        var technology = Technology(command, context);
+        return ElementLocating.Fallbacks(command, context).Select(text => ParseLocator(text, window, technology)).ToList();
+    }
 
     /// <summary><c>--x --y --width --height</c>: a part of the window (or screen); null means all of it.</summary>
     internal static ScreenArea? Area(CommandNode command, TaskExecutionContext context)
@@ -210,6 +222,21 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
             Web.SetOutput(command, context, found, required: true);
             return;
         }
+        // Self-healing candidates; with auto the tree they came from finds the healed element.
+        var healedTechnology = element.Technology;
+        async Task<IReadOnlyList<ElementCandidate>> Candidates(string? controlType)
+        {
+            if (element.Technology != DesktopTechnology.Auto) return await desktop.FindCandidatesAsync(element.Window, controlType, element.Technology, timeout, ct);
+            var uia3 = await desktop.FindCandidatesAsync(element.Window, controlType, DesktopTechnology.Uia3, timeout, ct);
+            if (uia3.Count > 0)
+            {
+                healedTechnology = DesktopTechnology.Uia3;
+                return uia3;
+            }
+            healedTechnology = DesktopTechnology.Uia2;
+            return await desktop.FindCandidatesAsync(element.Window, controlType, DesktopTechnology.Uia2, TimeSpan.Zero, ct);
+        }
+
         var check = ElementCheck.For(command, context, "desktop");
         await ElementLocating.WithFallbackAsync(
             element,
@@ -229,8 +256,8 @@ public sealed class DesktopExecutor(IDesktopAutomationFactory factory) : IComman
                 action,
                 $"element with {element.By.ToString().ToLowerInvariant()} '{element.Target}'",
                 $"{element.By.ToString().ToLowerInvariant()}={element.Target}",
-                controlType => desktop.FindCandidatesAsync(element.Window, controlType, timeout, ct),
-                locator => element with { By = ElementLocator.XPath, Target = locator }),
+                Candidates,
+                locator => element with { By = ElementLocator.XPath, Target = locator, Technology = healedTechnology }),
             check);
     }
 

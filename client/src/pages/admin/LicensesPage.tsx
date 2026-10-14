@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, App, Button, Card, Descriptions, Empty, Modal, Progress, Result, Skeleton, Table, Tag, Upload } from 'antd';
-import { DesktopOutlined, EditOutlined, SafetyCertificateOutlined, TeamOutlined, UploadOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Card, Descriptions, Empty, Modal, Progress, Result, Skeleton, Table, Tag, Typography, Upload } from 'antd';
+import { DesktopOutlined, EditOutlined, KeyOutlined, SafetyCertificateOutlined, TeamOutlined, UploadOutlined } from '@ant-design/icons';
 import { LICENSE_FILE_MAX_LENGTH, type LicenseData, type LicenseDto, type LicenseStatus, type LicenseUsage } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { daysLeftText } from '@/components/License/LicenseBanner';
@@ -72,6 +72,9 @@ function LicenseSummary({ license }: { license: LicenseData }) {
   return (
     <Descriptions size="small" column={1} bordered>
       <Descriptions.Item label={t('Customer')}>{license.customer}</Descriptions.Item>
+      <Descriptions.Item label={t('Server key')}>
+        <span style={{ fontFamily: 'Consolas, monospace', fontSize: 12 }}>{license.serverKey}</span>
+      </Descriptions.Item>
       <Descriptions.Item label={t('License id')}>
         <span style={{ fontFamily: 'Consolas, monospace', fontSize: 12 }}>{license.licenseId}</span>
       </Descriptions.Item>
@@ -187,6 +190,19 @@ export default function LicensesPage() {
         </Card>
       ) : (
         <>
+          <Card className="mb-4" size="small">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="flex items-center gap-2" style={{ fontWeight: 600, color: palette.textStrong }}>
+                <KeyOutlined /> {t('Server key')}
+              </span>
+              <Typography.Text copyable={{ tooltips: [t('Copy'), t('Copied')] }} data-testid="server-key" style={{ fontFamily: 'Consolas, monospace', fontSize: 15, fontWeight: 600 }}>
+                {info.serverKey}
+              </Typography.Text>
+            </div>
+            <div style={{ color: palette.textMuted, fontSize: 13, marginTop: 4 }}>
+              {t('Send this key when you ask for a license: the license file is made for this server and does not work on another one.')}
+            </div>
+          </Card>
           {warnings.length > 0 && (
             <Alert className="mb-4" type="warning" showIcon message={t('More in use than the license allows')} description={warnings.map((text) => <div key={text}>{text}</div>)} />
           )}

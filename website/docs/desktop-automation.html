@@ -153,10 +153,35 @@
 <li>If the command already has a <strong>Window</strong>, that window is brought to the front.</li>
 <li>A click-through overlay highlights the element under the mouse.</li>
 <li>The click that picks the element is <strong>not</strong> passed to the application, so nothing happens in the program.</li>
-<li><strong>Esc</strong> or a right-click cancels.</li>
+<li>A right-click cancels. <strong>Esc</strong> asks <strong>Cancel the capture?</strong> first: <strong>Enter</strong> cancels, <strong>Esc</strong> again keeps capturing.</li>
 </ul>
 <p>The capture fills <strong>By</strong> and <strong>Target</strong> with the recommended locator (a unique AutomationId, then Name, then class name, else an XPath from the window), the <strong>Object properties</strong> table, and a screenshot of the window with the element framed in red.</p>
 <blockquote class="callout note"><p><strong>Note:</strong> Desktop capture needs the Botream Agent tray app running on the computer you are working on.</p>
+</blockquote>
+<h3 id="ui-technology"><a class="anchor" href="#ui-technology" aria-hidden="true">#</a>UI technology</h3>
+<p>Windows shows the elements of a program through UI Automation, in two versions. Choose the version next to the <strong>Capture</strong> button <strong>before</strong> you capture: once the picker runs, every click picks an element.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Technology</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Auto</strong> (default)</td>
+<td>Most programs. Elements are read with UI Automation 3; when an element has neither an AutomationId nor a name there, UI Automation 2 is asked too and its element is used when it shows more.</td>
+</tr>
+<tr>
+<td><strong>UI Automation 3</strong></td>
+<td>Modern applications: WPF, UWP, Windows 10/11 apps and most Win32 programs.</td>
+</tr>
+<tr>
+<td><strong>UI Automation 2</strong></td>
+<td>Older Win32 and WinForms programs whose buttons, grids or menus UI Automation 3 does not show well.</td>
+</tr>
+</tbody></table>
+</div><p>The choice is saved with the command (<code>--technology:uia2</code>), and the task finds the element with the same technology when it runs; with <strong>Auto</strong>, UI Automation 3 first, then 2. When <strong>Auto</strong> took an element from UI Automation 2 at capture, the command keeps <strong>UI Automation 2</strong>, since its path only exists there. Anchors and fallbacks use the command&#39;s technology. <strong>Object properties</strong> shows the technology next to the object type.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> UI Automation 2 needs the current Botream Agent. An older agent refuses a task that chooses it, with a message to update the agent.</p>
 </blockquote>
 <h3 id="object-properties-for-desktop-elements"><a class="anchor" href="#object-properties-for-desktop-elements" aria-hidden="true">#</a>Object properties for desktop elements</h3>
 <div class="table-wrap"><table>
@@ -191,7 +216,7 @@
 <td>When several elements match the other checked properties, which one (1 = first in the window).</td>
 </tr>
 </tbody></table>
-</div><p>As for web elements, every <strong>checked</strong> property must match by its <strong>Operator</strong> (Equals, Not equal to, Contains, Starts with, Ends with, Wildcard; the control type is always Equals), <code>*</code> is a wildcard, <code>$variables$</code> work, and <strong>Target</strong> is rebuilt from the table on every change: a single exact AutomationId, Name or class name is used directly, anything else becomes an XPath such as <code>//Button[starts-with(@Name, &quot;Save&quot;)]</code>. Editing <strong>Target</strong> by hand detaches it from the table; <strong>Use properties</strong> rebuilds it. See <a href="finding-elements.html">Finding elements reliably</a> for anchors, fallbacks and self-healing.</p>
+</div><p>As for web elements, every <strong>checked</strong> property must be equal to the element&#39;s, <code>*</code> is a wildcard (<code>Save*</code>), <code>$variables$</code> work, and <strong>Target</strong> is rebuilt from the table on every change: a single exact AutomationId, Name or class name is used directly, anything else becomes an XPath such as <code>//Button[starts-with(@Name, &quot;Save&quot;)]</code>. Editing <strong>Target</strong> by hand detaches it from the table; <strong>Use properties</strong> rebuilds it. See <a href="finding-elements.html">Finding elements reliably</a> for anchors, fallbacks and self-healing.</p>
 <h2 id="sending-keys"><a class="anchor" href="#sending-keys" aria-hidden="true">#</a>Sending keys</h2>
 <p><a href="commands-desktop.html#sendkeys">sendkeys</a> types text and special keys into a window:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;<span class="tok-var">$orderNo$</span>[TAB]<span class="tok-var">$amount$</span>[ENTER]&quot;</span>
@@ -357,9 +382,9 @@
       <a class="prev" href="web-automation.html"><span>Previous</span>Web automation</a>
       <a class="next" href="sap.html"><span>Next</span>SAP automation</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#window-variables">Window variables</a></li><li class="d3"><a href="#wildcards">Wildcards</a></li><li class="d3"><a href="#patterns-and-handles">Patterns and handles</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Creating window variables in the editor</a></li><li class="d3"><a href="#window-actions">Window actions</a></li><li class="d2"><a href="#the-desktop-command">The desktop command</a></li><li class="d3"><a href="#locator-strategies">Locator strategies</a></li><li class="d2"><a href="#capturing-desktop-elements">Capturing desktop elements</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Object properties for desktop elements</a></li><li class="d2"><a href="#sending-keys">Sending keys</a></li><li class="d2"><a href="#mouse">Mouse</a></li><li class="d2"><a href="#screenshots">Screenshots</a></li><li class="d2"><a href="#reading-text-with-ocr">Reading text with OCR</a></li><li class="d2"><a href="#finding-pictures">Finding pictures on the screen</a></li><li class="d2"><a href="#waiting-for-the-screen">Waiting for the screen</a></li><li class="d3"><a href="#mark-area">Mark area</a></li><li class="d2"><a href="#checking-the-screen-in-a-condition">Checking the screen in a condition</a></li><li class="d2"><a href="#clipboard">Clipboard</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Desktop automation needs a signed-in session</a></li><li class="d2"><a href="#related-pages">Related pages</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#window-variables">Window variables</a></li><li class="d3"><a href="#wildcards">Wildcards</a></li><li class="d3"><a href="#patterns-and-handles">Patterns and handles</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Creating window variables in the editor</a></li><li class="d3"><a href="#window-actions">Window actions</a></li><li class="d2"><a href="#the-desktop-command">The desktop command</a></li><li class="d3"><a href="#locator-strategies">Locator strategies</a></li><li class="d2"><a href="#capturing-desktop-elements">Capturing desktop elements</a></li><li class="d3"><a href="#ui-technology">UI technology</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Object properties for desktop elements</a></li><li class="d2"><a href="#sending-keys">Sending keys</a></li><li class="d2"><a href="#mouse">Mouse</a></li><li class="d2"><a href="#screenshots">Screenshots</a></li><li class="d2"><a href="#reading-text-with-ocr">Reading text with OCR</a></li><li class="d2"><a href="#finding-pictures">Finding pictures on the screen</a></li><li class="d2"><a href="#waiting-for-the-screen">Waiting for the screen</a></li><li class="d3"><a href="#mark-area">Mark area</a></li><li class="d2"><a href="#checking-the-screen-in-a-condition">Checking the screen in a condition</a></li><li class="d2"><a href="#clipboard">Clipboard</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Desktop automation needs a signed-in session</a></li><li class="d2"><a href="#related-pages">Related pages</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

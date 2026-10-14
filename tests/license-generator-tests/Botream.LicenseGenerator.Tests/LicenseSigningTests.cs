@@ -8,6 +8,8 @@ namespace Botream.LicenseGenerator.Tests;
 
 public sealed class LicenseSigningTests : IDisposable
 {
+    private const string Key = "7K3QD-M2XRA-9TV4N-HB8EW-C5GJP";
+
     private readonly string _keyDir = Path.Combine(Path.GetTempPath(), "botream-license-tests-" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
@@ -23,6 +25,7 @@ public sealed class LicenseSigningTests : IDisposable
 
     private static LicenseData FromJson(JsonElement license) => new(
         license.GetProperty("licenseId").GetString()!,
+        license.GetProperty("serverKey").GetString()!,
         license.GetProperty("customer").GetString()!,
         license.GetProperty("issuedAt").GetString()!,
         license.GetProperty("expiresAt").GetString()!,
@@ -61,7 +64,7 @@ public sealed class LicenseSigningTests : IDisposable
     {
         var store = new SigningKeyStore(_keyDir);
         store.CreateKey();
-        var license = LicenseData.Create("  Acme \"Corp\"  ", new DateOnly(2030, 1, 31), 1, 2, 3, "  ");
+        var license = LicenseData.Create(" 7k3qd m2xra 9tv4n hb8ew c5gjp ", "  Acme \"Corp\"  ", new DateOnly(2030, 1, 31), 1, 2, 3, "  ");
         Assert.Equal("Acme \"Corp\"", license.Customer);
         Assert.Null(license.Notes);
         using var key = store.LoadPrivateKey();
@@ -69,7 +72,8 @@ public sealed class LicenseSigningTests : IDisposable
         var parsed = LicenseFile.Parse(file.ToJson());
         Assert.Equal(license, parsed.License);
         Assert.True(parsed.Verify(key));
-        Assert.Equal("Acme--Corp-2030-01-31.lic", file.SuggestedFileName());
+        Assert.Equal("Acme--Corp-7K3QD-2030-01-31.lic", file.SuggestedFileName());
+        Assert.Equal("7K3QD-M2XRA-9TV4N-HB8EW-C5GJP", license.ServerKey);
     }
 
     [Fact]
@@ -98,10 +102,13 @@ public sealed class LicenseSigningTests : IDisposable
     [Fact]
     public void Invalid_licenses_are_refused()
     {
-        Assert.Throws<ArgumentException>(() => LicenseData.Create(" ", new DateOnly(2030, 1, 1), 1, 1, 1, null));
-        Assert.Throws<ArgumentException>(() => LicenseData.Create("Acme", new DateOnly(2030, 1, 1), -1, 1, 1, null));
-        Assert.Throws<ArgumentException>(() => LicenseData.Create("Acme\uD800", new DateOnly(2030, 1, 1), 1, 1, 1, null));
-        Assert.Throws<FormatException>(() => LicenseFile.Parse("{\"format\":2}"));
+        Assert.Throws<ArgumentException>(() => LicenseData.Create(Key, " ", new DateOnly(2030, 1, 1), 1, 1, 1, null));
+        Assert.Throws<ArgumentException>(() => LicenseData.Create(Key, "Acme", new DateOnly(2030, 1, 1), -1, 1, 1, null));
+        Assert.Throws<ArgumentException>(() => LicenseData.Create(Key, "Acme\uD800", new DateOnly(2030, 1, 1), 1, 1, 1, null));
+        // Not a server key: too short, or a letter Crockford base32 does not use.
+        Assert.Throws<ArgumentException>(() => LicenseData.Create("7K3QD-M2XRA-9TV4N-HB8EW", "Acme", new DateOnly(2030, 1, 1), 1, 1, 1, null));
+        Assert.Throws<ArgumentException>(() => LicenseData.Create("7K3QD-M2XRA-9TV4N-HB8EW-C5GJU", "Acme", new DateOnly(2030, 1, 1), 1, 1, 1, null));
+        Assert.Throws<FormatException>(() => LicenseFile.Parse("{\"format\":1}"));
         Assert.Throws<FormatException>(() => LicenseFile.Parse("not json"));
     }
 
@@ -113,11 +120,14 @@ public sealed class LicenseSigningTests : IDisposable
         Assert.Equal(0, CommandLine.Run(["--init-key", "--key-dir", _keyDir], output, error));
         var path = Path.Combine(_keyDir, "acme.lic");
         var code = CommandLine.Run(
-            ["--create", "--key-dir", _keyDir, "--customer", "Acme", "--expires", "2099-12-31", "--administrators", "1", "--bot-creators", "2", "--runners", "3", "--out", path],
+            ["--create", "--key-dir", _keyDir, "--server-key", Key, "--customer", "Acme", "--expires", "2099-12-31", "--administrators", "1", "--bot-creators", "2", "--runners", "3", "--out", path],
             output, error);
         Assert.True(code == 0, error.ToString());
         Assert.Equal(0, CommandLine.Run(["--verify", path, "--key-dir", _keyDir], output, error));
         Assert.Equal(2, CommandLine.Run(["--create", "--key-dir", _keyDir, "--customer", "Acme"], output, error));
-        Assert.Equal(2, CommandLine.Run(["--create", "--key-dir", _keyDir, "--customer", "Acme", "--expires", "2000-01-01", "--administrators", "1", "--bot-creators", "1", "--runners", "1"], output, error));
+        // Without a server key no license is made.
+        Assert.Equal(2, CommandLine.Run(["--create", "--key-dir", _keyDir, "--customer", "Acme", "--expires", "2099-12-31", "--administrators", "1", "--bot-creators", "1", "--runners", "1"], output, error));
+        Assert.Contains("Server key:      7K3QD-M2XRA-9TV4N-HB8EW-C5GJP", output.ToString());
+        Assert.Equal(2, CommandLine.Run(["--create", "--key-dir", _keyDir, "--server-key", Key, "--customer", "Acme", "--expires", "2000-01-01", "--administrators", "1", "--bot-creators", "1", "--runners", "1"], output, error));
     }
 }

@@ -8,14 +8,14 @@ namespace Botream.LicenseGenerator.Licensing;
 
 /// <summary>
 /// A signed license file (<c>.lic</c>, UTF-8 JSON):
-/// <c>{ "format": 1, "license": { … }, "signature": "&lt;base64&gt;" }</c>. The signature is
+/// <c>{ "format": 2, "license": { … }, "signature": "&lt;base64&gt;" }</c>. The signature is
 /// ECDSA P-256 / SHA-256 in IEEE P1363 form (r‖s, 64 bytes) over
 /// <see cref="LicenseCanonicalizer.CanonicalBytes"/>.
 /// </summary>
 public sealed record LicenseFile(LicenseData License, string Signature)
 {
     /// <summary>The file format this tool writes and the server reads.</summary>
-    public const int Format = 1;
+    public const int Format = 2;
 
     /// <summary>Signs a license with the private key.</summary>
     public static LicenseFile Sign(LicenseData license, ECDsa privateKey)
@@ -44,6 +44,7 @@ public sealed record LicenseFile(LicenseData License, string Signature)
             writer.WriteNumber("format", Format);
             writer.WriteStartObject("license");
             writer.WriteString("licenseId", License.LicenseId);
+            writer.WriteString("serverKey", License.ServerKey);
             writer.WriteString("customer", License.Customer);
             writer.WriteString("issuedAt", License.IssuedAt);
             writer.WriteString("expiresAt", License.ExpiresAt);
@@ -72,6 +73,7 @@ public sealed record LicenseFile(LicenseData License, string Signature)
             var license = root.GetProperty("license");
             var data = new LicenseData(
                 license.GetProperty("licenseId").GetString() ?? "",
+                license.GetProperty("serverKey").GetString() ?? "",
                 license.GetProperty("customer").GetString() ?? "",
                 license.GetProperty("issuedAt").GetString() ?? "",
                 license.GetProperty("expiresAt").GetString() ?? "",
@@ -88,13 +90,16 @@ public sealed record LicenseFile(LicenseData License, string Signature)
         }
     }
 
-    /// <summary>The suggested file name: &lt;customer&gt;-&lt;expiry&gt;.lic with unsafe characters replaced.</summary>
+    /// <summary>
+    /// The suggested file name: &lt;customer&gt;-&lt;first group of the server key&gt;-&lt;expiry&gt;.lic with
+    /// unsafe characters replaced (a customer's servers get files that are told apart).
+    /// </summary>
     public string SuggestedFileName()
     {
         var invalid = Path.GetInvalidFileNameChars();
         var customer = new string(License.Customer.Select(c => invalid.Contains(c) || char.IsWhiteSpace(c) ? '-' : c).ToArray()).Trim('-', '.');
         if (customer.Length > 60) customer = customer[..60];
         if (customer.Length == 0) customer = "license";
-        return $"{customer}-{License.ExpiresAt}.lic";
+        return $"{customer}-{License.ServerKey[..5]}-{License.ExpiresAt}.lic";
     }
 }

@@ -1,4 +1,4 @@
-import { signedLicense } from '../support/license-key';
+import { E2E_SERVER_KEY, signedLicense } from '../support/license-key';
 import { api, apiStatus, dbTask, expect, signIn, test, tokenFor } from '../support/fixtures';
 
 /**
@@ -59,6 +59,12 @@ test('shows the trial, installs a signed license and shows the usage against it'
   await expect(page.getByText(/No license is installed: Botream runs as a 30-day trial/)).toBeVisible();
   await expect(page.getByText(/\(no limit during the trial\)/).first()).toBeVisible();
   await expect(page.getByText('No license has been uploaded yet')).toBeVisible();
+  // The key licenses are issued for, to copy and send.
+  await expect(page.getByTestId('server-key')).toHaveText(E2E_SERVER_KEY);
+
+  // A license made for another server is refused.
+  await page.locator('input[type="file"]').setInputFiles({ name: 'other.lic', mimeType: 'application/octet-stream', buffer: Buffer.from(signedLicense({ serverKey: 'HB8EW-C5GJP-7K3QD-M2XRA-9TV4N' }).text) });
+  await expect(page.getByText(/This license was issued for another server \(server key HB8EW-C5GJP-7K3QD-M2XRA-9TV4N\)/)).toBeVisible();
 
   // A file that is not signed with the trusted key is refused with a clear message.
   const forged = JSON.parse(signedLicense().text) as { license: { runners: number } };

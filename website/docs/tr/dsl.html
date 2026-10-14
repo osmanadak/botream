@@ -290,9 +290,12 @@ default
 endswitch</code></pre>
 <p>Komutlar bölümlerin içine yazılır: bir switch en az bir <code>case</code> ister ve <code>default</code> en sonda gelir. Düzenleyicide bölümleri bloğun özelliklerindeki ya da <em>End</em> satırındaki <em>Case ekle</em> ve <em>Default</em> düğmeleriyle ekleyin; değerini yazmak için bir case seçin. Switch&#39;i her ajan çalıştırır: sunucu onu <code>if</code> / <code>elseif</code> / <code>else</code> olarak gönderir ve günlükle hata ayıklayıcı için switch&#39;in ve case&#39;lerinin satır numaralarını korur.</p>
 <h3 id="loop"><a class="anchor" href="#loop" aria-hidden="true">#</a>loop</h3>
-<p><code>--type</code>, döngünün neyin üzerinden geçeceğini seçer: <code>range</code>, <code>list</code>, <code>datatable</code>, <code>condition</code> (while), <code>excelrows</code>, <code>eachfile</code>, <code>eachfolder</code>, <code>queue</code> veya <code>mail</code> (bir posta klasörünün her e-postası; bkz. <a href="vaults.html#looping-over-e-mails">E-postalar üzerinde döngü</a>). <code>condition</code> dışındaki her tür, <code>--variable</code> ile bir döngü değişkeni adlandırır.</p>
+<p><code>--type</code>, döngünün neyin üzerinden geçeceğini seçer: <code>range</code>, <code>times</code> (belirli sayıda tur), <code>list</code>, <code>datatable</code>, <code>condition</code> (while), <code>excelrows</code>, <code>eachfile</code>, <code>eachfolder</code>, <code>queue</code> veya <code>mail</code> (bir posta klasörünün her e-postası; bkz. <a href="vaults.html#looping-over-e-mails">E-postalar üzerinde döngü</a>). <code>times</code> ve <code>condition</code> dışındaki her tür, <code>--variable</code> ile bir döngü değişkeni adlandırır; <code>range</code> döngüsünün değişkeni bir sayıdır.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--variable:</span>i
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Round <span class="tok-var">$i$</span>&quot;</span>
+<span class="tok-cmd">endloop</span>
+<span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>times <span class="tok-param">--times:</span>3
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Three times&quot;</span>
 <span class="tok-cmd">endloop</span>
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$customers$</span> <span class="tok-param">--variable:</span>customer
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$customer$</span>&quot;</span>
@@ -300,7 +303,7 @@ endswitch</code></pre>
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>condition <span class="tok-param">--condition:</span><span class="tok-var">$pending$</span> &gt; 0
     <span class="tok-cmd">number</span> <span class="tok-param">--action:</span>decrement <span class="tok-param">--name:</span>pending
 <span class="tok-cmd">endloop</span></code></pre>
-<p><code>--index</code> (list, datatable, excelrows, eachfile, eachfolder, queue ve mail döngüleri), turun sırasını alan bir sayı değişkenini adlandırır; sıra <code>$list[0]$</code> gibi 0&#39;dan başlar. Koşul döngüsü koşulunu her turdan önce sınar; <code>--check:after</code> ile önce gövdeyi çalıştırır ve koşulu her turdan sonra sınar (do-while: gövde en az bir kez çalışır).</p>
+<p><code>--index</code> (times, list, datatable, excelrows, eachfile, eachfolder, queue ve mail döngüleri), turun sırasını alan bir sayı değişkenini adlandırır; sıra <code>$list[0]$</code> gibi 0&#39;dan başlar. Koşul döngüsü koşulunu her turdan önce sınar; <code>--check:after</code> ile önce gövdeyi çalıştırır ve koşulu her turdan sonra sınar (do-while: gövde en az bir kez çalışır).</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>list <span class="tok-param">--list:</span><span class="tok-var">$customers$</span> <span class="tok-param">--variable:</span>customer <span class="tok-param">--index:</span>i
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$i$</span>: <span class="tok-var">$customer$</span>&quot;</span>
 <span class="tok-cmd">endloop</span>
@@ -408,7 +411,7 @@ endretry</code></pre>
       <a class="prev" href="editor.html"><span>Önceki</span>Görev düzenleyici</a>
       <a class="next" href="variables.html"><span>Sonraki</span>Değişkenler ve veri tipleri</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#lines-and-commands">Satırlar ve komutlar</a></li><li class="d2"><a href="#parameters">Parametreler</a></li><li class="d3"><a href="#unquoted-values">Tırnaksız değerler</a></li><li class="d3"><a href="#quoted-values">Tırnaklı değerler</a></li><li class="d3"><a href="#switching-a-command-off">Bir komutu kapatma</a></li><li class="d2"><a href="#variables-in-values">Değerlerde değişkenler</a></li><li class="d3"><a href="#formulas-in-values">Değerlerde formüller</a></li><li class="d3"><a href="#older-name-syntax">Eski $name sözdizimi</a></li><li class="d2"><a href="#declarations-come-first">Önce tanımlar gelir</a></li><li class="d2"><a href="#blocks">Bloklar</a></li><li class="d3"><a href="#if-elseif-else">if / elseif / else</a></li><li class="d3"><a href="#switch-case-default">switch / case / default</a></li><li class="d3"><a href="#loop">loop</a></li><li class="d3"><a href="#try-catch-finally">try / catch / finally</a></li><li class="d3"><a href="#retry">retry</a></li><li class="d3"><a href="#step">step</a></li><li class="d2"><a href="#condition-expressions">Koşul ifadeleri</a></li><li class="d2"><a href="#how-the-editor-checks-the-text">Düzenleyici metni nasıl denetler</a></li></ul></aside>
 </div>

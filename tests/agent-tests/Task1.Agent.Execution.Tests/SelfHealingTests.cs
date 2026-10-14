@@ -65,12 +65,27 @@ public class SelfHealingTests
         var (result, log, healed) = await Run(desktop, new HealingOptions(HealingMode.Auto, 0.9));
 
         Assert.Null(result.Error);
-        Assert.Equal(new ElementQuery(new WindowQuery(null, "Invoices*"), ElementLocator.XPath, "(//Button)[2]"), desktop.LastElement);
+        // Without --technology (auto) the candidates come from UIA3, so the healed XPath is searched there.
+        Assert.Equal(new ElementQuery(new WindowQuery(null, "Invoices*"), ElementLocator.XPath, "(//Button)[2]") { Technology = DesktopTechnology.Uia3 }, desktop.LastElement);
         Assert.Contains("candidates Button", desktop.Calls);
+        Assert.Equal([DesktopTechnology.Uia3], desktop.CandidateTechnologies);
         var entry = Assert.Single(healed.Entries);
         Assert.Equal(("desktop", "automationid=btnSave", "(//Button)[2]"), (entry.Kind, entry.Original, entry.Healed));
         Assert.InRange(entry.Score, 0.9, 1);
         Assert.Contains(log.Messages(ExecutionLogLevel.Warning), message => message.StartsWith("Not found: element with automationid 'btnSave'. Self-healed: used Button \"Save\" instead"));
+    }
+
+    [Fact]
+    public async Task With_auto_the_candidates_come_from_uia2_when_uia3_has_none()
+    {
+        var desktop = RenamedSaveButton();
+        desktop.CandidatesIn = DesktopTechnology.Uia2;
+        var (result, _, _) = await Run(desktop, new HealingOptions(HealingMode.Auto, 0.9));
+
+        Assert.Null(result.Error);
+        Assert.Equal([DesktopTechnology.Uia3, DesktopTechnology.Uia2], desktop.CandidateTechnologies);
+        Assert.Equal(DesktopTechnology.Uia2, desktop.LastElement!.Technology);
+        Assert.Equal("(//Button)[2]", desktop.LastElement.Target);
     }
 
     [Fact]

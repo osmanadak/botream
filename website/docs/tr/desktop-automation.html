@@ -153,10 +153,35 @@
 <li>Komutun zaten bir <strong>Window</strong> değeri varsa o pencere öne getirilir.</li>
 <li>Tıklamaları geçiren bir katman, fare altındaki elementi vurgular.</li>
 <li>Elementi seçen tıklama uygulamaya <strong>iletilmez</strong>; bu nedenle programda hiçbir şey olmaz.</li>
-<li><strong>Esc</strong> veya sağ tıklama işlemi iptal eder.</li>
+<li>Sağ tıklama işlemi iptal eder. <strong>Esc</strong> önce <strong>Yakalama iptal edilsin mi?</strong> diye sorar: <strong>Enter</strong> iptal eder, yeniden <strong>Esc</strong> yakalamaya devam eder.</li>
 </ul>
 <p>Yakalama işlemi <strong>By</strong> ve <strong>Target</strong> alanlarını önerilen seçiciyle (benzersiz bir AutomationId, ardından Name, ardından sınıf adı, aksi takdirde pencereden başlayan bir XPath), <strong>Object properties</strong> tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir pencere ekran görüntüsünü doldurur.</p>
 <blockquote class="callout note"><p><strong>Not:</strong> Masaüstü element yakalama, üzerinde çalıştığınız bilgisayarda Botream Agent tepsi uygulamasının çalışmasını gerektirir.</p>
+</blockquote>
+<h3 id="ui-technology"><a class="anchor" href="#ui-technology" aria-hidden="true">#</a>UI teknolojisi</h3>
+<p>Windows, bir programın elementlerini UI Automation ile, iki sürümde gösterir. Sürümü yakalamadan <strong>önce</strong> <strong>Capture</strong> düğmesinin yanından seçin: seçici çalışmaya başladığında her tıklama bir element seçer.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Teknoloji</th>
+<th>Ne için kullanılır</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Otomatik</strong> (varsayılan)</td>
+<td>Çoğu program. Elementler UI Automation 3 ile okunur; bir elementin orada ne AutomationId&#39;si ne de adı varsa UI Automation 2&#39;ye de bakılır ve daha fazlasını gösteriyorsa onun elementi kullanılır.</td>
+</tr>
+<tr>
+<td><strong>UI Automation 3</strong></td>
+<td>Modern uygulamalar: WPF, UWP, Windows 10/11 uygulamaları ve çoğu Win32 programı.</td>
+</tr>
+<tr>
+<td><strong>UI Automation 2</strong></td>
+<td>Düğmelerini, tablolarını veya menülerini UI Automation 3&#39;ün iyi göstermediği eski Win32 ve WinForms programları.</td>
+</tr>
+</tbody></table>
+</div><p>Seçim komutla birlikte kaydedilir (<code>--technology:uia2</code>) ve görev çalışırken element aynı teknolojiyle bulunur; <strong>Otomatik</strong> ile önce UI Automation 3, sonra 2. <strong>Otomatik</strong> yakalama sırasında bir elementi UI Automation 2&#39;den aldıysa, yolu yalnızca orada var olduğundan komut <strong>UI Automation 2</strong> olarak kalır. Çapalar ve yedek seçiciler komutun teknolojisini kullanır. <strong>Object properties</strong>, teknolojiyi nesne türünün yanında gösterir.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> UI Automation 2 güncel Botream Agent&#39;ı gerektirir. Eski bir agent bunu seçen bir görevi, agent&#39;ı güncelleme mesajıyla reddeder.</p>
 </blockquote>
 <h3 id="object-properties-for-desktop-elements"><a class="anchor" href="#object-properties-for-desktop-elements" aria-hidden="true">#</a>Masaüstü elementlerinin nesne özellikleri</h3>
 <div class="table-wrap"><table>
@@ -191,7 +216,7 @@
 <td>Diğer işaretli özelliklerle birden çok element eşleştiğinde hangisinin kullanılacağı (1 = penceredeki ilk element).</td>
 </tr>
 </tbody></table>
-</div><p>Web elementlerinde olduğu gibi, <strong>işaretli</strong> her özellik kendi <strong>Operator</strong> değerine göre eşleşmelidir (Equals, Not equal to, Contains, Starts with, Ends with, Wildcard; control type her zaman Equals&#39;tır), <code>*</code> bir joker karakterdir, <code>$variables$</code> kullanılabilir ve <strong>Target</strong> her değişiklikte tablodan yeniden oluşturulur: tek bir tam AutomationId, Name veya sınıf adı doğrudan kullanılır, diğer her durum <code>//Button[starts-with(@Name, &quot;Save&quot;)]</code> gibi bir XPath&#39;e dönüşür. <strong>Target</strong> alanını elle düzenlemek onu tablodan ayırır; <strong>Use properties</strong> yeniden oluşturur. Çapalar, yedek seçiciler ve self-healing (kendi kendini onarma) için bkz. <a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a>.</p>
+</div><p>Web elementlerinde olduğu gibi, <strong>işaretli</strong> her özellik elementinkine eşit olmalıdır, <code>*</code> bir joker karakterdir (<code>Save*</code>), <code>$variables$</code> kullanılabilir ve <strong>Target</strong> her değişiklikte tablodan yeniden oluşturulur: tek bir tam AutomationId, Name veya sınıf adı doğrudan kullanılır, diğer her durum <code>//Button[starts-with(@Name, &quot;Save&quot;)]</code> gibi bir XPath&#39;e dönüşür. <strong>Target</strong> alanını elle düzenlemek onu tablodan ayırır; <strong>Use properties</strong> yeniden oluşturur. Çapalar, yedek seçiciler ve self-healing (kendi kendini onarma) için bkz. <a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a>.</p>
 <h2 id="sending-keys"><a class="anchor" href="#sending-keys" aria-hidden="true">#</a>Tuş gönderme</h2>
 <p><a href="commands-desktop.html#sendkeys">sendkeys</a>, bir pencereye metin ve özel tuşlar yazar:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;<span class="tok-var">$orderNo$</span>[TAB]<span class="tok-var">$amount$</span>[ENTER]&quot;</span>
@@ -357,9 +382,9 @@
       <a class="prev" href="web-automation.html"><span>Önceki</span>Web otomasyonu</a>
       <a class="next" href="sap.html"><span>Sonraki</span>SAP otomasyonu</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#window-variables">Pencere değişkenleri</a></li><li class="d3"><a href="#wildcards">Joker karakterler</a></li><li class="d3"><a href="#patterns-and-handles">Desenler ve tanıtıcılar (handle)</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Düzenleyicide pencere değişkeni oluşturma</a></li><li class="d3"><a href="#window-actions">Pencere eylemleri</a></li><li class="d2"><a href="#the-desktop-command">desktop komutu</a></li><li class="d3"><a href="#locator-strategies">Bulma stratejileri</a></li><li class="d2"><a href="#capturing-desktop-elements">Masaüstü elementlerini yakalama</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Masaüstü elementlerinin nesne özellikleri</a></li><li class="d2"><a href="#sending-keys">Tuş gönderme</a></li><li class="d2"><a href="#mouse">Fare</a></li><li class="d2"><a href="#screenshots">Ekran görüntüleri</a></li><li class="d2"><a href="#reading-text-with-ocr">OCR ile metin okuma</a></li><li class="d2"><a href="#finding-pictures">Ekranda resim bulma</a></li><li class="d2"><a href="#waiting-for-the-screen">Ekranı bekleme</a></li><li class="d3"><a href="#mark-area">Alanı işaretleme</a></li><li class="d2"><a href="#checking-the-screen-in-a-condition">Ekranı bir koşulda denetleme</a></li><li class="d2"><a href="#clipboard">Pano</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Masaüstü otomasyonu oturum açılmış bir oturum gerektirir</a></li><li class="d2"><a href="#related-pages">İlgili sayfalar</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#window-variables">Pencere değişkenleri</a></li><li class="d3"><a href="#wildcards">Joker karakterler</a></li><li class="d3"><a href="#patterns-and-handles">Desenler ve tanıtıcılar (handle)</a></li><li class="d3"><a href="#creating-window-variables-in-the-editor">Düzenleyicide pencere değişkeni oluşturma</a></li><li class="d3"><a href="#window-actions">Pencere eylemleri</a></li><li class="d2"><a href="#the-desktop-command">desktop komutu</a></li><li class="d3"><a href="#locator-strategies">Bulma stratejileri</a></li><li class="d2"><a href="#capturing-desktop-elements">Masaüstü elementlerini yakalama</a></li><li class="d3"><a href="#ui-technology">UI teknolojisi</a></li><li class="d3"><a href="#object-properties-for-desktop-elements">Masaüstü elementlerinin nesne özellikleri</a></li><li class="d2"><a href="#sending-keys">Tuş gönderme</a></li><li class="d2"><a href="#mouse">Fare</a></li><li class="d2"><a href="#screenshots">Ekran görüntüleri</a></li><li class="d2"><a href="#reading-text-with-ocr">OCR ile metin okuma</a></li><li class="d2"><a href="#finding-pictures">Ekranda resim bulma</a></li><li class="d2"><a href="#waiting-for-the-screen">Ekranı bekleme</a></li><li class="d3"><a href="#mark-area">Alanı işaretleme</a></li><li class="d2"><a href="#checking-the-screen-in-a-condition">Ekranı bir koşulda denetleme</a></li><li class="d2"><a href="#clipboard">Pano</a></li><li class="d2"><a href="#desktop-automation-needs-a-signed-in-session">Masaüstü otomasyonu oturum açılmış bir oturum gerektirir</a></li><li class="d2"><a href="#related-pages">İlgili sayfalar</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

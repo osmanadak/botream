@@ -116,7 +116,7 @@
 <h2 id="capturing-elements"><a class="anchor" href="#capturing-elements" aria-hidden="true">#</a>Elementleri yakalama</h2>
 <p>Seçicileri nadiren kendiniz yazarsınız. Düzenleyicide bir <code>capture</code> komutu seçin ve <strong>Selector</strong> yanındaki <strong>Capture</strong> düğmesine tıklayın; <strong>Capture web element</strong> iletişim kutusu açılır ve tarayıcıya geçip elemente tıklamanızı ister.</p>
 <ul>
-<li><strong>Elementler vurgulanır:</strong> fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için sayfada <strong>Esc</strong> tuşuna basın.</li>
+<li><strong>Elementler vurgulanır:</strong> fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için <strong>Esc</strong> tuşuna basın: Botream önce <strong>Yakalama iptal edilsin mi?</strong> diye sorar (<strong>Enter</strong> iptal eder, yeniden <strong>Esc</strong> yakalamaya devam eder).</li>
 <li><strong>Nerede yakalayabilirsiniz:</strong> Botream Element Capture eklentisinin kurulu olduğu Chrome veya Edge&#39;de (bkz. <a href="install-extension.html">Eklentiyi kurma</a>) ve görevlerinizin açtığı Chrome ve Edge pencerelerinde. Bu pencereler eklenti içermeyen yeni bir profille çalıştığından seçiciyi ajan kendisi gösterir.</li>
 <li><strong>Hangi sayfa öne gelir:</strong> komutta, <code>browser --action:open</code> komutu sabit bir adrese sahip bir <code>--browser:$page$</code> varsa o sekme öne getirilir.</li>
 <li><strong>Gereksinimler:</strong> Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister.</li>
@@ -124,8 +124,40 @@
 <p>Yakalama işlemi <strong>Selector</strong> (<code>--dompath</code>) alanını, <strong>Object properties</strong> tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir sayfa ekran görüntüsünü doldurur; tam boyutunu görmek için ekran görüntüsüne tıklayın.</p>
 <blockquote class="callout note"><p><strong>Not:</strong> Eski ajanlardan veya eklentilerden gelen yakalamalar nesne özellikleri içermez. Bu durumda iletişim kutusu bulduğu seçicileri <strong>Recommended</strong> veya <strong>Not unique</strong> olarak işaretleyip listeler; birini seçin ve <strong>Use selected</strong> düğmesine tıklayın.</p>
 </blockquote>
+<h3 id="ui-technology"><a class="anchor" href="#ui-technology" aria-hidden="true">#</a>UI teknolojisi</h3>
+<p>Bir <code>capture</code> komutunda <strong>Capture</strong> düğmesine tıklamadan önce yanındaki kutudan teknolojiyi seçin. Seçim komutta <code>--technology</code> olarak saklanır.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Teknoloji</th>
+<th>Neyi yakalar ve bulur</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Otomatik</strong> (varsayılan)</td>
+<td>Sayfa öğelerini HTML ile. Tarayıcının kendi iletişim kutularına ve pencerelerine (dosya seçme, uyarılar, adres çubuğu, PDF görüntüleyicinin araç çubuğu) yapılan tıklamalar UI Automation ile yakalanır ve komut kendiliğinden <strong>UI Automation</strong>&#39;a geçer. Sekmeler ve başlık çubuğu kullanılabilir kalır; yakalarken sekme değiştirebilirsiniz.</td>
+</tr>
+<tr>
+<td><strong>HTML</strong></td>
+<td>Yalnızca sayfa öğeleri, eklenti üzerinden.</td>
+</tr>
+<tr>
+<td><strong>UI Automation</strong></td>
+<td>Yalnızca tarayıcının kendi pencere ve iletişim kutuları, agent&#39;ın masaüstü seçicisiyle.</td>
+</tr>
+</tbody></table>
+</div><p><strong>UI Automation</strong> öğesi bir masaüstü öğesi gibi saklanır:</p>
+<ul>
+<li><strong>Selector</strong> (<code>--dompath</code>) <code>name=Open</code>, <code>automationid=…</code> gibi bir masaüstü bulucusu veya bir XPath tutar.</li>
+<li><strong>Window</strong> (<code>--window</code>) tarayıcı penceresi ya da iletişim kutusu için bir pencere değişkenidir, örneğin <code>set --name:window1 --type:window --path:chrome.exe --title:&quot;* - Google Chrome&quot;</code>. Ana pencerenin başlığı her sayfada değiştiği için tarayıcının adıyla eşleştirilir.</li>
+<li><strong>Object properties</strong> masaüstü özellikleridir (Name, AutomationId, kontrol türü…).</li>
+</ul>
+<p>Görev çalışırken komut bir <code>desktop</code> komutu olarak çalışır; bu yüzden her agent çalıştırabilir. Tıklama, çift tıklama, sağ tıklama, metin yazma, metin ekleme, temizleme, işaretleme, işareti kaldırma, üzerine gelme, odaklanma, kaydırarak gösterme, bekleme, seçme, özellik okuma/yazma, metin okuma ve exists desteklenir. Yalnızca HTML&#39;de olan eylemler (tablolar, extract, upload, download, ekran görüntüleri…) editörde reddedilir.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--technology:</span>uia <span class="tok-param">--window:</span><span class="tok-var">$window1$</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;name=Open&quot;</span></code></pre>
+<blockquote class="callout note"><p><strong>Not:</strong> <strong>Otomatik</strong> ile tarayıcının kendi pencerelerini yakalamak güncel Botream Agent&#39;ı gerektirir; eski agent&#39;lar yalnızca sayfa öğelerini yakalar. <strong>UI Automation</strong> her agent ile çalışır.</p>
+</blockquote>
 <h2 id="object-properties"><a class="anchor" href="#object-properties" aria-hidden="true">#</a>Nesne özellikleri</h2>
-<p><strong>Object properties</strong> tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusu ve bir operatörle birlikte listeler. Tablonun üstündeki <strong>Object type</strong>, elementin ne olduğunu gösterir (Text box, Button, Check box, Drop-down list, Link, Table cell…). Element, <strong>işaretli</strong> özelliklere göre bulunur: her biri kendi operatörüyle eşleşmelidir.</p>
+<p><strong>Object properties</strong> tablosu, yakalama sırasında elementten okunan her şeyi, her biri bir onay kutusuyla birlikte listeler. Tablonun üstündeki <strong>Object type</strong>, elementin ne olduğunu gösterir (Text box, Button, Check box, Drop-down list, Link, Table cell…). Element, <strong>işaretli</strong> özelliklere göre bulunur: her biri elementinkine eşit olmalıdır.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -167,8 +199,8 @@
 </tr>
 </tbody></table>
 </div><ul>
-<li><strong>Operatörler:</strong> <strong>Equals</strong> (varsayılan), <strong>Not equal to</strong>, <strong>Contains</strong>, <strong>Starts with</strong>, <strong>Ends with</strong> ve <strong>Wildcard</strong>. <em>Starts with</em> <code>Invoice</code> olan bir inner text &quot;Invoice 2026-10-06&quot; ile eşleşir; <em>Not equal to</em> <code>disabled</code> olan bir HTML class, butonun devre dışı kopyasını atlar. DOM XPath ve Index her zaman Equals ile karşılaştırılır.</li>
-<li><strong>Joker karakterler:</strong> bir değerdeki <code>*</code> her şeyle eşleşir: <code>Invoice*</code>, <code>*total*</code>, <code>*.pdf</code>. Bir <code>*</code> yazmak operatörü Wildcard yapar.</li>
+<li><strong>Joker karakterler:</strong> değişen kısımlar için <code>*</code> yazın; her şeyle eşleşir. <code>Invoice*</code> olan bir inner text &quot;Invoice 2026-10-06&quot; ile, <code>*total*</code> total içeren her metinle, <code>*.pdf</code> .pdf ile biten bir bağlantıyla eşleşir.</li>
+<li><strong>Eski görevler:</strong> daha önce seçilmiş karşılaştırmalar (Contains, Starts with, Not equal to…) çalışmaya devam eder ve özelliğin yanında bir etiket olarak görünür; eşittir olarak karşılaştırmak için etiketi kapatın.</li>
 <li><strong>Değişkenler:</strong> değerlerde <code>$variables$</code> kullanılabilir; örneğin <code>$customerName$</code> şeklinde bir inner text.</li>
 <li><strong>Daha fazla öznitelik:</strong> <strong>Another attribute, e.g. data-id</strong> alanına bir ad yazın ve <strong>Add</strong> düğmesine tıklayın.</li>
 <li><strong>Varsayılan seçim:</strong> yakalama işlemi etiketi ve tanımlayıcı özellikleri (önce kararlı bir id, name veya test id) işaretler, element benzersiz olmadığı sürece başka özellikler ekler ve index&#39;i yalnızca son adım olarak kullanır.</li>
@@ -308,9 +340,9 @@
       <a class="prev" href="formulas.html"><span>Önceki</span>Formüller</a>
       <a class="next" href="desktop-automation.html"><span>Sonraki</span>Masaüstü otomasyonu</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#browsers">Tarayıcılar</a></li><li class="d3"><a href="#headless-browsers">Görünmez (headless) tarayıcılar</a></li><li class="d3"><a href="#visible-browsers-stay-open">Görünür tarayıcılar açık kalır</a></li><li class="d2"><a href="#browser-variables">Tarayıcı değişkenleri</a></li><li class="d2"><a href="#the-capture-command">capture komutu</a></li><li class="d2"><a href="#capturing-elements">Elementleri yakalama</a></li><li class="d2"><a href="#object-properties">Nesne özellikleri</a></li><li class="d2"><a href="#frames">Çerçeveler</a></li><li class="d2"><a href="#tabs-and-pop-ups">Sekmeler ve açılır pencereler</a></li><li class="d2"><a href="#waits">Beklemeler</a></li><li class="d2"><a href="#checking-the-page-in-a-condition">Sayfayı bir koşulda denetleme</a></li><li class="d2"><a href="#downloads-and-uploads">İndirmeler ve yüklemeler</a></li><li class="d2"><a href="#dialogs">İletişim kutuları</a></li><li class="d2"><a href="#cookies">Çerezler</a></li><li class="d2"><a href="#reading-a-table-into-a-datatable">Bir tabloyu datatable'a okuma</a></li><li class="d2"><a href="#extracting-data-from-lists-and-multiple-pages">Listelerden ve birden çok sayfadan veri çıkarma</a></li><li class="d2"><a href="#scrolling">Kaydırma</a></li><li class="d2"><a href="#sending-keys">Tuş gönderme</a></li><li class="d2"><a href="#related-pages">İlgili sayfalar</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#browsers">Tarayıcılar</a></li><li class="d3"><a href="#headless-browsers">Görünmez (headless) tarayıcılar</a></li><li class="d3"><a href="#visible-browsers-stay-open">Görünür tarayıcılar açık kalır</a></li><li class="d2"><a href="#browser-variables">Tarayıcı değişkenleri</a></li><li class="d2"><a href="#the-capture-command">capture komutu</a></li><li class="d2"><a href="#capturing-elements">Elementleri yakalama</a></li><li class="d3"><a href="#ui-technology">UI teknolojisi</a></li><li class="d2"><a href="#object-properties">Nesne özellikleri</a></li><li class="d2"><a href="#frames">Çerçeveler</a></li><li class="d2"><a href="#tabs-and-pop-ups">Sekmeler ve açılır pencereler</a></li><li class="d2"><a href="#waits">Beklemeler</a></li><li class="d2"><a href="#checking-the-page-in-a-condition">Sayfayı bir koşulda denetleme</a></li><li class="d2"><a href="#downloads-and-uploads">İndirmeler ve yüklemeler</a></li><li class="d2"><a href="#dialogs">İletişim kutuları</a></li><li class="d2"><a href="#cookies">Çerezler</a></li><li class="d2"><a href="#reading-a-table-into-a-datatable">Bir tabloyu datatable'a okuma</a></li><li class="d2"><a href="#extracting-data-from-lists-and-multiple-pages">Listelerden ve birden çok sayfadan veri çıkarma</a></li><li class="d2"><a href="#scrolling">Kaydırma</a></li><li class="d2"><a href="#sending-keys">Tuş gönderme</a></li><li class="d2"><a href="#related-pages">İlgili sayfalar</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

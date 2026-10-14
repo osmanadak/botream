@@ -164,6 +164,8 @@ export function summarizeCommand(node: Command | CommandClause): string {
       switch (p.type) {
         case 'range':
           return `${p.variable ?? 'i'} from ${p.from ?? '?'} to ${p.to ?? '?'}${p.step && p.step !== '1' ? ` step ${p.step}` : ''}`;
+        case 'times':
+          return truncate(`${p.times ?? '?'} times${index}`);
         case 'list':
           return truncate(`${p.variable ?? 'item'} in ${p.list ?? '?'}${index}`);
         case 'datatable':

@@ -45,6 +45,10 @@ const TURKISH: Readonly<Record<string, string>> = {
   // Picker and recorder in the page
   'Botream: click an element to capture it': 'Botream: yakalamak için bir elemente tıklayın',
   'Esc to cancel': 'İptal için Esc',
+  'Cancel the capture?': 'Yakalama iptal edilsin mi?',
+  'Nothing has been captured yet. Are you sure you want to cancel the capture?': 'Henüz hiçbir şey yakalanmadı. Yakalamayı iptal etmek istediğinizden emin misiniz?',
+  'Keep capturing': 'Yakalamaya devam et',
+  'Cancel capture': 'Yakalamayı iptal et',
   Recording: 'Kaydediliyor',
   Stop: 'Durdur',
   '· 1 step': '· 1 adım',

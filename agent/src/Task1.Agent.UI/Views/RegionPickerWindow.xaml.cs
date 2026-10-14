@@ -10,8 +10,8 @@ namespace Task1.Agent.UI.Views;
 
 /// <summary>
 /// Full-screen layer for marking an area of the screen: the user drags a rectangle, which stays
-/// bright while the rest is dimmed, with its size shown next to it. Esc (through a low-level
-/// keyboard hook, as the layer may not get the focus) or a right-click cancels.
+/// bright while the rest is dimmed, with its size shown next to it. A right-click cancels; Esc
+/// (through a low-level keyboard hook, as the layer may not get the focus) asks first.
 /// </summary>
 public partial class RegionPickerWindow : Window
 {
@@ -27,6 +27,8 @@ public partial class RegionPickerWindow : Window
     private IntPtr _keyboardHook;
     private Point? _start;
     private int _finished;
+    /// <summary>Closes the "Cancel the capture?" dialog; while it is shown, the layer ignores the mouse and lets Esc through.</summary>
+    private CancellationTokenSource? _confirming;
 
     /// <param name="point">Pick one point with a click (the result is a 1 × 1 area) instead of dragging an area.</param>
     public RegionPickerWindow(bool point = false)
@@ -38,7 +40,10 @@ public partial class RegionPickerWindow : Window
         MouseLeftButtonDown += OnMouseDown;
         MouseMove += OnMouseMove;
         MouseLeftButtonUp += OnMouseUp;
-        MouseRightButtonDown += (_, _) => Cancel("Cancelled on the agent");
+        MouseRightButtonDown += (_, _) =>
+        {
+            if (_confirming is null) Cancel("Cancelled on the agent");
+        };
     }
 
     /// <summary>Raised once on the UI thread: the area in physical screen pixels, or null and why not.</summary>
@@ -71,12 +76,31 @@ public partial class RegionPickerWindow : Window
         if (_keyboardHook != IntPtr.Zero) UnhookWindowsHookEx(_keyboardHook);
         _keyboardHook = IntPtr.Zero;
         if (IsMouseCaptured) ReleaseMouseCapture();
+        _confirming?.Cancel();
         Close();
         Finished?.Invoke(area, message);
     }
 
+    /// <summary>Esc: cancels once the user confirms; until then the area can still be marked.</summary>
+    private async void ConfirmCancel()
+    {
+        if (_finished == 1 || _confirming is not null) return;
+        // A drag under way is dropped: the dialog takes the mouse.
+        _start = null;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        Selection.Visibility = SizeBox.Visibility = Visibility.Collapsed;
+        MaskHole.Rect = Rect.Empty;
+        var confirming = new CancellationTokenSource();
+        _confirming = confirming;
+        var confirmed = await Services.CaptureCancelPrompt.AskAsync(confirming.Token);
+        _confirming = null;
+        if (confirmed) Cancel("Cancelled on the agent");
+        else if (_finished == 0) Activate();
+    }
+
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
+        if (_confirming is not null) return;
         if (_point)
         {
             var clicked = PointToScreen(e.GetPosition(Surface));
@@ -143,9 +167,9 @@ public partial class RegionPickerWindow : Window
 
     private IntPtr OnKeyboard(int code, IntPtr message, IntPtr data)
     {
-        if (code >= 0 && _finished == 0 && message.ToInt32() is WmKeyDown or WmSysKeyDown && Marshal.ReadInt32(data) == VkEscape)
+        if (code >= 0 && _finished == 0 && _confirming is null && message.ToInt32() is WmKeyDown or WmSysKeyDown && Marshal.ReadInt32(data) == VkEscape)
         {
-            Dispatcher.BeginInvoke(() => Cancel("Cancelled on the agent"));
+            Dispatcher.BeginInvoke(ConfirmCancel);
             return 1;
         }
         return CallNextHookEx(IntPtr.Zero, code, message, data);

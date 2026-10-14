@@ -219,6 +219,23 @@ export function withSwitchAsIf(commands: readonly Command[]): Command[] {
 }
 
 /**
+ * The tree as agents run it: every `loop --type:times --times:N` becomes the range loop from 1 to
+ * N (no loop variable; --index still gives the round's position from 0), which every agent runs.
+ * Only for dispatch; the stored task keeps the times loop.
+ */
+export function withTimesLoopsAsRange(commands: readonly Command[]): Command[] {
+  return commands.map((command) => {
+    const { times, type, ...rest } = command.params;
+    return {
+      ...command,
+      ...(command.type === 'loop' && type === 'times' ? { params: { ...rest, type: 'range', from: '1', to: times ?? '0' } } : {}),
+      ...(command.body ? { body: withTimesLoopsAsRange(command.body) } : {}),
+      ...(command.branches ? { branches: command.branches.map((clause) => ({ ...clause, body: withTimesLoopsAsRange(clause.body) })) } : {}),
+    };
+  });
+}
+
+/**
  * Agent capability (sent in its handshake) for the flow features agents run themselves: the
  * `retry` block and `loop --index` / `loop --check:after`. Older agents would fail on retry and
  * silently ignore the loop params, so the server does not send them such tasks.

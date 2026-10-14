@@ -22,6 +22,7 @@ import {
   type ExtractColumn,
   type ItemSelectorOption,
   type WebExtractPreview,
+  isBrowserUiElement,
 } from '@task1/shared';
 import { t } from '@/i18n';
 import { captureService } from '@/services/captureService';
@@ -501,7 +502,10 @@ export function ExtractDataWizard({ open, params, onFinish, onClose }: ExtractDa
         open={open && capturing !== null}
         window={captureWindow}
         browserUrl={url ?? browserUrl}
-        onPick={onPicked}
+        // Page elements only: the wizard asks for no browser window elements.
+        onPick={(element, agent) => {
+          if (!isBrowserUiElement(element)) onPicked(element, agent);
+        }}
         onClose={onCaptureClosed}
       />
     </>

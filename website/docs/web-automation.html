@@ -116,7 +116,7 @@
 <h2 id="capturing-elements"><a class="anchor" href="#capturing-elements" aria-hidden="true">#</a>Capturing elements</h2>
 <p>You rarely write selectors yourself. Select a <code>capture</code> command in the editor and click <strong>Capture</strong> next to <strong>Selector</strong>; the <strong>Capture web element</strong> dialog opens and asks you to switch to the browser and click the element.</p>
 <ul>
-<li><strong>Elements are highlighted</strong> as you move the mouse. Press <strong>Esc</strong> in the page to cancel.</li>
+<li><strong>Elements are highlighted</strong> as you move the mouse. Press <strong>Esc</strong> to cancel: Botream asks <strong>Cancel the capture?</strong> first (<strong>Enter</strong> cancels, <strong>Esc</strong> again keeps capturing).</li>
 <li><strong>Where you can capture:</strong> in Chrome or Edge with the Botream Element Capture extension installed (see <a href="install-extension.html">Install the extension</a>), and in the Chrome and Edge windows your tasks opened. Those run with a fresh profile without the extension, so the agent shows the picker in them itself.</li>
 <li><strong>Which page comes forward:</strong> when the command has a <code>--browser:$page$</code> whose <code>browser --action:open</code> has a fixed address, that tab is brought to the front.</li>
 <li><strong>Requirements:</strong> the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer.</li>
@@ -124,8 +124,40 @@
 <p>The capture fills <strong>Selector</strong> (<code>--dompath</code>), the <strong>Object properties</strong> table and a screenshot of the page with the element framed in red; click the screenshot to see it in full.</p>
 <blockquote class="callout note"><p><strong>Note:</strong> Captures from older agents or extensions come without object properties. The dialog then lists the selectors it found, marked <strong>Recommended</strong> or <strong>Not unique</strong>; choose one and click <strong>Use selected</strong>.</p>
 </blockquote>
+<h3 id="ui-technology"><a class="anchor" href="#ui-technology" aria-hidden="true">#</a>UI technology</h3>
+<p>Before you click <strong>Capture</strong> on a <code>capture</code> command, choose the technology in the box next to it. The choice is kept in the command as <code>--technology</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Technology</th>
+<th>Captures and finds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Auto</strong> (default)</td>
+<td>Page elements as HTML. Clicks on the browser&#39;s own dialogs and windows (the file chooser, alerts, the address bar, the PDF viewer&#39;s toolbar) are captured with UI Automation, and the command switches to <strong>UI Automation</strong> by itself. Tabs and the title bar stay usable, so you can switch tabs while capturing.</td>
+</tr>
+<tr>
+<td><strong>HTML</strong></td>
+<td>Page elements only, through the extension.</td>
+</tr>
+<tr>
+<td><strong>UI Automation</strong></td>
+<td>The browser&#39;s own windows and dialogs only, with the agent&#39;s desktop picker.</td>
+</tr>
+</tbody></table>
+</div><p>A <strong>UI Automation</strong> element is stored like a desktop element:</p>
+<ul>
+<li><strong>Selector</strong> (<code>--dompath</code>) holds a desktop locator such as <code>name=Open</code>, <code>automationid=…</code> or an XPath.</li>
+<li><strong>Window</strong> (<code>--window</code>) is a window variable for the browser window or dialog, such as <code>set --name:window1 --type:window --path:chrome.exe --title:&quot;* - Google Chrome&quot;</code>. The main window is matched by the browser&#39;s name because its title changes with every page.</li>
+<li><strong>Object properties</strong> are the desktop properties (Name, AutomationId, control type…).</li>
+</ul>
+<p>When the task runs, the command works as a <code>desktop</code> command, so every agent runs it. It supports click, double click, right click, set text, append text, clear, check, uncheck, hover, focus, scroll to, wait for, select, get/set property, get text and exists. HTML-only actions (tables, extract, upload, download, screenshots…) are refused in the editor.</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>click <span class="tok-param">--technology:</span>uia <span class="tok-param">--window:</span><span class="tok-var">$window1$</span> <span class="tok-param">--dompath:</span><span class="tok-str">&quot;name=Open&quot;</span></code></pre>
+<blockquote class="callout note"><p><strong>Note:</strong> Capturing the browser&#39;s own windows with <strong>Auto</strong> needs the current Botream Agent; older agents capture page elements only. <strong>UI Automation</strong> works with every agent.</p>
+</blockquote>
 <h2 id="object-properties"><a class="anchor" href="#object-properties" aria-hidden="true">#</a>Object properties</h2>
-<p>The <strong>Object properties</strong> table lists everything read from the element at capture time, each with a checkbox and an operator. Above it, <strong>Object type</strong> says what the element is (Text box, Button, Check box, Drop-down list, Link, Table cell…). The element is found by the <strong>checked</strong> properties: every one must match by its operator.</p>
+<p>The <strong>Object properties</strong> table lists everything read from the element at capture time, each with a checkbox. Above it, <strong>Object type</strong> says what the element is (Text box, Button, Check box, Drop-down list, Link, Table cell…). The element is found by the <strong>checked</strong> properties: every one must be equal to the element&#39;s.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -167,8 +199,8 @@
 </tr>
 </tbody></table>
 </div><ul>
-<li><strong>Operators:</strong> <strong>Equals</strong> (the default), <strong>Not equal to</strong>, <strong>Contains</strong>, <strong>Starts with</strong>, <strong>Ends with</strong> and <strong>Wildcard</strong>. Inner text <em>Starts with</em> <code>Invoice</code> finds &quot;Invoice 2026-10-06&quot;; HTML class <em>Not equal to</em> <code>disabled</code> skips a disabled copy. DOM XPath and Index are always Equals.</li>
-<li><strong>Wildcards:</strong> <code>*</code> in a value matches anything: <code>Invoice*</code>, <code>*total*</code>, <code>*.pdf</code>. Typing a <code>*</code> switches the operator to Wildcard.</li>
+<li><strong>Wildcards:</strong> for the parts that change, type a <code>*</code>; it matches anything. An inner text of <code>Invoice*</code> finds &quot;Invoice 2026-10-06&quot;, <code>*total*</code> any text containing total, <code>*.pdf</code> a link ending in .pdf.</li>
+<li><strong>Older tasks:</strong> comparisons chosen before (Contains, Starts with, Not equal to…) keep working and show as a tag next to the property; close the tag to compare as equal.</li>
 <li><strong>Variables:</strong> <code>$variables$</code> work in values, for example an inner text of <code>$customerName$</code>.</li>
 <li><strong>More attributes:</strong> type a name in <strong>Another attribute, e.g. data-id</strong> and click <strong>Add</strong>.</li>
 <li><strong>Default choice:</strong> the capture checks the tag and the identifying properties (a stable id, name or test id first), adds more while the element is not unique, and uses the index only as a last step.</li>
@@ -308,9 +340,9 @@
       <a class="prev" href="formulas.html"><span>Previous</span>Formulas</a>
       <a class="next" href="desktop-automation.html"><span>Next</span>Desktop automation</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#browsers">Browsers</a></li><li class="d3"><a href="#headless-browsers">Headless browsers</a></li><li class="d3"><a href="#visible-browsers-stay-open">Visible browsers stay open</a></li><li class="d2"><a href="#browser-variables">Browser variables</a></li><li class="d2"><a href="#the-capture-command">The capture command</a></li><li class="d2"><a href="#capturing-elements">Capturing elements</a></li><li class="d2"><a href="#object-properties">Object properties</a></li><li class="d2"><a href="#frames">Frames</a></li><li class="d2"><a href="#tabs-and-pop-ups">Tabs and pop-ups</a></li><li class="d2"><a href="#waits">Waits</a></li><li class="d2"><a href="#checking-the-page-in-a-condition">Checking the page in a condition</a></li><li class="d2"><a href="#downloads-and-uploads">Downloads and uploads</a></li><li class="d2"><a href="#dialogs">Dialogs</a></li><li class="d2"><a href="#cookies">Cookies</a></li><li class="d2"><a href="#reading-a-table-into-a-datatable">Reading a table into a datatable</a></li><li class="d2"><a href="#extracting-data-from-lists-and-multiple-pages">Extracting data from lists and multiple pages</a></li><li class="d2"><a href="#scrolling">Scrolling</a></li><li class="d2"><a href="#sending-keys">Sending keys</a></li><li class="d2"><a href="#related-pages">Related pages</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#browsers">Browsers</a></li><li class="d3"><a href="#headless-browsers">Headless browsers</a></li><li class="d3"><a href="#visible-browsers-stay-open">Visible browsers stay open</a></li><li class="d2"><a href="#browser-variables">Browser variables</a></li><li class="d2"><a href="#the-capture-command">The capture command</a></li><li class="d2"><a href="#capturing-elements">Capturing elements</a></li><li class="d3"><a href="#ui-technology">UI technology</a></li><li class="d2"><a href="#object-properties">Object properties</a></li><li class="d2"><a href="#frames">Frames</a></li><li class="d2"><a href="#tabs-and-pop-ups">Tabs and pop-ups</a></li><li class="d2"><a href="#waits">Waits</a></li><li class="d2"><a href="#checking-the-page-in-a-condition">Checking the page in a condition</a></li><li class="d2"><a href="#downloads-and-uploads">Downloads and uploads</a></li><li class="d2"><a href="#dialogs">Dialogs</a></li><li class="d2"><a href="#cookies">Cookies</a></li><li class="d2"><a href="#reading-a-table-into-a-datatable">Reading a table into a datatable</a></li><li class="d2"><a href="#extracting-data-from-lists-and-multiple-pages">Extracting data from lists and multiple pages</a></li><li class="d2"><a href="#scrolling">Scrolling</a></li><li class="d2"><a href="#sending-keys">Sending keys</a></li><li class="d2"><a href="#related-pages">Related pages</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

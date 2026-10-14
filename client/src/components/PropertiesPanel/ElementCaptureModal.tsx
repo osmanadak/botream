@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, App, Button, Modal, Radio, Select, Spin, Tag, Tooltip } from 'antd';
 import { AimOutlined, BorderOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons';
-import type { CaptureKind, CaptureWindow, CapturedDesktopElement, CapturedRegion, CapturedWebElement } from '@task1/shared';
+import { isBrowserUiElement, type CaptureKind, type CaptureWindow, type CapturedDesktopElement, type CapturedRegion, type CapturedWebElement, type DesktopTechnology, type WebCaptureElement, type WebTechnology } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
+import { technologyLabel, webTechnologyLabel } from './captureTechnology';
 import { t } from '@/i18n';
 import { captureService, type CapturedElements } from '@/services/captureService';
 import { palette } from '@/theme/themeConfig';
@@ -67,7 +68,7 @@ const DESKTOP_LABELS: Record<CapturedDesktopElement['by'], string> = {
 
 function describe(kind: CaptureKind, element: CapturedElements[CaptureKind]): string {
   if (kind === 'region') return describeRegion(element as CapturedRegion);
-  if (kind === 'web') {
+  if (kind === 'web' && !isBrowserUiElement(element as WebCaptureElement)) {
     const { tagName, text } = element as CapturedWebElement;
     return `<${tagName}>${text ? ` "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"` : ''}`;
   }
@@ -81,7 +82,7 @@ function describe(kind: CaptureKind, element: CapturedElements[CaptureKind]): st
 /** The locators the user can choose from; empty when the agent/extension sent only one. */
 function locatorOptions(kind: CaptureKind, element: CapturedElements[CaptureKind]): LocatorOption[] {
   if (kind === 'region') return [];
-  if (kind === 'web') {
+  if (kind === 'web' && !isBrowserUiElement(element as WebCaptureElement)) {
     const candidates = (element as CapturedWebElement).candidates ?? [];
     return candidates.map((candidate) => ({ key: candidate.selector, label: candidate.label, value: candidate.selector, unique: candidate.unique }));
   }
@@ -97,7 +98,7 @@ function locatorOptions(kind: CaptureKind, element: CapturedElements[CaptureKind
 /** The element with the chosen locator as its recommended one. */
 function withLocator<K extends CaptureKind>(kind: K, element: CapturedElements[K], key: string): CapturedElements[K] {
   if (kind === 'region') return element;
-  if (kind === 'web') return { ...(element as CapturedWebElement), selector: key } as CapturedElements[K];
+  if (kind === 'web' && !isBrowserUiElement(element as WebCaptureElement)) return { ...(element as CapturedWebElement), selector: key } as CapturedElements[K];
   const desktop = element as CapturedDesktopElement;
   const chosen = desktop.candidates?.find((candidate) => `${candidate.by}:${candidate.target}` === key);
   return (chosen ? { ...desktop, by: chosen.by, target: chosen.target } : desktop) as CapturedElements[K];
@@ -116,10 +117,24 @@ interface ElementCaptureModalProps<K extends CaptureKind> {
   picture?: boolean;
   /** Point capture in SAP GUI (sap --id): the result has the SAP component under the point. */
   sap?: boolean;
+  /**
+   * The command's --technology, chosen next to the Capture button (the picker takes every click
+   * once it runs). Desktop: the UI technology the agent inspects elements with. Web (capture
+   * --dompath only): auto also takes the browser's own windows, uia only those.
+   */
+  technology?: DesktopTechnology | WebTechnology;
   /** The picked element, and the agent chosen for the capture when there were several (for follow-up requests). */
   onPick: (element: CapturedElements[K], agentId?: number) => void;
   onClose: () => void;
 }
+
+const BROWSER_UI_TEXTS: (typeof TEXTS)['web'] = {
+  title: t('Capture web element'),
+  icon: <ChromeOutlined />,
+  instruction: t('Click the element in the browser window or its dialog'),
+  hint: t("UI Automation: for the browser's own windows and dialogs (file chooser, alerts, the address bar). Elements are highlighted as you move the mouse. Esc or a right-click cancels."),
+  requirement: t('The Botream Agent tray app must run on this computer.'),
+};
 
 const PICTURE_TEXTS: (typeof TEXTS)['region'] = {
   title: t('Capture the picture'),
@@ -150,8 +165,19 @@ const POINT_TEXTS: (typeof TEXTS)['region'] = {
  * (web) or with the agent's desktop picker (desktop). The picked element comes back here, and
  * when several locators were found the user chooses the one to use.
  */
-export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window, browserUrl, point = false, picture = false, sap = false, onPick, onClose }: ElementCaptureModalProps<K>) {
-  const { message } = App.useApp();
+export function ElementCaptureModal<K extends CaptureKind>({
+  kind,
+  open,
+  window,
+  browserUrl,
+  point = false,
+  picture = false,
+  sap = false,
+  technology,
+  onPick,
+  onClose,
+}: ElementCaptureModalProps<K>) {
+  const { message, modal } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const online = agents.filter((agent) => agent.status !== 'Offline');
   const [stage, setStage] = useState<Stage<K>>({ name: 'waiting' });
@@ -161,9 +187,9 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
   /** The agent the running capture was started on (undefined: the server chose the only one). */
   const captureAgent = useRef<number | undefined>(undefined);
   // Parents pass new callbacks (and window objects) on every render; the running capture must not restart because of that.
-  const callbacks = useRef({ onPick, onClose, window, browserUrl, point, picture, sap });
-  callbacks.current = { onPick, onClose, window, browserUrl, point, picture, sap };
-  const texts = kind === 'region' && sap ? SAP_TEXTS : kind === 'region' && point ? POINT_TEXTS : kind === 'region' && picture ? PICTURE_TEXTS : TEXTS[kind];
+  const callbacks = useRef({ onPick, onClose, window, browserUrl, point, picture, sap, technology });
+  callbacks.current = { onPick, onClose, window, browserUrl, point, picture, sap, technology };
+  const texts = kind === 'web' && technology === 'uia' ? BROWSER_UI_TEXTS : kind === 'region' && sap ? SAP_TEXTS : kind === 'region' && point ? POINT_TEXTS : kind === 'region' && picture ? PICTURE_TEXTS : TEXTS[kind];
 
   const finish = useCallback(
     (element: CapturedElements[K]) => {
@@ -183,7 +209,17 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
       captureAgent.current = chosenAgentId;
       setStage({ name: 'waiting' });
       try {
-        const outcome = await captureService.capture(kind, chosenAgentId, controller.signal, callbacks.current.window, callbacks.current.browserUrl, callbacks.current.point, callbacks.current.picture, callbacks.current.sap);
+        const outcome = await captureService.capture(
+          kind,
+          chosenAgentId,
+          controller.signal,
+          callbacks.current.window,
+          callbacks.current.browserUrl,
+          callbacks.current.point,
+          callbacks.current.picture,
+          callbacks.current.sap,
+          kind === 'desktop' || kind === 'web' ? callbacks.current.technology : undefined,
+        );
         if (controller.signal.aborted) return;
         if (outcome.status === 'captured') {
           const options = locatorOptions(kind, outcome.element);
@@ -224,6 +260,32 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
     callbacks.current.onClose();
   };
 
+  /** "Cancel the capture?", asked when Esc is pressed while waiting for the pick. */
+  const confirming = useRef<{ destroy: () => void } | null>(null);
+  const confirmCancel = () => {
+    if (confirming.current) return;
+    confirming.current = modal.confirm({
+      title: t('Cancel the capture?'),
+      content: t('Nothing has been captured yet. Are you sure you want to cancel the capture?'),
+      okText: t('Cancel capture'),
+      okButtonProps: { danger: true },
+      cancelText: t('Keep capturing'),
+      autoFocusButton: 'ok',
+      onOk: cancel,
+      afterClose: () => {
+        confirming.current = null;
+      },
+    });
+  };
+  // A pick (or failure) while asking closes the question.
+  const waiting = open && stage.name === 'waiting';
+  useEffect(() => {
+    if (waiting) return;
+    confirming.current?.destroy();
+    confirming.current = null;
+  }, [waiting]);
+  useEffect(() => () => confirming.current?.destroy(), []);
+
   const footer =
     stage.name === 'choose-agent' ? (
       <>
@@ -255,7 +317,8 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
   return (
     <Modal
       open={open}
-      onCancel={cancel}
+      // Esc while waiting asks first; the close button and the Cancel button cancel right away.
+      onCancel={(event) => (stage.name === 'waiting' && 'key' in event ? confirmCancel() : cancel())}
       title={
         <span className="flex items-center gap-2">
           <AimOutlined style={{ color: palette.primary }} /> {texts.title}
@@ -272,6 +335,13 @@ export function ElementCaptureModal<K extends CaptureKind>({ kind, open, window,
             {texts.icon} {texts.instruction}
           </div>
           <div style={{ color: palette.textMuted, fontSize: 13, maxWidth: 360 }}>{texts.hint}</div>
+          {kind === 'web' && technology === 'auto' && (
+            <div style={{ color: palette.textMuted, fontSize: 13, maxWidth: 360 }}>{t("The browser's own dialogs and windows (file chooser, alerts) are captured with UI Automation when clicked.")}</div>
+          )}
+          {kind === 'desktop' && <Tag className="m-0">{t('Technology: {technology}', { technology: technologyLabel(technology === 'uia3' || technology === 'uia2' ? technology : 'auto') })}</Tag>}
+          {kind === 'web' && technology !== undefined && (
+            <Tag className="m-0">{t('Technology: {technology}', { technology: webTechnologyLabel(technology === 'html' || technology === 'uia' ? technology : 'auto') })}</Tag>
+          )}
         </div>
       )}
       {stage.name === 'choose-agent' && (

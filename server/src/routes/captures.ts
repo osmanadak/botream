@@ -37,7 +37,8 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureWebElement(body.agentId, aborted.signal, body.window, requireUser(request).id, body.browserUrl);
+    const technology = body.technology === 'auto' || body.technology === 'html' || body.technology === 'uia' ? body.technology : undefined;
+    return captureService.captureWebElement(body.agentId, aborted.signal, body.window, requireUser(request).id, body.browserUrl, technology);
   });
 
   /**
@@ -89,7 +90,8 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureDesktopElement(body.agentId, aborted.signal, body.window, requireUser(request).id);
+    const technology = body.technology === 'uia3' || body.technology === 'uia2' ? body.technology : 'auto';
+    return captureService.captureDesktopElement(body.agentId, aborted.signal, body.window, requireUser(request).id, technology);
   });
 
   /** A screenshot taken at capture time (the element's position comes with the element). */

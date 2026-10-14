@@ -8,7 +8,7 @@ namespace Botream.LicenseGenerator.Licensing;
 /// packages/shared/src/schemas/license-schemas.ts (tests/shared-tests/fixtures/license-vector.json
 /// is checked by both test suites):
 /// <list type="bullet">
-/// <item>a JSON object with the members licenseId, customer, issuedAt, expiresAt, administrators,
+/// <item>a JSON object with the members licenseId, serverKey, customer, issuedAt, expiresAt, administrators,
 /// botCreators, runners, notes — in this order; notes only when present and not empty;</item>
 /// <item>no whitespace between tokens;</item>
 /// <item>strings: <c>"</c> and <c>\</c> escaped with a backslash, U+0008/0009/000A/000C/000D as
@@ -25,6 +25,7 @@ public static class LicenseCanonicalizer
         var builder = new StringBuilder(256);
         builder.Append('{');
         AppendString(builder, "licenseId", license.LicenseId, first: true);
+        AppendString(builder, "serverKey", license.ServerKey);
         AppendString(builder, "customer", license.Customer);
         AppendString(builder, "issuedAt", license.IssuedAt);
         AppendString(builder, "expiresAt", license.ExpiresAt);

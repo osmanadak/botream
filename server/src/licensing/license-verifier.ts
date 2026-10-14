@@ -20,15 +20,20 @@ export function hasValidSignature(file: LicenseFile, publicKey: KeyObject): bool
 
 /**
  * Parses and verifies the text of a .lic file. Throws a 400 AppError that says what is wrong:
- * not JSON, not a license file, another format, or a signature that does not match (changed file
- * or a license for another Botream installation).
+ * not JSON, not a license file, another format, a signature that does not match (changed file
+ * or a license for another Botream installation), or — with `serverKey` — a license for another server.
  */
-export function readLicenseFile(content: string, publicKey: KeyObject): LicenseFile {
+export function readLicenseFile(content: string, publicKey: KeyObject, serverKey?: string): LicenseFile {
   let json: unknown;
   try {
     json = JSON.parse(content.replace(/^\uFEFF/, ''));
   } catch {
     throw AppError.badRequest('This is not a Botream license file (it is not JSON). Choose the .lic file you received.');
+  }
+  if (typeof json === 'object' && json !== null && 'format' in json && json.format === 1) {
+    throw AppError.badRequest(
+      `This license file was made before licenses were issued for one server. Ask for a new license for this server's key${serverKey ? ` (${serverKey})` : ''}, shown under Administration \u2192 Licenses.`,
+    );
   }
   if (typeof json === 'object' && json !== null && 'format' in json && json.format !== LICENSE_FORMAT) {
     throw AppError.badRequest(`This license file has format ${String(json.format)}, which this Botream version cannot read (expected ${LICENSE_FORMAT}). Update Botream or ask for a new license file.`);
@@ -41,6 +46,11 @@ export function readLicenseFile(content: string, publicKey: KeyObject): LicenseF
   }
   if (!hasValidSignature(parsed.data, publicKey)) {
     throw AppError.badRequest('The license signature is not valid: the file was changed or it was not issued for this Botream version. Upload the original .lic file.');
+  }
+  if (serverKey !== undefined && parsed.data.license.serverKey !== serverKey) {
+    throw AppError.badRequest(
+      `This license was issued for another server (server key ${parsed.data.license.serverKey}). This server's key is ${serverKey}: ask for a license for this key.`,
+    );
   }
   return parsed.data;
 }

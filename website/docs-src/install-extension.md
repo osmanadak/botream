@@ -66,7 +66,7 @@ The extension's texts (the popup, the capture banner and the recording bar in th
 1. Open the page you want to automate in a Chrome tab.
 2. In the editor, select a command with a **Selector** field (for example [capture](cmd:capture)) and click **Capture** next to it.
 3. The browser shows the right tab: the one with the address of the command's `--browser` page if it is open (the same address, else the same site), otherwise the tab you used last.
-4. Elements are highlighted as you move the mouse. Click the element: the click does not reach the page, and the editor comes back to the front. **Esc** cancels.
+4. Elements are highlighted as you move the mouse. Click the element: the click does not reach the page, and the editor comes back to the front. **Esc** asks whether to cancel the capture.
 5. If several selectors were found, choose one in the editor and click **Use selected**.
 
 If several agents are online, the editor first asks you to choose the one on this computer.

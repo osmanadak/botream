@@ -9,16 +9,18 @@ import {
   capturedDesktopElementSchema,
   type CaptureImageDto,
   capturedRegionSchema,
-  capturedWebElementSchema,
+  webCaptureElementSchema,
   directoryListingSchema,
   openWindowListSchema,
   type CaptureKind,
   type CaptureWindow,
+  type DesktopTechnology,
   type DirectoryListing,
   type OpenWindow,
   type CapturedDesktopElement,
   type CapturedRegion,
-  type CapturedWebElement,
+  type WebCaptureElement,
+  type WebTechnology,
   webExtractPreviewSchema,
   type WebExtractPreview,
   type WebExtractPreviewRequest,
@@ -27,7 +29,7 @@ import { httpClient } from './httpClient';
 
 /** What each capture kind returns: an element, or for `region` the marked screen area. */
 export interface CapturedElements {
-  web: CapturedWebElement;
+  web: WebCaptureElement;
   desktop: CapturedDesktopElement;
   region: CapturedRegion;
 }
@@ -38,7 +40,7 @@ export type CaptureOutcome<K extends CaptureKind> =
 
 export type WebCaptureOutcome = CaptureOutcome<'web'>;
 
-const ELEMENT_SCHEMAS = { web: capturedWebElementSchema, desktop: capturedDesktopElementSchema, region: capturedRegionSchema } as const;
+const ELEMENT_SCHEMAS = { web: webCaptureElementSchema, desktop: capturedDesktopElementSchema, region: capturedRegionSchema } as const;
 
 export const captureService = {
   /** Titled windows open on the agent machine. */
@@ -115,10 +117,24 @@ export const captureService = {
     point = false,
     picture = false,
     sap = false,
+    /**
+     * Desktop capture: the UI technology to inspect with (auto when omitted). Web capture of
+     * capture --dompath: auto also takes the browser's own windows, uia only those.
+     */
+    technology?: DesktopTechnology | WebTechnology,
   ): Promise<CaptureOutcome<K>> {
     const { data } = await httpClient.post<{ status: string; element?: unknown; message?: string | null }>(
       `/captures/${kind}`,
-      { ...(agentId === undefined ? {} : { agentId }), ...(window ? { window } : {}), ...(browserUrl ? { browserUrl } : {}), ...(point ? { point } : {}), ...(picture ? { picture } : {}), ...(sap ? { sap } : {}) },
+      {
+        ...(agentId === undefined ? {} : { agentId }),
+        ...(window ? { window } : {}),
+        ...(browserUrl ? { browserUrl } : {}),
+        ...(point ? { point } : {}),
+        ...(picture ? { picture } : {}),
+        ...(sap ? { sap } : {}),
+        // Desktop auto is the default; a web auto asks for the browser's own windows too.
+        ...(technology && (technology !== 'auto' || kind === 'web') ? { technology } : {}),
+      },
       { signal, timeout: (WEB_CAPTURE_TIMEOUT_SECONDS + 15) * 1000 },
     );
     if (data.status === 'captured') {

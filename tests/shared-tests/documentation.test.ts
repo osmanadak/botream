@@ -223,7 +223,9 @@ describe('markdown', () => {
     );
     expect(blocks.map((block) => block.type)).toEqual(['heading', 'paragraph', 'list', 'list', 'code', 'quote', 'rule']);
     expect(blocks[0]).toEqual({ type: 'heading', level: 1, inlines: [{ text: 'Amaç' }] });
-    expect(inlineText((blocks[1] as { inlines: [] }).inlines)).toBe('Faturaları işler ve kaydeder.');
+    const paragraph = blocks[1];
+    if (paragraph?.type !== 'paragraph') throw new Error('expected a paragraph');
+    expect(inlineText(paragraph.inlines)).toBe('Faturaları işler ve kaydeder.');
     const bullets = blocks[2]!;
     expect(bullets).toMatchObject({ type: 'list', ordered: false, items: [{ inlines: [{ text: 'Girdiler' }], children: { items: [{ inlines: [{ text: 'müşteri' }] }] } }, { inlines: [{ text: 'Çıktılar' }], children: null }] });
     expect(blocks[3]).toMatchObject({ type: 'list', ordered: true, start: 1, items: [{}, {}] });

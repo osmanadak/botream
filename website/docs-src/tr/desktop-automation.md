@@ -89,11 +89,25 @@ Bir `desktop` komutu seçin ve **Target** yanındaki **Capture** düğmesine tı
 - Komutun zaten bir **Window** değeri varsa o pencere öne getirilir.
 - Tıklamaları geçiren bir katman, fare altındaki elementi vurgular.
 - Elementi seçen tıklama uygulamaya **iletilmez**; bu nedenle programda hiçbir şey olmaz.
-- **Esc** veya sağ tıklama işlemi iptal eder.
+- Sağ tıklama işlemi iptal eder. **Esc** önce **Yakalama iptal edilsin mi?** diye sorar: **Enter** iptal eder, yeniden **Esc** yakalamaya devam eder.
 
 Yakalama işlemi **By** ve **Target** alanlarını önerilen seçiciyle (benzersiz bir AutomationId, ardından Name, ardından sınıf adı, aksi takdirde pencereden başlayan bir XPath), **Object properties** tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir pencere ekran görüntüsünü doldurur.
 
 > **Not:** Masaüstü element yakalama, üzerinde çalıştığınız bilgisayarda Botream Agent tepsi uygulamasının çalışmasını gerektirir.
+
+### UI teknolojisi {#ui-technology}
+
+Windows, bir programın elementlerini UI Automation ile, iki sürümde gösterir. Sürümü yakalamadan **önce** **Capture** düğmesinin yanından seçin: seçici çalışmaya başladığında her tıklama bir element seçer.
+
+| Teknoloji | Ne için kullanılır |
+|---|---|
+| **Otomatik** (varsayılan) | Çoğu program. Elementler UI Automation 3 ile okunur; bir elementin orada ne AutomationId'si ne de adı varsa UI Automation 2'ye de bakılır ve daha fazlasını gösteriyorsa onun elementi kullanılır. |
+| **UI Automation 3** | Modern uygulamalar: WPF, UWP, Windows 10/11 uygulamaları ve çoğu Win32 programı. |
+| **UI Automation 2** | Düğmelerini, tablolarını veya menülerini UI Automation 3'ün iyi göstermediği eski Win32 ve WinForms programları. |
+
+Seçim komutla birlikte kaydedilir (`--technology:uia2`) ve görev çalışırken element aynı teknolojiyle bulunur; **Otomatik** ile önce UI Automation 3, sonra 2. **Otomatik** yakalama sırasında bir elementi UI Automation 2'den aldıysa, yolu yalnızca orada var olduğundan komut **UI Automation 2** olarak kalır. Çapalar ve yedek seçiciler komutun teknolojisini kullanır. **Object properties**, teknolojiyi nesne türünün yanında gösterir.
+
+> **Not:** UI Automation 2 güncel Botream Agent'ı gerektirir. Eski bir agent bunu seçen bir görevi, agent'ı güncelleme mesajıyla reddeder.
 
 ### Masaüstü elementlerinin nesne özellikleri {#object-properties-for-desktop-elements}
 
@@ -106,7 +120,7 @@ Yakalama işlemi **By** ve **Target** alanlarını önerilen seçiciyle (benzers
 | **Help text** | Elementin yardım metni. |
 | **Index** | Diğer işaretli özelliklerle birden çok element eşleştiğinde hangisinin kullanılacağı (1 = penceredeki ilk element). |
 
-Web elementlerinde olduğu gibi, **işaretli** her özellik kendi **Operator** değerine göre eşleşmelidir (Equals, Not equal to, Contains, Starts with, Ends with, Wildcard; control type her zaman Equals'tır), `*` bir joker karakterdir, `$variables$` kullanılabilir ve **Target** her değişiklikte tablodan yeniden oluşturulur: tek bir tam AutomationId, Name veya sınıf adı doğrudan kullanılır, diğer her durum `//Button[starts-with(@Name, "Save")]` gibi bir XPath'e dönüşür. **Target** alanını elle düzenlemek onu tablodan ayırır; **Use properties** yeniden oluşturur. Çapalar, yedek seçiciler ve self-healing (kendi kendini onarma) için bkz. [Elementleri güvenilir şekilde bulma](finding-elements.html).
+Web elementlerinde olduğu gibi, **işaretli** her özellik elementinkine eşit olmalıdır, `*` bir joker karakterdir (`Save*`), `$variables$` kullanılabilir ve **Target** her değişiklikte tablodan yeniden oluşturulur: tek bir tam AutomationId, Name veya sınıf adı doğrudan kullanılır, diğer her durum `//Button[starts-with(@Name, "Save")]` gibi bir XPath'e dönüşür. **Target** alanını elle düzenlemek onu tablodan ayırır; **Use properties** yeniden oluşturur. Çapalar, yedek seçiciler ve self-healing (kendi kendini onarma) için bkz. [Elementleri güvenilir şekilde bulma](finding-elements.html).
 
 ## Tuş gönderme {#sending-keys}
 

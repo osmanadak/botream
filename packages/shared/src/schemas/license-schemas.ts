@@ -4,15 +4,35 @@ import { z } from 'zod';
  * Botream license files (`.lic`), made by the Botream License Generator and uploaded under
  * Administration → Licenses. A file is UTF-8 JSON:
  *
- *   { "format": 1, "license": { …LicenseData… }, "signature": "<base64>" }
+ *   { "format": 2, "license": { …LicenseData… }, "signature": "<base64>" }
  *
  * The signature is ECDSA P-256 with SHA-256, IEEE P1363 encoding (r‖s, 64 bytes), base64, over
  * the UTF-8 bytes of `canonicalLicenseJson(license)`. The generator (C#) builds the very same
  * string; tests/shared-tests/fixtures/license-vector.json holds a vector both sides check.
+ *
+ * A license is issued for one server: `serverKey` is the key shown on that server's Licenses page
+ * (derived from its machine), and other servers refuse the file.
  */
 
-/** The only license file format this server reads. */
-export const LICENSE_FORMAT = 1;
+/** The only license file format this server reads (1: before licenses named their server). */
+export const LICENSE_FORMAT = 2;
+
+/** A server key: 25 characters of Crockford base32 in five groups, e.g. 7K3QD-M2XRA-9TV4N-HB8EW-C5GJP. */
+export const SERVER_KEY_PATTERN = /^[0-9A-HJKMNP-TV-Z]{5}(-[0-9A-HJKMNP-TV-Z]{5}){4}$/;
+
+/**
+ * A server key as typed or pasted (lowercase, spaces, without dashes, O for 0, I/L for 1) in its
+ * canonical form, or null when it cannot be one.
+ */
+export function normalizeServerKey(value: string): string | null {
+  const plain = value
+    .toUpperCase()
+    .replace(/[\s-]/g, '')
+    .replace(/O/g, '0')
+    .replace(/[IL]/g, '1');
+  if (!/^[0-9A-HJKMNP-TV-Z]{25}$/.test(plain)) return null;
+  return plain.match(/.{5}/g)!.join('-');
+}
 
 /** A license expiring within this many days is reported as `expiringSoon`. */
 export const LICENSE_EXPIRY_WARNING_DAYS = 30;
@@ -47,6 +67,8 @@ export function isCalendarDate(value: string): boolean {
 export const licenseDataSchema = z.strictObject({
   /** Lowercase GUID; a new one for every file. */
   licenseId: z.string().regex(GUID_PATTERN, 'must be a lowercase GUID'),
+  /** The server the license is for (its key from Administration → Licenses). */
+  serverKey: z.string().regex(SERVER_KEY_PATTERN, 'must be a server key like 7K3QD-M2XRA-9TV4N-HB8EW-C5GJP'),
   customer: text(200).refine((value) => value.trim().length > 0, 'is required'),
   /** UTC, whole seconds: 2026-10-12T09:30:00Z. */
   issuedAt: z.string().regex(ISSUED_AT_PATTERN, 'must be a UTC time like 2026-10-12T09:30:00Z'),
@@ -70,7 +92,7 @@ export const licenseFileSchema = z.strictObject({
 export type LicenseFile = z.infer<typeof licenseFileSchema>;
 
 /** Members of the canonical form, in this order (notes only when present and not empty). */
-export const LICENSE_CANONICAL_KEYS = ['licenseId', 'customer', 'issuedAt', 'expiresAt', 'administrators', 'botCreators', 'runners', 'notes'] as const;
+export const LICENSE_CANONICAL_KEYS = ['licenseId', 'serverKey', 'customer', 'issuedAt', 'expiresAt', 'administrators', 'botCreators', 'runners', 'notes'] as const;
 
 /**
  * A JSON string literal as the canonical form writes it: `"` and `\` escaped with a backslash,
@@ -133,6 +155,7 @@ export type LicenseStatusDto = z.infer<typeof licenseStatusDtoSchema>;
 export const licenseDtoSchema = z.object({
   id: z.number().int(),
   licenseId: z.string(),
+  serverKey: z.string(),
   customer: z.string(),
   issuedAt: z.string(),
   expiresAt: z.string(),
@@ -157,6 +180,8 @@ export type LicenseUsage = z.infer<typeof licenseUsageSchema>;
 
 /** GET /api/license — members of the Admin role only. */
 export const licenseInfoDtoSchema = licenseStatusDtoSchema.extend({
+  /** This server's key: licenses are issued for it and work only here. */
+  serverKey: z.string(),
   /** The license in force (null during the trial). */
   license: licenseDtoSchema.nullable(),
   usage: licenseUsageSchema,

@@ -21,9 +21,8 @@ public sealed class EscapeKeyWatcher : IDisposable
     private readonly Thread _thread;
     private readonly ManualResetEventSlim _ready = new();
     private uint _threadId;
-    private int _fired;
 
-    /// <param name="pressed">Called once, on a thread-pool thread, at the first Esc.</param>
+    /// <param name="pressed">Called on a thread-pool thread at every Esc that is not let through.</param>
     public EscapeKeyWatcher(Action pressed)
     {
         _pressed = pressed;
@@ -32,6 +31,15 @@ public sealed class EscapeKeyWatcher : IDisposable
         _thread.Start();
         _ready.Wait(TimeSpan.FromSeconds(2));
     }
+
+    /// <summary>Esc reaches the window in front untouched (e.g. the "Cancel the capture?" dialog it closes).</summary>
+    public bool PassThrough
+    {
+        get => Volatile.Read(ref _passThrough);
+        set => Volatile.Write(ref _passThrough, value);
+    }
+
+    private bool _passThrough;
 
     public void Dispose()
     {
@@ -64,9 +72,9 @@ public sealed class EscapeKeyWatcher : IDisposable
 
     private IntPtr OnKeyboard(int code, IntPtr message, IntPtr data)
     {
-        if (code >= 0 && message.ToInt32() is WmKeyDown or WmSysKeyDown && Marshal.ReadInt32(data) == VkEscape)
+        if (code >= 0 && !PassThrough && message.ToInt32() is WmKeyDown or WmSysKeyDown && Marshal.ReadInt32(data) == VkEscape)
         {
-            if (Interlocked.Exchange(ref _fired, 1) == 0) ThreadPool.QueueUserWorkItem(_ => _pressed());
+            ThreadPool.QueueUserWorkItem(_ => _pressed());
             return 1;
         }
         return CallNextHookEx(IntPtr.Zero, code, message, data);

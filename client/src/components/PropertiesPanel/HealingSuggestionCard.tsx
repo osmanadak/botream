@@ -1,6 +1,6 @@
 import { App, Button, Tooltip } from 'antd';
 import { MedicineBoxOutlined } from '@ant-design/icons';
-import { applyHealedProperties, parseElementProperties, propertyLabel, type Command, type HealingSuggestion } from '@task1/shared';
+import { applyHealedProperties, isBrowserUiCapture, parseElementProperties, propertyLabel, type Command, type HealingSuggestion } from '@task1/shared';
 import { editorActions } from '@/components/Editor/editorActions';
 import { useResolveHealing } from '@/hooks/useHealings';
 import { getLocale, t } from '@/i18n';
@@ -42,7 +42,8 @@ export function HealingSuggestionCard({ command, suggestion }: { command: Comman
     const properties = parseElementProperties(kind, command.params.properties);
     const next = applyHealedProperties(kind, properties, suggestion.properties, suggestion.healed);
     const params = { ...command.params };
-    for (const [name, value] of Object.entries(propertiesPatch(kind, next))) {
+    // capture --technology:uia ran as a desktop command: its locator stays in --dompath.
+    for (const [name, value] of Object.entries(propertiesPatch(isBrowserUiCapture(command) ? 'browserui' : kind, next))) {
       if (value === undefined) delete params[name];
       else params[name] = value;
     }

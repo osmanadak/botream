@@ -89,11 +89,25 @@ Select a `desktop` command and click **Capture** next to **Target**. The **Captu
 - If the command already has a **Window**, that window is brought to the front.
 - A click-through overlay highlights the element under the mouse.
 - The click that picks the element is **not** passed to the application, so nothing happens in the program.
-- **Esc** or a right-click cancels.
+- A right-click cancels. **Esc** asks **Cancel the capture?** first: **Enter** cancels, **Esc** again keeps capturing.
 
 The capture fills **By** and **Target** with the recommended locator (a unique AutomationId, then Name, then class name, else an XPath from the window), the **Object properties** table, and a screenshot of the window with the element framed in red.
 
 > **Note:** Desktop capture needs the Botream Agent tray app running on the computer you are working on.
+
+### UI technology {#ui-technology}
+
+Windows shows the elements of a program through UI Automation, in two versions. Choose the version next to the **Capture** button **before** you capture: once the picker runs, every click picks an element.
+
+| Technology | Use it for |
+|---|---|
+| **Auto** (default) | Most programs. Elements are read with UI Automation 3; when an element has neither an AutomationId nor a name there, UI Automation 2 is asked too and its element is used when it shows more. |
+| **UI Automation 3** | Modern applications: WPF, UWP, Windows 10/11 apps and most Win32 programs. |
+| **UI Automation 2** | Older Win32 and WinForms programs whose buttons, grids or menus UI Automation 3 does not show well. |
+
+The choice is saved with the command (`--technology:uia2`), and the task finds the element with the same technology when it runs; with **Auto**, UI Automation 3 first, then 2. When **Auto** took an element from UI Automation 2 at capture, the command keeps **UI Automation 2**, since its path only exists there. Anchors and fallbacks use the command's technology. **Object properties** shows the technology next to the object type.
+
+> **Note:** UI Automation 2 needs the current Botream Agent. An older agent refuses a task that chooses it, with a message to update the agent.
 
 ### Object properties for desktop elements
 
@@ -106,7 +120,7 @@ The capture fills **By** and **Target** with the recommended locator (a unique A
 | **Help text** | The element's help text. |
 | **Index** | When several elements match the other checked properties, which one (1 = first in the window). |
 
-As for web elements, every **checked** property must match by its **Operator** (Equals, Not equal to, Contains, Starts with, Ends with, Wildcard; the control type is always Equals), `*` is a wildcard, `$variables$` work, and **Target** is rebuilt from the table on every change: a single exact AutomationId, Name or class name is used directly, anything else becomes an XPath such as `//Button[starts-with(@Name, "Save")]`. Editing **Target** by hand detaches it from the table; **Use properties** rebuilds it. See [Finding elements reliably](finding-elements.html) for anchors, fallbacks and self-healing.
+As for web elements, every **checked** property must be equal to the element's, `*` is a wildcard (`Save*`), `$variables$` work, and **Target** is rebuilt from the table on every change: a single exact AutomationId, Name or class name is used directly, anything else becomes an XPath such as `//Button[starts-with(@Name, "Save")]`. Editing **Target** by hand detaches it from the table; **Use properties** rebuilds it. See [Finding elements reliably](finding-elements.html) for anchors, fallbacks and self-healing.
 
 ## Sending keys
 

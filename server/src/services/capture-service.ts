@@ -6,7 +6,6 @@ import {
   type CaptureWindow,
   type CapturedDesktopElement,
   type CapturedRegion,
-  type CapturedWebElement,
   type CaptureImageDto,
   type CaptureScreenshot,
   type CaptureScreenshotUpload,
@@ -25,6 +24,10 @@ import {
   openWindowListSchema,
   pickPathResultSchema,
   WEB_EXTRACT_CAPABILITY,
+  DESKTOP_TECHNOLOGY_CAPABILITY,
+  type DesktopTechnology,
+  type WebCaptureElement,
+  type WebTechnology,
   webExtractPreviewSchema,
   type WebExtractPreview,
   type WebExtractPreviewRequest,
@@ -37,7 +40,7 @@ import { AppError } from '../utils/errors.js';
 const WEB_PREVIEW_TIMEOUT_MS = 20_000;
 
 interface CapturedElements {
-  web: CapturedWebElement;
+  web: WebCaptureElement;
   desktop: CapturedDesktopElement;
   region: CapturedRegion;
 }
@@ -82,18 +85,39 @@ export class CaptureService {
     private readonly timeoutMs = WEB_CAPTURE_TIMEOUT_SECONDS * 1000,
   ) {}
 
-  captureWebElement(
+  /**
+   * `technology` (capture --dompath only): auto also captures the browser's own windows (dialogs,
+   * the file chooser) with UI Automation on agents that can (WEB_TECHNOLOGY_CAPABILITY); uia
+   * uses the desktop picker. Omitted: page elements only.
+   */
+  async captureWebElement(
     agentId: number | undefined,
     aborted: AbortSignal,
     window?: CaptureWindow,
     userId: number | null = null,
     browserUrl?: string,
+    technology?: WebTechnology,
   ): Promise<WebCaptureOutcome> {
-    return this.capture('web', agentId, aborted, window, userId, browserUrl ? { browserUrl } : {});
+    if (technology === 'uia') {
+      const outcome = await this.captureDesktopElement(agentId, aborted, window, userId);
+      return outcome.status === 'captured' ? { status: 'captured', element: { ...outcome.element, browserUi: true } } : outcome;
+    }
+    return this.capture('web', agentId, aborted, window, userId, { ...(browserUrl ? { browserUrl } : {}), ...(technology === 'auto' ? { technology } : {}) });
   }
 
-  captureDesktopElement(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, userId: number | null = null): Promise<DesktopCaptureOutcome> {
-    return this.capture('desktop', agentId, aborted, window, userId);
+  /** `technology`: how the agent inspects elements (auto when omitted); older agents only know UI Automation 3. */
+  async captureDesktopElement(
+    agentId: number | undefined,
+    aborted: AbortSignal,
+    window?: CaptureWindow,
+    userId: number | null = null,
+    technology: DesktopTechnology = 'auto',
+  ): Promise<DesktopCaptureOutcome> {
+    const agent = await this.pickAgent(agentId);
+    if (technology !== 'auto' && !this.hub.agentSupports(agent, DESKTOP_TECHNOLOGY_CAPABILITY)) {
+      throw AppError.conflict('Choosing the UI technology needs the current Botream Agent version; capture with Auto or update the agent');
+    }
+    return this.capture('desktop', agent, aborted, window, userId, technology === 'auto' ? {} : { technology });
   }
 
   /**
@@ -217,7 +241,9 @@ export class CaptureService {
       capture.finish({ status: 'captured', element: region });
       return;
     }
-    const element = 'element' in payload ? payload.element : null;
+    // An auto web capture in the browser's own windows sends a desktop element instead.
+    const browserUi = kind === 'web' && 'desktopElement' in payload && payload.desktopElement ? payload.desktopElement : null;
+    const element = browserUi ?? ('element' in payload ? payload.element : null);
     if (!element) {
       capture.finish({ status: 'failed', message: 'The agent reported a capture without an element' });
       return;
@@ -232,7 +258,10 @@ export class CaptureService {
         stored = null;
       }
     }
-    capture.finish({ status: 'captured', element: { ...rest, ...(stored ? { screenshot: stored } : {}) } as CapturedElements[CaptureKind] });
+    capture.finish({
+      status: 'captured',
+      element: { ...rest, ...(stored ? { screenshot: stored } : {}), ...(browserUi ? { browserUi: true } : {}) } as CapturedElements[CaptureKind],
+    });
   }
 
   /** A stored capture screenshot (content type and bytes), or 404. */

@@ -126,7 +126,11 @@ function FieldList({ definitions, params, errors, variables: taskVariables, type
                 onChange={(value) => onChange(definition.name, value)}
               />
             ) : definition.picker === 'webProperties' || definition.picker === 'desktopProperties' ? (
-              <ElementPropertiesEditor kind={definition.picker === 'webProperties' ? 'web' : 'desktop'} params={params} onChange={onPatch} />
+              <ElementPropertiesEditor
+                kind={definition.picker === 'desktopProperties' ? 'desktop' : command === 'capture' && params.technology === 'uia' ? 'browserui' : 'web'}
+                params={params}
+                onChange={onPatch}
+              />
             ) : definition.picker === 'humanTaskForm' ? (
               <HumanTaskFormEditor params={params} onChange={onPatch} />
             ) : definition.picker === 'aggregates' ? (

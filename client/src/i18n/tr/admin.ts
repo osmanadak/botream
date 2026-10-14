@@ -536,6 +536,11 @@ const tr: Record<string, string> = {
   '{used} of {allowed}': '{used} / {allowed}',
   Customer: 'Müşteri',
   'License id': 'Lisans kimliği',
+  'Server key': 'Sunucu anahtarı',
+  Copy: 'Kopyala',
+  Copied: 'Kopyalandı',
+  'Send this key when you ask for a license: the license file is made for this server and does not work on another one.':
+    'Lisans isterken bu anahtarı gönderin: lisans dosyası bu sunucu için üretilir ve başka bir sunucuda çalışmaz.',
   Issued: 'Düzenlenme',
   Expires: 'Bitiş',
   Notes: 'Notlar',

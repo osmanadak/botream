@@ -33,6 +33,7 @@ import { userRoutes } from './routes/users.js';
 import { vaultRoutes } from './routes/vaults.js';
 import { AccessService } from './services/access-service.js';
 import { LICENSE_PUBLIC_KEY_PEM } from './licensing/license-public-key.js';
+import { currentServerKey } from './licensing/server-key.js';
 import { LicenseService } from './licensing/license-service.js';
 import { licenseRoutes } from './routes/license.js';
 import { AgentGroupService } from './services/agent-group-service.js';
@@ -104,6 +105,8 @@ export interface BuildAppOptions {
   licensePublicKey?: string;
   /** The current time for licensing (tests move it to check trials and expiry). */
   licenseClock?: () => Date;
+  /** This server's key for licensing (default: derived from the machine; tests use their own). */
+  serverKey?: string;
   /** Where log lines go instead of stdout (tests check that secrets never reach the log). */
   logStream?: { write(line: string): void };
 }
@@ -130,6 +133,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const auditService = new AuditService(app.prisma);
   const licenseService = new LicenseService(app.prisma, auditService, accessService, {
     publicKeyPem: options.licensePublicKey ?? LICENSE_PUBLIC_KEY_PEM,
+    serverKey: options.serverKey ?? currentServerKey(),
     now: options.licenseClock,
   });
   // The trial starts at the first start (after migrations; a failure here only delays it to the first status check).

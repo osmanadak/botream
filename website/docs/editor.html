@@ -181,9 +181,9 @@
 <p>Commands that act on a web or desktop element have an <strong>Object properties</strong> table: the screenshot taken when you captured the element, with the element marked, its <strong>Object type</strong> (Text box, Button, Check box, Drop-down list, Link…) and technology, and every property read from it. The element is found by the checked properties, all of which must match.</p>
 <ul>
 <li>Check or uncheck properties; the selector above is rebuilt from them.</li>
-<li>Choose how each value is compared in the <strong>Operator</strong> column: <strong>Equals</strong>, <strong>Not equal to</strong>, <strong>Contains</strong>, <strong>Starts with</strong>, <strong>Ends with</strong> or <strong>Wildcard</strong>. For example, Inner text <em>Contains</em> <code>Total</code> finds &quot;Total amount&quot; and &quot;Grand total&quot;; Class <em>Not equal to</em> <code>disabled</code> skips a disabled copy of the button. The DOM XPath, control type and index are always compared as Equals.</li>
-<li>A <code>*</code> typed in a value makes it a wildcard (<code>Invoice*</code>, <code>*total*</code>); <code>$variables$</code> work too.</li>
-<li>Check at least one property the element must have: Not equal to alone only says what it is not.</li>
+<li>Each checked value must be equal to the element&#39;s. For the parts that change, type a <code>*</code>: it makes the value a wildcard. <code>Invoice*</code> starts with Invoice, <code>*total*</code> contains total, <code>*.pdf</code> ends with .pdf. <code>$variables$</code> work too.</li>
+<li>Tasks made before this kept their other comparisons (Contains, Starts with…), shown as a tag next to the property; close the tag to compare as equal.</li>
+<li>For desktop elements, choose the <strong>technology</strong> next to the <strong>Capture</strong> button before capturing: <strong>Auto</strong> (UI Automation 3, and UI Automation 2 where it shows more of the element), <strong>UI Automation 3</strong> (modern applications) or <strong>UI Automation 2</strong> (older Win32 and WinForms applications). The task finds the element with the same technology when it runs. See <a href="desktop-automation.html#ui-technology">Desktop automation</a>.</li>
 <li>For web elements, type another attribute name (such as <code>data-id</code>) and click <strong>Add</strong>.</li>
 <li>If you edit the selector by hand, the table is no longer used; <strong>Use properties</strong> rebuilds the selector from the table.</li>
 </ul>
@@ -334,7 +334,7 @@
       <a class="prev" href="upgrade-backup.html"><span>Previous</span>Upgrade, back up and uninstall</a>
       <a class="next" href="dsl.html"><span>Next</span>The task language (DSL)</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#tasks-and-folders">Tasks and folders</a></li><li class="d2"><a href="#editor-layout">Editor layout</a></li><li class="d3"><a href="#toolbar">Toolbar</a></li><li class="d2"><a href="#command-palette">Command palette</a></li><li class="d2"><a href="#add-a-command-with-the-keyboard-ctrl-k">Add a command with the keyboard (Ctrl+K)</a></li><li class="d2"><a href="#blocks-view">Blocks view</a></li><li class="d3"><a href="#selecting-several-blocks">Selecting several blocks</a></li><li class="d3"><a href="#copy-and-paste-as-text">Copy and paste as text</a></li><li class="d3"><a href="#disabling-commands">Disabling commands</a></li><li class="d3"><a href="#steps">Steps</a></li><li class="d2"><a href="#code-view">Code view</a></li><li class="d2"><a href="#properties-panel">Properties panel</a></li><li class="d3"><a href="#object-properties">Object properties</a></li><li class="d3"><a href="#run-task-mappings">Run task mappings</a></li><li class="d2"><a href="#inserting-variables">Inserting variables</a></li><li class="d2"><a href="#variables-panel">Variables panel</a></li><li class="d2"><a href="#validation">Validation</a></li><li class="d2"><a href="#keyboard-shortcuts">Keyboard shortcuts</a></li></ul></aside>
 </div>

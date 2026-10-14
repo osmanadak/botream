@@ -200,11 +200,14 @@ Komutlar bölümlerin içine yazılır: bir switch en az bir `case` ister ve `de
 
 ### loop {#loop}
 
-`--type`, döngünün neyin üzerinden geçeceğini seçer: `range`, `list`, `datatable`, `condition` (while), `excelrows`, `eachfile`, `eachfolder`, `queue` veya `mail` (bir posta klasörünün her e-postası; bkz. [E-postalar üzerinde döngü](vaults.html#looping-over-e-mails)). `condition` dışındaki her tür, `--variable` ile bir döngü değişkeni adlandırır.
+`--type`, döngünün neyin üzerinden geçeceğini seçer: `range`, `times` (belirli sayıda tur), `list`, `datatable`, `condition` (while), `excelrows`, `eachfile`, `eachfolder`, `queue` veya `mail` (bir posta klasörünün her e-postası; bkz. [E-postalar üzerinde döngü](vaults.html#looping-over-e-mails)). `times` ve `condition` dışındaki her tür, `--variable` ile bir döngü değişkeni adlandırır; `range` döngüsünün değişkeni bir sayıdır.
 
 ```botream
 loop --type:range --from:1 --to:10 --variable:i
     log --message:"Round $i$"
+endloop
+loop --type:times --times:3
+    log --message:"Three times"
 endloop
 loop --type:list --list:$customers$ --variable:customer
     log --message:"Customer $customer$"
@@ -214,7 +217,7 @@ loop --type:condition --condition:$pending$ > 0
 endloop
 ```
 
-`--index` (list, datatable, excelrows, eachfile, eachfolder, queue ve mail döngüleri), turun sırasını alan bir sayı değişkenini adlandırır; sıra `$list[0]$` gibi 0'dan başlar. Koşul döngüsü koşulunu her turdan önce sınar; `--check:after` ile önce gövdeyi çalıştırır ve koşulu her turdan sonra sınar (do-while: gövde en az bir kez çalışır).
+`--index` (times, list, datatable, excelrows, eachfile, eachfolder, queue ve mail döngüleri), turun sırasını alan bir sayı değişkenini adlandırır; sıra `$list[0]$` gibi 0'dan başlar. Koşul döngüsü koşulunu her turdan önce sınar; `--check:after` ile önce gövdeyi çalıştırır ve koşulu her turdan sonra sınar (do-while: gövde en az bir kez çalışır).
 
 ```botream
 loop --type:list --list:$customers$ --variable:customer --index:i

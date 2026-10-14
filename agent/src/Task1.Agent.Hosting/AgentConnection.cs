@@ -60,6 +60,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
     /// <summary>Editor window to return to when the running web capture ends.</summary>
     private nint _webEditorWindow;
 
+    private readonly object _browserUiGate = new();
+    /// <summary>The web capture whose clicks on the browser's own UI are watched (<c>technology: auto</c>), and how to stop it.</summary>
+    private (string CaptureId, CancellationTokenSource Cancel)? _browserUiWatch;
+
     /// <summary>The desktop capture in progress; <see cref="Replaced"/> when a newer capture took over.</summary>
     private sealed class DesktopPick(string captureId, CancellationTokenSource cancel)
     {
@@ -136,16 +140,22 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
                 OnBrowserRecordingEnded(session, result);
                 return;
             }
+            // Whoever answered first, the browser UI watcher of this capture stops (its hook is removed).
+            StopBrowserUiWatch(result.CaptureId);
             // The extension returns to the editor tab only in its own browser; the editor may be in another one.
             if (result.Status is "captured" or "cancelled") Foreground.Bring(Interlocked.Exchange(ref _webEditorWindow, 0));
-            _ = EmitAsync(AgentEvents.CaptureWebResult, new
-            {
-                captureId = result.CaptureId,
-                status = result.Status,
-                element = result.Element,
-                steps = result.Steps,
-                message = result.Message,
-            }, CancellationToken.None);
+            object payload = result.DesktopElement is { } desktopElement
+                // An element of the browser's own UI (technology: auto), shaped as a desktop capture.
+                ? new { captureId = result.CaptureId, status = result.Status, desktopElement, message = result.Message }
+                : new
+                {
+                    captureId = result.CaptureId,
+                    status = result.Status,
+                    element = result.Element,
+                    steps = result.Steps,
+                    message = result.Message,
+                };
+            _ = EmitAsync(AgentEvents.CaptureWebResult, payload, CancellationToken.None);
         };
     }
 
@@ -520,8 +530,14 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             var focus = CaptureWindowQuery(request) is null;
             var url = request.TryGetProperty("browserUrl", out var browserUrl) && browserUrl.ValueKind == JsonValueKind.String ? browserUrl.GetString() : null;
             var record = request.TryGetProperty("mode", out var mode) && mode.ValueKind == JsonValueKind.String && mode.GetString() == "record";
+            // "technology": "auto" also captures clicks on the browser's own UI (dialogs, address bar) as desktop elements.
+            var browserUi = !record && request.TryGetProperty("technology", out var webTechnology) && webTechnology.ValueKind == JsonValueKind.String && webTechnology.GetString() == "auto";
+            // A new capture replaces the previous one, and its watcher with it.
+            StopBrowserUiWatch(null);
             if (record) reason = await StartRecordingAsync(captureId, url);
             else if (reason is null && !await _webCapture.StartCaptureAsync(captureId, focus, url)) reason = "Could not reach the Chrome extension";
+            // Not while a task runs: its own clicks on the browser must reach it.
+            if (browserUi && reason is null && _host.Current is null) StartBrowserUiWatch(captureId);
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
         client.On(AgentEvents.CaptureRecordFinish, async context =>
@@ -536,7 +552,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             // The window in front is the editor the user clicked Capture in; the pick returns to it.
             var editorWindow = Foreground.Current();
             if (_desktopPicker is not null && _host.Current is null) await BringCaptureWindowToFrontAsync(request);
-            var reason = StartDesktopPick(captureId, editorWindow);
+            // "technology": auto (also when absent or unknown), uia3 or uia2.
+            var technologyText = request.TryGetProperty("technology", out var technologyValue) && technologyValue.ValueKind == JsonValueKind.String ? technologyValue.GetString() : null;
+            var technology = Task1.Agent.Core.Interfaces.DesktopTechnologies.TryParse(technologyText, out var parsed) ? parsed : Task1.Agent.Core.Interfaces.DesktopTechnology.Auto;
+            var reason = StartDesktopPick(captureId, editorWindow, technology);
             await context.SendAckDataAsync([new { accepted = reason is null, reason }]);
         });
         client.On(AgentEvents.CaptureRegionStart, async context =>
@@ -691,6 +710,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         {
             var captureId = context.GetValue<JsonElement>(0).GetProperty("captureId").GetString() ?? string.Empty;
             if (CurrentRecording(captureId) is { } session && session.TryEnd()) await EndRecordingAsync(session);
+            StopBrowserUiWatch(captureId);
             await _webCapture.CancelCaptureAsync(captureId);
         });
 
@@ -724,6 +744,8 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         finally
         {
             _client = null;
+            // No one is left to send a browser UI capture to.
+            StopBrowserUiWatch(null);
             await heartbeatStop.CancelAsync();
             await heartbeats;
             // The server fails executions of a disconnected agent, so finishing them is pointless.
@@ -975,10 +997,72 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         return null;
     }
 
-    private string? StartDesktopPick(string captureId, nint editorWindow) =>
+    /// <summary>
+    /// While web capture <paramref name="captureId"/> runs, also captures a click on the browser's
+    /// own UI (a native dialog, the address bar) as a desktop element; the first result of the
+    /// capture wins. Needs the tray app's picker; does nothing without it.
+    /// </summary>
+    private void StartBrowserUiWatch(string captureId)
+    {
+        if (_desktopPicker is not { } picker) return;
+        // Like a desktop pick, a forgotten capture does not watch the mouse forever.
+        var cancel = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+        lock (_browserUiGate)
+        {
+            _browserUiWatch?.Cancel.Cancel();
+            _browserUiWatch = (captureId, cancel);
+        }
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var result = await picker.WatchBrowserUiAsync(BrowserUiRules.BrowserProcesses.ToList(), cancel.Token);
+                if (result.Status == "captured" && result.Element is { } element && !cancel.IsCancellationRequested)
+                {
+                    await _webCapture.FinishWithDesktopElementAsync(captureId, element);
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogWarning(exception, "Watching the browser's own UI for web capture {CaptureId} failed", captureId);
+            }
+            catch (OperationCanceledException)
+            {
+                // The capture ended another way.
+            }
+            finally
+            {
+                lock (_browserUiGate)
+                {
+                    if (_browserUiWatch?.Cancel == cancel) _browserUiWatch = null;
+                }
+                cancel.Dispose();
+            }
+        });
+    }
+
+    /// <summary>Stops watching the browser's own UI for <paramref name="captureId"/> (null: whichever capture it is).</summary>
+    private void StopBrowserUiWatch(string? captureId)
+    {
+        lock (_browserUiGate)
+        {
+            if (_browserUiWatch is not { } watch || (captureId is not null && watch.CaptureId != captureId)) return;
+            _browserUiWatch = null;
+            try
+            {
+                watch.Cancel.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // It has just ended by itself.
+            }
+        }
+    }
+
+    private string? StartDesktopPick(string captureId, nint editorWindow, Task1.Agent.Core.Interfaces.DesktopTechnology technology) =>
         StartPick(captureId, editorWindow, "Desktop element", AgentEvents.CaptureDesktopResult, async cancellationToken =>
         {
-            var result = await _desktopPicker!.PickAsync(cancellationToken);
+            var result = await _desktopPicker!.PickAsync(cancellationToken, technology);
             return new PickOutcome(result.Status, "element", result.Element, result.Message);
         });
 

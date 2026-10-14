@@ -2,20 +2,27 @@ import {
   collectVariables,
   findNode,
   findReferences,
+  formatBrowserUiLocator,
+  isBrowserUiElement,
   referenceTo,
   updateParams,
   type CaptureWindow,
+  type CapturedBrowserUiElement,
   type CapturedDesktopElement,
   type CapturedWebElement,
   type CapturedRegion,
   type Command,
+  type DesktopTechnology,
   type OpenWindow,
+  type WebCaptureElement,
+  type WebTechnology,
 } from '@task1/shared';
 import { insertDeclaration, newId } from '@/components/Editor/editorActions';
 import { nextNumberedName } from '@/components/Variables/variableNames';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
-import { propertiesPatch } from './elementProperties';
+import { capturedTechnology } from './captureTechnology';
+import { propertiesPatch, type PropertiesKind } from './elementProperties';
 
 function fileName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
@@ -106,14 +113,25 @@ export function applyWindowChoice(window: OpenWindow): void {
   setCommands(updateParams(commands, selectedId, params), selectedId);
 }
 
+/** Sets the selected command's --technology (auto: removed), e.g. from the choice next to the Capture button. */
+export function applyCaptureTechnology(technology: DesktopTechnology | WebTechnology): void {
+  const { commands, selectedId, setCommands } = useEditorStore.getState();
+  if (!selectedId) return;
+  const found = findNode(commands, selectedId);
+  if (!found) return;
+  const { technology: _previous, ...params } = found.node.params;
+  setCommands(updateParams(commands, selectedId, technology === 'auto' ? params : { ...params, technology }), selectedId);
+}
+
 /**
  * Applies a desktop capture to the selected command: sets --by/--target and, when --window is
  * still empty, points it at a window variable — reusing a matching one, or declaring
  * `set --name:windowN --type:window` at the top of the task. The program name is used when
  * known (portable between machines); store apps are matched by title.
+ * --technology becomes the one the element was captured with (see capturedTechnology).
  * Returns what was added, for the confirmation message.
  */
-export function applyDesktopCapture(element: CapturedDesktopElement): string | null {
+export function applyDesktopCapture(element: CapturedDesktopElement, technology: DesktopTechnology = 'auto'): string | null {
   const { commands, selectedId, setCommands } = useEditorStore.getState();
   if (!selectedId) return null;
   const found = findNode(commands, selectedId);
@@ -121,6 +139,9 @@ export function applyDesktopCapture(element: CapturedDesktopElement): string | n
 
   const params: Record<string, string> = { ...found.node.params, by: element.by, target: element.target };
   applyCaptureDetails(params, 'desktop', element);
+  const stored = capturedTechnology(technology, element.technology);
+  if (stored) params.technology = stored;
+  else delete params.technology;
   let next: Command[] = commands.slice();
   let added: string | null = null;
 
@@ -140,7 +161,7 @@ export function applyDesktopCapture(element: CapturedDesktopElement): string | n
  * from its default choice, and the screenshot id. Captures from older agents/extensions have
  * neither; then only the locator changes and old properties are dropped (they described another element).
  */
-function applyCaptureDetails(params: Record<string, string>, kind: 'web' | 'desktop', element: CapturedWebElement | CapturedDesktopElement): void {
+function applyCaptureDetails(params: Record<string, string>, kind: PropertiesKind, element: CapturedWebElement | CapturedDesktopElement): void {
   delete params.properties;
   delete params.image;
   if (element.properties && element.properties.length > 0) {
@@ -151,15 +172,89 @@ function applyCaptureDetails(params: Record<string, string>, kind: 'web' | 'desk
   if (element.screenshot) params.image = element.screenshot.imageId;
 }
 
-/** Applies a web capture to the selected command: --dompath, plus the object properties and screenshot. */
-export function applyWebCapture(element: CapturedWebElement): void {
+/**
+ * Applies a web capture to the selected command: --dompath, plus the object properties and
+ * screenshot. On capture commands --technology follows what was captured: an element of the
+ * browser's own windows becomes uia (see applyBrowserUiCapture), a page element the choice made
+ * (html, or nothing for auto). Returns what was added, for the confirmation message.
+ */
+export function applyWebCapture(element: WebCaptureElement, technology: WebTechnology = 'auto'): string | null {
+  if (isBrowserUiElement(element)) return applyBrowserUiCapture(element);
   const { commands, selectedId, setCommands } = useEditorStore.getState();
-  if (!selectedId) return;
+  if (!selectedId) return null;
   const found = findNode(commands, selectedId);
-  if (!found) return;
+  if (!found) return null;
   const params: Record<string, string> = { ...found.node.params, dompath: element.selector };
   applyCaptureDetails(params, 'web', element);
+  if (found.node.type === 'capture') {
+    // The window variable of a browser window element would not name the page.
+    if (params.technology === 'uia') delete params.window;
+    if (technology === 'html') params.technology = technology;
+    else delete params.technology;
+  }
   setCommands(updateParams(commands, selectedId, params), selectedId);
+  return null;
+}
+
+/** Browser names at the end of a browser window's title ("Invoice - Google Chrome"). */
+const BROWSER_TITLE_SUFFIXES = [' - Google Chrome', ' - Microsoft​ Edge', ' - Microsoft Edge', ' - Mozilla Firefox', ' - Opera', ' - Brave', ' - Vivaldi'];
+
+/**
+ * The title pattern of a browser window: the browser's main window changes its title with every
+ * page, so it is matched by the browser's name (`* - Google Chrome`); a dialog (Open, Print) by its title.
+ */
+export function browserWindowTitlePattern(title: string): string {
+  for (const suffix of BROWSER_TITLE_SUFFIXES) {
+    const at = title.indexOf(suffix);
+    if (at >= 0) return `*${title.slice(at)}`;
+  }
+  return title;
+}
+
+/**
+ * Applies an element of the browser's own windows (capture --technology:uia): --dompath gets its
+ * desktop locator (name=…, an XPath…), the properties table desktop properties, and --window the
+ * window it is in — a matching window variable, or a new `set --type:window` with the browser
+ * program and the window's title pattern.
+ */
+function applyBrowserUiCapture(element: CapturedBrowserUiElement): string | null {
+  const { commands, selectedId, setCommands } = useEditorStore.getState();
+  if (!selectedId) return null;
+  const found = findNode(commands, selectedId);
+  if (!found) return null;
+  const { frame: _frame, ...kept } = found.node.params;
+  const params: Record<string, string> = { ...kept, dompath: formatBrowserUiLocator(element), technology: 'uia' };
+  applyCaptureDetails(params, 'browserui', element);
+  const program = element.window.path ? fileName(element.window.path) : null;
+  const title = browserWindowTitlePattern(element.window.title);
+  const existing = existingBrowserWindowVariable(commands, program, title);
+  let next: Command[] = commands.slice();
+  let added: string | null = null;
+  if (existing) {
+    params.window = referenceTo(existing);
+  } else {
+    const name = nextNumberedName('window', collectVariables(commands));
+    const declaration: Command = { id: newId(), type: 'set', params: { name, type: 'window', ...(program ? { path: program } : {}), title } };
+    next = insertDeclaration(next, declaration);
+    added = t('window variable {name}', { name: referenceTo(name) });
+    params.window = referenceTo(name);
+  }
+  setCommands(updateParams(next, selectedId, params), selectedId);
+  return added;
+}
+
+/** A `set --type:window` with this program and title pattern, by name. */
+function existingBrowserWindowVariable(commands: readonly Command[], program: string | null, title: string): string | null {
+  for (const command of commands) {
+    const { type, name, path, title: pattern } = command.params;
+    if (command.type === 'set' && type === 'window' && name && pattern === title && (program === null ? path === undefined : path !== undefined && fileName(path).toLowerCase() === program.toLowerCase())) {
+      return name;
+    }
+    const nested = [...(command.body ?? []), ...(command.branches ?? []).flatMap((clause) => clause.body)];
+    const found = nested.length > 0 ? existingBrowserWindowVariable(nested, program, title) : null;
+    if (found) return found;
+  }
+  return null;
 }
 
 /**

@@ -73,7 +73,7 @@ capture --browser:$shop$ --action:exists --dompath:"//div[@class='error']" --out
 
 You rarely write selectors yourself. Select a `capture` command in the editor and click **Capture** next to **Selector**; the **Capture web element** dialog opens and asks you to switch to the browser and click the element.
 
-- **Elements are highlighted** as you move the mouse. Press **Esc** in the page to cancel.
+- **Elements are highlighted** as you move the mouse. Press **Esc** to cancel: Botream asks **Cancel the capture?** first (**Enter** cancels, **Esc** again keeps capturing).
 - **Where you can capture:** in Chrome or Edge with the Botream Element Capture extension installed (see [Install the extension](install-extension.html)), and in the Chrome and Edge windows your tasks opened. Those run with a fresh profile without the extension, so the agent shows the picker in them itself.
 - **Which page comes forward:** when the command has a `--browser:$page$` whose `browser --action:open` has a fixed address, that tab is brought to the front.
 - **Requirements:** the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer.
@@ -82,9 +82,33 @@ The capture fills **Selector** (`--dompath`), the **Object properties** table an
 
 > **Note:** Captures from older agents or extensions come without object properties. The dialog then lists the selectors it found, marked **Recommended** or **Not unique**; choose one and click **Use selected**.
 
+### UI technology {#ui-technology}
+
+Before you click **Capture** on a `capture` command, choose the technology in the box next to it. The choice is kept in the command as `--technology`.
+
+| Technology | Captures and finds |
+|---|---|
+| **Auto** (default) | Page elements as HTML. Clicks on the browser's own dialogs and windows (the file chooser, alerts, the address bar, the PDF viewer's toolbar) are captured with UI Automation, and the command switches to **UI Automation** by itself. Tabs and the title bar stay usable, so you can switch tabs while capturing. |
+| **HTML** | Page elements only, through the extension. |
+| **UI Automation** | The browser's own windows and dialogs only, with the agent's desktop picker. |
+
+A **UI Automation** element is stored like a desktop element:
+
+- **Selector** (`--dompath`) holds a desktop locator such as `name=Open`, `automationid=…` or an XPath.
+- **Window** (`--window`) is a window variable for the browser window or dialog, such as `set --name:window1 --type:window --path:chrome.exe --title:"* - Google Chrome"`. The main window is matched by the browser's name because its title changes with every page.
+- **Object properties** are the desktop properties (Name, AutomationId, control type…).
+
+When the task runs, the command works as a `desktop` command, so every agent runs it. It supports click, double click, right click, set text, append text, clear, check, uncheck, hover, focus, scroll to, wait for, select, get/set property, get text and exists. HTML-only actions (tables, extract, upload, download, screenshots…) are refused in the editor.
+
+```botream
+capture --action:click --technology:uia --window:$window1$ --dompath:"name=Open"
+```
+
+> **Note:** Capturing the browser's own windows with **Auto** needs the current Botream Agent; older agents capture page elements only. **UI Automation** works with every agent.
+
 ## Object properties
 
-The **Object properties** table lists everything read from the element at capture time, each with a checkbox and an operator. Above it, **Object type** says what the element is (Text box, Button, Check box, Drop-down list, Link, Table cell…). The element is found by the **checked** properties: every one must match by its operator.
+The **Object properties** table lists everything read from the element at capture time, each with a checkbox. Above it, **Object type** says what the element is (Text box, Button, Check box, Drop-down list, Link, Table cell…). The element is found by the **checked** properties: every one must be equal to the element's.
 
 | Property | What it compares |
 |---|---|
@@ -97,8 +121,8 @@ The **Object properties** table lists everything read from the element at captur
 | **DOM XPath** | The full position in the page. It breaks when the layout changes, so leave it unchecked unless nothing else works. |
 | **Index** | When several elements match the other checked properties, which one (1 = first on the page). |
 
-- **Operators:** **Equals** (the default), **Not equal to**, **Contains**, **Starts with**, **Ends with** and **Wildcard**. Inner text *Starts with* `Invoice` finds "Invoice 2026-10-06"; HTML class *Not equal to* `disabled` skips a disabled copy. DOM XPath and Index are always Equals.
-- **Wildcards:** `*` in a value matches anything: `Invoice*`, `*total*`, `*.pdf`. Typing a `*` switches the operator to Wildcard.
+- **Wildcards:** for the parts that change, type a `*`; it matches anything. An inner text of `Invoice*` finds "Invoice 2026-10-06", `*total*` any text containing total, `*.pdf` a link ending in .pdf.
+- **Older tasks:** comparisons chosen before (Contains, Starts with, Not equal to…) keep working and show as a tag next to the property; close the tag to compare as equal.
 - **Variables:** `$variables$` work in values, for example an inner text of `$customerName$`.
 - **More attributes:** type a name in **Another attribute, e.g. data-id** and click **Add**.
 - **Default choice:** the capture checks the tag and the identifying properties (a stable id, name or test id first), adds more while the element is not unique, and uses the index only as a last step.

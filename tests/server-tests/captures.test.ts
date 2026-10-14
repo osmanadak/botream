@@ -40,7 +40,7 @@ afterEach(() => {
   for (const socket of sockets.splice(0)) socket.disconnect();
 });
 
-type StartHandler = (socket: Socket, captureId: string, ack: (reply: unknown) => void) => void;
+type StartHandler = (socket: Socket, captureId: string, ack: (reply: unknown) => void, payload: Record<string, unknown>) => void;
 
 function connectAgent(name: string, onStart: StartHandler): Promise<Socket> {
   const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
@@ -49,7 +49,7 @@ function connectAgent(name: string, onStart: StartHandler): Promise<Socket> {
     reconnection: false,
   });
   sockets.push(socket);
-  socket.on(CAPTURE_EVENTS.webStart, (payload: { captureId: string }, ack: (reply: unknown) => void) => onStart(socket, payload.captureId, ack));
+  socket.on(CAPTURE_EVENTS.webStart, (payload: { captureId: string }, ack: (reply: unknown) => void) => onStart(socket, payload.captureId, ack, payload));
   return new Promise((resolve, reject) => {
     socket.once('connect', () => resolve(socket));
     socket.once('connect_error', reject);
@@ -321,6 +321,40 @@ describe('web recording', () => {
 });
 
 describe('web element capture', () => {
+  it('asks for the browser windows too with auto and returns such an element as a browser window element', async () => {
+    let started: Record<string, unknown> | undefined;
+    await connectAgent('Picker', (socket, captureId, ack, payload) => {
+      started = payload;
+      ack({ accepted: true });
+      setTimeout(() => socket.emit(CAPTURE_EVENTS.webResult, { captureId, status: 'captured', element: null, desktopElement: DESKTOP_ELEMENT, message: null }), 50);
+    });
+    const response = await capture({ technology: 'auto' });
+    expect(started?.technology).toBe('auto');
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'captured', element: { ...DESKTOP_ELEMENT, browserUi: true } });
+  });
+
+  it('asks for page elements only without a technology', async () => {
+    let started: Record<string, unknown> | undefined;
+    await connectAgent('Picker', (socket, captureId, ack, payload) => {
+      started = payload;
+      ack({ accepted: true });
+      setTimeout(() => socket.emit(CAPTURE_EVENTS.webResult, { captureId, status: 'captured', element: ELEMENT }), 50);
+    });
+    expect((await capture({ technology: 'html' })).json()).toEqual({ status: 'captured', element: ELEMENT });
+    expect(started).not.toHaveProperty('technology');
+  });
+
+  it('captures with the desktop picker for UI Automation', async () => {
+    const socket = await connectAgent('Picker', (_socket, _captureId, ack) => ack({ accepted: false, reason: 'not the web picker' }));
+    socket.on(CAPTURE_EVENTS.desktopStart, (payload: { captureId: string }, ack: (reply: unknown) => void) => {
+      ack({ accepted: true });
+      setTimeout(() => socket.emit(CAPTURE_EVENTS.desktopResult, { captureId: payload.captureId, status: 'captured', element: DESKTOP_ELEMENT }), 50);
+    });
+    const response = await capture({ technology: 'uia' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'captured', element: { ...DESKTOP_ELEMENT, browserUi: true } });
+  });
   it('returns the element the user picked on the agent', async () => {
     await connectAgent('Picker', (socket, captureId, ack) => {
       ack({ accepted: true });

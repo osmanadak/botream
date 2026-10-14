@@ -141,6 +141,144 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_browser_ui_element_captured_first_wins_and_cancels_the_extension()
+    {
+        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+        var results = new List<WebCaptureResult>();
+        _bridge.CaptureFinished += results.Add;
+        Assert.True(await _bridge.StartCaptureAsync("cap-5"));
+        Assert.Equal("capture:start", (await ReceiveAsync(extension)).GetProperty("type").GetString());
+
+        var desktopElement = new Dictionary<string, object?> { ["by"] = "name", ["target"] = "Open", ["controlType"] = "Button", ["technology"] = "uia3" };
+        Assert.True(await _bridge.FinishWithDesktopElementAsync("cap-5", desktopElement));
+        var cancel = await ReceiveAsync(extension);
+        Assert.Equal("capture:cancel", cancel.GetProperty("type").GetString());
+        Assert.Equal("cap-5", cancel.GetProperty("captureId").GetString());
+
+        // The extension's late pick and a second watcher result do not count.
+        await SendAsync(extension, new { type = "capture:result", captureId = "cap-5", status = "captured", element = new { selector = "#late" } });
+        Assert.False(await _bridge.FinishWithDesktopElementAsync("cap-5", desktopElement));
+        await Task.Delay(200);
+        var result = Assert.Single(results);
+        Assert.Equal("captured", result.Status);
+        Assert.Null(result.Element);
+        Assert.Same(desktopElement, result.DesktopElement);
+    }
+
+    [Fact]
+    public async Task A_browser_ui_element_after_the_extensions_pick_is_ignored()
+    {
+        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+        var results = new List<WebCaptureResult>();
+        _bridge.CaptureFinished += results.Add;
+        Assert.True(await _bridge.StartCaptureAsync("cap-6"));
+        await ReceiveAsync(extension);
+
+        await SendAsync(extension, new { type = "capture:result", captureId = "cap-6", status = "captured", element = new { selector = "#ok" } });
+        await WaitUntil(() => results.Count == 1);
+        Assert.False(await _bridge.FinishWithDesktopElementAsync("cap-6", new { by = "name", target = "Open" }));
+        var result = Assert.Single(results);
+        Assert.Null(result.DesktopElement);
+        Assert.Equal("#ok", result.Element!.Value.GetProperty("selector").GetString());
+    }
+
+    /// <summary>Answers the "Cancel the capture?" question as the test says, remembering how it was asked.</summary>
+    private sealed class FakeConfirmation : ICaptureCancelConfirmation
+    {
+        /// <summary>The dialog shown now (a new one each time it is asked).</summary>
+        public TaskCompletionSource<bool> Answer { get; private set; } = new();
+        public int Asked;
+        public CancellationToken Token;
+
+        public Task<bool> ConfirmAsync(CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Asked);
+            Token = cancellationToken;
+            var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Answer = answer;
+            cancellationToken.Register(() => answer.TrySetResult(false));
+            return answer.Task;
+        }
+    }
+
+    private async Task<(WebCaptureBridge Bridge, ClientWebSocket Extension, List<WebCaptureResult> Results)> StartWithConfirmationAsync(FakeConfirmation confirmation, string captureId)
+    {
+        var port = FreePort();
+        var bridge = new WebCaptureBridge(new AgentActivityLog(), NullLogger<WebCaptureBridge>.Instance, port, confirmCancel: confirmation);
+        Assert.True(bridge.Start());
+        var extension = new ClientWebSocket();
+        extension.Options.SetRequestHeader("Origin", "chrome-extension://abcdefghijklmnop");
+        await extension.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
+        for (var i = 0; i < 100 && !bridge.IsExtensionConnected; i++) await Task.Delay(20);
+        var results = new List<WebCaptureResult>();
+        bridge.CaptureFinished += results.Add;
+        Assert.True(await bridge.StartCaptureAsync(captureId));
+        Assert.Equal("capture:start", (await ReceiveAsync(extension)).GetProperty("type").GetString());
+        return (bridge, extension, results);
+    }
+
+    [Fact]
+    public async Task Esc_cancels_the_capture_only_once_the_user_confirms()
+    {
+        var keep = new FakeConfirmation();
+        var (bridge, extension, results) = await StartWithConfirmationAsync(keep, "cap-esc-1");
+        await using (bridge)
+        using (extension)
+        {
+            var asking = bridge.HandleEscapeAsync("cap-esc-1");
+            // A second Esc while the dialog is open does not ask again.
+            await bridge.HandleEscapeAsync("cap-esc-1");
+            Assert.Equal(1, keep.Asked);
+            keep.Answer.SetResult(false);
+            await asking;
+            Assert.Empty(results);
+
+            // Asked again and confirmed: the capture ends as cancelled and the browsers stop picking.
+            var again = bridge.HandleEscapeAsync("cap-esc-1");
+            keep.Answer.SetResult(true);
+            await again;
+            Assert.Equal(2, keep.Asked);
+            var result = Assert.Single(results);
+            Assert.Equal("cancelled", result.Status);
+            Assert.Equal("capture:cancel", (await ReceiveAsync(extension)).GetProperty("type").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task A_pick_while_asking_closes_the_dialog_and_wins()
+    {
+        var confirmation = new FakeConfirmation();
+        var (bridge, extension, results) = await StartWithConfirmationAsync(confirmation, "cap-esc-2");
+        await using (bridge)
+        using (extension)
+        {
+            var asking = bridge.HandleEscapeAsync("cap-esc-2");
+            await SendAsync(extension, new { type = "capture:result", captureId = "cap-esc-2", status = "captured", element = new { selector = "#go" } });
+            await asking.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.True(confirmation.Token.IsCancellationRequested);
+            await WaitUntil(() => results.Count == 1);
+            var result = Assert.Single(results);
+            Assert.Equal("captured", result.Status);
+        }
+    }
+
+    [Fact]
+    public async Task Without_a_dialog_Esc_cancels_right_away()
+    {
+        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+        var results = new List<WebCaptureResult>();
+        _bridge.CaptureFinished += results.Add;
+        Assert.True(await _bridge.StartCaptureAsync("cap-esc-3"));
+        await ReceiveAsync(extension);
+
+        await _bridge.HandleEscapeAsync("cap-esc-3");
+        Assert.Equal("cancelled", Assert.Single(results).Status);
+    }
+
+    [Fact]
     public async Task Asks_the_browsers_for_an_extraction_preview_and_takes_the_one_with_the_page()
     {
         using var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnop");

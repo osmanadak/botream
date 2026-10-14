@@ -175,7 +175,8 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
     {
         try
         {
-            using var inspector = new DesktopElementInspector();
+            // Recorded steps carry no --technology, so they are read with UIA3 (what runs them by default first).
+            using var inspector = new DesktopElementInspector(Task1.Agent.Core.Interfaces.DesktopTechnology.Uia3);
             var windows = new Dictionary<nint, RecordedWindow?>();
             var lastCursor = new POINT { X = int.MinValue };
             while (!_events.IsCompleted)

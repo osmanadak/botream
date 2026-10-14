@@ -55,8 +55,65 @@ public enum MouseAction
 /// </summary>
 public sealed record MouseRequest(MouseAction Action, int? X = null, int? Y = null, int? ToX = null, int? ToY = null, double Amount = 0);
 
-/// <summary>An element inside a window, located by UI Automation property, XPath or index.</summary>
-public sealed record ElementQuery(WindowQuery Window, ElementLocator By, string Target);
+/// <summary>
+/// The UI Automation technology desktop elements are found with (<c>--technology</c>). Windows
+/// are always found with UIA3; the choice applies to the elements inside them.
+/// </summary>
+public enum DesktopTechnology
+{
+    /// <summary>UIA3 first; when it finds nothing, UIA2 with the same query.</summary>
+    Auto,
+
+    /// <summary>UI Automation 3 (the COM API): modern apps, WPF, UWP, most Win32.</summary>
+    Uia3,
+
+    /// <summary>UI Automation 2 (managed System.Windows.Automation): better for some older Win32/WinForms apps.</summary>
+    Uia2,
+}
+
+/// <summary>The text forms of <see cref="DesktopTechnology"/> (<c>auto</c>, <c>uia3</c>, <c>uia2</c>).</summary>
+public static class DesktopTechnologies
+{
+    /// <summary>
+    /// The technology a text names, case-insensitively; null or empty is <see cref="DesktopTechnology.Auto"/>.
+    /// False for any other text.
+    /// </summary>
+    public static bool TryParse(string? text, out DesktopTechnology technology)
+    {
+        technology = DesktopTechnology.Auto;
+        switch (text?.Trim().ToLowerInvariant())
+        {
+            case null or "" or "auto":
+                return true;
+            case "uia3":
+                technology = DesktopTechnology.Uia3;
+                return true;
+            case "uia2":
+                technology = DesktopTechnology.Uia2;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>The text form: <c>auto</c>, <c>uia3</c> or <c>uia2</c>.</summary>
+    public static string ToText(DesktopTechnology technology) => technology switch
+    {
+        DesktopTechnology.Uia3 => "uia3",
+        DesktopTechnology.Uia2 => "uia2",
+        _ => "auto",
+    };
+}
+
+/// <summary>
+/// An element inside a window, located by UI Automation property, XPath or index, with the
+/// <see cref="DesktopTechnology"/> it is searched with.
+/// </summary>
+public sealed record ElementQuery(WindowQuery Window, ElementLocator By, string Target)
+{
+    /// <summary>Which UI Automation tree the element is searched in (<c>--technology</c>); Auto by default.</summary>
+    public DesktopTechnology Technology { get; init; } = DesktopTechnology.Auto;
+}
 
 /// <summary>Where the wanted element lies, seen from its anchor (<c>--anchorposition</c>).</summary>
 public enum AnchorPosition
@@ -234,9 +291,10 @@ public interface IDesktopAutomation : IWindowProbe, IDisposable
     /// The elements of the window (waited for up to the timeout) that a lost element could have
     /// become, for self-healing: those of the control type when given, otherwise all. Each with
     /// its object properties (controltype, automationid, name, classname, helptext) and an
-    /// indexed XPath that finds it.
+    /// indexed XPath that finds it. With <see cref="DesktopTechnology.Auto"/> the UIA3 tree's
+    /// elements, or the UIA2 tree's when UIA3 gives none.
     /// </summary>
-    Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, TimeSpan timeout, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ElementCandidate>> FindCandidatesAsync(WindowQuery window, string? controlType, DesktopTechnology technology, TimeSpan timeout, CancellationToken cancellationToken);
 
     /// <summary>
     /// The object properties of the element right now (no waiting), as <see cref="FindCandidatesAsync"/>

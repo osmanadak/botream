@@ -398,14 +398,64 @@ public sealed class DesktopAutomationTests : IDisposable
         var query = new WindowQuery(null, null, window.Handle);
 
         // Notepad's text area is a Document control with the class name Edit.
-        var all = await desktop.FindCandidatesAsync(query, null, TimeSpan.FromSeconds(5), default);
+        var all = await desktop.FindCandidatesAsync(query, null, DesktopTechnology.Auto, TimeSpan.FromSeconds(5), default);
         var type = Assert.Single(all, candidate => candidate.Properties.GetValueOrDefault("classname") == "Edit").Properties["controltype"];
-        var candidates = await desktop.FindCandidatesAsync(query, type, TimeSpan.FromSeconds(5), default);
+        var candidates = await desktop.FindCandidatesAsync(query, type, DesktopTechnology.Auto, TimeSpan.FromSeconds(5), default);
         var edit = Assert.Single(candidates);
         Assert.Equal("15", edit.Properties["automationid"]);
         Assert.Equal($"(//{type})[1]", edit.Locator);
         Assert.True(await desktop.ElementExistsAsync(new ElementQuery(query, ElementLocator.XPath, edit.Locator), TimeSpan.Zero, default));
         Assert.Contains(all, candidate => candidate.Properties.GetValueOrDefault("name") == "Close" && candidate.Properties["controltype"] == "Button");
+    }
+
+    [Fact]
+    public async Task Elements_are_found_with_uia2_and_auto_as_with_uia3()
+    {
+        if (!Enabled) return;
+        using var desktop = new FlaUiDesktopAutomation();
+        var window = await desktop.LaunchAsync("notepad.exe", null, null, TimeSpan.FromSeconds(10), default);
+        _processes.Add(window.ProcessId);
+        var query = new WindowQuery(null, null, window.Handle);
+
+        foreach (var technology in new[] { DesktopTechnology.Uia2, DesktopTechnology.Auto, DesktopTechnology.Uia3 })
+        {
+            var edit = new ElementQuery(query, ElementLocator.ClassName, "Edit") { Technology = technology };
+            Assert.True(await desktop.ElementExistsAsync(edit, TimeSpan.FromSeconds(5), default), $"{technology} did not find the Edit");
+            await desktop.ElementActionAsync(edit, ElementAction.Type, $"typed with {technology}", TimeSpan.FromSeconds(5), default);
+            Assert.Equal("Edit", await desktop.GetElementPropertyAsync(edit, "classname", TimeSpan.FromSeconds(5), default));
+            // UIA2 shows Notepad's document without the Value pattern, so the text is read through UIA3.
+            Assert.Equal($"typed with {technology}", await desktop.GetElementPropertyAsync(edit with { Technology = DesktopTechnology.Uia3 }, "value", TimeSpan.FromSeconds(5), default));
+            Assert.False(await desktop.ElementExistsAsync(new ElementQuery(query, ElementLocator.Name, "No such element") { Technology = technology }, TimeSpan.Zero, default));
+        }
+        var uia2Candidates = await desktop.FindCandidatesAsync(query, null, DesktopTechnology.Uia2, TimeSpan.FromSeconds(5), default);
+        Assert.Contains(uia2Candidates, candidate => candidate.Properties.GetValueOrDefault("classname") == "Edit");
+
+        // The command's --technology reaches the lookup; the UIA2 inspector names the tree it read.
+        var factory = new FlaUiDesktopAutomationFactory();
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("input", P("name", "w"), P("type", "record")),
+            Cmd("desktop", P("action", "type"), P("window", "$w$"), P("by", "classname"), P("target", "Edit"), P("value", "uia2 command"), P("technology", "uia2")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "$w$"), P("by", "classname"), P("target", "Edit"), P("property", "value"), P("output", "text"), P("technology", "UIA3")),
+            Cmd("desktop", P("action", "getproperty"), P("window", "$w$"), P("by", "classname"), P("target", "Edit"), P("property", "classname"), P("output", "class"), P("technology", "UIA2")),
+        ], new Dictionary<string, object?> { ["w"] = new Dictionary<string, object?> { ["Kind"] = "window", ["Handle"] = (decimal)window.Handle } },
+            CreateEngine(new DesktopExecutor(factory)));
+        Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
+        Assert.Equal("uia2 command", context.GetVariable("text"));
+        Assert.Equal("Edit", context.GetVariable("class"));
+
+        using var automation = new FlaUI.UIA3.UIA3Automation();
+        var bounds = automation.FromHandle(new IntPtr(window.Handle)).FindFirstDescendant(cf => cf.ByClassName("Edit"))!.BoundingRectangle;
+        using var inspector = new DesktopElementInspector(DesktopTechnology.Uia2);
+        var picked = inspector.ElementAt(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+        Assert.NotNull(picked);
+        var inspected = inspector.Inspect(picked!);
+        Assert.Equal("uia2", inspected.Technology);
+        Assert.Equal("Edit", inspected.ClassName);
+        var xpath = inspected.Candidates.First(candidate => candidate.By == "xpath").Target;
+        Assert.True(await desktop.ElementExistsAsync(new ElementQuery(query, ElementLocator.XPath, xpath) { Technology = DesktopTechnology.Uia2 }, TimeSpan.Zero, default), xpath);
+        using var auto = new DesktopElementInspector();
+        Assert.Equal("uia3", auto.Inspect(auto.ElementAt(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2)!).Technology);
     }
 
     [Fact]

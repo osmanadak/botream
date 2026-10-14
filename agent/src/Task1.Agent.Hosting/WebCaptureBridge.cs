@@ -10,8 +10,12 @@ using Task1.Agent.Core.Models;
 
 namespace Task1.Agent.Hosting;
 
-/// <summary>What the Chrome extension reported for a capture (the element, or a recording's steps, passed through as JSON).</summary>
-public sealed record WebCaptureResult(string CaptureId, string Status, JsonElement? Element, string? Message, JsonElement? Steps = null);
+/// <summary>
+/// What the Chrome extension reported for a capture (the element, or a recording's steps, passed
+/// through as JSON). <see cref="DesktopElement"/> is set instead of <see cref="Element"/> when the
+/// user clicked the browser's own UI (<c>technology: auto</c>): a desktop element (capturedDesktopElementSchema).
+/// </summary>
+public sealed record WebCaptureResult(string CaptureId, string Status, JsonElement? Element, string? Message, JsonElement? Steps = null, object? DesktopElement = null);
 
 /// <summary>
 /// Local WebSocket endpoint for the Botream Chrome extension (ws://127.0.0.1:17311). Only loopback
@@ -20,7 +24,7 @@ public sealed record WebCaptureResult(string CaptureId, string Status, JsonEleme
 /// is offered to all of them, the first pick wins and the others are cancelled. Browsers tasks
 /// opened have no extension: <see cref="IRobotBrowserPicker"/> shows the picker in them.
 /// </summary>
-public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptureBridge> logger, int port = WebCaptureBridge.Port, IRobotBrowserPicker? robots = null) : IAsyncDisposable
+public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptureBridge> logger, int port = WebCaptureBridge.Port, IRobotBrowserPicker? robots = null, ICaptureCancelConfirmation? confirmCancel = null) : IAsyncDisposable
 {
     /// <summary>Must match AGENT_PORT in extension/src/shared/protocol.ts.</summary>
     public const int Port = 17311;
@@ -38,6 +42,8 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     /// <summary>The active capture is a recording (several steps, stopped by the user).</summary>
     private volatile bool _recording;
     private EscapeKeyWatcher? _escape;
+    /// <summary>Closes the "Cancel the capture?" dialog shown after Esc (null: none is shown).</summary>
+    private CancellationTokenSource? _confirming;
     /// <summary>The robot browsers show the picker for the active capture.</summary>
     private volatile bool _robotsArmed;
 
@@ -328,26 +334,37 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     }
 
     /// <summary>
-    /// Ends the active capture with the first result (browsers answer concurrently) and stops
-    /// the picker everywhere else, without switching windows.
+    /// Ends the capture with an element of the browser's own UI (a dialog, the address bar) the
+    /// agent captured with UI Automation, when it is still the active capture: the browsers' pickers
+    /// are cancelled and <see cref="CaptureFinished"/> carries it as <see cref="WebCaptureResult.DesktopElement"/>.
+    /// False when the capture had already ended (the first result wins).
     /// </summary>
-    private async Task FinishAsync(string captureId, string status, JsonElement? element, string? message, WebSocket? from, JsonElement? steps = null)
+    public Task<bool> FinishWithDesktopElementAsync(string captureId, object desktopElement) =>
+        FinishAsync(captureId, "captured", null, null, from: null, desktopElement: desktopElement);
+
+    /// <summary>
+    /// Ends the active capture with the first result (browsers answer concurrently) and stops
+    /// the picker everywhere else, without switching windows. False when the capture is not the active one.
+    /// </summary>
+    private async Task<bool> FinishAsync(string captureId, string status, JsonElement? element, string? message, WebSocket? from, JsonElement? steps = null, object? desktopElement = null)
     {
         lock (_gate)
         {
-            if (captureId != _activeCaptureId) return;
+            if (captureId != _activeCaptureId) return false;
             _activeCaptureId = null;
         }
         StopWatchingEscape();
         activity.Add(ExecutionLogLevel.Info, status switch
         {
+            "captured" when desktopElement is not null => "Browser window element captured",
             "captured" => "Web element captured",
             "recorded" => $"Web recording finished ({steps?.GetArrayLength() ?? 0} steps)",
             _ => $"Web capture {status}{(message is null ? string.Empty : $": {message}")}",
         });
         await BroadcastAsync(new { type = "capture:cancel", captureId }, except: from);
         await StopRobotsAsync();
-        CaptureFinished?.Invoke(new WebCaptureResult(captureId, status, element, message, steps));
+        CaptureFinished?.Invoke(new WebCaptureResult(captureId, status, element, message, steps, desktopElement));
+        return true;
     }
 
     /// <summary>
@@ -357,10 +374,53 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     private void WatchEscape(string captureId)
     {
         StopWatchingEscape();
-        _escape = new EscapeKeyWatcher(() => _ = CancelWithEscapeAsync(captureId));
+        _escape = new EscapeKeyWatcher(() => _ = HandleEscapeAsync(captureId));
     }
 
-    private void StopWatchingEscape() => Interlocked.Exchange(ref _escape, null)?.Dispose();
+    private void StopWatchingEscape()
+    {
+        Interlocked.Exchange(ref _escape, null)?.Dispose();
+        Interlocked.Exchange(ref _confirming, null)?.Cancel();
+    }
+
+    /// <summary>
+    /// Esc during the capture: asks "Cancel the capture?" (when the host can ask) and cancels it
+    /// once confirmed. Esc meanwhile reaches the dialog, where it means keep capturing; a pick
+    /// made meanwhile ends the capture and closes the dialog.
+    /// </summary>
+    public async Task HandleEscapeAsync(string captureId)
+    {
+        if (captureId != _activeCaptureId) return;
+        if (confirmCancel is null)
+        {
+            await CancelWithEscapeAsync(captureId);
+            return;
+        }
+        var confirming = new CancellationTokenSource();
+        if (Interlocked.CompareExchange(ref _confirming, confirming, null) is not null) return; // already asking
+        var watcher = _escape;
+        if (watcher is not null) watcher.PassThrough = true;
+        bool confirmed;
+        try
+        {
+            confirmed = await confirmCancel.ConfirmAsync(confirming.Token);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "Could not ask whether to cancel the capture");
+            confirmed = true;
+        }
+        catch (OperationCanceledException)
+        {
+            confirmed = false;
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _confirming, null, confirming);
+            if (watcher is not null) watcher.PassThrough = false;
+        }
+        if (confirmed && !confirming.IsCancellationRequested) await CancelWithEscapeAsync(captureId);
+    }
 
     private Task CancelWithEscapeAsync(string captureId) => FinishAsync(captureId, "cancelled", null, "Cancelled with Esc", from: null);
 

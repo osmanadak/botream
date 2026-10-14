@@ -113,6 +113,50 @@ function required(name: string, kind: ParamKind, options: ParamOptions = {}): Pa
   return { name, kind, ...options, required: true };
 }
 
+/**
+ * How desktop elements are found (--technology): auto tries UI Automation 3, then 2; uia3 and
+ * uia2 use only that one. Chosen before capturing; the agent captures and runs with it.
+ */
+export const DESKTOP_TECHNOLOGIES = ['auto', 'uia3', 'uia2'] as const;
+export type DesktopTechnology = (typeof DESKTOP_TECHNOLOGIES)[number];
+
+/** Agent capability (sent in its handshake) for --technology on desktop elements; older agents always use UI Automation 3. */
+export const DESKTOP_TECHNOLOGY_CAPABILITY = 'desktop-technology';
+
+/**
+ * How a web element is captured and found (capture --technology): html is the page itself
+ * (--dompath is a selector); uia is the browser's own windows and dialogs read with UI Automation
+ * (--dompath is a desktop locator such as name=Open or an XPath in --window, and the command
+ * runs as a desktop command). auto captures page elements as html and the browser's own
+ * windows as uia, and runs as html.
+ */
+export const WEB_TECHNOLOGIES = ['auto', 'html', 'uia'] as const;
+export type WebTechnology = (typeof WEB_TECHNOLOGIES)[number];
+
+/** Agent capability for capturing the browser's own windows with auto (older agents capture page elements only). */
+export const WEB_TECHNOLOGY_CAPABILITY = 'web-technology';
+
+/** capture --technology:uia actions, as the desktop command runs them (gettext reads the text property). */
+export const BROWSER_UI_ACTIONS = [
+  'click',
+  'doubleclick',
+  'rightclick',
+  'clear',
+  'check',
+  'uncheck',
+  'hover',
+  'focus',
+  'scrollto',
+  'waitfor',
+  'settext',
+  'appendtext',
+  'select',
+  'getproperty',
+  'setproperty',
+  'gettext',
+  'exists',
+] as const;
+
 function oneOf(name: string, values: readonly string[], options: ParamOptions = {}): ParamDefinition {
   return { name, kind: 'enum', values, ...options };
 }
@@ -272,6 +316,12 @@ const DESKTOP_ELEMENT = [
   }),
   ANCHOR_POSITION,
   FALLBACK,
+  // Chosen in the capture dialog and the properties table, so it is not a field of its own.
+  oneOf('technology', DESKTOP_TECHNOLOGIES, {
+    default: 'auto',
+    hidden: true,
+    description: 'UI technology the element is found with: auto (UI Automation 3, then 2), uia3 (UI Automation 3) or uia2 (UI Automation 2, for some older Win32 and WinForms applications)',
+  }),
 ] as const;
 const WEB_ELEMENT = required('dompath', 'string', { description: 'XPath or CSS selector', picker: 'webElement' });
 /** Mouse wheel turns in the browser (one notch is 100 pixels). */
@@ -290,7 +340,7 @@ const WEB_ELEMENT_PROPERTIES = [
   FALLBACK,
 ] as const;
 /** Which page a web command acts on: the variable from rowser --action:open --output:x. */
-const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser from browser --action:open --output (default: the page used last)' });
+const BROWSER_TARGET = optional('browser', 'variable', { description: 'Browser from browser --action:open --output (default: the page used last)', variableType: 'browser' });
 /** Name given at excel --action:open; later commands refer to the workbook by it. */
 const EXCEL_SESSION = required('session', 'string', { session: 'excel', description: 'Session name given when the workbook was opened' });
 const XML_SESSION = required('session', 'string', { session: 'xml', description: 'Session name given when the document was opened' });
@@ -482,7 +532,10 @@ const HUMAN_TASK_FORM = [
 ];
 const HUMAN_TASK_WAIT = optional('timeout', 'number', { default: '0', description: 'Minutes to wait; then the command fails (the task of ask expires). 0 waits without limit' });
 const HUMAN_TASK_ID = required('id', 'number', { description: 'The task id from humantask --action:create', primary: true });
-const WORK_ITEM = required('item', 'variable', { description: 'The work item taken with queue --action:next or the loop variable of loop --type:queue' });
+const WORK_ITEM = required('item', 'variable', {
+  description: 'The work item taken with queue --action:next or the loop variable of loop --type:queue',
+  variableType: 'record',
+});
 const DB_PARAMS = optional('params', 'string', { description: 'Comma-separated name=value pairs, e.g. id=$id$,status=active' });
 
 /**
@@ -836,14 +889,18 @@ const definitions: readonly CommandDefinition[] = [
             required('from', 'number'),
             required('to', 'number'),
             optional('step', 'number', { default: '1' }),
-            required('variable', 'identifier'),
+            required('variable', 'identifier', { description: 'The current number: --from, then --from + --step… up to --to' }),
           ],
         },
-        list: { params: [required('list', 'variable'), required('variable', 'identifier'), LOOP_INDEX] },
+        times: {
+          description: 'Runs the enclosed commands a fixed number of times (0 or less: not at all).',
+          params: [required('times', 'number', { description: 'How many times, e.g. 5 or $count$', primary: true }), LOOP_INDEX],
+        },
+        list: { params: [required('list', 'variable', { variableType: 'list' }), required('variable', 'identifier'), LOOP_INDEX] },
         datatable: {
           description: 'Runs once per row of a datatable variable (e.g. from capture --action:gettable, database --action:query or csv --action:read).',
           params: [
-            required('table', 'variable', { description: 'The datatable variable' }),
+            required('table', 'variable', { description: 'The datatable variable', variableType: 'datatable' }),
             required('variable', 'identifier', { description: 'The current row: $row.Column$' }),
             LOOP_INDEX,
           ],
@@ -1202,6 +1259,14 @@ const definitions: readonly CommandDefinition[] = [
       WEB_ELEMENT,
       WEB_FRAME,
       ...WEB_ELEMENT_PROPERTIES,
+      // Chosen next to the Capture button, so it is not a field of its own.
+      oneOf('technology', WEB_TECHNOLOGIES, {
+        default: 'auto',
+        hidden: true,
+        description:
+          "How the element is found: html (the page; auto is the same) or uia (the browser's own windows and dialogs with UI Automation: " +
+          '--dompath is then name=…, automationid=…, classname=… or an XPath in --window)',
+      }),
       TIMEOUT(30),
       ...RETRY,
     ],
@@ -1522,7 +1587,7 @@ const definitions: readonly CommandDefinition[] = [
           params: [
             required('connection', 'string', { description: 'The connection as SAP Logon lists it, e.g. "PRD - Production"', primary: true }),
             required('client', 'string', { description: 'The SAP client (Mandant), e.g. 100' }),
-            required('credential', 'variable', { description: 'A credential variable (set --type:credential) with the SAP user and password' }),
+            required('credential', 'variable', { description: 'A credential variable (set --type:credential) with the SAP user and password', variableType: 'credential' }),
             optional('language', 'string', { description: 'Logon language, e.g. EN or TR; the user’s default when empty' }),
             oneOf('multiplelogon', ['continue', 'endothers', 'fail'], {
               default: 'continue',
@@ -1693,7 +1758,7 @@ const definitions: readonly CommandDefinition[] = [
         ...variantsWith(['getat', 'getrow'], [NAME, required('index', 'number'), OUTPUT]),
         join: {
           description: 'List: the items as one text with --separator between them. Data table: joined with the table --with on the columns --on (see datatable --action:join).',
-          params: [NAME, optional('separator', 'string', { default: ', ' }), optional('with', 'variable'), optional('on', 'string'), oneOf('type', ['inner', 'left', 'full']), OUTPUT],
+          params: [NAME, optional('separator', 'string', { default: ', ' }), optional('with', 'variable', { variableType: 'datatable' }), optional('on', 'string'), oneOf('type', ['inner', 'left', 'full']), OUTPUT],
         },
         setat: { params: [NAME, required('index', 'number'), required('value', 'value')] },
         // Dictionary
@@ -2071,7 +2136,7 @@ const definitions: readonly CommandDefinition[] = [
         },
         writecell: { params: [EXCEL_SESSION, required('col', 'value'), required('row', 'number'), required('value', 'value')] },
         readrow: { params: [EXCEL_SESSION, required('row', 'number'), OUTPUT_REQUIRED] },
-        writerow: { params: [EXCEL_SESSION, required('row', 'number'), required('data', 'variable')] },
+        writerow: { params: [EXCEL_SESSION, required('row', 'number'), required('data', 'variable', { variableType: 'list' })] },
         readcolumn: { params: [EXCEL_SESSION, required('col', 'value'), OUTPUT_REQUIRED] },
         readrange: {
           description: 'The cells as a data table whose columns are the first row; with --header:false a list of rows (each a list of values).',
@@ -2087,7 +2152,7 @@ const definitions: readonly CommandDefinition[] = [
           params: [
             EXCEL_SESSION,
             required('range', 'string', { description: 'Top-left cell, e.g. A1' }),
-            required('data', 'variable'),
+            required('data', 'variable', { variableType: 'datatable' }),
             optional('header', 'boolean', { default: 'true', description: 'Write column names first (for record rows)' }),
           ],
         },
@@ -2104,7 +2169,7 @@ const definitions: readonly CommandDefinition[] = [
           ],
         },
         deleterow: { params: [EXCEL_SESSION, required('row', 'number')] },
-        insertrow: { params: [EXCEL_SESSION, required('row', 'number'), optional('data', 'variable')] },
+        insertrow: { params: [EXCEL_SESSION, required('row', 'number'), optional('data', 'variable', { variableType: 'list' })] },
         ...variantsWith(['getrowcount', 'getcolumncount', 'getsheets'], [EXCEL_SESSION, OUTPUT_REQUIRED]),
         ...variantsWith(['createsheet', 'deletesheet', 'activatesheet'], [EXCEL_SESSION, required('sheet', 'string')]),
         save: { params: [EXCEL_SESSION] },
@@ -2265,7 +2330,7 @@ const definitions: readonly CommandDefinition[] = [
         },
         write: {
           params: [
-            required('data', 'variable', { description: 'A data table (or a list of records)' }),
+            required('data', 'variable', { description: 'A data table (or a list of records)', variableType: 'datatable' }),
             required('file', 'string', { pathType: 'file', newFile: true }),
             optional('delimiter', 'string', { default: ',', description: 'One character (or its name: comma, semicolon, tab, pipe)' }),
             optional('header', 'boolean', { default: 'true', description: 'Write the column names as the first row' }),
@@ -2451,7 +2516,7 @@ const definitions: readonly CommandDefinition[] = [
         newFile: true,
         description: 'Download: save the response to this file instead of reading it (the record then has File; an error answer stays in Body)',
       }),
-      optional('credential', 'variable'),
+      optional('credential', 'variable', { variableType: 'credential' }),
       oneOf('authtype', ['basic', 'bearer', 'apikey']),
       optional('apikey', 'string', { default: 'X-API-Key', description: 'API key header name' }),
       OUTPUT,

@@ -55,6 +55,19 @@ public static class AgentCapabilities
     /// </summary>
     public const string ExcelApp = "excel-app";
 
+    /// <summary>
+    /// The UI technology of desktop elements: <c>--technology:auto|uia3|uia2</c> on commands that
+    /// locate one, and <c>technology</c> in the desktop capture request and result.
+    /// </summary>
+    public const string DesktopTechnology = "desktop-technology";
+
+    /// <summary>
+    /// <c>technology: auto</c> in the web capture request (<c>capture:web:start</c>): besides the
+    /// page picker, a click on the browser's own UI (native dialogs, address bar, bubbles) is
+    /// captured with UI Automation and answered as <c>desktopElement</c> in <c>capture:web:result</c>.
+    /// </summary>
+    public const string WebTechnology = "web-technology";
+
     /// <summary>Capabilities every agent of this version has.</summary>
-    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp];
+    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology];
 }

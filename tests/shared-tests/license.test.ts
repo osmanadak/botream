@@ -22,9 +22,9 @@ describe('license canonical form', () => {
   });
 
   it('keeps the member order whatever the object order, and leaves out empty notes', () => {
-    const license: LicenseData = { runners: 1, botCreators: 2, administrators: 3, expiresAt: '2027-01-31', issuedAt: '2026-01-01T00:00:00Z', customer: 'C', licenseId: '0f8fad5b-d9cb-469f-a165-70867728950e', notes: '' };
+    const license: LicenseData = { runners: 1, botCreators: 2, administrators: 3, expiresAt: '2027-01-31', issuedAt: '2026-01-01T00:00:00Z', customer: 'C', serverKey: '7K3QD-M2XRA-9TV4N-HB8EW-C5GJP', licenseId: '0f8fad5b-d9cb-469f-a165-70867728950e', notes: '' };
     expect(canonicalLicenseJson(license)).toBe(
-      '{"licenseId":"0f8fad5b-d9cb-469f-a165-70867728950e","customer":"C","issuedAt":"2026-01-01T00:00:00Z","expiresAt":"2027-01-31","administrators":3,"botCreators":2,"runners":1}',
+      '{"licenseId":"0f8fad5b-d9cb-469f-a165-70867728950e","serverKey":"7K3QD-M2XRA-9TV4N-HB8EW-C5GJP","customer":"C","issuedAt":"2026-01-01T00:00:00Z","expiresAt":"2027-01-31","administrators":3,"botCreators":2,"runners":1}',
     );
     expect(canonicalLicenseJson({ ...license, notes: 'n' })).toMatch(/"runners":1,"notes":"n"\}$/);
   });
@@ -32,11 +32,14 @@ describe('license canonical form', () => {
 
 describe('license file schema', () => {
   const base = (vector.signed.file as { license: LicenseData }).license;
-  const file = (license: Partial<LicenseData> & Record<string, unknown>) => ({ format: 1, license: { ...base, ...license }, signature: 'AAAA' });
+  const file = (license: Partial<LicenseData> & Record<string, unknown>) => ({ format: 2, license: { ...base, ...license }, signature: 'AAAA' });
 
   it('accepts the vector and refuses what the generator never writes', () => {
     expect(licenseFileSchema.safeParse(vector.signed.file).success).toBe(true);
-    expect(licenseFileSchema.safeParse({ ...file({}), format: 2 }).success).toBe(false);
+    expect(licenseFileSchema.safeParse({ ...file({}), format: 1 }).success).toBe(false);
+    // Every license names its server.
+    expect(licenseFileSchema.safeParse(file({ serverKey: undefined })).success).toBe(false);
+    expect(licenseFileSchema.safeParse(file({ serverKey: '7k3qd-m2xra-9tv4n-hb8ew-c5gjp' })).success).toBe(false);
     expect(licenseFileSchema.safeParse(file({ licenseId: 'ABC' })).success).toBe(false);
     expect(licenseFileSchema.safeParse(file({ licenseId: base.licenseId.toUpperCase() })).success).toBe(false);
     expect(licenseFileSchema.safeParse(file({ expiresAt: '2027-02-30' })).success).toBe(false);

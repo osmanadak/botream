@@ -5,14 +5,15 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using AutomationElement = FlaUI.Core.AutomationElements.AutomationElement;
 using Task1.Agent.Automation.Desktop;
+using DesktopTechnology = Task1.Agent.Core.Interfaces.DesktopTechnology;
 using Task1.Agent.Hosting;
 
 namespace Task1.Agent.UI.Views;
 
 /// <summary>
 /// Full-screen, click-through layer that highlights the desktop element under the mouse. A
-/// low-level mouse hook swallows the click that picks (so the app never receives it); Esc or a
-/// right-click cancels. UI Automation runs on a worker thread so the UI never stalls.
+/// low-level mouse hook swallows the click that picks (so the app never receives it); a right-click
+/// cancels, Esc asks first. UI Automation runs on a worker thread so the UI never stalls.
 /// </summary>
 public partial class PickerOverlayWindow : Window
 {
@@ -40,9 +41,14 @@ public partial class PickerOverlayWindow : Window
     private Point? _pickAt;
     private readonly object _pickGate = new();
     private int _finished;
+    private readonly DesktopTechnology _technology;
+    /// <summary>Closes the "Cancel the capture?" dialog; while it is shown, clicks and Esc reach it untouched.</summary>
+    private CancellationTokenSource? _confirming;
 
-    public PickerOverlayWindow()
+    /// <param name="technology">The UI Automation tree elements are highlighted and picked from.</param>
+    public PickerOverlayWindow(DesktopTechnology technology = DesktopTechnology.Auto)
     {
+        _technology = technology;
         InitializeComponent();
         // Keep the delegates alive while the hooks exist.
         _mouseProc = OnMouse;
@@ -82,15 +88,27 @@ public partial class PickerOverlayWindow : Window
         if (_mouseHook != IntPtr.Zero) UnhookWindowsHookEx(_mouseHook);
         if (_keyboardHook != IntPtr.Zero) UnhookWindowsHookEx(_keyboardHook);
         _mouseHook = _keyboardHook = IntPtr.Zero;
+        _confirming?.Cancel();
         Close();
         Finished?.Invoke(result);
+    }
+
+    /// <summary>Esc: cancels once the user confirms; until then picking goes on.</summary>
+    private async void ConfirmCancel()
+    {
+        if (_finished == 1 || _confirming is not null) return;
+        var confirming = new CancellationTokenSource();
+        _confirming = confirming;
+        var confirmed = await Services.CaptureCancelPrompt.AskAsync(confirming.Token);
+        _confirming = null;
+        if (confirmed) Cancel("Cancelled on the agent");
     }
 
     // ─── Worker: follows the mouse and inspects the picked element ─────
 
     private void InspectLoop()
     {
-        using var inspector = new DesktopElementInspector();
+        using var inspector = new DesktopElementInspector(_technology);
         AutomationElement? current = null;
         var last = new POINT { X = int.MinValue };
         while (_running)
@@ -102,7 +120,7 @@ public partial class PickerOverlayWindow : Window
                 var element = inspector.ElementAt((int)at.X, (int)at.Y) ?? current;
                 var result = element is null
                     ? new DesktopPickResult("failed", null, "No element could be read at that point (elevated apps cannot be inspected)")
-                    : ToResult(inspector.Inspect(element));
+                    : Services.DesktopPickResults.Captured(inspector.Inspect(element));
                 Dispatcher.BeginInvoke(() => Finish(result));
                 return;
             }
@@ -129,25 +147,6 @@ public partial class PickerOverlayWindow : Window
         }
     }
 
-    /// <summary>A dictionary, so the picker can add the screenshot once this layer is off the screen.</summary>
-    private static DesktopPickResult ToResult(InspectedElement element) => new("captured", new Dictionary<string, object?>
-    {
-        ["by"] = element.By,
-        ["target"] = element.Target,
-        ["automationId"] = element.AutomationId,
-        ["name"] = element.Name,
-        ["className"] = element.ClassName,
-        ["controlType"] = element.ControlType,
-        ["window"] = new { title = element.Window.Title, path = element.Window.Path, processName = element.Window.ProcessName },
-        ["candidates"] = element.Candidates.Select(candidate => new { by = candidate.By, target = candidate.Target, unique = candidate.Unique }).ToList(),
-        ["properties"] = element.Properties.Select(property => new { name = property.Name, value = property.Value, use = property.Use }).ToList(),
-    }, null)
-    {
-        Bounds = (ToRect(element.WindowBounds), ToRect(element.Bounds)),
-    };
-
-    private static ScreenRect ToRect(System.Drawing.Rectangle rectangle) => new(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
-
     /// <summary>Bounds arrive in physical pixels; the canvas works in device-independent units.</summary>
     private void ShowHighlight(System.Drawing.Rectangle bounds, string label)
     {
@@ -171,7 +170,7 @@ public partial class PickerOverlayWindow : Window
 
     private IntPtr OnMouse(int code, IntPtr message, IntPtr data)
     {
-        if (code >= 0 && _running)
+        if (code >= 0 && _running && _confirming is null)
         {
             var kind = message.ToInt32();
             if (kind == WmLButtonDown)
@@ -193,9 +192,9 @@ public partial class PickerOverlayWindow : Window
 
     private IntPtr OnKeyboard(int code, IntPtr message, IntPtr data)
     {
-        if (code >= 0 && _running && message.ToInt32() is WmKeyDown or WmSysKeyDown && Marshal.ReadInt32(data) == VkEscape)
+        if (code >= 0 && _running && _confirming is null && message.ToInt32() is WmKeyDown or WmSysKeyDown && Marshal.ReadInt32(data) == VkEscape)
         {
-            Dispatcher.BeginInvoke(() => Cancel("Cancelled on the agent"));
+            Dispatcher.BeginInvoke(ConfirmCancel);
             return 1;
         }
         return CallNextHookEx(IntPtr.Zero, code, message, data);

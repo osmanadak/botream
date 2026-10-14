@@ -19,23 +19,23 @@ public partial class MessagePromptWindow : Window
     private DispatcherTimer? _countdown;
 
     public MessagePromptWindow(string title, string message, MessageButtons buttons, TimeSpan? autoClose = null)
+        : this(title, message, ChoicesOf(buttons), DismissChoiceOf(ChoicesOf(buttons)), autoClose)
+    {
+    }
+
+    /// <param name="title">The window title and heading.</param>
+    /// <param name="message">The text of the dialog.</param>
+    /// <param name="choices">The buttons, the first one primary (Enter).</param>
+    /// <param name="dismissChoice">The answer for Esc or closing the window.</param>
+    /// <param name="autoClose">Answers <c>timeout</c> after this long.</param>
+    public MessagePromptWindow(string title, string message, (string Label, string Choice)[] choices, string dismissChoice, TimeSpan? autoClose = null)
     {
         InitializeComponent();
         Title = title;
         TitleText.Text = title;
         MessageText.Text = message;
         Icon = StatusIcons.WindowIcon;
-
-        (string Label, string Choice)[] choices = buttons switch
-        {
-            MessageButtons.YesNo => [(Loc.T("Yes"), "yes"), (Loc.T("No"), "no")],
-            MessageButtons.OkCancel => [(Loc.T("OK"), "ok"), (Loc.T("Cancel"), "cancel")],
-            MessageButtons.YesNoCancel => [(Loc.T("Yes"), "yes"), (Loc.T("No"), "no"), (Loc.T("Cancel"), "cancel")],
-            _ => [(Loc.T("OK"), "ok")],
-        };
-        _dismissChoice = choices.Select(c => c.Choice).FirstOrDefault(c => c == "cancel")
-            ?? choices.Select(c => c.Choice).FirstOrDefault(c => c == "no")
-            ?? "ok";
+        _dismissChoice = dismissChoice;
 
         for (var i = 0; i < choices.Length; i++)
         {
@@ -69,6 +69,19 @@ public partial class MessagePromptWindow : Window
         };
         if (autoClose is { } delay) StartCountdown(delay);
     }
+
+    private static (string Label, string Choice)[] ChoicesOf(MessageButtons buttons) => buttons switch
+    {
+        MessageButtons.YesNo => [(Loc.T("Yes"), "yes"), (Loc.T("No"), "no")],
+        MessageButtons.OkCancel => [(Loc.T("OK"), "ok"), (Loc.T("Cancel"), "cancel")],
+        MessageButtons.YesNoCancel => [(Loc.T("Yes"), "yes"), (Loc.T("No"), "no"), (Loc.T("Cancel"), "cancel")],
+        _ => [(Loc.T("OK"), "ok")],
+    };
+
+    private static string DismissChoiceOf((string Label, string Choice)[] choices) =>
+        choices.Select(c => c.Choice).FirstOrDefault(c => c == "cancel")
+            ?? choices.Select(c => c.Choice).FirstOrDefault(c => c == "no")
+            ?? "ok";
 
     private void StartCountdown(TimeSpan delay)
     {

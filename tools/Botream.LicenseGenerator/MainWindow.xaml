@@ -45,6 +45,11 @@
           <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,4"
                      Text="Fill in the license and save it as a .lic file. The customer uploads it under Administration → Licenses." />
 
+          <TextBlock Style="{StaticResource Label}" Text="Server key" />
+          <TextBox x:Name="ServerKeyBox" MaxLength="40" FontFamily="Consolas" FontSize="14" CharacterCasing="Upper" />
+          <TextBlock Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"
+                     Text="Shown under Administration → Licenses on the customer's server. The license works on that server only." />
+
           <TextBlock Style="{StaticResource Label}" Text="Customer" />
           <TextBox x:Name="CustomerBox" MaxLength="200" />
 

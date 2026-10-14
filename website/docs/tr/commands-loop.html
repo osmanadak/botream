@@ -43,7 +43,12 @@
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--from</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
 <tr><td><code>--to</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td></td></tr>
 <tr><td><code>--step</code></td><td>sayı</td><td><code>1</code></td><td></td></tr>
-<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td></td></tr></tbody></table></div>
+<tr><td><code>--variable</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Geçerli sayı: --from, sonra --from + --step… --to değerine kadar</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="loop-times"><code>--type:times</code></h5>
+<p>İçindeki komutları belirli sayıda çalıştırır (0 veya daha az: hiç çalıştırmaz).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--times</code> <span class="req">zorunlu</span></td><td>sayı</td><td></td><td>Kaç kez, ör. 5 veya $count$</td></tr>
+<tr><td><code>--index</code></td><td>değişken adı</td><td></td><td>Turun sırasını alan değişken, 0'dan başlar (ilk öğe 0'dır, $list[0]$ gibi)</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="loop-list"><code>--type:list</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--list</code> <span class="req">zorunlu</span></td><td>$değişken$</td><td></td><td></td></tr>
@@ -137,7 +142,7 @@
       <a class="prev" href="commands-condition.html"><span>Önceki</span>Koşul komutları</a>
       <a class="next" href="commands-flow-control.html"><span>Sonraki</span>Akış Denetimi komutları</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-12</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#loop">loop</a></li><li class="d2"><a href="#break">break</a></li><li class="d2"><a href="#continue">continue</a></li></ul></aside>
 </div>

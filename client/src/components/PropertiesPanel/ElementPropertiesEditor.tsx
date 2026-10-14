@@ -1,51 +1,48 @@
 import { useState } from 'react';
-import { Alert, Button, Checkbox, Input, InputNumber, Select, Tag, Tooltip } from 'antd';
+import { Alert, Button, Checkbox, Input, InputNumber, Tag, Tooltip } from 'antd';
 import { DeleteOutlined, InfoCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import {
   elementObjectType,
   INDEX_PROPERTY,
   MATCH_OPERATOR_LABELS,
-  MATCH_OPERATORS,
   operatorOf,
   parseElementProperties,
   propertyHint,
   propertyLabel,
-  propertyTakesOperator,
   type CommandParams,
-  type ElementKind,
   type ElementProperty,
-  type MatchOperator,
 } from '@task1/shared';
 import { t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
 import { CaptureScreenshot } from './CaptureScreenshot';
-import { locatorFor, locatorMatchesProperties, propertiesPatch, type ParamPatch } from './elementProperties';
+import { technologyLabel, technologyOf } from './captureTechnology';
+import { elementKindOf, locatorFor, locatorMatchesProperties, propertiesPatch, type ParamPatch, type PropertiesKind } from './elementProperties';
 
 const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 12 };
 const NAME_PATTERN = /^[A-Za-z_][\w-]*$/;
-const OPERATOR_OPTIONS = MATCH_OPERATORS.map((op) => ({ value: op, label: t(MATCH_OPERATOR_LABELS[op]) }));
 
 interface ElementPropertiesEditorProps {
-  kind: ElementKind;
+  kind: PropertiesKind;
   params: CommandParams;
   onChange: (patch: ParamPatch) => void;
 }
 
 /**
  * Automation Anywhere-style "Object properties": the screenshot taken at capture with the element
- * marked, its object type, and every property read from the element with a checkbox and an
- * operator (Equals, Contains, Starts with…). The element is found by the checked properties — all
- * of them must match — and the selector above is rebuilt from them on every change.
+ * marked, its object type, and every property read from the element with a checkbox. The element
+ * is found by the checked properties — each must equal its value (a * makes a wildcard) — and the
+ * selector above is rebuilt from them on every change.
  */
 export function ElementPropertiesEditor({ kind, params, onChange }: ElementPropertiesEditorProps) {
-  const properties = parseElementProperties(kind, params.properties);
+  const elementKind = elementKindOf(kind);
+  const properties = parseElementProperties(elementKind, params.properties);
   const [newName, setNewName] = useState('');
   const inSync = locatorMatchesProperties(kind, params);
   const nothingChecked = properties.length > 0 && !properties.some((property) => property.use);
   const onlyExclusions = properties.some((property) => property.use) && properties.every((property) => !property.use || operatorOf(property) === 'notequal');
-  const objectType = elementObjectType(kind, properties);
+  const objectType = elementObjectType(elementKind, properties);
   // Property labels, hints and object types come in English from @task1/shared.
-  const label = (name: string) => t(propertyLabel(kind, name));
+  const label = (name: string) => t(propertyLabel(elementKind, name));
 
   const update = (next: ElementProperty[]) => onChange(propertiesPatch(kind, next));
   const change = (index: number, patch: Partial<ElementProperty>) =>
@@ -66,7 +63,7 @@ export function ElementPropertiesEditor({ kind, params, onChange }: ElementPrope
           <span>{t('Object type')}</span>
           <Tag className="m-0">{t(objectType)}</Tag>
           <span>{t('Technology')}</span>
-          <Tag className="m-0">{kind === 'web' ? 'HTML' : 'UI Automation'}</Tag>
+          <Tag className="m-0">{kind === 'web' ? 'HTML' : kind === 'browserui' ? 'UI Automation' : technologyLabel(technologyOf(params.technology))}</Tag>
         </div>
       )}
 
@@ -103,7 +100,7 @@ export function ElementPropertiesEditor({ kind, params, onChange }: ElementPrope
               <span>{t('{checked} of {total} checked', { checked: properties.filter((property) => property.use).length, total: properties.length })}</span>
             </div>
             {properties.map((property, index) => {
-              const englishHint = propertyHint(kind, property.name);
+              const englishHint = propertyHint(elementKind, property.name);
               const hint = englishHint && t(englishHint);
               const name = label(property.name);
               return (
@@ -127,21 +124,21 @@ export function ElementPropertiesEditor({ kind, params, onChange }: ElementPrope
                         </Tooltip>
                       )}
                     </span>
-                    {propertyTakesOperator(kind, property.name) ? (
-                      <Select<MatchOperator>
-                        size="small"
-                        variant="borderless"
-                        value={operatorOf(property)}
-                        options={OPERATOR_OPTIONS}
-                        popupMatchSelectWidth={false}
-                        onChange={(op) => change(index, { op })}
-                        style={{ minWidth: 112, color: palette.primary }}
-                        aria-label={t('Operator of {property}', { property: name })}
-                      />
-                    ) : (
-                      <span className="pr-2" style={{ fontSize: 12, color: palette.textSubtle }}>
-                        {t(MATCH_OPERATOR_LABELS.equals)}
-                      </span>
+                    {/* Values are compared as equal (a * makes a wildcard); older captures may still carry another operator, which can be dropped. */}
+                    {operatorOf(property) !== 'equals' && operatorOf(property) !== 'wildcard' && (
+                      <Tooltip title={t('Compare as equal instead')}>
+                        <Tag
+                          closable
+                          className="m-0"
+                          color="blue"
+                          onClose={(event) => {
+                            event.preventDefault();
+                            change(index, { op: undefined });
+                          }}
+                        >
+                          {t(MATCH_OPERATOR_LABELS[operatorOf(property)])}
+                        </Tag>
+                      </Tooltip>
                     )}
                     {property.name === INDEX_PROPERTY ? (
                       <span style={{ width: 24 }} />
@@ -207,7 +204,7 @@ export function ElementPropertiesEditor({ kind, params, onChange }: ElementPrope
               ? t('Check at least one property: the element is found by the checked ones.')
               : onlyExclusions
                 ? t('Every checked property says what the element is not: check one it must have too.')
-                : t('The element must match every checked property, compared by its operator. A * typed in a value makes it a wildcard, e.g. Invoice* or *total*. $variables$ work in values.')}
+                : t('The element must match every checked property. A * typed in a value makes it a wildcard, e.g. Invoice* or *total*. $variables$ work in values.')}
           </div>
         </>
       )}

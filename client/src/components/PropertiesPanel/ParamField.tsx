@@ -1,7 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { App, AutoComplete, Button, Dropdown, Input, InputNumber, Radio, Select, Space, Tooltip, type MenuProps } from 'antd';
 import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, PlusOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { collectSessions, findNode, formatDesktopLocator, humanizeIdentifier, isVariableReference, NUMBER_LITERAL, referenceTo, type DeclaredVariable, type ParamDefinition } from '@task1/shared';
+import {
+  collectSessions,
+  filledVariableType,
+  findNode,
+  formatDesktopLocator,
+  humanizeIdentifier,
+  isBrowserUiElement,
+  isVariableReference,
+  NUMBER_LITERAL,
+  referenceTo,
+  type DeclaredVariable,
+  type DesktopTechnology,
+  type ParamDefinition,
+  type VariableType,
+  type WebTechnology,
+} from '@task1/shared';
 import { TaskPickerModal } from '@/components/Tasks/TaskPickerModal';
 import { AddVariableModal } from '@/components/Variables/AddVariableModal';
 import { variableTypeFits } from '@/components/Variables/values/valueModel';
@@ -16,7 +31,8 @@ import { PathBrowserModal } from './PathBrowserModal';
 import { ScriptEditor } from './ScriptEditor';
 import { useVariableCompletion } from './VariableCompletion';
 import { VariablePickerModal } from './VariablePickerModal';
-import { applyDesktopCapture, applyPointCapture, applyRegionCapture, applyWebCapture, applyWindowChoice, captureBrowserUrlFor, captureWindowFor } from './desktopCapture';
+import { DESKTOP_TECHNOLOGY_OPTIONS, technologyOf, WEB_TECHNOLOGY_OPTIONS, webTechnologyOf } from './captureTechnology';
+import { applyCaptureTechnology, applyDesktopCapture, applyPointCapture, applyRegionCapture, applyWebCapture, applyWindowChoice, captureBrowserUrlFor, captureWindowFor } from './desktopCapture';
 import { PicturePreview } from './PicturePreview';
 import { RegionSummary } from './RegionSummary';
 import { WindowPickerModal } from './WindowPickerModal';
@@ -74,6 +90,12 @@ const COMMAND_LABELS: Record<string, Record<string, string>> = {
 export function paramLabel(name: string, command?: string): string {
   return (command ? COMMAND_LABELS[command]?.[name] : undefined) ?? LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 }
+
+/**
+ * Types a field naming a variable lists by type with a New button (the variable is declared with
+ * `set`); browsers and windows come from the commands that open them.
+ */
+const DECLARABLE_TYPES: readonly VariableType[] = ['string', 'number', 'boolean', 'datetime', 'list', 'dictionary', 'record', 'datatable'];
 
 /** Params that usually hold longer text get a multi-line input. */
 const MULTILINE = new Set(['message', 'text', 'body', 'script', 'query', 'content', 'arguments']);
@@ -154,8 +176,17 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const [windowPickerOpen, setWindowPickerOpen] = useState(false);
   const [newWindowOpen, setNewWindowOpen] = useState(false);
   const windowVariables = useMemo(() => variables.filter((variable) => variable.type === 'window'), [variables]);
+  // A field naming the variable the command fills (loop --variable, --output…): the type it gets.
+  const filledType = useEditorStore((state) => {
+    if (definition.kind !== 'identifier' || definition.variableType || !state.selectedId) return undefined;
+    const node = findNode(state.commands, state.selectedId)?.node;
+    return node ? filledVariableType(node, definition.name) : undefined;
+  });
   // The variable type the field expects: the variable picker lists those and new variables get it.
-  const variableType = definition.variableType ?? (definition.kind === 'number' ? 'number' : definition.kind === 'boolean' ? 'boolean' : undefined);
+  const variableType =
+    definition.variableType ?? filledType ?? (definition.kind === 'number' ? 'number' : definition.kind === 'boolean' ? 'boolean' : undefined);
+  // Names a variable of a known type that can be declared with a value: listed by type, with New.
+  const typedIdentifier = definition.kind === 'identifier' && variableType !== undefined && DECLARABLE_TYPES.includes(variableType);
   const typedVariables = useMemo(() => (variableType ? variables.filter((variable) => variableTypeFits(variableType, variable.type)) : []), [variables, variableType]);
   const [newTypedOpen, setNewTypedOpen] = useState(false);
   const { message } = App.useApp();
@@ -173,6 +204,18 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
   const windowReference = useEditorStore((state) =>
     isCapturePicker && state.selectedId ? findNode(state.commands, state.selectedId)?.node.params.window : undefined,
   );
+  // Desktop captures: the command's --technology, chosen next to the Capture button.
+  const desktopTechnology = useEditorStore((state) =>
+    (definition.picker === 'desktopElement' || definition.picker === 'desktopAnchor') && state.selectedId
+      ? technologyOf(findNode(state.commands, state.selectedId)?.node.params.technology)
+      : 'auto',
+  );
+  // capture --dompath: --technology (html, uia; auto also takes the browser's own windows). Not for conditions and waits.
+  const webTechnology = useEditorStore((state) => {
+    if ((definition.picker !== 'webElement' && definition.picker !== 'webAnchor') || !state.selectedId) return undefined;
+    const node = findNode(state.commands, state.selectedId)?.node;
+    return node?.type === 'capture' && node.params.action !== 'extract' ? webTechnologyOf(node.params.technology) : undefined;
+  });
   const captureWindow = useMemo(
     () => (isCapturePicker ? captureWindowFor(commands, windowReference) : undefined),
     [isCapturePicker, commands, windowReference],
@@ -505,7 +548,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           <OutcomesInput value={value} onChange={set} />
         ) : definition.picker === 'assignee' ? (
           <AssigneeInput value={value} onChange={set} />
-        ) : definition.kind === 'identifier' && definition.variableType ? (
+        ) : typedIdentifier ? (
           // The variable a typed data command works on (string, number, list…): those of its type are listed.
           <Space.Compact className="w-full">
             <AutoComplete
@@ -513,7 +556,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
               allowClear
               className="w-full"
               style={MONOSPACE}
-              placeholder={t('Choose a variable')}
+              // A variable the command fills may also be a new name.
+              placeholder={filledType ? t('Choose a variable or type a new name') : t('Choose a variable')}
               options={typedVariables.map((variable) => ({ value: variable.name }))}
               notFoundContent={t('No variables of this type yet - use New')}
               filterOption={(input, option) => !input || String(option?.value ?? '').toLowerCase().includes(input.toLowerCase())}
@@ -588,6 +632,25 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
         ) : definition.picker === 'desktopElement' ? (
           <Space.Compact className="w-full">
             {input}
+            {/* Chosen before capturing: once the picker runs, every click picks an element. */}
+            <Select<DesktopTechnology>
+              value={desktopTechnology}
+              onChange={applyCaptureTechnology}
+              popupMatchSelectWidth={false}
+              style={{ width: 104 }}
+              aria-label={t('Technology')}
+              optionLabelProp="short"
+              options={DESKTOP_TECHNOLOGY_OPTIONS.map((option) => ({
+                value: option.value,
+                short: option.value === 'auto' ? option.label : option.value.toUpperCase(),
+                label: (
+                  <div className="flex flex-col" style={{ maxWidth: 320 }}>
+                    <span>{option.label}</span>
+                    <span style={{ color: palette.textSubtle, fontSize: 12, whiteSpace: 'normal' }}>{option.description}</span>
+                  </div>
+                ),
+              }))}
+            />
             <Tooltip title={t('Click the element on the desktop to capture how to find it')}>
               <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
                 {t('Capture')}
@@ -605,11 +668,34 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
                 </Button>
               </Tooltip>
             ) : (
-              <Tooltip title={t('Click the element in Chrome to capture its selector')}>
-                <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
-                  {t('Capture')}
-                </Button>
-              </Tooltip>
+              <>
+                {webTechnology !== undefined && (
+                  // Chosen before capturing, as for desktop elements.
+                  <Select<WebTechnology>
+                    value={webTechnology}
+                    onChange={applyCaptureTechnology}
+                    popupMatchSelectWidth={false}
+                    style={{ width: 104 }}
+                    aria-label={t('Technology')}
+                    optionLabelProp="short"
+                    options={WEB_TECHNOLOGY_OPTIONS.map((option) => ({
+                      value: option.value,
+                      short: option.short,
+                      label: (
+                        <div className="flex flex-col" style={{ maxWidth: 320 }}>
+                          <span>{option.label}</span>
+                          <span style={{ color: palette.textSubtle, fontSize: 12, whiteSpace: 'normal' }}>{option.description}</span>
+                        </div>
+                      ),
+                    }))}
+                  />
+                )}
+                <Tooltip title={webTechnology === 'uia' ? t('Click the element in the browser window or its dialog') : t('Click the element in Chrome to capture its selector')}>
+                  <Button icon={<AimOutlined />} onClick={() => setCaptureOpen(true)}>
+                    {t('Capture')}
+                  </Button>
+                </Tooltip>
+              </>
             )}
           </Space.Compact>
         ) : definition.picker === 'sapElement' ? (
@@ -695,7 +781,7 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           onClose={() => setPickerOpen(false)}
         />
       )}
-      {variableType && (definition.kind === 'value' || (definition.kind === 'identifier' && definition.variableType)) && (
+      {variableType && (definition.kind === 'value' || typedIdentifier) && (
         <AddVariableModal
           open={newTypedOpen}
           existing={variables}
@@ -732,7 +818,11 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           open={captureOpen}
           window={captureWindow}
           browserUrl={captureBrowserUrl}
-          onPick={applyWebCapture}
+          technology={webTechnology}
+          onPick={(element) => {
+            const added = applyWebCapture(element, webTechnology);
+            if (added && isBrowserUiElement(element)) message.info(t('Added {what} for {window}', { what: added, window: element.window.title || element.window.processName }));
+          }}
           onClose={() => setCaptureOpen(false)}
         />
       )}
@@ -741,8 +831,9 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           kind="desktop"
           open={captureOpen}
           window={captureWindow}
+          technology={desktopTechnology}
           onPick={(element) => {
-            const added = applyDesktopCapture(element);
+            const added = applyDesktopCapture(element, desktopTechnology);
             if (added) message.info(t('Added {what} for {window}', { what: added, window: element.window.title || element.window.processName }));
           }}
           onClose={() => setCaptureOpen(false)}
@@ -754,8 +845,10 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           open={captureOpen}
           window={captureWindow}
           browserUrl={captureBrowserUrl}
+          // A browser window element's anchor is in the same window.
+          technology={webTechnology === 'uia' ? 'uia' : undefined}
           // Only the selector: the anchor is a reference point, not the element the command acts on.
-          onPick={(element) => set(element.selector)}
+          onPick={(element) => set(isBrowserUiElement(element) ? formatDesktopLocator({ by: element.by, target: element.target }) : element.selector)}
           onClose={() => setCaptureOpen(false)}
         />
       )}
@@ -764,6 +857,8 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
           kind="desktop"
           open={captureOpen}
           window={captureWindow}
+          // The anchor is found with the command's technology.
+          technology={desktopTechnology}
           onPick={(element) => set(formatDesktopLocator({ by: element.by, target: element.target }))}
           onClose={() => setCaptureOpen(false)}
         />

@@ -53,7 +53,7 @@ Also note:
 
 - Browser pages such as `chrome://` pages, the Web Store and the PDF viewer cannot be captured.
 - Elements inside iframes cannot be captured yet; the iframe itself is selected.
-- A capture waits up to 120 seconds for your click. **Esc** cancels it.
+- A capture waits up to 120 seconds for your click. **Esc** cancels it after you confirm.
 
 ### Desktop capture or recording does not start
 
