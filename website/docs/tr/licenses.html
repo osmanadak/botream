@@ -54,6 +54,15 @@
 </tbody></table>
 </div><p>Her iki izne de sahip bir kullanıcı (örneğin Admin rolünün bir üyesi) hem bir Administrator hem de bir Bot Creator koltuğu kullanır. Devre dışı bırakılmış kullanıcılar, yalnızca görev çalıştıran veya Gelen kutusunu kullanan kullanıcılar ve onay bekleyen, reddedilen ya da devre dışı bırakılan ajanlar koltuk kullanmaz.</p>
 <p>Lisans, bitiş gününün sonuna kadar (UTC) geçerlidir.</p>
+<h2 id="the-server-key"><a class="anchor" href="#the-server-key" aria-hidden="true">#</a>Sunucu anahtarı</h2>
+<p>Her lisans <strong>tek bir sunucu</strong> için düzenlenir. Her Botream sunucusunun, makinenin kimliğinden (Windows makine kimliği) üretilen, <code>7K3QD-M2XRA-9TV4N-HB8EW-C5GJP</code> gibi beş gruptan oluşan 25 karakterlik bir <strong>sunucu anahtarı</strong> vardır. Anahtar aynı makinede yeniden başlatma, yükseltme ve yeniden kurulumdan sonra değişmez; her başka makinede farklıdır.</p>
+<p>Lisans almak için:</p>
+<ol>
+<li><strong>Administration → Licenses</strong> sayfasını açın ve <strong>Server key</strong> değerini kopyalama düğmesiyle kopyalayın.</li>
+<li>Anahtarı lisanslarınızı düzenleyen kişiye gönderin.</li>
+<li>Size gönderilen <code>.lic</code> dosyasını yükleyin. Dosya yalnızca anahtarını taşıdığı sunucuda çalışır.</li>
+</ol>
+<p>Başka bir sunucuya kopyalanan lisans dosyası orada reddedilir. Veritabanı başka bir makineye taşındığında (örneğin yeni donanıma geri yüklenen bir yedek), eski makinede yüklenen lisanslar geçersiz sayılır ve yeni sunucu, kendi anahtarı için bir lisans yüklenene kadar deneme sürümü olarak çalışır. Botream&#39;i başka bir makineye taşımayı planlıyorsanız yeni makinenin anahtarı için önceden lisans isteyin.</p>
 <h2 id="the-trial"><a class="anchor" href="#the-trial" aria-hidden="true">#</a>Deneme sürümü</h2>
 <p>Lisansı olmayan bir sunucu, ilk başlatıldığı andan itibaren kullanıcı ve ajan sınırı olmadan <strong>30 günlük deneme sürümü</strong> olarak çalışır. Yöneticiler uygulamanın üst kısmında kalan günleri gösteren bir şerit görür. Deneme süresi bittiğinde bir lisans yüklenene kadar görevler çalışmaz; geri kalan her şey çalışmaya devam eder.</p>
 <h2 id="uploading-a-license"><a class="anchor" href="#uploading-a-license" aria-hidden="true">#</a>Lisans yükleme</h2>
@@ -61,10 +70,10 @@
 <ol>
 <li><strong>Administration → Licenses</strong> sayfasını açın.</li>
 <li><strong>Browse…</strong> düğmesine tıklayın ve size gönderilen <code>.lic</code> dosyasını seçin.</li>
-<li>Botream dosyanın imzasını denetler ve içeriğini gösterir: müşteri, lisans kimliği, düzenlenme ve bitiş tarihleri ile üç sayı. Yeni lisans kullanımdakinden daha az koltuğa izin veriyorsa onay penceresi bunu belirtir.</li>
+<li>Botream dosyanın imzasını denetler ve içeriğini gösterir: müşteri, lisans kimliği, sunucu anahtarı, düzenlenme ve bitiş tarihleri ile üç sayı. Yeni lisans kullanımdakinden daha az koltuğa izin veriyorsa onay penceresi bunu belirtir.</li>
 <li><strong>Install license</strong> düğmesine tıklayın. Yeni lisans hemen geçerli olur; her yükleme geçmişte saklanır ve <a href="monitoring.html">denetim kaydına</a> (<code>LICENSE_UPLOAD</code>) işlenir.</li>
 </ol>
-<p>Dosya Botream lisansı değilse, düzenlendikten sonra değiştirilmişse (imza artık eşleşmez), başka bir Botream kurulumu için düzenlenmişse veya süresi zaten dolmuşsa reddedilir.</p>
+<p>Dosya Botream lisansı değilse, düzenlendikten sonra değiştirilmişse (imza artık eşleşmez), başka bir Botream kurulumu için düzenlenmişse, başka bir sunucu için düzenlenmişse (sunucu anahtarı bu sunucununki değilse), lisansların tek sunucuya bağlanmasından önce oluşturulmuş eski bir lisanssa veya süresi zaten dolmuşsa reddedilir. İleti her iki sunucu anahtarını da gösterir; böylece doğru lisansı isteyebilirsiniz.</p>
 <p>Sayfa, geçerli lisansı bir durumla — <strong>Valid</strong>, <strong>Expires soon</strong> (30 gün veya daha az), <strong>Expired</strong>, <strong>Trial</strong> ya da <strong>Trial expired</strong> —, kullanımdaki koltukları lisansın izin verdikleriyle birlikte ve yüklenen lisansları gösterir. Birden fazla lisans yüklendiyse, süresi dolmamış en yenisi geçerlidir.</p>
 <h2 id="when-the-license-expires"><a class="anchor" href="#when-the-license-expires" aria-hidden="true">#</a>Lisansın süresi dolduğunda</h2>
 <ul>
@@ -82,7 +91,8 @@
 </ul>
 <p>Bir koltuğu boşaltmak için bir kullanıcıyı devre dışı bırakın, rollerinden birinden izni kaldırın ya da bir ajanı devre dışı bırakın veya reddedin.</p>
 <h2 id="for-whoever-issues-licenses"><a class="anchor" href="#for-whoever-issues-licenses" aria-hidden="true">#</a>Lisans düzenleyenler için</h2>
-<p>Lisanslar, sunucu veya ajan yükleyicilerinin parçası olmayan dahili bir araç olan <strong>Botream License Generator</strong> (<code>Botream-License-Generator.exe</code>) ile oluşturulur. Araç her dosyayı, oluşturulduğu bilgisayardan hiç çıkmayan bir özel anahtarla imzalar; sunucu yalnızca eşleşen açık anahtarı tutar. Aracın nasıl derleneceği ve anahtarının nasıl yedekleneceği için depo README dosyasına bakın.</p>
+<p>Lisanslar, sunucu veya ajan yükleyicilerinin parçası olmayan dahili bir araç olan <strong>Botream License Generator</strong> (<code>Botream-License-Generator.exe</code>) ile oluşturulur. Araç her dosyayı, oluşturulduğu bilgisayardan hiç çıkmayan bir özel anahtarla imzalar; sunucu yalnızca eşleşen açık anahtarı tutar.</p>
+<p>Her lisans müşterinin <strong>sunucu anahtarını</strong> gerektirir: anahtarı formdaki <strong>Server key</strong> alanına yazın (tire ve boşluk isteğe bağlıdır; O, I ve L harfleri 0, 1 ve 1 olarak okunur) ya da komut satırında <code>--server-key</code> ile verin. Anahtar imzalanan içeriğin parçasıdır, bu yüzden dosyada sonradan değiştirilemez. Önerilen dosya adı anahtarın ilk grubunu içerir. Aracın nasıl derleneceği ve anahtarının nasıl yedekleneceği için depo README dosyasına bakın.</p>
 
     </article>
     <nav class="pager">
@@ -91,7 +101,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#what-a-license-counts">Lisans neyi sayar</a></li><li class="d2"><a href="#the-trial">Deneme sürümü</a></li><li class="d2"><a href="#uploading-a-license">Lisans yükleme</a></li><li class="d2"><a href="#when-the-license-expires">Lisansın süresi dolduğunda</a></li><li class="d2"><a href="#when-the-seats-are-used-up">Koltuklar dolduğunda</a></li><li class="d2"><a href="#for-whoever-issues-licenses">Lisans düzenleyenler için</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#what-a-license-counts">Lisans neyi sayar</a></li><li class="d2"><a href="#the-server-key">Sunucu anahtarı</a></li><li class="d2"><a href="#the-trial">Deneme sürümü</a></li><li class="d2"><a href="#uploading-a-license">Lisans yükleme</a></li><li class="d2"><a href="#when-the-license-expires">Lisansın süresi dolduğunda</a></li><li class="d2"><a href="#when-the-seats-are-used-up">Koltuklar dolduğunda</a></li><li class="d2"><a href="#for-whoever-issues-licenses">Lisans düzenleyenler için</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

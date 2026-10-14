@@ -16,6 +16,18 @@ Her iki izne de sahip bir kullanıcı (örneğin Admin rolünün bir üyesi) hem
 
 Lisans, bitiş gününün sonuna kadar (UTC) geçerlidir.
 
+## Sunucu anahtarı {#the-server-key}
+
+Her lisans **tek bir sunucu** için düzenlenir. Her Botream sunucusunun, makinenin kimliğinden (Windows makine kimliği) üretilen, `7K3QD-M2XRA-9TV4N-HB8EW-C5GJP` gibi beş gruptan oluşan 25 karakterlik bir **sunucu anahtarı** vardır. Anahtar aynı makinede yeniden başlatma, yükseltme ve yeniden kurulumdan sonra değişmez; her başka makinede farklıdır.
+
+Lisans almak için:
+
+1. **Administration → Licenses** sayfasını açın ve **Server key** değerini kopyalama düğmesiyle kopyalayın.
+2. Anahtarı lisanslarınızı düzenleyen kişiye gönderin.
+3. Size gönderilen `.lic` dosyasını yükleyin. Dosya yalnızca anahtarını taşıdığı sunucuda çalışır.
+
+Başka bir sunucuya kopyalanan lisans dosyası orada reddedilir. Veritabanı başka bir makineye taşındığında (örneğin yeni donanıma geri yüklenen bir yedek), eski makinede yüklenen lisanslar geçersiz sayılır ve yeni sunucu, kendi anahtarı için bir lisans yüklenene kadar deneme sürümü olarak çalışır. Botream'i başka bir makineye taşımayı planlıyorsanız yeni makinenin anahtarı için önceden lisans isteyin.
+
 ## Deneme sürümü {#the-trial}
 
 Lisansı olmayan bir sunucu, ilk başlatıldığı andan itibaren kullanıcı ve ajan sınırı olmadan **30 günlük deneme sürümü** olarak çalışır. Yöneticiler uygulamanın üst kısmında kalan günleri gösteren bir şerit görür. Deneme süresi bittiğinde bir lisans yüklenene kadar görevler çalışmaz; geri kalan her şey çalışmaya devam eder.
@@ -26,10 +38,10 @@ Lisansı olmayan bir sunucu, ilk başlatıldığı andan itibaren kullanıcı ve
 
 1. **Administration → Licenses** sayfasını açın.
 2. **Browse…** düğmesine tıklayın ve size gönderilen `.lic` dosyasını seçin.
-3. Botream dosyanın imzasını denetler ve içeriğini gösterir: müşteri, lisans kimliği, düzenlenme ve bitiş tarihleri ile üç sayı. Yeni lisans kullanımdakinden daha az koltuğa izin veriyorsa onay penceresi bunu belirtir.
+3. Botream dosyanın imzasını denetler ve içeriğini gösterir: müşteri, lisans kimliği, sunucu anahtarı, düzenlenme ve bitiş tarihleri ile üç sayı. Yeni lisans kullanımdakinden daha az koltuğa izin veriyorsa onay penceresi bunu belirtir.
 4. **Install license** düğmesine tıklayın. Yeni lisans hemen geçerli olur; her yükleme geçmişte saklanır ve [denetim kaydına](monitoring.html) (`LICENSE_UPLOAD`) işlenir.
 
-Dosya Botream lisansı değilse, düzenlendikten sonra değiştirilmişse (imza artık eşleşmez), başka bir Botream kurulumu için düzenlenmişse veya süresi zaten dolmuşsa reddedilir.
+Dosya Botream lisansı değilse, düzenlendikten sonra değiştirilmişse (imza artık eşleşmez), başka bir Botream kurulumu için düzenlenmişse, başka bir sunucu için düzenlenmişse (sunucu anahtarı bu sunucununki değilse), lisansların tek sunucuya bağlanmasından önce oluşturulmuş eski bir lisanssa veya süresi zaten dolmuşsa reddedilir. İleti her iki sunucu anahtarını da gösterir; böylece doğru lisansı isteyebilirsiniz.
 
 Sayfa, geçerli lisansı bir durumla — **Valid**, **Expires soon** (30 gün veya daha az), **Expired**, **Trial** ya da **Trial expired** —, kullanımdaki koltukları lisansın izin verdikleriyle birlikte ve yüklenen lisansları gösterir. Birden fazla lisans yüklendiyse, süresi dolmamış en yenisi geçerlidir.
 
@@ -52,4 +64,6 @@ Bir koltuğu boşaltmak için bir kullanıcıyı devre dışı bırakın, roller
 
 ## Lisans düzenleyenler için {#for-whoever-issues-licenses}
 
-Lisanslar, sunucu veya ajan yükleyicilerinin parçası olmayan dahili bir araç olan **Botream License Generator** (`Botream-License-Generator.exe`) ile oluşturulur. Araç her dosyayı, oluşturulduğu bilgisayardan hiç çıkmayan bir özel anahtarla imzalar; sunucu yalnızca eşleşen açık anahtarı tutar. Aracın nasıl derleneceği ve anahtarının nasıl yedekleneceği için depo README dosyasına bakın.
+Lisanslar, sunucu veya ajan yükleyicilerinin parçası olmayan dahili bir araç olan **Botream License Generator** (`Botream-License-Generator.exe`) ile oluşturulur. Araç her dosyayı, oluşturulduğu bilgisayardan hiç çıkmayan bir özel anahtarla imzalar; sunucu yalnızca eşleşen açık anahtarı tutar.
+
+Her lisans müşterinin **sunucu anahtarını** gerektirir: anahtarı formdaki **Server key** alanına yazın (tire ve boşluk isteğe bağlıdır; O, I ve L harfleri 0, 1 ve 1 olarak okunur) ya da komut satırında `--server-key` ile verin. Anahtar imzalanan içeriğin parçasıdır, bu yüzden dosyada sonradan değiştirilemez. Önerilen dosya adı anahtarın ilk grubunu içerir. Aracın nasıl derleneceği ve anahtarının nasıl yedekleneceği için depo README dosyasına bakın.

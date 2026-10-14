@@ -54,6 +54,15 @@
 </tbody></table>
 </div><p>A user who has both permissions (for example a member of the Admin role) takes an Administrator and a Bot Creator seat. Deactivated users, users who only run tasks or use the Inbox, and agents that are waiting for approval, rejected or deactivated take no seat.</p>
 <p>The license is valid through the end of its expiry day (UTC).</p>
+<h2 id="the-server-key"><a class="anchor" href="#the-server-key" aria-hidden="true">#</a>The server key</h2>
+<p>Every license is issued for <strong>one server</strong>. Each Botream server has a <strong>server key</strong>, 25 characters in five groups such as <code>7K3QD-M2XRA-9TV4N-HB8EW-C5GJP</code>, made from the machine&#39;s identity (the Windows machine id). It stays the same across restarts, upgrades and reinstalls on the same machine, and differs on every other machine.</p>
+<p>To get a license:</p>
+<ol>
+<li>Open <strong>Administration → Licenses</strong> and copy the <strong>Server key</strong> with its copy button.</li>
+<li>Send the key to whoever issues your licenses.</li>
+<li>Upload the <code>.lic</code> file you receive. It works only on the server whose key it carries.</li>
+</ol>
+<p>A license file copied to another server is refused there. When the database is moved to another machine (for example a restored backup on new hardware), the licenses uploaded on the old machine no longer count and the new server runs as a trial until a license for its own key is uploaded. When you plan to move Botream to another machine, ask for a license for the new machine&#39;s key beforehand.</p>
 <h2 id="the-trial"><a class="anchor" href="#the-trial" aria-hidden="true">#</a>The trial</h2>
 <p>A server without a license runs as a <strong>30-day trial</strong> from its first start, with no limits on users and agents. Administrators see a banner at the top of the app with the days left. When the trial ends, tasks no longer run until a license is uploaded; everything else keeps working.</p>
 <h2 id="uploading-a-license"><a class="anchor" href="#uploading-a-license" aria-hidden="true">#</a>Uploading a license</h2>
@@ -61,10 +70,10 @@
 <ol>
 <li>Open <strong>Administration → Licenses</strong>.</li>
 <li>Click <strong>Browse…</strong> and choose the <code>.lic</code> file you received.</li>
-<li>Botream checks the file&#39;s signature and shows what it contains: customer, license id, issue and expiry dates, and the three counts. If the new license allows fewer seats than are in use, the confirmation says so.</li>
+<li>Botream checks the file&#39;s signature and shows what it contains: customer, license id, server key, issue and expiry dates, and the three counts. If the new license allows fewer seats than are in use, the confirmation says so.</li>
 <li>Click <strong>Install license</strong>. The new license is in force at once; every upload is kept in the history and recorded in the <a href="monitoring.html">audit log</a> (<code>LICENSE_UPLOAD</code>).</li>
 </ol>
-<p>A file is refused when it is not a Botream license, when it was changed after it was issued (the signature no longer matches), when it was issued for another Botream installation, or when it has already expired.</p>
+<p>A file is refused when it is not a Botream license, when it was changed after it was issued (the signature no longer matches), when it was issued for another Botream installation, when it was issued for another server (its server key is not this server&#39;s), when it is an older license made before licenses were issued for one server, or when it has already expired. The message names both server keys, so you can ask for the right license.</p>
 <p>The page shows the license in force with a status — <strong>Valid</strong>, <strong>Expires soon</strong> (30 days or less), <strong>Expired</strong>, <strong>Trial</strong> or <strong>Trial expired</strong> — the seats in use against what the license allows, and the uploaded licenses. When several licenses were uploaded, the newest one that has not expired is in force.</p>
 <h2 id="when-the-license-expires"><a class="anchor" href="#when-the-license-expires" aria-hidden="true">#</a>When the license expires</h2>
 <ul>
@@ -82,7 +91,8 @@
 </ul>
 <p>To free a seat, deactivate a user, take the permission away from one of their roles, or deactivate or reject an agent.</p>
 <h2 id="for-whoever-issues-licenses"><a class="anchor" href="#for-whoever-issues-licenses" aria-hidden="true">#</a>For whoever issues licenses</h2>
-<p>Licenses are made with the <strong>Botream License Generator</strong> (<code>Botream-License-Generator.exe</code>), an internal tool that is not part of the server or agent installers. It signs each file with a private key that never leaves the computer it was created on; the server only holds the matching public key. See the repository README for how to build it and back up its key.</p>
+<p>Licenses are made with the <strong>Botream License Generator</strong> (<code>Botream-License-Generator.exe</code>), an internal tool that is not part of the server or agent installers. It signs each file with a private key that never leaves the computer it was created on; the server only holds the matching public key.</p>
+<p>Every license needs the customer&#39;s <strong>server key</strong>: type it in the <strong>Server key</strong> field of the form (dashes and spaces are optional, and the letters O, I and L are read as 0, 1 and 1), or pass <code>--server-key</code> on the command line. The key is part of the signed content, so it cannot be changed in the file afterwards. The suggested file name includes the first group of the key. See the repository README for how to build it and back up its key.</p>
 
     </article>
     <nav class="pager">
@@ -91,7 +101,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#what-a-license-counts">What a license counts</a></li><li class="d2"><a href="#the-trial">The trial</a></li><li class="d2"><a href="#uploading-a-license">Uploading a license</a></li><li class="d2"><a href="#when-the-license-expires">When the license expires</a></li><li class="d2"><a href="#when-the-seats-are-used-up">When the seats are used up</a></li><li class="d2"><a href="#for-whoever-issues-licenses">For whoever issues licenses</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#what-a-license-counts">What a license counts</a></li><li class="d2"><a href="#the-server-key">The server key</a></li><li class="d2"><a href="#the-trial">The trial</a></li><li class="d2"><a href="#uploading-a-license">Uploading a license</a></li><li class="d2"><a href="#when-the-license-expires">When the license expires</a></li><li class="d2"><a href="#when-the-seats-are-used-up">When the seats are used up</a></li><li class="d2"><a href="#for-whoever-issues-licenses">For whoever issues licenses</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

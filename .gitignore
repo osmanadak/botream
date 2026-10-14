@@ -53,3 +53,6 @@ test-results/
 # Chrome extension packaging output and its signing key (never commit the key)
 *.pem
 *.crx
+
+# Website mail settings (holds the mailbox password)
+website/api-config.php
