@@ -106,7 +106,7 @@ interface DebugPanelProps {
  * Shift+F11 / Shift+F5), the task's variables at that moment and the live log.
  */
 export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
-  const { message } = App.useApp();
+  const { message, notification } = App.useApp();
   const { execution, logs, finished, debugState } = useExecutionMonitor(executionId);
   const { cancel } = useExecutionMutations();
   const setPaused = useDebugStore((state) => state.setPaused);
@@ -119,6 +119,26 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
     useDebugStore.getState().endSession();
     onClose();
   }, [onClose]);
+  const breakpointCount = useDebugStore((state) => (state.session ? (state.breakpoints[state.session.taskId]?.length ?? 0) : 0));
+
+  // A run that ended without ever stopping, though breakpoints were set, says why that can happen.
+  const stoppedOnce = useRef(false);
+  useEffect(() => {
+    if (debugState) stoppedOnce.current = true;
+  }, [debugState]);
+  const explained = useRef(false);
+  useEffect(() => {
+    if (!finished || execution?.status !== 'Completed' || stoppedOnce.current || explained.current || breakpointCount === 0) return;
+    explained.current = true;
+    notification.info({
+      message: t('The run ended without reaching a breakpoint'),
+      description: t(
+        'Breakpoints stop only on commands that run: not in an if or else section whose condition was false, a loop that had no rounds, a catch when nothing failed, a disabled block or a task called with runtask (open that task and debug it on its own).',
+      ),
+      placement: 'bottomRight',
+      duration: 10,
+    });
+  }, [finished, execution?.status, breakpointCount, notification]);
   useFinishedNotice(execution, finished, finish);
 
   useEffect(() => {
@@ -226,6 +246,12 @@ export function DebugPanel({ executionId, onClose }: DebugPanelProps) {
           ) : (
             <span style={{ color: palette.textMuted }}>
               <Spin indicator={<LoadingOutlined spin />} size="small" /> {t('Running on {agent}…', { agent: execution.agentName })}
+              {' · '}
+              {breakpointCount === 0
+                ? t('no breakpoints: press Pause (F6) to stop')
+                : breakpointCount === 1
+                  ? t('stops at 1 breakpoint')
+                  : t('stops at {count} breakpoints', { count: breakpointCount })}
             </span>
           )}
         </div>

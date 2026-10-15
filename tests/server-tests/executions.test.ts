@@ -513,6 +513,8 @@ describe('agents and executions', () => {
     expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, action: 'stepOver' })).toEqual({ ok: true });
     expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, breakpoints: [] })).toEqual({ ok: true });
     expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id })).toMatchObject({ ok: false });
+    // Breakpoints toggled during the run are mapped like those of the start.
+    expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, breakpoints: ['s', 'c', 'a'] })).toEqual({ ok: true });
     // Blocks run in the stopped run (as the editor has them, saved or not), with the agent's answer.
     const block = { id: 'x', type: 'log', params: { message: 'try $total$' } };
     expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, run: { commands: [block] } })).toEqual({ ok: true });
@@ -521,12 +523,13 @@ describe('agents and executions', () => {
       message: 'Element not found',
     });
     expect(await monitor.emitWithAck(MONITOR_EVENTS.debugCommand, { executionId: id, run: { commands: [] } })).toMatchObject({ ok: false });
-    expect(commands.slice(0, 2)).toEqual([
+    expect(commands.slice(0, 3)).toEqual([
       { executionId: id, action: 'stepOver' },
       { executionId: id, breakpoints: [] },
+      { executionId: id, breakpoints: ['a', 'b'] },
     ]);
     // In the variable syntax this (older-style) test agent knows, like the run itself.
-    expect(commands[2]).toMatchObject({ executionId: id, run: { commands: [{ ...block, params: { message: 'try $total' } }] } });
+    expect(commands[3]).toMatchObject({ executionId: id, run: { commands: [{ ...block, params: { message: 'try $total' } }] } });
 
     // Once finished, the run cannot be controlled any more.
     await agent.emitWithAck(AGENT_EVENTS.complete, { executionId: id, status: 'Completed' });

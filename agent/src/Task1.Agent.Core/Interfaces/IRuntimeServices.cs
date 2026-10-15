@@ -135,8 +135,8 @@ public sealed class InMemoryTaskResolver(IEnumerable<ResolvedTask> tasks) : ITas
         Task.FromResult(_tasks.GetValueOrDefault(name));
 }
 
-/// <summary>A field of <c>ai --action:extract</c>: its name and type (text, number, date, boolean, list).</summary>
-public sealed record AiField(string Name, string Type);
+/// <summary>A field of <c>ai --action:extract</c>: its name and type (text, number, date, boolean, list, or table with <paramref name="Columns"/>).</summary>
+public sealed record AiField(string Name, string Type, IReadOnlyList<AiField>? Columns = null);
 
 /// <summary>A picture the model reads (PNG, JPEG, GIF or WebP).</summary>
 public sealed record AiPicture(string ContentType, byte[] Data);
@@ -154,7 +154,11 @@ public sealed record AiRequest(
     IReadOnlyList<string> Categories,
     string? Text,
     string? Source,
-    AiPicture? Picture);
+    AiPicture? Picture)
+{
+    /// <summary>More pictures after <see cref="Picture"/> (pages of a document); servers before document understanding take one.</summary>
+    public IReadOnlyList<AiPicture> MorePictures { get; init; } = [];
+}
 
 /// <summary>The model that answered and the answer as a DSL value (text, or a record).</summary>
 public sealed record AiAnswer(string Model, object? Value);

@@ -82,6 +82,9 @@ public static class ServiceCollectionExtensions
         // Windows' built-in OCR; hosts may register another IOcrEngine first.
         services.TryAddSingleton<IOcrEngine, WindowsOcr>();
         services.AddSingleton<ICommandExecutor>(provider => new OcrExecutor(provider.GetRequiredService<IDesktopAutomationFactory>(), provider.GetService<IOcrEngine>()));
+        // Document understanding: PDF pages rendered and read with Windows' OCR, fields asked from the server's AI model.
+        services.TryAddSingleton<IDocumentImaging, WindowsDocumentImaging>();
+        services.AddSingleton<ICommandExecutor>(provider => new DocumentExecutor(provider.GetService<IDocumentImaging>(), provider.GetService<IAiClient>()));
         // Waits on files, windows, desktop/web elements and the screen.
         // The wait command also answers the element and picture conditions of if/elseif.
         services.AddSingleton<WaitExecutor>();

@@ -76,7 +76,7 @@ export function buildMessages(request: AiCommandRequest): ChatMessage[] {
       task = request.prompt!.trim();
       break;
     case 'extract': {
-      const fields = request.fields!.map((field) => `- ${field.name} (${TYPE_HINTS[field.type]})`).join('\n');
+      const fields = request.fields!.map((field) => `- ${field.name} (${fieldHint(field)})`).join('\n');
       system =
         `${BASE}\nExtract the requested fields from the input. Answer with exactly one JSON object and nothing else, with exactly these keys:\n${fields}\n` +
         'Use null for a field the input does not contain; never guess. Copy values as they appear unless a type says otherwise.' +
@@ -95,7 +95,7 @@ export function buildMessages(request: AiCommandRequest): ChatMessage[] {
   const source = request.source ? ` (from ${request.source})` : '';
   const text = request.text?.trim() ? `${task}\n\nInput${source}:\n"""\n${request.text}\n"""` : task;
   const content: ChatContent = request.images?.length
-    ? [{ type: 'text', text: request.text?.trim() ? text : `${text}\n\nThe input is the attached picture${source}.` }, ...request.images.map((image) => ({ type: 'image_url' as const, image_url: { url: `data:${image.contentType};base64,${image.data}` } }))]
+    ? [{ type: 'text', text: request.text?.trim() ? text : `${text}\n\nThe input is the attached picture${request.images.length > 1 ? `s (pages in order)` : ``}${source}.` }, ...request.images.map((image) => ({ type: 'image_url' as const, image_url: { url: `data:${image.contentType};base64,${image.data}` } }))]
     : text;
   return [
     { role: 'system', content: system },
@@ -103,13 +103,23 @@ export function buildMessages(request: AiCommandRequest): ChatMessage[] {
   ];
 }
 
+type ExtractFieldSpec = NonNullable<AiCommandRequest['fields']>[number];
+
 const TYPE_HINTS: Record<AiFieldType, string> = {
   text: 'text',
   number: 'a JSON number with a decimal point and no thousands separators or currency, e.g. 1234.5',
   date: 'a date as "YYYY-MM-DD"',
   boolean: 'true or false',
   list: 'a JSON array',
+  table: 'a JSON array of row objects',
 };
+
+/** What the model is told about a field; a table lists its columns (e.g. the line items of an invoice). */
+function fieldHint(field: ExtractFieldSpec): string {
+  if (field.type !== 'table') return TYPE_HINTS[field.type];
+  const columns = (field.columns ?? []).map((column) => `"${column.name}" (${TYPE_HINTS[column.type]})`).join(', ');
+  return `a JSON array with one object per row of the table, each with exactly the keys ${columns}; every row of the table in order, across all pages; [] when there is none`;
+}
 
 /** The first JSON object in the answer (code fences and prose around it are ignored), or null. */
 export function parseJsonObject(answer: string): Record<string, unknown> | null {
@@ -128,7 +138,15 @@ export function parseJsonObject(answer: string): Record<string, unknown> | null 
 /** Exactly the requested fields, typed; keys are matched case-insensitively, missing ones are null. */
 export function normalizeExtract(fields: NonNullable<AiCommandRequest['fields']>, answer: Record<string, unknown>): Record<string, unknown> {
   const lookup = new Map(Object.entries(answer).map(([key, value]) => [key.toLowerCase(), value]));
-  return Object.fromEntries(fields.map((field) => [field.name, convert(field.type, lookup.get(field.name.toLowerCase()))]));
+  return Object.fromEntries(fields.map((field) => [field.name, field.type === 'table' ? convertTable(field, lookup.get(field.name.toLowerCase())) : convert(field.type, lookup.get(field.name.toLowerCase()))]));
+}
+
+/** Rows with exactly the table's columns, typed; anything that is not a list of rows is an empty table. */
+function convertTable(field: ExtractFieldSpec, value: unknown): Record<string, unknown>[] {
+  const rows = Array.isArray(value) ? value : [];
+  return rows
+    .filter((row): row is Record<string, unknown> => row !== null && typeof row === 'object' && !Array.isArray(row))
+    .map((row) => normalizeExtract(field.columns ?? [], row));
 }
 
 function convert(type: AiFieldType, value: unknown): unknown {

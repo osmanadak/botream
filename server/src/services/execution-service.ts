@@ -16,6 +16,8 @@ import {
   tableOperationNeedingNewAgent,
   EXCEL_APP_CAPABILITY,
   excelAppNeedingNewAgent,
+  DOCUMENTS_CAPABILITY,
+  documentNeedingNewAgent,
   DESKTOP_TECHNOLOGY_CAPABILITY,
   desktopTechnologyNeedingNewAgent,
   MONITOR_EVENTS,
@@ -166,6 +168,8 @@ export function resolveBreakpoints(commands: readonly Command[], ids: readonly s
 /** A run started with the debugger, while it is active. */
 interface DebugSession {
   agentId: number;
+  /** The task as stored (steps and disabled commands still in it): breakpoints changed during the run are mapped against it. */
+  commands: readonly Command[];
   /** The last state the agent reported (sent to IDEs that subscribe later). */
   state: DebugState | null;
   /** Monitor sockets watching the run; when none is left the run is stopped after a while. */
@@ -370,7 +374,7 @@ export class ExecutionService {
           ...(debug ? { debug } : {}),
         };
     if (debug) {
-      this.debugSessions.set(executionId, { agentId: agent, state: null, watchers: new Set(), abandonTimer: null });
+      this.debugSessions.set(executionId, { agentId: agent, commands: stored, state: null, watchers: new Set(), abandonTimer: null });
       // The IDE subscribes right after the start; until then the run counts as watched.
       this.scheduleAbandonCheck(executionId);
     }
@@ -572,7 +576,10 @@ export class ExecutionService {
       if (!reply) return { ok: false, message: 'The agent did not answer in time (the commands may still be running)' };
       return reply.ok ? { ok: true } : { ok: false, message: reply.error ?? 'The commands did not go through' };
     }
-    const accepted = await this.hub.sendToAgent(session.agentId, AGENT_EVENTS.debug, command);
+    // Breakpoints toggled during the run are mapped like those of the start: one on a step stops at
+    // its first command, and those in disabled blocks are dropped (the agent never sees either).
+    const forAgent = command.breakpoints ? { ...command, breakpoints: resolveBreakpoints(session.commands, command.breakpoints) } : command;
+    const accepted = await this.hub.sendToAgent(session.agentId, AGENT_EVENTS.debug, forAgent);
     return accepted ? { ok: true } : { ok: false, message: 'The agent did not accept the command (the run may have moved on)' };
   }
 
@@ -596,6 +603,8 @@ export class ExecutionService {
       ...(this.hub.agentSupports(agentId, TABLE_OPERATIONS_CAPABILITY) ? [] : [tableOperationNeedingNewAgent]),
       // excel --engine:excel and the actions only Microsoft Excel has (EXCEL_APP_CAPABILITY).
       ...(this.hub.agentSupports(agentId, EXCEL_APP_CAPABILITY) ? [] : [excelAppNeedingNewAgent]),
+      // The document command (OCR of scanned documents, document understanding) and table fields of ai extract (DOCUMENTS_CAPABILITY).
+      ...(this.hub.agentSupports(agentId, DOCUMENTS_CAPABILITY) ? [] : [documentNeedingNewAgent]),
       // --technology:uia2/uia3 on desktop elements (DESKTOP_TECHNOLOGY_CAPABILITY); older agents always use UI Automation 3.
       ...(this.hub.agentSupports(agentId, DESKTOP_TECHNOLOGY_CAPABILITY) ? [] : [desktopTechnologyNeedingNewAgent]),
     ];

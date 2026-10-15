@@ -25,11 +25,13 @@ public sealed class ServerAiClient(IServiceProvider services) : IAiClient
             ["action"] = request.Action,
             ["prompt"] = request.Prompt,
             ["instructions"] = request.Instructions,
-            ["fields"] = request.Fields.Count == 0 ? null : request.Fields.Select(field => new { name = field.Name, type = field.Type }).ToList(),
+            ["fields"] = request.Fields.Count == 0 ? null : request.Fields.Select(Field).ToList(),
             ["categories"] = request.Categories.Count == 0 ? null : request.Categories,
             ["text"] = request.Text,
             ["source"] = request.Source,
-            ["images"] = request.Picture is { } picture ? new[] { new { contentType = picture.ContentType, data = Convert.ToBase64String(picture.Data) } } : null,
+            ["images"] = request.Picture is { } picture
+                ? new[] { picture }.Concat(request.MorePictures).Select(image => new { contentType = image.ContentType, data = Convert.ToBase64String(image.Data) }).ToList()
+                : null,
         };
         // Leave out what is not set: the server's schema has no nulls.
         foreach (var key in payload.Where(entry => entry.Value is null).Select(entry => entry.Key).ToList()) payload.Remove(key);
@@ -43,5 +45,13 @@ public sealed class ServerAiClient(IServiceProvider services) : IAiClient
         return new AiAnswer(
             reply.TryGetProperty("model", out var model) ? model.GetString() ?? string.Empty : string.Empty,
             reply.TryGetProperty("answer", out var answer) ? JsonValues.FromJson(answer) : null);
+    }
+
+    /// <summary>A field as the server takes it; only tables have columns (older servers know no "columns").</summary>
+    private static Dictionary<string, object?> Field(AiField field)
+    {
+        var sent = new Dictionary<string, object?> { ["name"] = field.Name, ["type"] = field.Type };
+        if (field.Columns is { Count: > 0 } columns) sent["columns"] = columns.Select(column => new { name = column.Name, type = column.Type }).ToList();
+        return sent;
     }
 }

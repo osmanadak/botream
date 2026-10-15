@@ -67,22 +67,69 @@ public sealed partial class AiExecutor(IAiClient? ai = null) : ICommandExecutor
         Web.SetOutput(command, context, value, required: true);
     }
 
-    /// <summary>`InvoiceNo, Date:date, Total:number`: names (identifiers, unique) with an optional type.</summary>
+    /// <summary>
+    /// `InvoiceNo, Date:date, Total:number, Lines:table(Description, Amount:number)`: names
+    /// (identifiers, unique) with an optional type; a table lists its columns (text, number, date, boolean).
+    /// </summary>
     internal static List<AiField> ParseFields(string text)
     {
         var fields = new List<AiField>();
-        foreach (var part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in SplitTopLevel(text))
         {
             var pieces = part.Split(':', 2, StringSplitOptions.TrimEntries);
             var name = pieces[0];
-            var type = pieces.Length > 1 ? pieces[1].ToLowerInvariant() : "text";
+            var type = pieces.Length > 1 ? pieces[1] : "text";
             if (!FieldName().IsMatch(name)) throw new DslRuntimeException($"--fields: '{name}' is not a valid field name (letters, digits and _; e.g. InvoiceNo)");
-            if (!FieldTypes.Contains(type)) throw new DslRuntimeException($"--fields: unknown type '{type}' for {name}. Use text, number, date, boolean or list");
             if (fields.Any(field => field.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) throw new DslRuntimeException($"--fields: {name} is listed twice");
+            var table = TableType().Match(type);
+            if (table.Success)
+            {
+                var columns = new List<AiField>();
+                foreach (var columnText in SplitTopLevel(table.Groups[1].Value))
+                {
+                    var columnPieces = columnText.Split(':', 2, StringSplitOptions.TrimEntries);
+                    var columnType = columnPieces.Length > 1 ? columnPieces[1].ToLowerInvariant() : "text";
+                    if (!FieldName().IsMatch(columnPieces[0])) throw new DslRuntimeException($"--fields: {name}: '{columnPieces[0]}' is not a valid column name");
+                    if (columnType is not ("text" or "number" or "date" or "boolean")) throw new DslRuntimeException($"--fields: {name}: unknown column type '{columnType}'. Use text, number, date or boolean");
+                    if (columns.Any(column => column.Name.Equals(columnPieces[0], StringComparison.OrdinalIgnoreCase))) throw new DslRuntimeException($"--fields: {name}: column {columnPieces[0]} is listed twice");
+                    columns.Add(new AiField(columnPieces[0], columnType));
+                }
+                if (columns.Count == 0) throw new DslRuntimeException($"--fields: {name}: a table needs columns, e.g. {name}:table(Description, Amount:number)");
+                fields.Add(new AiField(name, "table", columns));
+                continue;
+            }
+            type = type.ToLowerInvariant();
+            if (type == "table") throw new DslRuntimeException($"--fields: {name}: a table needs columns, e.g. {name}:table(Description, Amount:number)");
+            if (!FieldTypes.Contains(type)) throw new DslRuntimeException($"--fields: unknown type '{type}' for {name}. Use text, number, date, boolean, list or table(...)");
             fields.Add(new AiField(name, type));
         }
         if (fields.Count == 0) throw new DslRuntimeException("--fields lists no field");
         return fields;
+    }
+
+    [GeneratedRegex(@"^table\s*\((.*)\)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex TableType();
+
+    /// <summary>Parts between commas that are not inside parentheses.</summary>
+    private static IEnumerable<string> SplitTopLevel(string text)
+    {
+        var depth = 0;
+        var current = new StringBuilder();
+        foreach (var character in text)
+        {
+            if (character == '(') depth++;
+            if (character == ')') depth = Math.Max(0, depth - 1);
+            if (character == ',' && depth == 0)
+            {
+                if (current.ToString().Trim() is { Length: > 0 } part) yield return part;
+                current.Clear();
+            }
+            else
+            {
+                current.Append(character);
+            }
+        }
+        if (current.ToString().Trim() is { Length: > 0 } last) yield return last;
     }
 
     internal static List<string> ParseCategories(string text)
@@ -160,9 +207,22 @@ public sealed partial class AiExecutor(IAiClient? ai = null) : ICommandExecutor
         {
             var value = source is not null && source.TryGetValue(field.Name, out var found) ? found : null;
             if (field.Type == "date" && value is string text && DateTime.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) value = date;
+            // A table becomes a data table with the requested columns (also when it has no rows).
+            if (field.Type == "table") value = TypedTable(value, field.Columns ?? []);
             record[field.Name] = value;
         }
         return record;
+    }
+
+    private static DataTableValue TypedTable(object? value, IReadOnlyList<AiField> columns)
+    {
+        var table = new DataTableValue(columns.Select(column => column.Name));
+        if (value is not System.Collections.IList rows) return table;
+        foreach (var row in rows)
+        {
+            if (row is IDictionary<string, object?>) table.AddRow(TypedRecord(row, columns));
+        }
+        return table;
     }
 
     private static string Describe(string action, object? value) => action switch

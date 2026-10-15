@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import type * as Monaco from 'monaco-editor';
+import { App } from 'antd';
 import { analyzeDsl, findNode, serializeDsl, withCanonicalLineNumbers, type Command } from '@task1/shared';
 import { selectBreakpoints, useDebugStore } from '@/store/debugStore';
 import { t } from '@/i18n';
@@ -11,16 +12,18 @@ setupMonaco();
 
 const MARKER_OWNER = 'task1-dsl';
 
-/** Which command starts on which line of the text shown (clauses and end lines have none). */
+/** Which command starts on which line of the text shown (end lines have none). */
 interface CommandLines {
   lineOf: Map<string, number>;
   idAt: Map<number, string>;
+  /** else / elseif / catch / finally / case / default lines: a breakpoint there goes on the first command of the section. */
+  clauseAt: Map<number, string | null>;
 }
 
 function commandLines(code: string, commands: readonly Command[]): CommandLines {
   // Canonical text: number the tree. Otherwise the tree came from parsing this text and has its lines.
   const numbered = code === serializeDsl(commands) ? withCanonicalLineNumbers(commands) : commands;
-  const lines: CommandLines = { lineOf: new Map(), idAt: new Map() };
+  const lines: CommandLines = { lineOf: new Map(), idAt: new Map(), clauseAt: new Map() };
   const visit = (list: readonly Command[]) => {
     for (const command of list) {
       if (command.line) {
@@ -28,7 +31,10 @@ function commandLines(code: string, commands: readonly Command[]): CommandLines 
         lines.idAt.set(command.line, command.id);
       }
       if (command.body) visit(command.body);
-      for (const clause of command.branches ?? []) visit(clause.body);
+      for (const clause of command.branches ?? []) {
+        if (clause.line) lines.clauseAt.set(clause.line, clause.body[0]?.id ?? null);
+        visit(clause.body);
+      }
     }
   };
   visit(numbered);
@@ -43,6 +49,7 @@ export function CodeEditor() {
   const readOnly = useEditorStore((state) => state.readOnly);
   const breakpoints = useDebugStore(selectBreakpoints(taskId));
   const paused = useDebugStore((state) => state.paused);
+  const { message } = App.useApp();
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<typeof Monaco | null>(null);
   // Monaco mounts asynchronously; markers can only be set once it exists.
@@ -52,11 +59,18 @@ export function CodeEditor() {
   linesRef.current = lines;
   const decorations = useRef<Monaco.editor.IEditorDecorationsCollection | null>(null);
 
-  /** F9 / a click in the gutter: the breakpoint of the command on that line. */
+  /**
+   * F9 / a click in the gutter: the breakpoint of the command on that line. On a section line (else,
+   * catch, case…) it goes on the section's first command; lines without a command say why nothing happens.
+   */
   const toggleBreakpointAt = (line: number) => {
-    const id = linesRef.current.idAt.get(line);
     const { taskId: current } = useEditorStore.getState();
-    if (id && current !== null) useDebugStore.getState().toggleBreakpoint(current, id);
+    if (current === null) return;
+    const lines = linesRef.current;
+    const id = lines.idAt.get(line) ?? lines.clauseAt.get(line);
+    if (id) useDebugStore.getState().toggleBreakpoint(current, id);
+    else if (lines.clauseAt.has(line)) message.info(t('This section is empty: add a command to it to stop there'));
+    else message.info(t('Breakpoints go on lines with a command (not on end lines, empty lines or lines with errors)'));
   };
 
   // Breakpoints (red dots) and the line a debug run stopped at.

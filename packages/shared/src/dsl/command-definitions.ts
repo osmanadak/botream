@@ -70,6 +70,7 @@ export const COMMAND_NAMES = [
   'json',
   'csv',
   'pdf',
+  'document',
   'javascript',
   'database',
   // Communication
@@ -2377,6 +2378,75 @@ const definitions: readonly CommandDefinition[] = [
           description: 'Writes every page to its own PDF (<name>_1.pdf, <name>_2.pdf, …); --output receives the list of files.',
           params: [PDF_FILE, required('folder', 'string', { pathType: 'folder', description: 'Folder for the page files (created when missing)' }), PDF_PASSWORD, OUTPUT],
         },
+      },
+    },
+  },
+  {
+    name: 'document',
+    category: 'Data',
+    kind: 'simple',
+    description:
+      'Document understanding for scanned and digital documents (PDF, PNG, JPG, TIFF, BMP): reads the text with OCR where pages are images, ' +
+      'and with the AI model set up in Settings → AI pulls fields and tables (e.g. invoice lines) out of it, sorts it into categories or answers a question about it. ' +
+      'The model is called through the Botream server, so its key never reaches the robot.',
+    params: [
+      required('file', 'string', { pathType: 'file', primary: true, description: 'The document: a PDF (scanned or digital) or a picture (.png, .jpg, .tif, .bmp)' }),
+      optional('pages', 'string', { description: `${PDF_PAGES_DESCRIPTION}; all pages when empty (PDF only)` }),
+      PDF_PASSWORD,
+      oneOf('ocr', ['auto', 'always', 'never'], {
+        default: 'auto',
+        description: 'auto: OCR only the pages that have no text (scans); always: OCR every page (e.g. a scan with a poor text layer); never: only the text layer',
+      }),
+      optional('language', 'string', { description: 'OCR language installed in Windows, e.g. tr, en, de; the Windows display languages when empty' }),
+    ],
+    discriminator: {
+      param: 'action',
+      required: true,
+      variants: {
+        ocr: {
+          description: 'The text of the document; pages are separated by a line "--- Page n ---" when there are several.',
+          params: [OUTPUT_REQUIRED],
+        },
+        extract: {
+          description:
+            'Pulls fields and tables out of the document into a record, e.g. --fields:"InvoiceNo, Date:date, Total:number, Lines:table(Description, Quantity:number, Amount:number)". ' +
+            'Types: text (default), number, date, boolean, list, and table(columns), which becomes a data table. A field that is not in the document is empty.',
+          params: [
+            required('fields', 'string', { description: 'Comma-separated fields, each optionally :text, :number, :date, :boolean, :list or :table(Column, Column:number, …)' }),
+            optional('required', 'string', { description: 'Comma-separated fields that must be found; the command fails (catch it with try or --onerror) when one is empty' }),
+            optional('instructions', 'string', { description: 'Extra guidance, e.g. "Amounts are in TRY; dates are day/month/year; the supplier is the company at the top"' }),
+            optional('vision', 'boolean', {
+              default: 'true',
+              description: 'Also send pictures of the first pages, so a model that reads images sees the layout and tables (models that do not read images get the text only)',
+            }),
+            TIMEOUT(180),
+            ...RETRY,
+            OUTPUT_REQUIRED,
+          ],
+        },
+        classify: {
+          description: 'Picks the category the document belongs to; the record has Label (one of the categories), Confidence (0 to 1) and Reason.',
+          params: [
+            required('categories', 'string', { description: 'Comma-separated categories, e.g. Invoice, Waybill, Contract, Other' }),
+            optional('instructions', 'string', { description: 'Extra guidance for the model' }),
+            optional('vision', 'boolean', { default: 'true', description: 'Also send pictures of the first pages to models that read images' }),
+            TIMEOUT(180),
+            ...RETRY,
+            OUTPUT_REQUIRED,
+          ],
+        },
+        ask: {
+          description: 'Answers a question about the document in plain text.',
+          params: [
+            required('prompt', 'string', { description: 'The question or task, e.g. "Who signed this contract and until when is it valid?"' }),
+            optional('instructions', 'string', { description: 'Extra guidance for the model' }),
+            optional('vision', 'boolean', { default: 'true', description: 'Also send pictures of the first pages to models that read images' }),
+            TIMEOUT(180),
+            ...RETRY,
+            OUTPUT_REQUIRED,
+          ],
+        },
+        pagecount: { description: 'The number of pages (1 for a picture).', params: [OUTPUT_REQUIRED] },
       },
     },
   },

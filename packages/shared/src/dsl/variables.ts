@@ -4,6 +4,7 @@ import { VARIABLE_TYPES } from '../constants/index.js';
 import { getSpecParams, specFor } from './command-definitions.js';
 import { referenceTo, replaceReferences } from './references.js';
 import { parseExtractColumns } from './web-extract.js';
+import { parseExtractFields } from './documents.js';
 import { joinedColumns, parseJoinKeys, parseTableAggregates, splitColumnList } from './data-tables.js';
 
 export interface DeclaredVariable {
@@ -107,6 +108,7 @@ const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, Va
   humantask: { ask: 'record', create: 'number', wait: 'record', get: 'record' },
   ocr: { read: 'string', readlines: 'list', find: 'record', languages: 'list' },
   ai: { ask: 'string', extract: 'record', classify: 'record' },
+  document: { ocr: 'string', extract: 'record', classify: 'record', ask: 'string', pagecount: 'number' },
 };
 
 /** Commands whose --output always has the same type, whatever the action. */
@@ -200,7 +202,14 @@ const AI_CLASSIFY_FIELDS = ['Label', 'Confidence', 'Reason'];
 /** The record fields of `ai --action:extract --fields:`Name, Total:number`: the names before any type. */
 function aiFieldNames(fields: string | undefined): string[] {
   if (!fields || fields.includes('$')) return [];
-  return fields.split(',').map((field) => field.split(':')[0]!.trim()).filter((name) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name));
+  const parsed = parseExtractFields(fields);
+  if ('fields' in parsed) return parsed.fields.map((field) => field.name);
+  // Only the valid names of a list with a mistake (commas inside table(...) separate columns, not fields).
+  return fields
+    .replace(/\([^)]*\)/g, '')
+    .split(',')
+    .map((field) => field.split(':')[0]!.trim())
+    .filter((name) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name));
 }
 const REST_FIELDS = ['StatusCode', 'IsSuccess', 'Body', 'Json', 'Headers', 'ContentType', 'ElapsedMs', 'File'];
 /** The record `catch --error:name` fills. */
@@ -438,6 +447,8 @@ export function collectVariables(commands: readonly Command[], options: CollectV
         : command.type === 'sap' && p.action === 'getstatusbar' ? SAP_STATUS_FIELDS
         : command.type === 'ai' && p.action === 'classify' ? AI_CLASSIFY_FIELDS
         : command.type === 'ai' && p.action === 'extract' ? aiFieldNames(p.fields)
+        : command.type === 'document' && p.action === 'classify' ? AI_CLASSIFY_FIELDS
+        : command.type === 'document' && p.action === 'extract' ? aiFieldNames(p.fields)
         : undefined;
       if (p.output && fields && fields.length > 0) {
         const record = found.get(p.output);

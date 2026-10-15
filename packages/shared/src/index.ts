@@ -110,7 +110,9 @@ export {
 export * from './dsl/recording.js';
 export * from './dsl/web-extract.js';
 export * from './dsl/mail-loop.js';
+export { reconcileIds } from './dsl/reconcile-ids.js';
 export * from './dsl/data-tables.js';
+export * from './dsl/documents.js';
 export { canRunFrom, isDeclaration, runFrom } from './dsl/run-from.js';
 export * from './dsl/error-handling.js';
 export * from './dsl/formulas.js';

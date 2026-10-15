@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
 import { AGENT_EVENTS, AGENT_NAMESPACE, AI_COMMAND_EVENTS, type ExecuteTaskPayload, type PaginatedAuditLogs, type TaskDetailDto } from '@task1/shared';
-import { parseDate, parseNumber } from '../../server/src/services/ai-command-service.js';
+import { aiCommandRequestSchema, parseExtractFields } from '@task1/shared';
+import { buildMessages, normalizeExtract, parseDate, parseNumber } from '../../server/src/services/ai-command-service.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 
 type Content = string | { type: string; text?: string; image_url?: { url: string } }[];
@@ -168,5 +169,32 @@ describe('the ai command', () => {
     ]);
     expect([parseDate('2026-10-01T00:00:00Z'), parseDate('1.10.2026'), parseDate('October 1st')]).toEqual(['2026-10-01', '2026-10-01', 'October 1st']);
   });
-});
+  it('extracts tables of document understanding as typed rows, and takes several page pictures', () => {
+    const fields = [
+      { name: 'InvoiceNo', type: 'text' as const },
+      { name: 'Lines', type: 'table' as const, columns: [{ name: 'Item', type: 'text' as const }, { name: 'Amount', type: 'number' as const }] },
+    ];
+    expect(normalizeExtract(fields, { invoiceno: 'INV-1', lines: [{ item: 'Paper', amount: '1.250,50' }, { Item: 'Toner' }, 'noise'] })).toEqual({
+      InvoiceNo: 'INV-1',
+      Lines: [{ Item: 'Paper', Amount: 1250.5 }, { Item: 'Toner', Amount: null }],
+    });
+    expect(normalizeExtract(fields, { InvoiceNo: 'INV-2', Lines: 'none' })).toEqual({ InvoiceNo: 'INV-2', Lines: [] });
 
+    const picture = { contentType: 'image/jpeg' as const, data: 'AAAA' };
+    const request = { executionId: '1', action: 'extract' as const, fields, text: 'INVOICE INV-1', images: [picture, picture, picture] };
+    expect(aiCommandRequestSchema.safeParse(request).success).toBe(true);
+    expect(aiCommandRequestSchema.safeParse({ ...request, images: Array(6).fill(picture) }).success).toBe(false);
+    expect(aiCommandRequestSchema.safeParse({ ...request, fields: [{ name: 'Lines', type: 'table' }] }).success).toBe(false);
+    const [system, user] = buildMessages(request);
+    expect(system!.content).toContain('"Item" (text), "Amount" (a JSON number');
+    expect(Array.isArray(user!.content) && user!.content.length).toBe(4);
+  });
+
+  it('parses --fields with table columns', () => {
+    expect(parseExtractFields('No, Lines:table(Item, Qty:number), Tags:list')).toEqual({
+      fields: [{ name: 'No', type: 'text' }, { name: 'Lines', type: 'table', columns: [{ name: 'Item', type: 'text' }, { name: 'Qty', type: 'number' }] }, { name: 'Tags', type: 'list' }],
+    });
+    expect(parseExtractFields('Lines:table')).toEqual({ error: 'Lines: a table needs columns, e.g. Lines:table(Description, Amount:number)' });
+    expect(parseExtractFields('A, a')).toEqual({ error: 'a is listed twice' });
+  });
+});

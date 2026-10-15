@@ -46,6 +46,15 @@ public sealed class WindowsOcr : IOcrEngine
         return await RecognizeAsync(bitmap, language, cancellationToken);
     }
 
+    /// <summary>The text of a picture given as bytes (PNG, JPEG, BMP, TIFF, GIF).</summary>
+    public async Task<OcrReading> ReadPictureAsync(byte[] picture, string? language, CancellationToken cancellationToken)
+    {
+        using var stream = new MemoryStream(picture);
+        using var image = Image.FromStream(stream);
+        using var bitmap = new Bitmap(image);
+        return await RecognizeAsync(bitmap, language, cancellationToken);
+    }
+
     private static OcrEngine CreateEngine(string? language)
     {
         if (string.IsNullOrWhiteSpace(language))

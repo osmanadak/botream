@@ -134,9 +134,14 @@ function ErrorTooltipText({ diagnostics }: { diagnostics: readonly DslDiagnostic
 const BREAKPOINT_COLOR = '#e5484d';
 
 /** The debugger breakpoint of a block: a red dot at the start of the card (a faint ring on hover when unset). */
-function BreakpointDot({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+function BreakpointDot({ active, disabled, onToggle }: { active: boolean; disabled: boolean; onToggle: () => void }) {
+  const title = disabled
+    ? t('A disabled block does not run, so a debug run does not stop here (F9)')
+    : active
+      ? t('Remove breakpoint (F9)')
+      : t('Add breakpoint (F9): a debug run stops before this block');
   return (
-    <Tooltip title={active ? t('Remove breakpoint (F9)') : t('Add breakpoint (F9): a debug run stops before this block')} mouseEnterDelay={0.5}>
+    <Tooltip title={title} mouseEnterDelay={0.5}>
       <button
         type="button"
         aria-label={active ? t('Remove breakpoint') : t('Add breakpoint')}
@@ -148,7 +153,8 @@ function BreakpointDot({ active, onToggle }: { active: boolean; onToggle: () => 
         // Not a drag start.
         onPointerDown={(event) => event.stopPropagation()}
         className={`h-3 w-3 shrink-0 cursor-pointer rounded-full p-0 ${active ? '' : 'opacity-0 group-hover:opacity-100'}`}
-        style={{ border: `1.5px solid ${active ? BREAKPOINT_COLOR : '#f4a3a6'}`, background: active ? BREAKPOINT_COLOR : 'transparent' }}
+        // On a disabled block the dot is hollow: it is kept, but nothing stops there.
+        style={{ border: `1.5px solid ${active ? BREAKPOINT_COLOR : '#f4a3a6'}`, background: active && !disabled ? BREAKPOINT_COLOR : 'transparent' }}
       />
     </Tooltip>
   );
@@ -449,7 +455,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
         opacity: isDragging ? 0.4 : 1,
       }}
     >
-      <BreakpointDot active={hasBreakpoint} onToggle={() => taskId !== null && useDebugStore.getState().toggleBreakpoint(taskId, command.id)} />
+      <BreakpointDot active={hasBreakpoint} disabled={command.disabled === true} onToggle={() => taskId !== null && useDebugStore.getState().toggleBreakpoint(taskId, command.id)} />
       <HolderOutlined className="opacity-0 group-hover:opacity-60" style={{ color: palette.textSubtle, fontSize: 12 }} />
       <CommandIconTile type={command.type} />
       <span style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13, whiteSpace: 'nowrap' }}>

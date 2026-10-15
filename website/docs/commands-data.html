@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Data commands · Botream Docs</title>
-<meta name="description" content="Reference of the Data commands: excel, xml, json, csv, pdf, database.">
+<meta name="description" content="Reference of the Data commands: excel, xml, json, csv, pdf, document, database.">
 <link rel="alternate" hreflang="tr" href="tr/commands-data.html">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
   <main class="content">
     <article>
       <h1>Data commands</h1>
-      <p class="lead"><a href="#excel"><code>excel</code></a> · <a href="#xml"><code>xml</code></a> · <a href="#json"><code>json</code></a> · <a href="#csv"><code>csv</code></a> · <a href="#pdf"><code>pdf</code></a> · <a href="#database"><code>database</code></a></p><section class="command" id="excel">
+      <p class="lead"><a href="#excel"><code>excel</code></a> · <a href="#xml"><code>xml</code></a> · <a href="#json"><code>json</code></a> · <a href="#csv"><code>csv</code></a> · <a href="#pdf"><code>pdf</code></a> · <a href="#document"><code>document</code></a> · <a href="#database"><code>database</code></a></p><section class="command" id="excel">
 <h2 id="excel-heading"><code>excel</code> <span class="command-label">Excel</span></h2>
 <p>Reads and writes Excel workbooks: .xlsx files directly (Excel does not need to be installed), or through an installed Microsoft Excel with --engine:excel (any format Excel opens, macros, refreshing data, PDF export).</p>
 <h4>Actions (<code>--action</code>)</h4>
@@ -436,6 +436,62 @@
 <span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>extractpages <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--pages:</span><span class="tok-str">&quot;2-&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\without-cover.pdf&quot;</span>
 <span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>split <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--folder:</span><span class="tok-str">&quot;C:\Out\pages&quot;</span> <span class="tok-param">--output:</span>pageFiles</code></pre>
 </section>
+<section class="command" id="document">
+<h2 id="document-heading"><code>document</code> <span class="command-label">Document</span></h2>
+<p>Document understanding for scanned and digital documents (PDF, PNG, JPG, TIFF, BMP): reads the text with OCR where pages are images, and with the AI model set up in Settings → AI pulls fields and tables (e.g. invoice lines) out of it, sorts it into categories or answers a question about it. The model is called through the Botream server, so its key never reaches the robot.</p>
+<h4>Parameters of every variant</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">required</span></td><td>text</td><td></td><td>The document: a PDF (scanned or digital) or a picture (.png, .jpg, .tif, .bmp) A file on the agent machine.</td></tr>
+<tr><td><code>--pages</code></td><td>text</td><td></td><td>Page numbers and ranges, e.g. 1-3,5 or 4- (page 4 to the last); all pages when empty (PDF only)</td></tr>
+<tr><td><code>--password</code></td><td>text</td><td></td><td>Password that opens the document, when it is protected</td></tr>
+<tr><td><code>--ocr</code></td><td>one of <code>auto</code>, <code>always</code>, <code>never</code></td><td><code>auto</code></td><td>auto: OCR only the pages that have no text (scans); always: OCR every page (e.g. a scan with a poor text layer); never: only the text layer</td></tr>
+<tr><td><code>--language</code></td><td>text</td><td></td><td>OCR language installed in Windows, e.g. tr, en, de; the Windows display languages when empty</td></tr></tbody></table></div>
+<h4>Actions (<code>--action</code>)</h4>
+<div class="variant"><h5 id="document-ocr"><code>--action:ocr</code></h5>
+<p>The text of the document; pages are separated by a line &quot;--- Page n ---&quot; when there are several.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="document-extract"><code>--action:extract</code></h5>
+<p>Pulls fields and tables out of the document into a record, e.g. --fields:&quot;InvoiceNo, Date:date, Total:number, Lines:table(Description, Quantity:number, Amount:number)&quot;. Types: text (default), number, date, boolean, list, and table(columns), which becomes a data table. A field that is not in the document is empty.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--fields</code> <span class="req">required</span></td><td>text</td><td></td><td>Comma-separated fields, each optionally :text, :number, :date, :boolean, :list or :table(Column, Column:number, …)</td></tr>
+<tr><td><code>--required</code></td><td>text</td><td></td><td>Comma-separated fields that must be found; the command fails (catch it with try or --onerror) when one is empty</td></tr>
+<tr><td><code>--instructions</code></td><td>text</td><td></td><td>Extra guidance, e.g. &quot;Amounts are in TRY; dates are day/month/year; the supplier is the company at the top&quot;</td></tr>
+<tr><td><code>--vision</code></td><td>true / false</td><td><code>true</code></td><td>Also send pictures of the first pages, so a model that reads images sees the layout and tables (models that do not read images get the text only)</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>180</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="document-classify"><code>--action:classify</code></h5>
+<p>Picks the category the document belongs to; the record has Label (one of the categories), Confidence (0 to 1) and Reason.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--categories</code> <span class="req">required</span></td><td>text</td><td></td><td>Comma-separated categories, e.g. Invoice, Waybill, Contract, Other</td></tr>
+<tr><td><code>--instructions</code></td><td>text</td><td></td><td>Extra guidance for the model</td></tr>
+<tr><td><code>--vision</code></td><td>true / false</td><td><code>true</code></td><td>Also send pictures of the first pages to models that read images</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>180</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="document-ask"><code>--action:ask</code></h5>
+<p>Answers a question about the document in plain text.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--prompt</code> <span class="req">required</span></td><td>text</td><td></td><td>The question or task, e.g. &quot;Who signed this contract and until when is it valid?&quot;</td></tr>
+<tr><td><code>--instructions</code></td><td>text</td><td></td><td>Extra guidance for the model</td></tr>
+<tr><td><code>--vision</code></td><td>true / false</td><td><code>true</code></td><td>Also send pictures of the first pages to models that read images</td></tr>
+<tr><td><code>--timeout</code></td><td>number</td><td><code>180</code></td><td>Timeout in seconds</td></tr>
+<tr><td><code>--retry</code></td><td>number</td><td></td><td>Number of retry attempts. When not set, screen and file commands try once more after a passing problem (a page still loading, a covered element, a locked file); 0 turns that off</td></tr>
+<tr><td><code>--retryinterval</code></td><td>number</td><td><code>1</code></td><td>Seconds between retries</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="document-pagecount"><code>--action:pagecount</code></h5>
+<p>The number of pages (1 for a picture).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">document</span> <span class="tok-param">--action:</span>ocr <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\scan.pdf&quot;</span> <span class="tok-param">--language:</span>tr <span class="tok-param">--output:</span>text
+<span class="tok-cmd">document</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\invoice.pdf&quot;</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Date:date, Supplier, Total:number, Lines:table(Description, Quantity:number, Amount:number)&quot;</span> <span class="tok-param">--required:</span><span class="tok-str">&quot;InvoiceNo, Total&quot;</span> <span class="tok-param">--output:</span>invoice
+<span class="tok-cmd">document</span> <span class="tok-param">--action:</span>classify <span class="tok-param">--file:</span><span class="tok-var">$file$</span> <span class="tok-param">--categories:</span><span class="tok-str">&quot;Invoice, Waybill, Contract, Other&quot;</span> <span class="tok-param">--output:</span>kind
+<span class="tok-cmd">document</span> <span class="tok-param">--action:</span>ask <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\contract.pdf&quot;</span> <span class="tok-param">--pages:</span><span class="tok-str">&quot;1-2&quot;</span> <span class="tok-param">--prompt:</span><span class="tok-str">&quot;Who signed this contract and until when is it valid?&quot;</span> <span class="tok-param">--output:</span>answer
+<span class="tok-cmd">document</span> <span class="tok-param">--action:</span>pagecount <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\scan.pdf&quot;</span> <span class="tok-param">--output:</span>pages</code></pre>
+</section>
 <section class="command" id="database">
 <h2 id="database-heading"><code>database</code> <span class="command-label">Database</span></h2>
 <p>Runs database queries; results are stored as datatable variables.</p>
@@ -484,7 +540,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#excel">excel</a></li><li class="d2"><a href="#xml">xml</a></li><li class="d2"><a href="#json">json</a></li><li class="d2"><a href="#csv">csv</a></li><li class="d2"><a href="#pdf">pdf</a></li><li class="d2"><a href="#database">database</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#excel">excel</a></li><li class="d2"><a href="#xml">xml</a></li><li class="d2"><a href="#json">json</a></li><li class="d2"><a href="#csv">csv</a></li><li class="d2"><a href="#pdf">pdf</a></li><li class="d2"><a href="#document">document</a></li><li class="d2"><a href="#database">database</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

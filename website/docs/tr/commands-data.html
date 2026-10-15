@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Veri komutları · Botream Dokümanlar</title>
-<meta name="description" content="Veri komutlarının referansı: excel, xml, json, csv, pdf, database.">
+<meta name="description" content="Veri komutlarının referansı: excel, xml, json, csv, pdf, document, database.">
 <link rel="alternate" hreflang="en" href="../commands-data.html">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
   <main class="content">
     <article>
       <h1>Veri komutları</h1>
-      <p class="lead"><a href="#excel"><code>excel</code></a> · <a href="#xml"><code>xml</code></a> · <a href="#json"><code>json</code></a> · <a href="#csv"><code>csv</code></a> · <a href="#pdf"><code>pdf</code></a> · <a href="#database"><code>database</code></a></p><section class="command" id="excel">
+      <p class="lead"><a href="#excel"><code>excel</code></a> · <a href="#xml"><code>xml</code></a> · <a href="#json"><code>json</code></a> · <a href="#csv"><code>csv</code></a> · <a href="#pdf"><code>pdf</code></a> · <a href="#document"><code>document</code></a> · <a href="#database"><code>database</code></a></p><section class="command" id="excel">
 <h2 id="excel-heading"><code>excel</code> <span class="command-label">Excel</span></h2>
 <p>Excel çalışma kitaplarını okur ve yazar: .xlsx dosyalarını doğrudan (Excel'in kurulu olması gerekmez) ya da --engine:excel ile kurulu bir Microsoft Excel üzerinden (Excel'in açtığı her biçim, makrolar, veri yenileme, PDF'e aktarma).</p>
 <h4>İşlemler (<code>--action</code>)</h4>
@@ -436,6 +436,62 @@
 <span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>extractpages <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--pages:</span><span class="tok-str">&quot;2-&quot;</span> <span class="tok-param">--destination:</span><span class="tok-str">&quot;C:\Out\without-cover.pdf&quot;</span>
 <span class="tok-cmd">pdf</span> <span class="tok-param">--action:</span>split <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\report.pdf&quot;</span> <span class="tok-param">--folder:</span><span class="tok-str">&quot;C:\Out\pages&quot;</span> <span class="tok-param">--output:</span>pageFiles</code></pre>
 </section>
+<section class="command" id="document">
+<h2 id="document-heading"><code>document</code> <span class="command-label">Document</span></h2>
+<p>Taranmış ve dijital dokümanlar için doküman anlama (PDF, PNG, JPG, TIFF, BMP): sayfaları resim olan yerlerde metni OCR ile okur; Settings → AI altında ayarlanan yapay zekâ modeliyle alanları ve tabloları (örneğin fatura kalemleri) çıkarır, dokümanı kategorilere ayırır veya hakkında bir soruyu yanıtlar. Model Botream sunucusu üzerinden çağrılır; anahtarı robota hiç ulaşmaz.</p>
+<h4>Tüm türlerde geçerli parametreler</h4>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--file</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Doküman: bir PDF (taranmış veya dijital) ya da bir resim (.png, .jpg, .tif, .bmp) Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--pages</code></td><td>metin</td><td></td><td>Sayfa numaraları ve aralıkları, örneğin 1-3,5 veya 4- (4. sayfadan sonuna kadar); boşsa tüm sayfalar (yalnızca PDF)</td></tr>
+<tr><td><code>--password</code></td><td>metin</td><td></td><td>Belge korumalıysa onu açan parola</td></tr>
+<tr><td><code>--ocr</code></td><td>şunlardan biri: <code>auto</code>, <code>always</code>, <code>never</code></td><td><code>auto</code></td><td>auto: yalnızca metni olmayan sayfalara (taramalar) OCR uygular; always: her sayfaya OCR uygular (örneğin metin katmanı kötü bir tarama); never: yalnızca metin katmanı</td></tr>
+<tr><td><code>--language</code></td><td>metin</td><td></td><td>Windows'ta yüklü OCR dili, ör. tr, en, de; boşsa Windows görüntüleme dilleri</td></tr></tbody></table></div>
+<h4>İşlemler (<code>--action</code>)</h4>
+<div class="variant"><h5 id="document-ocr"><code>--action:ocr</code></h5>
+<p>Dokümanın metni; birden fazla sayfa varsa sayfalar &quot;--- Page n ---&quot; satırıyla ayrılır.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="document-extract"><code>--action:extract</code></h5>
+<p>Dokümandaki alanları ve tabloları bir kayda çıkarır, örneğin --fields:&quot;InvoiceNo, Date:date, Total:number, Lines:table(Description, Quantity:number, Amount:number)&quot;. Türler: text (varsayılan), number, date, boolean, list ve veri tablosuna dönüşen table(sütunlar). Dokümanda bulunmayan bir alan boş olur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--fields</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Virgülle ayrılmış alanlar; her biri isteğe bağlı olarak :text, :number, :date, :boolean, :list veya :table(Sütun, Sütun:number, …)</td></tr>
+<tr><td><code>--required</code></td><td>metin</td><td></td><td>Bulunması zorunlu alanlar (virgülle ayrılmış); biri boşsa komut hata verir (try veya --onerror ile yakalayın)</td></tr>
+<tr><td><code>--instructions</code></td><td>metin</td><td></td><td>Ek yönlendirme, örneğin &quot;Tutarlar TL'dir; tarihler gün/ay/yıl biçimindedir; tedarikçi en üstteki şirkettir&quot;</td></tr>
+<tr><td><code>--vision</code></td><td>true / false</td><td><code>true</code></td><td>İlk sayfaların resimlerini de gönderir; böylece resim okuyabilen bir model düzeni ve tabloları görür (resim okuyamayan modellere yalnızca metin gider)</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>180</code></td><td>Saniye cinsinden zaman aşımı</td></tr>
+<tr><td><code>--retry</code></td><td>sayı</td><td></td><td>Yeniden deneme sayısı. Belirtilmezse ekran ve dosya komutları geçici bir sorundan (hâlâ yüklenen bir sayfa, örtülü bir öğe, kilitli bir dosya) sonra bir kez daha dener; 0 bunu kapatır</td></tr>
+<tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="document-classify"><code>--action:classify</code></h5>
+<p>Dokümanın ait olduğu kategoriyi seçer; kayıtta Label (kategorilerden biri), Confidence (0 ile 1 arası) ve Reason bulunur.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--categories</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Virgülle ayrılmış kategoriler, örneğin Invoice, Waybill, Contract, Other</td></tr>
+<tr><td><code>--instructions</code></td><td>metin</td><td></td><td>Model için ek yönlendirme</td></tr>
+<tr><td><code>--vision</code></td><td>true / false</td><td><code>true</code></td><td>Resim okuyabilen modellere ilk sayfaların resimlerini de gönderir</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>180</code></td><td>Saniye cinsinden zaman aşımı</td></tr>
+<tr><td><code>--retry</code></td><td>sayı</td><td></td><td>Yeniden deneme sayısı. Belirtilmezse ekran ve dosya komutları geçici bir sorundan (hâlâ yüklenen bir sayfa, örtülü bir öğe, kilitli bir dosya) sonra bir kez daha dener; 0 bunu kapatır</td></tr>
+<tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="document-ask"><code>--action:ask</code></h5>
+<p>Doküman hakkındaki bir soruyu düz metinle yanıtlar.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--prompt</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Soru veya görev, örneğin &quot;Bu sözleşmeyi kim imzaladı ve ne zamana kadar geçerli?&quot;</td></tr>
+<tr><td><code>--instructions</code></td><td>metin</td><td></td><td>Model için ek yönlendirme</td></tr>
+<tr><td><code>--vision</code></td><td>true / false</td><td><code>true</code></td><td>Resim okuyabilen modellere ilk sayfaların resimlerini de gönderir</td></tr>
+<tr><td><code>--timeout</code></td><td>sayı</td><td><code>180</code></td><td>Saniye cinsinden zaman aşımı</td></tr>
+<tr><td><code>--retry</code></td><td>sayı</td><td></td><td>Yeniden deneme sayısı. Belirtilmezse ekran ve dosya komutları geçici bir sorundan (hâlâ yüklenen bir sayfa, örtülü bir öğe, kilitli bir dosya) sonra bir kez daha dener; 0 bunu kapatır</td></tr>
+<tr><td><code>--retryinterval</code></td><td>sayı</td><td><code>1</code></td><td>Yeniden denemeler arasındaki saniye</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="document-pagecount"><code>--action:pagecount</code></h5>
+<p>Sayfa sayısı (bir resim için 1).</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">document</span> <span class="tok-param">--action:</span>ocr <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\scan.pdf&quot;</span> <span class="tok-param">--language:</span>tr <span class="tok-param">--output:</span>text
+<span class="tok-cmd">document</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\invoice.pdf&quot;</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Date:date, Supplier, Total:number, Lines:table(Description, Quantity:number, Amount:number)&quot;</span> <span class="tok-param">--required:</span><span class="tok-str">&quot;InvoiceNo, Total&quot;</span> <span class="tok-param">--output:</span>invoice
+<span class="tok-cmd">document</span> <span class="tok-param">--action:</span>classify <span class="tok-param">--file:</span><span class="tok-var">$file$</span> <span class="tok-param">--categories:</span><span class="tok-str">&quot;Invoice, Waybill, Contract, Other&quot;</span> <span class="tok-param">--output:</span>kind
+<span class="tok-cmd">document</span> <span class="tok-param">--action:</span>ask <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\contract.pdf&quot;</span> <span class="tok-param">--pages:</span><span class="tok-str">&quot;1-2&quot;</span> <span class="tok-param">--prompt:</span><span class="tok-str">&quot;Who signed this contract and until when is it valid?&quot;</span> <span class="tok-param">--output:</span>answer
+<span class="tok-cmd">document</span> <span class="tok-param">--action:</span>pagecount <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\scan.pdf&quot;</span> <span class="tok-param">--output:</span>pages</code></pre>
+</section>
 <section class="command" id="database">
 <h2 id="database-heading"><code>database</code> <span class="command-label">Database</span></h2>
 <p>Veritabanı sorguları çalıştırır; sonuçlar veri tablosu değişkenleri olarak saklanır.</p>
@@ -484,7 +540,7 @@
     </nav>
     <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#excel">excel</a></li><li class="d2"><a href="#xml">xml</a></li><li class="d2"><a href="#json">json</a></li><li class="d2"><a href="#csv">csv</a></li><li class="d2"><a href="#pdf">pdf</a></li><li class="d2"><a href="#database">database</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#excel">excel</a></li><li class="d2"><a href="#xml">xml</a></li><li class="d2"><a href="#json">json</a></li><li class="d2"><a href="#csv">csv</a></li><li class="d2"><a href="#pdf">pdf</a></li><li class="d2"><a href="#document">document</a></li><li class="d2"><a href="#database">database</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

@@ -201,6 +201,10 @@ const tr: Record<string, string> = {
 
   // Code editor
   'Breakpoint (F9 to remove)': 'Kesme noktası (kaldırmak için F9)',
+  'This section is empty: add a command to it to stop there': 'Bu bölüm boş: orada durmak için içine bir komut ekleyin',
+  'Breakpoints go on lines with a command (not on end lines, empty lines or lines with errors)':
+    'Kesme noktaları komut olan satırlara konur (bitiş satırlarına, boş satırlara veya hatalı satırlara konmaz)',
+  'A disabled block does not run, so a debug run does not stop here (F9)': 'Devre dışı blok çalışmaz, bu yüzden hata ayıklama burada durmaz (F9)',
   'Toggle breakpoint': 'Kesme noktasını aç/kapat',
   'Read-only: pull the task to change it': 'Salt okunur: değiştirmek için görevi alın',
 

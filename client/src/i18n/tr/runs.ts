@@ -134,6 +134,12 @@ const tr: Record<string, string> = {
   'Stopped before {location}': '{location} öncesinde durdu',
   'Stopped before the next command': 'Sonraki komuttan önce durdu',
   'Running on {agent}…': '{agent} üzerinde çalışıyor…',
+  'no breakpoints: press Pause (F6) to stop': 'kesme noktası yok: durdurmak için Duraklat (F6)',
+  'stops at 1 breakpoint': '1 kesme noktasında durur',
+  'stops at {count} breakpoints': '{count} kesme noktasında durur',
+  'The run ended without reaching a breakpoint': 'Çalıştırma hiçbir kesme noktasına ulaşmadan bitti',
+  'Breakpoints stop only on commands that run: not in an if or else section whose condition was false, a loop that had no rounds, a catch when nothing failed, a disabled block or a task called with runtask (open that task and debug it on its own).':
+    'Kesme noktaları yalnızca çalışan komutlarda durur: koşulu yanlış çıkan bir if veya else bölümünde, hiç turu olmayan bir döngüde, hiçbir şey başarısız olmadığında catch içinde, devre dışı bir blokta veya runtask ile çağrılan bir görevde durmaz (o görevi açıp ayrıca hata ayıklayın).',
   'No catch handles this error. Look at the variables, then Continue to let the run fail (or Stop).':
     'Bu hatayı yakalayan bir catch yok. Değişkenlere bakın, sonra çalıştırmanın başarısız olması için Devam et’e (ya da Durdur’a) basın.',
   Variables: 'Değişkenler',

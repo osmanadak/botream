@@ -138,8 +138,10 @@ public sealed class WaitExecutor(IWebAutomationFactory webFactory, IDesktopAutom
             await Task.Delay(PollInterval, ct);
 
             var current = await desktop.CaptureScreenAsync(window, area, Remaining(), ct);
-            if (current.DifferenceFrom(reference) <= tolerance) continue;
-            if (until == "change") return (true, $"{where} changes");
+            var difference = current.DifferenceFrom(reference);
+            if (difference <= tolerance) continue;
+            // How much changed tells whether a clock, a cursor or a log on the screen ended the wait (raise --tolerance or mark an area).
+            if (until == "change") return (true, $"{where} changes ({difference:0.###}% of the pixels changed, tolerance {tolerance:0.###}%)");
             reference = current;
             unchangedSince = DateTime.UtcNow;
         }

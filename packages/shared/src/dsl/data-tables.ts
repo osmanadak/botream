@@ -126,7 +126,7 @@ function tableOperationOf(command: Command): string | null {
   return null;
 }
 
-function findInTree(commands: readonly Command[], describe: (command: Command) => string | null): string | null {
+export function findInTree(commands: readonly Command[], describe: (command: Command) => string | null): string | null {
   for (const command of commands) {
     if (command.disabled) continue;
     const found = describe(command);

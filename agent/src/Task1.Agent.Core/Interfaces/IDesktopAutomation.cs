@@ -244,6 +244,25 @@ public interface IOcrEngine
 }
 
 /// <summary>
+/// Pictures of documents for the <c>document</c> command: PDF pages rendered as pictures (for OCR and
+/// for models that read images), OCR of such a picture, and a picture made small enough to send.
+/// </summary>
+public interface IDocumentImaging
+{
+    /// <summary>The number of pages of a PDF.</summary>
+    Task<int> PageCountAsync(string path, string? password, CancellationToken cancellationToken);
+
+    /// <summary>PDF pages (numbered from 1) as PNG pictures at <paramref name="dpi"/> dots per inch.</summary>
+    Task<IReadOnlyList<byte[]>> RenderPagesAsync(string path, string? password, IReadOnlyList<int> pages, int dpi, CancellationToken cancellationToken);
+
+    /// <summary>The text of a picture (PNG, JPEG, BMP, TIFF, GIF bytes).</summary>
+    Task<OcrReading> ReadPictureAsync(byte[] picture, string? language, CancellationToken cancellationToken);
+
+    /// <summary>A JPEG of the picture, at most <paramref name="maxSide"/> pixels wide or high and <paramref name="maxBytes"/> long.</summary>
+    byte[] ToJpeg(byte[] picture, int maxSide, int maxBytes);
+}
+
+/// <summary>
 /// Windows UI Automation for one task run. Window lookups wait up to the given timeout;
 /// elements are searched inside the first matching window. Must run in the interactive user
 /// session (not in a Session 0 service).

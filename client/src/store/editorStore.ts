@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { parseDsl, serializeDsl, type Command, type CommandClause, type TaskDetailDto } from '@task1/shared';
+import { parseDsl, reconcileIds, serializeDsl, type Command, type TaskDetailDto } from '@task1/shared';
 import { ancestorsOf } from '@/components/Editor/blockRows';
 
 export type EditorMode = 'blocks' | 'code';
@@ -71,31 +71,6 @@ interface EditorState {
   /** Selects several blocks; the last one becomes primary unless primary is given. */
   selectMany: (ids: string[], primary?: string) => void;
   setMode: (mode: EditorMode) => void;
-}
-
-/**
- * Reuses ids from the previous tree for nodes at the same position with the same type,
- * so re-parsing code keeps block selection and identity stable.
- */
-function reconcileIds(previous: readonly Command[], next: Command[]): Command[] {
-  return next.map((command, index) => {
-    const old = previous[index];
-    if (!old || old.type !== command.type) return command;
-    return {
-      ...command,
-      id: old.id,
-      ...(command.body ? { body: reconcileIds(old.body ?? [], command.body) } : {}),
-      ...(command.branches ? { branches: reconcileClauses(old.branches ?? [], command.branches) } : {}),
-    };
-  });
-}
-
-function reconcileClauses(previous: readonly CommandClause[], next: CommandClause[]): CommandClause[] {
-  return next.map((clause, index) => {
-    const old = previous[index];
-    if (!old || old.type !== clause.type) return clause;
-    return { ...clause, id: old.id, body: reconcileIds(old.body, clause.body) };
-  });
 }
 
 const baseVersionOf = (task: TaskDetailDto): number | null => (task.workspace === 'local' ? (task.local?.baseVersionNumber ?? null) : task.versionNumber);

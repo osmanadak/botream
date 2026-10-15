@@ -17,6 +17,7 @@ import { checkTypedValue, NUMBER_LITERAL } from './values.js';
 import { collectVariables, RESERVED_VARIABLE_NAMES } from './variables.js';
 import { parseExtractColumns } from './web-extract.js';
 import { parseJoinKeys, parseTableAggregates } from './data-tables.js';
+import { parseExtractFields } from './documents.js';
 import { browserUiProblem } from './browser-ui.js';
 
 export { VARIABLE_REFERENCE_PATTERN };
@@ -102,6 +103,7 @@ class CommandValidator {
       const browserUi = browserUiProblem(command);
       if (browserUi) this.report(command, 'invalid-value', browserUi.message, browserUi.param, browserUi.param === 'window' ? 'name' : 'value');
       this.validateTableOperation(command);
+      this.validateExtractFields(command);
       this.validateStructure(command, definition);
       this.validateChildren(command, scope);
     }
@@ -264,6 +266,15 @@ class CommandValidator {
       const parsed = parseJoinKeys(on);
       if ('error' in parsed) this.report(command, 'invalid-value', `--on: ${parsed.error}`, 'on', 'value');
     }
+  }
+
+  /** `--fields` of `document` and `ai --action:extract` (see dsl/documents.ts); values with $variables$ are checked when the task runs. */
+  private validateExtractFields(command: Command): void {
+    if (command.type !== 'document' && command.type !== 'ai') return;
+    const { action, fields } = command.params;
+    if (action !== 'extract' || fields === undefined || fields.includes('$')) return;
+    const parsed = parseExtractFields(fields);
+    if ('error' in parsed) this.report(command, 'invalid-value', `--fields: ${parsed.error}`, 'fields', 'value');
   }
 
   private validateClauseParams(clause: CommandClause): void {

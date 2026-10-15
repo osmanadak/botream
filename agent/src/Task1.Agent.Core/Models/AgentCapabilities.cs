@@ -68,6 +68,13 @@ public static class AgentCapabilities
     /// </summary>
     public const string WebTechnology = "web-technology";
 
+    /// <summary>
+    /// The <c>document</c> command (OCR of scanned documents and document understanding) and
+    /// <c>:table(...)</c> fields of <c>ai --action:extract</c>. The server refuses tasks with them for
+    /// agents that do not announce it.
+    /// </summary>
+    public const string Documents = "documents";
+
     /// <summary>Capabilities every agent of this version has.</summary>
-    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology];
+    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology, Documents];
 }
