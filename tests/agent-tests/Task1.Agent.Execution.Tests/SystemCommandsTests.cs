@@ -34,6 +34,28 @@ public sealed class SystemCommandsTests : IDisposable
         Assert.True(result.Status == ExecutionStatus.Completed, string.Join("\n", log.Messages()));
 
     [Fact]
+    public async Task Files_go_to_base64_text_and_back()
+    {
+        var bytes = new byte[] { 0x25, 0x50, 0x44, 0x46, 0x00, 0xFF, 0xFE, 0x10 };
+        await File.WriteAllBytesAsync(At("doc.pdf"), bytes);
+        var (result, context, log) = await RunAsync(
+        [
+            Cmd("file", P("action", "tobase64"), P("path", At("doc.pdf")), P("output", "data")),
+            Cmd("file", P("action", "frombase64"), P("path", At("out\\copy.pdf")), P("content", "$data$")),
+            // As APIs send it: a data URL, line breaks, URL-safe characters without padding.
+            Cmd("file", P("action", "frombase64"), P("path", At("out\\url.pdf")), P("content", "data:application/pdf;base64,JVBERgD_\n_hA")),
+        ], engine: SystemEngine());
+
+        AssertCompleted(result, log);
+        Assert.Equal("JVBERgD//hA=", context.GetVariable("data"));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(At("out\\copy.pdf")));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(At("out\\url.pdf")));
+
+        var (broken, _, _) = await RunAsync([Cmd("file", P("action", "frombase64"), P("path", At("bad.bin")), P("content", "not base64!"))], engine: SystemEngine());
+        Assert.Equal("--content is not valid Base64 text", broken.Error?.Message);
+    }
+
+    [Fact]
     public async Task File_and_folder_commands_work_together()
     {
         var (result, context, log) = await RunAsync(

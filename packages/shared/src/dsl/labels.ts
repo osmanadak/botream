@@ -36,7 +36,7 @@ const ACRONYMS: Record<string, string> = { url: 'URL', js: 'JS', html: 'HTML', j
   todatatable: 'To data table', stringify: 'To JSON text', isnumber: 'Is number', tonumber: 'To number', toboolean: 'To boolean',
   todatetime: 'To date time', titlecase: 'Title case', lastindexof: 'Last index of', indexof: 'Index of', sqrt: 'Square root',
   notequals: 'Does not equal', notcontains: 'Does not contain', isempty: 'Is empty', isnotempty: 'Is not empty',
-  ondialog: 'Answer dialogs', base64encode: 'Base64 encode', base64decode: 'Base64 decode', saveto: 'Save to',
+  ondialog: 'Answer dialogs', base64encode: 'Base64 encode', base64decode: 'Base64 decode', tobase64: 'To Base64 text', frombase64: 'From Base64 text', saveto: 'Save to',
   ignorecase: 'Ignore case', matches: 'Matches (regex)', equals: 'Equals', contains: 'Contains',
   anchorposition: 'Anchor position', inprogress: 'In progress', ocr: 'OCR', readlines: 'Read lines', languages: 'Languages',
   logon: 'Sign in', logoff: 'Sign off', endothers: 'End the others', statusbar: 'Status bar', unitcount: 'Unit count', humanseconds: 'Human seconds', businessunit: 'Business unit', measure: 'Measure performance', failontimeout: 'Fail on timeout',

@@ -22,6 +22,8 @@ import {
   mailLoginNeedingNewAgent,
   SERVER_MAIL_CAPABILITY,
   serverMailNeedingNewAgent,
+  FILE_BASE64_CAPABILITY,
+  fileBase64NeedingNewAgent,
   DESKTOP_TECHNOLOGY_CAPABILITY,
   desktopTechnologyNeedingNewAgent,
   MONITOR_EVENTS,
@@ -615,6 +617,8 @@ export class ExecutionService {
       ...(this.hub.agentSupports(agentId, MAIL_LOGIN_CAPABILITY) ? [] : [mailLoginNeedingNewAgent]),
       // mail --action:send without --smtp, through the server's mail settings (SERVER_MAIL_CAPABILITY).
       ...(this.hub.agentSupports(agentId, SERVER_MAIL_CAPABILITY) ? [] : [serverMailNeedingNewAgent]),
+      // file --action:tobase64|frombase64 (FILE_BASE64_CAPABILITY).
+      ...(this.hub.agentSupports(agentId, FILE_BASE64_CAPABILITY) ? [] : [fileBase64NeedingNewAgent]),
     ];
     for (const tree of trees) {
       for (const check of checks) {

@@ -2688,6 +2688,14 @@ const definitions: readonly CommandDefinition[] = [
           ],
         },
         append: { params: [FILE_PATH_TO_WRITE, required('content', 'value'), optional('encoding', 'string', { default: 'utf-8' })] },
+        tobase64: {
+          description: 'Reads any file (PDF, picture, Excel…) as Base64 text, e.g. to send it in a restapi body.',
+          params: [FILE_PATH, OUTPUT_REQUIRED],
+        },
+        frombase64: {
+          description: 'Writes Base64 text (e.g. a file from an API answer) to a file, replacing it when it exists. Line breaks, a data URL prefix (data:…;base64,) and URL-safe Base64 are accepted.',
+          params: [FILE_PATH_TO_WRITE, required('content', 'value', { description: 'The Base64 text, e.g. $response.Body.file$' })],
+        },
         wait: { params: [FILE_PATH, TIMEOUT(60), ...RETRY] },
       },
     },

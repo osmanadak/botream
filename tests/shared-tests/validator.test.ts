@@ -268,6 +268,10 @@ describe('params', () => {
     ['loop --type:mail --server:imap.example.com --variable:msg\nendloop', 'Choose the mail account'],
     ['mail --action:send --smtp:mail.example.com --port:465 --authtype:password --from:robot@example.com --to:a@example.com --subject:Hi --body:Hello', '--authtype:password needs the mail account'],
     ['mail --action:move --server:imap.example.com --credential:$mailbox$ --id:7', 'Missing required parameter --target'],
+    ['file --action:tobase64 --path:C:\\invoice.pdf --output:data', null],
+    ['file --action:frombase64 --path:C:\\out\\copy.pdf --content:$data$', null],
+    ['file --action:tobase64 --path:C:\\invoice.pdf', 'Missing required parameter --output'],
+    ['file --action:frombase64 --path:C:\\out\\copy.pdf', 'Missing required parameter --content'],
     // Without --smtp: the server's mail settings, so only the message is needed.
     ['mail --action:send --to:a@example.com --subject:Hi --body:Hello', null],
     ['mail --action:send --to:a@example.com --cc:b@example.com --from:"Robot <robot@example.com>" --attachment:C:\\report.pdf --subject:Hi --body:Hello', null],

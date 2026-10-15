@@ -22,7 +22,7 @@
   </div>
   <a class="site-link" href="../../">Web sitesi</a>
   <a class="lang-link" href="../commands-files-folders" hreflang="en" lang="en">English</a>
-  <span class="version">v0.1.1</span>
+  <span class="version">v0.1.4</span>
 </header>
 <div class="shell">
   <nav class="sidebar" aria-label="Dokümanlar"><a class="nav-site" href="../../">← Web sitesi</a><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="./">Botream dokümantasyonu</a></li><li><a href="quick-start">Hızlı başlangıç</a></li><li><a href="install-server">Sunucuyu kurun</a></li><li><a href="install-agent">Ajanları kurun</a></li><li><a href="install-extension">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor">Görev düzenleyici</a></li><li><a href="dsl">Görev dili (DSL)</a></li><li><a href="variables">Değişkenler ve veri tipleri</a></li><li><a href="formulas">Formüller</a></li><li><a href="web-automation">Web otomasyonu</a></li><li><a href="desktop-automation">Masaüstü otomasyonu</a></li><li><a href="sap">SAP otomasyonu</a></li><li><a href="recorder">Kayıt</a></li><li><a href="finding-elements">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions">Sürümler ve çalışma alanları</a></li><li><a href="documentation">Görev dokümantasyonu</a></li><li><a href="debugging">Hata ayıklama</a></li><li><a href="ai">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents">Ajanlar</a></li><li><a href="running-tasks">Görevleri çalıştırma</a></li><li><a href="schedules">Zamanlamalar</a></li><li><a href="triggers">Tetikleyiciler</a></li><li><a href="queues">İş kuyrukları</a></li><li><a href="inbox">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults">Kasalar ve kimlik bilgileri</a></li><li><a href="performance">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles">Kullanıcılar ve roller</a></li><li><a href="settings">Ayarlar</a></li><li><a href="licenses">Lisanslar</a></li><li><a href="monitoring">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands">Komut referansı</a></li><li class="nested"><a href="commands-variables">Değişkenler</a></li><li class="nested"><a href="commands-condition">Koşul</a></li><li class="nested"><a href="commands-loop">Döngü</a></li><li class="nested"><a href="commands-flow-control">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Masaüstü</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Veri</a></li><li class="nested"><a href="commands-files-folders" aria-current="page">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Sorun giderme ve SSS</a></li></ul></div></nav>
@@ -74,6 +74,16 @@
 <tr><td><code>--content</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td></td></tr>
 <tr><td><code>--encoding</code></td><td>metin</td><td><code>utf-8</code></td><td></td></tr></tbody></table></div>
 </div>
+<div class="variant"><h5 id="file-tobase64"><code>--action:tobase64</code></h5>
+<p>Herhangi bir dosyayı (PDF, resim, Excel…) Base64 metni olarak okur; örneğin bir restapi gövdesinde göndermek için.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Dosya yolu Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-frombase64"><code>--action:frombase64</code></h5>
+<p>Base64 metnini (örneğin bir API yanıtındaki dosyayı) bir dosyaya yazar; dosya varsa üzerine yazar. Satır sonları, data URL öneki (data:…;base64,) ve URL uyumlu Base64 kabul edilir.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Dosya yolu (yoksa oluşturulur) Ajan makinesindeki bir dosya.</td></tr>
+<tr><td><code>--content</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Base64 metni, ör. $response.Body.file$</td></tr></tbody></table></div>
+</div>
 <div class="variant"><h5 id="file-wait"><code>--action:wait</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>Dosya yolu Ajan makinesindeki bir dosya.</td></tr>
 <tr><td><code>--timeout</code></td><td>sayı</td><td><code>60</code></td><td>Saniye cinsinden zaman aşımı</td></tr>
@@ -94,7 +104,9 @@
 <span class="tok-cmd">file</span> <span class="tok-param">--action:</span>write <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\output.txt&quot;</span> <span class="tok-param">--content:</span><span class="tok-var">$result$</span> <span class="tok-param">--encoding:</span><span class="tok-str">&quot;utf-8&quot;</span> <span class="tok-param">--mode:</span>overwrite
 <span class="tok-cmd">file</span> <span class="tok-param">--action:</span>append <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\log.txt&quot;</span> <span class="tok-param">--content:</span><span class="tok-str">&quot;New line of text&quot;</span>
 <span class="tok-cmd">file</span> <span class="tok-param">--action:</span>getinfo <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\a.txt&quot;</span> <span class="tok-param">--output:</span>fileInfo
-<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>wait <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\incoming\report.csv&quot;</span> <span class="tok-param">--timeout:</span>60</code></pre>
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>wait <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\incoming\report.csv&quot;</span> <span class="tok-param">--timeout:</span>60
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>tobase64 <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\invoice.pdf&quot;</span> <span class="tok-param">--output:</span>pdfBase64
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>frombase64 <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\out\copy.pdf&quot;</span> <span class="tok-param">--content:</span><span class="tok-var">$response.Body.file$</span></code></pre>
 </section>
 <section class="command" id="folder">
 <h2 id="folder-heading"><code>folder</code> <span class="command-label">Folder</span></h2>
@@ -183,7 +195,7 @@
       <a class="prev" href="commands-data"><span>Önceki</span>Veri komutları</a>
       <a class="next" href="commands-email-api"><span>Sonraki</span>E-posta ve API komutları</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-15</footer>
+    <footer class="footer">Botream 0.1.4 · Oluşturulma 2026-10-15</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#file">file</a></li><li class="d2"><a href="#folder">folder</a></li><li class="d2"><a href="#zip">zip</a></li></ul></aside>
 </div>

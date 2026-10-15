@@ -22,7 +22,7 @@
   </div>
   <a class="site-link" href="../">Website</a>
   <a class="lang-link" href="tr/commands-files-folders" hreflang="tr" lang="tr">Türkçe</a>
-  <span class="version">v0.1.1</span>
+  <span class="version">v0.1.4</span>
 </header>
 <div class="shell">
   <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="./">Botream documentation</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor">The task editor</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="recorder">Recording</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="debugging">Debugging</a></li><li><a href="ai">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands">Command reference</a></li><li class="nested"><a href="commands-variables">Variables</a></li><li class="nested"><a href="commands-condition">Condition</a></li><li class="nested"><a href="commands-loop">Loop</a></li><li class="nested"><a href="commands-flow-control">Flow Control</a></li><li class="nested"><a href="commands-error-handling">Error Handling</a></li><li class="nested"><a href="commands-wait-delay">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Desktop</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Data</a></li><li class="nested"><a href="commands-files-folders" aria-current="page">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></div></nav>
@@ -74,6 +74,16 @@
 <tr><td><code>--content</code> <span class="req">required</span></td><td>any value</td><td></td><td></td></tr>
 <tr><td><code>--encoding</code></td><td>text</td><td><code>utf-8</code></td><td></td></tr></tbody></table></div>
 </div>
+<div class="variant"><h5 id="file-tobase64"><code>--action:tobase64</code></h5>
+<p>Reads any file (PDF, picture, Excel…) as Base64 text, e.g. to send it in a restapi body.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path A file on the agent machine.</td></tr>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
+</div>
+<div class="variant"><h5 id="file-frombase64"><code>--action:frombase64</code></h5>
+<p>Writes Base64 text (e.g. a file from an API answer) to a file, replacing it when it exists. Line breaks, a data URL prefix (data:…;base64,) and URL-safe Base64 are accepted.</p>
+<div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path (created when missing) A file on the agent machine.</td></tr>
+<tr><td><code>--content</code> <span class="req">required</span></td><td>any value</td><td></td><td>The Base64 text, e.g. $response.Body.file$</td></tr></tbody></table></div>
+</div>
 <div class="variant"><h5 id="file-wait"><code>--action:wait</code></h5>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--path</code> <span class="req">required</span></td><td>text</td><td></td><td>File path A file on the agent machine.</td></tr>
 <tr><td><code>--timeout</code></td><td>number</td><td><code>60</code></td><td>Timeout in seconds</td></tr>
@@ -94,7 +104,9 @@
 <span class="tok-cmd">file</span> <span class="tok-param">--action:</span>write <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\output.txt&quot;</span> <span class="tok-param">--content:</span><span class="tok-var">$result$</span> <span class="tok-param">--encoding:</span><span class="tok-str">&quot;utf-8&quot;</span> <span class="tok-param">--mode:</span>overwrite
 <span class="tok-cmd">file</span> <span class="tok-param">--action:</span>append <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\log.txt&quot;</span> <span class="tok-param">--content:</span><span class="tok-str">&quot;New line of text&quot;</span>
 <span class="tok-cmd">file</span> <span class="tok-param">--action:</span>getinfo <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\a.txt&quot;</span> <span class="tok-param">--output:</span>fileInfo
-<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>wait <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\incoming\report.csv&quot;</span> <span class="tok-param">--timeout:</span>60</code></pre>
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>wait <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\incoming\report.csv&quot;</span> <span class="tok-param">--timeout:</span>60
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>tobase64 <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\invoice.pdf&quot;</span> <span class="tok-param">--output:</span>pdfBase64
+<span class="tok-cmd">file</span> <span class="tok-param">--action:</span>frombase64 <span class="tok-param">--path:</span><span class="tok-str">&quot;C:\out\copy.pdf&quot;</span> <span class="tok-param">--content:</span><span class="tok-var">$response.Body.file$</span></code></pre>
 </section>
 <section class="command" id="folder">
 <h2 id="folder-heading"><code>folder</code> <span class="command-label">Folder</span></h2>
@@ -183,7 +195,7 @@
       <a class="prev" href="commands-data"><span>Previous</span>Data commands</a>
       <a class="next" href="commands-email-api"><span>Next</span>Email &amp; API commands</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-15</footer>
+    <footer class="footer">Botream 0.1.4 · Generated 2026-10-15</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#file">file</a></li><li class="d2"><a href="#folder">folder</a></li><li class="d2"><a href="#zip">zip</a></li></ul></aside>
 </div>

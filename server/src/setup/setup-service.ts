@@ -100,13 +100,16 @@ export class SetupService {
       }
     });
 
-    const encryptionKey = request.encryptionKey || randomBytes(32).toString('base64');
-    const agentRegistrationToken = randomBytes(32).toString('base64url');
+    // A configuration that already has its keys (set up before, now on a new database) keeps them:
+    // vault passwords encrypted with the key stay readable and agents keep their token.
+    const existing = readServerConfig(this.configPath);
+    const encryptionKey = request.encryptionKey || existing.CREDENTIAL_ENCRYPTION_KEY || randomBytes(32).toString('base64');
+    const agentRegistrationToken = existing.AGENT_REGISTRATION_TOKEN || randomBytes(32).toString('base64url');
     writeServerConfig(this.configPath, {
       // Keep what the installer or an administrator put there (e.g. PORT).
-      ...readServerConfig(this.configPath),
+      ...existing,
       DATABASE_URL: databaseUrl,
-      JWT_ACCESS_SECRET: randomBytes(48).toString('base64url'),
+      JWT_ACCESS_SECRET: existing.JWT_ACCESS_SECRET || randomBytes(48).toString('base64url'),
       CREDENTIAL_ENCRYPTION_KEY: encryptionKey,
       AGENT_REGISTRATION_TOKEN: agentRegistrationToken,
     });

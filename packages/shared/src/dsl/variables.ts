@@ -102,7 +102,7 @@ const ACTION_OUTPUT_TYPES: Partial<Record<CommandName, Partial<Record<string, Va
   mouse: { getposition: 'record' },
   process: { exists: 'boolean', kill: 'number', list: 'list' },
   mail: { read: 'list', saveattachments: 'list', count: 'number', folders: 'list' },
-  file: { exists: 'boolean', getinfo: 'record', read: 'string' },
+  file: { exists: 'boolean', getinfo: 'record', read: 'string', tobase64: 'string' },
   folder: { exists: 'boolean', getinfo: 'record', listfiles: 'list', listfolders: 'list' },
   queue: { add: 'string', next: 'record', count: 'number' },
   humantask: { ask: 'record', create: 'number', wait: 'record', get: 'record' },

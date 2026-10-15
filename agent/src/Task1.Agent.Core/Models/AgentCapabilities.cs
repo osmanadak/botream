@@ -85,6 +85,9 @@ public static class AgentCapabilities
     /// <summary><c>mail --action:send</c> without <c>--smtp</c> goes out with the server's mail settings (<c>mail:send</c>).</summary>
     public const string ServerMail = "server-mail";
 
+    /// <summary><c>file --action:tobase64|frombase64</c>.</summary>
+    public const string FileBase64 = "file-base64";
+
     /// <summary>Capabilities every agent of this version has.</summary>
-    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology, Documents, MailLogin, ServerMail];
+    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology, Documents, MailLogin, ServerMail, FileBase64];
 }

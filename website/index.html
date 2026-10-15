@@ -257,9 +257,9 @@
   </defs>
 </svg>
 
-<header class="nav" id="top">
+<header class="nav">
   <div class="wrap nav-inner">
-    <a href="#top" class="nav-logo" aria-label="Botream"><img src="assets/logo.png" alt="Botream"></a>
+    <a href="/" class="nav-logo" aria-label="Botream"><img src="assets/logo.png" alt="Botream"></a>
     <nav class="nav-links" id="nav-links">
       <a href="#how" data-i18n="nav.how">Nasıl çalışır</a>
       <a href="#features" data-i18n="nav.features">Özellikler</a>
@@ -527,7 +527,7 @@
     <img src="assets/logo.png" alt="Botream">
     <span>© <span id="year">2026</span> Botream · <span data-i18n="foot">Robotik süreç otomasyonu</span></span>
     <a href="downloads/Botream-Kurulum-Kilavuzu.pdf" download data-i18n="foot.guide" data-guide-link>Kurulum kılavuzu (PDF)</a>
-    <a href="#top" data-i18n="foot.top">Başa dön ↑</a>
+    <a href="/" data-i18n="foot.top" data-scroll-top>Başa dön ↑</a>
   </div>
 </footer>
 
@@ -707,6 +707,13 @@
       button.disabled = false;
     }
   });
-</script>
+  // Back to top: scroll up on the same page, without a #fragment in the address bar.
+  for (const link of document.querySelectorAll('[data-scroll-top]')) {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    });
+  }</script>
 </body>
 </html>

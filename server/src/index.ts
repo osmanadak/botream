@@ -29,6 +29,17 @@ async function migrate(databaseUrl: string): Promise<Awaited<ReturnType<typeof a
   }
 }
 
+/** Whether the database has any user (after bringing it up to date, so a new database works too). */
+async function hasUsers(databaseUrl: string): Promise<boolean> {
+  await migrate(databaseUrl);
+  const prisma = createPrismaClient(databaseUrl);
+  try {
+    return (await prisma.user.count()) > 0;
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
 async function startServer(): Promise<void> {
   const env = loadEnv(withServerConfig());
   // Migrations first: building the app already reads the database (agents marked offline,
@@ -47,7 +58,10 @@ async function startServer(): Promise<void> {
  */
 async function main(): Promise<void> {
   const env = withServerConfig();
-  if (!needsSetup(env)) return startServer();
+  // Configured, and the database has users: the normal server. A configured server whose
+  // database has no users yet (e.g. the installer pointed an existing configuration at a new
+  // database) shows setup, which then only asks for the first administrator.
+  if (!needsSetup(env) && (await hasUsers(env.DATABASE_URL!))) return startServer();
 
   const host = env.HOST ?? '0.0.0.0';
   const port = Number(env.PORT ?? 3000);

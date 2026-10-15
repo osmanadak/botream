@@ -157,6 +157,14 @@ describe('first-run setup', () => {
       const config = readServerConfig(join(dir, 'server.json'));
       expect(config).toMatchObject({ PORT: '3457', DATABASE_URL: buildDatabaseUrl(prepared) });
       expect(config.JWT_ACCESS_SECRET).toBeTruthy();
+
+      // Set up before (keys in the config), now on a database without users: the keys are kept.
+      const keys = { JWT_ACCESS_SECRET: 'kept-'.padEnd(48, 'j'), CREDENTIAL_ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'), AGENT_REGISTRATION_TOKEN: 'kept-'.padEnd(32, 't') };
+      writeServerConfig(join(dir, 'server.json'), { PORT: '3457', DATABASE_URL: buildDatabaseUrl(prepared), ...keys });
+      const again = await preparedApp.inject({ method: 'POST', url: '/api/setup/complete', payload: {}, remoteAddress: '127.0.0.1' });
+      expect(again.statusCode, again.body).toBe(200);
+      expect(again.json<CompleteSetupResponse>()).toMatchObject({ agentRegistrationToken: keys.AGENT_REGISTRATION_TOKEN, encryptionKey: keys.CREDENTIAL_ENCRYPTION_KEY });
+      expect(readServerConfig(join(dir, 'server.json'))).toMatchObject(keys);
     } finally {
       await preparedApp.close();
       rmSync(dir, { recursive: true, force: true });

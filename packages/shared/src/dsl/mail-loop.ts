@@ -30,6 +30,16 @@ export function serverMailNeedingNewAgent(commands: readonly Command[]): string 
   );
 }
 
+/** Agents that announce it run `file --action:tobase64` and `file --action:frombase64`. */
+export const FILE_BASE64_CAPABILITY = 'file-base64';
+
+/** The first file Base64 action, for agents without FILE_BASE64_CAPABILITY. */
+export function fileBase64NeedingNewAgent(commands: readonly Command[]): string | null {
+  return findInTree(commands, (command) =>
+    command.type === 'file' && (command.params.action === 'tobase64' || command.params.action === 'frombase64') ? `file --action:${command.params.action}` : null,
+  );
+}
+
 /** Params of `loop --type:mail` that belong to the loop itself rather than to the mailbox read. */
 const LOOP_OWN_PARAMS = new Set(['type', 'variable', 'index']);
 

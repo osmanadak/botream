@@ -42,7 +42,7 @@ internal static class FileSystem
     }
 }
 
-/// <summary><c>file --action:copy|move|rename|delete|exists|getinfo|read|write|append|wait</c></summary>
+/// <summary><c>file --action:copy|move|rename|delete|exists|getinfo|read|write|append|tobase64|frombase64|wait</c></summary>
 public sealed class FileExecutor : ICommandExecutor
 {
     public string CommandType => "file";
@@ -92,11 +92,46 @@ public sealed class FileExecutor : ICommandExecutor
                 if (append) await File.AppendAllTextAsync(target, content, FileSystem.Encoding(command, context), cancellationToken);
                 else await File.WriteAllTextAsync(target, content, FileSystem.Encoding(command, context), cancellationToken);
                 break;
+            case "tobase64":
+                Web.SetOutput(command, context, Convert.ToBase64String(await File.ReadAllBytesAsync(ExistingFile(command, context), cancellationToken)), required: true);
+                break;
+            case "frombase64":
+                var file = FileSystem.FullPath(command, context, "path");
+                var bytes = FromBase64(ValueConverter.ToText(command.Value(context, "content")));
+                FileSystem.EnsureParent(file);
+                await File.WriteAllBytesAsync(file, bytes, cancellationToken);
+                context.Log(ExecutionLogLevel.Debug, $"{bytes.Length} bytes written to {file}");
+                break;
             case "wait":
                 await WaitForFileAsync(FileSystem.FullPath(command, context, "path"), TimeSpan.FromSeconds((double)command.Number(context, "timeout", 60)), cancellationToken);
                 break;
             default:
                 throw new DslRuntimeException($"Unknown file action '{command.Param("action")}'");
+        }
+    }
+
+    /// <summary>
+    /// The bytes of a Base64 text as APIs send it: line breaks and spaces are ignored, a data URL
+    /// prefix (<c>data:application/pdf;base64,</c>) is dropped and URL-safe Base64 (- and _) works.
+    /// </summary>
+    internal static byte[] FromBase64(string text)
+    {
+        var data = text.Trim();
+        if (data.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && data.IndexOf(',') is var comma and > 0) data = data[(comma + 1)..];
+        var clean = new StringBuilder(data.Length + 3);
+        foreach (var character in data)
+        {
+            if (char.IsWhiteSpace(character)) continue;
+            clean.Append(character switch { '-' => '+', '_' => '/', _ => character });
+        }
+        while (clean.Length % 4 != 0) clean.Append('=');
+        try
+        {
+            return Convert.FromBase64String(clean.ToString());
+        }
+        catch (FormatException)
+        {
+            throw new DslRuntimeException("--content is not valid Base64 text");
         }
     }
 
