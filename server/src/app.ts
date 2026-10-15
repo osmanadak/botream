@@ -130,7 +130,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const accessService = new AccessService(app.prisma);
   await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET, access: accessService });
   // Before the routes: it documents every route registered after it.
-  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.1' });
+  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.2' });
   if (webRoot) await app.register(webAppPlugin, { root: webRoot });
 
   const auditService = new AuditService(app.prisma);
@@ -150,7 +150,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   });
   const secretBox = new SecretBox(env.CREDENTIAL_ENCRYPTION_KEY);
   const settingsService = new SettingsService(app.prisma, secretBox, auditService);
-  const mailService = new MailService(settingsService, auditService, options.mailTransport);
+  const mailService = new MailService(app.prisma, settingsService, auditService, options.mailTransport);
   const maintenanceService = new MaintenanceService(app.prisma, settingsService, mailService, auditService, app.log);
   const userService = new UserService(app.prisma, auditService, accessService, licenseService);
   const directoryService = new DirectoryService(settingsService, options.directoryConnect, app.prisma);
@@ -280,6 +280,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
       healingService,
       selectorHealthService,
       aiCommandService,
+      mailService,
       triggerService,
       humanTaskService,
       auditService,

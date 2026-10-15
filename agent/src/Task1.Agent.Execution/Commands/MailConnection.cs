@@ -185,11 +185,42 @@ internal sealed class MailConnection
         };
     }
 
+    /// <summary>
+    /// The name this machine introduces itself with to an SMTP server: its DNS name when it has a
+    /// domain, otherwise the address literal of the local address towards the server ([10.0.0.5]).
+    /// </summary>
+    internal static string HeloName(string server, int port)
+    {
+        try
+        {
+            var name = System.Net.Dns.GetHostEntry(string.Empty).HostName;
+            if (name.Contains('.')) return name.ToLowerInvariant();
+        }
+        catch (System.Net.Sockets.SocketException)
+        {
+            // Fall through to the address.
+        }
+        try
+        {
+            // No packet is sent: connecting a UDP socket only picks the local address of the route.
+            using var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp);
+            socket.Connect(server, port);
+            if (socket.LocalEndPoint is System.Net.IPEndPoint local) return $"[{local.Address}]";
+        }
+        catch (System.Net.Sockets.SocketException)
+        {
+            // The server name does not resolve: MailKit reports that when it connects.
+        }
+        return "[127.0.0.1]";
+    }
+
     /// <summary>Connects and signs in. Problems come as <see cref="DslRuntimeException"/>s that say what to check.</summary>
     public async Task OpenAsync(MailService client, CancellationToken cancellationToken)
     {
         client.Timeout = TimeoutSeconds * 1000;
         if (IgnoreCertificate) client.ServerCertificateValidationCallback = (_, _, _, _) => true;
+        // Mail servers often refuse a bare Windows computer name in EHLO ("Invalid HELO name").
+        if (client is MailKit.Net.Smtp.SmtpClient smtp) smtp.LocalDomain = HeloName(Server, Port);
         try
         {
             await client.ConnectAsync(Server, Port, Security, cancellationToken);

@@ -2511,39 +2511,47 @@ const definitions: readonly CommandDefinition[] = [
     category: 'Email & API',
     kind: 'simple',
     description:
-      'Sends email (SMTP) and works with a mailbox (IMAP): read lists messages as records; their Id is what ' +
-      'saveattachments, move, delete and markread take. The account (user name and password) comes from a vault ' +
-      'credential (--vault, --credential) or is typed in (--username, --password; the password is then stored in the task as plain text — prefer a credential).',
+      'Sends email and works with a mailbox (IMAP): read lists messages as records; their Id is what ' +
+      'saveattachments, move, delete and markread take. send uses the mail settings of the Botream server unless --smtp names another server. ' +
+      'The account of a mailbox (or of --smtp) comes from a vault credential (--vault, --credential) or is typed in ' +
+      '(--username, --password; the password is then stored in the task as plain text — prefer a credential).',
     params: [...RETRY],
     discriminator: {
       param: 'action',
       required: true,
       variants: {
         send: {
-          description: 'Sends a message through an SMTP server. A failed send is not repeated by --retry once the server may have taken the message.',
+          description:
+            'Sends a message. Without --smtp it goes out with the mail settings of the Botream server (Administration → Settings → Mail (SMTP)), ' +
+            'so only --to, --subject and --body are needed. With --smtp it goes through that server with its own account. ' +
+            'A failed send is not repeated by --retry once the server may have taken the message.',
           params: [
-            required('smtp', 'string', { description: 'SMTP server, e.g. smtp.gmail.com or smtp.office365.com', suggestions: SMTP_SERVERS }),
-            required('port', 'number', { description: '587 (STARTTLS, usual), 465 (TLS) or 25 (internal relays)' }),
-            MAIL_VAULT,
-            optional('credential', 'value', {
-              description: `${MAIL_CREDENTIAL_DESCRIPTION}. Or type in --username and --password instead; leave all empty for a relay that takes mail without signing in`,
-              picker: 'vaultCredential',
-              primary: true,
-            }),
-            ...MAIL_LOGIN,
-            required('from', 'string', { description: 'Sender address, e.g. bot@company.com or "Robot <bot@company.com>"' }),
             required('to', 'string', { description: 'Recipients, separated by , or ;' }),
+            required('subject', 'string'),
+            required('body', 'string'),
+            optional('attachment', 'string', { description: 'File paths, separated by , or ;', pathType: 'file' }),
             optional('cc', 'string', { description: 'Copy recipients, separated by , or ;' }),
             optional('bcc', 'string', { description: 'Blind copy recipients, separated by , or ;' }),
             optional('replyto', 'string', { description: 'Address that replies go to, when not the sender' }),
-            required('subject', 'string'),
-            required('body', 'string'),
             oneOf('bodytype', ['text', 'html'], { default: 'text' }),
-            optional('attachment', 'string', { description: 'File paths, separated by , or ;', pathType: 'file' }),
             oneOf('priority', ['low', 'normal', 'high'], { default: 'normal', description: 'Importance shown by mail programs' }),
+            optional('from', 'string', {
+              description: 'Sender address, e.g. bot@company.com or "Robot <bot@company.com>". Without --smtp: the sender address of the server\'s mail settings when empty',
+            }),
+            optional('smtp', 'string', {
+              description: 'Your own SMTP server, e.g. smtp.gmail.com or smtp.office365.com. Leave empty to send with the mail settings of the Botream server',
+              suggestions: SMTP_SERVERS,
+            }),
+            optional('port', 'number', { description: 'With --smtp: 587 (STARTTLS, usual), 465 (TLS) or 25 (internal relays)' }),
+            { ...MAIL_VAULT, primary: false },
+            optional('credential', 'value', {
+              description: `With --smtp: ${MAIL_CREDENTIAL_DESCRIPTION}. Or type in --username and --password instead; leave all empty for a relay that takes mail without signing in`,
+              picker: 'vaultCredential',
+            }),
+            ...MAIL_LOGIN,
             ...MAIL_CONNECTION,
             oneOf('authtype', ['password', 'oauth2', 'none'], {
-              description: `password: sign in with the credential or --username/--password; none: send without signing in (relays); ${MAIL_OAUTH_DESCRIPTION}. When not set: password when --credential or --username is set, otherwise none`,
+              description: `With --smtp: password: sign in with the credential or --username/--password; none: send without signing in (relays); ${MAIL_OAUTH_DESCRIPTION}. When not set: password when --credential or --username is set, otherwise none`,
             }),
             ...MAIL_OAUTH,
           ],

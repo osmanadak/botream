@@ -78,7 +78,7 @@ internal static class Credentials
 /// credential (<c>--vault</c> + <c>--credential</c> name, or a credential variable); see
 /// <see cref="MailConnection"/> for the connection settings and error messages.
 /// </summary>
-public sealed class MailExecutor(ICredentialProvider? credentials = null) : ICommandExecutor
+public sealed class MailExecutor(ICredentialProvider? credentials = null, IServerMail? serverMail = null) : ICommandExecutor
 {
     /// <summary>The TLS-from-the-start SMTP port (submissions).</summary>
     private const int SmtpTlsPort = 465;
@@ -97,6 +97,11 @@ public sealed class MailExecutor(ICredentialProvider? credentials = null) : ICom
 
     private async Task SendAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
     {
+        if (command.Param("smtp") is null)
+        {
+            await SendThroughServerAsync(command, context, cancellationToken);
+            return;
+        }
         var message = await BuildMessageAsync(command, context, cancellationToken);
         // Without --authtype it signs in when a credential is given, as it always did.
         var connection = await MailConnection.FromCommandAsync(
@@ -136,16 +141,59 @@ public sealed class MailExecutor(ICredentialProvider? credentials = null) : ICom
         context.Log(ExecutionLogLevel.Info, $"Mail '{message.Subject}' sent to {recipients} recipient(s) through {connection.Server}");
     }
 
+    /// <summary>
+    /// Without --smtp: the message goes to the server, which sends it with its mail settings
+    /// (Settings → Mail (SMTP)); --from is optional there (the settings' sender address).
+    /// </summary>
+    private async Task SendThroughServerAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    {
+        if (serverMail is null)
+        {
+            throw new CommandNotSupportedException("Sending without --smtp uses the mail settings of the Botream server, which this agent is not connected to: give --smtp, --port and --from");
+        }
+        var message = await BuildMessageAsync(command, context, cancellationToken, requireFrom: false);
+        static List<string> Addresses(InternetAddressList list) => list.Mailboxes.Select(mailbox => mailbox.ToString()).ToList();
+        var attachments = new List<ServerMailAttachment>();
+        foreach (var part in message.Attachments.OfType<MimePart>())
+        {
+            using var data = new MemoryStream();
+            await part.Content.DecodeToAsync(data, cancellationToken);
+            attachments.Add(new ServerMailAttachment(part.FileName ?? "attachment", data.ToArray()));
+        }
+        var html = command.Text(context, "bodytype", "text").Equals("html", StringComparison.OrdinalIgnoreCase);
+        var priority = command.Param("priority") is null ? "normal" : command.Text(context, "priority").Trim().ToLowerInvariant();
+        var timeout = TimeSpan.FromSeconds(command.Param("timeout") is null ? 60 : Math.Max(5, (double)command.Number(context, "timeout")));
+        string server;
+        try
+        {
+            server = await serverMail.SendAsync(
+                new ServerMailMessage(
+                    message.From.Mailboxes.FirstOrDefault()?.ToString(),
+                    Addresses(message.To), Addresses(message.Cc), Addresses(message.Bcc), Addresses(message.ReplyTo),
+                    message.Subject, ValueConverter.ToText(command.Value(context, "body")), html, priority, attachments),
+                timeout, cancellationToken);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new DslRuntimeException(exception.Message, exception) { Retryable = false };
+        }
+        var recipients = message.To.Count + message.Cc.Count + message.Bcc.Count;
+        context.Log(ExecutionLogLevel.Info, $"Mail '{message.Subject}' sent to {recipients} recipient(s) through {server} (the mail settings of the Botream server)");
+    }
+
     /// <summary>The message from --from/--to/--cc/--bcc/--replyto/--subject/--body/--attachment/--priority.</summary>
-    private static async Task<MimeMessage> BuildMessageAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken)
+    private static async Task<MimeMessage> BuildMessageAsync(CommandNode command, TaskExecutionContext context, CancellationToken cancellationToken, bool requireFrom = true)
     {
         var message = new MimeMessage();
-        var from = command.Text(context, "from").Trim();
-        if (!MailboxAddress.TryParse(from, out var sender) || string.IsNullOrEmpty(sender.Address))
+        var from = command.Param("from") is null ? string.Empty : command.Text(context, "from").Trim();
+        if (from.Length > 0 || requireFrom)
         {
-            throw new DslRuntimeException($"Invalid email address in --from: '{from}' (e.g. bot@company.com or \"Robot <bot@company.com>\")");
+            if (!MailboxAddress.TryParse(from, out var sender) || string.IsNullOrEmpty(sender.Address))
+            {
+                throw new DslRuntimeException($"Invalid email address in --from: '{from}' (e.g. bot@company.com or \"Robot <bot@company.com>\")");
+            }
+            message.From.Add(sender);
         }
-        message.From.Add(sender);
         AddAddresses(message.To, command, context, "to");
         AddAddresses(message.Cc, command, context, "cc");
         AddAddresses(message.Bcc, command, context, "bcc");

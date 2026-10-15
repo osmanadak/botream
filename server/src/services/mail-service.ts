@@ -1,5 +1,8 @@
+import { createSocket } from 'node:dgram';
+import { hostname } from 'node:os';
 import nodemailer from 'nodemailer';
-import type { SettingValues } from '@task1/shared';
+import type { ServerMailRequest, SettingValues } from '@task1/shared';
+import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
@@ -9,6 +12,15 @@ export interface MailMessage {
   to: string[];
   subject: string;
   text: string;
+  /** Empty: the sender address of the settings. */
+  from?: string;
+  cc?: string[];
+  bcc?: string[];
+  replyTo?: string[];
+  /** The body is HTML. */
+  html?: boolean;
+  priority?: 'low' | 'normal' | 'high';
+  attachments?: { filename: string; content: Buffer }[];
 }
 
 type SmtpSettings = Pick<SettingValues, 'smtp.host' | 'smtp.port' | 'smtp.secure' | 'smtp.username' | 'smtp.password' | 'smtp.from'>;
@@ -28,9 +40,33 @@ export function smtpSecure(port: number, secure: boolean): boolean {
   return secure;
 }
 
+/**
+ * The name the server introduces itself with (EHLO). Mail servers often refuse a bare Windows
+ * computer name (DESKTOP-ABC123: "Invalid HELO name"), so without a dotted name the address
+ * literal of the local address towards the mail server is used, e.g. [10.0.0.5].
+ */
+export async function heloName(host: string, port: number): Promise<string> {
+  const name = hostname();
+  if (name.includes('.')) return name.toLowerCase();
+  return new Promise((resolve) => {
+    const socket = createSocket('udp4');
+    let finished = false;
+    const done = (value: string) => {
+      if (finished) return;
+      finished = true;
+      socket.close();
+      resolve(value);
+    };
+    socket.on('error', () => done('[127.0.0.1]'));
+    // No packet is sent: connecting a UDP socket only picks the local address of the route.
+    socket.connect(port, host, () => done(`[${socket.address().address}]`));
+  });
+}
+
 export const nodemailerTransport: MailTransport = async (smtp, message) => {
   const transporter = nodemailer.createTransport({
     host: smtp['smtp.host'],
+    name: await heloName(smtp['smtp.host'], smtp['smtp.port']),
     port: smtp['smtp.port'],
     secure: smtpSecure(smtp['smtp.port'], smtp['smtp.secure']),
     ...(smtp['smtp.username'] ? { auth: { user: smtp['smtp.username'], pass: smtp['smtp.password'] } } : {}),
@@ -39,7 +75,17 @@ export const nodemailerTransport: MailTransport = async (smtp, message) => {
     socketTimeout: 30_000,
   });
   try {
-    await transporter.sendMail({ from: smtp['smtp.from'], to: message.to, subject: message.subject, text: message.text });
+    await transporter.sendMail({
+      from: message.from || smtp['smtp.from'],
+      to: message.to,
+      ...(message.cc?.length ? { cc: message.cc } : {}),
+      ...(message.bcc?.length ? { bcc: message.bcc } : {}),
+      ...(message.replyTo?.length ? { replyTo: message.replyTo } : {}),
+      subject: message.subject,
+      ...(message.html ? { html: message.text } : { text: message.text }),
+      ...(message.priority && message.priority !== 'normal' ? { priority: message.priority } : {}),
+      ...(message.attachments?.length ? { attachments: message.attachments } : {}),
+    });
   } finally {
     transporter.close();
   }
@@ -48,6 +94,7 @@ export const nodemailerTransport: MailTransport = async (smtp, message) => {
 /** Server notifications by email, through the SMTP server configured in the system settings. */
 export class MailService {
   constructor(
+    private readonly prisma: PrismaClient,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
     private readonly transport: MailTransport = nodemailerTransport,
@@ -62,6 +109,36 @@ export class MailService {
     const smtp = await this.settings.getMany(SMTP_KEYS);
     if (!smtp['smtp.host'] || !smtp['smtp.from']) throw AppError.badRequest('Mail is not configured: set the SMTP server and the sender address');
     await this.transport(smtp, message);
+  }
+
+  /**
+   * `mail --action:send` without --smtp from a running task: sent with the server's mail settings.
+   * Refused unless the execution runs on this agent; SMTP errors come back readable (never the password).
+   */
+  async sendForAgent(agentId: number, request: ServerMailRequest): Promise<{ server: string }> {
+    const execution = await this.prisma.execution.findFirst({ where: { id: BigInt(request.executionId), agentId, status: 'Running' }, select: { id: true } });
+    if (!execution) throw AppError.forbidden('The execution is not running on this agent');
+    const smtp = await this.settings.getMany(SMTP_KEYS);
+    if (!smtp['smtp.host'] || !smtp['smtp.from']) {
+      throw AppError.badRequest('Mail is not set up on the Botream server: fill in Administration → Settings → Mail (SMTP), or give the command its own --smtp server');
+    }
+    try {
+      await this.transport(smtp, {
+        from: request.from,
+        to: request.to,
+        cc: request.cc,
+        bcc: request.bcc,
+        replyTo: request.replyTo,
+        subject: request.subject,
+        text: request.body,
+        html: request.html,
+        priority: request.priority,
+        attachments: request.attachments?.map((file) => ({ filename: file.name, content: Buffer.from(file.data, 'base64') })),
+      });
+    } catch (caught) {
+      throw AppError.badRequest(`The mail server ${smtp['smtp.host']} refused the message: ${caught instanceof Error ? caught.message : 'unknown error'}`);
+    }
+    return { server: smtp['smtp.host'] };
   }
 
   /** Sends a test message; SMTP errors come back as a readable 400 (never with the password). */

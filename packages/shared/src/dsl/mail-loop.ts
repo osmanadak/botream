@@ -17,6 +17,19 @@ export function mailLoginNeedingNewAgent(commands: readonly Command[]): string |
   });
 }
 
+/** Agents that announce it send `mail --action:send` without --smtp through the server's mail settings. */
+export const SERVER_MAIL_CAPABILITY = 'server-mail';
+
+/** Params of `mail --action:send` that only apply to an own SMTP server (--smtp). */
+export const SERVER_MAIL_OWN_SMTP_PARAMS = ['port', 'vault', 'credential', 'username', 'password', 'security', 'ssl', 'ignoresslerrors', 'authtype', 'tenant', 'mailbox'] as const;
+
+/** The first `mail --action:send` without --smtp, for agents without SERVER_MAIL_CAPABILITY. */
+export function serverMailNeedingNewAgent(commands: readonly Command[]): string | null {
+  return findInTree(commands, (command) =>
+    command.type === 'mail' && command.params.action === 'send' && command.params.smtp === undefined ? 'mail --action:send with the mail settings of the server (no --smtp)' : null,
+  );
+}
+
 /** Params of `loop --type:mail` that belong to the loop itself rather than to the mailbox read. */
 const LOOP_OWN_PARAMS = new Set(['type', 'variable', 'index']);
 

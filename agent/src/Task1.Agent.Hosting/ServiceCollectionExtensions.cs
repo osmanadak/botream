@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<ICredentialProvider, ServerCredentialProvider>();
         services.TryAddSingleton<IWorkQueueClient, ServerWorkQueueClient>();
         services.TryAddSingleton<IAiClient, ServerAiClient>();
+        services.TryAddSingleton<IServerMail, ServerMailClient>();
         services.TryAddSingleton<ITaskControlClient, ServerTaskControlClient>();
         services.TryAddSingleton<IHumanTaskClient, ServerHumanTaskClient>();
         services.AddTask1Execution();

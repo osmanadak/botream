@@ -268,6 +268,14 @@ describe('params', () => {
     ['loop --type:mail --server:imap.example.com --variable:msg\nendloop', 'Choose the mail account'],
     ['mail --action:send --smtp:mail.example.com --port:465 --authtype:password --from:robot@example.com --to:a@example.com --subject:Hi --body:Hello', '--authtype:password needs the mail account'],
     ['mail --action:move --server:imap.example.com --credential:$mailbox$ --id:7', 'Missing required parameter --target'],
+    // Without --smtp: the server's mail settings, so only the message is needed.
+    ['mail --action:send --to:a@example.com --subject:Hi --body:Hello', null],
+    ['mail --action:send --to:a@example.com --cc:b@example.com --from:"Robot <robot@example.com>" --attachment:C:\\report.pdf --subject:Hi --body:Hello', null],
+    ['mail --action:send --to:a@example.com --username:robot@example.com --subject:Hi --body:Hello', '--username needs --smtp'],
+    ['mail --action:send --to:a@example.com --port:465 --subject:Hi --body:Hello', '--port needs --smtp'],
+    ['mail --action:send --smtp:mail.example.com --to:a@example.com --from:robot@example.com --subject:Hi --body:Hello', '--port is needed with --smtp'],
+    ['mail --action:send --smtp:mail.example.com --port:587 --to:a@example.com --subject:Hi --body:Hello', '--from is needed with --smtp'],
+    ['mail --action:send --subject:Hi --body:Hello', 'Missing required parameter --to'],
     // The account by vault and credential name, the connection settings, the newer filters and actions.
     ['mail --action:send --smtp:smtp.gmail.com --port:587 --vault:Mail --credential:"Robot box" --security:starttls --timeout:30 --from:bot@company.com --to:a@company.com --replyto:help@company.com --priority:high --subject:Hi --body:Hello', null],
     ['mail --action:send --smtp:relay.company.local --port:25 --authtype:none --security:none --from:bot@company.com --to:a@company.com --subject:Hi --body:Hello', null],

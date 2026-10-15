@@ -19,6 +19,7 @@ import { parseExtractColumns } from './web-extract.js';
 import { parseJoinKeys, parseTableAggregates } from './data-tables.js';
 import { parseExtractFields } from './documents.js';
 import { browserUiProblem } from './browser-ui.js';
+import { SERVER_MAIL_OWN_SMTP_PARAMS } from './mail-loop.js';
 
 export { VARIABLE_REFERENCE_PATTERN };
 export const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -286,6 +287,16 @@ class CommandValidator {
     const isLoop = command.type === 'loop' && command.params.type === 'mail';
     if (command.type !== 'mail' && !isLoop) return;
     const { credential, username, password, action, authtype } = command.params;
+    if (command.type === 'mail' && action === 'send' && command.params.smtp === undefined) {
+      // Through the Botream server's mail settings: the account and the connection are the server's.
+      const own = SERVER_MAIL_OWN_SMTP_PARAMS.find((name) => command.params[name] !== undefined);
+      if (own) this.report(command, 'invalid-value', `--${own} needs --smtp: without --smtp the message is sent with the mail settings of the Botream server`, own);
+      return;
+    }
+    if (command.type === 'mail' && action === 'send') {
+      if (command.params.port === undefined) this.report(command, 'missing-param', '--port is needed with --smtp: 587 (STARTTLS), 465 (TLS) or 25', 'port');
+      if (command.params.from === undefined) this.report(command, 'missing-param', '--from is needed with --smtp: the sender address', 'from');
+    }
     if (credential !== undefined && username !== undefined) {
       this.report(command, 'invalid-value', 'Use either --credential or --username and --password for the mail account, not both', 'username', 'name');
     } else if (password !== undefined && username === undefined) {

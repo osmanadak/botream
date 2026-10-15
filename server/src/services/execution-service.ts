@@ -20,6 +20,8 @@ import {
   documentNeedingNewAgent,
   MAIL_LOGIN_CAPABILITY,
   mailLoginNeedingNewAgent,
+  SERVER_MAIL_CAPABILITY,
+  serverMailNeedingNewAgent,
   DESKTOP_TECHNOLOGY_CAPABILITY,
   desktopTechnologyNeedingNewAgent,
   MONITOR_EVENTS,
@@ -611,6 +613,8 @@ export class ExecutionService {
       ...(this.hub.agentSupports(agentId, DESKTOP_TECHNOLOGY_CAPABILITY) ? [] : [desktopTechnologyNeedingNewAgent]),
       // mail --username/--password typed in instead of a vault credential (MAIL_LOGIN_CAPABILITY).
       ...(this.hub.agentSupports(agentId, MAIL_LOGIN_CAPABILITY) ? [] : [mailLoginNeedingNewAgent]),
+      // mail --action:send without --smtp, through the server's mail settings (SERVER_MAIL_CAPABILITY).
+      ...(this.hub.agentSupports(agentId, SERVER_MAIL_CAPABILITY) ? [] : [serverMailNeedingNewAgent]),
     ];
     for (const tree of trees) {
       for (const check of checks) {

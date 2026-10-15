@@ -24,6 +24,8 @@ import {
   HEALING_EVENTS,
   AI_COMMAND_EVENTS,
   aiCommandRequestSchema,
+  SERVER_MAIL_EVENTS,
+  serverMailRequestSchema,
   ELEMENT_EVENTS,
   agentElementHealthPayloadSchema,
   agentHealingPayloadSchema,
@@ -45,6 +47,7 @@ import type { PerformanceService } from '../services/performance-service.js';
 import type { HealingService } from '../services/healing-service.js';
 import type { SelectorHealthService } from '../services/selector-health-service.js';
 import type { AiCommandService } from '../services/ai-command-service.js';
+import type { MailService } from '../services/mail-service.js';
 import type { QueueService } from '../services/queue-service.js';
 import type { TriggerService } from '../services/trigger-service.js';
 import type { HumanTaskService } from '../services/human-task-service.js';
@@ -69,6 +72,7 @@ export interface SocketOptions {
   healingService: HealingService;
   selectorHealthService: SelectorHealthService;
   aiCommandService: AiCommandService;
+  mailService: MailService;
   triggerService: TriggerService;
   humanTaskService: HumanTaskService;
   auditService: AuditService;
@@ -99,7 +103,7 @@ export function attachSocketServer(app: FastifyInstance, options: SocketOptions)
 }
 
 function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server['of']>, options: SocketOptions): void {
-  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService, healingService, selectorHealthService, aiCommandService, triggerService, humanTaskService } = options;
+  const { hub, agentService, executionService, captureService, vaultService, queueService, performanceService, healingService, selectorHealthService, aiCommandService, triggerService, humanTaskService, mailService } = options;
 
   agents.use((socket, next) => {
     void (async () => {
@@ -198,6 +202,16 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       aiCommandService.handle(agentId, parsed.data).then(
         (result) => ack({ ok: true, ...result }),
         (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The AI call failed' }),
+      );
+    });
+    // mail --action:send without --smtp: sent here with the server's mail settings (the SMTP password stays here).
+    socket.on(SERVER_MAIL_EVENTS.send, (raw: unknown, ack?: (reply: unknown) => void) => {
+      if (!ack) return;
+      const parsed = serverMailRequestSchema.safeParse(raw);
+      if (!parsed.success) return ack({ ok: false, reason: `Invalid mail: ${parsed.error.issues[0]?.message ?? 'unknown problem'}` });
+      mailService.sendForAgent(agentId, parsed.data).then(
+        (result) => ack({ ok: true, ...result }),
+        (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The mail could not be sent' }),
       );
     });
     socket.on(QUEUE_EVENTS.request, (raw: unknown, ack?: (reply: unknown) => void) => {

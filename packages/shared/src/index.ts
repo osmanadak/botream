@@ -16,6 +16,7 @@ export * from './schemas/trigger-schemas.js';
 export * from './schemas/performance-schemas.js';
 export * from './schemas/healing-schemas.js';
 export * from './schemas/ai-command-schemas.js';
+export * from './schemas/server-mail-schemas.js';
 export * from './schemas/ai-explore-schemas.js';
 export * from './schemas/admin-schemas.js';
 export * from './schemas/license-schemas.js';

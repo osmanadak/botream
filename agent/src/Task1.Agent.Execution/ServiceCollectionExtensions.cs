@@ -44,7 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICommandExecutor, RunExecutor>();
 
         // Hosts register ICredentialProvider / ITaskResolver when they can reach the server.
-        services.AddSingleton<ICommandExecutor>(provider => new MailExecutor(provider.GetService<ICredentialProvider>()));
+        services.AddSingleton<ICommandExecutor>(provider => new MailExecutor(provider.GetService<ICredentialProvider>(), provider.GetService<IServerMail>()));
         services.AddSingleton<ICommandExecutor>(provider => new RestApiExecutor(provider.GetService<ICredentialProvider>()));
         // The AI model is called by the server; hosts with a connection register IAiClient.
         services.AddSingleton<ICommandExecutor>(provider => new AiExecutor(provider.GetService<IAiClient>()));

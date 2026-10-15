@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using MailKit.Security;
+using Task1.Agent.Core.Interfaces;
 using Task1.Agent.Core.Models;
 using Task1.Agent.Execution.Commands;
 using static Task1.Agent.Execution.Tests.Dsl;
@@ -69,6 +70,65 @@ public sealed class MailSendTests : IDisposable
         Assert.Equal(2, _smtp.Sessions.Count);
         Assert.All(_smtp.Sessions, session => Assert.Null(session.Login));
         Assert.Contains("Choose the mail account: --vault and --credential", missing.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Introduces_itself_with_a_name_mail_servers_accept()
+    {
+        var (result, _, _) = await Run(Cmd("mail", Send()));
+
+        Assert.True(result.Error is null, result.Error?.Message);
+        var ehlo = Assert.Single(_smtp.Sessions).Ehlo;
+        // A domain name or an address literal, never the bare computer name (DESKTOP-ABC123).
+        Assert.Matches(@"^EHLO (\[[0-9.]+\]|\S+\.\S+)$", ehlo ?? string.Empty);
+    }
+
+    private sealed class FakeServerMail(string? refuse = null) : IServerMail
+    {
+        public List<ServerMailMessage> Sent { get; } = [];
+
+        public Task<string> SendAsync(ServerMailMessage message, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            if (refuse is not null) throw new InvalidOperationException(refuse);
+            Sent.Add(message);
+            return Task.FromResult("mail.example.com");
+        }
+    }
+
+    [Fact]
+    public async Task Without_smtp_the_message_goes_out_with_the_server_mail_settings()
+    {
+        var folder = Directory.CreateTempSubdirectory("task1-mail").FullName;
+        try
+        {
+            var file = Path.Combine(folder, "report.txt");
+            await File.WriteAllTextAsync(file, "numbers");
+            var server = new FakeServerMail();
+            var (result, _, log) = await RunAsync(
+                [Cmd("mail", P("action", "send"), P("to", "a@example.com; Boss <b@example.com>"), P("subject", "Report"), P("body", "<b>Done</b>"), P("bodytype", "html"), P("attachment", file))],
+                engine: CreateEngine(new MailExecutor(null, server)));
+
+            Assert.True(result.Error is null, result.Error?.Message);
+            var sent = Assert.Single(server.Sent);
+            Assert.Null(sent.From);
+            Assert.Equal(["a@example.com", "\"Boss\" <b@example.com>"], sent.To);
+            Assert.True(sent.Html);
+            Assert.Equal("<b>Done</b>", sent.Body);
+            var attachment = Assert.Single(sent.Attachments);
+            Assert.Equal("report.txt", attachment.Name);
+            Assert.Equal("numbers", Encoding.UTF8.GetString(attachment.Data));
+            Assert.Contains(log.Messages(), message => message.Contains("through mail.example.com (the mail settings of the Botream server)"));
+            Assert.Empty(_smtp.Sessions);
+
+            var (refused, _, _) = await RunAsync(
+                [Cmd("mail", P("action", "send"), P("to", "a@example.com"), P("subject", "x"), P("body", "y"))],
+                engine: CreateEngine(new MailExecutor(null, new FakeServerMail("Mail is not set up on the Botream server"))));
+            Assert.Equal("Mail is not set up on the Botream server", refused.Error?.Message);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]
@@ -217,6 +277,7 @@ public sealed class MailSendTests : IDisposable
                 while (await reader.ReadLineAsync() is { } line)
                 {
                     session.Commands.Add(line.Split(' ')[0].ToUpperInvariant());
+                    if (line.StartsWith("EHLO", StringComparison.OrdinalIgnoreCase)) session.Ehlo = line;
                     var verb = line.Split(' ')[0].ToUpperInvariant();
                     switch (verb)
                     {
@@ -279,6 +340,7 @@ public sealed class MailSendTests : IDisposable
     private sealed class Session
     {
         public List<string> Commands { get; } = [];
+        public string? Ehlo { get; set; }
 
         public string? Login { get; set; }
 

@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { io, type Socket } from 'socket.io-client';
 import {
   AGENT_EVENTS,
+  SERVER_MAIL_EVENTS,
   AGENT_NAMESPACE,
   type AdminAgentDto,
   type AgentGroupDto,
@@ -249,6 +250,39 @@ describe('system settings', () => {
     const [manualMail] = await waitFor(async () => sentMail, (sent) => sent.length > 0, 'the failure email of a manual run');
     expect(manualMail?.message.subject).toBe('Run failed: Nightly');
     expect(manualMail?.message.text).toContain('Started by: developer');
+  });
+
+  it('sends the mail command of a running task with the mail settings, only for the agent that runs it', async () => {
+    const task = await createSavedTask('Mailer');
+    const replies: unknown[] = [];
+    const mail = (executionId: string) => ({
+      executionId,
+      to: ['a@company.com', 'Boss <b@company.com>'],
+      subject: 'Report',
+      body: '<b>Done</b>',
+      html: true,
+      attachments: [{ name: 'report.txt', data: Buffer.from('numbers').toString('base64') }],
+    });
+    await connectAgent('Robot-Mail', (socket, { executionId }) => {
+      void (async () => {
+        await socket.emitWithAck(AGENT_EVENTS.status, { executionId, status: 'Running' });
+        replies.push(await socket.emitWithAck(SERVER_MAIL_EVENTS.send, mail(executionId)));
+        await saveSettings({ 'smtp.host': 'smtp.test.local', 'smtp.from': 'robots@company.com' });
+        replies.push(await socket.emitWithAck(SERVER_MAIL_EVENTS.send, mail(executionId)));
+        replies.push(await socket.emitWithAck(SERVER_MAIL_EVENTS.send, mail('999999')));
+        await socket.emitWithAck(AGENT_EVENTS.complete, { executionId, status: 'Completed' });
+      })().catch(() => undefined);
+    });
+
+    const run = (await call(developer, 'POST', '/api/executions', { taskId: task.id })).json<ExecutionDto>();
+    await waitForFinished(run.id);
+    expect(replies[0]).toEqual({ ok: false, reason: expect.stringContaining('Mail is not set up on the Botream server') });
+    expect(replies[1]).toEqual({ ok: true, server: 'smtp.test.local' });
+    expect(replies[2]).toEqual({ ok: false, reason: 'The execution is not running on this agent' });
+    const [sent] = sentMail;
+    expect(sent?.message).toMatchObject({ to: ['a@company.com', 'Boss <b@company.com>'], subject: 'Report', text: '<b>Done</b>', html: true });
+    expect(sent?.message.attachments?.[0]).toMatchObject({ filename: 'report.txt' });
+    expect(sent?.message.attachments?.[0]?.content.toString()).toBe('numbers');
   });
 
   it('always uses TLS from the start on port 465 and STARTTLS on 587', () => {

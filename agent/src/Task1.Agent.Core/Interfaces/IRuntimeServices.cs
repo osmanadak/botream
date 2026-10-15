@@ -171,3 +171,29 @@ public interface IAiClient
 {
     Task<AiAnswer> AskAsync(AiRequest request, TimeSpan timeout, CancellationToken cancellationToken);
 }
+
+/// <summary>A message for <see cref="IServerMail"/>; addresses as typed ("Name &lt;a@b.c&gt;" or a@b.c).</summary>
+public sealed record ServerMailMessage(
+    string? From,
+    IReadOnlyList<string> To,
+    IReadOnlyList<string> Cc,
+    IReadOnlyList<string> Bcc,
+    IReadOnlyList<string> ReplyTo,
+    string Subject,
+    string Body,
+    bool Html,
+    string Priority,
+    IReadOnlyList<ServerMailAttachment> Attachments);
+
+/// <summary>A file attached to a <see cref="ServerMailMessage"/>.</summary>
+public sealed record ServerMailAttachment(string Name, byte[] Data);
+
+/// <summary>
+/// Sends <c>mail --action:send</c> without <c>--smtp</c> through the server, with its mail settings
+/// (Settings → Mail (SMTP)); the SMTP password never reaches the agent. Refusals come back as
+/// <see cref="InvalidOperationException"/>. Returns the SMTP server's name for the log.
+/// </summary>
+public interface IServerMail
+{
+    Task<string> SendAsync(ServerMailMessage message, TimeSpan timeout, CancellationToken cancellationToken);
+}
