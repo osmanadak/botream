@@ -527,9 +527,9 @@ const tr: Record<string, string> = {
   Administrators: 'Yöneticiler',
   'Active users with the Manage users and roles permission': 'Kullanıcıları ve rolleri yönetme iznine sahip etkin kullanıcılar',
   'Bot Creators': 'Bot Geliştiriciler',
-  'Active users with the Edit tasks permission': 'Görevleri düzenleme iznine sahip etkin kullanıcılar',
+  'Active users with the Edit tasks permission; members of the Admin role are not counted': 'Görevleri düzenleme iznine sahip etkin kullanıcılar; Admin rolünün üyeleri sayılmaz',
   Runners: 'Çalıştırıcılar',
-  'Approved agents (machines)': 'Onaylı ajanlar (makineler)',
+  'Approved unattended robot agents; workstation agents are not counted': 'Onaylı gözetimsiz robot ajanlar; iş istasyonu ajanları sayılmaz',
   '{label}: {used} in use, the license allows {allowed}. They keep working, but no more can be added.':
     '{label}: {used} kullanımda, lisans {allowed} izin veriyor. Mevcutlar çalışmaya devam eder, ancak yenisi eklenemez.',
   '{used} (no limit during the trial)': '{used} (deneme süresince sınır yok)',
@@ -569,6 +569,16 @@ const tr: Record<string, string> = {
   'Install license': 'Lisansı yükle',
   'The signature of {file} is valid. Installing it replaces the license in force.': '{file} dosyasının imzası geçerli. Yüklendiğinde geçerli lisansın yerini alır.',
   'This license allows less than is in use': 'Bu lisans kullanımdakinden daha azına izin veriyor',
+  'Unattended robot: takes a Runner license seat and runs schedules, triggers and anyone’s runs':
+    'Gözetimsiz robot: bir Çalıştırıcı lisansı kullanır; zamanlamaları, tetikleyicileri ve herkesin çalıştırmalarını yürütür',
+  'Workstation: takes no license seat; only users who edit tasks run tasks on it by hand':
+    'İş istasyonu: lisans kullanmaz; üzerinde yalnızca görev düzenleyen kullanıcılar elle görev çalıştırır',
+  Unknown: 'Bilinmiyor',
+  'An older agent that does not report how it was installed: counted as a robot until it is updated':
+    'Nasıl kurulduğunu bildirmeyen eski bir ajan: güncellenene kadar robot sayılır',
+  '{name} (workstation: schedules need a robot agent)': '{name} (iş istasyonu: zamanlamalar robot ajan gerektirir)',
+  '{name} (workstation: triggers need a robot agent)': '{name} (iş istasyonu: tetikleyiciler robot ajan gerektirir)',
+  Mode: 'Mod',
 };
 
 export default tr;

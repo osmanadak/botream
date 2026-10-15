@@ -95,20 +95,28 @@ export class AccessService {
     else this.cache.delete(userId);
   }
 
-  /** Ids of the active users who have the permission (through any of their roles). */
-  async activeUserIdsWith(permission: Permission): Promise<number[]> {
+  /**
+   * Ids of the active users who have the permission (through any of their roles). With
+   * `exceptAdmins`, members of the system role (Admin) are left out (they take only an
+   * Administrator license seat).
+   */
+  async activeUserIdsWith(permission: Permission, options: { exceptAdmins?: boolean } = {}): Promise<number[]> {
     const roles = await this.prisma.role.findMany({ select: { id: true, isSystem: true, permissionsJson: true } });
     const roleIds = roles.filter((role) => rolePermissions(role).includes(permission)).map((role) => role.id);
     if (roleIds.length === 0) return [];
     const users = await this.prisma.user.findMany({
-      where: { isActive: true, roles: { some: { roleId: { in: roleIds } } } },
+      where: {
+        isActive: true,
+        roles: { some: { roleId: { in: roleIds } } },
+        ...(options.exceptAdmins ? { NOT: { roles: { some: { role: { isSystem: true } } } } } : {}),
+      },
       select: { id: true },
     });
     return users.map((user) => user.id);
   }
 
   /** How many active users have the permission (e.g. for licenses counted per kind of user). */
-  async countActiveUsersWith(permission: Permission): Promise<number> {
-    return (await this.activeUserIdsWith(permission)).length;
+  async countActiveUsersWith(permission: Permission, options: { exceptAdmins?: boolean } = {}): Promise<number> {
+    return (await this.activeUserIdsWith(permission, options)).length;
   }
 }

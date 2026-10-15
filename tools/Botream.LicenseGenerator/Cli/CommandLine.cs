@@ -181,7 +181,7 @@ public static class CommandLine
         $"  Expires:         {license.ExpiresAt} (end of day, UTC)",
         $"  Administrators:  {license.Administrators}",
         $"  Bot Creators:    {license.BotCreators}",
-        $"  Runners:         {license.Runners}",
+        $"  Runners:         {license.Runners} (unattended robot agents)",
         $"  Notes:           {license.Notes ?? "-"}");
 
     private static Dictionary<string, string?> Parse(IReadOnlyList<string> args)

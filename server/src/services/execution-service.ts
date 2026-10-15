@@ -68,6 +68,7 @@ import type { z } from 'zod';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
+import { RUNNER_AGENT_WHERE } from '../licensing/license-service.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { can } from './access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
@@ -91,6 +92,19 @@ const EXECUTION_INCLUDE = {
 type ExecutionWithRelations = Prisma.ExecutionGetPayload<{ include: typeof EXECUTION_INCLUDE }>;
 
 const ACTIVE_STATUSES: ExecutionStatus[] = ['Pending', 'Running'];
+
+/**
+ * Who starts a run: a schedule or trigger ('unattended'), or a person by hand — one who edits
+ * tasks ('botCreator', may use workstation agents to try tasks out) or anyone else ('user').
+ */
+type RunStarter = 'unattended' | 'botCreator' | 'user';
+
+/** Why a workstation agent may not take this run. */
+function workstationRefusal(name: string, runner: RunStarter): AppError {
+  return runner === 'unattended'
+    ? AppError.conflict(`'${name}' is a workstation agent: scheduled and triggered runs need an unattended robot agent (Runner license)`)
+    : AppError.forbidden(`'${name}' is a workstation agent: only users who edit tasks run tasks on it. Choose an unattended robot agent`);
+}
 
 /** executions.viewAll sees every execution; everyone else only the runs they started. */
 export function visibleTo(user: AuthUser): Prisma.ExecutionWhereInput {
@@ -236,7 +250,20 @@ export class ExecutionService {
     // Debugging shows every variable's value, so it needs its own permission.
     if (debug && !can(actor, 'tasks.debug')) throw AppError.forbidden('You do not have permission to debug tasks');
     if (workspace === 'local' && !can(actor, 'tasks.debug')) throw AppError.forbidden('You do not have permission to run local copies');
-    return this.launch({ taskId, agentId, agentGroupId: null, inputs, triggeredById: actor.id, scheduleId: null, ipAddress, debug, startAt, local: workspace === 'local' });
+    return this.launch({
+      taskId,
+      agentId,
+      agentGroupId: null,
+      inputs,
+      triggeredById: actor.id,
+      scheduleId: null,
+      ipAddress,
+      debug,
+      startAt,
+      local: workspace === 'local',
+      // Workstation agents run tasks by hand only for users who edit tasks (trying them out).
+      runner: can(actor, 'tasks.edit') ? 'botCreator' : 'user',
+    });
   }
 
   /**
@@ -252,6 +279,7 @@ export class ExecutionService {
       triggeredById: schedule.createdById,
       scheduleId: schedule.id,
       ipAddress: null,
+      runner: 'unattended',
     });
   }
 
@@ -266,6 +294,7 @@ export class ExecutionService {
       scheduleId: null,
       triggerId: trigger.id,
       ipAddress: null,
+      runner: 'unattended',
     });
   }
 
@@ -289,6 +318,8 @@ export class ExecutionService {
     startAt?: string;
     /** Run the triggering user's local copy (and theirs of the tasks it calls) instead of the public versions. */
     local?: boolean;
+    /** Who starts it, which decides the agents it may go to (see pickAgent). */
+    runner: RunStarter;
   }): Promise<ExecutionDto> {
     const { taskId, agentId, inputs } = request;
     // Runs of every kind (Run dialog, API, debug, schedules, triggers) stop when the license is over.
@@ -323,7 +354,7 @@ export class ExecutionService {
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
       : undefined;
-    const agent = await this.pickAgent(agentId, request.agentGroupId);
+    const agent = await this.pickAgent(agentId, request.agentGroupId, request.runner);
     this.ensureAgentRunsFlowBlocks(agent, [commands, ...tasks.map((calledTask) => calledTask.commands)]);
     // Screen conditions (if --type:elementexists…) as commands older agents know; formulas marked for the agent.
     const sent = withFormulasMarked(this.withScreenConditionsFor(agent, { commands, tasks }));
@@ -787,31 +818,42 @@ export class ExecutionService {
 
   /**
    * The requested agent, or the first connected, approved agent without an active execution
-   * (of the group, when one is given).
+   * (of the group, when one is given). Workstation agents take no Runner license seat, so they run
+   * only what a user who edits tasks starts by hand: schedules and triggers ('unattended') and
+   * other users' runs go to robot agents (and agents too old to report their mode).
    */
-  private async pickAgent(agentId: number | undefined, agentGroupId: number | null): Promise<number> {
+  private async pickAgent(agentId: number | undefined, agentGroupId: number | null, runner: RunStarter): Promise<number> {
     const busy = new Set(
       (await this.prisma.execution.findMany({ where: { status: { in: ACTIVE_STATUSES } }, select: { agentId: true } })).map((e) => e.agentId),
     );
+    const robotsOnly = runner !== 'botCreator';
     if (agentId !== undefined) {
       const agent = await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } });
       if (!agent) throw AppError.notFound('Agent not found');
       if (agent.approvalStatus !== 'Approved') throw AppError.conflict(`Agent '${agent.name}' is not approved`);
+      if (robotsOnly && agent.unattended === false) throw workstationRefusal(agent.name, runner);
       if (!this.hub.isAgentConnected(agentId)) throw AppError.conflict(`Agent '${agent.name}' is offline`);
       if (busy.has(agentId)) throw AppError.conflict(`Agent '${agent.name}' is already running a task`);
       return agentId;
     }
     const connected = this.hub.connectedAgentIds();
     const candidates = await this.prisma.agent.findMany({
-      where: { id: { in: connected }, isActive: true, approvalStatus: 'Approved', ...(agentGroupId !== null ? { groupMembers: { some: { agentGroupId } } } : {}) },
+      where: {
+        id: { in: connected },
+        isActive: true,
+        approvalStatus: 'Approved',
+        ...(agentGroupId !== null ? { groupMembers: { some: { agentGroupId } } } : {}),
+        ...(robotsOnly ? RUNNER_AGENT_WHERE : {}),
+      },
       orderBy: { name: 'asc' },
       select: { id: true },
     });
     const free = candidates.find((agent) => !busy.has(agent.id));
     if (free) return free.id;
-    if (agentGroupId !== null) throw AppError.conflict(candidates.length === 0 ? 'No agent of the group is online' : 'All online agents of the group are busy');
+    const kind = robotsOnly ? 'robot agent' : 'agent';
+    if (agentGroupId !== null) throw AppError.conflict(candidates.length === 0 ? `No ${kind} of the group is online` : `All online ${kind}s of the group are busy`);
     if (connected.length === 0) throw AppError.conflict('No agent is online');
-    throw AppError.conflict(candidates.length === 0 ? 'No approved agent is online' : 'All online agents are busy');
+    throw AppError.conflict(candidates.length === 0 ? `No approved ${kind} is online` : `All online ${kind}s are busy`);
   }
 
   /** The pictures `image --image:<id>` commands of the run look for (ids of capture images; files on the agent are read there). */

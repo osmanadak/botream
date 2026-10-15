@@ -45,14 +45,14 @@
 </tr>
 <tr>
 <td><strong>Bot Creators</strong></td>
-<td>Görevleri düzenleyebilen her etkin kullanıcı (<em>Edit tasks</em> izni).</td>
+<td>Admin rolünün üyeleri dışında, görevleri düzenleyebilen her etkin kullanıcı (<em>Edit tasks</em> izni).</td>
 </tr>
 <tr>
 <td><strong>Runners</strong></td>
-<td>Onaylanmış her ajan, yani görev çalıştıran her makine.</td>
+<td>Onaylanmış her <strong>gözetimsiz robot</strong> ajan: <em>Unattended robot</em> olarak kurulmuş bir makine. İş istasyonu ajanları koltuk kullanmaz.</td>
 </tr>
 </tbody></table>
-</div><p>Her iki izne de sahip bir kullanıcı (örneğin Admin rolünün bir üyesi) hem bir Administrator hem de bir Bot Creator koltuğu kullanır. Devre dışı bırakılmış kullanıcılar, yalnızca görev çalıştıran veya Gelen kutusunu kullanan kullanıcılar ve onay bekleyen, reddedilen ya da devre dışı bırakılan ajanlar koltuk kullanmaz.</p>
+</div><p>Admin rolünün üyeleri görevleri de düzenleyebilseler yalnızca bir Administrator koltuğu kullanır; her iki izne sahip diğer kullanıcılar hem bir Administrator hem de bir Bot Creator koltuğu kullanır. İş istasyonu ajanları (<em>Workstation</em> olarak kurulanlar) koltuk kullanmaz: görev yazarlarının görevleri denemesi içindir, bu yüzden yalnızca görev düzenleyen kullanıcıların elle başlattığı çalıştırmaları yürütür, zamanlamaları ve tetikleyicileri asla yürütmez (bkz. <a href="install-agent">Ajan kurun</a>). Nasıl kurulduğunu bildirmeyecek kadar eski bir ajan, güncellenene kadar robot sayılır. Devre dışı bırakılmış kullanıcılar, yalnızca görev çalıştıran veya Gelen kutusunu kullanan kullanıcılar ve onay bekleyen, reddedilen ya da devre dışı bırakılan ajanlar koltuk kullanmaz.</p>
 <p>Lisans, bitiş gününün sonuna kadar (UTC) geçerlidir.</p>
 <h2 id="the-server-key"><a class="anchor" href="#the-server-key" aria-hidden="true">#</a>Sunucu anahtarı</h2>
 <p>Her lisans <strong>tek bir sunucu</strong> için düzenlenir. Her Botream sunucusunun, makinenin kimliğinden (Windows makine kimliği) üretilen, <code>7K3QD-M2XRA-9TV4N-HB8EW-C5GJP</code> gibi beş gruptan oluşan 25 karakterlik bir <strong>sunucu anahtarı</strong> vardır. Anahtar aynı makinede yeniden başlatma, yükseltme ve yeniden kurulumdan sonra değişmez; her başka makinede farklıdır.</p>
@@ -82,12 +82,12 @@
 <li>Oturum açma, görevleri düzenleme ve yeni lisans yükleme çalışmaya devam eder. Yeni bir lisans yüklenir yüklenmez çalıştırmalar yeniden başlar.</li>
 </ul>
 <h2 id="when-the-seats-are-used-up"><a class="anchor" href="#when-the-seats-are-used-up" aria-hidden="true">#</a>Koltuklar dolduğunda</h2>
-<p>Kullanımdaki kullanıcılar ve ajanlar, daha küçük bir lisans yüklense bile her zaman çalışmaya devam eder. Yalnızca lisansı aşan <strong>eklemeler</strong> reddedilir; ileti ilgili sayıyı belirtir, örneğin <em>&quot;The license allows 5 Bot Creators (users who edit tasks) and 5 are in use.&quot;</em>:</p>
+<p>Kullanımdaki kullanıcılar ve ajanlar, daha küçük bir lisans yüklense bile her zaman çalışmaya devam eder. Yalnızca lisansı aşan <strong>eklemeler</strong> reddedilir; ileti ilgili sayıyı belirtir, örneğin <em>&quot;The license allows 5 Bot Creators (users outside the Admin role who edit tasks) and 5 are in use.&quot;</em>:</p>
 <ul>
 <li>daha fazla etkin kullanıcının kullanıcıları yönetebileceği (Administrators) veya görevleri düzenleyebileceği (Bot Creators) şekilde bir kullanıcı oluşturmak, etkinleştirmek ya da bir kullanıcıya rol vermek;</li>
 <li>kullanıcıları için daha fazla koltuk gerekecekse bir role <em>Manage users and roles</em> veya <em>Edit tasks</em> iznini vermek;</li>
 <li>ilk kez ya da yeni gruplarla oturum açan ve bir koltuk gerektirecek bir dizin hesabı (oturum açma reddedilir);</li>
-<li>lisanstaki <strong>Runners</strong> sayısını aşacak şekilde bir ajanı onaylamak, onaylı bir ajanı yeniden etkinleştirmek veya onay gerekmiyorsa yeni bir makinenin bağlanması.</li>
+<li>lisanstaki <strong>Runners</strong> sayısını aşacak şekilde bir robot ajanı onaylamak, onaylı bir robot ajanı yeniden etkinleştirmek, onay gerekmiyorsa yeni bir robot makinenin bağlanması veya onaylı bir iş istasyonunun robot olarak yeniden kurulması (ajan, bir koltuk boşalana kadar bağlanamaz).</li>
 </ul>
 <p>Bir koltuğu boşaltmak için bir kullanıcıyı devre dışı bırakın, rollerinden birinden izni kaldırın ya da bir ajanı devre dışı bırakın veya reddedin.</p>
 <h2 id="for-whoever-issues-licenses"><a class="anchor" href="#for-whoever-issues-licenses" aria-hidden="true">#</a>Lisans düzenleyenler için</h2>

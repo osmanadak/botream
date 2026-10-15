@@ -124,8 +124,8 @@ MSI dosyasını agent makinesinde çalıştırın:
 
      | Seçenek | Davranış |
      |---|---|
-     | **Workstation** | Agent, biri Windows'ta oturum açmışken çalışır. Geliştirici ve kullanıcı bilgisayarları için. |
-     | **Unattended robot** | Windows her açılışta kendiliğinden oturum açar ve agent sürekli çalışır. Zamanlanmış görevleri çalıştıran makineler için. |
+     | **Workstation** | Agent, biri Windows'ta oturum açmışken çalışır. Görev yazarlarının bilgisayarları için: lisans koltuğu kullanmaz ve yalnızca görev düzenleyen kullanıcıların elle başlattığı çalıştırmaları yürütür; zamanlamaları ve tetikleyicileri yürütmez. |
+     | **Unattended robot** | Windows her açılışta kendiliğinden oturum açar ve agent sürekli çalışır. İş için görev çalıştıran makineler için: bir **Runner** lisans koltuğu kullanır; zamanlamaları ve tetikleyicileri yalnızca bu tür çalıştırır. |
 
    - **Install the Botream extension in Chrome and Edge**: Web elementlerini yakalamak için gereklidir; işaretli bırakın.
 5. **Automatic sign-in** (yalnızca *Unattended robot* seçildiyse)

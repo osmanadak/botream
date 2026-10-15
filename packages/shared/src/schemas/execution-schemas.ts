@@ -67,6 +67,23 @@ export const MONITOR_EVENTS = {
 export const AGENT_STATUSES = ['Online', 'Offline', 'Busy', 'Error'] as const;
 export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
+/**
+ * How an agent was installed. robot: an unattended robot machine (takes a Runner license seat, runs
+ * schedules, triggers and queues). workstation: a developer's machine (no seat; only manual runs by
+ * users who edit tasks). unknown: an agent too old to say, treated as a robot.
+ */
+export const AGENT_MODES = ['robot', 'workstation', 'unknown'] as const;
+export type AgentMode = (typeof AGENT_MODES)[number];
+
+export function agentModeOf(unattended: boolean | null): AgentMode {
+  return unattended === null ? 'unknown' : unattended ? 'robot' : 'workstation';
+}
+
+/** Whether runs nobody starts by hand (schedules, triggers, queues, retries) may go to an agent of this mode. */
+export function runsUnattended(mode: AgentMode): boolean {
+  return mode !== 'workstation';
+}
+
 export const agentDtoSchema = z.object({
   id: z.number().int(),
   name: z.string(),
@@ -82,6 +99,7 @@ export const agentDtoSchema = z.object({
   currentExecution: z.object({ id: z.string(), taskName: z.string(), startedAt: z.string().nullable() }).nullable(),
   /** The agent reported its network cards, so its machine can be woken with Wake-on-LAN. */
   canWake: z.boolean(),
+  mode: z.enum(AGENT_MODES),
 });
 export type AgentDto = z.infer<typeof agentDtoSchema>;
 export const agentListSchema = z.array(agentDtoSchema);
@@ -130,6 +148,12 @@ export const agentHandshakeSchema = z.object({
    * {@link wakeTargetsOf}: a card the server cannot use never refuses the connection.
    */
   wake: z.unknown().optional(),
+  /**
+   * How the agent was installed: an unattended robot (true) or a workstation (false). Older agents
+   * send nothing and are treated as robots: only robots take a Runner license seat and only robots
+   * run schedules, triggers and queues.
+   */
+  unattended: z.preprocess((value) => (value === 'true' ? true : value === 'false' ? false : value), z.boolean()).optional(),
 });
 export type AgentHandshake = z.infer<typeof agentHandshakeSchema>;
 

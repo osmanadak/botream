@@ -76,12 +76,12 @@
             <StackPanel Grid.Column="2">
               <TextBlock Style="{StaticResource Label}" Text="Bot Creators" />
               <TextBox x:Name="BotCreatorsBox" Text="1" />
-              <TextBlock Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" Text="Users who edit tasks" />
+              <TextBlock Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" Text="Users who edit tasks (Admins not counted)" />
             </StackPanel>
             <StackPanel Grid.Column="4">
-              <TextBlock Style="{StaticResource Label}" Text="Runners" />
+              <TextBlock Style="{StaticResource Label}" Text="Runners (unattended robots)" />
               <TextBox x:Name="RunnersBox" Text="1" />
-              <TextBlock Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" Text="Approved agents (machines)" />
+              <TextBlock Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0" Text="Approved unattended robot agents; workstations are free" />
             </StackPanel>
           </Grid>
 

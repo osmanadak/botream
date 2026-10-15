@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { App, Form, Input, InputNumber, Modal, Radio, Select, Switch, Tag } from 'antd';
+import type { DefaultOptionType } from 'antd/es/select';
 import { ApiOutlined, FolderOpenOutlined, MailOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { AGENT_TRIGGER_TYPES, parseHotkey, TRIGGER_INPUT, type TriggerDto, type TriggerType, type TriggerWithToken } from '@task1/shared';
 import { useAgentGroups } from '@/hooks/useAdmin';
@@ -121,10 +122,14 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
     }
   };
 
-  const agentOptions = agents.map((agent) => ({
+  const agentOptions: DefaultOptionType[] = agents.map((agent) => ({
     value: `agent:${agent.id}`,
+    // Triggers run on unattended robot agents (Runner license seats).
+    disabled: agent.mode === 'workstation',
     label:
-      agent.approvalStatus !== 'Approved'
+      agent.mode === 'workstation'
+        ? t('{name} (workstation: triggers need a robot agent)', { name: agent.name })
+        : agent.approvalStatus !== 'Approved'
         ? t('{name} (not approved)', { name: agent.name })
         : agent.status === 'Offline'
           ? t('{name} (offline)', { name: agent.name })

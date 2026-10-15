@@ -13,8 +13,8 @@ namespace Botream.LicenseGenerator.Licensing;
 /// <param name="IssuedAt">UTC time with whole seconds: 2026-10-12T09:30:00Z.</param>
 /// <param name="ExpiresAt">Last valid day (YYYY-MM-DD); valid through the end of that day, UTC.</param>
 /// <param name="Administrators">Active users with the Manage users and roles permission.</param>
-/// <param name="BotCreators">Active users with the Edit tasks permission.</param>
-/// <param name="Runners">Approved agents (machines).</param>
+/// <param name="BotCreators">Active users with the Edit tasks permission, members of the Admin role not counted.</param>
+/// <param name="Runners">Approved unattended robot agents (workstation agents take no seat).</param>
 /// <param name="Notes">Optional free text (up to 2000 characters); left out when empty.</param>
 public sealed record LicenseData(
     string LicenseId,

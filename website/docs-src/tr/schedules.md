@@ -19,7 +19,7 @@ Zamanlamalar Botream veritabanında tutulur ve sunucunun kendisi tarafından tet
 |-------|-------------|
 | **Name** | Örneğin *Morning invoice import*. |
 | **Task** | Çalıştırılacak görev. Genel sürümü olmayan görevler devre dışıdır. |
-| **Runs on** | **Any available agent**, bir ajan grubu (**Agent groups** altında) veya tek bir ajan (**Agents** altında). Çevrimdışı veya onaylanmamış ajanlar işaretlenir. |
+| **Runs on** | **Any available agent**, bir ajan grubu (**Agent groups** altında) veya tek bir ajan (**Agents** altında). Çevrimdışı veya onaylanmamış ajanlar işaretlenir. Zamanlamaları yalnızca gözetimsiz robot ajanlar çalıştırır: iş istasyonu ajanları seçilemez; gruplar ve **Any available agent** yalnızca robotlarını kullanır. |
 | **When** | Aşağıdaki seçeneklerle oluşturulan yineleme. |
 | **INPUTS** | Görevin girdileri için değerler; görev girdi bildiriyorsa gösterilir. Varsayılanı olmayan zorunlu girdiler doldurulmalıdır. |
 | **If no agent is free at the time** | **Skip the run** (varsayılan) veya bir ajan için **Wait up to** 15 dk … 24 sa. Bkz. [Ajan beklemek](#waiting-for-an-agent). |
@@ -53,7 +53,7 @@ Zamanlamalar Botream veritabanında tutulur ve sunucunun kendisi tarafından tet
 |---------|-----------|
 | Bir ajan | O ajanda çalışır. Ajan çevrimdışı veya meşgulse çalıştırma atlanır ya da onu bekler (aşağıya bakın). |
 | Bir ajan grubu | Grubun ilk boştaki, çevrimiçi ve onaylı üyesinde çalışır. |
-| **Any available agent** | İlk boştaki, çevrimiçi ve onaylı ajanda çalışır. |
+| **Any available agent** | İlk boştaki, çevrimiçi ve onaylı gözetimsiz robot ajanda çalışır. |
 
 Gruplar yöneticiler tarafından **Administration → Agents → Groups** altında yönetilir; bkz. [Ajanlar](agents.html#agent-groups).
 

@@ -5,6 +5,7 @@ import { commandLabel } from '@/components/Editor/commandVisuals';
 import { RunsBlockedAlert } from '@/components/License/RunsBlockedAlert';
 import { useAgents, useExecutionMutations } from '@/hooks/useExecutions';
 import { useRunsBlocked } from '@/hooks/useLicense';
+import { useAuthStore } from '@/store/authStore';
 import { useEditorStore } from '@/store/editorStore';
 import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
@@ -31,6 +32,7 @@ function AgentOption({ agent }: { agent: AgentDto }) {
     <span className="flex items-center gap-2">
       <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLORS[agent.status] }} />
       <span className="truncate">{agent.name}</span>
+      {agent.mode === 'workstation' && <Tag style={{ marginInlineEnd: 0 }}>{t('Workstation')}</Tag>}
       <span className="ml-auto" style={{ color: palette.textSubtle, fontSize: 12 }}>
         {agent.approvalStatus === 'Approved' ? STATUS_LABELS[agent.status] : t('Not approved')}
       </span>
@@ -103,6 +105,7 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
   const [form] = Form.useForm<Record<string, string | boolean | undefined>>();
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
+  const canEditTasks = useAuthStore((state) => state.can('tasks.edit'));
   const { start } = useExecutionMutations();
   const available = agents.filter((agent) => agent.status === 'Online' && agent.approvalStatus === 'Approved');
   const { blocked: licenseBlocked } = useRunsBlocked();
@@ -167,7 +170,8 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
               ...agents.map((agent) => ({
                 value: String(agent.id),
                 label: <AgentOption agent={agent} />,
-                disabled: agent.status !== 'Online' || agent.approvalStatus !== 'Approved',
+                // Workstation agents run tasks by hand only for users who edit tasks.
+                disabled: agent.status !== 'Online' || agent.approvalStatus !== 'Approved' || (agent.mode === 'workstation' && !canEditTasks),
               })),
             ]}
           />

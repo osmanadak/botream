@@ -17,6 +17,7 @@ import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { generateOpaqueToken, secretsMatch, sha256 } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
+import { assertRobotTarget } from './agent-targets.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { ExecutionService } from './execution-service.js';
@@ -348,6 +349,7 @@ export class TriggerService {
     if (agentId !== null && agentGroupId !== null) throw AppError.badRequest('Choose an agent or an agent group, not both');
     if (agentId !== null && !(await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } }))) throw AppError.notFound('Agent not found');
     if (agentGroupId !== null && !(await this.prisma.agentGroup.findUnique({ where: { id: agentGroupId } }))) throw AppError.notFound('Agent group not found');
+    await assertRobotTarget(this.prisma, agentId, agentGroupId, 'Triggers');
     if (type === 'hotkey') {
       const keys = normalizeKeys((parsed.config as { keys: string }).keys);
       const others = await this.prisma.trigger.findMany({ where: { type: 'hotkey', agentId, isActive: true, ...(excludeId ? { id: { not: excludeId } } : {}) }, select: { configJson: true, name: true } });

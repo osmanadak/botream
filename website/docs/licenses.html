@@ -45,14 +45,14 @@
 </tr>
 <tr>
 <td><strong>Bot Creators</strong></td>
-<td>Every active user who may edit tasks (the <em>Edit tasks</em> permission).</td>
+<td>Every active user who may edit tasks (the <em>Edit tasks</em> permission), except members of the Admin role.</td>
 </tr>
 <tr>
 <td><strong>Runners</strong></td>
-<td>Every approved agent, that is every machine that runs tasks.</td>
+<td>Every approved <strong>unattended robot</strong> agent: a machine installed as <em>Unattended robot</em>. Workstation agents take no seat.</td>
 </tr>
 </tbody></table>
-</div><p>A user who has both permissions (for example a member of the Admin role) takes an Administrator and a Bot Creator seat. Deactivated users, users who only run tasks or use the Inbox, and agents that are waiting for approval, rejected or deactivated take no seat.</p>
+</div><p>Members of the Admin role take only an Administrator seat, although they may also edit tasks; any other user with both permissions takes an Administrator and a Bot Creator seat. Workstation agents (installed as <em>Workstation</em>) take no seat: they are for task authors to try tasks out, so they only run what users who edit tasks start by hand, never schedules or triggers (see <a href="install-agent">Install an agent</a>). An agent too old to report how it was installed counts as a robot until it is updated. Deactivated users, users who only run tasks or use the Inbox, and agents that are waiting for approval, rejected or deactivated take no seat.</p>
 <p>The license is valid through the end of its expiry day (UTC).</p>
 <h2 id="the-server-key"><a class="anchor" href="#the-server-key" aria-hidden="true">#</a>The server key</h2>
 <p>Every license is issued for <strong>one server</strong>. Each Botream server has a <strong>server key</strong>, 25 characters in five groups such as <code>7K3QD-M2XRA-9TV4N-HB8EW-C5GJP</code>, made from the machine&#39;s identity (the Windows machine id). It stays the same across restarts, upgrades and reinstalls on the same machine, and differs on every other machine.</p>
@@ -82,12 +82,12 @@
 <li>Signing in, editing tasks and uploading a new license keep working. As soon as a new license is installed, runs start again.</li>
 </ul>
 <h2 id="when-the-seats-are-used-up"><a class="anchor" href="#when-the-seats-are-used-up" aria-hidden="true">#</a>When the seats are used up</h2>
-<p>Users and agents already in use always keep working, even when a smaller license is uploaded. Only <strong>additions</strong> beyond the license are refused, with a message that names the count, for example <em>&quot;The license allows 5 Bot Creators (users who edit tasks) and 5 are in use.&quot;</em>:</p>
+<p>Users and agents already in use always keep working, even when a smaller license is uploaded. Only <strong>additions</strong> beyond the license are refused, with a message that names the count, for example <em>&quot;The license allows 5 Bot Creators (users outside the Admin role who edit tasks) and 5 are in use.&quot;</em>:</p>
 <ul>
 <li>creating or activating a user, or giving a user roles, so that more active users can manage users (Administrators) or edit tasks (Bot Creators);</li>
 <li>giving a role the <em>Manage users and roles</em> or <em>Edit tasks</em> permission when its users would need more seats;</li>
 <li>a directory account signing in for the first time, or with new groups, that would need a seat (the sign-in is refused);</li>
-<li>approving an agent, turning an approved agent on again, or a new machine connecting when approval is not required, beyond the licensed <strong>Runners</strong>.</li>
+<li>approving a robot agent, turning an approved robot agent on again, a new robot machine connecting when approval is not required, or an approved workstation reinstalled as a robot, beyond the licensed <strong>Runners</strong> (the agent cannot connect until a seat is free).</li>
 </ul>
 <p>To free a seat, deactivate a user, take the permission away from one of their roles, or deactivate or reject an agent.</p>
 <h2 id="for-whoever-issues-licenses"><a class="anchor" href="#for-whoever-issues-licenses" aria-hidden="true">#</a>For whoever issues licenses</h2>

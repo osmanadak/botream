@@ -44,7 +44,7 @@ Open **Triggers** (**Manage triggers** permission, Developer by default) and cli
 |---|---|
 | **Name** | For example *New invoices*. |
 | **Task** | The task to run. Tasks without a public version are disabled. |
-| **Agent** | File, mail and hotkey triggers: the agent that watches and runs the task. Webhooks: **Any available agent**, an agent group or one agent. |
+| **Agent** | File, mail and hotkey triggers: the agent that watches and runs the task. Webhooks: **Any available agent**, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen. |
 | **Active** | Whether the trigger starts the task. |
 
 ### File triggers {#file-triggers}

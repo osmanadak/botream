@@ -7,6 +7,7 @@ import {
   type AgentInstallationCheckResponse,
   type AgentStatus,
   type UpdateAgentRequest,
+  agentModeOf,
   wakeTargetsOf,
 } from '@task1/shared';
 import type { Agent, PrismaClient } from '../generated/prisma/client.js';
@@ -44,6 +45,7 @@ function toDto(agent: Agent, connected: boolean, current: CurrentExecution = nul
     approvalStatus: agent.approvalStatus as AgentApprovalStatus,
     currentExecution: connected ? current : null,
     canWake: agent.wakeTargetsJson !== null,
+    mode: agentModeOf(agent.unattended),
   };
 }
 
@@ -56,7 +58,7 @@ export class AgentService {
     private readonly audit: AuditService,
     private readonly wakeService: WakeService,
     /** Refuses approving more agents than the license's runners. */
-    private readonly license?: { assertRunnerSeat(agentId: number | null): Promise<void> },
+    private readonly license?: { assertRunnerSeat(agentId: number | null, unattended: boolean | null): Promise<void> },
   ) {}
 
   private readonly approvalListeners: ((agentId: number) => void)[] = [];
@@ -121,9 +123,16 @@ export class AgentService {
       throw AppError.conflict(`Another machine already uses the agent name '${handshake.name}'`);
     }
 
-    // A new machine that is approved at once (no approval required) takes a runner seat.
+    // Older agents do not say how they were installed: they count as robots (null).
+    const unattended = handshake.unattended ?? null;
+    // A new machine that is approved at once (no approval required) takes a runner seat when it is
+    // a robot. An approved workstation reinstalled as a robot needs one too: over the license it may
+    // not connect until a seat is free (or it is installed as a workstation again).
     const approveNew = !existing && !(await this.settings.get('agents.requireApproval'));
-    if (approveNew) await this.license?.assertRunnerSeat(null);
+    if (approveNew) await this.license?.assertRunnerSeat(null, unattended);
+    if (existing?.approvalStatus === 'Approved' && existing.unattended === false && unattended !== false) {
+      await this.license?.assertRunnerSeat(existing.id, unattended);
+    }
 
     const details = {
       name: handshake.name,
@@ -133,6 +142,7 @@ export class AgentService {
       agentVersion: handshake.agentVersion ?? null,
       status: 'Online',
       lastHeartbeatAt: new Date(),
+      unattended,
       // Older agents report no cards: what an earlier connection reported stays.
       ...(handshake.wake !== undefined ? { wakeTargetsJson: wakeTargetsJson(handshake.wake) } : {}),
     };
@@ -195,7 +205,7 @@ export class AgentService {
     // Approving, or turning an approved agent on again, takes a runner seat of the license.
     const approvedAfter = (input.approvalStatus ?? agent.approvalStatus) === 'Approved' && (input.isActive ?? agent.isActive);
     const approvedBefore = agent.approvalStatus === 'Approved' && agent.isActive;
-    if (approvedAfter && !approvedBefore) await this.license?.assertRunnerSeat(id);
+    if (approvedAfter && !approvedBefore) await this.license?.assertRunnerSeat(id, agent.unattended);
     await this.prisma.agent.update({
       where: { id },
       data: {

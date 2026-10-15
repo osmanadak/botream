@@ -28,8 +28,8 @@ interface SeatView {
 
 const SEATS: SeatView[] = [
   { key: 'administrators', label: t('Administrators'), description: t('Active users with the Manage users and roles permission'), icon: <TeamOutlined /> },
-  { key: 'botCreators', label: t('Bot Creators'), description: t('Active users with the Edit tasks permission'), icon: <EditOutlined /> },
-  { key: 'runners', label: t('Runners'), description: t('Approved agents (machines)'), icon: <DesktopOutlined /> },
+  { key: 'botCreators', label: t('Bot Creators'), description: t('Active users with the Edit tasks permission; members of the Admin role are not counted'), icon: <EditOutlined /> },
+  { key: 'runners', label: t('Runners'), description: t('Approved unattended robot agents; workstation agents are not counted'), icon: <DesktopOutlined /> },
 ];
 
 /** What is in use beyond a license's counts (in use keeps working; only additions are refused). */

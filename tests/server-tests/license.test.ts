@@ -156,9 +156,10 @@ describe('licensing on the server', () => {
     return task;
   }
 
-  function connectAgent(name: string): Promise<Socket> {
+  /** `unattended` as the agent reports it; left out like an older agent (counted as a robot). */
+  function connectAgent(name: string, unattended?: boolean): Promise<Socket> {
     const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
-      auth: { token: TEST_AGENT_TOKEN, machineKey: `machine-${name}`.padEnd(24, '0'), name },
+      auth: { token: TEST_AGENT_TOKEN, machineKey: `machine-${name}`.padEnd(24, '0'), name, ...(unattended !== undefined ? { unattended } : {}) },
       transports: ['websocket'],
       reconnection: false,
     });
@@ -247,7 +248,7 @@ describe('licensing on the server', () => {
       expiresAt: '2027-10-01',
       daysLeft: 354,
       trialStartedAt: null,
-      usage: { administrators: 1, botCreators: 2, runners: 0 },
+      usage: { administrators: 1, botCreators: 1, runners: 0 },
       license: { licenseId: license.licenseId, customer: 'Acme Robotics', administrators: 5, botCreators: 5, runners: 5, notes: 'Production', uploadedBy: 'admin' },
     });
     const audit = await app.prisma.auditLog.findFirstOrThrow({ where: { action: 'LICENSE_UPLOAD' } });
@@ -309,22 +310,24 @@ describe('licensing on the server', () => {
   });
 
   it('refuses additions beyond the licensed users, keeping those already there', async () => {
-    // In use: Administrators 1 (admin), Bot Creators 2 (admin, developer).
-    const small = signedLicense({ administrators: 1, botCreators: 1, runners: 0 });
+    // In use: Administrators 1 (admin), Bot Creators 1 (developer; members of Admin are not counted).
+    expect((await info()).usage).toEqual({ administrators: 1, botCreators: 1, runners: 0 });
+    const small = signedLicense({ administrators: 1, botCreators: 0, runners: 0 });
     const checked = (await call(admin, 'POST', '/api/license/check', { content: small.text })).json<LicenseCheckResult>();
-    expect(checked.warnings).toEqual(['2 users who edit tasks are active, but the license allows 1 Bot Creator. They keep working; no more can be added.']);
+    expect(checked.warnings).toEqual(['1 users outside the Admin role who edit tasks are active, but the license allows 0 Bot Creators. They keep working; no more can be added.']);
     const installed = (await upload(small.text)).json<LicenseUploadResult>();
     expect(installed.warnings).toHaveLength(1);
     expect(installed.info.warnings).toHaveLength(1);
     expect((await login(app, 'developer')).status).toBe(200); // still works
 
-    await upload(signedLicense({ administrators: 1, botCreators: 2, runners: 1 }).text);
+    await upload(signedLicense({ administrators: 1, botCreators: 1, runners: 1 }).text);
     const newUser = (username: string, roles: string[]) => call(admin, 'POST', '/api/users', { username, email: `${username}@test.local`, password: 'Passw0rd-Test', roles });
     const refused = await newUser('dev2', ['Developer']);
     expect(refused.statusCode).toBe(403);
     expect(refused.json()).toMatchObject({
       code: 'LICENSE_LIMIT',
-      message: 'The license allows 2 Bot Creators (users who edit tasks) and 2 are in use. Take the permission from another user first, or upload a license with more Bot Creators under Administration → Licenses.',
+      message:
+        'The license allows 1 Bot Creator (users outside the Admin role who edit tasks) and 1 is in use. Take the permission from another user first, or upload a license with more Bot Creators under Administration → Licenses.',
     });
     expect((await newUser('admin2', ['Admin'])).json<{ message: string }>().message).toMatch(/^The license allows 1 Administrator \(users who manage users and roles\) and 1 is in use/);
     expect((await newUser('runner2', ['Runner'])).statusCode).toBe(201);
@@ -348,12 +351,66 @@ describe('licensing on the server', () => {
     const roleChange = await call(admin, 'PUT', `/api/roles/${runnerRole.id}`, { permissions: ['tasks.run', 'tasks.edit'] });
     expect(roleChange.statusCode).toBe(403);
     expect((await call(admin, 'PUT', `/api/roles/${runnerRole.id}`, { permissions: ['tasks.run', 'tasks.debug'] })).statusCode).toBe(200);
+
+    // A new Admin takes only an Administrator seat, though every Bot Creator seat is in use;
+    // taking Admin away while keeping Edit tasks needs a Bot Creator seat.
+    await upload(signedLicense({ administrators: 2, botCreators: 1, runners: 1 }).text);
+    expect((await newUser('admin2', ['Admin'])).statusCode).toBe(201);
+    expect((await info()).usage).toMatchObject({ administrators: 2, botCreators: 1 });
+    const admin2 = (await app.prisma.user.findUniqueOrThrow({ where: { username: 'admin2' } })).id;
+    expect((await call(admin, 'PUT', `/api/users/${admin2}`, { roles: ['Developer'] })).statusCode).toBe(403);
+    expect((await call(admin, 'PUT', `/api/users/${admin2}`, { roles: ['Admin', 'Developer'] })).statusCode).toBe(200);
   });
 
-  it('refuses approving more agents than the licensed runners', async () => {
+  it('keeps workstation agents to runs that task authors start by hand', async () => {
+    await connectAgent('Desk-2', false);
+    const deskId = (await call(admin, 'GET', '/api/admin/agents')).json<AdminAgentDto[]>().find((agent) => agent.name === 'Desk-2')!.id;
+    const developer = (await login(app, 'developer')).body.accessToken;
+    const runner = (await login(app, 'runner')).body.accessToken;
+    const task = await savedTask(developer);
+
+    // Schedules and triggers need robot agents.
+    const schedule = await call(developer, 'POST', '/api/schedules', { name: 'Nightly', taskId: task.id, agentId: deskId, cronExpression: '0 3 * * *' });
+    expect(schedule.statusCode).toBe(400);
+    expect(schedule.json<{ message: string }>().message).toBe(
+      "'Desk-2' is a workstation agent. Schedules run on unattended robot agents (Runner license): choose a robot agent",
+    );
+    const trigger = await call(developer, 'POST', '/api/triggers', { name: 'Hook', type: 'webhook', taskId: task.id, agentId: deskId });
+    expect(trigger.json<{ message: string }>().message).toMatch(/^'Desk-2' is a workstation agent\. Triggers run on unattended robot agents/);
+
+    // A schedule for any agent does not pick the workstation.
+    const anyAgent = (await call(developer, 'POST', '/api/schedules', { name: 'Any', taskId: task.id, cronExpression: '0 3 * * *' })).json<ScheduleDto>();
+    await call(developer, 'POST', `/api/schedules/${anyAgent.id}/run`);
+    let saved = await app.prisma.schedule.findUniqueOrThrow({ where: { id: anyAgent.id } });
+    for (let attempt = 0; attempt < 40 && saved.lastStatus === null; attempt++) {
+      await sleep(50);
+      saved = await app.prisma.schedule.findUniqueOrThrow({ where: { id: anyAgent.id } });
+    }
+    expect(saved).toMatchObject({ lastStatus: 'Skipped', lastMessage: 'No approved robot agent is online' });
+
+    // By hand: users who edit tasks may use it, others may not.
+    const refused = await call(runner, 'POST', '/api/executions', { taskId: task.id, agentId: deskId });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json<{ message: string }>().message).toBe("'Desk-2' is a workstation agent: only users who edit tasks run tasks on it. Choose an unattended robot agent");
+    expect((await call(runner, 'POST', '/api/executions', { taskId: task.id })).json<{ message: string }>().message).toBe('No approved robot agent is online');
+    expect((await call(developer, 'POST', '/api/executions', { taskId: task.id, agentId: deskId })).statusCode).toBe(201);
+  });
+
+  it('refuses approving more robot agents than the licensed runners; workstations take no seat', async () => {
     await upload(signedLicense({ runners: 1 }).text);
-    await connectAgent('Robot-1'); // approved at once (approval not required)
-    await expect(connectAgent('Robot-2')).rejects.toThrow('The license allows 1 runner (agents) and 1 is approved.');
+    await connectAgent('Robot-1'); // approved at once (approval not required); an older agent that does not say counts as a robot
+    await expect(connectAgent('Robot-2', true)).rejects.toThrow('The license allows 1 runner (unattended robot agents) and 1 is approved.');
+    // Workstation agents connect beyond the runners.
+    const desk = await connectAgent('Desk-1', false);
+    expect((await info()).usage.runners).toBe(1);
+    // Reinstalled as a robot, the workstation needs a seat and has none.
+    desk.disconnect();
+    await expect(connectAgent('Desk-1', true)).rejects.toThrow('The license allows 1 runner (unattended robot agents)');
+    const modes = (await call(admin, 'GET', '/api/admin/agents')).json<AdminAgentDto[]>().map((agent) => [agent.name, agent.mode]);
+    expect(modes).toEqual([
+      ['Desk-1', 'workstation'],
+      ['Robot-1', 'unknown'],
+    ]);
 
     expect((await call(admin, 'PUT', '/api/settings', { values: { 'agents.requireApproval': true } })).statusCode).toBe(200);
     await connectAgent('Robot-3'); // waits for approval: no seat yet
@@ -362,7 +419,7 @@ describe('licensing on the server', () => {
     expect(pending.approvalStatus).toBe('Pending');
     const refused = await call(admin, 'PUT', `/api/admin/agents/${pending.id}`, { approvalStatus: 'Approved' });
     expect(refused.statusCode).toBe(403);
-    expect(refused.json<{ message: string }>().message).toMatch(/^The license allows 1 runner \(agents\)/);
+    expect(refused.json<{ message: string }>().message).toMatch(/^The license allows 1 runner \(unattended robot agents\)/);
 
     const first = agents.find((agent) => agent.name === 'Robot-1')!;
     expect((await call(admin, 'PUT', `/api/admin/agents/${first.id}`, { isActive: false })).statusCode).toBe(200);

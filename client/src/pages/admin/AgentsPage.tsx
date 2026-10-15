@@ -12,6 +12,7 @@ import {
   StopOutlined,
 } from '@ant-design/icons';
 import type { AdminAgentDto, AgentApprovalStatus, AgentGroupDto, SaveAgentGroupRequest } from '@task1/shared';
+import { AgentModeTag } from '@/components/Common/AgentModeTag';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { useAdminAgents, useAgentGroupMutations, useAgentGroups, useAgentMutations } from '@/hooks/useAdmin';
 import { palette } from '@/theme/themeConfig';
@@ -134,6 +135,12 @@ function AgentsTab() {
         ) : (
           <span style={{ color: agent.status === 'Offline' ? palette.textSubtle : palette.text }}>{agent.status === 'Offline' ? t('Offline') : t('Idle')}</span>
         ),
+    },
+    {
+      title: t('Mode'),
+      key: 'mode',
+      width: 150,
+      render: (_, agent) => <AgentModeTag mode={agent.mode} />,
     },
     {
       title: t('Groups'),

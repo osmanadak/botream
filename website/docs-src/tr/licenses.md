@@ -9,10 +9,10 @@ Bir lisansın bir bitiş tarihi ve üç sayısı vardır:
 | Sayı | Kim veya ne bir koltuk kullanır |
 |---|---|
 | **Administrators** | Kullanıcıları ve rolleri yönetebilen her etkin kullanıcı (rollerinden herhangi biri üzerinden *Manage users and roles* izni). |
-| **Bot Creators** | Görevleri düzenleyebilen her etkin kullanıcı (*Edit tasks* izni). |
-| **Runners** | Onaylanmış her ajan, yani görev çalıştıran her makine. |
+| **Bot Creators** | Admin rolünün üyeleri dışında, görevleri düzenleyebilen her etkin kullanıcı (*Edit tasks* izni). |
+| **Runners** | Onaylanmış her **gözetimsiz robot** ajan: *Unattended robot* olarak kurulmuş bir makine. İş istasyonu ajanları koltuk kullanmaz. |
 
-Her iki izne de sahip bir kullanıcı (örneğin Admin rolünün bir üyesi) hem bir Administrator hem de bir Bot Creator koltuğu kullanır. Devre dışı bırakılmış kullanıcılar, yalnızca görev çalıştıran veya Gelen kutusunu kullanan kullanıcılar ve onay bekleyen, reddedilen ya da devre dışı bırakılan ajanlar koltuk kullanmaz.
+Admin rolünün üyeleri görevleri de düzenleyebilseler yalnızca bir Administrator koltuğu kullanır; her iki izne sahip diğer kullanıcılar hem bir Administrator hem de bir Bot Creator koltuğu kullanır. İş istasyonu ajanları (*Workstation* olarak kurulanlar) koltuk kullanmaz: görev yazarlarının görevleri denemesi içindir, bu yüzden yalnızca görev düzenleyen kullanıcıların elle başlattığı çalıştırmaları yürütür, zamanlamaları ve tetikleyicileri asla yürütmez (bkz. [Ajan kurun](install-agent.html)). Nasıl kurulduğunu bildirmeyecek kadar eski bir ajan, güncellenene kadar robot sayılır. Devre dışı bırakılmış kullanıcılar, yalnızca görev çalıştıran veya Gelen kutusunu kullanan kullanıcılar ve onay bekleyen, reddedilen ya da devre dışı bırakılan ajanlar koltuk kullanmaz.
 
 Lisans, bitiş gününün sonuna kadar (UTC) geçerlidir.
 
@@ -53,12 +53,12 @@ Sayfa, geçerli lisansı bir durumla — **Valid**, **Expires soon** (30 gün ve
 
 ## Koltuklar dolduğunda {#when-the-seats-are-used-up}
 
-Kullanımdaki kullanıcılar ve ajanlar, daha küçük bir lisans yüklense bile her zaman çalışmaya devam eder. Yalnızca lisansı aşan **eklemeler** reddedilir; ileti ilgili sayıyı belirtir, örneğin *"The license allows 5 Bot Creators (users who edit tasks) and 5 are in use."*:
+Kullanımdaki kullanıcılar ve ajanlar, daha küçük bir lisans yüklense bile her zaman çalışmaya devam eder. Yalnızca lisansı aşan **eklemeler** reddedilir; ileti ilgili sayıyı belirtir, örneğin *"The license allows 5 Bot Creators (users outside the Admin role who edit tasks) and 5 are in use."*:
 
 - daha fazla etkin kullanıcının kullanıcıları yönetebileceği (Administrators) veya görevleri düzenleyebileceği (Bot Creators) şekilde bir kullanıcı oluşturmak, etkinleştirmek ya da bir kullanıcıya rol vermek;
 - kullanıcıları için daha fazla koltuk gerekecekse bir role *Manage users and roles* veya *Edit tasks* iznini vermek;
 - ilk kez ya da yeni gruplarla oturum açan ve bir koltuk gerektirecek bir dizin hesabı (oturum açma reddedilir);
-- lisanstaki **Runners** sayısını aşacak şekilde bir ajanı onaylamak, onaylı bir ajanı yeniden etkinleştirmek veya onay gerekmiyorsa yeni bir makinenin bağlanması.
+- lisanstaki **Runners** sayısını aşacak şekilde bir robot ajanı onaylamak, onaylı bir robot ajanı yeniden etkinleştirmek, onay gerekmiyorsa yeni bir robot makinenin bağlanması veya onaylı bir iş istasyonunun robot olarak yeniden kurulması (ajan, bir koltuk boşalana kadar bağlanamaz).
 
 Bir koltuğu boşaltmak için bir kullanıcıyı devre dışı bırakın, rollerinden birinden izni kaldırın ya da bir ajanı devre dışı bırakın veya reddedin.
 

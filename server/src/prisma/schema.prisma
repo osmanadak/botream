@@ -379,6 +379,8 @@ model Agent {
   lastHeartbeatAt DateTime?
   /// Wired network cards reported at connect ([{ mac, broadcast }]), for Wake-on-LAN
   wakeTargetsJson String?   @db.NVarChar(2000)
+  /// Installed as an unattended robot (true) or a workstation (false); null for agents too old to report it (treated as robots)
+  unattended      Boolean?
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt

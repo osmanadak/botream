@@ -12,7 +12,7 @@ import {
   type LicenseUsage,
   type Permission,
 } from '@task1/shared';
-import type { License, PrismaClient } from '../generated/prisma/client.js';
+import type { License, Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { isAdmin, permissionsOf, type AccessService } from '../services/access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import { AppError } from '../utils/errors.js';
@@ -26,9 +26,13 @@ export const TRIAL_STARTED_SETTING = 'license.trialStartedAt';
 
 /** The user seats of a license and the permission that takes one. */
 const USER_SEATS = [
-  { permission: 'users.manage', seat: 'administrators', one: 'Administrator', name: 'Administrators', what: 'users who manage users and roles' },
-  { permission: 'tasks.edit', seat: 'botCreators', one: 'Bot Creator', name: 'Bot Creators', what: 'users who edit tasks' },
-] as const satisfies readonly { permission: Permission; seat: keyof LicenseUsage; one: string; name: string; what: string }[];
+  { permission: 'users.manage', seat: 'administrators', one: 'Administrator', name: 'Administrators', what: 'users who manage users and roles', exceptAdmins: false },
+  // Members of the Admin role edit tasks too, but take only an Administrator seat.
+  { permission: 'tasks.edit', seat: 'botCreators', one: 'Bot Creator', name: 'Bot Creators', what: 'users outside the Admin role who edit tasks', exceptAdmins: true },
+] as const satisfies readonly { permission: Permission; seat: keyof LicenseUsage; one: string; name: string; what: string; exceptAdmins: boolean }[];
+
+/** Agents that take a Runner seat: unattended robots, and agents too old to say (counted to be safe). Workstation agents take none. */
+export const RUNNER_AGENT_WHERE: Prisma.AgentWhereInput = { OR: [{ unattended: true }, { unattended: null }] };
 
 /** "1 Administrator", "3 Administrators". */
 function seats(count: number, seat: { one: string; name: string }): string {
@@ -139,8 +143,8 @@ export class LicenseService {
   async usage(): Promise<LicenseUsage> {
     const [administrators, botCreators, runners] = await Promise.all([
       this.access.countActiveUsersWith('users.manage'),
-      this.access.countActiveUsersWith('tasks.edit'),
-      this.prisma.agent.count({ where: { isActive: true, approvalStatus: 'Approved' } }),
+      this.access.countActiveUsersWith('tasks.edit', { exceptAdmins: true }),
+      this.prisma.agent.count({ where: { isActive: true, approvalStatus: 'Approved', ...RUNNER_AGENT_WHERE } }),
     ]);
     return { administrators, botCreators, runners };
   }
@@ -275,11 +279,13 @@ export class LicenseService {
     if (!license) return;
     const roles = change.roleIds.length > 0 ? await this.prisma.role.findMany({ where: { id: { in: [...change.roleIds] } }, select: { isSystem: true, permissionsJson: true } }) : [];
     const permissions = new Set(permissionsOf(roles));
+    const admin = roles.some((role) => role.isSystem);
     for (const seat of USER_SEATS) {
-      const holders = new Set(await this.access.activeUserIdsWith(seat.permission));
+      const holders = new Set(await this.access.activeUserIdsWith(seat.permission, { exceptAdmins: seat.exceptAdmins }));
       const before = holders.size;
       if (change.userId !== null) holders.delete(change.userId);
-      const after = holders.size + (change.isActive && permissions.has(seat.permission) ? 1 : 0);
+      const takes = change.isActive && permissions.has(seat.permission) && !(seat.exceptAdmins && admin);
+      const after = holders.size + (takes ? 1 : 0);
       if (after > before && after > license[seat.seat]) throw seatError(seat, license[seat.seat], before);
     }
   }
@@ -288,26 +294,36 @@ export class LicenseService {
   async assertRoleSeats(roleId: number, permissions: readonly Permission[]): Promise<void> {
     const license = await this.seatLicense();
     if (!license) return;
-    const members = await this.prisma.userRole.findMany({ where: { roleId, user: { isActive: true } }, select: { userId: true } });
+    const members = await this.prisma.userRole.findMany({ where: { roleId, user: { isActive: true } }, select: { userId: true, user: { select: { roles: { select: { role: { select: { isSystem: true } } } } } } } });
     for (const seat of USER_SEATS) {
       if (!permissions.includes(seat.permission)) continue;
-      const holders = new Set(await this.access.activeUserIdsWith(seat.permission));
+      const holders = new Set(await this.access.activeUserIdsWith(seat.permission, { exceptAdmins: seat.exceptAdmins }));
       const before = holders.size;
-      for (const member of members) holders.add(member.userId);
+      for (const member of members) {
+        if (seat.exceptAdmins && member.user.roles.some((link) => link.role.isSystem)) continue;
+        holders.add(member.userId);
+      }
       if (holders.size > before && holders.size > license[seat.seat]) throw seatError(seat, license[seat.seat], before);
     }
   }
 
-  /** Before an agent is approved, re-activated or registers already approved: refuses beyond the licensed runners. */
-  async assertRunnerSeat(agentId: number | null): Promise<void> {
+  /**
+   * Before an agent is approved, re-activated or registers already approved: refuses beyond the
+   * licensed runners. Only unattended robots take a Runner seat (`unattended` true, or null for an
+   * agent too old to say); a workstation agent (false) never needs one.
+   */
+  async assertRunnerSeat(agentId: number | null, unattended: boolean | null): Promise<void> {
+    if (unattended === false) return;
     const license = await this.seatLicense();
     if (!license) return;
-    const approved = await this.prisma.agent.count({ where: { isActive: true, approvalStatus: 'Approved', ...(agentId !== null ? { id: { not: agentId } } : {}) } });
+    const approved = await this.prisma.agent.count({
+      where: { isActive: true, approvalStatus: 'Approved', ...RUNNER_AGENT_WHERE, ...(agentId !== null ? { id: { not: agentId } } : {}) },
+    });
     if (approved + 1 > license.runners) {
       throw new AppError(
         403,
         'LICENSE_LIMIT',
-        `The license allows ${license.runners} ${license.runners === 1 ? 'runner' : 'runners'} (agents) and ${approved} ${approved === 1 ? 'is' : 'are'} approved. Deactivate or reject another agent, or upload a license with more runners under Administration → Licenses.`,
+        `The license allows ${license.runners} ${license.runners === 1 ? 'runner' : 'runners'} (unattended robot agents) and ${approved} ${approved === 1 ? 'is' : 'are'} approved. Deactivate or reject another robot agent, install this machine as a workstation, or upload a license with more runners under Administration → Licenses.`,
       );
     }
   }
@@ -361,7 +377,7 @@ function overuseWarnings(license: LicenseData, usage: LicenseUsage): string[] {
     }
   }
   if (usage.runners > license.runners) {
-    warnings.push(`${usage.runners} agents are approved, but the license allows ${seats(license.runners, { one: 'runner', name: 'runners' })}. They keep working; no more can be approved.`);
+    warnings.push(`${usage.runners} unattended robot agents are approved, but the license allows ${seats(license.runners, { one: 'runner', name: 'runners' })}. They keep working; no more can be approved.`);
   }
   return warnings;
 }

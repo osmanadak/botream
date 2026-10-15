@@ -19,7 +19,7 @@ Open **Schedules** and click **New schedule**. Fill in:
 |-------|-------------|
 | **Name** | For example *Morning invoice import*. |
 | **Task** | The task to run. Tasks without a public version are disabled. |
-| **Runs on** | **Any available agent**, an agent group (under **Agent groups**), or one agent (under **Agents**). Agents that are offline or not approved are marked. |
+| **Runs on** | **Any available agent**, an agent group (under **Agent groups**), or one agent (under **Agents**). Agents that are offline or not approved are marked. Only unattended robot agents run schedules: workstation agents cannot be chosen, and groups and **Any available agent** use only their robots. |
 | **When** | The recurrence, built with the options below. |
 | **INPUTS** | Values for the task's inputs, shown when the task declares any. Required inputs without a default must be filled in. |
 | **If no agent is free at the time** | **Skip the run** (default), or **Wait up to** 15 min … 24 h for an agent. See [Waiting for an agent](#waiting-for-an-agent). |
@@ -53,7 +53,7 @@ A custom expression has five fields: *minute hour day-of-month month day-of-week
 |---------|-----------|
 | An agent | Runs on that agent. If it is offline or busy, the run is skipped, or waits for it (see below). |
 | An agent group | Runs on the first free, online and approved member of the group. |
-| **Any available agent** | Runs on the first free, online and approved agent. |
+| **Any available agent** | Runs on the first free, online and approved unattended robot agent. |
 
 Groups are managed by administrators under **Administration → Agents → Groups**; see [Agents](agents.html#agent-groups).
 

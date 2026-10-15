@@ -10,6 +10,7 @@ import {
 import type { z } from 'zod';
 import type { Prisma, PrismaClient, Schedule } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
+import { assertRobotTarget } from './agent-targets.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { ExecutionService } from './execution-service.js';
@@ -380,5 +381,6 @@ export class ScheduleService {
     if (agentGroupId !== null && !(await this.prisma.agentGroup.findUnique({ where: { id: agentGroupId } }))) {
       throw AppError.notFound('Agent group not found');
     }
+    await assertRobotTarget(this.prisma, agentId, agentGroupId, 'Schedules');
   }
 }

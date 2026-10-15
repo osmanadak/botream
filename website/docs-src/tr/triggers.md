@@ -44,7 +44,7 @@ Tetikleyici, görevin diğer girdilerine de sabit değerler verebilir (tetikleyi
 |---|---|
 | **Name** | Örneğin *New invoices*. |
 | **Task** | Çalıştırılacak görev. Genel sürümü olmayan görevler seçilemez. |
-| **Agent** | File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook: **Any available agent**, bir ajan grubu veya tek bir ajan. |
+| **Agent** | File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook: **Any available agent**, bir ajan grubu veya tek bir ajan. Tetikleyiciler yalnızca gözetimsiz robot ajanlarda çalışır; iş istasyonu ajanları seçilemez. |
 | **Active** | Tetikleyicinin görevi başlatıp başlatmayacağı. |
 
 ### File tetikleyicileri {#file-triggers}

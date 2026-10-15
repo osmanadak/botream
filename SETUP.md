@@ -124,8 +124,8 @@ Run the MSI on the agent machine:
 
      | Option | Behavior |
      |---|---|
-     | **Workstation** | The agent runs while someone is signed in to Windows. For developer and user computers. |
-     | **Unattended robot** | Windows signs in automatically on every start and the agent runs all the time. For machines that run scheduled tasks. |
+     | **Workstation** | The agent runs while someone is signed in to Windows. For task authors' computers: it takes no license seat and runs only what users who edit tasks start by hand, never schedules or triggers. |
+     | **Unattended robot** | Windows signs in automatically on every start and the agent runs all the time. For machines that run tasks for the business: it takes a **Runner** license seat and is the only kind that runs schedules and triggers. |
 
    - **Install the Botream extension in Chrome and Edge**: Needed to capture web elements; leave it checked.
 5. **Automatic sign-in** (only when *Unattended robot* is chosen)
