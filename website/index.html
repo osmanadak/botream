@@ -526,6 +526,7 @@
   <div class="wrap foot">
     <img src="assets/logo.png" alt="Botream">
     <span>© <span id="year">2026</span> Botream · <span data-i18n="foot">Robotik süreç otomasyonu</span></span>
+    <a href="downloads/Botream-Kurulum-Kilavuzu.pdf" download data-i18n="foot.guide" data-guide-link>Kurulum kılavuzu (PDF)</a>
     <a href="#top" data-i18n="foot.top">Başa dön ↑</a>
   </div>
 </footer>
@@ -612,7 +613,7 @@
     'c.sending': 'Sending…', 'c.sent': 'Thank you! Your request has been sent; we will get back to you shortly.',
     'c.failed': 'The request could not be sent. Please try again or write to info@botream.com.',
     'c.rate': 'Too many requests. Please try again later or write to info@botream.com.',
-    'foot': 'Robotic process automation', 'foot.top': 'Back to top ↑',
+    'foot': 'Robotic process automation', 'foot.top': 'Back to top ↑', 'foot.guide': 'Installation guide (PDF)',
   };
 
   // Turkish texts are the ones in the page; they are read once so the page can switch back.
@@ -634,6 +635,7 @@
     for (const button of document.querySelectorAll('[data-lang]')) button.classList.toggle('on', button.dataset.lang === lang);
     // The documentation in the same language.
     for (const link of document.querySelectorAll('[data-docs-link]')) link.href = lang === 'en' ? 'docs/' : 'docs/tr/';
+    for (const link of document.querySelectorAll('[data-guide-link]')) link.href = lang === 'en' ? 'downloads/Botream-Installation-Guide.pdf' : 'downloads/Botream-Kurulum-Kilavuzu.pdf';
     document.querySelector('.nav-toggle')?.setAttribute('aria-label', lang === 'en' ? 'Menu' : 'Menü');
     try { localStorage.setItem('botream-lang', lang); } catch { /* private mode */ }
   }

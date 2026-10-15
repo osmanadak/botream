@@ -1,7 +1,7 @@
 // Builds the installation guides, each with a cover and a table of contents: KURULUM.pdf (Turkish)
 // from KURULUM.md and SETUP.pdf (English) from SETUP.md. Run with `pnpm docs:pdf` after changing a
 // guide, the logo or the version.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,6 +18,7 @@ const GUIDES = [
   {
     source: 'KURULUM.md',
     output: 'KURULUM.pdf',
+    download: 'Botream-Kurulum-Kilavuzu.pdf',
     lang: 'tr',
     locale: 'tr-TR',
     title: 'Botream Kurulum Kılavuzu',
@@ -30,6 +31,7 @@ const GUIDES = [
   {
     source: 'SETUP.md',
     output: 'SETUP.pdf',
+    download: 'Botream-Installation-Guide.pdf',
     lang: 'en',
     locale: 'en-US',
     title: 'Botream Installation Guide',
@@ -164,7 +166,10 @@ try {
     await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'load' });
     const out = join(root, guide.output);
     await page.pdf({ path: out, preferCSSPageSize: true, printBackground: true });
-    console.log(`Done: ${out}`);
+    // The website offers the same file for download (landing page and Install the server).
+    mkdirSync(join(root, 'website', 'downloads'), { recursive: true });
+    copyFileSync(out, join(root, 'website', 'downloads', guide.download));
+    console.log(`Done: ${out} (and website/downloads/${guide.download})`);
   }
 } finally {
   await browser.close();

@@ -2,6 +2,8 @@
 
 Botream Server is one Windows installer that sets up the web app, the API and the scheduler as the `BotreamServer` Windows service; this page takes you from an empty machine to the first sign-in.
 
+> The whole installation is also available as one printable file: [Installation guide (PDF)](../downloads/Botream-Installation-Guide.pdf).
+
 ## What you install
 
 A Botream installation consists of two packages:

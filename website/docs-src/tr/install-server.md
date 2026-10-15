@@ -2,6 +2,8 @@
 
 Botream Server, web uygulamasını, API'yi ve zamanlayıcıyı `BotreamServer` Windows hizmeti olarak kuran tek bir Windows kurulum paketidir; bu sayfa sizi boş bir makineden ilk oturum açmaya kadar götürür.
 
+> Kurulumun tamamı, yazdırılabilir tek bir dosya olarak da indirilebilir: [Kurulum kılavuzu (PDF)](../../downloads/Botream-Kurulum-Kilavuzu.pdf).
+
 ## Neleri kurarsınız {#what-you-install}
 
 Bir Botream kurulumu iki paketten oluşur:
