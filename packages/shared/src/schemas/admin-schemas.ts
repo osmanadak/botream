@@ -189,12 +189,20 @@ export const SETTING_DEFINITIONS = {
   'notifications.scheduleFailureEmails': {
     type: 'string',
     category: 'Notifications',
-    label: 'Email when a scheduled run fails',
-    description: 'Comma separated addresses that get an email whenever a run started by a schedule fails. Needs the mail settings below.',
+    label: 'Email when a run fails',
+    description:
+      'Comma separated addresses that get an email whenever a run started by a schedule or a trigger fails (and runs started by hand, when the option below is on). Needs the mail settings below.',
     defaultValue: '',
     maxLength: 1000,
     placeholder: 'ops@company.com, lead@company.com',
     format: 'emails',
+  },
+  'notifications.manualRunFailures': {
+    type: 'boolean',
+    category: 'Notifications',
+    label: 'Also email failed runs started by hand',
+    description: 'Runs started from the editor, the task list or the API also send the email above when they fail.',
+    defaultValue: false,
   },
   'notifications.selectorHealthEmails': {
     type: 'string',
@@ -239,7 +247,7 @@ export const SETTING_DEFINITIONS = {
     type: 'boolean',
     category: 'Mail (SMTP)',
     label: 'Use TLS from the start',
-    description: 'On for port 465. Off uses STARTTLS when the server offers it.',
+    description: 'On for port 465 (always used there). Off uses STARTTLS when the server offers it, as on port 587.',
     defaultValue: false,
   },
   'smtp.username': {

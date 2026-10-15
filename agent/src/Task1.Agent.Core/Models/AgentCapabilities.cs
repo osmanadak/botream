@@ -75,6 +75,13 @@ public static class AgentCapabilities
     /// </summary>
     public const string Documents = "documents";
 
+    /// <summary>
+    /// <c>mail</c> (and <c>loop --type:mail</c>) signing in with a typed-in <c>--username</c> and
+    /// <c>--password</c> instead of a vault credential. The server refuses tasks with them for agents
+    /// that do not announce it.
+    /// </summary>
+    public const string MailLogin = "mail-login";
+
     /// <summary>Capabilities every agent of this version has.</summary>
-    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology, Documents];
+    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology, Documents, MailLogin];
 }

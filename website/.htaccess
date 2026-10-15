@@ -1,0 +1,26 @@
+# Botream website on Apache: addresses without .html.
+# /docs/settings is served from docs/settings.html; a request for .../page.html or .../index.html
+# is redirected (301) to the address without it. Folders, assets and api.php are left alone.
+
+Options -MultiViews
+DirectoryIndex index.html index.php
+DirectorySlash On
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # /index.html -> /, /docs/tr/index.html -> /docs/tr/ (only what the browser asked for, not internal rewrites)
+  RewriteCond %{THE_REQUEST} \s/+((?:[^\s?]*/)?)index\.html[\s?] [NC]
+  RewriteRule ^ /%1 [R=301,L,NE]
+
+  # /docs/settings.html -> /docs/settings (the query string is kept)
+  RewriteCond %{THE_REQUEST} \s/+([^\s?]+?)\.html[\s?] [NC]
+  RewriteRule ^ /%1 [R=301,L,NE]
+
+  # /docs/settings -> docs/settings.html when that file exists
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(.+)$ $1.html [L]
+</IfModule>

@@ -33,7 +33,8 @@ import { userRoutes } from './routes/users.js';
 import { vaultRoutes } from './routes/vaults.js';
 import { AccessService } from './services/access-service.js';
 import { LICENSE_PUBLIC_KEY_PEM } from './licensing/license-public-key.js';
-import { currentServerKey } from './licensing/server-key.js';
+import { readMachineId, serverKeyFor } from './licensing/server-key.js';
+import { licenseStateSecret, machineStateStores, type LicenseStateStore } from './licensing/license-state.js';
 import { LicenseService } from './licensing/license-service.js';
 import { licenseRoutes } from './routes/license.js';
 import { AgentGroupService } from './services/agent-group-service.js';
@@ -107,6 +108,8 @@ export interface BuildAppOptions {
   licenseClock?: () => Date;
   /** This server's key for licensing (default: derived from the machine; tests use their own). */
   serverKey?: string;
+  /** Copies of the license state outside the database (default: a file and the registry; none in tests). */
+  licenseStateStores?: LicenseStateStore[];
   /** Where log lines go instead of stdout (tests check that secrets never reach the log). */
   logStream?: { write(line: string): void };
 }
@@ -131,10 +134,15 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   if (webRoot) await app.register(webAppPlugin, { root: webRoot });
 
   const auditService = new AuditService(app.prisma);
+  // Tests give their own server key; it then also seals the license state.
+  const machineId = options.serverKey ?? readMachineId();
   const licenseService = new LicenseService(app.prisma, auditService, accessService, {
     publicKeyPem: options.licensePublicKey ?? LICENSE_PUBLIC_KEY_PEM,
-    serverKey: options.serverKey ?? currentServerKey(),
+    serverKey: options.serverKey ?? serverKeyFor(machineId),
+    stateSecret: licenseStateSecret(machineId),
+    machineStateStores: options.licenseStateStores ?? (env.NODE_ENV === 'test' ? [] : machineStateStores()),
     now: options.licenseClock,
+    warn: (message) => app.log.warn(message),
   });
   // The trial starts at the first start (after migrations; a failure here only delays it to the first status check).
   app.addHook('onReady', async () => {

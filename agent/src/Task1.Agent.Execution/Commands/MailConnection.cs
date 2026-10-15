@@ -106,12 +106,12 @@ internal sealed class MailConnection
 
         // The type is read first: an unknown --authtype fails before a vault is asked.
         var explicitType = AuthTypeOf(command, context, allowNoSignIn);
-        var secret = explicitType == MailAuthType.None ? null : await Credentials.FromCommandAsync(command, context, credentials, cancellationToken);
+        var secret = explicitType == MailAuthType.None ? null : await AccountOf(command, context, credentials, cancellationToken);
         var authType = explicitType ?? authWhenOmitted(secret);
         if (authType != MailAuthType.None && secret is null)
         {
             throw new DslRuntimeException(
-                $"Choose the mail account: --vault and --credential (a credential on the Vaults page with the user name and password){(allowNoSignIn ? ", or --authtype:none for a server that takes mail without signing in" : string.Empty)}");
+                $"Choose the mail account: --vault and --credential (a credential on the Vaults page with the user name and password), or --username and --password{(allowNoSignIn ? ", or --authtype:none for a server that takes mail without signing in" : string.Empty)}");
         }
         SaslMechanismOAuth2? oauth = null;
         if (authType == MailAuthType.OAuth2)
@@ -120,6 +120,26 @@ internal sealed class MailConnection
             oauth = await MailOAuth.SignInAsync(command, context, secret!, mailbox, cancellationToken);
         }
         return new MailConnection(server, port, security, (int)timeout, ignoreCertificate, authType, secret, oauth);
+    }
+
+    /// <summary>
+    /// The mail account: typed in (<c>--username</c> + <c>--password</c>) or from a vault credential
+    /// (<c>--vault</c> + <c>--credential</c>, or a credential variable); null when neither is given.
+    /// A typed-in password is masked like a vault one wherever it could show up.
+    /// </summary>
+    internal static async Task<CredentialSecret?> AccountOf(CommandNode command, TaskExecutionContext context, ICredentialProvider? credentials, CancellationToken cancellationToken)
+    {
+        if (command.Param("username") is null)
+        {
+            if (command.Param("password") is not null) throw new DslRuntimeException("--password needs --username: the user name of the mail account");
+            return await Credentials.FromCommandAsync(command, context, credentials, cancellationToken);
+        }
+        if (command.Param("credential") is not null) throw new DslRuntimeException("Use either --credential or --username and --password for the mail account, not both");
+        var username = command.Text(context, "username").Trim();
+        if (username.Length == 0) throw new DslRuntimeException("--username is empty: enter the user name of the mail account (usually its address)");
+        var password = command.Param("password") is null ? string.Empty : command.Text(context, "password");
+        if (password.Length > 0) context.Secrets.Add(password);
+        return new CredentialSecret(username, password);
     }
 
     /// <summary>

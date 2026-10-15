@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Değişkenler ve veri tipleri · Botream Dokümanlar</title>
 <meta name="description" content="Değişkenler, bir görevin üzerinde çalıştığı verileri tutar: bir sayfadan okunan metin, toplanacak bir sayı, bir dosya listesi, bir veritabanından gelen tablo, üzerinde işlem yapılacak bir pencere veya tarayıcı sayfası. Bu sayfa veri tiplerini, değişkenlerin nasıl tanımlanıp doldurulacağını ve görevlerin birbirine nasıl değer aktardığını listeler.">
-<link rel="alternate" hreflang="en" href="../variables.html">
+<link rel="alternate" hreflang="en" href="../variables">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,17 +15,17 @@
 <body>
 <header class="topbar">
   <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Dokümanlar</span></a>
+  <a class="brand" href="./"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Dokümanlar</span></a>
   <div class="search">
     <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
     <div id="search-results" class="search-results" hidden></div>
   </div>
-  <a class="site-link" href="../../index.html">Web sitesi</a>
-  <a class="lang-link" href="../variables.html" hreflang="en" lang="en">English</a>
+  <a class="site-link" href="../../">Web sitesi</a>
+  <a class="lang-link" href="../variables" hreflang="en" lang="en">English</a>
   <span class="version">v0.1.1</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Botream dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html" aria-current="page">Değişkenler ve veri tipleri</a></li><li><a href="formulas.html">Formüller</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="sap.html">SAP otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="documentation.html">Görev dokümantasyonu</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="triggers.html">Tetikleyiciler</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="inbox.html">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="licenses.html">Lisanslar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <nav class="sidebar" aria-label="Dokümanlar"><a class="nav-site" href="../../">← Web sitesi</a><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="./">Botream dokümantasyonu</a></li><li><a href="quick-start">Hızlı başlangıç</a></li><li><a href="install-server">Sunucuyu kurun</a></li><li><a href="install-agent">Ajanları kurun</a></li><li><a href="install-extension">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor">Görev düzenleyici</a></li><li><a href="dsl">Görev dili (DSL)</a></li><li><a href="variables" aria-current="page">Değişkenler ve veri tipleri</a></li><li><a href="formulas">Formüller</a></li><li><a href="web-automation">Web otomasyonu</a></li><li><a href="desktop-automation">Masaüstü otomasyonu</a></li><li><a href="sap">SAP otomasyonu</a></li><li><a href="recorder">Kayıt</a></li><li><a href="finding-elements">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions">Sürümler ve çalışma alanları</a></li><li><a href="documentation">Görev dokümantasyonu</a></li><li><a href="debugging">Hata ayıklama</a></li><li><a href="ai">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents">Ajanlar</a></li><li><a href="running-tasks">Görevleri çalıştırma</a></li><li><a href="schedules">Zamanlamalar</a></li><li><a href="triggers">Tetikleyiciler</a></li><li><a href="queues">İş kuyrukları</a></li><li><a href="inbox">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults">Kasalar ve kimlik bilgileri</a></li><li><a href="performance">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles">Kullanıcılar ve roller</a></li><li><a href="settings">Ayarlar</a></li><li><a href="licenses">Lisanslar</a></li><li><a href="monitoring">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands">Komut referansı</a></li><li class="nested"><a href="commands-variables">Değişkenler</a></li><li class="nested"><a href="commands-condition">Koşul</a></li><li class="nested"><a href="commands-loop">Döngü</a></li><li class="nested"><a href="commands-flow-control">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Masaüstü</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Veri</a></li><li class="nested"><a href="commands-files-folders">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Sorun giderme ve SSS</a></li></ul></div></nav>
   <main class="content">
     <article>
       <h1>Değişkenler ve veri tipleri</h1>
@@ -41,7 +41,7 @@
 <li><code>--type</code> olmadan <code>set</code>, zaten var olan bir değişkeni değiştirir ve türünü korur: <code>set --name:total --value:42</code>.</li>
 <li>Birçok komut <code>--output</code> ile, döngüler ise <code>--variable</code> ile değişkenleri kendileri oluşturur. Bunları önceden tanımlamanız gerekmez.</li>
 </ul>
-<p>Bir değişkeni adını dolar işaretleri arasına yazarak okuyun: <code>$customer$</code>. Alanlar (<code>$order.Total$</code>), öğeler (<code>$items[0]$</code>), <code>.Count</code> ve <code>.Length</code> için <a href="dsl.html#variables-in-values">Değerlerde değişkenler</a> bölümüne bakın.</p>
+<p>Bir değişkeni adını dolar işaretleri arasına yazarak okuyun: <code>$customer$</code>. Alanlar (<code>$order.Total$</code>), öğeler (<code>$items[0]$</code>), <code>.Count</code> ve <code>.Length</code> için <a href="dsl#variables-in-values">Değerlerde değişkenler</a> bölümüne bakın.</p>
 <h2 id="types"><a class="anchor" href="#types" aria-hidden="true">#</a>Veri tipleri</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -160,19 +160,19 @@
 <pre class="code"><code class="language-botream"><span class="tok-cmd">window</span> <span class="tok-param">--action:</span>open <span class="tok-param">--path:</span>C:\Apps\erp.exe <span class="tok-param">--output:</span>erp
 <span class="tok-cmd">window</span> <span class="tok-param">--action:</span>attach <span class="tok-param">--title:</span><span class="tok-str">&quot;*Invoice*&quot;</span> <span class="tok-param">--output:</span>invoiceWindow
 <span class="tok-cmd">window</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--property:</span>Title <span class="tok-param">--output:</span>erpTitle</code></pre>
-<p><code>window --action:getproperty</code>; <code>Title</code>, <code>Path</code>, <code>ProcessId</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>IsMinimized</code>, <code>IsMaximized</code> ve <code>Handle</code> değerlerini okur. Düzenleyicide bir pencere alanının yanındaki <strong>New</strong>, ajan makinesinde açık olan pencerelerden birinden bir pencere değişkeni oluşturur. Bkz. <a href="desktop-automation.html">Masaüstü otomasyonu</a>.</p>
+<p><code>window --action:getproperty</code>; <code>Title</code>, <code>Path</code>, <code>ProcessId</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>, <code>IsMinimized</code>, <code>IsMaximized</code> ve <code>Handle</code> değerlerini okur. Düzenleyicide bir pencere alanının yanındaki <strong>New</strong>, ajan makinesinde açık olan pencerelerden birinden bir pencere değişkeni oluşturur. Bkz. <a href="desktop-automation">Masaüstü otomasyonu</a>.</p>
 <h3 id="browser-pages"><a class="anchor" href="#browser-pages" aria-hidden="true">#</a>Tarayıcı sayfaları</h3>
 <p><code>browser --action:open --output:shop</code> bir tarayıcı açar ve sayfasını <code>$shop$</code> içine koyar; ardından her web komutu <code>--browser:$shop$</code> ile onu hedefler. <code>--browser</code> olmadan bir web komutu en son kullanılan sayfayı kullanır.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://shop.example.com&quot;</span> <span class="tok-param">--output:</span>shop
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span></code></pre>
-<blockquote class="callout warning"><p><strong>Uyarı:</strong> Tek başına <code>set --type:browser</code> hiçbir sayfa tutmaz. Bir <code>--browser:$page$</code> değişkeni hiçbir zaman <code>browser --action:open --output</code> ile doldurulmadığında düzenleyici uyarır. Bkz. <a href="web-automation.html">Web otomasyonu</a>.</p>
+<blockquote class="callout warning"><p><strong>Uyarı:</strong> Tek başına <code>set --type:browser</code> hiçbir sayfa tutmaz. Bir <code>--browser:$page$</code> değişkeni hiçbir zaman <code>browser --action:open --output</code> ile doldurulmadığında düzenleyici uyarır. Bkz. <a href="web-automation">Web otomasyonu</a>.</p>
 </blockquote>
 <h3 id="credentials"><a class="anchor" href="#credentials" aria-hidden="true">#</a>Kimlik bilgileri</h3>
-<p>Bir kimlik bilgisi değişkeni, <code>set</code> komutu çalıştığında bir <a href="vaults.html">kasadan</a> kullanıcı adı ve parola okur:</p>
+<p>Bir kimlik bilgisi değişkeni, <code>set</code> komutu çalıştığında bir <a href="vaults">kasadan</a> kullanıcı adı ve parola okur:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">set</span> <span class="tok-param">--name:</span>login <span class="tok-param">--type:</span>credential <span class="tok-param">--vault:</span>Production <span class="tok-param">--credential:</span>PortalUser
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#user&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Username$</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#password&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Password$</span></code></pre>
-<p>Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, bir catch&#39;in hata değişkeni, görev çıktıları) <code>***</code> ile değiştirilir. <code>--credential</code> parametresi olan komutlar (örneğin <code>mail</code> ve <code>restapi</code>) değişkenin tamamını alır: <code>--credential:$login$</code>; <code>mail</code> ayrıca kasayı ve kimlik bilgisinin adını doğrudan alır (<code>--vault:&quot;Mail&quot; --credential:&quot;Robot mailbox&quot;</code>). Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. <a href="vaults.html">Kasalar</a>.</p>
+<p>Parola asla günlüklere yazılmaz: görüneceği her yerde (günlük satırları, hata mesajları, bir catch&#39;in hata değişkeni, görev çıktıları) <code>***</code> ile değiştirilir. <code>--credential</code> parametresi olan komutlar (örneğin <code>mail</code> ve <code>restapi</code>) değişkenin tamamını alır: <code>--credential:$login$</code>; <code>mail</code> ayrıca kasayı ve kimlik bilgisinin adını doğrudan alır (<code>--vault:&quot;Mail&quot; --credential:&quot;Robot mailbox&quot;</code>). Bir çalıştırmanın bir kasayı okuyup okuyamayacağı, onu başlatan kullanıcıya bağlıdır; bkz. <a href="vaults">Kasalar</a>.</p>
 <h2 id="command-outputs"><a class="anchor" href="#command-outputs" aria-hidden="true">#</a>Komut çıktıları</h2>
 <p>Bir değer üreten komutlar onu <code>--output</code> ile adlandırılan değişkene yazar. Tip, komuta bağlıdır:</p>
 <div class="table-wrap"><table>
@@ -231,7 +231,7 @@
 <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$response.IsSuccess$</span>
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Status <span class="tok-var">$response.StatusCode$</span> in <span class="tok-var">$response.ElapsedMs$</span> ms&quot;</span>
 <span class="tok-cmd">endif</span></code></pre>
-<p>Her komutun çıktısı için <a href="commands.html">komut başvurusuna</a> bakın.</p>
+<p>Her komutun çıktısı için <a href="commands">komut başvurusuna</a> bakın.</p>
 <h2 id="working-with-variables"><a class="anchor" href="#working-with-variables" aria-hidden="true">#</a>Değişkenlerle çalışma: string, number, list…</h2>
 <p>Her değişken tipinin yalnızca ona uyan eylemleri içeren kendi komutu vardır: <strong>string</strong>, <strong>number</strong>, <strong>boolean</strong>, <strong>list</strong>, <strong>dictionary</strong> (kayıtlar için de), <strong>datetime</strong> ve <strong>datatable</strong>. <code>--name</code> üzerinde çalışılan değişkendir; düzenleyicide listesi yalnızca o tipteki değişkenleri gösterir. <code>--output</code> ile sonuç başka bir değişkene gider; olmadan değişken yerinde güncellenir. Başka bir şey döndüren eylemler (bir uzunluk, doğru/yanlış, bir öğe) <code>--output</code> ister.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">number</span> <span class="tok-param">--action:</span>increment <span class="tok-param">--name:</span>count
@@ -249,35 +249,35 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="commands-variables.html#string">string</a></td>
+<td><a href="commands-variables#string">string</a></td>
 <td><code>trim</code>, <code>trimleft</code>, <code>trimright</code>, <code>uppercase</code>, <code>lowercase</code>, <code>titlecase</code>, <code>replace</code>, <code>substring</code>, <code>between</code>, <code>concat</code>, <code>insert</code>, <code>remove</code>, <code>padleft</code>, <code>padright</code>, <code>repeat</code>, <code>reverse</code>, <code>split</code>, <code>length</code>, <code>isempty</code>, <code>isnumber</code>, <code>contains</code>, <code>startswith</code>, <code>endswith</code>, <code>indexof</code>, <code>lastindexof</code>, <code>regex</code>, <code>regexmatch</code>, <code>regexreplace</code>, <code>format</code>, <code>base64encode</code>, <code>base64decode</code>, <code>urlencode</code>, <code>urldecode</code>, <code>hash</code>, <code>tonumber</code>, <code>toboolean</code>, <code>todatetime</code></td>
 </tr>
 <tr>
-<td><a href="commands-variables.html#number">number</a></td>
+<td><a href="commands-variables#number">number</a></td>
 <td><code>increment</code>, <code>decrement</code>, <code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code>, <code>modulo</code>, <code>power</code>, <code>min</code>, <code>max</code>, <code>round</code>, <code>floor</code>, <code>ceiling</code>, <code>truncate</code>, <code>abs</code>, <code>sqrt</code>, <code>random</code>, <code>format</code> (ör. <code>{0:N2}</code>), <code>tostring</code></td>
 </tr>
 <tr>
-<td><a href="commands-variables.html#boolean">boolean</a></td>
+<td><a href="commands-variables#boolean">boolean</a></td>
 <td><code>toggle</code>, <code>not</code>, <code>and</code>, <code>or</code>, <code>tostring</code></td>
 </tr>
 <tr>
-<td><a href="commands-variables.html#list">list</a></td>
+<td><a href="commands-variables#list">list</a></td>
 <td><code>add</code>, <code>insert</code>, <code>setat</code>, <code>remove</code>, <code>removeat</code>, <code>clear</code>, <code>getat</code>, <code>count</code>, <code>isempty</code>, <code>contains</code>, <code>indexof</code>, <code>sort</code>, <code>reverse</code>, <code>join</code></td>
 </tr>
 <tr>
-<td><a href="commands-variables.html#dictionary">dictionary</a></td>
+<td><a href="commands-variables#dictionary">dictionary</a></td>
 <td><code>addkey</code>, <code>removekey</code>, <code>getvalue</code>, <code>containskey</code>, <code>keys</code>, <code>values</code>, <code>count</code>, <code>isempty</code>, <code>clear</code></td>
 </tr>
 <tr>
-<td><a href="commands-variables.html#datetime">datetime</a></td>
+<td><a href="commands-variables#datetime">datetime</a></td>
 <td><code>now</code>, <code>parse</code>, <code>adddays</code>, <code>addhours</code>, <code>addminutes</code>, <code>addseconds</code>, <code>addmonths</code>, <code>addyears</code>, <code>datediff</code>, <code>getpart</code>, <code>format</code></td>
 </tr>
 <tr>
-<td><a href="commands-variables.html#datatable">datatable</a></td>
+<td><a href="commands-variables#datatable">datatable</a></td>
 <td><code>addrow</code>, <code>removerow</code>, <code>getrow</code>, <code>getcell</code>, <code>setcell</code>, <code>rowcount</code>, <code>columncount</code>, <code>columns</code>, <code>addcolumn</code>, <code>removecolumn</code>, <code>getcolumn</code>, <code>filter</code>, <code>sort</code>, <code>reverse</code>, <code>isempty</code>, <code>clear</code>, <code>join</code>, <code>distinct</code>, <code>groupby</code>, <code>lookup</code>, <code>aggregate</code></td>
 </tr>
 </tbody></table>
-</div><p><a href="commands.html">Komut başvurusu</a> her eylemin parametrelerini listeler. Eski, her tipi tek komutta toplayan <code>variable</code> komutuyla (<code>variable --action:uppercase …</code>) yazılmış görevler değişmeden çalışmaya devam eder; yeni bloklar yukarıdaki komutları kullanır.</p>
+</div><p><a href="commands">Komut başvurusu</a> her eylemin parametrelerini listeler. Eski, her tipi tek komutta toplayan <code>variable</code> komutuyla (<code>variable --action:uppercase …</code>) yazılmış görevler değişmeden çalışmaya devam eder; yeni bloklar yukarıdaki komutları kullanır.</p>
 <h2 id="data-table-operations"><a class="anchor" href="#data-table-operations" aria-hidden="true">#</a>Veri tablolarını birleştirme, gruplama ve arama</h2>
 <p>Raporlar ve mutabakatlar — bölge bazında satışlar, ödemelerle eşleştirilen faturalar, yöneticisi olmayan çalışanlar — birkaç <code>datatable</code> bloğundan ibarettir. Her biri yeni bir veri tablosu (ya da bir değer) verir; <code>--output</code> olmadan tablonun yerini alır.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">datatable</span> <span class="tok-param">--action:</span>join <span class="tok-param">--name:</span>orders <span class="tok-param">--with:</span><span class="tok-var">$customers$</span> <span class="tok-param">--on:</span><span class="tok-str">&quot;CustomerId=Id&quot;</span> <span class="tok-param">--type:</span>left <span class="tok-param">--output:</span>ordersWithCustomers
@@ -323,7 +323,7 @@
 </blockquote>
 <p>Düzenleyicide sütun alanları, tablonun bilinen sütunlarını listeler — <strong>Create table</strong>, Veri çıkarma sihirbazı ya da daha önceki bir join veya group by&#39;dan — ve başka bir ad da yazılabilir. Bu eylemler bu sürümden bir agent gerektirir; eski bir agent&#39;a görev, onu güncellemenizi isteyen bir mesajla reddedilir.</p>
 <h2 id="excel"><a class="anchor" href="#excel" aria-hidden="true">#</a>Excel çalışma kitapları</h2>
-<p><a href="commands-data.html#excel">excel</a> komutu bir çalışma kitabını bir oturum adıyla açar; sonraki her excel bloğu (ve <code>loop --type:excelrows</code>) bu adı kullanır:</p>
+<p><a href="commands-data#excel">excel</a> komutu bir çalışma kitabını bir oturum adıyla açar; sonraki her excel bloğu (ve <code>loop --type:excelrows</code>) bu adı kullanır:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>open <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Reports\Sales.xlsx&quot;</span> <span class="tok-param">--session:</span>Sales
 <span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>readrange <span class="tok-param">--session:</span>Sales <span class="tok-param">--output:</span>sales
 <span class="tok-cmd">excel</span> <span class="tok-param">--action:</span>writerange <span class="tok-param">--session:</span>Sales <span class="tok-param">--range:</span><span class="tok-str">&quot;H1&quot;</span> <span class="tok-param">--data:</span><span class="tok-var">$summary$</span>
@@ -376,7 +376,7 @@
 <p><code>runtask</code> bir görevi adıyla (veya birden fazla klasörde bu adda görev olduğunda <code>Finance/Invoices/Import</code> gibi klasör yoluyla) çağırır. Girdileri <code>--&lt;input&gt;:value</code> olarak aktarın, çıktıları <code>--&lt;output&gt;To:variable</code> olarak alın:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span>BookInvoice <span class="tok-param">--invoiceNo:</span><span class="tok-var">$row.InvoiceNo$</span> <span class="tok-param">--maxRetries:</span>5 <span class="tok-param">--bookingNoTo:</span>booking
 <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Booked as <span class="tok-var">$booking$</span>&quot;</span></code></pre>
-<p>Çağrılan görev kendi değişkenleriyle çalışır; yalnızca eşlenen çıktılar geri gelir. Özellikler panelinde <strong>Choose task</strong> görevi seçer, <strong>Mappings</strong> ise girdilerini ve çıktılarını listeler; <strong>Auto map</strong> boş eşlemeleri aynı adlı değişkenlerden doldurur. Çağrılan görevdeki bir hata, türü korunarak <code>runtask</code> komutunu başarısız kılar (bkz. <a href="error-handling.html">Hata yönetimi</a>).</p>
+<p>Çağrılan görev kendi değişkenleriyle çalışır; yalnızca eşlenen çıktılar geri gelir. Özellikler panelinde <strong>Choose task</strong> görevi seçer, <strong>Mappings</strong> ise girdilerini ve çıktılarını listeler; <strong>Auto map</strong> boş eşlemeleri aynı adlı değişkenlerden doldurur. Çağrılan görevdeki bir hata, türü korunarak <code>runtask</code> komutunu başarısız kılar (bkz. <a href="error-handling">Hata yönetimi</a>).</p>
 <h2 id="system-variables"><a class="anchor" href="#system-variables" aria-hidden="true">#</a>Sistem değişkenleri</h2>
 <p>Her görevde, tanımlamaya gerek kalmadan yerleşik <code>$System$</code> bulunur; diğer RPA araçlarındaki sistem değişkenleri gibi. Alanları kullanıldıkları anda okunur, bu yüzden <code>$System.Date$</code> her zaman o anki zamandır.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Started on <span class="tok-var">$System.Machine$</span> as <span class="tok-var">$System.UserName$</span> at <span class="tok-var">$System.Hour$</span>:<span class="tok-var">$System.Minute$</span>&quot;</span>
@@ -487,24 +487,24 @@
 <li>Her değerin bir adı, bir türü (string, number, boolean, datetime, list, dictionary, record veya data table), değeri ve açıklaması vardır. Değer, bir değişkenin başlangıç değeriyle aynı düzenleyicilerle girilir.</li>
 <li>Bir çalıştırma, başladığı andaki değerleri alır; bir değişiklik, hiçbir görevi düzenlemeden veya yayınlamadan sonraki çalıştırmalarda geçerli olur.</li>
 <li><code>$Global$</code> görev içinde salt okunurdur (<code>set --name:Global</code> reddedilir) ve hiçbir değişkene <code>Global</code> adı verilemez. Düzenleyici, <code>$Global.</code> yazıldıktan sonra adları önerir.</li>
-<li>Global değerleri oluşturmak, değiştirmek ve silmek <a href="monitoring.html#audit-log">denetim kaydına</a> yazılır.</li>
+<li>Global değerleri oluşturmak, değiştirmek ve silmek <a href="monitoring#audit-log">denetim kaydına</a> yazılır.</li>
 </ul>
-<blockquote class="callout note"><p><strong>Not:</strong> Global değerler gizli değildir: <strong>Manage global values</strong> yetkisine sahip herkes bunları görür ve günlüklerde görünebilirler. Parolaları ve anahtarları <a href="vaults.html">kasalarda</a> tutun.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Global değerler gizli değildir: <strong>Manage global values</strong> yetkisine sahip herkes bunları görür ve günlüklerde görünebilirler. Parolaları ve anahtarları <a href="vaults">kasalarda</a> tutun.</p>
 </blockquote>
 <h2 id="the-error-of-a-catch"><a class="anchor" href="#the-error-of-a-catch" aria-hidden="true">#</a>catch&#39;in hatası</h2>
-<p>Yerleşik bir hata değişkeni yoktur: bir <code>catch</code>, hatayı alacak değişkene ad verir (ör. <code>catch --error:err</code>); ardından <code>$err.Message$</code>, <code>$err.Type$</code>, <code>$err.CommandLine$</code>, <code>$err.CommandType$</code> ve <code>$err.Timestamp$</code> hatayı tanımlar. Bkz. <a href="error-handling.html#the-error-variable">Hata yönetimi ve yeniden denemeler</a>.</p>
+<p>Yerleşik bir hata değişkeni yoktur: bir <code>catch</code>, hatayı alacak değişkene ad verir (ör. <code>catch --error:err</code>); ardından <code>$err.Message$</code>, <code>$err.Type$</code>, <code>$err.CommandLine$</code>, <code>$err.CommandType$</code> ve <code>$err.Timestamp$</code> hatayı tanımlar. Bkz. <a href="error-handling#the-error-variable">Hata yönetimi ve yeniden denemeler</a>.</p>
 <h2 id="inspecting-variables"><a class="anchor" href="#inspecting-variables" aria-hidden="true">#</a>Değişkenleri inceleme</h2>
 <ul>
-<li><a href="debugging.html">Hata ayıklama</a> sırasında, çalıştırma durduğunda <strong>VARIABLES</strong> bölmesi tüm değişkenleri gösterir.</li>
+<li><a href="debugging">Hata ayıklama</a> sırasında, çalıştırma durduğunda <strong>VARIABLES</strong> bölmesi tüm değişkenleri gösterir.</li>
 <li>Bir çalıştırma başarısız olduğunda, çalıştırma sayfası hata anındaki değişkenleri gösterir. Her ikisinde de parolalar maskelenir ve uzun değerler kısaltılır.</li>
 </ul>
 
     </article>
     <nav class="pager">
-      <a class="prev" href="dsl.html"><span>Önceki</span>Görev dili (DSL)</a>
-      <a class="next" href="formulas.html"><span>Sonraki</span>Formüller</a>
+      <a class="prev" href="dsl"><span>Önceki</span>Görev dili (DSL)</a>
+      <a class="next" href="formulas"><span>Sonraki</span>Formüller</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-15</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#declaring-a-variable">Değişken tanımlama</a></li><li class="d2"><a href="#types">Veri tipleri</a></li><li class="d3"><a href="#text-numbers-booleans-and-dates">Metin, sayılar, mantıksal değerler ve tarihler</a></li><li class="d3"><a href="#lists">Listeler</a></li><li class="d3"><a href="#dictionaries-and-records">Sözlükler ve kayıtlar</a></li><li class="d3"><a href="#data-tables">Veri tabloları</a></li><li class="d3"><a href="#files">Dosyalar</a></li><li class="d3"><a href="#windows">Pencereler</a></li><li class="d3"><a href="#browser-pages">Tarayıcı sayfaları</a></li><li class="d3"><a href="#credentials">Kimlik bilgileri</a></li><li class="d2"><a href="#command-outputs">Komut çıktıları</a></li><li class="d2"><a href="#working-with-variables">Değişkenlerle çalışma: string, number, list…</a></li><li class="d2"><a href="#data-table-operations">Veri tablolarını birleştirme, gruplama ve arama</a></li><li class="d2"><a href="#excel">Excel çalışma kitapları</a></li><li class="d2"><a href="#task-inputs-and-outputs">Görev girdileri ve çıktıları</a></li><li class="d3"><a href="#calling-another-task">Başka bir görevi çağırma</a></li><li class="d2"><a href="#system-variables">Sistem değişkenleri</a></li><li class="d2"><a href="#global-values">Global değerler</a></li><li class="d2"><a href="#the-error-of-a-catch">catch'in hatası</a></li><li class="d2"><a href="#inspecting-variables">Değişkenleri inceleme</a></li></ul></aside>
 </div>

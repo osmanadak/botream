@@ -94,6 +94,35 @@ public sealed class MailboxTests : IDisposable
     }
 
     [Fact]
+    public async Task Signs_in_with_a_typed_in_user_name_and_password()
+    {
+        (string, string)[] Typed(params (string Name, string Value)[] login) =>
+            Imap("count", [P("output", "n"), .. login]).Where(param => param.Item1 != "credential").ToArray();
+
+        var vault = new FakeVault();
+        var (result, context, log) = await RunWith(vault, Cmd("mail", Typed(P("username", "robot"), P("password", "typed-s3cret"))));
+        Assert.True(result.Error is null, result.Error?.Message);
+        Assert.Empty(vault.Requests);
+        Assert.Equal(["LOGIN robot typed-s3cret"], Logins(_server));
+        Assert.Equal(1m, context.GetVariable("n"));
+        Assert.All(log.Messages(), message => Assert.DoesNotContain("typed-s3cret", message));
+
+        // A refused password is not shown in the error.
+        _server.RejectLogin = true;
+        var (refused, _, _) = await Run(Cmd("mail", Typed(P("username", "robot"), P("password", "typed-s3cret"))));
+        Assert.Contains("did not accept the user name or password of 'robot'", refused.Error!.Message);
+        Assert.DoesNotContain("typed-s3cret", refused.Error.Message);
+        _server.RejectLogin = false;
+
+        var (both, _, _) = await Run(Cmd("mail", Imap("count", P("username", "robot"), P("password", "x"), P("output", "n"))));
+        Assert.Contains("Use either --credential or --username and --password", both.Error!.Message);
+        var (passwordOnly, _, _) = await Run(Cmd("mail", Typed(P("password", "x"))));
+        Assert.Contains("--password needs --username", passwordOnly.Error!.Message);
+        var (none, _, _) = await Run(Cmd("mail", Typed()));
+        Assert.Contains("--username and --password", none.Error!.Message);
+    }
+
+    [Fact]
     public async Task Read_and_count_filter_by_recipient_text_date_and_attachments()
     {
         var (result, context, log) = await Run(

@@ -447,6 +447,13 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
       if (definition.language) {
         // Source code is taken as written, so there is no variable button: inputs come in through --inputs.
         control = <ScriptEditor language={definition.language} value={value} onChange={set} />;
+      } else if (definition.secret) {
+        control = (
+          <Space.Compact className="w-full">
+            <Input.Password {...textProps} autoComplete="new-password" />
+            {variableButton}
+          </Space.Compact>
+        );
       } else if (MULTILINE.has(definition.name)) {
         control = (
           <div className="relative">

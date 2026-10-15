@@ -17,7 +17,7 @@ import {
   type SystemHealth,
   type TaskDetailDto,
 } from '@task1/shared';
-import type { MailMessage } from '../../server/src/services/mail-service.js';
+import { smtpSecure, type MailMessage } from '../../server/src/services/mail-service.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 
 let app: FastifyInstance;
@@ -240,6 +240,22 @@ describe('system settings', () => {
     expect(mail?.message.subject).toBe('Scheduled run failed: Nightly');
     expect(mail?.message.text).toContain('Element not found');
     await call(developer, 'DELETE', `/api/schedules/${schedule.id}`);
+
+    // Runs started by hand too, when that is on.
+    await saveSettings({ 'notifications.manualRunFailures': true });
+    sentMail.length = 0;
+    const byHand = (await call(developer, 'POST', '/api/executions', { taskId: task.id })).json<ExecutionDto>();
+    await waitForFinished(byHand.id);
+    const [manualMail] = await waitFor(async () => sentMail, (sent) => sent.length > 0, 'the failure email of a manual run');
+    expect(manualMail?.message.subject).toBe('Run failed: Nightly');
+    expect(manualMail?.message.text).toContain('Started by: developer');
+  });
+
+  it('always uses TLS from the start on port 465 and STARTTLS on 587', () => {
+    expect(smtpSecure(465, false)).toBe(true);
+    expect(smtpSecure(587, true)).toBe(false);
+    expect(smtpSecure(25, false)).toBe(false);
+    expect(smtpSecure(2465, true)).toBe(true);
   });
 });
 

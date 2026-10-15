@@ -48,6 +48,16 @@ public sealed class MailSendTests : IDisposable
     }
 
     [Fact]
+    public async Task Signs_in_with_a_typed_in_user_name_and_password()
+    {
+        var (result, _, log) = await Run(Cmd("mail", Send(P("username", "robot@example.com"), P("password", "typed-s3cret"))));
+
+        Assert.True(result.Error is null, result.Error?.Message);
+        Assert.Equal("\0robot@example.com\0typed-s3cret", Assert.Single(_smtp.Sessions).Login);
+        Assert.All(log.Messages(), message => Assert.DoesNotContain("typed-s3cret", message));
+    }
+
+    [Fact]
     public async Task Sends_without_signing_in_when_asked_or_when_no_credential_is_given()
     {
         var (none, _, _) = await Run(Cmd("mail", Send(P("vault", "Mail"), P("credential", "Robot box"), P("authtype", "none"))));

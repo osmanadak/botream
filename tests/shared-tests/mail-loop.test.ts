@@ -3,6 +3,7 @@ import {
   collectVariables,
   COMMAND_DEFINITIONS,
   flowFeatureNeedingNewAgent,
+  mailLoginNeedingNewAgent,
   mailLoopVariable,
   parseDsl,
   serializeDsl,
@@ -134,5 +135,28 @@ describe('loop --type:mail', () => {
     expect(otherRead).toMatchObject({ type: 'mail', line: 8, params: { server: 'c' } });
     expect(other).toMatchObject({ type: 'loop', params: { type: 'list', variable: 'other' }, body: [] });
     expect(JSON.stringify(block)).not.toContain('"params":{"type":"mail"');
+  });
+});
+
+describe('mail sign-in typed in', () => {
+  const tree = (source: string): Command[] => {
+    const parsed = parseDsl(source);
+    expect(parsed.diagnostics).toEqual([]);
+    return parsed.commands;
+  };
+
+  it('is named for agents without mail-login, through mail commands and mail loops', () => {
+    expect(mailLoginNeedingNewAgent(tree('mail --action:count --server:imap.example.com --vault:Mail --credential:Robot --output:n'))).toBeNull();
+    expect(mailLoginNeedingNewAgent(tree('mail --action:count --server:imap.example.com --username:robot@example.com --password:x --output:n'))).toBe(
+      'mail --action:count with --username and --password on line 1',
+    );
+    expect(mailLoginNeedingNewAgent(tree('if --type:boolean --value1:true\n  loop --type:mail --server:imap.example.com --username:robot@example.com --variable:msg\n  endloop\nendif'))).toBe(
+      'loop --type:mail with --username and --password on line 2',
+    );
+  });
+
+  it('hands the typed-in account of a mail loop to the mailbox read', () => {
+    const [read] = withMailLoopsAsRead(tree('loop --type:mail --server:imap.example.com --username:robot@example.com --password:x --variable:msg\nendloop'));
+    expect(read?.params).toMatchObject({ action: 'read', username: 'robot@example.com', password: 'x' });
   });
 });

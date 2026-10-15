@@ -18,9 +18,10 @@ import { AUDIT_ACTIONS, type AuditService } from '../services/audit-service.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { daysLeft, isPast, licenseStatusAt, trialLastDay, trialStatusAt } from './license-status.js';
+import { LicenseStateKeeper, type LicenseStateStore } from './license-state.js';
 import { hasValidSignature, loadLicensePublicKey, readLicenseFile } from './license-verifier.js';
 
-/** SystemSetting row holding when the trial started (written once, at the first start). */
+/** SystemSetting row holding the sealed trial start and last time seen (a plain date before they were sealed). */
 export const TRIAL_STARTED_SETTING = 'license.trialStartedAt';
 
 /** The user seats of a license and the permission that takes one. */
@@ -46,8 +47,13 @@ export interface LicenseServiceOptions {
   publicKeyPem: string;
   /** This server's key (see server-key.ts); licenses for another key are refused. */
   serverKey: string;
+  /** Seals the trial start and the last time seen (see license-state.ts). */
+  stateSecret: Buffer;
+  /** Copies of that state on this machine (a file and the registry; none in tests). */
+  machineStateStores?: readonly LicenseStateStore[];
   /** The current time (tests move it). */
   now?: () => Date;
+  warn?: (message: string) => void;
 }
 
 interface InstalledLicense {
@@ -74,6 +80,7 @@ export class LicenseService {
   private readonly now: () => Date;
   /** Licenses are issued for this server key and work on this server only. */
   readonly serverKey: string;
+  private readonly keeper: LicenseStateKeeper;
 
   constructor(
     private readonly prisma: PrismaClient,
@@ -84,6 +91,23 @@ export class LicenseService {
     this.publicKey = loadLicensePublicKey(options.publicKeyPem);
     this.serverKey = options.serverKey;
     this.now = options.now ?? (() => new Date());
+    this.keeper = new LicenseStateKeeper({
+      database: {
+        name: 'the database',
+        read: async () => (await prisma.systemSetting.findUnique({ where: { settingKey: TRIAL_STARTED_SETTING } }))?.settingValue ?? null,
+        write: async (value) => {
+          await prisma.systemSetting.upsert({
+            where: { settingKey: TRIAL_STARTED_SETTING },
+            create: { settingKey: TRIAL_STARTED_SETTING, settingValue: value, category: 'License', description: 'When the 30-day trial started (sealed)' },
+            update: { settingValue: value },
+          });
+        },
+      },
+      machine: options.machineStateStores ?? [],
+      secret: options.stateSecret,
+      earliestStart: async () => (await prisma.user.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }))?.createdAt ?? null,
+      warn: options.warn,
+    });
   }
 
   // ─── Status ─────────────────────────────────────────────────────────
@@ -121,34 +145,26 @@ export class LicenseService {
     return { administrators, botCreators, runners };
   }
 
-  /** Writes when the trial started, if it is not known yet (the first start of the server). */
+  /** Records when the trial started, if it is not known yet (the first start of the server). */
   async ensureTrialStarted(): Promise<Date> {
-    const row = await this.prisma.systemSetting.findUnique({ where: { settingKey: TRIAL_STARTED_SETTING } });
-    const stored = row ? new Date(row.settingValue) : null;
-    if (stored && !Number.isNaN(stored.getTime())) return stored;
-    const startedAt = this.now();
-    try {
-      await this.prisma.systemSetting.upsert({
-        where: { settingKey: TRIAL_STARTED_SETTING },
-        create: { settingKey: TRIAL_STARTED_SETTING, settingValue: startedAt.toISOString(), category: 'License', description: 'When the 30-day trial started' },
-        update: { settingValue: startedAt.toISOString() },
-      });
-    } catch {
-      // Another request wrote it at the same moment: use that one.
-      const again = await this.prisma.systemSetting.findUnique({ where: { settingKey: TRIAL_STARTED_SETTING } });
-      if (again) return new Date(again.settingValue);
-    }
-    return startedAt;
+    return (await this.keeper.current(this.now())).trialStartedAt;
+  }
+
+  /**
+   * The trial start and the time expiry is judged by: the clock, or the latest time seen when the
+   * clock was turned back.
+   */
+  private judgedNow(): Promise<{ trialStartedAt: Date; now: Date }> {
+    return this.keeper.current(this.now());
   }
 
   private async state(): Promise<LicenseState> {
-    const now = this.now();
+    const { trialStartedAt, now } = await this.judgedNow();
     const license = await this.installed(now);
     if (license) {
       const lastDay = license.data.expiresAt;
       return { status: licenseStatusAt(lastDay, now), expiresAt: lastDay, daysLeft: daysLeft(lastDay, now), license, trialStartedAt: null };
     }
-    const trialStartedAt = await this.ensureTrialStarted();
     const lastDay = trialLastDay(trialStartedAt);
     return { status: trialStatusAt(trialStartedAt, now), expiresAt: lastDay, daysLeft: daysLeft(lastDay, now), license: null, trialStartedAt };
   }
@@ -182,7 +198,7 @@ export class LicenseService {
   /** Verifies a file without installing it (the confirmation before the upload). */
   async check(content: string): Promise<LicenseCheckResult> {
     const file = readLicenseFile(content, this.publicKey, this.serverKey);
-    this.assertNotExpired(file.license);
+    await this.assertNotExpired(file.license);
     return { license: file.license, warnings: overuseWarnings(file.license, await this.usage()) };
   }
 
@@ -192,7 +208,7 @@ export class LicenseService {
    */
   async upload(content: string, actor: AuthUser, ipAddress: string): Promise<LicenseUploadResult> {
     const file = readLicenseFile(content, this.publicKey, this.serverKey);
-    this.assertNotExpired(file.license);
+    await this.assertNotExpired(file.license);
     const license = file.license;
     const row = await this.prisma.license.create({
       data: {
@@ -230,8 +246,8 @@ export class LicenseService {
     return { info: await this.info(), warnings };
   }
 
-  private assertNotExpired(license: LicenseData): void {
-    if (isPast(license.expiresAt, this.now())) {
+  private async assertNotExpired(license: LicenseData): Promise<void> {
+    if (isPast(license.expiresAt, (await this.judgedNow()).now)) {
       throw AppError.badRequest(`This license expired on ${license.expiresAt} and cannot be installed. Ask for a new license file.`);
     }
   }
@@ -298,7 +314,7 @@ export class LicenseService {
 
   /** The counts that limit additions: those of the license in force (none during the trial). */
   private async seatLicense(): Promise<LicenseData | null> {
-    return (await this.installed(this.now()))?.data ?? null;
+    return (await this.installed((await this.judgedNow()).now))?.data ?? null;
   }
 
   private async toDtos(rows: License[]): Promise<LicenseDto[]> {

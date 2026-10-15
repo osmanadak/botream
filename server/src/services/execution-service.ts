@@ -18,6 +18,8 @@ import {
   excelAppNeedingNewAgent,
   DOCUMENTS_CAPABILITY,
   documentNeedingNewAgent,
+  MAIL_LOGIN_CAPABILITY,
+  mailLoginNeedingNewAgent,
   DESKTOP_TECHNOLOGY_CAPABILITY,
   desktopTechnologyNeedingNewAgent,
   MONITOR_EVENTS,
@@ -607,6 +609,8 @@ export class ExecutionService {
       ...(this.hub.agentSupports(agentId, DOCUMENTS_CAPABILITY) ? [] : [documentNeedingNewAgent]),
       // --technology:uia2/uia3 on desktop elements (DESKTOP_TECHNOLOGY_CAPABILITY); older agents always use UI Automation 3.
       ...(this.hub.agentSupports(agentId, DESKTOP_TECHNOLOGY_CAPABILITY) ? [] : [desktopTechnologyNeedingNewAgent]),
+      // mail --username/--password typed in instead of a vault credential (MAIL_LOGIN_CAPABILITY).
+      ...(this.hub.agentSupports(agentId, MAIL_LOGIN_CAPABILITY) ? [] : [mailLoginNeedingNewAgent]),
     ];
     for (const tree of trees) {
       for (const check of checks) {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>REST API · Botream Docs</title>
 <meta name="description" content="Everything the web app does goes through the Botream Server's REST API, so you can start runs, read results and manage queues from your own scripts and systems. This page shows how to sign in, call the API and find the full reference.">
-<link rel="alternate" hreflang="tr" href="tr/api.html">
+<link rel="alternate" hreflang="tr" href="tr/api">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,17 +15,17 @@
 <body>
 <header class="topbar">
   <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
   <div class="search">
     <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
     <div id="search-results" class="search-results" hidden></div>
   </div>
-  <a class="site-link" href="../index.html">Website</a>
-  <a class="lang-link" href="tr/api.html" hreflang="tr" lang="tr">Türkçe</a>
+  <a class="site-link" href="../">Website</a>
+  <a class="lang-link" href="tr/api" hreflang="tr" lang="tr">Türkçe</a>
   <span class="version">v0.1.1</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="Docs"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Botream documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="formulas.html">Formulas</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="sap.html">SAP automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="documentation.html">Task documentation</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="triggers.html">Triggers</a></li><li><a href="queues.html">Work queues</a></li><li><a href="inbox.html">Inbox and human tasks</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="licenses.html">Licenses</a></li><li><a href="monitoring.html">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html" aria-current="page">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="./">Botream documentation</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor">The task editor</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="recorder">Recording</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="debugging">Debugging</a></li><li><a href="ai">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands">Command reference</a></li><li class="nested"><a href="commands-variables">Variables</a></li><li class="nested"><a href="commands-condition">Condition</a></li><li class="nested"><a href="commands-loop">Loop</a></li><li class="nested"><a href="commands-flow-control">Flow Control</a></li><li class="nested"><a href="commands-error-handling">Error Handling</a></li><li class="nested"><a href="commands-wait-delay">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Desktop</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Data</a></li><li class="nested"><a href="commands-files-folders">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api" aria-current="page">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></div></nav>
   <main class="content">
     <article>
       <h1>REST API</h1>
@@ -35,7 +35,7 @@
 <blockquote class="callout warning"><p><strong>Warning:</strong> Access tokens and passwords travel in every request. Publish Botream behind HTTPS when clients reach it over networks you do not trust.</p>
 </blockquote>
 <h2 id="authentication"><a class="anchor" href="#authentication" aria-hidden="true">#</a>Authentication</h2>
-<p>Every endpoint needs a signed-in user, except signing in, refreshing, signing out, the health probe (<code>GET /api/system/health</code>) and the API documentation. API calls run with the permissions of the user who signed in, so create a dedicated user with the smallest role that does the job (see <a href="users-roles.html">Users and roles</a>).</p>
+<p>Every endpoint needs a signed-in user, except signing in, refreshing, signing out, the health probe (<code>GET /api/system/health</code>) and the API documentation. API calls run with the permissions of the user who signed in, so create a dedicated user with the smallest role that does the job (see <a href="users-roles">Users and roles</a>).</p>
 <h3 id="sign-in"><a class="anchor" href="#sign-in" aria-hidden="true">#</a>Sign in</h3>
 <p>Send the user name and password to <code>POST /api/auth/login</code>:</p>
 <pre class="code"><code class="language-bash">curl -X POST http://rpa-server:3000/api/auth/login \
@@ -223,10 +223,10 @@ curl http://rpa-server:3000/api/executions/1234/logs -H &quot;Authorization: Bea
 # Stop it
 curl -X POST http://rpa-server:3000/api/executions/1234/cancel -H &quot;Authorization: Bearer $TOKEN&quot;</code></pre>
 <p>Poll <code>GET /api/executions/{id}</code> until the status is final. When a run failed, <code>GET /api/executions/{id}/failure</code> returns the failing line, the variables (secrets masked) and whether a screen picture exists (<code>GET /api/executions/{id}/failure/screenshot</code>).</p>
-<blockquote class="callout tip"><p><strong>Tip:</strong> To feed a robot with work instead of starting it per item, add items to a <a href="queues.html">work queue</a> with <code>POST /api/queues/{id}/items</code> and let a schedule process the queue.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> To feed a robot with work instead of starting it per item, add items to a <a href="queues">work queue</a> with <code>POST /api/queues/{id}/items</code> and let a schedule process the queue.</p>
 </blockquote>
 <h2 id="roles"><a class="anchor" href="#roles" aria-hidden="true">#</a>Roles and permissions</h2>
-<p>API calls follow the same rules as the web app: the user&#39;s roles and their <a href="users-roles.html#permissions">permissions</a> decide, and a change of roles applies to the next call (no new token needed). Each route in the Swagger UI lists the permissions that allow it. With the default roles:</p>
+<p>API calls follow the same rules as the web app: the user&#39;s roles and their <a href="users-roles#permissions">permissions</a> decide, and a change of roles applies to the next call (no new token needed). Each route in the Swagger UI lists the permissions that allow it. With the default roles:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -248,14 +248,14 @@ curl -X POST http://rpa-server:3000/api/executions/1234/cancel -H &quot;Authoriz
 </tr>
 </tbody></table>
 </div><p><code>GET /api/auth/me</code> returns the signed-in user with <code>roles</code> (names) and <code>permissions</code> (what they may do). Users are created and changed with <code>roles: [&quot;Runner&quot;, &quot;Finance&quot;]</code>; the older <code>role: &quot;Runner&quot;</code> is still accepted, and <code>role</code> in answers is the first of <code>roles</code> (deprecated).</p>
-<p>Without <strong>See all runs</strong>, users only see the executions they started; for executions they may not see, the API answers <code>404</code>. Every security-relevant call (sign-ins, changes, credential access) is written to the audit log. See <a href="users-roles.html">Users and roles</a> for details.</p>
+<p>Without <strong>See all runs</strong>, users only see the executions they started; for executions they may not see, the API answers <code>404</code>. Every security-relevant call (sign-ins, changes, credential access) is written to the audit log. See <a href="users-roles">Users and roles</a> for details.</p>
 
     </article>
     <nav class="pager">
-      <a class="prev" href="commands-ai.html"><span>Previous</span>AI commands</a>
-      <a class="next" href="troubleshooting.html"><span>Next</span>Troubleshooting and FAQ</a>
+      <a class="prev" href="commands-ai"><span>Previous</span>AI commands</a>
+      <a class="next" href="troubleshooting"><span>Next</span>Troubleshooting and FAQ</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-15</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#base-address">Base address</a></li><li class="d2"><a href="#authentication">Authentication</a></li><li class="d3"><a href="#sign-in">Sign in</a></li><li class="d3"><a href="#token-lifetimes">Token lifetimes</a></li><li class="d2"><a href="#calling-the-api">Calling the API</a></li><li class="d3"><a href="#errors">Errors</a></li><li class="d2"><a href="#interactive-documentation-swagger">Interactive documentation (Swagger)</a></li><li class="d2"><a href="#endpoint-groups">Endpoint groups</a></li><li class="d2"><a href="#starting-a-run">Starting a run</a></li><li class="d2"><a href="#roles">Roles and permissions</a></li></ul></aside>
 </div>

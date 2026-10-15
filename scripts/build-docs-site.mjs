@@ -58,7 +58,7 @@ const UI = {
     examples: 'Examples',
     commandsTitle: 'Command reference',
     commandsLead: (count) => `All ${count} Botream commands by category.`,
-    commandsIntro: (count) => `Every command of the task language, ${count} in all, generated from the definitions the editor and the agent use. See <a href="dsl.html">The task language</a> for the syntax.`,
+    commandsIntro: (count) => `Every command of the task language, ${count} in all, generated from the definitions the editor and the agent use. See <a href="dsl">The task language</a> for the syntax.`,
     categoryTitle: (category) => `${category} commands`,
     categoryLead: (category, names) => `Reference of the ${category} commands: ${names}.`,
     setting: 'Setting',
@@ -104,7 +104,7 @@ const UI = {
     examples: 'Örnekler',
     commandsTitle: 'Komut referansı',
     commandsLead: (count) => `Botream'in ${count} komutunun tamamı, kategorilere göre.`,
-    commandsIntro: (count) => `Görev dilinin ${count} komutunun tamamı; editörün ve ajanın kullandığı tanımlardan üretilir. Söz dizimi için <a href="dsl.html">Görev dili</a> sayfasına bakın.`,
+    commandsIntro: (count) => `Görev dilinin ${count} komutunun tamamı; editörün ve ajanın kullandığı tanımlardan üretilir. Söz dizimi için <a href="dsl">Görev dili</a> sayfasına bakın.`,
     categoryTitle: (category) => `${category} komutları`,
     categoryLead: (category, names) => `${category} komutlarının referansı: ${names}.`,
     setting: 'Ayar',
@@ -144,7 +144,9 @@ const NAV = [
 const ORDER = NAV.flat();
 
 const commandPage = new Map(COMMAND_NAMES.map((name) => [name, categorySlug(COMMAND_DEFINITIONS[name].category)]));
-const commandHref = (name) => `${commandPage.get(name)}.html#${name}`;
+/** The address of a page: no .html (the server adds it, see website/.htaccess); the start page is the folder. */
+const pageHref = (slug) => (slug === 'index' ? './' : slug);
+const commandHref = (name) => `${pageHref(commandPage.get(name))}#${name}`;
 
 const LABELS = { restapi: 'REST API', ocr: 'OCR', sap: 'SAP', xml: 'XML', json: 'JSON', csv: 'CSV', pdf: 'PDF', ai: 'AI', logtofile: 'Log to file', messagebox: 'Message box', runtask: 'Run task', sendkeys: 'Send keys', humantask: 'Human task' };
 const commandLabel = (name) => LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
@@ -313,6 +315,9 @@ function renderMarkdown(markdown) {
       if (!commandPage.has(name)) throw new Error(`Unknown command link cmd:${name}`);
       target = commandHref(name);
     }
+    // Links between guides are written as page.html; the site shows them without .html.
+    const local = /^([a-z0-9-]+)\.html(#.*)?$/.exec(target);
+    if (local) target = pageHref(local[1]) + (local[2] ?? '');
     const external = /^https?:/.test(target);
     return `<a href="${escapeHtml(target)}"${title ? ` title="${escapeHtml(title)}"` : ''}${external ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
   };
@@ -479,7 +484,7 @@ function buildLanguage(lang) {
   const blocks = COMMAND_CATEGORIES.map((category) => {
     const names = COMMAND_NAMES.filter((name) => COMMAND_DEFINITIONS[name].category === category);
     const items = names.map((name) => `<li><a href="${commandHref(name)}"><code>${name}</code></a> — ${escapeHtml(t(COMMAND_DEFINITIONS[name].description).split(/(?<=\.)\s/)[0])}</li>`).join('');
-    return `<h2 id="${slugify(category)}"><a class="anchor" href="#${slugify(category)}" aria-hidden="true">#</a><a href="${categorySlug(category)}.html">${escapeHtml(t(category))}</a></h2><ul class="command-list">${items}</ul>`;
+    return `<h2 id="${slugify(category)}"><a class="anchor" href="#${slugify(category)}" aria-hidden="true">#</a><a href="${pageHref(categorySlug(category))}">${escapeHtml(t(category))}</a></h2><ul class="command-list">${items}</ul>`;
   });
   pages.set('commands', {
     slug: 'commands',
@@ -512,7 +517,7 @@ function buildLanguage(lang) {
         .map((slug) => {
           const page = pages.get(slug);
           const nested = slug.startsWith('commands-') ? ' class="nested"' : '';
-          return `<li${nested}><a href="${slug}.html"${slug === current ? ' aria-current="page"' : ''}>${escapeHtml(page.navTitle ?? page.title)}</a></li>`;
+          return `<li${nested}><a href="${pageHref(slug)}"${slug === current ? ' aria-current="page"' : ''}>${escapeHtml(page.navTitle ?? page.title)}</a></li>`;
         })
         .join('');
       return `<div class="nav-group"><div class="nav-title">${ui.groups[group]}</div><ul>${items}</ul></div>`;
@@ -520,7 +525,7 @@ function buildLanguage(lang) {
 
   const sequence = ORDER.filter((slug) => pages.has(slug));
   const otherLang = lang === 'en' ? 'tr' : 'en';
-  const otherHref = (slug) => (lang === 'en' ? `tr/${slug}.html` : `../${slug}.html`);
+  const otherHref = (slug) => (lang === 'en' ? `tr/${slug === 'index' ? '' : slug}` : `../${slug === 'index' ? '' : slug}`);
 
   const layout = (slug) => {
     const page = pages.get(slug);
@@ -545,25 +550,25 @@ function buildLanguage(lang) {
 <body>
 <header class="topbar">
   <button class="menu-button" aria-label="${ui.menu}" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="${up}../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">${ui.docs}</span></a>
+  <a class="brand" href="./"><img src="${up}../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">${ui.docs}</span></a>
   <div class="search">
     <input id="search" type="search" placeholder="${ui.search}   ( / )" autocomplete="off" aria-label="${ui.search}">
     <div id="search-results" class="search-results" hidden></div>
   </div>
-  <a class="site-link" href="${up}../index.html">${ui.website}</a>
+  <a class="site-link" href="${up}../">${ui.website}</a>
   <a class="lang-link" href="${otherHref(slug)}" hreflang="${otherLang}" lang="${otherLang}">${ui.otherLanguage}</a>
   <span class="version">v${version}</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="${ui.docs}">${navHtml(slug)}</nav>
+  <nav class="sidebar" aria-label="${ui.docs}"><a class="nav-site" href="${up}../">← ${ui.website}</a>${navHtml(slug)}</nav>
   <main class="content">
     <article>
       <h1>${escapeHtml(page.title)}</h1>
       ${page.html}
     </article>
     <nav class="pager">
-      ${previous ? `<a class="prev" href="${previous.slug}.html"><span>${ui.previous}</span>${escapeHtml(previous.title)}</a>` : '<span></span>'}
-      ${next ? `<a class="next" href="${next.slug}.html"><span>${ui.next}</span>${escapeHtml(next.title)}</a>` : '<span></span>'}
+      ${previous ? `<a class="prev" href="${pageHref(previous.slug)}"><span>${ui.previous}</span>${escapeHtml(previous.title)}</a>` : '<span></span>'}
+      ${next ? `<a class="next" href="${pageHref(next.slug)}"><span>${ui.next}</span>${escapeHtml(next.title)}</a>` : '<span></span>'}
     </nav>
     <footer class="footer">Botream ${version} · ${ui.generated} ${new Date().toISOString().slice(0, 10)}</footer>
   </main>
@@ -581,7 +586,7 @@ function buildLanguage(lang) {
 
   // Search: titles, headings and text per page (loaded as a script so the site also works from disk).
   const index = [...pages.values()].map((page) => ({
-    url: `${page.slug}.html`,
+    url: pageHref(page.slug),
     title: page.title,
     headings: page.toc.map((entry) => ({ id: entry.id, text: entry.text })),
     text: plainText(page.html).slice(0, 15000),
@@ -595,7 +600,7 @@ function buildLanguage(lang) {
     for (const match of page.html.matchAll(/href="([^"#:]*?)(?:\.html)?(#[^"]*)?"/g)) {
       const [, file, hash] = match;
       if (file.startsWith('../') || (!file && !hash)) continue;
-      const target = file || page.slug;
+      const target = file === './' ? 'index' : file || page.slug;
       if (!pages.has(target)) broken.push(`${page.slug} → ${target}.html`);
       else if (hash && hash.length > 1 && !ids.get(target).has(decodeURIComponent(hash.slice(1)))) broken.push(`${page.slug} → ${target}.html${hash}`);
     }

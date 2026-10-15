@@ -110,7 +110,7 @@ Sunucu veritabanına ulaşamazsa **Schedules** sayfası *The scheduler is not wo
 
 ## Hata durumunda e-posta {#email-on-failure}
 
-Botream, bir zamanlama tarafından başlatılan bir çalıştırma başarısız olduğunda kişilere e-posta gönderebilir. Bir yönetici, [Bildirimler](settings.html#notifications) altındaki **Email when a scheduled run fails** alanına virgülle ayrılmış adresleri girer ve [Ayarlar](settings.html) bölümünde **Mail (SMTP)** altında posta sunucusunu yapılandırır.
+Botream, bir zamanlama veya tetikleyici tarafından başlatılan bir çalıştırma başarısız olduğunda kişilere e-posta gönderebilir. Bir yönetici, [Bildirimler](settings.html#notifications) altındaki **Email when a run fails** alanına virgülle ayrılmış adresleri girer (**Also email failed runs started by hand** açıksa elle başlatılan çalıştırmalar için de e-posta gider) ve [Ayarlar](settings.html) bölümünde **Mail (SMTP)** altında posta sunucusunu yapılandırır.
 
 E-posta (konusu *Scheduled run failed:* ve ardından görev adı) zamanlamayı, ajanı, başlangıç zamanını, çalıştırma numarasını ve hatayı içerir. Elle başlattığınız çalıştırmalar ve atlanan tetiklemeler e-posta göndermez.
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Görev düzenleyici · Botream Dokümanlar</title>
 <meta name="description" content="Görev düzenleyici, bir görevi oluşturduğunuz, denetlediğiniz, çalıştırdığınız ve hatalarını ayıkladığınız yerdir: solda komut paleti, ortada blok ya da kod olarak görev, sağda ise seçili komutun özellikleri bulunur.">
-<link rel="alternate" hreflang="en" href="../editor.html">
+<link rel="alternate" hreflang="en" href="../editor">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,17 +15,17 @@
 <body>
 <header class="topbar">
   <button class="menu-button" aria-label="Menü" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Dokümanlar</span></a>
+  <a class="brand" href="./"><img src="../../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Dokümanlar</span></a>
   <div class="search">
     <input id="search" type="search" placeholder="Belgelerde ara   ( / )" autocomplete="off" aria-label="Belgelerde ara">
     <div id="search-results" class="search-results" hidden></div>
   </div>
-  <a class="site-link" href="../../index.html">Web sitesi</a>
-  <a class="lang-link" href="../editor.html" hreflang="en" lang="en">English</a>
+  <a class="site-link" href="../../">Web sitesi</a>
+  <a class="lang-link" href="../editor" hreflang="en" lang="en">English</a>
   <span class="version">v0.1.1</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="Dokümanlar"><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="index.html">Botream dokümantasyonu</a></li><li><a href="quick-start.html">Hızlı başlangıç</a></li><li><a href="install-server.html">Sunucuyu kurun</a></li><li><a href="install-agent.html">Ajanları kurun</a></li><li><a href="install-extension.html">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup.html">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor.html" aria-current="page">Görev düzenleyici</a></li><li><a href="dsl.html">Görev dili (DSL)</a></li><li><a href="variables.html">Değişkenler ve veri tipleri</a></li><li><a href="formulas.html">Formüller</a></li><li><a href="web-automation.html">Web otomasyonu</a></li><li><a href="desktop-automation.html">Masaüstü otomasyonu</a></li><li><a href="sap.html">SAP otomasyonu</a></li><li><a href="recorder.html">Kayıt</a></li><li><a href="finding-elements.html">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling.html">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions.html">Sürümler ve çalışma alanları</a></li><li><a href="documentation.html">Görev dokümantasyonu</a></li><li><a href="debugging.html">Hata ayıklama</a></li><li><a href="ai.html">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents.html">Ajanlar</a></li><li><a href="running-tasks.html">Görevleri çalıştırma</a></li><li><a href="schedules.html">Zamanlamalar</a></li><li><a href="triggers.html">Tetikleyiciler</a></li><li><a href="queues.html">İş kuyrukları</a></li><li><a href="inbox.html">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults.html">Kasalar ve kimlik bilgileri</a></li><li><a href="performance.html">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles.html">Kullanıcılar ve roller</a></li><li><a href="settings.html">Ayarlar</a></li><li><a href="licenses.html">Lisanslar</a></li><li><a href="monitoring.html">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands.html">Komut referansı</a></li><li class="nested"><a href="commands-variables.html">Değişkenler</a></li><li class="nested"><a href="commands-condition.html">Koşul</a></li><li class="nested"><a href="commands-loop.html">Döngü</a></li><li class="nested"><a href="commands-flow-control.html">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling.html">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay.html">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs.html">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Masaüstü</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Veri</a></li><li class="nested"><a href="commands-files-folders.html">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api.html">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs.html">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Sorun giderme ve SSS</a></li></ul></div></nav>
+  <nav class="sidebar" aria-label="Dokümanlar"><a class="nav-site" href="../../">← Web sitesi</a><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="./">Botream dokümantasyonu</a></li><li><a href="quick-start">Hızlı başlangıç</a></li><li><a href="install-server">Sunucuyu kurun</a></li><li><a href="install-agent">Ajanları kurun</a></li><li><a href="install-extension">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor" aria-current="page">Görev düzenleyici</a></li><li><a href="dsl">Görev dili (DSL)</a></li><li><a href="variables">Değişkenler ve veri tipleri</a></li><li><a href="formulas">Formüller</a></li><li><a href="web-automation">Web otomasyonu</a></li><li><a href="desktop-automation">Masaüstü otomasyonu</a></li><li><a href="sap">SAP otomasyonu</a></li><li><a href="recorder">Kayıt</a></li><li><a href="finding-elements">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions">Sürümler ve çalışma alanları</a></li><li><a href="documentation">Görev dokümantasyonu</a></li><li><a href="debugging">Hata ayıklama</a></li><li><a href="ai">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents">Ajanlar</a></li><li><a href="running-tasks">Görevleri çalıştırma</a></li><li><a href="schedules">Zamanlamalar</a></li><li><a href="triggers">Tetikleyiciler</a></li><li><a href="queues">İş kuyrukları</a></li><li><a href="inbox">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults">Kasalar ve kimlik bilgileri</a></li><li><a href="performance">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles">Kullanıcılar ve roller</a></li><li><a href="settings">Ayarlar</a></li><li><a href="licenses">Lisanslar</a></li><li><a href="monitoring">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands">Komut referansı</a></li><li class="nested"><a href="commands-variables">Değişkenler</a></li><li class="nested"><a href="commands-condition">Koşul</a></li><li class="nested"><a href="commands-loop">Döngü</a></li><li class="nested"><a href="commands-flow-control">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Masaüstü</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Veri</a></li><li class="nested"><a href="commands-files-folders">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Sorun giderme ve SSS</a></li></ul></div></nav>
   <main class="content">
     <article>
       <h1>Görev düzenleyici</h1>
@@ -48,11 +48,11 @@
 <td>Zamanlamaların ve çalıştırmaların kullandığı yayınlanmış sürümler; <strong>Version</strong> bilgisi ve görevi kimin çektiği (<strong>Pulled by</strong>) ile birlikte.</td>
 </tr>
 </tbody></table>
-</div><p>Çekme, yayınlama ve klonlama için <a href="versions.html">Sürümler ve çalışma alanları</a> sayfasına bakın.</p>
+</div><p>Çekme, yayınlama ve klonlama için <a href="versions">Sürümler ve çalışma alanları</a> sayfasına bakın.</p>
 <ul>
 <li>Soldaki <strong>FOLDERS</strong> görevleri düzenler. Başlığın yanındaki <strong>New folder</strong> düğmesi seçili klasörün içinde bir klasör oluşturur; bir klasörün menüsünde <strong>New subfolder</strong>, <strong>Rename</strong> ve <strong>Delete</strong> bulunur (yalnızca boş bir klasör silinebilir). <strong>All tasks</strong> tüm görevleri gösterir.</li>
 <li><strong>New task</strong> bir <strong>Name</strong>, bir <strong>Description</strong> ve bir <strong>Folder</strong> ister. Yeni görevler yerel çalışma alanınızda başlar ve düzenleyicide açılır.</li>
-<li>Bir görevin menüsünde (<strong>⋯</strong>) çalışma alanı eylemleri, <strong>Edit details</strong> ve <strong>Delete</strong> bulunur. <strong>Edit details</strong> ayrıca görevin performans ayarlarını ve <strong>Self-healing</strong> seçimini (<strong>When an element is not found</strong>) içerir; bkz. <a href="finding-elements.html">Elementleri bulma</a>.</li>
+<li>Bir görevin menüsünde (<strong>⋯</strong>) çalışma alanı eylemleri, <strong>Edit details</strong> ve <strong>Delete</strong> bulunur. <strong>Edit details</strong> ayrıca görevin performans ayarlarını ve <strong>Self-healing</strong> seçimini (<strong>When an element is not found</strong>) içerir; bkz. <a href="finding-elements">Elementleri bulma</a>.</li>
 <li>Bir görevi düzenleyicide açmak için üzerine tıklayın.</li>
 </ul>
 <blockquote class="callout note"><p><strong>Not:</strong> Görevleri yalnızca <strong>Edit tasks</strong> yetkisine sahip kullanıcılar (varsayılan olarak Developer) oluşturup değiştirebilir. Genel sürüm düzenleyicide salt okunurdur; değiştirmek için görevi çekin.</p>
@@ -89,10 +89,10 @@
 <li>Bir düzenlemeden sonra <strong>Unsaved changes</strong> görünür; <strong>Not pushed</strong>, kaydedilmiş yerel kopyanızın genel sürümden farklı olduğu anlamına gelir.</li>
 <li><strong>No problems</strong>, <strong>Problems</strong> veya <strong>To complete</strong> doğrulama durumunu özetler. Listeyi görmek için üzerine tıklayın; ilgili bloğa (sözdizimi hatalarında koda) gitmek için bir girdiye tıklayın.</li>
 <li><strong>Undo</strong> ve <strong>Redo</strong> (Ctrl+Z, Ctrl+Y veya Ctrl+Shift+Z).</li>
-<li><strong>Record</strong>, Chrome&#39;da ve Windows programlarında yaptıklarınızı kaydeder; bkz. <a href="recorder.html">Kayıt</a>. <strong>AI Task Generator</strong> bir açıklamadan komutlar yazar; bkz. <a href="ai.html">Yapay zekâ özellikleri</a>.</li>
-<li><strong>History</strong> sürüm geçmişini açar, yanındaki karşılaştırma düğmesi sürümleri karşılaştırır; bkz. <a href="versions.html">Sürümler ve çalışma alanları</a>.</li>
-<li>Yanlarındaki dokümantasyon düğmesi görevin dokümantasyonunu açar (teknik açıklama, geliştirici notları, oluşturulan özet, PDF); bkz. <a href="documentation.html">Görev dokümantasyonu</a>.</li>
-<li><strong>Run</strong> görevi bir ajan üzerinde başlatır, <strong>Debug</strong> ise hata ayıklayıcıyla başlatır (<strong>Debug tasks</strong> yetkisi); bkz. <a href="running-tasks.html">Görevleri çalıştırma</a> ve <a href="debugging.html">Hata ayıklama</a>.</li>
+<li><strong>Record</strong>, Chrome&#39;da ve Windows programlarında yaptıklarınızı kaydeder; bkz. <a href="recorder">Kayıt</a>. <strong>AI Task Generator</strong> bir açıklamadan komutlar yazar; bkz. <a href="ai">Yapay zekâ özellikleri</a>.</li>
+<li><strong>History</strong> sürüm geçmişini açar, yanındaki karşılaştırma düğmesi sürümleri karşılaştırır; bkz. <a href="versions">Sürümler ve çalışma alanları</a>.</li>
+<li>Yanlarındaki dokümantasyon düğmesi görevin dokümantasyonunu açar (teknik açıklama, geliştirici notları, oluşturulan özet, PDF); bkz. <a href="documentation">Görev dokümantasyonu</a>.</li>
+<li><strong>Run</strong> görevi bir ajan üzerinde başlatır, <strong>Debug</strong> ise hata ayıklayıcıyla başlatır (<strong>Debug tasks</strong> yetkisi); bkz. <a href="running-tasks">Görevleri çalıştırma</a> ve <a href="debugging">Hata ayıklama</a>.</li>
 <li><strong>Save</strong> (Ctrl+S) yerel kopyanızı kaydeder. <strong>Push</strong> onu bir sonraki genel sürüm olarak yayınlar.</li>
 </ul>
 <blockquote class="callout note"><p><strong>Not:</strong> Kaydedilmemiş değişiklikleriniz varken <strong>Run</strong> ve <strong>Debug</strong> devre dışıdır: ajanlar kaydedilmiş yerel kopyayı (veya genel sürümü) çalıştırır, asla yalnızca tarayıcınızda bulunanı çalıştırmaz.</p>
@@ -161,7 +161,7 @@
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>settext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#user&quot;</span> <span class="tok-param">--value:</span><span class="tok-var">$login.Username$</span>
 <span class="tok-cmd">endstep</span></code></pre>
 <h2 id="code-view"><a class="anchor" href="#code-view" aria-hidden="true">#</a>Kod görünümü</h2>
-<p><strong>Code</strong>, aynı görevi sözdizimi vurgulama, öneriler ve hata işaretleriyle <a href="dsl.html">görev dilinde</a> metin olarak gösterir. Görünümlerden birinde yapılan değişiklikler diğerinde de görünür.</p>
+<p><strong>Code</strong>, aynı görevi sözdizimi vurgulama, öneriler ve hata işaretleriyle <a href="dsl">görev dilinde</a> metin olarak gösterir. Görünümlerden birinde yapılan değişiklikler diğerinde de görünür.</p>
 <ul>
 <li>Öneriler siz yazarken görünür (<code>--</code>, <code>:</code> ve <code>$</code> sonrasında da); Ctrl+Space ile istediğiniz zaman açabilirsiniz. Yardım için fareyle bir sözcüğün üzerine gelin.</li>
 <li>F2, imlecin bulunduğu yerde değişken listesini açar.</li>
@@ -169,7 +169,7 @@
 </ul>
 <p>Metinde bir sözdizimi hatası olduğunda blok görünümü son geçerli sürümü bir uyarı ve <strong>Fix in code</strong> düğmesiyle gösterir; hata düzeltilene kadar kaydedemezsiniz.</p>
 <h2 id="properties-panel"><a class="anchor" href="#properties-panel" aria-hidden="true">#</a>Özellikler paneli</h2>
-<p>Bir bloğu düzenlemek için seçin; <strong>PROPERTIES</strong> içinde düzenleyebilirsiniz. Başlık, komutun adını ve açıklamasını gösterir. Sağındaki <strong>?</strong> düğmesi komutun dokümantasyonunu bir açılır pencerede gösterir: ne yaptığı, her eylemi ve parametreleri (bloğun kullandığı eylem <em>used here</em> ile işaretlenir) ve örnekler, <a href="commands.html">komut başvurusundaki</a> gibi. Catch veya Else gibi bir bölüm için ait olduğu bloğun dokümantasyonunu gösterir.</p>
+<p>Bir bloğu düzenlemek için seçin; <strong>PROPERTIES</strong> içinde düzenleyebilirsiniz. Başlık, komutun adını ve açıklamasını gösterir. Sağındaki <strong>?</strong> düğmesi komutun dokümantasyonunu bir açılır pencerede gösterir: ne yaptığı, her eylemi ve parametreleri (bloğun kullandığı eylem <em>used here</em> ile işaretlenir) ve örnekler, <a href="commands">komut başvurusundaki</a> gibi. Catch veya Else gibi bir bölüm için ait olduğu bloğun dokümantasyonunu gösterir.</p>
 <ul>
 <li>Birden fazla biçimi olan komutlar bir <strong>Action</strong> veya <strong>Type</strong> listesiyle başlar; alttaki alanlar seçiminize göre değişir.</li>
 <li>Zorunlu alanlar önce gelir ve * ile işaretlenir. Nadiren ihtiyaç duyulan alanlar <strong>Optional settings (N)</strong> altındadır. Bir alanın yanındaki bilgi simgesi o alanı açıklar.</li>
@@ -183,13 +183,13 @@
 <li>Özellikleri işaretleyin veya işareti kaldırın; üstteki seçici bunlardan yeniden oluşturulur.</li>
 <li>İşaretli her değer, elementinkine eşit olmalıdır. Değişen kısımlar için <code>*</code> yazın; değeri joker karakterli yapar: <code>Invoice*</code> Invoice ile başlar, <code>*total*</code> total içerir, <code>*.pdf</code> .pdf ile biter. <code>$variables$</code> da çalışır.</li>
 <li>Daha önce yapılmış görevler diğer karşılaştırmalarını (Contains, Starts with…) korur; bunlar özelliğin yanında bir etiket olarak görünür. Eşittir olarak karşılaştırmak için etiketi kapatın.</li>
-<li>Masaüstü elementleri için <strong>teknolojiyi</strong> yakalamadan önce <strong>Capture</strong> düğmesinin yanından seçin: <strong>Otomatik</strong> (UI Automation 3; öğeyi daha iyi gösterdiğinde UI Automation 2), <strong>UI Automation 3</strong> (modern uygulamalar) veya <strong>UI Automation 2</strong> (eski Win32 ve WinForms uygulamaları). Görev çalışırken element aynı teknolojiyle bulunur. Bkz. <a href="desktop-automation.html#ui-technology">Masaüstü otomasyonu</a>.</li>
+<li>Masaüstü elementleri için <strong>teknolojiyi</strong> yakalamadan önce <strong>Capture</strong> düğmesinin yanından seçin: <strong>Otomatik</strong> (UI Automation 3; öğeyi daha iyi gösterdiğinde UI Automation 2), <strong>UI Automation 3</strong> (modern uygulamalar) veya <strong>UI Automation 2</strong> (eski Win32 ve WinForms uygulamaları). Görev çalışırken element aynı teknolojiyle bulunur. Bkz. <a href="desktop-automation#ui-technology">Masaüstü otomasyonu</a>.</li>
 <li>Web elementleri için başka bir öznitelik adı (örneğin <code>data-id</code>) yazın ve <strong>Add</strong> düğmesine tıklayın.</li>
 <li>Seçiciyi elle düzenlerseniz tablo artık kullanılmaz; <strong>Use properties</strong> seçiciyi tablodan yeniden oluşturur.</li>
 </ul>
-<p>Yedekler, çapalar ve kendi kendini onarma için <a href="finding-elements.html">Elementleri bulma</a> sayfasına bakın.</p>
+<p>Yedekler, çapalar ve kendi kendini onarma için <a href="finding-elements">Elementleri bulma</a> sayfasına bakın.</p>
 <h3 id="run-task-mappings"><a class="anchor" href="#run-task-mappings" aria-hidden="true">#</a>Run task eşlemeleri</h3>
-<p><strong>Run task</strong> için görevi <strong>Choose task</strong> ile seçin. Ardından <strong>Mappings</strong>, görevin <strong>Inputs</strong> ve <strong>Outputs</strong> öğelerini listeler. <strong>Auto map</strong>, boş girdileri aynı adlı değişkenlerden doldurur ve çıktıları aynı adlı değişkenlere gönderir. Bkz. <a href="variables.html#task-inputs-and-outputs">Değişkenler</a>.</p>
+<p><strong>Run task</strong> için görevi <strong>Choose task</strong> ile seçin. Ardından <strong>Mappings</strong>, görevin <strong>Inputs</strong> ve <strong>Outputs</strong> öğelerini listeler. <strong>Auto map</strong>, boş girdileri aynı adlı değişkenlerden doldurur ve çıktıları aynı adlı değişkenlere gönderir. Bkz. <a href="variables#task-inputs-and-outputs">Değişkenler</a>.</p>
 <h2 id="inserting-variables"><a class="anchor" href="#inserting-variables" aria-hidden="true">#</a>Değişken ekleme</h2>
 <p>Değişken kabul eden her alanda <strong>Insert variable</strong> penceresini açan bir <strong>$</strong> düğmesi bulunur (veya alanda F2 tuşuna basın):</p>
 <ul>
@@ -199,7 +199,7 @@
 </ul>
 <p>Bir alana <code>$</code> yazmak da değişkenleri listeler; birini eklemek için Enter veya Tab tuşuna basın.</p>
 <h2 id="variables-panel"><a class="anchor" href="#variables-panel" aria-hidden="true">#</a>Değişkenler paneli</h2>
-<p><strong>VARIABLES</strong> sekmesi görevin tüm değişkenlerini türü ve başlangıç değeriyle birlikte <strong>INPUTS</strong>, <strong>OUTPUTS</strong>, <strong>VARIABLES</strong>, <strong>FROM COMMANDS</strong> (döngü değişkenleri ve komut çıktıları) ve <strong>BUILT-IN</strong> (<code>$System$</code>, bkz. <a href="variables.html#system-variables">Sistem değişkenleri</a>) olarak gruplanmış şekilde listeler.</p>
+<p><strong>VARIABLES</strong> sekmesi görevin tüm değişkenlerini türü ve başlangıç değeriyle birlikte <strong>INPUTS</strong>, <strong>OUTPUTS</strong>, <strong>VARIABLES</strong>, <strong>FROM COMMANDS</strong> (döngü değişkenleri ve komut çıktıları) ve <strong>BUILT-IN</strong> (<code>$System$</code>, bkz. <a href="variables#system-variables">Sistem değişkenleri</a>) olarak gruplanmış şekilde listeler.</p>
 <ul>
 <li>Bir değişkene tıklayarak onu tanımlayan komutu seçin; düzenlemek için çift tıklayın.</li>
 <li>Bir değişkeni yeniden adlandırmak onu görevin her yerinde değiştirir.</li>
@@ -331,10 +331,10 @@
 </div>
     </article>
     <nav class="pager">
-      <a class="prev" href="upgrade-backup.html"><span>Önceki</span>Yükseltme, yedekleme ve kaldırma</a>
-      <a class="next" href="dsl.html"><span>Sonraki</span>Görev dili (DSL)</a>
+      <a class="prev" href="upgrade-backup"><span>Önceki</span>Yükseltme, yedekleme ve kaldırma</a>
+      <a class="next" href="dsl"><span>Sonraki</span>Görev dili (DSL)</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-14</footer>
+    <footer class="footer">Botream 0.1.1 · Oluşturulma 2026-10-15</footer>
   </main>
   <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#tasks-and-folders">Görevler ve klasörler</a></li><li class="d2"><a href="#editor-layout">Düzenleyici yerleşimi</a></li><li class="d3"><a href="#toolbar">Araç çubuğu</a></li><li class="d2"><a href="#command-palette">Komut paleti</a></li><li class="d2"><a href="#add-a-command-with-the-keyboard-ctrl-k">Klavyeyle komut ekleme (Ctrl+K)</a></li><li class="d2"><a href="#blocks-view">Blok görünümü</a></li><li class="d3"><a href="#selecting-several-blocks">Birden fazla blok seçme</a></li><li class="d3"><a href="#copy-and-paste-as-text">Metin olarak kopyalama ve yapıştırma</a></li><li class="d3"><a href="#disabling-commands">Komutları devre dışı bırakma</a></li><li class="d3"><a href="#steps">Adımlar</a></li><li class="d2"><a href="#code-view">Kod görünümü</a></li><li class="d2"><a href="#properties-panel">Özellikler paneli</a></li><li class="d3"><a href="#object-properties">Nesne özellikleri</a></li><li class="d3"><a href="#run-task-mappings">Run task eşlemeleri</a></li><li class="d2"><a href="#inserting-variables">Değişken ekleme</a></li><li class="d2"><a href="#variables-panel">Değişkenler paneli</a></li><li class="d2"><a href="#validation">Doğrulama</a></li><li class="d2"><a href="#keyboard-shortcuts">Klavye kısayolları</a></li></ul></aside>
 </div>

@@ -104,6 +104,7 @@ class CommandValidator {
       if (browserUi) this.report(command, 'invalid-value', browserUi.message, browserUi.param, browserUi.param === 'window' ? 'name' : 'value');
       this.validateTableOperation(command);
       this.validateExtractFields(command);
+      this.validateMailAccount(command);
       this.validateStructure(command, definition);
       this.validateChildren(command, scope);
     }
@@ -275,6 +276,25 @@ class CommandValidator {
     if (action !== 'extract' || fields === undefined || fields.includes('$')) return;
     const parsed = parseExtractFields(fields);
     if ('error' in parsed) this.report(command, 'invalid-value', `--fields: ${parsed.error}`, 'fields', 'value');
+  }
+
+  /**
+   * The mail account of `mail` and `loop --type:mail`: a vault credential (--credential) or a
+   * typed-in --username/--password, not both; mailboxes always sign in (sending may use a relay).
+   */
+  private validateMailAccount(command: Command): void {
+    const isLoop = command.type === 'loop' && command.params.type === 'mail';
+    if (command.type !== 'mail' && !isLoop) return;
+    const { credential, username, password, action, authtype } = command.params;
+    if (credential !== undefined && username !== undefined) {
+      this.report(command, 'invalid-value', 'Use either --credential or --username and --password for the mail account, not both', 'username', 'name');
+    } else if (password !== undefined && username === undefined) {
+      this.report(command, 'missing-param', '--password needs --username: the user name of the mail account', 'username');
+    } else if (credential === undefined && username === undefined && (isLoop || (action !== undefined && action !== 'send'))) {
+      this.report(command, 'missing-param', 'Choose the mail account: --vault and --credential (a credential on the Vaults page), or --username and --password', 'credential');
+    } else if (action === 'send' && credential === undefined && username === undefined && (authtype === 'password' || authtype === 'oauth2')) {
+      this.report(command, 'missing-param', `--authtype:${authtype} needs the mail account: --vault and --credential, or --username and --password`, 'credential');
+    }
   }
 
   private validateClauseParams(clause: CommandClause): void {

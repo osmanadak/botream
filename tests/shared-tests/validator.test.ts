@@ -258,7 +258,15 @@ describe('params', () => {
     ['mail --action:move --server:imap.example.com --credential:$mailbox$ --id:$message.Id$ --target:Processed', null],
     ['mail --action:delete --server:imap.example.com --port:143 --ssl:false --credential:$mailbox$ --folder:Spam --id:7', null],
     ['mail --action:markread --server:imap.example.com --credential:$mailbox$ --id:7 --read:false', null],
-    ['mail --action:read --server:imap.example.com --output:messages', 'Missing required parameter --credential'],
+    ['mail --action:read --server:imap.example.com --output:messages', 'Choose the mail account: --vault and --credential (a credential on the Vaults page), or --username and --password'],
+    // The account typed in instead of a vault credential.
+    ['mail --action:read --server:imap.example.com --username:robot@example.com --password:secret --output:messages', null],
+    ['mail --action:send --smtp:mail.example.com --port:465 --username:robot@example.com --password:secret --from:robot@example.com --to:a@example.com --subject:Hi --body:Hello', null],
+    ['loop --type:mail --server:imap.example.com --username:robot@example.com --password:secret --variable:msg\nendloop', null],
+    ['mail --action:count --server:imap.example.com --credential:$mailbox$ --username:robot@example.com --password:secret --output:n', 'Use either --credential or --username and --password'],
+    ['mail --action:count --server:imap.example.com --password:secret --output:n', '--password needs --username'],
+    ['loop --type:mail --server:imap.example.com --variable:msg\nendloop', 'Choose the mail account'],
+    ['mail --action:send --smtp:mail.example.com --port:465 --authtype:password --from:robot@example.com --to:a@example.com --subject:Hi --body:Hello', '--authtype:password needs the mail account'],
     ['mail --action:move --server:imap.example.com --credential:$mailbox$ --id:7', 'Missing required parameter --target'],
     // The account by vault and credential name, the connection settings, the newer filters and actions.
     ['mail --action:send --smtp:smtp.gmail.com --port:587 --vault:Mail --credential:"Robot box" --security:starttls --timeout:30 --from:bot@company.com --to:a@company.com --replyto:help@company.com --priority:high --subject:Hi --body:Hello', null],

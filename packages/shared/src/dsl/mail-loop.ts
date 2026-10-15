@@ -1,5 +1,21 @@
 import type { Command, CommandParams } from '../types/commands.js';
 import { COMMAND_DEFINITIONS } from './command-definitions.js';
+import { findInTree } from './data-tables.js';
+
+/** Agents that announce it sign in to mail servers with a typed-in --username and --password. */
+export const MAIL_LOGIN_CAPABILITY = 'mail-login';
+
+/**
+ * The first mail command or mail loop that signs in with --username/--password, for agents without
+ * MAIL_LOGIN_CAPABILITY (they would ignore the params and fail asking for --credential).
+ */
+export function mailLoginNeedingNewAgent(commands: readonly Command[]): string | null {
+  return findInTree(commands, (command) => {
+    const isMail = command.type === 'mail' || (command.type === 'loop' && command.params.type === 'mail');
+    if (!isMail || (command.params.username === undefined && command.params.password === undefined)) return null;
+    return `${command.type === 'mail' ? `mail --action:${command.params.action ?? ''}` : 'loop --type:mail'} with --username and --password`;
+  });
+}
 
 /** Params of `loop --type:mail` that belong to the loop itself rather than to the mailbox read. */
 const LOOP_OWN_PARAMS = new Set(['type', 'variable', 'index']);

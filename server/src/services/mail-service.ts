@@ -18,11 +18,21 @@ export type MailTransport = (smtp: SmtpSettings, message: MailMessage) => Promis
 
 const SMTP_KEYS = ['smtp.host', 'smtp.port', 'smtp.secure', 'smtp.username', 'smtp.password', 'smtp.from'] as const;
 
+/**
+ * TLS from the start: always on port 465 (implicit TLS) and never on 587 (STARTTLS), whatever the
+ * setting says, since the wrong choice there only times out or fails with a TLS error.
+ */
+export function smtpSecure(port: number, secure: boolean): boolean {
+  if (port === 465) return true;
+  if (port === 587) return false;
+  return secure;
+}
+
 export const nodemailerTransport: MailTransport = async (smtp, message) => {
   const transporter = nodemailer.createTransport({
     host: smtp['smtp.host'],
     port: smtp['smtp.port'],
-    secure: smtp['smtp.secure'],
+    secure: smtpSecure(smtp['smtp.port'], smtp['smtp.secure']),
     ...(smtp['smtp.username'] ? { auth: { user: smtp['smtp.username'], pass: smtp['smtp.password'] } } : {}),
     connectionTimeout: 15_000,
     greetingTimeout: 15_000,

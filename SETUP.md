@@ -26,7 +26,7 @@ You do not need to install Node.js or .NET; both are included in the package.
 - Administrator rights (for the installation)
 - Network access to the server (`http://<server>:<port>`)
 - Google Chrome or Microsoft Edge for capturing web elements and recording
-- The `ocr` command uses Windows' built-in text recognition: the language to read must be installed under Settings → Time & language → Language (the Windows display language is always installed)
+- The `ocr` and `document` commands use Windows' built-in text recognition: the language to read must be installed under Settings → Time & language → Language (the Windows display language is always installed)
 
 You do not need to install .NET; it is included in the package.
 
@@ -85,6 +85,16 @@ When the installation ends, `http://localhost:<port>` opens in the browser. This
 When the setup is complete, the server switches to normal operation without a restart and you can sign in with the administrator account. From other computers the address is `http://<server-name>:<port>`.
 
 > **Important — back it up.** Settings and secret keys are in `C:\ProgramData\Botream\Server\server.json`. Without the encryption key in this file, the passwords in the vaults cannot be decrypted. Back up the file to a safe place together with the SQL database.
+
+### License
+
+Botream runs as a **30-day trial** from the first start, without limits. To install a license:
+
+1. Sign in as a member of the Admin role and open **Administration → Licenses**.
+2. Copy the **server key** shown there (25 characters, e.g. `ABCDE-FGHIJ-…`) and send it with your license request. The key belongs to this server's Windows installation; a license works only on the server it was issued for.
+3. Upload the `.lic` file you receive on the same page.
+
+When the license or the trial ends, runs are refused; signing in and editing keep working. Reinstalling Windows or moving Botream to another machine changes the server key: ask for a license for the new key.
 
 ---
 
@@ -182,7 +192,7 @@ Updating only works with packages that have a **higher version number**. A new p
 
 *Botream Server* or *Botream Agent* is removed under **Settings → Apps** (or Control Panel → Programs and Features).
 
-- When the **server** is removed, its service and firewall rule are deleted. The `C:\ProgramData\Botream\Server` folder (settings and logs) and the SQL database are **not deleted**; a reinstallation finds the settings.
+- When the **server** is removed, its service and firewall rule are deleted. The `C:\ProgramData\Botream\Server` folder (settings and logs) and the SQL database are **not deleted**; a reinstallation finds the settings. The license state (`HKLM\SOFTWARE\Botream\Server\License`) is kept as well.
 - When an **agent** is removed, its service, the browser extension policy and the automatic sign-in set up by the installation are removed. The machine's agent identity (`C:\ProgramData\Botream\agent.json`) is kept.
 
 ---

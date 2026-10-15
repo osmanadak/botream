@@ -357,9 +357,10 @@ const PDF_PASSWORD = optional('password', 'string', { description: 'Password tha
 const PDF_PAGES_DESCRIPTION = 'Page numbers and ranges, e.g. 1-3,5 or 4- (page 4 to the last)';
 const PDF_DESTINATION = required('destination', 'string', { pathType: 'file', newFile: true, description: 'PDF file to write (replaced when it exists)' });
 /**
- * Signing in to a mail server. The user name and password never appear in the task: they come
- * from a vault credential (--vault + --credential name, or a credential variable). --authtype
- * picks password, oauth2 (Microsoft 365 app registration) or, for sending only, none.
+ * Signing in to a mail server: with a vault credential (--vault + --credential name, or a
+ * credential variable), so the password never appears in the task, or with a typed-in --username
+ * and --password (plain text in the task). --authtype picks password, oauth2 (Microsoft 365 app
+ * registration) or, for sending only, none.
  */
 const MAIL_VAULT = optional('vault', 'string', {
   description: 'Vault that holds the mail account (Vaults page); --credential is then the name of the credential in it',
@@ -369,6 +370,16 @@ const MAIL_VAULT = optional('vault', 'string', {
 const MAIL_CREDENTIAL_DESCRIPTION =
   'The mail account: the name of a credential in --vault (its user name and password, kept on the Vaults page), or a credential variable ($cred$). ' +
   'Gmail, Outlook.com and Yahoo need an app password; with --authtype:oauth2 the credential is the app registration (client id / client secret)';
+/** The mail account typed in instead of a vault credential. */
+const MAIL_LOGIN = [
+  optional('username', 'string', {
+    description: 'The user name of the mail account (usually its address), typed in instead of --credential; with --authtype:oauth2 the client id of the app registration',
+  }),
+  optional('password', 'string', {
+    secret: true,
+    description: 'The password (or app password) for --username. It is stored in the task as plain text: prefer a vault credential (--vault, --credential)',
+  }),
+] as const;
 const MAIL_OAUTH = [
   optional('tenant', 'string', { description: 'oauth2: the Microsoft 365 directory, e.g. contoso.onmicrosoft.com or its id' }),
   optional('mailbox', 'string', { description: 'oauth2: the address whose mailbox is used (send: the --from address when empty)' }),
@@ -412,7 +423,8 @@ const MAIL_ACCOUNT = [
   required('server', 'string', { description: 'IMAP server, e.g. imap.gmail.com or outlook.office365.com', suggestions: IMAP_SERVERS }),
   optional('port', 'number', { default: '993', description: '993 for TLS (usual), 143 for STARTTLS or unencrypted' }),
   MAIL_VAULT,
-  required('credential', 'value', { description: MAIL_CREDENTIAL_DESCRIPTION, picker: 'vaultCredential' }),
+  optional('credential', 'value', { description: `${MAIL_CREDENTIAL_DESCRIPTION}. Or type in --username and --password instead`, picker: 'vaultCredential', primary: true }),
+  ...MAIL_LOGIN,
   ...MAIL_CONNECTION,
   oneOf('authtype', ['password', 'oauth2'], { default: 'password', description: MAIL_OAUTH_DESCRIPTION }),
   ...MAIL_OAUTH,
@@ -2501,7 +2513,7 @@ const definitions: readonly CommandDefinition[] = [
     description:
       'Sends email (SMTP) and works with a mailbox (IMAP): read lists messages as records; their Id is what ' +
       'saveattachments, move, delete and markread take. The account (user name and password) comes from a vault ' +
-      'credential: choose --vault and --credential.',
+      'credential (--vault, --credential) or is typed in (--username, --password; the password is then stored in the task as plain text — prefer a credential).',
     params: [...RETRY],
     discriminator: {
       param: 'action',
@@ -2514,10 +2526,11 @@ const definitions: readonly CommandDefinition[] = [
             required('port', 'number', { description: '587 (STARTTLS, usual), 465 (TLS) or 25 (internal relays)' }),
             MAIL_VAULT,
             optional('credential', 'value', {
-              description: `${MAIL_CREDENTIAL_DESCRIPTION}. Leave empty for a relay that takes mail without signing in`,
+              description: `${MAIL_CREDENTIAL_DESCRIPTION}. Or type in --username and --password instead; leave all empty for a relay that takes mail without signing in`,
               picker: 'vaultCredential',
               primary: true,
             }),
+            ...MAIL_LOGIN,
             required('from', 'string', { description: 'Sender address, e.g. bot@company.com or "Robot <bot@company.com>"' }),
             required('to', 'string', { description: 'Recipients, separated by , or ;' }),
             optional('cc', 'string', { description: 'Copy recipients, separated by , or ;' }),
@@ -2530,7 +2543,7 @@ const definitions: readonly CommandDefinition[] = [
             oneOf('priority', ['low', 'normal', 'high'], { default: 'normal', description: 'Importance shown by mail programs' }),
             ...MAIL_CONNECTION,
             oneOf('authtype', ['password', 'oauth2', 'none'], {
-              description: `password: sign in with the credential; none: send without signing in (relays); ${MAIL_OAUTH_DESCRIPTION}. When not set: password when --credential is set, otherwise none`,
+              description: `password: sign in with the credential or --username/--password; none: send without signing in (relays); ${MAIL_OAUTH_DESCRIPTION}. When not set: password when --credential or --username is set, otherwise none`,
             }),
             ...MAIL_OAUTH,
           ],

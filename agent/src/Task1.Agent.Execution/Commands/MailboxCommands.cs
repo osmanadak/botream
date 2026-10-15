@@ -25,7 +25,10 @@ internal static class Mailbox
     public static async Task ExecuteAsync(CommandNode command, TaskExecutionContext context, ICredentialProvider? credentials, CancellationToken cancellationToken)
     {
         var action = command.Required("action").ToLowerInvariant();
-        if (command.Param("credential") is null) throw new DslRuntimeException("Missing required parameter --credential");
+        if (command.Param("credential") is null && command.Param("username") is null && command.Param("password") is null)
+        {
+            throw new DslRuntimeException("Choose the mail account: --vault and --credential (a credential on the Vaults page), or --username and --password");
+        }
         var connection = await MailConnection.FromCommandAsync(
             command, context, credentials, "server", ImapTlsPort, ImapTlsPort,
             _ => MailAuthType.Password, allowNoSignIn: false, oauthMailbox: null, cancellationToken);

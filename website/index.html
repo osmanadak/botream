@@ -61,7 +61,18 @@
   .lang button { border: 0; background: var(--white); color: var(--muted); font: 600 12px 'Inter', sans-serif; padding: 6px 10px; cursor: pointer; }
   .lang button.on { background: var(--brand); color: var(--white); }
   .nav .btn { padding: 9px 16px; font-size: 14px; }
-  @media (max-width: 900px) { .nav-links { display: none; } }
+  .nav-toggle { display: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 9px; background: var(--white); color: var(--ink); cursor: pointer; align-items: center; justify-content: center; padding: 0; }
+  .nav-toggle svg { width: 20px; height: 20px; }
+  .nav-toggle .i-close, header.nav.open .nav-toggle .i-open { display: none; }
+  header.nav.open .nav-toggle .i-close { display: block; }
+  @media (max-width: 900px) {
+    .nav-toggle { display: inline-flex; }
+    .nav-links { display: none; position: absolute; top: 72px; left: 0; right: 0; flex-direction: column; gap: 0; padding: 8px 24px 16px; background: var(--white); border-bottom: 1px solid var(--line); box-shadow: 0 16px 32px rgba(31, 40, 48, .12); max-height: calc(100vh - 72px); overflow-y: auto; }
+    header.nav.open { background: var(--white); border-bottom-color: var(--line); }
+    header.nav.open .nav-links { display: flex; }
+    .nav-links a { padding: 13px 0; font-size: 16px; color: var(--ink); border-bottom: 1px solid var(--line); }
+    .nav-links a:last-child { border-bottom: 0; }
+  }
   @media (max-width: 520px) { .nav .btn-primary { display: none; } }
 
   /* ── Hero ── */
@@ -249,13 +260,13 @@
 <header class="nav" id="top">
   <div class="wrap nav-inner">
     <a href="#top" class="nav-logo" aria-label="Botream"><img src="assets/logo.png" alt="Botream"></a>
-    <nav class="nav-links">
+    <nav class="nav-links" id="nav-links">
       <a href="#how" data-i18n="nav.how">Nasıl çalışır</a>
       <a href="#features" data-i18n="nav.features">Özellikler</a>
       <a href="#value" data-i18n="nav.value">Kazanç</a>
       <a href="#security" data-i18n="nav.security">Güvenlik</a>
       <a href="#faq" data-i18n="nav.faq">SSS</a>
-      <a href="docs/tr/index.html" data-i18n="nav.docs" data-docs-link>Dokümantasyon</a>
+      <a href="docs/tr/" data-i18n="nav.docs" data-docs-link>Dokümantasyon</a>
     </nav>
     <div class="nav-actions">
       <div class="lang" role="group" aria-label="Language">
@@ -263,6 +274,10 @@
         <button type="button" data-lang="en">EN</button>
       </div>
       <a href="#contact" class="btn btn-primary" data-i18n="cta.demo">Demo isteyin</a>
+      <button type="button" class="nav-toggle" aria-controls="nav-links" aria-expanded="false" aria-label="Menü">
+        <svg class="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
   </div>
 </header>
@@ -618,7 +633,8 @@
     for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = texts[node.dataset.i18nPlaceholder] ?? node.placeholder;
     for (const button of document.querySelectorAll('[data-lang]')) button.classList.toggle('on', button.dataset.lang === lang);
     // The documentation in the same language.
-    for (const link of document.querySelectorAll('[data-docs-link]')) link.href = lang === 'en' ? 'docs/index.html' : 'docs/tr/index.html';
+    for (const link of document.querySelectorAll('[data-docs-link]')) link.href = lang === 'en' ? 'docs/' : 'docs/tr/';
+    document.querySelector('.nav-toggle')?.setAttribute('aria-label', lang === 'en' ? 'Menu' : 'Menü');
     try { localStorage.setItem('botream-lang', lang); } catch { /* private mode */ }
   }
 
@@ -632,6 +648,20 @@
   const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 8);
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+
+  // Phones: the menu button opens the links; a link, Escape or a tap outside closes them.
+  const toggle = nav.querySelector('.nav-toggle');
+  const setMenu = (open) => {
+    nav.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  toggle.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  nav.querySelector('.nav-links').addEventListener('click', (event) => { if (event.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); toggle.focus(); }
+  });
+  document.addEventListener('click', (event) => { if (nav.classList.contains('open') && !nav.contains(event.target)) setMenu(false); });
+  window.matchMedia('(min-width: 901px)').addEventListener('change', (query) => { if (query.matches) setMenu(false); });
 
   // Sections fade in as they come into view; the report bars grow.
   const observer = new IntersectionObserver((entries) => {

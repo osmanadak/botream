@@ -28,7 +28,7 @@ Node.js veya .NET kurmanız gerekmez; ikisi de paketin içindedir.
 - Yönetici yetkisi (kurulum için)
 - Sunucuya ağ erişimi (`http://<sunucu>:<port>`)
 - Web otomasyonunda element yakalamak ve kayıt (Record) için Google Chrome veya Microsoft Edge
-- `ocr` komutu Windows'un kendi metin tanımasını kullanır: okunacak dil Ayarlar → Zaman ve dil → Dil altında kurulu olmalıdır (Windows'un görüntü dili zaten kuruludur)
+- `ocr` ve `document` komutları Windows'un kendi metin tanımasını kullanır: okunacak dil Ayarlar → Zaman ve dil → Dil altında kurulu olmalıdır (Windows'un görüntü dili zaten kuruludur)
 
 .NET kurmanız gerekmez; paketin içindedir.
 
@@ -87,6 +87,14 @@ Kurulum bittiğinde tarayıcıda `http://localhost:<port>` açılır. Bu sayfa *
 Kurulum tamamlanınca sunucu yeniden başlatmaya gerek kalmadan normal çalışmaya geçer ve yönetici hesabıyla oturum açabilirsiniz. Diğer bilgisayarlardan adres: `http://<sunucu-adı>:<port>`.
 
 > **Önemli — yedekleyin.** Ayarlar ve gizli anahtarlar `C:\ProgramData\Botream\Server\server.json` dosyasındadır. Bu dosyadaki şifreleme anahtarı olmadan kasalardaki (vault) parolalar çözülemez. Dosyayı SQL veritabanıyla birlikte güvenli bir yere yedekleyin.
+
+### Lisans
+
+Botream ilk açılıştan itibaren sınırsız **30 günlük deneme** olarak çalışır. Lisans yüklemek için:
+
+1. Admin rolünün bir üyesi olarak oturum açın ve **Administration → Licenses** sayfasını açın.. Orada gösterilen **sunucu anahtarını** (25 karakter, ör. `ABCDE-FGHIJ-…`) kopyalayıp lisans talebinizle birlikte gönderin. Anahtar bu sunucunun Windows kurulumuna aittir; bir lisans yalnızca verildiği sunucuda çalışır.. Size gönderilen `.lic` dosyasını aynı sayfada yükleyin.
+
+Lisans veya deneme süresi bitince çalıştırmalar reddedilir; oturum açma ve düzenleme çalışmaya devam eder. Windows yeniden kurulursa ya da Botream başka bir makineye taşınırsa sunucu anahtarı değişir: yeni anahtar için lisans isteyin.
 
 ---
 
@@ -184,7 +192,7 @@ Güncelleme yalnızca **sürüm numarası daha büyük** olan paketlerle çalı�
 
 **Ayarlar → Uygulamalar** (veya Denetim Masası → Program Ekle/Kaldır) üzerinden *Botream Server* veya *Botream Agent* kaldırılır.
 
-- **Sunucu** kaldırıldığında servis ve güvenlik duvarı kuralı silinir. `C:\ProgramData\Botream\Server` klasörü (ayarlar ve günlükler) ile SQL veritabanı **silinmez**; yeniden kurulumda ayarlar bulunur.
+- **Sunucu** kaldırıldığında servis ve güvenlik duvarı kuralı silinir. `C:\ProgramData\Botream\Server` klasörü (ayarlar ve günlükler) ile SQL veritabanı **silinmez**; yeniden kurulumda ayarlar bulunur. Lisans durumu (`HKLM\SOFTWARE\Botream\Server\License`) da korunur.
 - **Agent** kaldırıldığında servis, tarayıcı eklentisi ilkesi ve kurulumun açtığı otomatik oturum açma kaldırılır. Makinenin agent kimliği (`C:\ProgramData\Botream\agent.json`) korunur.
 
 ---

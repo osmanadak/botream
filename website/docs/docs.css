@@ -51,6 +51,8 @@ code { font-family: var(--mono); font-size: .86em; background: var(--soft); bord
 .nav-group { margin-bottom: 18px; }
 .nav-title { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px 10px; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
+.nav-site { display: none; margin: 0 0 14px; padding: 6px 10px; border-radius: 7px; color: var(--brand); text-decoration: none; font-size: 14px; font-weight: 600; }
+.nav-site:hover { background: var(--tint); }
 .sidebar li a { display: block; padding: 4px 10px; border-radius: 7px; color: var(--text); text-decoration: none; font-size: 14px; line-height: 1.5; }
 .sidebar li.nested a { padding-left: 24px; font-size: 13.5px; color: var(--muted); }
 .sidebar li a:hover { background: var(--tint); color: var(--ink); }
@@ -135,6 +137,7 @@ table.params td:first-child { white-space: nowrap; }
   body.nav-open .sidebar { transform: none; }
   .content { padding: 24px 16px 32px; }
   .site-link, .version, .brand-docs { display: none; }
+  .nav-site { display: block; }
   .lang-link { margin-left: auto; }
   .search { margin-left: 4px; }
   h1 { font-size: 27px; }

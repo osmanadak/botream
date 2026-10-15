@@ -161,6 +161,8 @@ export interface ParamDefinition {
    * list variables of this type first and create new ones with it.
    */
   variableType?: VariableType;
+  /** A password typed into the task: editors show it hidden (it is still plain text in the task). */
+  secret?: boolean;
   description?: string;
 }
 

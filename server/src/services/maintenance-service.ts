@@ -80,19 +80,28 @@ export class MaintenanceService {
     return result;
   }
 
-  /** Called for every finished execution; failed scheduled runs are emailed (errors only logged). */
+  /**
+   * Called for every finished execution: failed runs started by a schedule or a trigger (and by
+   * hand, when that is on) are emailed; errors are only logged.
+   */
   async onExecutionFinished(execution: ExecutionDto): Promise<void> {
-    if (execution.status !== 'Failed' || execution.scheduleId === null) return;
-    const recipients = splitEmails(await this.settings.get('notifications.scheduleFailureEmails'));
+    if (execution.status !== 'Failed') return;
+    const settings = await this.settings.getMany(['notifications.scheduleFailureEmails', 'notifications.manualRunFailures']);
+    const unattended = execution.scheduleId !== null || execution.triggerId !== null;
+    if (!unattended && !settings['notifications.manualRunFailures']) return;
+    const recipients = splitEmails(settings['notifications.scheduleFailureEmails']);
     if (recipients.length === 0) return;
+    const kind = execution.scheduleId !== null ? 'Scheduled run' : execution.triggerId !== null ? 'Triggered run' : 'Run';
     try {
       await this.mail.send({
         to: recipients,
-        subject: `Scheduled run failed: ${execution.taskName}`,
+        subject: `${kind} failed: ${execution.taskName}`,
         text: [
-          `The scheduled run of "${execution.taskName}" failed.`,
+          `The ${kind.toLowerCase()} of "${execution.taskName}" failed.`,
           '',
-          `Schedule:  ${execution.scheduleName ?? execution.scheduleId}`,
+          ...(execution.scheduleId !== null ? [`Schedule:  ${execution.scheduleName ?? execution.scheduleId}`] : []),
+          ...(execution.triggerId !== null ? [`Trigger:   ${execution.triggerName ?? execution.triggerId}`] : []),
+          ...(!unattended ? [`Started by: ${execution.triggeredBy ?? '-'}`] : []),
           `Agent:     ${execution.agentName}`,
           `Started:   ${execution.startedAt ?? execution.createdAt}`,
           `Execution: #${execution.id}`,

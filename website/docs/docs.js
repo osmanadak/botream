@@ -1,5 +1,20 @@
 // Botream docs: search over window.BOTREAM_SEARCH, the mobile menu, and the "On this page" highlight.
 (() => {
+  // Links have no .html (the web server adds it); opened from disk, the files need it.
+  const fromDisk = window.location.protocol === 'file:';
+  const diskHref = (href) => {
+    const match = /^([^#?:]*?)(\/?)([?#].*)?$/.exec(href);
+    if (!match || /^[a-z]+:/i.test(href) || /\.[a-z0-9]+$/i.test(match[1])) return href;
+    const [, path, slash, rest = ''] = match;
+    if (!path && !slash) return href;
+    return (path.endsWith('/') || slash || path === '.' || path === '..' || path.endsWith('/.') || path.endsWith('/..') ? path.replace(/\/?$/, '/') + 'index.html' : path + '.html') + rest;
+  };
+  if (fromDisk) {
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[href]');
+      if (link) link.setAttribute('href', diskHref(link.getAttribute('href')));
+    }, true);
+  }
   const input = document.getElementById('search');
   const box = document.getElementById('search-results');
   const pages = window.BOTREAM_SEARCH || [];
@@ -73,7 +88,8 @@
         active = (active + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
         links.forEach((link, index) => link.classList.toggle('active', index === active));
       } else if (event.key === 'Enter' && links.length > 0) {
-        window.location.href = (links[active] || links[0]).href;
+        const link = links[active] || links[0];
+        window.location.href = fromDisk ? diskHref(link.getAttribute('href')) : link.href;
       } else if (event.key === 'Escape') {
         box.hidden = true;
         input.blur();
@@ -90,14 +106,24 @@
     });
   }
 
-  // Mobile menu.
+  // Mobile menu: the button opens it; a link, Escape or a tap outside closes it.
   const menu = document.querySelector('.menu-button');
-  menu?.addEventListener('click', () => {
-    const open = document.body.classList.toggle('nav-open');
-    menu.setAttribute('aria-expanded', String(open));
-  });
+  const setMenu = (open) => {
+    document.body.classList.toggle('nav-open', open);
+    menu?.setAttribute('aria-expanded', String(open));
+  };
+  menu?.addEventListener('click', () => setMenu(!document.body.classList.contains('nav-open')));
   document.querySelector('.sidebar')?.addEventListener('click', (event) => {
-    if (event.target.closest('a')) document.body.classList.remove('nav-open');
+    if (event.target.closest('a')) setMenu(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.body.classList.contains('nav-open')) {
+      setMenu(false);
+      menu?.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (document.body.classList.contains('nav-open') && !event.target.closest('.sidebar, .menu-button')) setMenu(false);
   });
   // The current page in view in the menu (only the menu scrolls, not the page).
   const sidebar = document.querySelector('.sidebar');

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monitoring and administration · Botream Docs</title>
 <meta name="description" content="Botream shows what your robots are doing as it happens, keeps a record of every security-relevant action, and cleans up old history on its own; this page covers the dashboard, system health, the audit log and retention.">
-<link rel="alternate" hreflang="tr" href="tr/monitoring.html">
+<link rel="alternate" hreflang="tr" href="tr/monitoring">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,17 +15,17 @@
 <body>
 <header class="topbar">
   <button class="menu-button" aria-label="Menu" aria-expanded="false">☰</button>
-  <a class="brand" href="index.html"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
+  <a class="brand" href="./"><img src="../assets/logo-mark.png" alt="" width="28" height="28"><span>Botream</span><span class="brand-docs">Docs</span></a>
   <div class="search">
     <input id="search" type="search" placeholder="Search the docs   ( / )" autocomplete="off" aria-label="Search the docs">
     <div id="search-results" class="search-results" hidden></div>
   </div>
-  <a class="site-link" href="../index.html">Website</a>
-  <a class="lang-link" href="tr/monitoring.html" hreflang="tr" lang="tr">Türkçe</a>
+  <a class="site-link" href="../">Website</a>
+  <a class="lang-link" href="tr/monitoring" hreflang="tr" lang="tr">Türkçe</a>
   <span class="version">v0.1.1</span>
 </header>
 <div class="shell">
-  <nav class="sidebar" aria-label="Docs"><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="index.html">Botream documentation</a></li><li><a href="quick-start.html">Quick start</a></li><li><a href="install-server.html">Install the server</a></li><li><a href="install-agent.html">Install agents</a></li><li><a href="install-extension.html">Install the browser extension</a></li><li><a href="upgrade-backup.html">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor.html">The task editor</a></li><li><a href="dsl.html">The task language (DSL)</a></li><li><a href="variables.html">Variables and data types</a></li><li><a href="formulas.html">Formulas</a></li><li><a href="web-automation.html">Web automation</a></li><li><a href="desktop-automation.html">Desktop automation</a></li><li><a href="sap.html">SAP automation</a></li><li><a href="recorder.html">Recording</a></li><li><a href="finding-elements.html">Finding elements reliably</a></li><li><a href="error-handling.html">Error handling and retries</a></li><li><a href="versions.html">Versions and workspaces</a></li><li><a href="documentation.html">Task documentation</a></li><li><a href="debugging.html">Debugging</a></li><li><a href="ai.html">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents.html">Agents</a></li><li><a href="running-tasks.html">Running tasks</a></li><li><a href="schedules.html">Schedules</a></li><li><a href="triggers.html">Triggers</a></li><li><a href="queues.html">Work queues</a></li><li><a href="inbox.html">Inbox and human tasks</a></li><li><a href="vaults.html">Vaults and credentials</a></li><li><a href="performance.html">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles.html">Users and roles</a></li><li><a href="settings.html">Settings</a></li><li><a href="licenses.html">Licenses</a></li><li><a href="monitoring.html" aria-current="page">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands.html">Command reference</a></li><li class="nested"><a href="commands-variables.html">Variables</a></li><li class="nested"><a href="commands-condition.html">Condition</a></li><li class="nested"><a href="commands-loop.html">Loop</a></li><li class="nested"><a href="commands-flow-control.html">Flow Control</a></li><li class="nested"><a href="commands-error-handling.html">Error Handling</a></li><li class="nested"><a href="commands-wait-delay.html">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs.html">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web.html">Web</a></li><li class="nested"><a href="commands-desktop.html">Desktop</a></li><li class="nested"><a href="commands-sap.html">SAP</a></li><li class="nested"><a href="commands-data.html">Data</a></li><li class="nested"><a href="commands-files-folders.html">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api.html">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs.html">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai.html">AI</a></li><li><a href="api.html">REST API</a></li><li><a href="troubleshooting.html">Troubleshooting and FAQ</a></li></ul></div></nav>
+  <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="./">Botream documentation</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor">The task editor</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="recorder">Recording</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="debugging">Debugging</a></li><li><a href="ai">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring" aria-current="page">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands">Command reference</a></li><li class="nested"><a href="commands-variables">Variables</a></li><li class="nested"><a href="commands-condition">Condition</a></li><li class="nested"><a href="commands-loop">Loop</a></li><li class="nested"><a href="commands-flow-control">Flow Control</a></li><li class="nested"><a href="commands-error-handling">Error Handling</a></li><li class="nested"><a href="commands-wait-delay">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Desktop</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Data</a></li><li class="nested"><a href="commands-files-folders">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></div></nav>
   <main class="content">
     <article>
       <h1>Monitoring and administration</h1>
@@ -40,8 +40,8 @@
 <li><strong>Recent runs</strong> and <strong>Most failures</strong>.</li>
 <li><strong>Selector health</strong>: how captured elements behaved in recent runs.</li>
 </ul>
-<p>Choose <strong>7 days</strong>, <strong>14 days</strong> or <strong>30 days</strong> at the top right. For a card-by-card description, see <a href="running-tasks.html#dashboard-overview">Running tasks</a>.</p>
-<p>For a single run, open it from <strong>Executions</strong> to follow its live log and see its failure details. For a single agent, see the <strong>Agents</strong> card here or <strong>Administration → Agents</strong>; see <a href="agents.html">Agents</a>.</p>
+<p>Choose <strong>7 days</strong>, <strong>14 days</strong> or <strong>30 days</strong> at the top right. For a card-by-card description, see <a href="running-tasks#dashboard-overview">Running tasks</a>.</p>
+<p>For a single run, open it from <strong>Executions</strong> to follow its live log and see its failure details. For a single agent, see the <strong>Agents</strong> card here or <strong>Administration → Agents</strong>; see <a href="agents">Agents</a>.</p>
 <h2 id="system-health"><a class="anchor" href="#system-health" aria-hidden="true">#</a>System health</h2>
 <p><strong>Administration → System health</strong> (<strong>See system health</strong> permission) checks the parts of Botream Server every 10 seconds; <strong>Check now</strong> checks at once. A banner sums up the result: <em>All systems are working</em>, <em>Some parts need attention</em> or <em>The database is unreachable</em>.</p>
 <div class="table-wrap"><table>
@@ -69,9 +69,9 @@
 </tr>
 </tbody></table>
 </div><p>Each component shows <strong>Healthy</strong>, <strong>Degraded</strong>, <strong>Down</strong> or <strong>Disabled</strong>.</p>
-<blockquote class="callout note"><p><strong>Note:</strong> When the scheduler is down (usually because the database cannot be reached), schedules do not fire until it recovers, which it does by itself. Everything else keeps working. See <a href="schedules.html#when-the-scheduler-is-not-working">Schedules</a>.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> When the scheduler is down (usually because the database cannot be reached), schedules do not fire until it recovers, which it does by itself. Everything else keeps working. See <a href="schedules#when-the-scheduler-is-not-working">Schedules</a>.</p>
 </blockquote>
-<blockquote class="callout tip"><p><strong>Tip:</strong> For a load balancer or an external monitoring tool, the server also answers a minimal health check that needs no sign-in. See <a href="api.html">API</a>.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> For a load balancer or an external monitoring tool, the server also answers a minimal health check that needs no sign-in. See <a href="api">API</a>.</p>
 </blockquote>
 <h2 id="audit-log"><a class="anchor" href="#audit-log" aria-hidden="true">#</a>Audit log</h2>
 <p><strong>Administration → Audit log</strong> (<strong>See the audit log</strong> permission) lists security-relevant actions, newest first: sign-ins, changes, credential use and administration.</p>
@@ -148,7 +148,7 @@
 <blockquote class="callout tip"><p><strong>Tip:</strong> To find out who used a credential, filter <strong>Any action</strong> by <em>Credential access</em> and search for the vault or credential name.</p>
 </blockquote>
 <h2 id="retention"><a class="anchor" href="#retention" aria-hidden="true">#</a>Retention</h2>
-<p>Botream deletes old history automatically. Administrators set the periods in <a href="settings.html">Settings</a>:</p>
+<p>Botream deletes old history automatically. Administrators set the periods in <a href="settings">Settings</a>:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -169,12 +169,12 @@
 </tr>
 </tbody></table>
 </div><p>The cleanup runs every 6 hours. To run it at once, click <strong>Clean up now</strong> on the <strong>Executions</strong> card of the Settings page and confirm; the result tells you how many executions, log lines and audit entries were deleted. Running executions are never deleted.</p>
-<blockquote class="callout warning"><p><strong>Warning:</strong> Deleted history cannot be restored. Back up the database if you need older records; see <a href="upgrade-backup.html">Upgrade and backup</a>.</p>
+<blockquote class="callout warning"><p><strong>Warning:</strong> Deleted history cannot be restored. Back up the database if you need older records; see <a href="upgrade-backup">Upgrade and backup</a>.</p>
 </blockquote>
 <p>To keep the database smaller, you can also turn off <strong>Keep debug log lines</strong>: Debug lines sent by agents are then neither stored nor streamed, while info, warnings and errors are always kept.</p>
 <h2 id="selector-health"><a class="anchor" href="#selector-health" aria-hidden="true">#</a>Selector health</h2>
-<p><strong>Selector health</strong> (<strong>Edit tasks</strong> permission) shows how the element commands of recent runs found their elements: healthy, found by a fallback, healed, drifting or broken. Drifting selectors still work, but their element changed: re-capture them before they break. A daily email report can be sent to the addresses in <strong>Daily selector health report</strong> under <a href="settings.html#notifications">Notifications</a>.</p>
-<p>See <a href="finding-elements.html">Finding elements reliably</a> for the full page and what to do about each status.</p>
+<p><strong>Selector health</strong> (<strong>Edit tasks</strong> permission) shows how the element commands of recent runs found their elements: healthy, found by a fallback, healed, drifting or broken. Drifting selectors still work, but their element changed: re-capture them before they break. A daily email report can be sent to the addresses in <strong>Daily selector health report</strong> under <a href="settings#notifications">Notifications</a>.</p>
+<p>See <a href="finding-elements">Finding elements reliably</a> for the full page and what to do about each status.</p>
 <h2 id="other-administration-pages"><a class="anchor" href="#other-administration-pages" aria-hidden="true">#</a>Other administration pages</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -187,31 +187,31 @@
 <tbody><tr>
 <td><strong>Users</strong>, <strong>Roles</strong></td>
 <td>Accounts and their roles</td>
-<td><a href="users-roles.html">Users and roles</a></td>
+<td><a href="users-roles">Users and roles</a></td>
 </tr>
 <tr>
 <td><strong>Agents</strong></td>
 <td>Approve, retire and group agents; install agents</td>
-<td><a href="agents.html">Agents</a></td>
+<td><a href="agents">Agents</a></td>
 </tr>
 <tr>
 <td><strong>Settings</strong></td>
 <td>Platform-wide configuration</td>
-<td><a href="settings.html">Settings</a></td>
+<td><a href="settings">Settings</a></td>
 </tr>
 <tr>
 <td><strong>Performance</strong></td>
 <td>Work done and time saved</td>
-<td><a href="performance.html">Performance measurement</a></td>
+<td><a href="performance">Performance measurement</a></td>
 </tr>
 </tbody></table>
 </div>
     </article>
     <nav class="pager">
-      <a class="prev" href="licenses.html"><span>Previous</span>Licenses</a>
-      <a class="next" href="commands.html"><span>Next</span>Command reference</a>
+      <a class="prev" href="licenses"><span>Previous</span>Licenses</a>
+      <a class="next" href="commands"><span>Next</span>Command reference</a>
     </nav>
-    <footer class="footer">Botream 0.1.1 · Generated 2026-10-14</footer>
+    <footer class="footer">Botream 0.1.1 · Generated 2026-10-15</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#dashboard">Dashboard</a></li><li class="d2"><a href="#system-health">System health</a></li><li class="d2"><a href="#audit-log">Audit log</a></li><li class="d3"><a href="#filters">Filters</a></li><li class="d3"><a href="#what-is-logged">What is logged</a></li><li class="d2"><a href="#retention">Retention</a></li><li class="d2"><a href="#selector-health">Selector health</a></li><li class="d2"><a href="#other-administration-pages">Other administration pages</a></li></ul></aside>
 </div>
