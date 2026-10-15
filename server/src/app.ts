@@ -130,7 +130,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const accessService = new AccessService(app.prisma);
   await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET, access: accessService });
   // Before the routes: it documents every route registered after it.
-  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.2' });
+  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.3' });
   if (webRoot) await app.register(webAppPlugin, { root: webRoot });
 
   const auditService = new AuditService(app.prisma);

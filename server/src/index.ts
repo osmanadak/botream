@@ -20,12 +20,10 @@ async function listen(app: FastifyInstance, host: string, port: number): Promise
 }
 
 /** Brings the database up to date before serving (a new version may bring migrations). */
-async function migrate(databaseUrl: string, log: FastifyInstance['log']): Promise<void> {
+async function migrate(databaseUrl: string): Promise<Awaited<ReturnType<typeof applyMigrations>>> {
   const prisma = createPrismaClient(databaseUrl);
   try {
-    const { applied, modified } = await applyMigrations(prisma);
-    if (applied.length > 0) log.info({ migrations: applied }, 'Database updated');
-    if (modified.length > 0) log.warn({ migrations: modified }, 'Migrations changed after they were applied');
+    return await applyMigrations(prisma);
   } finally {
     await prisma.$disconnect();
   }
@@ -33,8 +31,12 @@ async function migrate(databaseUrl: string, log: FastifyInstance['log']): Promis
 
 async function startServer(): Promise<void> {
   const env = loadEnv(withServerConfig());
+  // Migrations first: building the app already reads the database (agents marked offline,
+  // the trial start), which fails on a new, empty database.
+  const { applied, modified } = await migrate(env.DATABASE_URL);
   const app = await buildApp(env);
-  await migrate(env.DATABASE_URL, app.log);
+  if (applied.length > 0) app.log.info({ migrations: applied }, 'Database updated');
+  if (modified.length > 0) app.log.warn({ migrations: modified }, 'Migrations changed after they were applied');
   await listen(app, env.HOST, env.PORT);
 }
 
