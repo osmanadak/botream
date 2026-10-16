@@ -31,6 +31,7 @@ import type { Permission } from '@task1/shared';
 import { getLanguage, getLocale, LANGUAGES, setLanguage, t } from '@/i18n';
 import { useHumanTasks } from '@/hooks/useHumanTasks';
 import { useIsAdminRole } from '@/hooks/useLicense';
+import { useServerHealth } from '@/hooks/useServerHealth';
 import { usePermissionsRefresh } from '@/hooks/useUsers';
 import { LicenseBanner } from '@/components/License/LicenseBanner';
 import { authService } from '@/services/authService';
@@ -90,6 +91,7 @@ const NAV_GROUPS: NavGroup[] = [
 
 export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const serverVersion = useServerHealth().data?.version;
   const navigate = useNavigate();
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
@@ -166,8 +168,13 @@ export function AppLayout() {
         trigger={null}
         style={{ background: palette.sidebarBg }}
       >
-        <div className="flex h-16 items-center" style={{ padding: collapsed ? '0 20px' : '0 24px' }}>
+        <div className="flex h-16 items-center gap-2" style={{ padding: collapsed ? '0 20px' : '0 24px' }}>
           <BrandMark withName={!collapsed} onDark />
+          {!collapsed && serverVersion && (
+            <span title={t('Server version')} style={{ fontSize: 11, lineHeight: 1, color: 'rgba(255, 255, 255, 0.55)', alignSelf: 'flex-end', marginBottom: 20 }}>
+              v{serverVersion}
+            </span>
+          )}
         </div>
         <Menu
           theme="dark"

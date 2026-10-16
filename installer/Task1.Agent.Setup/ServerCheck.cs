@@ -91,11 +91,11 @@ namespace Task1.Agent.Setup
             }
         }
 
-        /// <summary>Is a Botream server there (GET /api/health)? For an agent that keeps its identity and has no token to test.</summary>
+        /// <summary>Is a Botream server there (GET /api/system/health)? For an agent that keeps its identity and has no token to test.</summary>
         public static ServerCheckResult Reach(string serverUrl)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            var request = (HttpWebRequest)WebRequest.Create(serverUrl + "/api/health");
+            var request = (HttpWebRequest)WebRequest.Create(serverUrl + "/api/system/health");
             request.Timeout = 15000;
             request.ReadWriteTimeout = 15000;
             try

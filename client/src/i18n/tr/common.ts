@@ -20,6 +20,7 @@ const tr: Record<string, string> = {
   Performance: 'Performans',
   'Audit log': 'Denetim kaydı',
   'System health': 'Sistem sağlığı',
+  'Server version': 'Sunucu sürümü',
   Licenses: 'Lisanslar',
   // License banners (top of the app for the Admin role; where runs are started for everyone)
   'last day': 'son gün',
