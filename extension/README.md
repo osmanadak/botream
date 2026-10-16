@@ -27,7 +27,10 @@ policies, so users never install it by hand. Two sources:
   `/extension/update.xml`; the agent installer points the policy at `<server>/extension/update.xml`.
   Browsers accept extensions from outside the Web Store only on **managed** Windows machines
   (joined to an Active Directory domain, or enrolled in Chrome Browser Cloud Management / Intune).
-  New versions reach the browsers from the server by themselves.
+  New versions reach the browsers from the server by themselves. On a machine that is not managed,
+  use **Load unpacked** with the `installer/out/botream-extension-<version>` folder: its manifest
+  carries the public key, so the extension gets the id the installed agent accepts (an unpacked
+  `extension/dist` or an unzipped store zip gets another id and the agent refuses it).
 - **The Chrome Web Store (any machine).** Publish the `botream-extension-<version>.zip` that
   `build-server.ps1` leaves in `installer/out` as an *unlisted* item (developer account, one-time
   fee, Google review), then build the agent installer with
