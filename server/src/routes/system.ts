@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { APP_NAME, type HealthResponse, type SystemHealth } from '@task1/shared';
 import type { HealthService } from '../services/health-service.js';
 
-const SERVER_VERSION = '0.1.5';
+const SERVER_VERSION = '0.1.6';
 
 export interface SystemRoutesOptions {
   healthService: HealthService;

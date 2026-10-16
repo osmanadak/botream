@@ -9,7 +9,7 @@ Bir tetikleyici, bir şey olduğunda bir görevi başlatır; tıpkı bir [zamanl
 | **Webhook** | başka bir sistem tetikleyicinin web adresini çağırdığında | sunucu; görev herhangi bir boştaki ajanda, bir grupta veya tek bir ajanda çalışır |
 | **Hotkey** | biri ajan makinesinde bir tuş kombinasyonuna bastığında | görevi de çalıştıran ajan (tepsi uygulaması) |
 
-Zamanlamalar gibi tetikleyiciler de görevin **genel sürümünü**, tetikleyiciyi oluşturan kullanıcı adına çalıştırır (o kullanıcının [kasa](vaults.html) erişimi geçerlidir). Bir tetikleyicinin başlattığı çalıştırmalar, [çalıştırma sayfalarında](running-tasks.html) **Started by** altında tetikleyicinin adını gösterir.
+Zamanlamalar gibi tetikleyiciler de görevin **genel sürümünü**, tetikleyiciyi oluşturan kullanıcı adına çalıştırır (o kullanıcının [kasa](vaults.html) erişimi geçerlidir). Görevini, ajanını, ayarlarını veya girdilerini değiştiren ya da webhook belirtecini yenileyen kullanıcı tetikleyiciyi devralır: o andan itibaren onun kasa erişimi geçerli olur. Bir tetikleyicinin başlattığı çalıştırmalar, [çalıştırma sayfalarında](running-tasks.html) **Started by** altında tetikleyicinin adını gösterir.
 
 ## Görevdeki olay {#the-event-in-the-task}
 

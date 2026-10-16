@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { createScheduleRequestSchema, updateScheduleRequestSchema, type ScheduleDto } from '@task1/shared';
+import { createScheduleRequestSchema, updateScheduleRequestSchema, type ScheduleDto, type ScheduleStatusDto } from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { ScheduleService } from '../services/schedule-service.js';
 import { parseOrThrow } from '../utils/errors.js';
@@ -17,8 +17,11 @@ export const scheduleRoutes: FastifyPluginAsync<ScheduleRoutesOptions> = async (
 
   app.get('/schedules', async (): Promise<ScheduleDto[]> => scheduleService.list());
 
-  /** Whether schedules fire right now (the scheduler's checks succeed). */
-  app.get('/schedules/status', async (): Promise<{ schedulerAvailable: boolean }> => ({ schedulerAvailable: scheduleService.schedulerAvailable }));
+  /** Whether schedules fire right now (the scheduler's checks succeed), and the time zone of their times. */
+  app.get(
+    '/schedules/status',
+    async (): Promise<ScheduleStatusDto> => ({ schedulerAvailable: scheduleService.schedulerAvailable, timeZone: scheduleService.scheduleTimeZone }),
+  );
 
   app.post('/schedules', async (request, reply): Promise<ScheduleDto> => {
     const schedule = await scheduleService.create(parseOrThrow(createScheduleRequestSchema, request.body), requireUser(request), request.ip);

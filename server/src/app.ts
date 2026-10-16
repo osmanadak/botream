@@ -75,16 +75,34 @@ import { SecretBox } from './utils/secret-box.js';
 import { attachSocketServer } from './socket/index.js';
 import { RealtimeHub } from './socket/realtime-hub.js';
 
+/** A URL for the log: secrets passed as query parameters (a webhook's `?token=`) are hidden. */
+export function urlForLog(url: string): string {
+  return url.replace(/([?&](?:token|access_token)=)[^&#]*/gi, '$1[Redacted]');
+}
+
+interface LoggedRequest {
+  method: string;
+  url: string;
+  host?: string;
+  ip?: string;
+  socket?: { remotePort?: number };
+}
+
 function buildLoggerOptions(env: Env): FastifyServerOptions['logger'] {
   const redact = ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'];
+  // Fastify's own request fields, with the URL cleaned.
+  const serializers = {
+    req: (request: LoggedRequest) => ({ method: request.method, url: urlForLog(request.url), host: request.host, remoteAddress: request.ip, remotePort: request.socket?.remotePort }),
+  };
   if (env.NODE_ENV === 'development') {
     return {
       level: env.LOG_LEVEL,
       redact,
+      serializers,
       transport: { target: 'pino-pretty', options: { translateTime: 'HH:MM:ss', ignore: 'pid,hostname' } },
     };
   }
-  return { level: env.LOG_LEVEL, redact };
+  return { level: env.LOG_LEVEL, redact, serializers };
 }
 
 export interface BuildAppOptions {
@@ -130,7 +148,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const accessService = new AccessService(app.prisma);
   await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET, access: accessService });
   // Before the routes: it documents every route registered after it.
-  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.5' });
+  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.6' });
   if (webRoot) await app.register(webAppPlugin, { root: webRoot });
 
   const auditService = new AuditService(app.prisma);
@@ -196,7 +214,9 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const globalValueService = new GlobalValueService(app.prisma, auditService);
   await app.register(globalValueRoutes, { prefix: '/api', globalValueService });
   const executionService = new ExecutionService(app.prisma, hub, auditService, settingsService, globalValueService, licenseService);
-  executionService.onFinished((execution) => void maintenanceService.onExecutionFinished(execution));
+  executionService.onFinished(
+    (execution) => void maintenanceService.onExecutionFinished(execution).catch((error: unknown) => app.log.error({ err: error }, 'Failure notification failed')),
+  );
   await app.register(agentRoutes, {
     prefix: '/api',
     agentService,
@@ -291,7 +311,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   if (options.scheduler !== false) {
     maintenanceService.start();
     selectorHealthService.start();
-    triggerService.start(options.triggerRetryMs);
+    triggerService.start(options.triggerRetryMs, (error) => app.log.error({ err: error }, 'Retrying queued trigger events failed'));
     await scheduler.start(() => scheduleService.processDue());
   }
 

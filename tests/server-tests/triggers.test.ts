@@ -15,6 +15,7 @@ import {
   type TriggerWithToken,
   type VaultDto,
 } from '@task1/shared';
+import { urlForLog } from '../../server/src/app.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
 
 let app: FastifyInstance;
@@ -55,9 +56,9 @@ interface FakeAgent {
 }
 
 /** An agent that answers triggers:sync and records the tasks it gets (finishing them when `finish` says so). */
-async function connectAgent(name: string, finish: (payload: ExecuteTaskPayload) => boolean = () => true): Promise<FakeAgent> {
+async function connectAgent(name: string, finish: (payload: ExecuteTaskPayload) => boolean = () => true, auth: object = {}): Promise<FakeAgent> {
   const socket = io(`${baseUrl}${AGENT_NAMESPACE}`, {
-    auth: { token: TEST_AGENT_TOKEN, machineKey: `machine-key-of-${name}`.padEnd(24, '0'), name, machineName: 'TEST-PC', agentVersion: '1.0.0', capabilities: ['enclosed-variables'] },
+    auth: { token: TEST_AGENT_TOKEN, machineKey: `machine-key-of-${name}`.padEnd(24, '0'), name, machineName: 'TEST-PC', agentVersion: '1.0.0', capabilities: ['enclosed-variables'], ...auth },
     transports: ['websocket'],
     reconnection: false,
   });
@@ -171,7 +172,9 @@ describe('event triggers', () => {
     // The agent is busy: the next files wait, in order.
     expect(await fire({ Name: 'b.pdf' })).toMatchObject({ ok: true, status: 'Queued' });
     expect(await fire({ Name: 'c.pdf' })).toMatchObject({ ok: true, status: 'Queued' });
-    expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>()).toMatchObject({ queued: 2, lastStatus: 'Queued' });
+    // Read between two retries: the event being retried is briefly out of the queue.
+    const waiting = await until(async () => (await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>(), (dto) => dto.queued === 2);
+    expect(waiting).toMatchObject({ queued: 2, lastStatus: 'Queued' });
 
     hold = false;
     await robot.socket.emitWithAck(AGENT_EVENTS.complete, { executionId: first.executionId, status: 'Completed' });
@@ -185,6 +188,88 @@ describe('event triggers', () => {
     // Only the watching agent may fire it.
     const other = await connectAgent('Robot-X');
     expect(await other.socket.emitWithAck(TRIGGER_EVENTS.fire, { triggerId: trigger.id, data: {} })).toEqual({ ok: false, reason: 'Trigger not found' });
+  });
+
+  it('starts the run even when the trigger is deleted while the run is starting', async () => {
+    const task = await createSavedTask('Book invoice');
+    const robot = await connectAgent('Robot-D');
+    const id = await agentId('Robot-D');
+    const { trigger } = await createTrigger({ name: 'Gone soon', type: 'file', taskId: task.id, agentId: id, config: { folder: 'C:\\In' } });
+    // Deleted between reading the trigger and recording the outcome.
+    robot.socket.off(AGENT_EVENTS.execute);
+    robot.socket.on(AGENT_EVENTS.execute, (_payload: ExecuteTaskPayload, ack: (reply: unknown) => void) => {
+      void app.prisma.trigger.delete({ where: { id: trigger.id } }).then(() => ack({ accepted: true }));
+    });
+
+    const fired = (await robot.socket.emitWithAck(TRIGGER_EVENTS.fire, { triggerId: trigger.id, data: {} })) as { ok: boolean; status: string };
+    expect(fired).toMatchObject({ ok: true, status: 'Started' });
+    expect(await app.prisma.trigger.count({ where: { id: trigger.id } })).toBe(0);
+  });
+
+  it('starts one run for an event the agent reports twice, and none once the trigger is off', async () => {
+    const task = await createSavedTask('Book invoice');
+    let hold = false;
+    const robot = await connectAgent('Robot-E', () => !hold);
+    const id = await agentId('Robot-E');
+    const { trigger } = await createTrigger({ name: 'Once', type: 'file', taskId: task.id, agentId: id, config: { folder: 'C:\\In' } });
+    const fire = (eventId?: string) => robot.socket.emitWithAck(TRIGGER_EVENTS.fire, { triggerId: trigger.id, data: { Name: 'a.pdf' }, ...(eventId ? { eventId } : {}) }) as Promise<{ ok: boolean; status: string; executionId?: string }>;
+
+    const first = await fire('event-1');
+    expect(first).toMatchObject({ ok: true, status: 'Started' });
+    // The acknowledgement was lost and the agent reports the same event again: same outcome, no new run.
+    expect(await fire('event-1')).toEqual(first);
+    await until(() => call('GET', '/api/executions').then((response) => response.json<{ items: ExecutionDto[] }>().items), (items) => items.every((item) => item.status === 'Completed'));
+    expect(robot.executions).toHaveLength(1);
+
+    // A queued event of a trigger switched off meanwhile does not start.
+    hold = true;
+    const second = await fire('event-2');
+    expect(second.status).toBe('Started');
+    expect((await fire('event-3')).status).toBe('Queued');
+    await app.prisma.trigger.update({ where: { id: trigger.id }, data: { isActive: false } });
+    hold = false;
+    await robot.socket.emitWithAck(AGENT_EVENTS.complete, { executionId: second.executionId, status: 'Completed' });
+    await until(async () => (await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>(), (dto) => dto.queued === 0);
+    await sleep(300);
+    expect(robot.executions).toHaveLength(2);
+  });
+
+  it('gives workstation agents no triggers to watch and no mailbox passwords', async () => {
+    const task = await createSavedTask('Read orders');
+    const vault = (await call('POST', '/api/vaults', { name: 'Mail' })).json<VaultDto>();
+    await call('POST', `/api/vaults/${vault.id}/credentials`, { name: 'Orders mailbox', username: 'orders@company.com', password: 'Mailbox-Secret-1' });
+    const robot = await connectAgent('Robot-S', undefined, { unattended: true });
+    const id = await agentId('Robot-S');
+    const { trigger } = await createTrigger({ name: 'Order mails', type: 'mail', taskId: task.id, agentId: id, config: { server: 'imap.company.com', vault: 'Mail', credential: 'Orders mailbox' } });
+    expect((await until(() => robot.syncs, (syncs) => syncs.length === 2))[1]!.map((watched) => watched.id)).toEqual([trigger.id]);
+
+    // Reinstalled as a workstation: it watches nothing and gets no password.
+    robot.socket.disconnect();
+    const desk = await connectAgent('Robot-S', undefined, { unattended: false });
+    expect(await until(() => desk.syncs, (syncs) => syncs.length === 1)).toEqual([[]]);
+    expect(await desk.socket.emitWithAck(TRIGGER_EVENTS.credential, { triggerId: trigger.id })).toEqual({ ok: false, reason: 'Trigger not found' });
+    // Its events are refused for good instead of waiting for it to become free.
+    const fired = (await desk.socket.emitWithAck(TRIGGER_EVENTS.fire, { triggerId: trigger.id, data: {} })) as { ok: boolean; status: string; message: string };
+    expect(fired).toMatchObject({ ok: true, status: 'Failed' });
+    expect(fired.message).toContain('is a workstation agent');
+  });
+
+  it('makes whoever renews a webhook token the trigger’s owner', async () => {
+    const task = await createSavedTask('From the shop');
+    const { trigger } = await createTrigger({ name: 'Hook', type: 'webhook', taskId: task.id });
+    const developer = (await login(app, 'developer')).body.accessToken;
+    const renewed = await app.inject({ method: 'POST', url: `/api/triggers/${trigger.id}/token`, headers: bearer(developer) });
+    expect(renewed.statusCode).toBe(200);
+    expect(renewed.json<TriggerWithToken>().trigger.createdBy).toBe('developer');
+    // Renaming keeps the owner; pointing it at another task makes the editor the owner.
+    await call('PUT', `/api/triggers/${trigger.id}`, { name: 'Shop hook' });
+    expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>().createdBy).toBe('developer');
+    const other = await createSavedTask('Other');
+    await call('PUT', `/api/triggers/${trigger.id}`, { taskId: other.id });
+    expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>().createdBy).toBe('admin');
+
+    await app.prisma.trigger.delete({ where: { id: trigger.id } });
+    expect((await call('PUT', `/api/triggers/${trigger.id}`, { name: 'Gone' })).statusCode).toBe(404);
   });
 
   it('runs a webhook trigger when an outside system calls it with the token', async () => {
@@ -238,5 +323,13 @@ describe('event triggers', () => {
 
     await robot.socket.emitWithAck(TRIGGER_EVENTS.problem, { triggerId: trigger.id, message: 'The mailbox refused the sign-in' });
     expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>()).toMatchObject({ lastStatus: 'Failed', lastMessage: 'The mailbox refused the sign-in' });
+  });
+});
+
+describe('request logs', () => {
+  it('hide a webhook token passed in the query string', () => {
+    expect(urlForLog('/api/hooks/7?token=abc-DEF_123&source=shop')).toBe('/api/hooks/7?token=[Redacted]&source=shop');
+    expect(urlForLog('/api/hooks/7?source=shop&TOKEN=abc')).toBe('/api/hooks/7?source=shop&TOKEN=[Redacted]');
+    expect(urlForLog('/api/tasks?mytoken=1')).toBe('/api/tasks?mytoken=1');
   });
 });

@@ -9,7 +9,7 @@ A trigger starts a task when something happens, as a [schedule](schedules.html) 
 | **Webhook** | another system calls the trigger's web address | the server; the task runs on any free agent, a group or one agent |
 | **Hotkey** | someone presses a key combination on the agent machine | the agent (its tray app), which also runs the task |
 
-Like schedules, triggers run the task's **public version** on behalf of the user who created the trigger (that user's [vault](vaults.html) access applies). Runs started by a trigger show its name under **Started by** on the [execution pages](running-tasks.html).
+Like schedules, triggers run the task's **public version** on behalf of the user who created the trigger (that user's [vault](vaults.html) access applies). Whoever changes its task, agent, settings or inputs, or renews its webhook token, takes it over: from then on their vault access applies. Runs started by a trigger show its name under **Started by** on the [execution pages](running-tasks.html).
 
 ## The event in the task {#the-event-in-the-task}
 

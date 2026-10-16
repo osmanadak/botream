@@ -251,7 +251,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
     socket.on(TRIGGER_EVENTS.fire, (raw: unknown, ack?: (reply: unknown) => void) => {
       const parsed = triggerFirePayloadSchema.safeParse(raw);
       if (!parsed.success) return ack?.({ ok: false, reason: 'Invalid trigger event' });
-      triggerService.fireFromAgent(agentId, parsed.data.triggerId, parsed.data.data).then(
+      triggerService.fireFromAgent(agentId, parsed.data.triggerId, parsed.data.data, parsed.data.eventId).then(
         (result) => ack?.({ ok: true, ...result }),
         (error: unknown) => ack?.({ ok: false, reason: error instanceof AppError ? error.message : 'The trigger could not start the task' }),
       );

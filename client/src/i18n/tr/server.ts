@@ -124,6 +124,12 @@ const tr: Record<string, string> = {
   'Choose the vault': 'Kasayı seçin',
   'Choose the credential': 'Kimlik bilgisini seçin',
   'Enter a key combination': 'Bir tuş birleşimi girin',
+  "Unknown modifier '{modifier}': use Ctrl, Alt, Shift or Win": "Bilinmeyen değiştirici tuş '{modifier}': Ctrl, Alt, Shift veya Win kullanın",
+  "Unknown key '{key}': use a letter, a digit, F1–F24 or a named key such as Space or PageDown":
+    "Bilinmeyen tuş '{key}': bir harf, rakam, F1–F24 ya da Space veya PageDown gibi adlı bir tuş kullanın",
+  'Use 5 fields: minute hour day-of-month month day-of-week': '5 alan kullanın: dakika saat ayın-günü ay haftanın-günü',
+  'Not a valid cron expression': 'Geçerli bir cron ifadesi değil',
+  'server time, {zone}': 'sunucu saati, {zone}',
 
   // Users and roles
   'User not found': 'Kullanıcı bulunamadı',

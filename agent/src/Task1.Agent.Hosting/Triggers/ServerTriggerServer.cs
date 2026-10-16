@@ -14,9 +14,9 @@ public sealed class ServerTriggerServer(IServiceProvider services) : ITriggerSer
 
     private AgentConnection Connection => services.GetRequiredService<AgentConnection>();
 
-    public async Task<TriggerFireReply?> FireAsync(int triggerId, Dictionary<string, object?> data, CancellationToken cancellationToken)
+    public async Task<TriggerFireReply?> FireAsync(int triggerId, string eventId, Dictionary<string, object?> data, CancellationToken cancellationToken)
     {
-        var reply = await Connection.RequestAsync(FireEvent, new { triggerId, data = JsonValues.ToJson(data) }, cancellationToken);
+        var reply = await Connection.RequestAsync(FireEvent, new { triggerId, eventId, data = JsonValues.ToJson(data) }, cancellationToken);
         if (reply is not { } answer) return null;
         string? Text(string name) => answer.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
         return new TriggerFireReply(answer.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True, Text("status"), Text("executionId"), Text("reason"));

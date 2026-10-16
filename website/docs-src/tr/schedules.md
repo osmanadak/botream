@@ -8,7 +8,7 @@ Zamanlamalar Botream veritabanında tutulur ve sunucunun kendisi tarafından tet
 
 - Zamanlar **sunucunun saat dilimini** kullanır.
 - Bir zamanlama, görevin geçerli **genel sürümünü** çalıştırır. Bir görevi zamanlamadan önce gönderin (push); hiç gönderilmemiş görevler seçilemez. Bkz. [Sürümler ve çalışma alanları](versions.html).
-- Bir çalıştırma, zamanlamayı oluşturan kullanıcı adına başlatılır; bu nedenle görevin okuduğu kimlik bilgilerine o kullanıcının [kasa](vaults.html) erişim izinleri uygulanır.
+- Bir çalıştırma, zamanlamayı oluşturan kullanıcı adına başlatılır; bu nedenle görevin okuduğu kimlik bilgilerine o kullanıcının [kasa](vaults.html) erişim izinleri uygulanır. Görevini, ajanını veya girdilerini değiştiren kullanıcı zamanlamayı devralır.
 - İki sunucu aynı veritabanını paylaşsa bile bir çalıştırma hiçbir zaman iki kez başlatılmaz.
 
 ## Zamanlama oluşturma {#create-a-schedule}
@@ -121,6 +121,6 @@ E-posta (konusu *Scheduled run failed:* ve ardından görev adı) zamanlamayı, 
 | **Manage schedules** (varsayılan olarak Admin, Developer) | **Schedules** sayfası ve [API](api.html): zamanlama oluşturma, değiştirme, silme ve çalıştırma. |
 | Bu yetki olmadan (varsayılan olarak Runner, User) | Erişim yok. |
 
-Zamanlanmış bir çalıştırma, zamanlamayı oluşturan kullanıcı adına çalışır: onun kasa erişimi geçerlidir. Bkz. [Kullanıcılar ve roller](users-roles.html#permissions).
+Zamanlanmış bir çalıştırma, zamanlamayı oluşturan ya da görevini, ajanını veya girdilerini en son değiştiren kullanıcı adına çalışır: onun kasa erişimi geçerlidir. Bkz. [Kullanıcılar ve roller](users-roles.html#permissions).
 
 Bir zamanlamanın oluşturulması, değiştirilmesi, silinmesi ve hemen çalıştırılması [denetim kaydına](monitoring.html#audit-log) işlenir.

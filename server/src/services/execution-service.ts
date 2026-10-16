@@ -101,8 +101,9 @@ type RunStarter = 'unattended' | 'botCreator' | 'user';
 
 /** Why a workstation agent may not take this run. */
 function workstationRefusal(name: string, runner: RunStarter): AppError {
+  // Not a 409: schedules and triggers wait for a busy agent, but a workstation never becomes one.
   return runner === 'unattended'
-    ? AppError.conflict(`'${name}' is a workstation agent: scheduled and triggered runs need an unattended robot agent (Runner license)`)
+    ? new AppError(422, 'WORKSTATION_AGENT', `'${name}' is a workstation agent: scheduled and triggered runs need an unattended robot agent (Runner license)`)
     : AppError.forbidden(`'${name}' is a workstation agent: only users who edit tasks run tasks on it. Choose an unattended robot agent`);
 }
 
@@ -231,6 +232,8 @@ export class ExecutionService {
   private readonly debugSessions = new Map<string, DebugSession>();
   /** Paused runs, as the agents report them (a run is never paused across a server restart). */
   private readonly pausedRuns = new Map<string, PauseState>();
+  /** Picking an agent and recording the run happen one start at a time, so two starts never pick the same free agent. */
+  private agentClaims: Promise<unknown> = Promise.resolve();
 
   /** Called after every execution reaches a final status (notifications, metrics). */
   onFinished(listener: (execution: ExecutionDto) => void): void {
@@ -354,28 +357,32 @@ export class ExecutionService {
     const debug = request.debug
       ? { breakpoints: resolveBreakpoints(stored, request.debug.breakpoints ?? []), pauseOnError: request.debug.pauseOnError ?? true }
       : undefined;
-    const agent = await this.pickAgent(agentId, request.agentGroupId, request.runner);
-    this.ensureAgentRunsFlowBlocks(agent, [commands, ...tasks.map((calledTask) => calledTask.commands)]);
-    // Screen conditions (if --type:elementexists…) as commands older agents know; formulas marked for the agent.
-    const sent = withFormulasMarked(this.withScreenConditionsFor(agent, { commands, tasks }));
     const healing = await this.healingFor(task.healingPolicy);
     const globals = await this.globalValues.forExecution();
     const images = await this.picturesFor([commands, ...tasks.map((called) => called.commands)]);
 
-    const execution = await this.prisma.execution.create({
-      data: {
-        taskId: task.id,
-        // A local run records the version its copy is based on (none for a task never pushed).
-        taskVersionId: copy ? copy.versionId : task.currentVersion!.id,
-        isLocal: copy !== undefined,
-        agentId: agent,
-        status: 'Pending',
-        inputValuesJson: JSON.stringify(inputs),
-        triggeredById: request.triggeredById,
-        scheduleId: request.scheduleId,
-        triggerId: request.triggerId ?? null,
-      },
-      include: EXECUTION_INCLUDE,
+    // The Pending run marks the agent busy for the next start.
+    const { agent, sent, execution } = await this.claimAgent(async () => {
+      const agent = await this.pickAgent(agentId, request.agentGroupId, request.runner);
+      this.ensureAgentRunsFlowBlocks(agent, [commands, ...tasks.map((calledTask) => calledTask.commands)]);
+      // Screen conditions (if --type:elementexists…) as commands older agents know; formulas marked for the agent.
+      const sent = withFormulasMarked(this.withScreenConditionsFor(agent, { commands, tasks }));
+      const execution = await this.prisma.execution.create({
+        data: {
+          taskId: task.id,
+          // A local run records the version its copy is based on (none for a task never pushed).
+          taskVersionId: copy ? copy.versionId : task.currentVersion!.id,
+          isLocal: copy !== undefined,
+          agentId: agent,
+          status: 'Pending',
+          inputValuesJson: JSON.stringify(inputs),
+          triggeredById: request.triggeredById,
+          scheduleId: request.scheduleId,
+          triggerId: request.triggerId ?? null,
+        },
+        include: EXECUTION_INCLUDE,
+      });
+      return { agent, sent, execution };
     });
     const executionId = execution.id.toString();
     this.hub.notifyExecutionsChanged();
@@ -822,6 +829,12 @@ export class ExecutionService {
    * only what a user who edits tasks starts by hand: schedules and triggers ('unattended') and
    * other users' runs go to robot agents (and agents too old to report their mode).
    */
+  private claimAgent<T>(claim: () => Promise<T>): Promise<T> {
+    const result = this.agentClaims.then(claim);
+    this.agentClaims = result.catch(() => undefined);
+    return result;
+  }
+
   private async pickAgent(agentId: number | undefined, agentGroupId: number | null, runner: RunStarter): Promise<number> {
     const busy = new Set(
       (await this.prisma.execution.findMany({ where: { status: { in: ACTIVE_STATUSES } }, select: { agentId: true } })).map((e) => e.agentId),

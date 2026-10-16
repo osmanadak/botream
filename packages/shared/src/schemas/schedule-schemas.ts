@@ -65,6 +65,13 @@ export const scheduleDtoSchema = z.object({
 export type ScheduleDto = z.infer<typeof scheduleDtoSchema>;
 export const scheduleListSchema = z.array(scheduleDtoSchema);
 
+/** `GET /schedules/status`: whether schedules fire right now, and the time zone their times are in. */
+export interface ScheduleStatusDto {
+  schedulerAvailable: boolean;
+  /** IANA name, e.g. Europe/Istanbul: cron expressions are read in the server's time zone. */
+  timeZone: string;
+}
+
 export const createScheduleRequestSchema = z
   .object({
     name: z.string().trim().min(1, 'Enter a name').max(100),

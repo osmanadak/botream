@@ -89,7 +89,7 @@ describe('schedules', () => {
     expect(schedule).toMatchObject({ name: 'Every morning', taskName: 'Nightly import', agentId: null, isActive: true, missedExecutionPolicy: 'Skip', inputs: { day: 'today' } });
     expect(new Date(schedule.nextRunAt!).getHours()).toBe(7);
     // This app runs without the scheduler loop (see beforeAll), so it reports it as unavailable.
-    expect((await call('GET', '/api/schedules/status')).json()).toEqual({ schedulerAvailable: false });
+    expect((await call('GET', '/api/schedules/status')).json()).toEqual({ schedulerAvailable: false, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
 
     const invalid = await call('POST', '/api/schedules', { name: 'Bad', taskId: task.id, cronExpression: '61 * * * *' });
     expect(invalid.statusCode).toBe(400);
@@ -124,6 +124,41 @@ describe('schedules', () => {
     await call('POST', `/api/schedules/${schedule.id}/run`);
     const overlapping = await waitForSchedule(schedule.id, (s) => s.lastMessage === 'The previous run is still going');
     expect(overlapping.lastStatus).toBe('Skipped');
+  });
+
+  it('never gives one free agent two runs that start at the same moment', async () => {
+    const task = await savedTask();
+    const [first, second] = await Promise.all(
+      ['First', 'Second'].map(async (name) => (await call('POST', '/api/schedules', { name, taskId: task.id, cronExpression: '0 * * * *' })).json<ScheduleDto>()),
+    );
+    const received: ExecuteTaskPayload[] = [];
+    await connectAgent((_socket, payload) => received.push(payload));
+
+    await Promise.all([call('POST', `/api/schedules/${first!.id}/run`), call('POST', `/api/schedules/${second!.id}/run`)]);
+    const outcomes = await Promise.all([first!, second!].map((schedule) => waitForSchedule(schedule.id, (s) => s.lastStatus !== null)));
+    expect(outcomes.map((s) => s.lastStatus).sort()).toEqual(['Skipped', 'Started']);
+    expect(outcomes.find((s) => s.lastStatus === 'Skipped')!.lastMessage).toBe('All online robot agents are busy');
+    expect(received).toHaveLength(1);
+    expect(await app.prisma.execution.count()).toBe(1);
+  });
+
+  it('makes whoever changes what a schedule runs its owner, whose vault access the runs use', async () => {
+    const task = await savedTask();
+    const schedule = (await call('POST', '/api/schedules', { name: 'Owned', taskId: task.id, cronExpression: '0 * * * *', inputs: { mode: 'full' } })).json<ScheduleDto>();
+    const admin = (await login(app, 'admin')).body.accessToken;
+    const edit = (payload: object) => app.inject({ method: 'PUT', url: `/api/schedules/${schedule.id}`, headers: bearer(admin), payload });
+    const owner = async () => (await app.prisma.schedule.findUniqueOrThrow({ where: { id: schedule.id }, include: { createdBy: true } })).createdBy.username;
+
+    // Renaming, or saving the same inputs, keeps the owner.
+    expect((await edit({ name: 'Renamed', inputs: { mode: 'full' } })).statusCode).toBe(200);
+    expect(await owner()).toBe('developer');
+    expect((await edit({ inputs: { mode: 'quick' } })).statusCode).toBe(200);
+    expect(await owner()).toBe('admin');
+    const audit = await app.prisma.auditLog.findFirstOrThrow({ where: { entityType: 'Schedule', action: 'SCHEDULE_UPDATE' }, orderBy: { id: 'desc' } });
+    expect(audit.details).toContain('ownerChanged');
+
+    await app.prisma.schedule.delete({ where: { id: schedule.id } });
+    expect((await edit({ name: 'Gone' })).statusCode).toBe(404);
   });
 });
 

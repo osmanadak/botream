@@ -167,10 +167,15 @@ export const TRIGGER_EVENTS = {
 export const agentTriggerSchema = z.object({ id: z.number().int(), type: z.enum(TRIGGER_TYPES), name: z.string(), config: z.record(z.string(), z.unknown()) });
 export type AgentTrigger = z.infer<typeof agentTriggerSchema>;
 
+/** Field of `trigger:fire` naming the event, so a repeated report (an acknowledgement lost to a timeout) starts no second run. */
+export const TRIGGER_EVENT_ID_FIELD = 'eventId';
+
 export const triggerFirePayloadSchema = z.object({
   triggerId: z.number().int().positive(),
   /** The event's details (file path, mail fields…), passed to the task's `trigger` input. */
   data: z.record(z.string(), z.unknown()),
+  /** Unique per event (a GUID); sent again unchanged when the agent repeats the report. Older agents send none. */
+  [TRIGGER_EVENT_ID_FIELD]: z.string().min(1).max(100).optional(),
 });
 export type TriggerFirePayload = z.infer<typeof triggerFirePayloadSchema>;
 

@@ -6,8 +6,9 @@ export const scheduleService = {
     const { data } = await httpClient.get<unknown>('/schedules');
     return scheduleListSchema.parse(data);
   },
-  async status(): Promise<{ schedulerAvailable: boolean }> {
-    const { data } = await httpClient.get<{ schedulerAvailable: boolean }>('/schedules/status');
+  /** `timeZone`: the server's IANA time zone, which schedules run in (missing on older servers). */
+  async status(): Promise<{ schedulerAvailable: boolean; timeZone?: string }> {
+    const { data } = await httpClient.get<{ schedulerAvailable: boolean; timeZone?: string }>('/schedules/status');
     return data;
   },
   async create(request: CreateScheduleRequest): Promise<ScheduleDto> {

@@ -113,6 +113,11 @@ export class ScheduleService {
     return this.scheduler.available;
   }
 
+  /** The IANA time zone cron expressions are read in (the server's). */
+  get scheduleTimeZone(): string {
+    return this.timeZone;
+  }
+
   async list(): Promise<ScheduleDto[]> {
     const schedules = await this.prisma.schedule.findMany({ include: SCHEDULE_INCLUDE, orderBy: { name: 'asc' } });
     return schedules.map(toDto);
@@ -165,9 +170,13 @@ export class ScheduleService {
     const cronExpression = input.cronExpression ?? existing.cronExpression;
     // A run waiting for an agent is dropped when the schedule is switched off or runs something else now.
     const dropWaiting = existing.waitingSince !== null && (input.isActive === false || targetChanged || input.waitForAgentMinutes === 0);
-    await this.prisma.schedule.update({
+    // Runs use their schedule's owner's access (vaults): whoever changes what it runs becomes the owner.
+    const inputsChanged = input.inputs !== undefined && JSON.stringify(input.inputs) !== JSON.stringify(parseInputs(existing.inputValuesJson));
+    const ownerChanged = (targetChanged || inputsChanged) && existing.createdById !== actor.id;
+    const updated = await this.prisma.schedule.updateMany({
       where: { id },
       data: {
+        ...(ownerChanged ? { createdById: actor.id } : {}),
         ...(input.name !== undefined ? { name: input.name } : {}),
         taskId,
         agentId,
@@ -182,8 +191,17 @@ export class ScheduleService {
         nextRunAt: this.nextRun(cronExpression),
       },
     });
+    // Deleted meanwhile.
+    if (updated.count === 0) throw AppError.notFound('Schedule not found');
     this.scheduler.wake();
-    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.scheduleUpdate, entityType: 'Schedule', entityId: id, details: { changedFields: Object.keys(input) }, ipAddress });
+    await this.audit.record({
+      userId: actor.id,
+      action: AUDIT_ACTIONS.scheduleUpdate,
+      entityType: 'Schedule',
+      entityId: id,
+      details: { changedFields: Object.keys(input), ...(ownerChanged ? { ownerChanged: { from: existing.createdById, to: actor.id } } : {}) },
+      ipAddress,
+    });
     return this.get(id);
   }
 
@@ -248,7 +266,8 @@ export class ScheduleService {
 
     // A run by hand that could not start leaves a waiting run alone; anything else ends the wait.
     const endsWaiting = status === 'Started' || reason !== 'manual';
-    await this.prisma.schedule.update({
+    // updateMany: the schedule may have been deleted while the run was starting.
+    await this.prisma.schedule.updateMany({
       where: { id },
       data: {
         lastRunAt: new Date(),
@@ -273,7 +292,7 @@ export class ScheduleService {
       if (woken.agents.length > 0) lastWakeAt = now;
     }
     const message = `Waiting up to ${formatMinutes(schedule.waitForAgentMinutes)} for an agent: ${problem}${lastWakeAt !== null ? ' (machine woken with Wake-on-LAN)' : ''}`;
-    await this.prisma.schedule.update({
+    await this.prisma.schedule.updateMany({
       where: { id: schedule.id },
       data: {
         lastRunAt: waitingSince === now ? now : undefined,

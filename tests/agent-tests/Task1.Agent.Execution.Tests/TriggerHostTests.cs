@@ -29,13 +29,16 @@ public sealed class TriggerHostTests : IDisposable
     private sealed class FakeServer : ITriggerServer
     {
         public ConcurrentQueue<(int TriggerId, Dictionary<string, object?> Data)> Fired { get; } = new();
+        /// <summary>Every event id sent, answered or not.</summary>
+        public ConcurrentQueue<string> EventIds { get; } = new();
         public ConcurrentQueue<(int TriggerId, string? Message)> Problems { get; } = new();
         public bool Online { get; set; } = true;
         public int CredentialRequests;
         public string Password { get; set; } = "secret";
 
-        public Task<TriggerFireReply?> FireAsync(int triggerId, Dictionary<string, object?> data, CancellationToken cancellationToken)
+        public Task<TriggerFireReply?> FireAsync(int triggerId, string eventId, Dictionary<string, object?> data, CancellationToken cancellationToken)
         {
+            EventIds.Enqueue(eventId);
             if (!Online) return Task.FromResult<TriggerFireReply?>(null);
             Fired.Enqueue((triggerId, data));
             return Task.FromResult<TriggerFireReply?>(new TriggerFireReply(true, "Started", "42", null));
@@ -143,6 +146,71 @@ public sealed class TriggerHostTests : IDisposable
     }
 
     [Fact]
+    public async Task Renaming_a_file_out_of_the_filter_does_not_fire()
+    {
+        var server = new FakeServer();
+        using var host = Host(server);
+        host.Apply([Trigger(10, "file", new { folder = _folder, filter = "*.pdf" })]);
+
+        var pdf = Path.Combine(_folder, "a.pdf");
+        await File.WriteAllTextAsync(pdf, "%PDF-1.4");
+        await WaitUntilAsync(() => server.Fired.Count == 1);
+        await Task.Delay(2500); // past the window in which further events of the same file are ignored
+        // Marking a processed file by renaming it (Windows reports it because the old name matched).
+        File.Move(pdf, Path.Combine(_folder, "a.pdf.done"));
+        await Task.Delay(1500);
+        Assert.Equal("a.pdf", Assert.Single(server.Fired).Data["Name"]);
+    }
+
+    [Fact]
+    public async Task A_changed_trigger_fires_once_for_a_long_write()
+    {
+        var server = new FakeServer();
+        var path = Path.Combine(_folder, "report.csv");
+        await File.WriteAllTextAsync(path, "start\n");
+        using var host = Host(server);
+        host.Apply([Trigger(11, "file", new { folder = _folder, @event = "changed" })]);
+
+        // Written in steps for about three seconds: Windows reports a change at every step.
+        await using (var writer = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read))
+        {
+            for (var i = 0; i < 15; i++)
+            {
+                await writer.WriteAsync("line\n"u8.ToArray());
+                await writer.FlushAsync();
+                await Task.Delay(200);
+            }
+        }
+        await WaitUntilAsync(() => server.Fired.Count >= 1);
+        await Task.Delay(1500);
+        var fired = Assert.Single(server.Fired).Data;
+        Assert.Equal(6m + 15 * 5, fired["Size"]);
+    }
+
+    [Fact]
+    public async Task A_folder_that_cannot_be_watched_is_reported_and_tried_again()
+    {
+        var server = new FakeServer();
+        var attempts = 0;
+        using var host = new TriggerHost(server, new AgentActivityLog(), NullLogger<TriggerHost>.Instance)
+        {
+            FileReadyTimeout = TimeSpan.FromSeconds(10),
+            FolderRetryInterval = TimeSpan.FromMilliseconds(200),
+            CreateFolderWatcher = (folder, filter) => Interlocked.Increment(ref attempts) == 1
+                ? throw new UnauthorizedAccessException("Access to the share is denied")
+                : new FileSystemWatcher(folder, filter),
+        };
+        host.Apply([Trigger(12, "file", new { folder = _folder })]);
+        Assert.Equal([12], host.Watched);
+        Assert.Contains(server.Problems, problem => problem.Message is { } message && message.Contains("cannot be watched") && message.Contains("Access to the share is denied"));
+
+        // Watching once the next attempt works; the problem is cleared.
+        await WaitUntilAsync(() => server.Problems.LastOrDefault() is (12, null));
+        await File.WriteAllTextAsync(Path.Combine(_folder, "late.txt"), "x");
+        await WaitUntilAsync(() => server.Fired.Count == 1);
+    }
+
+    [Fact]
     public async Task A_missing_folder_is_reported_and_events_wait_while_the_server_is_away()
     {
         var server = new FakeServer { Online = false };
@@ -158,6 +226,9 @@ public sealed class TriggerHostTests : IDisposable
         await host.FlushAsync();
         Assert.Equal(0, host.Pending);
         Assert.Equal("a.csv", Assert.Single(server.Fired).Data["Name"]);
+        // Sent again with the id of the first attempt, so the server can tell it is the same event.
+        Assert.Equal(2, server.EventIds.Count);
+        Assert.Single(server.EventIds.Distinct());
     }
 
     [Fact]

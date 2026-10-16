@@ -41,14 +41,26 @@ function targetOf(value: string): { agentId: number | null; agentGroupId: number
   return { agentId: null, agentGroupId: null };
 }
 
+/** parseHotkey's English reason, translated (two of them carry the key the user typed). */
+function hotkeyError(error: string): string {
+  const modifier = /^Unknown modifier '(.*)'/.exec(error);
+  if (modifier) return t("Unknown modifier '{modifier}': use Ctrl, Alt, Shift or Win", { modifier: modifier[1]! });
+  const key = /^Unknown key '(.*)'/.exec(error);
+  if (key) return t("Unknown key '{key}': use a letter, a digit, F1–F24 or a named key such as Space or PageDown", { key: key[1]! });
+  return t(error);
+}
+
 /** Records the key combination the user presses (Ctrl+Shift+F9). */
 function HotkeyInput({ value, onChange }: { value?: string; onChange?: (value: string) => void }) {
   const record = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Tab') return;
     event.preventDefault();
     if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
+    // The physical key (event.code): Shift+1 is "1", not "!", and any keyboard layout gives the same letters.
     const named: Record<string, string> = { ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right' };
-    const key = named[event.key] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key);
+    const physical = /^Key([A-Z])$|^Digit(\d)$/.exec(event.code);
+    const numpad = /^Numpad(\d)$/.exec(event.code);
+    const key = physical ? (physical[1] ?? physical[2])! : numpad ? `Numpad${numpad[1]}` : (named[event.key] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key));
     const parts = [event.ctrlKey && 'Ctrl', event.altKey && 'Alt', event.shiftKey && 'Shift', event.metaKey && 'Win', key].filter(Boolean);
     onChange?.(parts.join('+'));
   };
@@ -158,7 +170,8 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
               const agent = form.getFieldValue('agent') as string | undefined;
               if (AGENT_TRIGGER_TYPES.includes(next) && !agent?.startsWith('agent:')) form.setFieldValue('agent', undefined);
               if (!AGENT_TRIGGER_TYPES.includes(next) && agent === undefined) form.setFieldValue('agent', ANY_AGENT);
-              if (next === 'mail' && !form.getFieldValue(['config', 'folder'])) form.setFieldValue(['config', 'folder'], 'INBOX');
+              // The file folder and the mail folder share a field: a path is no IMAP folder and the other way round.
+              form.setFieldValue(['config', 'folder'], next === 'mail' ? 'INBOX' : undefined);
             }}
             disabled={trigger !== null}
             className="grid w-full grid-cols-2 gap-2"
@@ -299,7 +312,7 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
                 validator: (_, value: string | undefined) => {
                   if (!value) return Promise.resolve();
                   const parsed = parseHotkey(value);
-                  return 'error' in parsed ? Promise.reject(new Error(t(parsed.error))) : Promise.resolve();
+                  return 'error' in parsed ? Promise.reject(new Error(hotkeyError(parsed.error))) : Promise.resolve();
                 },
               },
             ]}

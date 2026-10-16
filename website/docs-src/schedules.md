@@ -8,7 +8,7 @@ Schedules are kept in the Botream database and fired by the server itself; there
 
 - Times use the **server's time zone**.
 - A schedule runs the task's current **public version**. Push a task before you schedule it; tasks that were never pushed cannot be chosen. See [Versions and workspaces](versions.html).
-- A run is started on behalf of the user who created the schedule, so that user's [vault](vaults.html) access applies to the credentials the task reads.
+- A run is started on behalf of the user who created the schedule, so that user's [vault](vaults.html) access applies to the credentials the task reads. Whoever changes its task, agent or inputs takes it over.
 - A run is never started twice, even when two servers share one database.
 
 ## Create a schedule
@@ -121,6 +121,6 @@ The email (subject *Scheduled run failed:* followed by the task name) gives the 
 | **Manage schedules** (Admin, Developer by default) | The **Schedules** page and the [API](api.html): create, change, delete and run schedules. |
 | Without it (Runner, User by default) | No access. |
 
-A scheduled run runs on behalf of the user who created the schedule: their vault access applies. See [Users and roles](users-roles.html#permissions).
+A scheduled run runs on behalf of the user who created the schedule, or who last changed its task, agent or inputs: their vault access applies. See [Users and roles](users-roles.html#permissions).
 
 Creating, changing, deleting and running a schedule now are recorded in the [audit log](monitoring.html#audit-log).

@@ -40,6 +40,9 @@ export const QUEUE_LIMIT_MS = 60 * 60 * 1000;
 /** Events kept per trigger while agents are busy (a folder filling with files, a mail flood). */
 export const QUEUE_MAX = 1000;
 const QUEUE_RETRY_MS = 10_000;
+/** How long a reported event id is remembered, so a repeated report starts no second run. */
+const RECENT_EVENT_MS = 10 * 60 * 1000;
+const RECENT_EVENT_MAX = 10_000;
 
 interface QueuedEvent {
   data: Record<string, unknown>;
@@ -62,6 +65,11 @@ function parseRecord(json: string | null): Record<string, unknown> {
   }
 }
 
+/** Approved, active robot agents (and agents too old to report their mode) watch their triggers. */
+function watchesTriggers(agent: { approvalStatus: string; isActive: boolean; unattended: boolean | null }): boolean {
+  return agent.approvalStatus === 'Approved' && agent.isActive && agent.unattended !== false;
+}
+
 /** `Ctrl + Shift+F9` and `ctrl+shift+f9` are the same combination. */
 function normalizeKeys(keys: string): string {
   return keys.toLowerCase().replace(/\s/g, '').replace('control', 'ctrl');
@@ -74,6 +82,8 @@ function normalizeKeys(keys: string): string {
  */
 export class TriggerService {
   private readonly queues = new Map<number, QueuedEvent[]>();
+  /** Events agents reported lately, by `triggerId:eventId`. */
+  private readonly recentEvents = new Map<string, { at: number; result: Promise<FireResult> }>();
   private timer: NodeJS.Timeout | null = null;
   private draining = false;
 
@@ -86,8 +96,9 @@ export class TriggerService {
   ) {}
 
   /** Retries queued events every few seconds. */
-  start(intervalMs = QUEUE_RETRY_MS): void {
-    this.timer ??= setInterval(() => void this.drainQueues(), intervalMs);
+  start(intervalMs = QUEUE_RETRY_MS, onError: (error: unknown) => void = () => undefined): void {
+    // A failed round (e.g. the database briefly unreachable) keeps its events for the next one.
+    this.timer ??= setInterval(() => void this.drainQueues().catch(onError), intervalMs);
     this.timer.unref();
   }
 
@@ -132,9 +143,18 @@ export class TriggerService {
     const agentId = input.agentId !== undefined ? input.agentId : existing.agentId;
     const agentGroupId = input.agentGroupId !== undefined ? input.agentGroupId : existing.agentGroupId;
     const config = await this.checkDefinition(existing.type as TriggerType, taskId, agentId, agentGroupId, input.config ?? parseRecord(existing.configJson), actor, id);
-    await this.prisma.trigger.update({
+    // Runs (and a mail trigger's mailbox) use the trigger's owner's vault access: whoever changes what it runs becomes the owner.
+    const definitionChanged =
+      taskId !== existing.taskId ||
+      agentId !== existing.agentId ||
+      agentGroupId !== existing.agentGroupId ||
+      JSON.stringify(config) !== JSON.stringify(parseRecord(existing.configJson)) ||
+      (input.inputs !== undefined && JSON.stringify(input.inputs) !== JSON.stringify(parseRecord(existing.inputValuesJson)));
+    const ownerChanged = definitionChanged && existing.createdById !== actor.id;
+    const updated = await this.prisma.trigger.updateMany({
       where: { id },
       data: {
+        ...(ownerChanged ? { createdById: actor.id } : {}),
         ...(input.name !== undefined ? { name: input.name } : {}),
         taskId,
         agentId,
@@ -146,8 +166,17 @@ export class TriggerService {
         ...(input.config !== undefined || input.taskId !== undefined || input.agentId !== undefined || input.agentGroupId !== undefined ? { lastStatus: null, lastMessage: null } : {}),
       },
     });
+    // Deleted meanwhile.
+    if (updated.count === 0) throw AppError.notFound('Trigger not found');
     if (input.isActive === false) this.queues.delete(id);
-    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.triggerUpdate, entityType: 'Trigger', entityId: id, details: { changedFields: Object.keys(input) }, ipAddress });
+    await this.audit.record({
+      userId: actor.id,
+      action: AUDIT_ACTIONS.triggerUpdate,
+      entityType: 'Trigger',
+      entityId: id,
+      details: { changedFields: Object.keys(input), ...(ownerChanged ? { ownerChanged: { from: existing.createdById, to: actor.id } } : {}) },
+      ipAddress,
+    });
     await this.syncAgents([existing.agentId, agentId]);
     return this.get(id);
   }
@@ -166,8 +195,18 @@ export class TriggerService {
     const trigger = await this.getOrThrow(id);
     if (trigger.type !== 'webhook') throw AppError.badRequest('Only webhook triggers have a token');
     const token = generateOpaqueToken(24);
-    await this.prisma.trigger.update({ where: { id }, data: { webhookTokenHash: sha256(token) } });
-    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.triggerTokenRenew, entityType: 'Trigger', entityId: id, details: { name: trigger.name }, ipAddress });
+    // Whoever holds the token can start runs with the owner's vault access, so the one renewing it becomes the owner.
+    const ownerChanged = trigger.createdById !== actor.id;
+    const updated = await this.prisma.trigger.updateMany({ where: { id }, data: { webhookTokenHash: sha256(token), createdById: actor.id } });
+    if (updated.count === 0) throw AppError.notFound('Trigger not found');
+    await this.audit.record({
+      userId: actor.id,
+      action: AUDIT_ACTIONS.triggerTokenRenew,
+      entityType: 'Trigger',
+      entityId: id,
+      details: { name: trigger.name, ...(ownerChanged ? { ownerChanged: { from: trigger.createdById, to: actor.id } } : {}) },
+      ipAddress,
+    });
     return { trigger: await this.get(id), webhookToken: token };
   }
 
@@ -184,17 +223,41 @@ export class TriggerService {
   }
 
   /** An agent reports an event of a trigger it watches. */
-  async fireFromAgent(agentId: number, triggerId: number, data: Record<string, unknown>): Promise<FireResult> {
+  async fireFromAgent(agentId: number, triggerId: number, data: Record<string, unknown>, eventId?: string): Promise<FireResult> {
     const trigger = await this.prisma.trigger.findUnique({ where: { id: triggerId }, select: { agentId: true, isActive: true, type: true } });
     if (!trigger || trigger.agentId !== agentId || !(AGENT_TRIGGER_TYPES as readonly string[]).includes(trigger.type)) throw AppError.notFound('Trigger not found');
     if (!trigger.isActive) throw AppError.conflict('The trigger is turned off');
-    return this.fire(triggerId, data);
+    if (eventId === undefined) return this.fire(triggerId, data);
+    // The agent repeats an event whose acknowledgement it did not get: it gets the first outcome again.
+    const key = `${triggerId}:${eventId}`;
+    const seen = this.recentEvents.get(key);
+    if (seen && Date.now() - seen.at < RECENT_EVENT_MS) return seen.result;
+    const result = this.fire(triggerId, data);
+    this.rememberEvent(key, result);
+    return result;
+  }
+
+  private rememberEvent(key: string, result: Promise<FireResult>): void {
+    const now = Date.now();
+    // Oldest first (insertion order): drop the expired ones and keep the map bounded.
+    for (const [oldKey, event] of this.recentEvents) {
+      if (now - event.at < RECENT_EVENT_MS && this.recentEvents.size < RECENT_EVENT_MAX) break;
+      this.recentEvents.delete(oldKey);
+    }
+    this.recentEvents.delete(key);
+    this.recentEvents.set(key, { at: now, result });
+    // A report that failed (e.g. the database) may be tried again.
+    void result.catch(() => {
+      if (this.recentEvents.get(key)?.result === result) this.recentEvents.delete(key);
+    });
   }
 
   /** Starts the task (or queues the event when no agent is free) and records the outcome. */
   async fire(triggerId: number, data: Record<string, unknown>, queuedAt?: number): Promise<FireResult> {
     const trigger = await this.prisma.trigger.findUnique({ where: { id: triggerId }, include: { task: { select: { isActive: true, currentVersionId: true } } } });
     if (!trigger) return { status: 'Failed', message: 'The trigger was deleted' };
+    // Switched off while the event waited in the queue.
+    if (!trigger.isActive) return { status: 'Failed', message: 'The trigger is turned off' };
     let result: FireResult;
     if (!trigger.task.isActive || !trigger.task.currentVersionId) {
       result = { status: 'Failed', message: trigger.task.isActive ? 'The task has never been pushed' : 'The task has been deleted' };
@@ -218,7 +281,8 @@ export class TriggerService {
         }
       }
     }
-    await this.prisma.trigger.update({
+    // updateMany: the trigger may have been deleted while the run was starting.
+    await this.prisma.trigger.updateMany({
       where: { id: triggerId },
       data: {
         lastFiredAt: new Date(),
@@ -249,7 +313,10 @@ export class TriggerService {
       for (const [triggerId, queue] of [...this.queues]) {
         while (queue.length > 0) {
           const event = queue.shift()!;
-          const result = await this.fire(triggerId, event.data, event.at);
+          const result = await this.fire(triggerId, event.data, event.at).catch((error: unknown) => {
+            queue.unshift(event);
+            throw error;
+          });
           // Queued again: no agent is free for this trigger now.
           if (result.status === 'Queued') break;
         }
@@ -275,9 +342,9 @@ export class TriggerService {
   /** Sends an agent its triggers (on connect and after every change); offline agents get them when they connect. */
   async syncAgent(agentId: number): Promise<void> {
     if (!this.hub.isAgentConnected(agentId)) return;
-    const agent = await this.prisma.agent.findUnique({ where: { id: agentId }, select: { approvalStatus: true, isActive: true } });
-    // Unapproved and deactivated agents watch nothing.
-    const triggers = agent?.approvalStatus === 'Approved' && agent.isActive ? await this.forAgent(agentId) : [];
+    const agent = await this.prisma.agent.findUnique({ where: { id: agentId }, select: { approvalStatus: true, isActive: true, unattended: true } });
+    // Unapproved and deactivated agents watch nothing; neither do workstation agents, which triggered runs never go to.
+    const triggers = agent && watchesTriggers(agent) ? await this.forAgent(agentId) : [];
     await this.hub.sendToAgent(agentId, TRIGGER_EVENTS.sync, { triggers });
   }
 
@@ -289,6 +356,9 @@ export class TriggerService {
   async mailCredential(agentId: number, triggerId: number): Promise<{ username: string; password: string }> {
     const trigger = await this.prisma.trigger.findUnique({ where: { id: triggerId } });
     if (!trigger || trigger.type !== 'mail' || trigger.agentId !== agentId || !trigger.isActive) throw AppError.notFound('Trigger not found');
+    // Only an agent that may watch the trigger gets the mailbox password.
+    const agent = await this.prisma.agent.findUnique({ where: { id: agentId }, select: { approvalStatus: true, isActive: true, unattended: true } });
+    if (!agent || !watchesTriggers(agent)) throw AppError.notFound('Trigger not found');
     const config = parseRecord(trigger.configJson) as Partial<MailTriggerConfig>;
     return this.vaults.resolveForUser(trigger.createdById, config.vault ?? '', config.credential ?? '', { triggerId, agentId });
   }

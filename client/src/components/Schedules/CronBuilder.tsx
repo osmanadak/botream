@@ -4,6 +4,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { cronError, nextRunTimes } from '@task1/shared';
 import { getLocale, t } from '@/i18n';
 import { palette } from '@/theme/themeConfig';
+import { useSchedulerStatus } from '@/hooks/useSchedules';
 import { describeSchedule, weekdayName } from '@/utils/schedule';
 
 type Mode = 'minutes' | 'hourly' | 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
@@ -29,6 +30,9 @@ const MODES: { value: Mode; label: string }[] = [
 ];
 
 const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0].map((value) => ({ value, label: weekdayName(value, 'short') }));
+
+/** cronError's own message; others come from the cron parser (English, shown as details). */
+const FIELD_COUNT_ERROR = 'Use 5 fields: minute hour day-of-month month day-of-week';
 
 const DEFAULTS: Parts = { mode: 'daily', every: 15, minute: 0, time: dayjs().hour(8).minute(0), days: [1], dayOfMonth: 1, custom: '0 8 * * *' };
 
@@ -81,11 +85,13 @@ interface CronBuilderProps {
 export function CronBuilder({ value, onChange }: CronBuilderProps) {
   const [parts, setParts] = useState<Parts>(() => (value ? parse(value) : DEFAULTS));
 
-  // Emit the default once so the form has a value from the start.
+  // Follow the form: it sets the value after this mounts (editing loads the schedule's expression,
+  // a new schedule starts empty and gets the builder's default).
   useEffect(() => {
     if (!value) onChange?.(build(parts));
+    else if (value !== build(parts)) setParts(parse(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [value]);
 
   const update = (patch: Partial<Parts>) => {
     const next = { ...parts, ...patch };
@@ -97,7 +103,9 @@ export function CronBuilder({ value, onChange }: CronBuilderProps) {
 
   const expression = build(parts);
   const error = cronError(expression);
-  const upcoming = useMemo(() => (error ? [] : nextRunTimes(expression, 3)), [expression, error]);
+  // Runs follow the server's clock; the preview shows them in the server's time zone too.
+  const timeZone = useSchedulerStatus().data?.timeZone;
+  const upcoming = useMemo(() => (error ? [] : nextRunTimes(expression, 3, new Date(), timeZone)), [expression, error, timeZone]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -147,14 +155,21 @@ export function CronBuilder({ value, onChange }: CronBuilderProps) {
       )}
       <div className="rounded-lg px-3 py-2" style={{ background: palette.pageBg, border: `1px solid ${palette.border}`, fontSize: 13 }}>
         {error ? (
-          <span style={{ color: palette.danger }}>{error}</span>
+          <span style={{ color: palette.danger }}>
+            {error === FIELD_COUNT_ERROR ? t(FIELD_COUNT_ERROR) : (
+              <>
+                {t('Not a valid cron expression')}: <code>{error}</code>
+              </>
+            )}
+          </span>
         ) : (
           <>
             <div style={{ color: palette.textStrong, fontWeight: 550 }}>
               {describeSchedule(expression)} <code style={{ color: palette.textSubtle, fontWeight: 400, marginLeft: 6 }}>{expression}</code>
             </div>
             <div style={{ color: palette.textMuted, marginTop: 2 }}>
-              {t('Next:')} {upcoming.map((run) => run.toLocaleString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })).join('  ·  ')}
+              {t('Next:')} {upcoming.map((run) => run.toLocaleString(getLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone })).join('  ·  ')}
+              {timeZone && timeZone !== Intl.DateTimeFormat().resolvedOptions().timeZone && <span> ({t('server time, {zone}', { zone: timeZone })})</span>}
             </div>
           </>
         )}
