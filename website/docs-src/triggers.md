@@ -99,7 +99,7 @@ An agent runs one task at a time. An event that finds no free agent waits on the
 
 Events an agent notices while it cannot reach the server wait on the agent and are sent when it is connected again (up to an hour), also when the agent is restarted meanwhile.
 
-A folder trigger remembers until when its folder was watched. Files created or changed while the agent was not running (the machine was off, nobody was signed in) are sent, oldest first, when the agent watches the folder again. A file moved into the folder from the same drive keeps its old times and is not noticed this way, and deleted files cannot be caught up. A new trigger, or one whose settings were changed or which was switched off, starts with the files that arrive from then on.
+A folder trigger remembers which files its folder held when it was last watched. Files created, changed or deleted while the agent was not running (the machine was off, nobody was signed in) are sent, oldest first, when the agent watches the folder again; files moved in from the same drive count as new although they keep their old times. A folder with more than 200,000 matching files keeps no list: new and changed files are then told by their times, so files moved in and deleted files are not caught up. A new trigger, or one whose settings were changed or which was switched off, starts with the files that arrive from then on.
 
 ## The Triggers page {#the-triggers-page}
 

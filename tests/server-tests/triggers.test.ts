@@ -219,6 +219,36 @@ describe('event triggers', () => {
     await until(() => app.prisma.triggerEvent.count({ where: { triggerId: trigger.id } }), (count) => count === 0);
   });
 
+  it('remembers started events across a server restart, and starts one run for two reports at once', async () => {
+    const task = await createSavedTask('Book invoice');
+    const robot = await connectAgent('Robot-U');
+    const id = await agentId('Robot-U');
+    const { trigger } = await createTrigger({ name: 'Once only', type: 'file', taskId: task.id, agentId: id, config: { folder: 'C:\\In' } });
+    const fire = (socket: Socket, eventId: string) =>
+      socket.emitWithAck(TRIGGER_EVENTS.fire, { triggerId: trigger.id, eventId, data: { Name: `${eventId}.pdf` } }) as Promise<{ ok: boolean; status: string; executionId?: string }>;
+
+    // Two reports of one event at once: one run. The other report gets its outcome, or hears it is being started.
+    const replies = await Promise.all([fire(robot.socket, 'ev-1'), fire(robot.socket, 'ev-1')]);
+    const started = replies.find((reply) => reply.status === 'Started')!;
+    expect(started).toBeDefined();
+    for (const reply of replies) expect(reply.status === 'Queued' || reply.executionId === started.executionId).toBe(true);
+    await until(() => robot.executions, (executions) => executions.length === 1);
+    await sleep(300);
+    expect(robot.executions).toHaveLength(1);
+
+    // The server restarts; the agent reports the event again (its acknowledgement was lost).
+    robot.socket.disconnect();
+    await app.close();
+    app = await createTestApp({ triggerRetryMs: 100 });
+    await app.listen({ host: '127.0.0.1', port: 0 });
+    baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
+    const again = await connectAgent('Robot-U');
+    expect(await fire(again.socket, 'ev-1')).toEqual(started);
+    await sleep(300);
+    expect(again.executions).toHaveLength(0);
+    expect(await app.prisma.execution.count({ where: { triggerId: trigger.id } })).toBe(1);
+  });
+
   it('drops the waiting events of a trigger switched off or deleted', async () => {
     const task = await createSavedTask('Book invoice');
     const robot = await connectAgent('Robot-O', () => false);
@@ -275,6 +305,8 @@ describe('event triggers', () => {
     expect(second.status).toBe('Started');
     expect((await fire('event-3')).status).toBe('Queued');
     await app.prisma.trigger.update({ where: { id: trigger.id }, data: { isActive: false } });
+    // A retry round already under way read the trigger as on; it still finds the agent busy.
+    await sleep(300);
     hold = false;
     await robot.socket.emitWithAck(AGENT_EVENTS.complete, { executionId: second.executionId, status: 'Completed' });
     await until(async () => (await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>(), (dto) => dto.queued === 0);

@@ -66,7 +66,8 @@ public sealed class TriggerHost : IDisposable
     private readonly IHotkeyRegistry? _hotkeys;
     private readonly MailCheck _mailCheck;
     private readonly object _gate = new();
-    private readonly object _fileGate = new();
+    // Process-wide: a host that replaces another must not read a state file the other is still writing.
+    private static readonly object FileGate = new();
     private readonly Dictionary<int, (string Key, WatchedTrigger Trigger, IDisposable Watcher)> _watchers = [];
     private readonly ConcurrentQueue<PendingEvent> _pending = new();
     // Folder trigger (WatchedTrigger.Key) → until when it was watched (UTC).
@@ -153,6 +154,7 @@ public sealed class TriggerHost : IDisposable
                 }
             }
             SaveWatermarks();
+            DeleteSnapshotsExcept(triggers.Where(trigger => trigger.Type == "file").Select(trigger => trigger.Id).ToHashSet());
         }
         _synced = true;
     }
@@ -292,6 +294,40 @@ public sealed class TriggerHost : IDisposable
 
     private void SaveWatermarks() => Write(WatermarkFile, new Dictionary<string, DateTime>(_watermarks));
 
+    /// <summary>The files a folder trigger saw (relative path → last write time ticks, UTC); null: too many to keep.</summary>
+    private sealed record FolderSnapshot(string Key, Dictionary<string, long>? Files);
+
+    private static string SnapshotFile(int triggerId) => $"folder-{triggerId}.json";
+
+    /// <summary>The files a folder trigger saw when it was last watched with these settings (null: none kept).</summary>
+    internal Dictionary<string, long>? ReadSnapshot(int triggerId, string key)
+    {
+        if (StateFolder is null) return null;
+        var snapshot = Read<FolderSnapshot>(SnapshotFile(triggerId));
+        return snapshot is { Files: { } files } && snapshot.Key == key ? new Dictionary<string, long>(files, StringComparer.OrdinalIgnoreCase) : null;
+    }
+
+    /// <summary>One file per trigger, so a busy folder rewrites only its own list.</summary>
+    internal void WriteSnapshot(int triggerId, string key, Dictionary<string, long>? files) => Write(SnapshotFile(triggerId), new FolderSnapshot(key, files));
+
+    /// <summary>Lists of folder triggers that are gone (deleted, or no longer this agent's).</summary>
+    private void DeleteSnapshotsExcept(IReadOnlyCollection<int> triggerIds)
+    {
+        if (StateFolder is null || !Directory.Exists(StateFolder)) return;
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(StateFolder, "folder-*.json"))
+            {
+                var id = Path.GetFileNameWithoutExtension(path)["folder-".Length..];
+                if (int.TryParse(id, out var triggerId) && !triggerIds.Contains(triggerId)) File.Delete(path);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDebug(exception, "Old folder lists could not be removed");
+        }
+    }
+
     /// <summary>Until when a folder trigger was watched (null: never, or with other settings).</summary>
     internal DateTime? Watermark(string key) => _watermarks.TryGetValue(key, out var at) ? at : null;
 
@@ -310,6 +346,7 @@ public sealed class TriggerHost : IDisposable
         var now = DateTime.UtcNow;
         foreach (var folder in folders) _watermarks[folder.Key] = now;
         SaveWatermarks();
+        foreach (var folder in folders) folder.SaveSnapshot();
     }
 
     private T? Read<T>(string name)
@@ -317,7 +354,13 @@ public sealed class TriggerHost : IDisposable
         var path = Path.Combine(StateFolder!, name);
         try
         {
-            return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path)) : default;
+            string text;
+            lock (FileGate)
+            {
+                if (!File.Exists(path)) return default;
+                text = File.ReadAllText(path);
+            }
+            return JsonSerializer.Deserialize<T>(text);
         }
         catch (Exception exception)
         {
@@ -334,7 +377,7 @@ public sealed class TriggerHost : IDisposable
         var path = Path.Combine(StateFolder, name);
         try
         {
-            lock (_fileGate)
+            lock (FileGate)
             {
                 Directory.CreateDirectory(StateFolder);
                 var temporary = path + ".tmp";
@@ -372,6 +415,8 @@ public sealed class TriggerHost : IDisposable
             foreach (var (_, _, watcher) in _watchers.Values) watcher.Dispose();
             _watchers.Clear();
         }
+        // The waiting events as they are now, before the next run reads them.
+        if (_loaded) SavePending();
     }
 }
 
@@ -397,6 +442,16 @@ internal sealed class FolderWatcher : IDisposable
     private Timer? _lookAgain;
     // A problem with single events (missed or unfinished files), cleared by the next file sent.
     private volatile bool _eventProblem;
+    // The files last saved (relative path → last write ticks), so the next start can tell what was
+    // added, changed or deleted meanwhile; replaced whole, never changed in place.
+    private volatile Dictionary<string, long>? _snapshot;
+    // False while a catch-up runs: the old list must stay until its differences are sent.
+    private volatile bool _caughtUp = true;
+    private readonly object _saveGate = new();
+    private bool _tooManyLogged;
+
+    /// <summary>Above this many files a folder keeps no list; the catch-up then goes by file times only.</summary>
+    internal const int SnapshotMax = 200_000;
 
     public FolderWatcher(TriggerHost host, WatchedTrigger trigger)
     {
@@ -447,10 +502,21 @@ internal sealed class FolderWatcher : IDisposable
                 watcher.EnableRaisingEvents = true;
                 _watcher = watcher;
                 _host.Problem(_trigger, null);
-                // Watching again after a stop (agent closed, folder gone): send what arrived meanwhile.
+                // Watching again after a stop (agent closed, folder gone): send what happened meanwhile.
                 var since = _host.Watermark(_trigger.Key);
+                var before = _host.ReadSnapshot(_trigger.Id, _trigger.Key);
                 _host.Mark(_trigger.Key);
-                if (since is { } watchedUntil && _event != "deleted") _ = Task.Run(() => CatchUpAsync(watchedUntil));
+                _snapshot = before;
+                if (since is null && before is null)
+                {
+                    _caughtUp = true;
+                    _ = Task.Run(SaveSnapshot);
+                }
+                else
+                {
+                    _caughtUp = false;
+                    _ = Task.Run(() => CatchUpAsync(since, before));
+                }
             }
             catch (Exception exception)
             {
@@ -528,11 +594,12 @@ internal sealed class FolderWatcher : IDisposable
         return true;
     }
 
-    private async Task SendAsync(string path, string kind)
+    private async Task SendAsync(string path, string kind, string? eventId = null)
     {
         try
         {
-            string? eventId = null;
+            // A delete has the id of the file's last known write, as the catch-up gives it.
+            if (kind == "deleted" && eventId is null && _snapshot is { } known && known.TryGetValue(Relative(path), out var ticks)) eventId = DeleteEventId(path, ticks);
             if (kind != "deleted")
             {
                 if (Directory.Exists(path)) return; // folders are not files
@@ -566,40 +633,115 @@ internal sealed class FolderWatcher : IDisposable
     /// One write of one file has one id (path and last write time), so the server starts the task
     /// once when the live watcher and the catch-up both see it.
     /// </summary>
-    private string EventId(string path, string kind)
+    private string EventId(string path, string kind) => HashId($"{_trigger.Id}|{kind}|{path.ToUpperInvariant()}|{File.GetLastWriteTimeUtc(path).Ticks}");
+
+    private string DeleteEventId(string path, long lastWriteTicks) => HashId($"{_trigger.Id}|deleted|{path.ToUpperInvariant()}|{lastWriteTicks}");
+
+    private static string HashId(string text) =>
+        "file:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
+
+    private string Relative(string path) => Path.GetRelativePath(_folder, path);
+
+    private List<FileInfo> ListFiles()
     {
-        var text = $"{_trigger.Id}|{kind}|{path.ToUpperInvariant()}|{File.GetLastWriteTimeUtc(path).Ticks}";
-        return "file:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
+        var options = new EnumerationOptions { RecurseSubdirectories = _trigger.Flag("subfolders"), IgnoreInaccessible = true, MatchType = MatchType.Win32 };
+        return new DirectoryInfo(_folder).EnumerateFiles(_filter, options).ToList();
+    }
+
+    /// <summary>The list kept for the next start; null when the folder holds too many files.</summary>
+    private Dictionary<string, long>? SnapshotOf(List<FileInfo> files)
+    {
+        if (files.Count > SnapshotMax)
+        {
+            if (!_tooManyLogged) _host.Logger.LogWarning("Trigger {TriggerId}: {Folder} holds more than {Max} files; files deleted or moved in while the agent is not running are not noticed", _trigger.Id, _folder, SnapshotMax);
+            _tooManyLogged = true;
+            return null;
+        }
+        var snapshot = new Dictionary<string, long>(files.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var file in files) snapshot[Relative(file.FullName)] = file.LastWriteTimeUtc.Ticks;
+        return snapshot;
+    }
+
+    /// <summary>Saves the folder's list (every minute and when the agent stops); written only when it changed.</summary>
+    internal void SaveSnapshot()
+    {
+        if (!_caughtUp || !IsWatching) return;
+        try
+        {
+            lock (_saveGate)
+            {
+                var files = SnapshotOf(ListFiles());
+                var saved = _snapshot;
+                if (files is not null && saved is not null && files.Count == saved.Count && files.All(file => saved.TryGetValue(file.Key, out var ticks) && ticks == file.Value)) return;
+                _snapshot = files;
+                _host.WriteSnapshot(_trigger.Id, _trigger.Key, files);
+            }
+        }
+        catch (Exception exception)
+        {
+            _host.Logger.LogDebug(exception, "Trigger {TriggerId} could not list {Folder}", _trigger.Id, _folder);
+        }
     }
 
     /// <summary>
-    /// Files created or changed after the folder was last watched (the agent was not running, the
-    /// folder was gone), oldest first. Created files count by the later of their creation and last
-    /// write time: a copied file keeps its old write time but is created now.
+    /// What happened while the folder was not watched (the agent was not running, the folder was
+    /// gone), oldest first. With the list saved last time: files not on it are new (whatever their
+    /// times; a file moved in keeps them), a different write time is a change, and files on it that
+    /// are gone were deleted. Without a list (too many files, or saved by an older agent) it goes by
+    /// times: created files count by the later of their creation and last write time (a copied file
+    /// keeps its old write time but is created now); deletes cannot be told.
     /// </summary>
-    private async Task CatchUpAsync(DateTime watchedUntil)
+    private async Task CatchUpAsync(DateTime? watchedUntil, Dictionary<string, long>? before)
     {
         try
         {
             // File times and the watermark come from different clocks moments apart.
             var since = watchedUntil - TimeSpan.FromSeconds(2);
-            var options = new EnumerationOptions { RecurseSubdirectories = _trigger.Flag("subfolders"), IgnoreInaccessible = true, MatchType = MatchType.Win32 };
-            var files = Directory.EnumerateFiles(_folder, _filter, options)
-                .Select(path => new FileInfo(path))
-                .Select(info => (info.FullName, At: _event == "changed" ? info.LastWriteTimeUtc : Max(info.CreationTimeUtc, info.LastWriteTimeUtc)))
-                .Where(file => file.At > since)
-                .OrderBy(file => file.At)
-                .ToList();
-            if (files.Count > 0) _host.Logger.LogInformation("Trigger {TriggerId}: {Count} files arrived in {Folder} while it was not watched", _trigger.Id, files.Count, _folder);
-            foreach (var (path, _) in files)
+            var files = ListFiles();
+            var found = new List<(string Path, DateTime At, string? EventId)>();
+            if (_event == "deleted")
+            {
+                if (before is not null)
+                {
+                    var present = files.Select(file => Relative(file.FullName)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    foreach (var (relative, ticks) in before.Where(entry => !present.Contains(entry.Key)))
+                    {
+                        var path = Path.Combine(_folder, relative);
+                        found.Add((path, new DateTime(ticks, DateTimeKind.Utc), DeleteEventId(path, ticks)));
+                    }
+                }
+            }
+            else
+            {
+                foreach (var file in files)
+                {
+                    var known = before is not null && before.TryGetValue(Relative(file.FullName), out var ticks) ? ticks : (long?)null;
+                    var created = Max(file.CreationTimeUtc, file.LastWriteTimeUtc);
+                    var happened = _event == "changed"
+                        ? before is not null ? known != file.LastWriteTimeUtc.Ticks : file.LastWriteTimeUtc > since
+                        // On the list with another write time and created since: deleted and created again.
+                        : before is not null ? known is null || (known != file.LastWriteTimeUtc.Ticks && file.CreationTimeUtc > since) : created > since;
+                    if (happened) found.Add((file.FullName, _event == "changed" ? file.LastWriteTimeUtc : created, null));
+                }
+            }
+            if (found.Count > 0) _host.Logger.LogInformation("Trigger {TriggerId}: {Count} files {Event} in {Folder} while it was not watched", _trigger.Id, found.Count, _event, _folder);
+            foreach (var (path, _, eventId) in found.OrderBy(file => file.At))
             {
                 if (_stop.IsCancellationRequested) return;
-                if (Claim(path)) await SendAsync(path, _event);
+                if (Claim(path)) await SendAsync(path, _event, eventId);
             }
         }
         catch (Exception exception)
         {
             _host.Logger.LogWarning(exception, "Trigger {TriggerId} could not look for files that arrived meanwhile in {Folder}", _trigger.Id, _folder);
+        }
+        finally
+        {
+            if (!_stop.IsCancellationRequested)
+            {
+                _caughtUp = true;
+                SaveSnapshot();
+            }
         }
     }
 

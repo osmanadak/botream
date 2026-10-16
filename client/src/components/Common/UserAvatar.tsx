@@ -1,6 +1,6 @@
 import { Avatar } from 'antd';
 
-const AVATAR_COLORS = ['#42525f', '#0891b2', '#059669', '#d97706', '#db2777', '#7c3aed', '#2563eb'];
+const AVATAR_COLORS = ['#33587c', '#0891b2', '#059669', '#d97706', '#db2777', '#7c3aed', '#2563eb'];
 
 interface UserAvatarProps {
   username: string;

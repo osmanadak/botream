@@ -1,5 +1,5 @@
 /**
- * Small changes to the Task1_Test database that the UI cannot make (run through tsx from the
+ * Small changes to the Task1_E2E database that the UI cannot make (run through tsx from the
  * server directory, see `dbTask` in fixtures.ts):
  *   expire-trial   removes uploaded licenses and moves the trial start 40 days back
  *   fresh-trial    removes uploaded licenses and starts the trial now

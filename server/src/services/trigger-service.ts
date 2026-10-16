@@ -13,7 +13,7 @@ import {
   type updateTriggerRequestSchema,
 } from '@task1/shared';
 import type { z } from 'zod';
-import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { generateOpaqueToken, secretsMatch, sha256 } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
@@ -41,9 +41,12 @@ export const QUEUE_LIMIT_MS = 60 * 60 * 1000;
 /** Events kept per trigger while agents are busy (a folder filling with files, a mail flood). */
 export const QUEUE_MAX = 1000;
 const QUEUE_RETRY_MS = 10_000;
-/** How long a reported event id is remembered, so a repeated report starts no second run. */
-const RECENT_EVENT_MS = 10 * 60 * 1000;
-const RECENT_EVENT_MAX = 10_000;
+/** How long a started event's id is remembered, so a repeated report starts no second run. */
+const OUTCOME_KEEP_MS = 10 * 60 * 1000;
+/** A report still "being started" after this was cut short (e.g. the server stopped): it may be tried again. */
+const PENDING_STALE_MS = 2 * 60 * 1000;
+/** Outcomes of waiting events whose row vanished some other way are cleaned up after this. */
+const OUTCOME_ABANDONED_MS = 2 * QUEUE_LIMIT_MS;
 /** How long a server may take to start a waiting event it claimed before another server may try it. */
 const CLAIM_MS = 5 * 60 * 1000;
 
@@ -51,6 +54,8 @@ const CLAIM_MS = 5 * 60 * 1000;
 interface QueuedEvent {
   rowId: number;
   at: number;
+  /** The agent's id of the event, whose outcome is kept up to date. */
+  eventId: string | null;
 }
 
 export interface FireResult {
@@ -85,8 +90,6 @@ function normalizeKeys(keys: string): string {
  * in the TriggerEvent table (so it survives a restart) and is retried, for up to an hour.
  */
 export class TriggerService {
-  /** Events agents reported lately, by `triggerId:eventId`. */
-  private readonly recentEvents = new Map<string, { at: number; result: Promise<FireResult> }>();
   private timer: NodeJS.Timeout | null = null;
   private draining = false;
 
@@ -172,7 +175,10 @@ export class TriggerService {
     // Deleted meanwhile.
     if (updated.count === 0) throw AppError.notFound('Trigger not found');
     // A trigger switched off drops the events still waiting.
-    if (input.isActive === false) await this.prisma.triggerEvent.deleteMany({ where: { triggerId: id } });
+    if (input.isActive === false) {
+      await this.prisma.triggerEvent.deleteMany({ where: { triggerId: id } });
+      await this.prisma.triggerEventOutcome.deleteMany({ where: { triggerId: id, status: 'Queued' } });
+    }
     await this.audit.record({
       userId: actor.id,
       action: AUDIT_ACTIONS.triggerUpdate,
@@ -231,31 +237,54 @@ export class TriggerService {
     if (!trigger || trigger.agentId !== agentId || !(AGENT_TRIGGER_TYPES as readonly string[]).includes(trigger.type)) throw AppError.notFound('Trigger not found');
     if (!trigger.isActive) throw AppError.conflict('The trigger is turned off');
     if (eventId === undefined) return this.fire(triggerId, data);
-    // The agent repeats an event whose acknowledgement it did not get: it gets the first outcome again.
-    const key = `${triggerId}:${eventId}`;
-    const seen = this.recentEvents.get(key);
-    if (seen && Date.now() - seen.at < RECENT_EVENT_MS) return seen.result;
-    // Still waiting from an earlier report (also one made before a server restart).
-    const waiting = await this.prisma.triggerEvent.findFirst({ where: { triggerId, eventId }, select: { id: true } });
-    if (waiting) return { status: 'Queued', message: 'Waiting for a free agent' };
-    const result = this.fire(triggerId, data, undefined, eventId);
-    this.rememberEvent(key, result);
-    return result;
+    // The agent repeats an event whose acknowledgement it did not get (also across a server
+    // restart): it gets the first outcome again instead of a second run.
+    const known = await this.knownEvent(triggerId, eventId);
+    if (known) return known;
+    // Waiting from a report made before outcomes were recorded.
+    if (await this.prisma.triggerEvent.findFirst({ where: { triggerId, eventId }, select: { id: true } })) return { status: 'Queued', message: 'Waiting for a free agent' };
+    // The unique key lets one of two reports arriving at once start the run.
+    if (!(await this.reserveEvent(triggerId, eventId))) return (await this.knownEvent(triggerId, eventId)) ?? { status: 'Queued', message: 'This event is already being started' };
+    try {
+      return await this.fire(triggerId, data, undefined, eventId);
+    } catch (error) {
+      // Not started: the agent may report it again.
+      await this.prisma.triggerEventOutcome.deleteMany({ where: { triggerId, eventId } }).catch(() => undefined);
+      throw error;
+    }
   }
 
-  private rememberEvent(key: string, result: Promise<FireResult>): void {
-    const now = Date.now();
-    // Oldest first (insertion order): drop the expired ones and keep the map bounded.
-    for (const [oldKey, event] of this.recentEvents) {
-      if (now - event.at < RECENT_EVENT_MS && this.recentEvents.size < RECENT_EVENT_MAX) break;
-      this.recentEvents.delete(oldKey);
+  /** The recorded outcome of a reported event, or null when it may be started (unknown, expired, or cut short). */
+  private async knownEvent(triggerId: number, eventId: string): Promise<FireResult | null> {
+    const outcome = await this.prisma.triggerEventOutcome.findUnique({ where: { triggerId_eventId: { triggerId, eventId } } });
+    if (!outcome) return null;
+    const age = Date.now() - outcome.at.getTime();
+    const expired = outcome.status === 'Pending' ? age > PENDING_STALE_MS : outcome.status === 'Started' ? age > OUTCOME_KEEP_MS : age > OUTCOME_ABANDONED_MS;
+    if (expired) {
+      // Only this row (another report may have replaced it meanwhile).
+      await this.prisma.triggerEventOutcome.deleteMany({ where: { id: outcome.id, at: outcome.at } });
+      return null;
     }
-    this.recentEvents.delete(key);
-    this.recentEvents.set(key, { at: now, result });
-    // A report that failed (e.g. the database) may be tried again.
-    void result.catch(() => {
-      if (this.recentEvents.get(key)?.result === result) this.recentEvents.delete(key);
-    });
+    if (outcome.status === 'Pending') return { status: 'Queued', message: 'This event is already being started' };
+    return { status: outcome.status as TriggerFireStatus, ...(outcome.executionId ? { executionId: outcome.executionId } : {}), message: outcome.message };
+  }
+
+  /** Whether this report may start the event (false: another report holds it). */
+  private async reserveEvent(triggerId: number, eventId: string): Promise<boolean> {
+    try {
+      await this.prisma.triggerEventOutcome.create({ data: { triggerId, eventId, status: 'Pending', message: 'Being started', at: new Date() } });
+      return true;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return false;
+      throw error;
+    }
+  }
+
+  /** Keeps a reported event's outcome: Started and Queued are remembered, a failed event may be reported again. */
+  private async recordOutcome(triggerId: number, eventId: string, result: FireResult): Promise<void> {
+    const where = { triggerId, eventId };
+    if (result.status === 'Failed') await this.prisma.triggerEventOutcome.deleteMany({ where });
+    else await this.prisma.triggerEventOutcome.updateMany({ where, data: { status: result.status, executionId: result.executionId ?? null, message: result.message.slice(0, 500), at: new Date() } });
   }
 
   /**
@@ -266,9 +295,12 @@ export class TriggerService {
     const trigger = await this.prisma.trigger.findUnique({ where: { id: triggerId }, include: { task: { select: { isActive: true, currentVersionId: true } } } });
     // Deleted (its waiting events went with it), or switched off while the event waited.
     if (!trigger) return { status: 'Failed', message: 'The trigger was deleted' };
+    const reported = eventId ?? queued?.eventId ?? null;
     if (!trigger.isActive) {
       if (queued) await this.prisma.triggerEvent.deleteMany({ where: { id: queued.rowId } });
-      return { status: 'Failed', message: 'The trigger is turned off' };
+      const off: FireResult = { status: 'Failed', message: 'The trigger is turned off' };
+      if (reported) await this.recordOutcome(triggerId, reported, off);
+      return off;
     }
     let result: FireResult;
     if (!trigger.task.isActive || !trigger.task.currentVersionId) {
@@ -298,6 +330,7 @@ export class TriggerService {
       if (result.status === 'Queued') await this.prisma.triggerEvent.updateMany({ where: { id: queued.rowId }, data: { claimedUntil: null } });
       else await this.prisma.triggerEvent.deleteMany({ where: { id: queued.rowId } });
     }
+    if (reported) await this.recordOutcome(triggerId, reported, result);
     // updateMany: the trigger may have been deleted while the run was starting.
     await this.prisma.trigger.updateMany({
       where: { id: triggerId },
@@ -333,6 +366,7 @@ export class TriggerService {
     if (this.draining) return;
     this.draining = true;
     try {
+      await this.forgetOldOutcomes();
       const triggers = await this.prisma.triggerEvent.groupBy({ by: ['triggerId'] });
       for (const { triggerId } of triggers) {
         for (;;) {
@@ -344,7 +378,7 @@ export class TriggerService {
             data: { claimedUntil: new Date(now.getTime() + CLAIM_MS) },
           });
           if (claimed.count === 0) break;
-          const queued: QueuedEvent = { rowId: row.id, at: row.queuedAt.getTime() };
+          const queued: QueuedEvent = { rowId: row.id, at: row.queuedAt.getTime(), eventId: row.eventId };
           const result = await this.fire(triggerId, parseRecord(row.dataJson), queued).catch(async (error: unknown) => {
             // Tried again in the next round.
             await this.prisma.triggerEvent.updateMany({ where: { id: row.id }, data: { claimedUntil: null } }).catch(() => undefined);
@@ -357,6 +391,20 @@ export class TriggerService {
     } finally {
       this.draining = false;
     }
+  }
+
+  /** Outcomes nobody will ask for again (each repeat also checks the age itself). */
+  private async forgetOldOutcomes(): Promise<void> {
+    const now = Date.now();
+    await this.prisma.triggerEventOutcome.deleteMany({
+      where: {
+        OR: [
+          { status: 'Started', at: { lt: new Date(now - OUTCOME_KEEP_MS) } },
+          { status: 'Pending', at: { lt: new Date(now - PENDING_STALE_MS) } },
+          { at: { lt: new Date(now - OUTCOME_ABANDONED_MS) } },
+        ],
+      },
+    });
   }
 
   // ─── Agents ─────────────────────────────────────────────────────────

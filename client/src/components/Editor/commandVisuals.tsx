@@ -69,7 +69,7 @@ import {
 import { COMMAND_DEFINITIONS, type ClauseName, type CommandCategory, type CommandName } from '@task1/shared';
 
 /** Every category in the slate gray of the logo; the icon tells commands apart. */
-const CATEGORY_COLOR = { color: '#42525f', background: '#edf0f3' };
+const CATEGORY_COLOR = { color: '#33587c', background: '#e7eef6' };
 
 export const CATEGORY_COLORS: Record<CommandCategory, { color: string; background: string }> = {
   Variables: CATEGORY_COLOR,

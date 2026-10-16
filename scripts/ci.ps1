@@ -1,10 +1,10 @@
-<#
+﻿<#
 .SYNOPSIS
   Runs the full Botream check suite: lint, typecheck, unit and integration tests, the .NET build
   and tests, the production web build and the browser tests.
 
 .DESCRIPTION
-  Needs SQL Server with a Task1_Test database reachable through server/.env (the tests derive the
+  Needs SQL Server reachable through server/.env, where the tests use Task1_Test and the browser tests Task1_E2E (they derive the
   test URL from it and refuse any other database). The .NET build fails while the tray app is
   running from the same build output; stop it first.
 

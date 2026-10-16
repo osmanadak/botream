@@ -99,7 +99,7 @@ Bir ajan aynı anda bir görev çalıştırır. Boş ajan bulamayan bir olay sun
 
 Bir ajanın sunucuya ulaşamadığı sırada fark ettiği olaylar ajanda bekler ve bağlantı yeniden kurulduğunda gönderilir (en fazla bir saat); ajan bu arada yeniden başlatılsa bile.
 
-Bir klasör tetikleyicisi, klasörünün en son ne zamana kadar izlendiğini hatırlar. Ajan çalışmazken (makine kapalıyken, kimse oturum açmamışken) oluşturulan veya değiştirilen dosyalar, ajan klasörü yeniden izlemeye başladığında en eskisinden başlayarak gönderilir. Aynı sürücüden klasöre taşınan bir dosya eski zamanlarını korur ve bu yolla fark edilmez; silinen dosyalar da sonradan yakalanamaz. Yeni bir tetikleyici ya da ayarları değiştirilmiş veya kapatılmış bir tetikleyici, o andan sonra gelen dosyalarla başlar.
+Bir klasör tetikleyicisi, klasörün en son izlendiğinde hangi dosyaları içerdiğini hatırlar. Ajan çalışmazken (makine kapalıyken, kimse oturum açmamışken) oluşturulan, değiştirilen veya silinen dosyalar, ajan klasörü yeniden izlemeye başladığında en eskisinden başlayarak gönderilir; aynı sürücüden taşınan dosyalar eski zamanlarını korusalar da yeni sayılır. Eşleşen dosya sayısı 200.000'i aşan bir klasörün listesi tutulmaz: yeni ve değişen dosyalar o zaman zamanlarına göre belirlenir, taşınan ve silinen dosyalar sonradan yakalanamaz. Yeni bir tetikleyici ya da ayarları değiştirilmiş veya kapatılmış bir tetikleyici, o andan sonra gelen dosyalarla başlar.
 
 ## Triggers sayfası {#the-triggers-page}
 

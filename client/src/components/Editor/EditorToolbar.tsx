@@ -191,10 +191,10 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
           </span>
           <WorkspaceTags task={task} />
           {task.workspace === 'local' && task.local?.kind === 'pull' && task.local.modified && !isDirty && (
-            <span style={{ color: palette.textMuted, fontSize: 12 }}>{t('Not pushed')}</span>
+            <span style={{ color: palette.textMuted, fontSize: 12, whiteSpace: 'nowrap' }}>{t('Not pushed')}</span>
           )}
           {isDirty && (
-            <span className="inline-flex items-center gap-1.5" style={{ color: palette.warning, fontSize: 12 }}>
+            <span className="inline-flex items-center gap-1.5" style={{ color: palette.warning, fontSize: 12, whiteSpace: 'nowrap' }}>
               <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: palette.warning }} />
               {t('Unsaved changes')}
             </span>
@@ -219,7 +219,7 @@ export function EditorToolbar({ task, saving, onBack, onSave, onOpenHistory, onC
             </Button>
           </Popover>
         ) : (
-          <span className="inline-flex items-center gap-1.5 px-2" style={{ color: palette.success, fontSize: 13 }}>
+          <span className="inline-flex items-center gap-1.5 px-2" style={{ color: palette.success, fontSize: 13, whiteSpace: 'nowrap' }}>
             <CheckCircleFilled /> {t('No problems')}
           </span>
         )}

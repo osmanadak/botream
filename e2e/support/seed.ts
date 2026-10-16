@@ -1,5 +1,5 @@
 /**
- * Brings the Task1_Test schema up to date and resets it to the known state the browser tests
+ * Brings the Task1_E2E schema up to date and resets it to the known state the browser tests
  * expect: the four default roles (Admin, Developer, Runner, User with their default permissions)
  * with one user each (username = role name, lower case).
  */

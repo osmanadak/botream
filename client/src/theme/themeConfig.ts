@@ -1,19 +1,23 @@
 import { theme, type ThemeConfig } from 'antd';
 
-/** Design tokens shared by antd and custom components. Light, minimal, one accent color: the slate gray of the logo. */
+/**
+ * Design tokens shared by antd and custom components. Light and calm, one accent color: a slightly
+ * bluer, deeper take on the slate of the logo. White surfaces sit on a cool gray page so cards and
+ * panels stand apart without heavy shadows.
+ */
 export const palette = {
-  primary: '#42525f',
-  primarySoft: '#edf0f3',
-  pageBg: '#f7f8fa',
+  primary: '#33587c',
+  primarySoft: '#e7eef6',
+  pageBg: '#f0f3f7',
   surface: '#ffffff',
-  border: '#eceef2',
-  textStrong: '#111827',
-  text: '#374151',
-  textMuted: '#6b7280',
-  textSubtle: '#9ca3af',
-  success: '#16a34a',
-  warning: '#d97706',
-  danger: '#dc2626',
+  border: '#e2e7ee',
+  textStrong: '#0f172a',
+  text: '#334155',
+  textMuted: '#5b6779',
+  textSubtle: '#8a94a6',
+  success: '#15955a',
+  warning: '#d47b06',
+  danger: '#d63c3c',
 } as const;
 
 const FONT_FAMILY =
@@ -33,16 +37,27 @@ export const themeConfig: ThemeConfig = {
     colorTextTertiary: palette.textSubtle,
     colorBgLayout: palette.pageBg,
     colorBgContainer: palette.surface,
-    colorBorder: '#e2e5ea',
+    colorBorder: '#d5dce6',
     colorBorderSecondary: palette.border,
+    // Preset colors (Run, Save, Push buttons, colored tags): calmer shades in the palette's tone.
+    green: palette.success,
+    blue: '#3a6ea5',
+    orange: palette.warning,
+    gold: '#d9900f',
+    // Info alerts and badges: a light blue wash of the accent instead of antd's derived gray.
+    colorInfoBg: '#ebf2fa',
+    colorInfoBorder: '#cddcec',
+    colorInfoText: palette.primary,
+    colorLink: palette.primary,
+    colorLinkHover: '#4a74a0',
     fontFamily: FONT_FAMILY,
     fontSize: 14,
     borderRadius: 8,
     borderRadiusLG: 12,
     controlHeight: 36,
     controlHeightLG: 44,
-    boxShadow: '0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06)',
-    boxShadowSecondary: '0 8px 24px rgba(16, 24, 40, 0.08)',
+    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05), 0 2px 6px rgba(15, 23, 42, 0.05)',
+    boxShadowSecondary: '0 10px 28px rgba(15, 23, 42, 0.10)',
     wireframe: false,
   },
   components: {
@@ -57,7 +72,7 @@ export const themeConfig: ThemeConfig = {
       itemBg: 'transparent',
       itemColor: palette.textMuted,
       itemHoverColor: palette.textStrong,
-      itemHoverBg: '#f3f4f6',
+      itemHoverBg: '#eef2f7',
       itemSelectedBg: palette.primarySoft,
       itemSelectedColor: palette.primary,
       itemBorderRadius: 8,
@@ -73,10 +88,10 @@ export const themeConfig: ThemeConfig = {
       headerFontSize: 15,
     },
     Table: {
-      headerBg: '#fafbfc',
+      headerBg: '#f6f8fb',
       headerColor: palette.textMuted,
       headerSplitColor: 'transparent',
-      rowHoverBg: '#f9fafb',
+      rowHoverBg: '#f4f7fb',
       borderColor: palette.border,
       cellPaddingBlock: 14,
     },
@@ -95,7 +110,7 @@ export const themeConfig: ThemeConfig = {
       titleFontSize: 18,
     },
     Tag: {
-      defaultBg: '#f3f4f6',
+      defaultBg: '#eef2f6',
       defaultColor: palette.text,
     },
   },

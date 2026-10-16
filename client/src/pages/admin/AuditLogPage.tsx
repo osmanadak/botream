@@ -22,7 +22,7 @@ function actionTone(action: string): { color: string; background: string } {
   if (/FAILED|DENIED|REJECT|REUSE/.test(action)) return { color: '#b42318', background: '#fef3f2' };
   if (/DELETE|DEACTIVATE|CANCEL/.test(action)) return { color: '#b54708', background: '#fffaeb' };
   if (/CREATE|APPROVE|ACTIVATE|SUCCESS|START/.test(action)) return { color: '#067647', background: '#ecfdf3' };
-  return { color: '#42525f', background: '#edf0f3' };
+  return { color: '#33587c', background: '#e7eef6' };
 }
 
 function DetailsView({ details }: { details: Record<string, unknown> }) {

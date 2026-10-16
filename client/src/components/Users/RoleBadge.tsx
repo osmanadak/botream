@@ -10,7 +10,7 @@ const NEUTRAL_STYLE: RoleStyle = { color: '#475467', background: '#f2f4f7' };
 
 /** Other roles get one of these, chosen from the name so a role always has the same colour. */
 const ROLE_PALETTE: readonly RoleStyle[] = [
-  { color: '#42525f', background: '#edf0f3' },
+  { color: '#33587c', background: '#e7eef6' },
   { color: '#067647', background: '#ecfdf3' },
   { color: '#475467', background: '#f2f4f7' },
   { color: '#175cd3', background: '#eff8ff' },

@@ -1,10 +1,11 @@
 /**
- * Starts the API server for the browser tests, on the Task1_Test database (never the
+ * Starts the API server for the browser tests, on the Task1_E2E database (never the
  * development one). Run from the server directory so the remaining settings (secrets) come
  * from server/.env.
  *
  * Licensing: the server trusts a throwaway public key made here (not the product key); its
- * private key is written to a temporary file so the tests can sign their own license files, for a\n * fixed server key (E2E_SERVER_KEY).
+ * private key is written to a temporary file so the tests can sign their own license files, for a
+ * fixed server key (E2E_SERVER_KEY).
  */
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -33,6 +34,14 @@ const { createPrismaClient } = await import('../../server/src/prisma/client.js')
 const { applyMigrations } = await import('../../server/src/setup/migrator.js');
 
 const env = loadEnv(withServerConfig());
+// The first run creates the test database (its name comes from getTestDatabaseUrl, a test name only).
+const database = /database=([^;]+)/i.exec(env.DATABASE_URL)![1]!;
+const master = createPrismaClient(env.DATABASE_URL.replace(/database=[^;]+/i, 'database=master'));
+try {
+  await master.$executeRawUnsafe(`IF DB_ID(N'${database}') IS NULL CREATE DATABASE [${database}]`);
+} finally {
+  await master.$disconnect();
+}
 const prisma = createPrismaClient(env.DATABASE_URL);
 try {
   await applyMigrations(prisma);

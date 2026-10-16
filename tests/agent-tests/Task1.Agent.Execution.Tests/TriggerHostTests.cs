@@ -326,6 +326,86 @@ public sealed class TriggerHostTests : IDisposable
     }
 
     [Fact]
+    public async Task A_file_moved_in_while_the_agent_is_stopped_is_sent_although_its_times_are_old()
+    {
+        var state = Path.Combine(_folder, "state");
+        var watched = Path.Combine(_folder, "in");
+        var elsewhere = Path.Combine(_folder, "elsewhere");
+        Directory.CreateDirectory(watched);
+        Directory.CreateDirectory(elsewhere);
+        await File.WriteAllTextAsync(Path.Combine(watched, "known.pdf"), "%PDF");
+        var trigger = Trigger(23, "file", new { folder = watched, filter = "*.pdf" });
+        var server = new FakeServer();
+        using (var first = StatefulHost(server, state)) first.Apply([trigger]);
+
+        // Moving within a drive keeps the creation and write times: older than the agent's stop.
+        var source = Path.Combine(elsewhere, "moved.pdf");
+        await File.WriteAllTextAsync(source, "%PDF");
+        File.SetCreationTimeUtc(source, DateTime.UtcNow.AddDays(-5));
+        File.SetLastWriteTimeUtc(source, DateTime.UtcNow.AddDays(-5));
+        File.Move(source, Path.Combine(watched, "moved.pdf"));
+
+        using var second = StatefulHost(server, state);
+        second.Apply([trigger]);
+        await WaitUntilAsync(() => server.Fired.Count == 1);
+        await Task.Delay(500);
+        Assert.Equal("moved.pdf", Assert.Single(server.Fired).Data["Name"]);
+    }
+
+    [Fact]
+    public async Task A_file_deleted_while_the_agent_is_stopped_fires_a_deleted_trigger()
+    {
+        var state = Path.Combine(_folder, "state");
+        var watched = Path.Combine(_folder, "in");
+        Directory.CreateDirectory(watched);
+        await File.WriteAllTextAsync(Path.Combine(watched, "gone.csv"), "1");
+        await File.WriteAllTextAsync(Path.Combine(watched, "stays.csv"), "2");
+        var trigger = Trigger(24, "file", new { folder = watched, @event = "deleted" });
+        var server = new FakeServer();
+        using (var first = StatefulHost(server, state)) first.Apply([trigger]);
+
+        File.Delete(Path.Combine(watched, "gone.csv"));
+        using (var second = StatefulHost(server, state))
+        {
+            second.Apply([trigger]);
+            await WaitUntilAsync(() => server.Fired.Count == 1);
+            var fired = Assert.Single(server.Fired).Data;
+            Assert.Equal(("gone.csv", "deleted", null), ((string)fired["Name"]!, (string)fired["Event"]!, fired["Size"]));
+        }
+
+        // The deletion is not reported again at the next start.
+        using var third = StatefulHost(server, state);
+        third.Apply([trigger]);
+        await Task.Delay(1000);
+        Assert.Single(server.Fired);
+    }
+
+    [Fact]
+    public async Task A_file_changed_while_the_agent_is_stopped_fires_a_changed_trigger()
+    {
+        var state = Path.Combine(_folder, "state");
+        var watched = Path.Combine(_folder, "in");
+        Directory.CreateDirectory(watched);
+        var changed = Path.Combine(watched, "prices.xlsx");
+        await File.WriteAllTextAsync(changed, "v1");
+        File.SetLastWriteTimeUtc(changed, DateTime.UtcNow.AddDays(-2));
+        await File.WriteAllTextAsync(Path.Combine(watched, "same.xlsx"), "v1");
+        var trigger = Trigger(25, "file", new { folder = watched, @event = "changed" });
+        var server = new FakeServer();
+        using (var first = StatefulHost(server, state)) first.Apply([trigger]);
+        Assert.Empty(server.Fired);
+
+        // Saved again with an older time than the agent's stop (e.g. restored from a backup): still a change.
+        await File.WriteAllTextAsync(changed, "v2");
+        File.SetLastWriteTimeUtc(changed, DateTime.UtcNow.AddDays(-1));
+        using var second = StatefulHost(server, state);
+        second.Apply([trigger]);
+        await WaitUntilAsync(() => server.Fired.Count == 1);
+        await Task.Delay(500);
+        Assert.Equal("prices.xlsx", Assert.Single(server.Fired).Data["Name"]);
+    }
+
+    [Fact]
     public async Task A_folder_trigger_watched_for_the_first_time_or_with_new_settings_sends_no_old_files()
     {
         var state = Path.Combine(_folder, "state");

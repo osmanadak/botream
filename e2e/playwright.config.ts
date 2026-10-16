@@ -1,10 +1,14 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Browser tests of the web UI against an isolated stack: the API on the Task1_Test database
+ * Browser tests of the web UI against an isolated stack: the API on the Task1_E2E database
  * (port 3200) and a Vite dev server proxying to it (port 5175). The installed Chrome is used,
  * so no browser download is needed.
  */
+// Its own database: the server tests reset Task1_Test, which would sign these tests out midway.
+// Every process started from here (servers, seed, db tasks, workers) inherits it.
+process.env.TEST_DATABASE_NAME = 'Task1_E2E';
+
 const API_PORT = 3200;
 const WEB_PORT = 5175;
 

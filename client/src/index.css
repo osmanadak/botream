@@ -21,7 +21,7 @@ body,
 .task1-code-editor {
   --vscode-menu-background: #ffffff;
   --vscode-menu-foreground: #374151;
-  --vscode-menu-selectionBackground: #edf0f3;
+  --vscode-menu-selectionBackground: #e7eef6;
   --vscode-menu-selectionForeground: #111827;
   --vscode-menu-separatorBackground: #eceef2;
   --vscode-menu-border: #e2e5ea;
@@ -53,7 +53,7 @@ body,
 }
 
 body {
-  background: #f7f8fa;
+  background: #f0f3f7;
   color: #374151;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
