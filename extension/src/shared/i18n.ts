@@ -42,6 +42,10 @@ const TURKISH: Readonly<Record<string, string>> = {
     'Bu bilgisayarda Botream Ajanını başlatın (sistem tepsisi simgesi). Uzantı ona otomatik olarak bağlanır.',
   'Try again': 'Yeniden dene',
   'Connecting…': 'Bağlanıyor…',
+  'Pair again': 'Yeniden eşleştir',
+  'Not the Botream Agent this browser is paired with': 'Bu tarayıcının eşleştiği Botream Ajanı değil',
+  'The program answering on this computer could not prove it is your Botream Agent, so nothing is sent to it. If the agent was reinstalled or you signed in to another Windows account, pair again.':
+    'Bu bilgisayarda yanıt veren program sizin Botream Ajanınız olduğunu kanıtlayamadı, bu yüzden ona hiçbir şey gönderilmiyor. Ajan yeniden kurulduysa ya da başka bir Windows hesabıyla oturum açtıysanız yeniden eşleştirin.',
   // Picker and recorder in the page
   'Botream: click an element to capture it': 'Botream: yakalamak için bir elemente tıklayın',
   'Esc to cancel': 'İptal için Esc',
@@ -73,6 +77,7 @@ const TURKISH: Readonly<Record<string, string>> = {
   'Botream: recording ({count} steps)': 'Botream: kaydediliyor ({count} adım)',
   'Botream Element Capture: connected to the agent': 'Botream Element Capture: ajana bağlı',
   'Botream Element Capture: agent not running': 'Botream Element Capture: ajan çalışmıyor',
+  'Botream Element Capture: not the paired agent': 'Botream Element Capture: eşleşilen ajan değil',
 };
 
 export type TranslationValues = Readonly<Record<string, string | number | null | undefined>>;

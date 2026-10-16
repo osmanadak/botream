@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 const IV_BYTES = 12;
+const TAG_BYTES = 16;
 const VERSION = 'v1';
 
 /**
@@ -27,8 +28,11 @@ export class SecretBox {
   decrypt(stored: string): string {
     const [version, iv, tag, ciphertext] = stored.split(':');
     if (version !== VERSION || !iv || !tag || ciphertext === undefined) throw new Error('Unsupported secret format');
-    const decipher = createDecipheriv(ALGORITHM, this.key, Buffer.from(iv, 'base64url'));
-    decipher.setAuthTag(Buffer.from(tag, 'base64url'));
+    // GCM accepts shorter tags unless told otherwise; a truncated tag would be far easier to forge.
+    const authTag = Buffer.from(tag, 'base64url');
+    if (authTag.length !== TAG_BYTES) throw new Error('Unsupported secret format');
+    const decipher = createDecipheriv(ALGORITHM, this.key, Buffer.from(iv, 'base64url'), { authTagLength: TAG_BYTES });
+    decipher.setAuthTag(authTag);
     return Buffer.concat([decipher.update(Buffer.from(ciphertext, 'base64url')), decipher.final()]).toString('utf8');
   }
 }

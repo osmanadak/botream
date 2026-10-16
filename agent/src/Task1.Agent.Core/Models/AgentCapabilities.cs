@@ -88,6 +88,12 @@ public static class AgentCapabilities
     /// <summary><c>file --action:tobase64|frombase64</c>.</summary>
     public const string FileBase64 = "file-base64";
 
+    /// <summary>
+    /// The agent keeps the secret the server issues (<c>agent:secret</c>) and sends it back as
+    /// <c>agentSecret</c> on every connection.
+    /// </summary>
+    public const string AgentSecret = "agent-secret";
+
     /// <summary>Capabilities every agent of this version has.</summary>
-    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology, Documents, MailLogin, ServerMail, FileBase64];
+    public static readonly string[] Always = [VariableSyntax.Capability, FlowBlocks, ScreenConditions, ErrorHandling, WebExtract, Formulas, TableOperations, ExcelApp, DesktopTechnology, WebTechnology, Documents, MailLogin, ServerMail, FileBase64, AgentSecret];
 }

@@ -259,6 +259,8 @@ public sealed class SystemCommandsTests : IDisposable
         Assert.Equal("POST", json["method"]);
         Assert.Equal("abc", json["trace"]);
         Assert.Equal("Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("bot:s3cret")), json["auth"]);
+        // The password and the header made from it are masked if a response or error shows them.
+        Assert.Equal("auth *** and Basic ***", context.Secrets.Redact("auth s3cret and Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("bot:s3cret"))));
         Assert.Equal("{\"name\":\"Ali\"}", json["body"]);
         Assert.Equal(500m, ((Dictionary<string, object?>)context.GetVariable("failed")!)["StatusCode"]);
 

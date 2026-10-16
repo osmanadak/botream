@@ -35,6 +35,7 @@ import {
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
 import { AppError } from '../utils/errors.js';
+import { captureRefusal, type AgentUser } from './agent-targets.js';
 
 /** The page may be busy (a large list, a slow site); the agent itself gives up after 15 seconds. */
 const WEB_PREVIEW_TIMEOUT_MS = 20_000;
@@ -91,41 +92,41 @@ export class CaptureService {
    * uses the desktop picker. Omitted: page elements only.
    */
   async captureWebElement(
+    user: AgentUser,
     agentId: number | undefined,
     aborted: AbortSignal,
     window?: CaptureWindow,
-    userId: number | null = null,
     browserUrl?: string,
     technology?: WebTechnology,
   ): Promise<WebCaptureOutcome> {
     if (technology === 'uia') {
-      const outcome = await this.captureDesktopElement(agentId, aborted, window, userId);
+      const outcome = await this.captureDesktopElement(user, agentId, aborted, window);
       return outcome.status === 'captured' ? { status: 'captured', element: { ...outcome.element, browserUi: true } } : outcome;
     }
-    return this.capture('web', agentId, aborted, window, userId, { ...(browserUrl ? { browserUrl } : {}), ...(technology === 'auto' ? { technology } : {}) });
+    return this.capture('web', user, agentId, aborted, window, { ...(browserUrl ? { browserUrl } : {}), ...(technology === 'auto' ? { technology } : {}) });
   }
 
   /** `technology`: how the agent inspects elements (auto when omitted); older agents only know UI Automation 3. */
   async captureDesktopElement(
+    user: AgentUser,
     agentId: number | undefined,
     aborted: AbortSignal,
     window?: CaptureWindow,
-    userId: number | null = null,
     technology: DesktopTechnology = 'auto',
   ): Promise<DesktopCaptureOutcome> {
-    const agent = await this.pickAgent(agentId);
+    const agent = await this.pickAgent(user, agentId);
     if (technology !== 'auto' && !this.hub.agentSupports(agent, DESKTOP_TECHNOLOGY_CAPABILITY)) {
       throw AppError.conflict('Choosing the UI technology needs the current Botream Agent version; capture with Auto or update the agent');
     }
-    return this.capture('desktop', agent, aborted, window, userId, technology === 'auto' ? {} : { technology });
+    return this.capture('desktop', user, agent, aborted, window, technology === 'auto' ? {} : { technology });
   }
 
   /**
    * Records what the user does in the browser (clicks, text, choices, pages) until Stop is
    * clicked in the page or in the editor (`finishRecording`), or the time is up.
    */
-  async recordWeb(agentId: number | undefined, aborted: AbortSignal, userId: number | null = null, browserUrl?: string): Promise<WebRecordingResult> {
-    const outcome = await this.capture('web', agentId, aborted, undefined, userId, { mode: 'record', ...(browserUrl ? { browserUrl } : {}) }, {
+  async recordWeb(user: AgentUser, agentId: number | undefined, aborted: AbortSignal, browserUrl?: string): Promise<WebRecordingResult> {
+    const outcome = await this.capture('web', user, agentId, aborted, undefined, { mode: 'record', ...(browserUrl ? { browserUrl } : {}) }, {
       timeoutMs: WEB_RECORD_TIMEOUT_SECONDS * 1000,
       recording: true,
     });
@@ -134,31 +135,31 @@ export class CaptureService {
     return { status: outcome.status, message: outcome.message ?? null };
   }
 
-  /** Stop clicked in the editor: the browser sends the steps so far (through the pending request). */
-  async finishRecording(agentId: number | undefined): Promise<boolean> {
-    const agent = await this.pickAgent(agentId);
-    const entry = [...this.pending.entries()].find(([, capture]) => capture.recording && capture.agentId === agent);
+  /** Stop clicked in the editor: the browser sends the steps so far (through the pending request). Only the person recording (or an agent manager) stops it. */
+  async finishRecording(user: AgentUser, agentId: number | undefined): Promise<boolean> {
+    const agent = await this.pickAgent(user, agentId);
+    const entry = [...this.pending.entries()].find(([, capture]) => capture.recording && capture.agentId === agent && (capture.userId === user.id || user.managesAgents));
     if (!entry) return false;
     this.hub.emitToAgent(agent, CAPTURE_EVENTS.recordFinish, { captureId: entry[0] });
     return true;
   }
 
   /** The user drags a rectangle on the agent's screen; relative to `window` when given. */
-  captureRegion(agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, point = false, picture = false, userId: number | null = null, sap = false): Promise<RegionCaptureOutcome> {
-    return this.capture('region', agentId, aborted, window, userId, { ...(point || sap ? { point: true } : {}), ...(picture ? { picture: true } : {}), ...(sap ? { sap: true } : {}) });
+  captureRegion(user: AgentUser, agentId: number | undefined, aborted: AbortSignal, window?: CaptureWindow, point = false, picture = false, sap = false): Promise<RegionCaptureOutcome> {
+    return this.capture('region', user, agentId, aborted, window, { ...(point || sap ? { point: true } : {}), ...(picture ? { picture: true } : {}), ...(sap ? { sap: true } : {}) });
   }
 
   /** The titled windows open on the agent machine (for choosing a window variable). */
-  async listWindows(agentId: number | undefined): Promise<OpenWindow[]> {
-    const reply = await this.askAgent(agentId, CAPTURE_EVENTS.windowsList, {});
+  async listWindows(user: AgentUser, agentId: number | undefined): Promise<OpenWindow[]> {
+    const reply = await this.askAgent(await this.pickAgent(user, agentId), CAPTURE_EVENTS.windowsList, {});
     const parsed = openWindowListSchema.safeParse((reply as { windows?: unknown }).windows);
     if (!parsed.success) throw AppError.conflict('The agent sent an invalid window list');
     return parsed.data;
   }
 
   /** A folder (or the drives) on the agent machine, for choosing a file or folder path. */
-  async listFiles(query: ListFilesQuery): Promise<DirectoryListing> {
-    const reply = await this.askAgent(query.agentId, CAPTURE_EVENTS.filesList, { path: query.path ?? '', type: query.type });
+  async listFiles(user: AgentUser, query: ListFilesQuery): Promise<DirectoryListing> {
+    const reply = await this.askAgent(await this.pickAgent(user, query.agentId), CAPTURE_EVENTS.filesList, { path: query.path ?? '', type: query.type });
     const parsed = directoryListingSchema.safeParse(reply);
     if (!parsed.success) throw AppError.conflict('The agent sent an invalid folder listing');
     return parsed.data;
@@ -168,9 +169,9 @@ export class CaptureService {
    * The Windows Open / Save / folder dialog on the agent's desktop; waits until the user answers
    * it. `path` is null when they cancelled.
    */
-  async pickPath(request: { agentId?: number; type: 'file' | 'folder'; newFile: boolean; initialPath?: string }): Promise<PickPathResult> {
+  async pickPath(user: AgentUser, request: { agentId?: number; type: 'file' | 'folder'; newFile: boolean; initialPath?: string }): Promise<PickPathResult> {
     const { agentId, ...payload } = request;
-    const reply = await this.askAgent(agentId, CAPTURE_EVENTS.pathPick, payload, PATH_PICK_TIMEOUT_SECONDS * 1000);
+    const reply = await this.askAgent(await this.pickAgent(user, agentId), CAPTURE_EVENTS.pathPick, payload, PATH_PICK_TIMEOUT_SECONDS * 1000);
     const parsed = pickPathResultSchema.safeParse(reply);
     if (!parsed.success) throw AppError.conflict('The agent sent an invalid answer');
     return parsed.data;
@@ -180,9 +181,9 @@ export class CaptureService {
    * The Extract data wizard's live check: the agent reads the items (count and first rows) in the
    * page at `url` — a browser a task opened, or the user's Chrome through the extension.
    */
-  async previewWebExtract(request: WebExtractPreviewRequest): Promise<WebExtractPreview> {
+  async previewWebExtract(user: AgentUser, request: WebExtractPreviewRequest): Promise<WebExtractPreview> {
     const { agentId, ...payload } = request;
-    const agent = await this.pickAgent(agentId);
+    const agent = await this.pickAgent(user, agentId);
     if (!this.hub.agentSupports(agent, WEB_EXTRACT_CAPABILITY)) {
       throw AppError.conflict('The live preview needs the current Botream Agent version');
     }
@@ -192,9 +193,8 @@ export class CaptureService {
     return parsed.data;
   }
 
-  /** Sends a request to the agent; a `{ reason }` reply becomes a 409 with that message. */
-  private async askAgent(agentId: number | undefined, event: string, payload: object, timeoutMs?: number): Promise<object> {
-    const agent = await this.pickAgent(agentId);
+  /** Sends a request to the agent (already checked with pickAgent); a `{ reason }` reply becomes a 409 with that message. */
+  private async askAgent(agent: number, event: string, payload: object, timeoutMs?: number): Promise<object> {
     const reply = await this.hub.requestFromAgent(agent, event, payload, timeoutMs);
     if (typeof reply !== 'object' || reply === null) throw AppError.conflict('The agent did not respond');
     const { reason } = reply as { reason?: unknown };
@@ -310,15 +310,16 @@ export class CaptureService {
 
   private async capture<K extends CaptureKind>(
     kind: K,
+    user: AgentUser,
     agentId: number | undefined,
     aborted: AbortSignal,
     window: CaptureWindow | undefined,
-    userId: number | null = null,
     /** More for the agent's start event (web: the --browser page's address). */
     extra: Record<string, unknown> = {},
     options: { timeoutMs?: number; recording?: boolean } = {},
   ): Promise<CaptureOutcome<K>> {
-    const agent = await this.pickAgent(agentId);
+    const agent = await this.pickAgent(user, agentId);
+    const userId = user.id;
     const captureId = randomUUID();
     const events = EVENTS[kind];
     const timeoutMs = options.timeoutMs ?? this.timeoutMs;
@@ -353,21 +354,29 @@ export class CaptureService {
     return outcome;
   }
 
-  /** The requested agent, or the only online approved one. */
-  /** The agent to use: the given one (approved, online), else the only online one. */
-  async pickAgent(agentId: number | undefined): Promise<number> {
+  /**
+   * The agent to use: the given one (approved, online, and one this person may capture on: see
+   * captureRefusal), else the only online one they may capture on.
+   */
+  async pickAgent(user: AgentUser, agentId: number | undefined): Promise<number> {
     if (agentId !== undefined) {
       const agent = await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } });
       if (!agent) throw AppError.notFound('Agent not found');
+      const refusal = captureRefusal(agent, user);
+      if (refusal) throw AppError.forbidden(refusal);
       if (agent.approvalStatus !== 'Approved') throw AppError.conflict(`Agent '${agent.name}' is not approved`);
       if (!this.hub.isAgentConnected(agentId)) throw AppError.conflict(`Agent '${agent.name}' is offline`);
       return agentId;
     }
     const connected = this.hub.connectedAgentIds();
     const online = (
-      await this.prisma.agent.findMany({ where: { id: { in: connected }, isActive: true, approvalStatus: 'Approved' }, select: { id: true } })
-    ).map((agent) => agent.id);
-    if (online.length === 1) return online[0]!;
-    throw AppError.conflict(online.length === 0 ? 'No agent is online' : 'Several agents are online: choose the one on your computer');
+      await this.prisma.agent.findMany({
+        where: { id: { in: connected }, isActive: true, approvalStatus: 'Approved' },
+        select: { id: true, name: true, unattended: true, ownerUserId: true, allowCapture: true },
+      })
+    ).filter((agent) => captureRefusal(agent, user) === null);
+    if (online.length === 1) return online[0]!.id;
+    if (connected.length === 0) throw AppError.conflict('No agent is online');
+    throw AppError.conflict(online.length === 0 ? 'No agent you may capture on is online' : 'Several agents are online: choose the one on your computer');
   }
 }

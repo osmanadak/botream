@@ -10,6 +10,7 @@ if (args.Length > 0 && AgentCommandLine.Handles(args)) return AgentCommandLine.R
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(options => options.ServiceName = AgentInstallation.ServiceName);
 var settingsPath = builder.Configuration["settings"];
+IReadOnlyList<string> folderNotes = [];
 
 if (WindowsServiceHelpers.IsWindowsService() && settingsPath is null)
 {
@@ -17,6 +18,15 @@ if (WindowsServiceHelpers.IsWindowsService() && settingsPath is null)
     // app — running on the signed-in user's desktop, where desktop and browser automation work.
     // Windows Logs > Application, source "Botream Agent" (warnings, see appsettings.json), and daily files.
     builder.Services.Configure<Microsoft.Extensions.Logging.EventLog.EventLogSettings>(settings => settings.SourceName = "Botream Agent");
+    // Before anything is read from it: what the service (LocalSystem) trusts there no standard user may write.
+    try
+    {
+        folderNotes = MachineDataFolder.Secure();
+    }
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+    {
+        folderNotes = [$"Could not set the access rules of {MachineDataFolder.Path}: {exception.Message}"];
+    }
     builder.Logging.AddProvider(new FileLoggerProvider(FileLoggerProvider.DefaultFolder));
     var store = AgentSettingsStore.ForMachine();
     // Creates the machine's identity before the first tray app (a standard user) reads it.
@@ -29,6 +39,9 @@ if (WindowsServiceHelpers.IsWindowsService() && settingsPath is null)
     builder.Services.AddSingleton<SessionSupervisor>();
     builder.Services.AddHostedService<SupervisorService>();
     builder.Services.AddSingleton(store);
+    // The tray app (a standard user) cannot read the identity file: it asks the service for it.
+    builder.Services.AddSingleton((ProtectedIdentityFile)store.Identity!);
+    builder.Services.AddHostedService<IdentityPipeServer>();
     builder.Services.AddHostedService<Task1.Agent.Updates.AgentUpdater>();
 }
 else
@@ -40,5 +53,8 @@ else
     builder.Services.AddHostedService<Worker>();
 }
 
-builder.Build().Run();
+var app = builder.Build();
+var startupLog = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Task1.Agent.DataFolder");
+foreach (var note in folderNotes) startupLog.LogWarning("{Note}", note);
+app.Run();
 return 0;

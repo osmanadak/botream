@@ -1,9 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32;
 
@@ -54,6 +57,9 @@ namespace Task1.Agent.Setup
         {
             var path = File.Exists(SettingsPath) ? SettingsPath : LegacySettingsPath;
             if (!File.Exists(path)) return;
+            // Settings a standard user wrote (anyone could create files in those folders) do not
+            // pre-fill the server: a silent upgrade would write it back with LocalSystem's rights.
+            if (!IsTrustedOwner(path)) return;
             try
             {
                 using var stream = File.OpenRead(path);
@@ -97,6 +103,58 @@ namespace Task1.Agent.Setup
                 return null;
             }
         }
+
+        /// <summary>Owned by SYSTEM, Administrators or TrustedInstaller (as MachineDataFolder.IsTrustedOwner in the agent).</summary>
+        public static bool IsTrustedOwner(string path)
+        {
+            try
+            {
+                var owner = File.GetAccessControl(path, AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+                return owner is not null
+                    && (owner.IsWellKnown(WellKnownSidType.LocalSystemSid)
+                        || owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
+                        || owner.Value == "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"
+                        || IsLocalAdministrator(owner));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>A direct member of the (localized) Administrators group.</summary>
+        private static bool IsLocalAdministrator(SecurityIdentifier sid)
+        {
+            string group;
+            try
+            {
+                group = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null).Translate(typeof(NTAccount)).Value.Split('\\').Last();
+            }
+            catch (IdentityNotMappedException)
+            {
+                return false;
+            }
+            if (NetLocalGroupGetMembers(null, group, 0, out var buffer, -1, out var read, out _, IntPtr.Zero) != 0) return false;
+            try
+            {
+                for (var i = 0; i < read; i++)
+                {
+                    var pointer = Marshal.ReadIntPtr(buffer, i * IntPtr.Size);
+                    if (pointer != IntPtr.Zero && new SecurityIdentifier(pointer) == sid) return true;
+                }
+                return false;
+            }
+            finally
+            {
+                NetApiBufferFree(buffer);
+            }
+        }
+
+        [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
+        private static extern int NetLocalGroupGetMembers(string? serverName, string localGroupName, int level, out IntPtr buffer, int preferredMaxLength, out int entriesRead, out int totalEntries, IntPtr resumeHandle);
+
+        [DllImport("netapi32.dll")]
+        private static extern int NetApiBufferFree(IntPtr buffer);
 
         private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value!.Trim();
 

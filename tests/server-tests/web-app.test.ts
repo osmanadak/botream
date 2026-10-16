@@ -1,12 +1,27 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { UPDATE_SIGNING_PUBLIC_KEY, updateSignatureMessage } from '../../server/src/services/agent-update-signature.js';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 let app: FastifyInstance;
 let webRoot: string;
+/** The .sig of the bundled Botream-Agent-0.3.0.msi (ECDSA signatures differ each time they are made). */
+let bundledSignature: string;
+
+/** The build machine's key in these tests (the real one never leaves it). */
+const buildKey = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const otherKey = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+
+/** What tools/Botream.UpdateSigner writes into <msi>.sig. */
+function signatureOf(fileName: string, content: Buffer, key: KeyObject = buildKey.privateKey): string {
+  const version = /^Botream-Agent-(\d+\.\d+\.\d+)\.msi$/.exec(fileName)![1]!;
+  const sha256 = createHash('sha256').update(content).digest('hex');
+  return sign('sha256', updateSignatureMessage(fileName, version, sha256, content.length), { key, dsaEncoding: 'ieee-p1363' }).toString('base64');
+}
 
 beforeAll(async () => {
   webRoot = mkdtempSync(join(tmpdir(), 'task1-web-'));
@@ -18,7 +33,12 @@ beforeAll(async () => {
   writeFileSync(join(webRoot, 'extension', 'botream-extension-0.2.0.crx'), 'Cr24');
   mkdirSync(join(webRoot, 'downloads'));
   writeFileSync(join(webRoot, 'downloads', 'Botream-Agent-0.3.0.msi'), 'abc');
-  app = await createTestApp({ realtime: false, scheduler: false }, { WEB_ROOT: webRoot });
+  bundledSignature = signatureOf('Botream-Agent-0.3.0.msi', Buffer.from('abc'));
+  writeFileSync(join(webRoot, 'downloads', 'Botream-Agent-0.3.0.msi.sig'), `${bundledSignature}\n`);
+  app = await createTestApp(
+    { realtime: false, scheduler: false, updateSigningPublicKey: buildKey.publicKey.export({ type: 'spki', format: 'pem' }).toString() },
+    { WEB_ROOT: webRoot },
+  );
 });
 
 afterAll(async () => {
@@ -74,7 +94,7 @@ describe('web app on the API port', () => {
     expect((await get('/extension/botream-extension-0.2.0.crx')).body).toBe('Cr24');
   });
 
-  it('offers the agent installer in downloads to self-updating agents, with its SHA-256', async () => {
+  it('offers the agent installer in downloads to self-updating agents, with its SHA-256 and signature', async () => {
     const update = await get('/api/agents/update');
     expect(update.json()).toEqual({
       autoUpdate: true,
@@ -84,17 +104,46 @@ describe('web app on the API port', () => {
         url: '/downloads/Botream-Agent-0.3.0.msi',
         sizeBytes: 3,
         sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+        signature: bundledSignature,
       },
     });
     expect((await get('/downloads/Botream-Agent-0.3.0.msi')).body).toBe('abc');
   });
 
-  it('lets an administrator upload a newer installer, which agents then update to', async () => {
+  it('trusts the same update signing key as the agent and the build (installer/update-signing-public-key.pem)', () => {
+    const canonical = readFileSync(join(import.meta.dirname, '../../installer/update-signing-public-key.pem'), 'utf8');
+    expect(UPDATE_SIGNING_PUBLIC_KEY.replace(/\s/g, '')).toBe(canonical.replace(/\s/g, ''));
+  });
+
+  it('does not offer an installer whose signature is missing or wrong', async () => {
+    const msi = join(webRoot, 'downloads', 'Botream-Agent-0.3.1.msi');
+    writeFileSync(msi, 'changed');
+    expect((await get('/api/agents/update')).json()).toEqual({ autoUpdate: true, installer: null });
+    // Signed for other bytes (a replaced package) or with another key: still not offered.
+    writeFileSync(`${msi}.sig`, signatureOf('Botream-Agent-0.3.1.msi', Buffer.from('original')));
+    expect((await get('/api/agents/update')).json()).toEqual({ autoUpdate: true, installer: null });
+    writeFileSync(`${msi}.sig`, signatureOf('Botream-Agent-0.3.1.msi', Buffer.from('changed'), otherKey.privateKey));
+    expect((await get('/api/agents/update')).json()).toEqual({ autoUpdate: true, installer: null });
+    rmSync(msi);
+    rmSync(`${msi}.sig`);
+  });
+
+  it('lets an administrator upload a newer installer with its signature, which agents then update to', async () => {
     await resetData(app);
     const admin = (await login(app, 'admin')).body.accessToken;
     const msi = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(2048, 1)]);
-    const upload = (fileName: string, body: Buffer, token = admin) =>
-      app.inject({ method: 'PUT', url: `/api/admin/agents/installer?fileName=${fileName}`, headers: { ...bearer(token), 'content-type': 'application/octet-stream' }, payload: body });
+    const upload = (fileName: string, body: Buffer, token = admin, signature: string | null = signatureOf(fileName.endsWith('.msi') && /\d+\.\d+\.\d+/.test(fileName) ? fileName : 'Botream-Agent-0.0.0.msi', body)) =>
+      app.inject({
+        method: 'PUT',
+        url: `/api/admin/agents/installer?fileName=${fileName}`,
+        headers: { ...bearer(token), 'content-type': 'application/octet-stream', ...(signature ? { 'x-botream-signature': signature } : {}) },
+        payload: body,
+      });
+
+    // Without its signature, or signed by another key or for another version, it is refused.
+    expect((await upload('Botream-Agent-0.4.0.msi', msi, admin, null)).json().message).toContain('signature is missing or not valid');
+    expect((await upload('Botream-Agent-0.4.0.msi', msi, admin, signatureOf('Botream-Agent-0.4.0.msi', msi, otherKey.privateKey))).statusCode).toBe(400);
+    expect((await upload('Botream-Agent-0.4.0.msi', msi, admin, signatureOf('Botream-Agent-0.4.1.msi', msi))).statusCode).toBe(400);
 
     const uploaded = await upload('Botream-Agent-0.4.0.msi', msi);
     expect(uploaded.statusCode).toBe(200);

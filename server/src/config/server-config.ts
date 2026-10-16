@@ -21,11 +21,9 @@ export interface ServerConfigFile {
  */
 export function serverConfigPath(env: NodeJS.ProcessEnv = process.env): string {
   if (env.TASK1_CONFIG) return env.TASK1_CONFIG;
-  const path =
-    process.platform === 'win32' ? join(env.ProgramData ?? 'C:\\ProgramData', 'Botream', 'Server', 'server.json') : join(homedir(), '.botream', 'server.json');
-  // A server set up under the product's earlier name (and not moved by the installed service host) keeps its settings.
-  const legacy = process.platform === 'win32' ? join(env.ProgramData ?? 'C:\\ProgramData', 'Robira', 'Server', 'server.json') : join(homedir(), '.robira', 'server.json');
-  return !existsSync(path) && existsSync(legacy) ? legacy : path;
+  // Never a folder of the product's earlier name: any local user may create one under ProgramData
+  // and plant a config (with a sign-in secret of their own) there.
+  return process.platform === 'win32' ? join(env.ProgramData ?? 'C:\\ProgramData', 'Botream', 'Server', 'server.json') : join(homedir(), '.botream', 'server.json');
 }
 
 export function readServerConfig(path: string): ServerConfigFile {

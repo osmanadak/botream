@@ -23,6 +23,7 @@ public sealed record ServerLayout(string NodeExe, string EntryScript, string Web
         var baseDir = AppContext.BaseDirectory;
         var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         var dataDir = Path.Combine(programData, "Botream", "Server");
+        PutAsideUntrustedSettings(dataDir);
         foreach (var legacy in new[] { "Robira", "Task1" }) AdoptLegacyData(Path.Combine(programData, legacy, "Server"), dataDir);
         return new ServerLayout(
             Path.Combine(baseDir, "node", "node.exe"),
@@ -41,23 +42,50 @@ public sealed record ServerLayout(string NodeExe, string EntryScript, string Web
         var settings = Path.Combine(dataDir, "server.json");
         var legacySettings = Path.Combine(legacyDir, "server.json");
         if (File.Exists(settings) || !File.Exists(legacySettings)) return;
+        // Anyone may create those old folders: only settings the server or an administrator wrote
+        // are taken (a planted server.json would bring its own sign-in secret).
+        if (!TrustedFiles.IsTrustedOwner(legacySettings)) return;
         try
         {
             Directory.CreateDirectory(dataDir);
             foreach (var file in Directory.GetFiles(legacyDir))
             {
                 var target = Path.Combine(dataDir, Path.GetFileName(file));
-                if (!File.Exists(target)) File.Move(file, target);
+                if (File.Exists(target) || !TrustedFiles.IsTrustedOwner(file)) continue;
+                File.Move(file, target);
+                TrustedFiles.InheritFromFolder(new FileInfo(target));
             }
             foreach (var folder in Directory.GetDirectories(legacyDir))
             {
                 var target = Path.Combine(dataDir, Path.GetFileName(folder));
-                if (!Directory.Exists(target)) Directory.Move(folder, target);
+                if (Directory.Exists(target) || !TrustedFiles.IsTrustedOwner(folder)) continue;
+                Directory.Move(folder, target);
+                TrustedFiles.InheritFromFolder(new DirectoryInfo(target));
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // Left in place: the server then starts its first-run setup, as on a fresh machine.
+        }
+    }
+
+    /// <summary>
+    /// A server.json someone other than the server, SYSTEM or an administrator created (for example
+    /// in a Server folder made before the installer protected it) is renamed, so its secrets are not used.
+    /// </summary>
+    private static void PutAsideUntrustedSettings(string dataDir)
+    {
+        var settings = Path.Combine(dataDir, "server.json");
+        try
+        {
+            if (File.Exists(settings) && !TrustedFiles.IsTrustedOwner(settings))
+            {
+                File.Move(settings, settings + $".untrusted-{DateTime.Now:yyyyMMddHHmmss}");
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Left in place: the server then starts its first-run setup, as on a fresh machine.
+            // Then it stays; the server's own checks apply.
         }
     }
 

@@ -106,6 +106,10 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
   const { message } = App.useApp();
   const { data: agents = [], isPending: agentsLoading } = useAgents(open);
   const canEditTasks = useAuthStore((state) => state.can('tasks.edit'));
+  const managesAgents = useAuthStore((state) => state.can('agents.manage'));
+  const userId = useAuthStore((state) => state.user?.id);
+  // A workstation is its owner's machine: only they (who edit tasks) and agent managers run on it.
+  const mayUse = (agent: (typeof agents)[number]) => agent.mode !== 'workstation' || (canEditTasks && (managesAgents || agent.owner?.id === userId));
   const { start } = useExecutionMutations();
   const available = agents.filter((agent) => agent.status === 'Online' && agent.approvalStatus === 'Approved');
   const { blocked: licenseBlocked } = useRunsBlocked();
@@ -170,8 +174,8 @@ export function RunTaskModal({ task, open, debug, startAt, onClose, onStarted }:
               ...agents.map((agent) => ({
                 value: String(agent.id),
                 label: <AgentOption agent={agent} />,
-                // Workstation agents run tasks by hand only for users who edit tasks.
-                disabled: agent.status !== 'Online' || agent.approvalStatus !== 'Approved' || (agent.mode === 'workstation' && !canEditTasks),
+                disabled: agent.status !== 'Online' || agent.approvalStatus !== 'Approved' || !mayUse(agent),
+                title: mayUse(agent) ? undefined : t("Another person's workstation: only its owner and agent managers run tasks on it"),
               })),
             ]}
           />

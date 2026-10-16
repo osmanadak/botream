@@ -22,7 +22,7 @@
   </div>
   <a class="site-link" href="../../">Web sitesi</a>
   <a class="lang-link" href="../agents" hreflang="en" lang="en">English</a>
-  <span class="version">v0.1.8</span>
+  <span class="version">v0.1.10</span>
 </header>
 <div class="shell">
   <nav class="sidebar" aria-label="Dokümanlar"><a class="nav-site" href="../../">← Web sitesi</a><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="./">Botream dokümantasyonu</a></li><li><a href="quick-start">Hızlı başlangıç</a></li><li><a href="install-server">Sunucuyu kurun</a></li><li><a href="install-agent">Ajanları kurun</a></li><li><a href="install-extension">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor">Görev düzenleyici</a></li><li><a href="dsl">Görev dili (DSL)</a></li><li><a href="variables">Değişkenler ve veri tipleri</a></li><li><a href="formulas">Formüller</a></li><li><a href="web-automation">Web otomasyonu</a></li><li><a href="desktop-automation">Masaüstü otomasyonu</a></li><li><a href="sap">SAP otomasyonu</a></li><li><a href="recorder">Kayıt</a></li><li><a href="finding-elements">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions">Sürümler ve çalışma alanları</a></li><li><a href="documentation">Görev dokümantasyonu</a></li><li><a href="debugging">Hata ayıklama</a></li><li><a href="ai">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents" aria-current="page">Ajanlar</a></li><li><a href="running-tasks">Görevleri çalıştırma</a></li><li><a href="schedules">Zamanlamalar</a></li><li><a href="triggers">Tetikleyiciler</a></li><li><a href="queues">İş kuyrukları</a></li><li><a href="inbox">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults">Kasalar ve kimlik bilgileri</a></li><li><a href="performance">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles">Kullanıcılar ve roller</a></li><li><a href="settings">Ayarlar</a></li><li><a href="licenses">Lisanslar</a></li><li><a href="monitoring">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands">Komut referansı</a></li><li class="nested"><a href="commands-variables">Değişkenler</a></li><li class="nested"><a href="commands-condition">Koşul</a></li><li class="nested"><a href="commands-loop">Döngü</a></li><li class="nested"><a href="commands-flow-control">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Masaüstü</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Veri</a></li><li class="nested"><a href="commands-files-folders">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Sorun giderme ve SSS</a></li></ul></div></nav>
@@ -125,8 +125,8 @@
 <h2 id="registration-and-approval"><a class="anchor" href="#registration-and-approval" aria-hidden="true">#</a>Kayıt ve onay</h2>
 <p>Bir ajan, geçerli bir kayıt belirteciyle ilk kez bağlandığında kendini kaydeder. Bundan sonra ne olacağı <strong>Require approval for new agents</strong> ayarına bağlıdır (bkz. <a href="settings">Ayarlar</a>):</p>
 <ul>
-<li><strong>Off</strong> (varsayılan): yeni ajan hemen görev çalıştırabilir.</li>
-<li><strong>On</strong>: ajan <strong>Waiting for approval</strong> durumunda kaydedilir ve bir yönetici onaylayana kadar hiçbir şey çalıştırmaz. Tepsi uygulaması kehribar renkli bir simgeyle <em>Waiting for administrator approval</em> gösterir.</li>
+<li><strong>On</strong> (varsayılan): ajan <strong>Waiting for approval</strong> durumunda kaydedilir ve bir yönetici onaylayana kadar hiçbir şey çalıştırmaz. Tepsi uygulaması kehribar renkli bir simgeyle <em>Waiting for administrator approval</em> gösterir.</li>
+<li><strong>Off</strong>: yeni ajan hemen görev çalıştırabilir. Bu durumda kayıt belirtecine sahip herkes çalıştırma alan bir makine ekleyebilir; bu yüzden çok sayıda ajanı bir kerede kurmuyorsanız ayarı açık bırakın. Ayarı daha önce kaydetmiş sunucular kendi değerlerini korur.</li>
 </ul>
 <h3 id="approving-and-retiring-agents"><a class="anchor" href="#approving-and-retiring-agents" aria-hidden="true">#</a>Ajanları onaylama ve kullanımdan kaldırma</h3>
 <p>Yöneticiler ajanları <strong>Administration → Agents</strong> altında yönetir. Bir başlık kaç ajanın onay beklediğini bildirir ve <strong>Agents</strong> sekmesi bu sayıyı bir rozetle gösterir.</p>
@@ -156,6 +156,21 @@
 </tr>
 </tbody></table>
 </div><p>Her onay, reddetme, etkinleştirme ve devre dışı bırakma <a href="monitoring#audit-log">denetim kaydına</a> işlenir.</p>
+<h3 id="who-may-use-an-agent-by-hand"><a class="anchor" href="#who-may-use-an-agent-by-hand" aria-hidden="true">#</a>Bir ajanı elle kim kullanabilir</h3>
+<p>Bir <strong>iş istasyonu</strong> ajanındaki görev orada oturum açmış kişi olarak çalışır: onun masaüstünde, tarayıcısında ve dosyalarıyla. Bu yüzden her iş istasyonunun bir sahibi vardır:</p>
+<ul>
+<li>Sahibini işlemler menüsündeki <strong>Set owner…</strong> ile belirleyin; <strong>Access</strong> sütunu sahibi gösterir.</li>
+<li>Üzerinde yalnızca <strong>sahibi</strong> ve <strong>Manage agents</strong> iznine sahip kişiler elle görev çalıştırır (Run iletişim kutusu, hata ayıklama, buradan çalıştır) ve öğe, pencere, dosya ya da ekran alanı yakalar. <strong>Any available agent</strong> başka birinin iş istasyonunu asla seçmez.</li>
+<li><strong>Sahibi olmayan</strong> bir iş istasyonu (<strong>No owner</strong> olarak gösterilir) sahibi belirlenene kadar yalnızca ajan yöneticileri içindir.</li>
+</ul>
+<p><strong>Robot</strong> ajanlarda yakalamayı <strong>Manage agents</strong> iznine sahip kişiler yapar; görev düzenleyenler ancak işlemler menüsünde <strong>Allow capture by task editors</strong> seçildikten sonra yakalama yapabilir (<strong>Capture allowed</strong> olarak gösterilir). Robotlarda elle görev çalıştırma bu şekilde sınırlanmaz. Değişiklikler denetim günlüğüne yazılır.</p>
+<h3 id="agent-identity"><a class="anchor" href="#agent-identity" aria-hidden="true">#</a>Ajan kimliği</h3>
+<p>Ortak kayıt belirteci ve makine anahtarının (ikisi de ajan makinesinde saklanır) yanında, güncel her ajan kendini <strong>kendi gizli anahtarıyla</strong> kanıtlar. Sunucu bu anahtarı ajan ilk bağlandığında verir ve yalnızca özetini saklar. Ajanın belirteci ve makine anahtarıyla gelen ama gizli anahtarı olmayan bir bağlantı <em>This agent&#39;s identity does not match</em> iletisiyle reddedilir ve denetim günlüğüne yazılır; böylece kopyalanmış bir yapılandırma ajanın yerine geçemez.</p>
+<ul>
+<li>Gizli anahtarını aldıktan sonra ajan kayıt belirtecini artık saklamaz: onu yalnızca gizli anahtar kanıtlar ve ajan makinesinde bu anahtarı yalnızca SYSTEM ile yöneticiler okuyabilir (tepsi uygulaması onu Botream Agent hizmetinden alır).</li>
+<li>Bir ajanı yeniden kurduktan sonra (yeni kurulumun gizli anahtarı yoktur) ya da gerçek makine reddedildiğinde işlemler menüsündeki <strong>Reset identity</strong>&#39;yi kullanın: ajanın bağlantısı kesilir, bir sonraki bağlantısına güvenilir ve yeni bir gizli anahtar alır. Belirteci zaten bırakmış bir ajan bu bağlantı için onu yeniden ister: ajanın ayarlarına (yönetici olarak) girin ya da <code>Botream.Agent.exe configure --token-stdin</code> komutunu çalıştırın.</li>
+<li>Gizli anahtar için fazla eski ajanlar <strong>Version</strong> sütununda <strong>Unprotected identity</strong> gösterir: onları güncelleyin.</li>
+</ul>
 <blockquote class="callout note"><p><strong>Not:</strong> Sunucu daha yeni bir ajan yükleyicisi sunduğunda <strong>Version</strong> sütununda <strong>Update to</strong> <em>sürüm</em> gösterilir. Kurulu ajanlar, <a href="settings">Ayarlar</a> bölümünde <strong>Update agents automatically</strong> kapalı olmadığı sürece, hiçbir görev çalışmıyorken kendilerini günceller. Bkz. <a href="upgrade-backup">Yükseltme ve yedekleme</a>.</p>
 </blockquote>
 <h2 id="agent-statuses"><a class="anchor" href="#agent-statuses" aria-hidden="true">#</a>Ajan durumları</h2>
@@ -213,11 +228,11 @@
 </thead>
 <tbody><tr>
 <td><strong>Run</strong> iletişim kutusu, belirli bir ajan</td>
-<td>Onaylı, çevrimiçi ve boştaysa o ajanda; aksi takdirde çalıştırma reddedilir.</td>
+<td>Onaylı, çevrimiçi ve boştaysa ve başka birinin iş istasyonu değilse o ajanda; aksi takdirde çalıştırma reddedilir.</td>
 </tr>
 <tr>
 <td><strong>Run</strong> iletişim kutusu, <strong>Any available agent</strong></td>
-<td>İlk boştaki, çevrimiçi ve onaylı ajanda (ad sırasına göre).</td>
+<td>İlk boştaki, çevrimiçi ve onaylı robot ajanda ya da size ait bir iş istasyonunda (ad sırasına göre).</td>
 </tr>
 <tr>
 <td>Zamanlama, bir ajan</td>
@@ -239,9 +254,9 @@
       <a class="prev" href="ai"><span>Önceki</span>AI özellikleri</a>
       <a class="next" href="running-tasks"><span>Sonraki</span>Görevleri çalıştırma</a>
     </nav>
-    <footer class="footer">Botream 0.1.8 · Oluşturulma 2026-10-16</footer>
+    <footer class="footer">Botream 0.1.10 · Oluşturulma 2026-10-16</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-an-agent-works">Bir ajan nasıl çalışır</a></li><li class="d2"><a href="#the-tray-app">Tepsi uygulaması</a></li><li class="d3"><a href="#dashboard-window">Gösterge paneli penceresi</a></li><li class="d3"><a href="#agent-activity-log">Ajan etkinlik günlüğü</a></li><li class="d3"><a href="#agent-settings">Ajan ayarları</a></li><li class="d2"><a href="#watching-a-run-on-the-machine">Bir çalıştırmayı makinede izleme</a></li><li class="d3"><a href="#pause-resume-and-stop">Duraklatma, sürdürme ve durdurma</a></li><li class="d2"><a href="#registration-and-approval">Kayıt ve onay</a></li><li class="d3"><a href="#approving-and-retiring-agents">Ajanları onaylama ve kullanımdan kaldırma</a></li><li class="d2"><a href="#agent-statuses">Ajan durumları</a></li><li class="d2"><a href="#agent-groups">Ajan grupları</a></li><li class="d2"><a href="#one-run-at-a-time">Aynı anda tek çalıştırma</a></li><li class="d2"><a href="#how-a-run-picks-its-agent">Bir çalıştırma ajanını nasıl seçer</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-an-agent-works">Bir ajan nasıl çalışır</a></li><li class="d2"><a href="#the-tray-app">Tepsi uygulaması</a></li><li class="d3"><a href="#dashboard-window">Gösterge paneli penceresi</a></li><li class="d3"><a href="#agent-activity-log">Ajan etkinlik günlüğü</a></li><li class="d3"><a href="#agent-settings">Ajan ayarları</a></li><li class="d2"><a href="#watching-a-run-on-the-machine">Bir çalıştırmayı makinede izleme</a></li><li class="d3"><a href="#pause-resume-and-stop">Duraklatma, sürdürme ve durdurma</a></li><li class="d2"><a href="#registration-and-approval">Kayıt ve onay</a></li><li class="d3"><a href="#approving-and-retiring-agents">Ajanları onaylama ve kullanımdan kaldırma</a></li><li class="d3"><a href="#who-may-use-an-agent-by-hand">Bir ajanı elle kim kullanabilir</a></li><li class="d3"><a href="#agent-identity">Ajan kimliği</a></li><li class="d2"><a href="#agent-statuses">Ajan durumları</a></li><li class="d2"><a href="#agent-groups">Ajan grupları</a></li><li class="d2"><a href="#one-run-at-a-time">Aynı anda tek çalıştırma</a></li><li class="d2"><a href="#how-a-run-picks-its-agent">Bir çalıştırma ajanını nasıl seçer</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

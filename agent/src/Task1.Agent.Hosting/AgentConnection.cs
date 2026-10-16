@@ -187,7 +187,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             await StopCoreAsync();
             if (!Settings.IsComplete)
             {
-                SetState(ConnectionState.Stopped, "Enter the server URL, agent name and registration token in Settings");
+                SetState(ConnectionState.Stopped, Settings.IdentityError ?? "Enter the server URL, agent name and registration token in Settings");
                 return;
             }
             _stop = new CancellationTokenSource();
@@ -412,6 +412,62 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
         }
     }
 
+    /// <summary>What the agent tells the server when it connects (the socket.io <c>auth</c> object).</summary>
+    public static Dictionary<string, object?> HandshakeAuth(AgentSettings settings, bool canExplore)
+    {
+        var auth = new Dictionary<string, object?>
+        {
+            ["machineKey"] = settings.MachineKey,
+            ["name"] = settings.AgentName,
+            ["machineName"] = Environment.MachineName,
+            ["osVersion"] = Environment.OSVersion.VersionString,
+            ["agentVersion"] = AgentVersion,
+            // "explore": the AI task generator can drive a browser here (needs a desktop: the tray app).
+            ["capabilities"] = canExplore ? [.. AgentCapabilities.Always, "explore"] : AgentCapabilities.Always,
+            // Wired network cards, so the server can wake this machine with Wake-on-LAN.
+            ["wake"] = WakeOnLan.LocalTargets().Select(target => new { mac = target.Mac, broadcast = target.Broadcast }).ToArray(),
+            // How this machine was installed: only unattended robots take a Runner license seat
+            // and run schedules and triggers; a workstation runs what task authors start by hand.
+            ["unattended"] = settings.Unattended,
+        };
+        // The shared registration token until the server issued this agent its own secret (the
+        // token is dropped then); after that the secret alone proves the agent.
+        if (settings.RegistrationToken.Length > 0) auth["token"] = settings.RegistrationToken;
+        if (settings.AgentSecret.Length > 0) auth["agentSecret"] = settings.AgentSecret;
+        return auth;
+    }
+
+    /// <summary>
+    /// <c>agent:secret</c>: the server issues this agent its own secret. It is saved before the
+    /// acknowledgement, so the server only expects it once the agent can send it back. An installed
+    /// agent hands it to the service, which keeps it where only SYSTEM and Administrators can read
+    /// it; the registration token is dropped then.
+    /// </summary>
+    private async Task SaveAgentSecretAsync(IEventContext context)
+    {
+        var payload = context.GetValue<JsonElement>(0);
+        var secret = payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("secret", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : string.Empty;
+        if (secret.Length is 0 or > 512)
+        {
+            await context.SendAckDataAsync([new { ok = false, reason = "No secret in the request" }]);
+            return;
+        }
+        try
+        {
+            _store.SaveSecret(secret);
+            Settings.AgentSecret = secret;
+            Settings.RegistrationToken = string.Empty;
+            _activity.Add(ExecutionLogLevel.Info, "The server issued this agent its own secret");
+            // The server keeps the secret only once it reads `stored: true`.
+            await context.SendAckDataAsync([new { ok = true, stored = true }]);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException or System.Security.Cryptography.CryptographicException)
+        {
+            _logger.LogWarning(exception, "The agent secret could not be saved");
+            await context.SendAckDataAsync([new { ok = false, reason = $"The agent could not save its secret: {exception.Message}" }]);
+        }
+    }
+
     /// <summary>One connection lifetime; true when it was established (resets the backoff).</summary>
     private async Task<bool> ConnectAndServeAsync(CancellationToken stop)
     {
@@ -423,22 +479,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             Reconnection = false, // this loop owns reconnection
             Transport = TransportProtocol.WebSocket,
             ConnectionTimeout = TimeSpan.FromSeconds(15),
-            Auth = new
-            {
-                token = settings.RegistrationToken,
-                machineKey = settings.MachineKey,
-                name = settings.AgentName,
-                machineName = Environment.MachineName,
-                osVersion = Environment.OSVersion.VersionString,
-                agentVersion = AgentVersion,
-                // "explore": the AI task generator can drive a browser here (needs a desktop: the tray app).
-                capabilities = _explorers is not null && _desktopPicker is not null ? [.. AgentCapabilities.Always, "explore"] : AgentCapabilities.Always,
-                // Wired network cards, so the server can wake this machine with Wake-on-LAN.
-                wake = WakeOnLan.LocalTargets().Select(target => new { mac = target.Mac, broadcast = target.Broadcast }).ToArray(),
-                // How this machine was installed: only unattended robots take a Runner license seat
-                // and run schedules and triggers; a workstation runs what task authors start by hand.
-                unattended = settings.Unattended,
-            },
+            Auth = HandshakeAuth(settings, _explorers is not null && _desktopPicker is not null),
         });
 
         var closed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -451,6 +492,7 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             if (_client is not null) ApplyApproval();
             return Task.CompletedTask;
         });
+        client.On(AgentEvents.Secret, SaveAgentSecretAsync);
         client.OnDisconnected += (_, reason) => closed.TrySetResult(reason);
         client.OnError += (_, message) =>
         {

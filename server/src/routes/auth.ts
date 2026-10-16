@@ -29,8 +29,9 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
     path: REFRESH_COOKIE_PATH,
   };
 
-  function sendSession(reply: FastifyReply, session: IssuedSession): AuthResponse {
-    reply.setCookie(REFRESH_COOKIE, session.refreshToken, { ...cookieOptions, expires: session.refreshExpiresAt });
+  // Over HTTPS the refresh cookie is always Secure; COOKIE_SECURE forces it (e.g. TLS ends at a proxy).
+  function sendSession(request: FastifyRequest, reply: FastifyReply, session: IssuedSession): AuthResponse {
+    reply.setCookie(REFRESH_COOKIE, session.refreshToken, { ...cookieOptions, secure: cookieSecure || request.protocol === 'https', expires: session.refreshExpiresAt });
     return session.response;
   }
 
@@ -40,7 +41,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
     async (request, reply): Promise<AuthResponse> => {
       const body = parseOrThrow(loginRequestSchema, request.body);
       const session = await authService.login(body, clientMeta(request));
-      return sendSession(reply, session);
+      return sendSession(request, reply, session);
     },
   );
 
@@ -52,7 +53,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
       if (!token) throw AppError.unauthorized('No refresh token');
       try {
         const session = await authService.refresh(token, clientMeta(request));
-        return sendSession(reply, session);
+        return sendSession(request, reply, session);
       } catch (error) {
         reply.clearCookie(REFRESH_COOKIE, cookieOptions);
         throw error;

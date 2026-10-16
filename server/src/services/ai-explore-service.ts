@@ -20,6 +20,7 @@ import type { AiClient, AiConfig, ChatMessage } from './ai-client.js';
 import { parseJsonObject } from './ai-command-service.js';
 import { describeChange, describeElement, describeToday, type Snapshot } from './ai-explore-page.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
+import { agentUserOf } from './agent-targets.js';
 import type { CaptureService } from './capture-service.js';
 import type { SettingsService } from './settings-service.js';
 
@@ -135,7 +136,8 @@ export class AiExploreService {
 
   async start(request: { prompt: string; url: string; agentId?: number | undefined; maxSteps: number }, actor: AuthUser, ipAddress: string): Promise<ExploreSessionDto> {
     const config = await this.ai.config('The AI Task Generator');
-    const agentId = await this.captures.pickAgent(request.agentId);
+    // Exploring drives the agent machine's browser: the same agents the person may capture on.
+    const agentId = await this.captures.pickAgent(agentUserOf(actor), request.agentId);
     const agent = await this.prisma.agent.findUniqueOrThrow({ where: { id: agentId }, select: { name: true } });
     if (!this.hub.agentSupports(agentId, EXPLORE_CAPABILITY)) {
       throw AppError.conflict(`Agent '${agent.name}' cannot explore: it needs the Botream Agent tray app of this version or later (the Windows service has no desktop)`);

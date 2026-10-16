@@ -19,7 +19,12 @@ public static class ReconnectPolicy
         "Invalid agent credentials",
         "Agent connections are disabled",
         "already uses the agent name",
+        // The secret this agent sends is not the one the server issued to it (or it sent none).
+        IdentityMismatch,
     ];
+
+    /// <summary>Part of the server's refusal when the agent secret does not match (AGENT_IDENTITY_MISMATCH).</summary>
+    private const string IdentityMismatch = "identity does not match";
 
     /// <summary>The wait before attempt number <paramref name="failedAttempts"/> + 1 (1 → 1 s, 2 → 2 s, … capped at 60 s).</summary>
     public static TimeSpan DelayFor(int failedAttempts)
@@ -36,6 +41,8 @@ public static class ReconnectPolicy
     public static string AdviceFor(string message) =>
         message.Contains("Invalid agent credentials", StringComparison.OrdinalIgnoreCase)
             ? "Check the registration token in Settings."
+            : message.Contains(IdentityMismatch, StringComparison.OrdinalIgnoreCase)
+                ? "Another installation may be using this agent's identity. Ask a Botream administrator to reset the agent's identity (Administration → Agents), then restart the agent."
             : message.Contains("already uses the agent name", StringComparison.OrdinalIgnoreCase)
                 ? "Choose another agent name in Settings."
                 : message.Contains("Agent connections are disabled", StringComparison.OrdinalIgnoreCase)

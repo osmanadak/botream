@@ -31,7 +31,7 @@ Ajanlar otomatik olarak güncellenir:
 
 ### Sunucuyu yükseltmeden daha yeni bir ajan sunun {#offer-a-newer-agent-without-upgrading-the-server}
 
-Yalnızca ajanları güncellemek için **Administration → Agents → Install an agent** öğesini açın ve yeni `Botream-Agent-<version>.msi` dosyasını yüklemek için **Upload a newer version** düğmesine tıklayın. Bundan sonra sunucu bu paketi sunar ve ajanlar boşta olduklarında kurar. Alternatif olarak MSI'ı `<server installation folder>\web\downloads` klasörüne kopyalayın.
+Yalnızca ajanları güncellemek için **Administration → Agents → Install an agent** öğesini açın ve yeni `Botream-Agent-<version>.msi` dosyasını imza dosyası `Botream-Agent-<version>.msi.sig` ile birlikte yüklemek için **Upload a newer version** düğmesine tıklayın (ikisini birlikte seçin; aynı derlemeden gelirler). Bundan sonra sunucu bu paketi sunar ve ajanlar boşta olduklarında kurar. Alternatif olarak iki dosyayı `<server installation folder>\web\downloads` klasörüne kopyalayın. Geçerli imzası olmayan bir paket yüklenirken reddedilir ve ajanlara sunulmaz.
 
 ### Otomatik güncellemeleri kapatın {#turn-automatic-updates-off}
 

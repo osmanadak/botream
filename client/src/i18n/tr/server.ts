@@ -14,6 +14,18 @@ const tr: Record<string, string> = {
   'Invalid or expired refresh token': 'Yenileme belirteci geçersiz veya süresi dolmuş',
   'No refresh token': 'Yenileme belirteci yok',
   'Invalid username or password': 'Kullanıcı adı veya parola geçersiz',
+  'Too many failed sign-ins. Try again in a minute.': 'Çok fazla başarısız giriş denemesi. Bir dakika sonra yeniden deneyin.',
+  'Too many failed sign-ins. Try again in a few minutes.': 'Çok fazla başarısız giriş denemesi. Birkaç dakika sonra yeniden deneyin.',
+  'Only members of the Admin role can give the Admin role': 'Admin rolünü yalnızca Admin rolünün üyeleri verebilir',
+  'Only members of the Admin role can change Admin accounts': 'Admin hesaplarını yalnızca Admin rolünün üyeleri değiştirebilir',
+  'Only members of the Admin role can deactivate Admin accounts': 'Admin hesaplarını yalnızca Admin rolünün üyeleri devre dışı bırakabilir',
+  'Only members of the Admin role can change the Admin role': 'Admin rolünü yalnızca Admin rolünün üyeleri değiştirebilir',
+  'Only members of the Admin role can change the directory (LDAP) settings': 'Dizin (LDAP) ayarlarını yalnızca Admin rolünün üyeleri değiştirebilir',
+  'Only members of the Admin role can upload agent installers': 'Ajan kurulum paketlerini yalnızca Admin rolünün üyeleri yükleyebilir',
+  'Enter the bind password again when changing the directory server or the bind account':
+    'Dizin sunucusunu veya bağlanma hesabını değiştirirken bağlanma parolasını yeniden girin',
+  'Enter the SMTP password again when changing the mail server or the user name': 'Posta sunucusunu veya kullanıcı adını değiştirirken SMTP parolasını yeniden girin',
+  'Enter the API key again when changing the AI address': 'Yapay zekâ adresini değiştirirken API anahtarını yeniden girin',
   'The directory server cannot be reached. Try again later or ask your administrator.':
     'Dizin sunucusuna ulaşılamıyor. Daha sonra yeniden deneyin veya yöneticinize başvurun.',
   'Your directory account has no access to Botream. Ask your administrator to add you to a Botream group.':
@@ -24,6 +36,8 @@ const tr: Record<string, string> = {
   'Send the MSI as the request body (application/octet-stream)': 'MSI dosyasını istek gövdesi olarak gönderin (application/octet-stream)',
   'The file must be named Botream-Agent-<major>.<minor>.<patch>.msi': 'Dosyanın adı Botream-Agent-<major>.<minor>.<patch>.msi olmalı',
   'The file is not a Windows Installer package (.msi)': 'Dosya bir Windows Installer paketi (.msi) değil',
+  "The installer's signature is missing or not valid: upload the .msi together with its .sig file from the same build":
+    'Yükleyicinin imzası yok ya da geçerli değil: .msi dosyasını aynı derlemeden gelen .sig dosyasıyla birlikte yükleyin',
   'Agent not found': 'Ajan bulunamadı',
   'Agent group not found': 'Ajan grubu bulunamadı',
   'One or more agents do not exist': 'Bir veya daha fazla ajan mevcut değil',
@@ -33,6 +47,7 @@ const tr: Record<string, string> = {
   'No agent of the group is online': 'Gruptaki ajanların hiçbiri çevrimiçi değil',
   'All online agents of the group are busy': 'Gruptaki çevrimiçi ajanların tümü meşgul',
   'Several agents are online: choose the one on your computer': 'Birden fazla ajan çevrimiçi: bilgisayarınızdakini seçin',
+  'No agent you may capture on is online': 'Yakalama yapabileceğiniz çevrimiçi bir ajan yok',
 
   // Capture and screen pictures
   'The agent sent an invalid window list': 'Ajan geçersiz bir pencere listesi gönderdi',

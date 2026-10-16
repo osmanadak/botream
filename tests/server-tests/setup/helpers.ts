@@ -36,6 +36,7 @@ export async function resetData(app: FastifyInstance): Promise<void> {
   const { prisma } = app;
   await prisma.vault.deleteMany(); // cascades credentials and grants
   await prisma.humanTask.deleteMany();
+  await prisma.captureImage.deleteMany(); // a test stopped midway leaves its fixed-id picture behind
   await prisma.execution.deleteMany(); // cascades logs
   await prisma.schedule.deleteMany();
   await prisma.trigger.deleteMany();
@@ -68,6 +69,9 @@ export async function resetData(app: FastifyInstance): Promise<void> {
       },
     });
   }
+  // New agents wait for approval by default; most tests connect fake agents and run on them at
+  // once, so approval starts off here (tests of the approval flow turn it on).
+  await prisma.systemSetting.create({ data: { settingKey: 'agents.requireApproval', settingValue: 'false', category: 'Agents', description: 'Test default' } });
 }
 
 /** Gives a user exactly these roles (by name), straight in the database. */

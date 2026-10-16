@@ -6,8 +6,12 @@ import { theme, type ThemeConfig } from 'antd';
  * panels stand apart without heavy shadows.
  */
 export const palette = {
-  primary: '#33587c',
-  primarySoft: '#e7eef6',
+  primary: '#2b64a3',
+  primarySoft: '#e4edf9',
+  /** The dark navigation sidebar. */
+  sidebarBg: '#16202e',
+  sidebarText: '#b4c0d1',
+  sidebarMuted: '#6c7d94',
   pageBg: '#f0f3f7',
   surface: '#ffffff',
   border: '#e2e7ee',
@@ -64,7 +68,7 @@ export const themeConfig: ThemeConfig = {
     Layout: {
       bodyBg: palette.pageBg,
       headerBg: palette.surface,
-      siderBg: palette.surface,
+      siderBg: palette.sidebarBg,
       headerHeight: 64,
       headerPadding: '0 16px',
     },
@@ -82,6 +86,15 @@ export const themeConfig: ThemeConfig = {
       groupTitleColor: palette.textSubtle,
       groupTitleFontSize: 11,
       activeBarBorderWidth: 0,
+      // The sidebar menu (theme="dark").
+      darkItemBg: palette.sidebarBg,
+      darkSubMenuItemBg: palette.sidebarBg,
+      darkItemColor: palette.sidebarText,
+      darkItemHoverColor: '#ffffff',
+      darkItemHoverBg: 'rgba(255, 255, 255, 0.07)',
+      darkItemSelectedBg: palette.primary,
+      darkItemSelectedColor: '#ffffff',
+      darkGroupTitleColor: palette.sidebarMuted,
     },
     Card: {
       paddingLG: 24,

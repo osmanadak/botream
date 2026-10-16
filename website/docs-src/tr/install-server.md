@@ -163,6 +163,15 @@ Bağlantıyı sunucuya ajanlar açar; ajan makinelerine dışarıdan hiçbir şe
 
 Aynı adlara sahip ortam değişkenleri dosyadan önceliklidir. Geri kalan her şey — yeni ajanların onaylanması, geçmişin saklanması, self-healing (kendi kendini onarma), e-posta, yapay zekâ — web uygulamasında **Administration → Settings** altında yapılandırılır ([Ayarlar](settings.html)).
 
+Botream bir ters vekil sunucunun (reverse proxy, örneğin HTTPS için) arkasında yayımlanıyorsa dosyaya şu anahtarları ekleyin:
+
+| Anahtar | İçerik |
+|---|---|
+| `TRUST_PROXY` | `true` ya da vekil sunucunun virgülle ayrılmış adresleri: sunucu bu durumda istemcinin adresini ve protokolünü vekilin `X-Forwarded-For` / `X-Forwarded-Proto` başlıklarından alır; oturum açma sınırları, denetim kaydı ve güvenli çerezler için. Tarayıcılar doğrudan bağlanıyorsa eklemeyin. |
+| `COOKIE_SECURE` | `true`, oturum çerezini yalnızca HTTPS üzerinden gönderir. HTTPS üzerinden gelen isteklerde kendiliğinden ayarlanır. |
+
+Sunucu her yanıtta tarayıcı güvenlik başlıklarını (içerik güvenliği ilkesi, başka sitelerin çerçeve içinde açmasına izin vermeme, HTTPS'te HSTS) gönderir.
+
 > **Uyarı:** `server.json` dosyasını SQL veritabanıyla birlikte yedekleyin. İçindeki şifreleme anahtarı olmadan kasalardaki parolaların şifresi çözülemez. Bkz. [Yükseltme, yedekleme ve kaldırma](upgrade-backup.html).
 
 ## HTTPS {#https}

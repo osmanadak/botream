@@ -116,33 +116,44 @@ export function InstallAgentButton() {
                 </Typography.Text>
               )}
               <Upload
-                accept=".msi"
+                accept=".msi,.sig"
+                multiple
                 showUploadList={false}
-                customRequest={({ file, onSuccess, onError }) => {
-                  const chosen = file as File;
+                // The MSI and its signature are chosen together; the upload starts once for both.
+                beforeUpload={(file, chosen) => {
+                  if (file !== chosen[0]) return false;
+                  const msi = chosen.find((candidate) => candidate.name.toLowerCase().endsWith('.msi'));
+                  const sig = msi && chosen.find((candidate) => candidate.name.toLowerCase() === `${msi.name.toLowerCase()}.sig`);
+                  if (!msi || !sig) {
+                    message.error(t('Choose the installer together with its signature: {file} and {file}.sig from the same build', { file: msi?.name ?? 'Botream-Agent-x.y.z.msi' }));
+                    return false;
+                  }
                   setUploading(true);
-                  adminService.uploadAgentInstaller(chosen).then(
-                    (uploaded) => {
-                      setUploading(false);
-                      onSuccess?.(uploaded);
-                      void queryClient.invalidateQueries({ queryKey: ['admin', 'agent-installer'] });
-                      message.success(
-                        uploaded
-                          ? t('{file} is now offered; agents with auto-update install it when idle', { file: uploaded.fileName })
-                          : t('Uploaded'),
-                      );
-                    },
-                    (error: unknown) => {
-                      setUploading(false);
-                      onError?.(error as Error);
-                      message.error(getErrorMessage(error, t('The installer could not be uploaded')));
-                    },
-                  );
+                  void sig
+                    .text()
+                    .then((signature) => adminService.uploadAgentInstaller(msi, signature))
+                    .then(
+                      (uploaded) => {
+                        setUploading(false);
+                        void queryClient.invalidateQueries({ queryKey: ['admin', 'agent-installer'] });
+                        message.success(
+                          uploaded
+                            ? t('{file} is now offered; agents with auto-update install it when idle', { file: uploaded.fileName })
+                            : t('Uploaded'),
+                        );
+                      },
+                      (error: unknown) => {
+                        setUploading(false);
+                        message.error(getErrorMessage(error, t('The installer could not be uploaded')));
+                      },
+                    );
+                  return false;
                 }}
               >
                 <Tooltip
-                  title={t('Upload a newer {file}: installed agents update themselves to it (Settings → Agents → auto-update)', {
+                  title={t('Upload a newer {file} together with its {signature}: installed agents update themselves to it (Settings → Agents → auto-update)', {
                     file: 'Botream-Agent-x.y.z.msi',
+                    signature: '.sig',
                   })}
                 >
                   <Button icon={<UploadOutlined />} loading={uploading}>

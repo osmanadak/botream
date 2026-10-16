@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -37,6 +38,8 @@ namespace Task1.Agent.Setup
         {
             var text = (input ?? string.Empty).Trim().TrimEnd('/');
             if (text.Length == 0) return null;
+            // Passed on to Botream.Agent.exe and into policies: printable ASCII without spaces, quotes or backslashes.
+            if (text.Any(c => c <= ' ' || c > '~' || c == '"' || c == '\\' || c == '\'' || c == '`')) return null;
             if (!text.Contains("://")) text = "http://" + text;
             return Uri.TryCreate(text, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && uri.Host.Length > 0
                 ? text

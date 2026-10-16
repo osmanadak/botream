@@ -16,8 +16,22 @@ const envSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
   /** A rotated refresh token may be reused within this window (parallel tabs) without being treated as theft. */
   REFRESH_REUSE_GRACE_SECONDS: z.coerce.number().int().nonnegative().default(10),
+  /** Forces the Secure flag on the refresh cookie (it is set anyway on requests that arrive over HTTPS). */
   COOKIE_SECURE: booleanString.default(false),
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  /**
+   * Behind a reverse proxy: which proxies are trusted for the client address and the protocol
+   * (X-Forwarded-For / -Proto): `true` (any), or the proxies' addresses/CIDRs separated by commas.
+   * Default off: the address of the connection is the client's.
+   */
+  TRUST_PROXY: z
+    .string()
+    .default('false')
+    .transform((value): boolean | string => {
+      const text = value.trim();
+      if (text === '' || text === 'false') return false;
+      return text === 'true' ? true : text;
+    }),
   /** 32 random bytes, base64: encrypts credential passwords (AES-256-GCM). Losing it makes stored passwords unreadable. */
   CREDENTIAL_ENCRYPTION_KEY: z
     .string()

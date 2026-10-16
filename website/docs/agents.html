@@ -22,7 +22,7 @@
   </div>
   <a class="site-link" href="../">Website</a>
   <a class="lang-link" href="tr/agents" hreflang="tr" lang="tr">Türkçe</a>
-  <span class="version">v0.1.8</span>
+  <span class="version">v0.1.10</span>
 </header>
 <div class="shell">
   <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="./">Botream documentation</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor">The task editor</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="recorder">Recording</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="debugging">Debugging</a></li><li><a href="ai">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents" aria-current="page">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands">Command reference</a></li><li class="nested"><a href="commands-variables">Variables</a></li><li class="nested"><a href="commands-condition">Condition</a></li><li class="nested"><a href="commands-loop">Loop</a></li><li class="nested"><a href="commands-flow-control">Flow Control</a></li><li class="nested"><a href="commands-error-handling">Error Handling</a></li><li class="nested"><a href="commands-wait-delay">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Desktop</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Data</a></li><li class="nested"><a href="commands-files-folders">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></div></nav>
@@ -125,8 +125,8 @@
 <h2 id="registration-and-approval"><a class="anchor" href="#registration-and-approval" aria-hidden="true">#</a>Registration and approval</h2>
 <p>An agent registers itself the first time it connects with a valid registration token. What happens next depends on the setting <strong>Require approval for new agents</strong> (see <a href="settings">Settings</a>):</p>
 <ul>
-<li><strong>Off</strong> (default): the new agent can run tasks at once.</li>
-<li><strong>On</strong>: the agent registers as <strong>Waiting for approval</strong> and runs nothing until an administrator approves it. The tray app shows <em>Waiting for administrator approval</em> with an amber icon.</li>
+<li><strong>On</strong> (default): the agent registers as <strong>Waiting for approval</strong> and runs nothing until an administrator approves it. The tray app shows <em>Waiting for administrator approval</em> with an amber icon.</li>
+<li><strong>Off</strong>: the new agent can run tasks at once. Anyone who has the registration token can then add a machine that receives runs, so leave it on unless you install many agents at once. Servers that saved the setting before keep their value.</li>
 </ul>
 <h3 id="approving-and-retiring-agents"><a class="anchor" href="#approving-and-retiring-agents" aria-hidden="true">#</a>Approving and retiring agents</h3>
 <p>Administrators manage agents under <strong>Administration → Agents</strong>. A banner tells you how many agents are waiting for approval, and the <strong>Agents</strong> tab shows a badge with that number.</p>
@@ -156,6 +156,21 @@
 </tr>
 </tbody></table>
 </div><p>Every approval, rejection, activation and deactivation is recorded in the <a href="monitoring#audit-log">audit log</a>.</p>
+<h3 id="who-may-use-an-agent-by-hand"><a class="anchor" href="#who-may-use-an-agent-by-hand" aria-hidden="true">#</a>Who may use an agent by hand</h3>
+<p>A task on a <strong>workstation</strong> agent runs as the person signed in there: on their desktop, in their browser, with their files. So a workstation belongs to someone:</p>
+<ul>
+<li>Set its owner with <strong>Set owner…</strong> in the actions menu; the <strong>Access</strong> column shows it.</li>
+<li>Only its <strong>owner</strong> and people with <strong>Manage agents</strong> run tasks on it by hand (Run dialog, debugging, run from here) and capture elements, windows, files or screen areas on it. <strong>Any available agent</strong> never picks someone else&#39;s workstation.</li>
+<li>A workstation <strong>without an owner</strong> (shown as <strong>No owner</strong>) is for agent managers only, until they set its owner.</li>
+</ul>
+<p>On <strong>robot</strong> agents people with <strong>Manage agents</strong> capture; people who edit tasks capture there only after <strong>Allow capture by task editors</strong> in the actions menu (shown as <strong>Capture allowed</strong>). Running tasks on robots by hand is not limited this way. Changes are recorded in the audit log.</p>
+<h3 id="agent-identity"><a class="anchor" href="#agent-identity" aria-hidden="true">#</a>Agent identity</h3>
+<p>Besides the shared registration token and its machine key (both stored on the agent machine), every current agent proves itself with <strong>its own secret</strong>. The server issues it the first time the agent connects and keeps only a hash. A connection with the agent&#39;s token and machine key but without its secret is refused with <em>This agent&#39;s identity does not match</em> and recorded in the audit log, so a copied configuration cannot stand in for the agent.</p>
+<ul>
+<li>Once it has its secret, the agent no longer keeps the registration token: the secret alone proves it, and only SYSTEM and administrators on the agent machine can read it (the tray app gets it from the Botream Agent service).</li>
+<li>After reinstalling an agent (the new installation has no secret), or when the real machine is refused, use <strong>Reset identity</strong> in the actions menu: the agent is disconnected, its next connection is trusted and gets a new secret. An agent that had already dropped the token needs it again for that connection: enter it in the agent&#39;s settings (as an administrator) or run <code>Botream.Agent.exe configure --token-stdin</code>.</li>
+<li>Agents too old for a secret show <strong>Unprotected identity</strong> in the <strong>Version</strong> column: update them.</li>
+</ul>
 <blockquote class="callout note"><p><strong>Note:</strong> When the server offers a newer agent installer, the <strong>Version</strong> column shows <strong>Update to</strong> <em>version</em>. Installed agents update themselves while no task runs, unless <strong>Update agents automatically</strong> is off in <a href="settings">Settings</a>. See <a href="upgrade-backup">Upgrade and backup</a>.</p>
 </blockquote>
 <h2 id="agent-statuses"><a class="anchor" href="#agent-statuses" aria-hidden="true">#</a>Agent statuses</h2>
@@ -213,11 +228,11 @@
 </thead>
 <tbody><tr>
 <td><strong>Run</strong> dialog, a specific agent</td>
-<td>That agent, if it is approved, online and idle; otherwise the run is refused.</td>
+<td>That agent, if it is approved, online and idle, and not someone else&#39;s workstation; otherwise the run is refused.</td>
 </tr>
 <tr>
 <td><strong>Run</strong> dialog, <strong>Any available agent</strong></td>
-<td>The first idle, online and approved agent (in name order).</td>
+<td>The first idle, online and approved robot agent or workstation of your own (in name order).</td>
 </tr>
 <tr>
 <td>Schedule, an agent</td>
@@ -239,9 +254,9 @@
       <a class="prev" href="ai"><span>Previous</span>AI features</a>
       <a class="next" href="running-tasks"><span>Next</span>Running tasks</a>
     </nav>
-    <footer class="footer">Botream 0.1.8 · Generated 2026-10-16</footer>
+    <footer class="footer">Botream 0.1.10 · Generated 2026-10-16</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-an-agent-works">How an agent works</a></li><li class="d2"><a href="#the-tray-app">The tray app</a></li><li class="d3"><a href="#dashboard-window">Dashboard window</a></li><li class="d3"><a href="#agent-activity-log">Agent activity log</a></li><li class="d3"><a href="#agent-settings">Agent settings</a></li><li class="d2"><a href="#watching-a-run-on-the-machine">Watching a run on the machine</a></li><li class="d3"><a href="#pause-resume-and-stop">Pause, resume and stop</a></li><li class="d2"><a href="#registration-and-approval">Registration and approval</a></li><li class="d3"><a href="#approving-and-retiring-agents">Approving and retiring agents</a></li><li class="d2"><a href="#agent-statuses">Agent statuses</a></li><li class="d2"><a href="#agent-groups">Agent groups</a></li><li class="d2"><a href="#one-run-at-a-time">One run at a time</a></li><li class="d2"><a href="#how-a-run-picks-its-agent">How a run picks its agent</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-an-agent-works">How an agent works</a></li><li class="d2"><a href="#the-tray-app">The tray app</a></li><li class="d3"><a href="#dashboard-window">Dashboard window</a></li><li class="d3"><a href="#agent-activity-log">Agent activity log</a></li><li class="d3"><a href="#agent-settings">Agent settings</a></li><li class="d2"><a href="#watching-a-run-on-the-machine">Watching a run on the machine</a></li><li class="d3"><a href="#pause-resume-and-stop">Pause, resume and stop</a></li><li class="d2"><a href="#registration-and-approval">Registration and approval</a></li><li class="d3"><a href="#approving-and-retiring-agents">Approving and retiring agents</a></li><li class="d3"><a href="#who-may-use-an-agent-by-hand">Who may use an agent by hand</a></li><li class="d3"><a href="#agent-identity">Agent identity</a></li><li class="d2"><a href="#agent-statuses">Agent statuses</a></li><li class="d2"><a href="#agent-groups">Agent groups</a></li><li class="d2"><a href="#one-run-at-a-time">One run at a time</a></li><li class="d2"><a href="#how-a-run-picks-its-agent">How a run picks its agent</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

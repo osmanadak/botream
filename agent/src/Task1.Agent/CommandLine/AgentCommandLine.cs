@@ -19,9 +19,10 @@ public static class AgentCommandLine
 
     private const string Help = """
         Botream.Agent.exe configure [--server <url>] [--name <agent name>] [--unattended true|false]
-                                  [--token-stdin | --token-env <variable>]
+                                  [--token-stdin | --token-env <variable>] [--http-updates true|false]
             Writes this machine's agent settings (%ProgramData%\Botream\agent.json). The running
-            agent picks them up by itself.
+            agent picks them up by itself. --http-updates false: no automatic updates while the
+            server address is http:// (use https).
 
         Botream.Agent.exe autologon enable --user <DOMAIN\user | user> [--password-stdin | --password-env <variable>]
         Botream.Agent.exe autologon disable
@@ -72,6 +73,8 @@ public static class AgentCommandLine
 
     private static int Configure(Options options)
     {
+        // The folder's access rules first: settings a standard user planted are put aside, not edited.
+        foreach (var note in MachineDataFolder.Secure()) Console.WriteLine($"Note: {note}");
         var store = AgentSettingsStore.ForMachine();
         var settings = store.Load();
         if (options.Value("server") is { } server)
@@ -91,6 +94,10 @@ public static class AgentCommandLine
         {
             settings.Unattended = bool.TryParse(unattended, out var value) ? value : throw new ArgumentException("--unattended must be true or false");
         }
+        if (options.Value("http-updates") is { } httpUpdates)
+        {
+            settings.AllowHttpUpdates = bool.TryParse(httpUpdates, out var value) ? value : throw new ArgumentException("--http-updates must be true or false");
+        }
         if (ReadSecret(options, "token", "Registration token: ", required: false) is { } token) settings.RegistrationToken = token;
 
         store.Save(settings);
@@ -99,6 +106,7 @@ public static class AgentCommandLine
         Console.WriteLine($"  Agent name: {settings.AgentName}");
         Console.WriteLine($"  Token:      {(settings.RegistrationToken.Length > 0 ? "set" : "missing")}");
         Console.WriteLine($"  Mode:       {(settings.Unattended ? "unattended robot machine" : "workstation")}");
+        Console.WriteLine($"  Updates:    {(settings.AllowHttpUpdates ? "also over http" : "https only")}");
         if (settings.Unattended && !AutoLogon.Status().Enabled)
         {
             Console.WriteLine("Note: automatic sign-in is off; run `Botream.Agent.exe autologon enable --user <account>`.");

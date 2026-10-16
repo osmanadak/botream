@@ -15,7 +15,7 @@ import type { z } from 'zod';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
-import { permissionsOf, rolePermissions, sortedRoleNames, USER_ROLES_INCLUDE, type AccessService } from './access-service.js';
+import { isAdmin, permissionsOf, rolePermissions, sortedRoleNames, USER_ROLES_INCLUDE, type AccessService } from './access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import { parseDirectoryGroups } from './directory-service.js';
 
@@ -163,6 +163,7 @@ export class UserService {
   async updateRole(id: number, input: UpdateRoleInput, actor: AuthUser, ipAddress: string): Promise<RoleDto> {
     const role = await this.prisma.role.findUnique({ where: { id } });
     if (!role) throw AppError.notFound('Role not found');
+    if (role.isSystem) this.assertAdminActor(actor, `change the ${role.name} role`);
     const renamed = input.name !== undefined && input.name !== role.name;
     if (role.isSystem && renamed) throw AppError.badRequest(`The ${role.name} role cannot be renamed`);
     if (renamed) await this.assertRoleNameFree(input.name!, id);
@@ -218,6 +219,7 @@ export class UserService {
   async create(input: CreateUserInput, actor: AuthUser, ipAddress: string): Promise<UserDto> {
     await this.assertUnique({ username: input.username, email: input.email });
     const roles = await this.resolveRoles(input.roles);
+    if (roles.some((role) => role.isSystem)) this.assertAdminActor(actor, `give the ${ADMIN_ROLE_NAME} role`);
     await this.license?.assertUserSeats({ userId: null, isActive: input.isActive, roleIds: roles.map((role) => role.id) });
 
     const user = await this.prisma.user.create({
@@ -260,6 +262,8 @@ export class UserService {
     const newRoles = rolesChange ? await this.resolveRoles(input.roles!) : currentRoles;
     const hadAdmin = currentRoles.some((role) => role.isSystem);
     const keepsAdmin = newRoles.some((role) => role.isSystem);
+    if (hadAdmin) this.assertAdminActor(actor, `change ${ADMIN_ROLE_NAME} accounts`);
+    if (keepsAdmin && !hadAdmin) this.assertAdminActor(actor, `give the ${ADMIN_ROLE_NAME} role`);
 
     const isSelf = existing.id === actor.id;
     if (isSelf && input.isActive === false) throw AppError.badRequest('You cannot deactivate your own account');
@@ -314,7 +318,10 @@ export class UserService {
     const existing = await this.prisma.user.findUnique({ where: { id }, include: USER_ROLES_INCLUDE });
     if (!existing) throw AppError.notFound('User not found');
     if (!existing.isActive) return;
-    if (existing.roles.some((link) => link.role.isSystem)) await this.assertAnotherActiveAdmin(id);
+    if (existing.roles.some((link) => link.role.isSystem)) {
+      this.assertAdminActor(actor, `deactivate ${ADMIN_ROLE_NAME} accounts`);
+      await this.assertAnotherActiveAdmin(id);
+    }
 
     await this.prisma.user.update({ where: { id }, data: { isActive: false } });
     this.access.invalidate(id);
@@ -363,6 +370,14 @@ export class UserService {
       const taken = await this.prisma.user.findUnique({ where: { email: fields.email } });
       if (taken) throw AppError.conflict('Email is already in use');
     }
+  }
+
+  /**
+   * Admin accounts and the Admin role are for Admins: Manage users alone must not lead to Admin
+   * (by granting the role, resetting an Admin's password or adding directory groups to the role).
+   */
+  private assertAdminActor(actor: AuthUser, what: string): void {
+    if (!isAdmin(actor)) throw AppError.forbidden(`Only members of the ${ADMIN_ROLE_NAME} role can ${what}`);
   }
 
   private async assertAnotherActiveAdmin(excludedUserId: number): Promise<void> {

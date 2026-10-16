@@ -20,6 +20,8 @@ public interface IAgentChannel
 public static class AgentEvents
 {
     public const string Heartbeat = "agent:heartbeat";
+    /// <summary>The server issues the agent its own secret (<c>{ secret }</c>, acknowledged with <c>{ ok }</c>).</summary>
+    public const string Secret = "agent:secret";
     public const string Execute = "task:execute";
     public const string Cancel = "task:cancel";
     public const string Status = "task:status";

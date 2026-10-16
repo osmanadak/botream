@@ -15,6 +15,8 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
 
     public WebCaptureBridgeTests()
     {
+        // Not the installed agent's pinned extension (HKLM): any extension, as in development.
+        WebCaptureBridge.AllowedExtensionIds = new HashSet<string>();
         _bridge = new WebCaptureBridge(new AgentActivityLog(), NullLogger<WebCaptureBridge>.Instance, _port);
         Assert.True(_bridge.Start());
     }
@@ -30,11 +32,24 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
         return port;
     }
 
-    private async Task<ClientWebSocket> ConnectAsync(string origin)
+    /// <summary>Connects and pairs, as the extension does the first time (the agent issues a key).</summary>
+    private Task<ClientWebSocket> ConnectAsync(string origin) => ConnectAsync(origin, _port);
+
+    private static async Task<ClientWebSocket> ConnectAsync(string origin, int port)
+    {
+        var client = await OpenAsync(origin, port);
+        await SendAsync(client, new { type = "hello", version = "0.3.0", browser = "Chrome", nonce = ExtensionPairings.NewNonce() });
+        Assert.Equal("auth:pair", (await ReceiveAsync(client)).GetProperty("type").GetString());
+        Assert.Equal("auth:ok", (await ReceiveAsync(client)).GetProperty("type").GetString());
+        return client;
+    }
+
+    /// <summary>The WebSocket only, before hello.</summary>
+    private static async Task<ClientWebSocket> OpenAsync(string origin, int port)
     {
         var client = new ClientWebSocket();
         client.Options.SetRequestHeader("Origin", origin);
-        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{_port}/"), CancellationToken.None);
+        await client.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
         return client;
     }
 
@@ -56,9 +71,36 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task An_installed_agent_accepts_only_the_Botream_extension()
+    {
+        WebCaptureBridge.AllowedExtensionIds = new HashSet<string> { "abcdefghijklmnopabcdefghijklmnop" };
+        try
+        {
+            using var botream = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
+            Assert.Equal(WebSocketState.Open, botream.State);
+            await Assert.ThrowsAnyAsync<WebSocketException>(() => ConnectAsync("chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba"));
+            await Assert.ThrowsAnyAsync<WebSocketException>(() => ConnectAsync("https://example.com"));
+        }
+        finally
+        {
+            WebCaptureBridge.AllowedExtensionIds = new HashSet<string>();
+        }
+    }
+
+    [Theory]
+    [InlineData("chrome-extension://abcdefghijklmnopabcdefghijklmnop", true)]
+    [InlineData("chrome-extension://ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOP/", true)]
+    [InlineData("chrome-extension://abc", false)]
+    [InlineData("chrome-extension://qrstuvwxyzqrstuvwxyzqrstuvwxyzqr", false)]
+    [InlineData("moz-extension://abcdefghijklmnopabcdefghijklmnop", false)]
+    [InlineData("", false)]
+    public void Extension_origins_must_be_real_extension_ids(string origin, bool allowed) =>
+        Assert.Equal(allowed, ExtensionOrigins.IsAllowed(origin, new HashSet<string>()));
+
+    [Fact]
     public async Task Relays_a_capture_between_agent_and_extension()
     {
-        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
         await WaitUntil(() => _bridge.IsExtensionConnected);
 
         var finished = new TaskCompletionSource<WebCaptureResult>();
@@ -80,7 +122,7 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     [Fact]
     public async Task Reports_failure_when_the_extension_disconnects_mid_capture()
     {
-        var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        var extension = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
         await WaitUntil(() => _bridge.IsExtensionConnected);
         var finished = new TaskCompletionSource<WebCaptureResult>();
         _bridge.CaptureFinished += result => finished.TrySetResult(result);
@@ -95,8 +137,8 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     [Fact]
     public async Task Offers_the_capture_to_every_browser_and_cancels_the_others_after_a_pick()
     {
-        using var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnop");
-        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcba");
+        using var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
+        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba");
         await WaitUntil(() => _bridge.IsExtensionConnected);
         await Task.Delay(100);
         var results = new List<WebCaptureResult>();
@@ -121,8 +163,8 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     [Fact]
     public async Task Keeps_capturing_while_another_browser_is_connected()
     {
-        var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnop");
-        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcba");
+        var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
+        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba");
         await WaitUntil(() => _bridge.IsExtensionConnected);
         await Task.Delay(100);
         var results = new List<WebCaptureResult>();
@@ -143,7 +185,7 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     [Fact]
     public async Task A_browser_ui_element_captured_first_wins_and_cancels_the_extension()
     {
-        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
         await WaitUntil(() => _bridge.IsExtensionConnected);
         var results = new List<WebCaptureResult>();
         _bridge.CaptureFinished += results.Add;
@@ -169,7 +211,7 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     [Fact]
     public async Task A_browser_ui_element_after_the_extensions_pick_is_ignored()
     {
-        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
         await WaitUntil(() => _bridge.IsExtensionConnected);
         var results = new List<WebCaptureResult>();
         _bridge.CaptureFinished += results.Add;
@@ -208,9 +250,7 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
         var port = FreePort();
         var bridge = new WebCaptureBridge(new AgentActivityLog(), NullLogger<WebCaptureBridge>.Instance, port, confirmCancel: confirmation);
         Assert.True(bridge.Start());
-        var extension = new ClientWebSocket();
-        extension.Options.SetRequestHeader("Origin", "chrome-extension://abcdefghijklmnop");
-        await extension.ConnectAsync(new Uri($"ws://127.0.0.1:{port}/"), CancellationToken.None);
+        var extension = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop", port);
         for (var i = 0; i < 100 && !bridge.IsExtensionConnected; i++) await Task.Delay(20);
         var results = new List<WebCaptureResult>();
         bridge.CaptureFinished += results.Add;
@@ -267,7 +307,7 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     [Fact]
     public async Task Without_a_dialog_Esc_cancels_right_away()
     {
-        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnop");
+        using var extension = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
         await WaitUntil(() => _bridge.IsExtensionConnected);
         var results = new List<WebCaptureResult>();
         _bridge.CaptureFinished += results.Add;
@@ -281,8 +321,8 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     [Fact]
     public async Task Asks_the_browsers_for_an_extraction_preview_and_takes_the_one_with_the_page()
     {
-        using var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnop");
-        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcba");
+        using var chrome = await ConnectAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop");
+        using var edge = await ConnectAsync("chrome-extension://ponmlkjihgfedcbaponmlkjihgfedcba");
         await WaitUntil(() => _bridge.IsExtensionConnected);
         await Task.Delay(100);
         var columns = new[] { new Task1.Agent.Core.Interfaces.WebExtractColumn("Title", "./h3", "text") };
@@ -321,6 +361,127 @@ public sealed class WebCaptureBridgeTests : IAsyncDisposable
     {
         await Assert.ThrowsAsync<WebSocketException>(() => ConnectAsync(origin));
         Assert.False(_bridge.IsExtensionConnected);
+    }
+
+    [Fact]
+    public async Task A_paired_extension_and_the_agent_prove_to_each_other_that_they_know_the_key()
+    {
+        const string origin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+        // First connection: the agent issues the pairing, the extension keeps it.
+        using var first = await OpenAsync(origin, _port);
+        await SendAsync(first, new { type = "hello", version = "0.3.0", browser = "Chrome", nonce = ExtensionPairings.NewNonce() });
+        var pairing = await ReceiveAsync(first);
+        Assert.Equal("auth:pair", pairing.GetProperty("type").GetString());
+        var pairingId = pairing.GetProperty("pairingId").GetString()!;
+        var key = Convert.FromBase64String(pairing.GetProperty("key").GetString()!);
+        Assert.Equal(32, key.Length);
+        Assert.Equal("auth:ok", (await ReceiveAsync(first)).GetProperty("type").GetString());
+
+        // Next time: the agent proves it knows the key first, then the extension.
+        using var again = await OpenAsync(origin, _port);
+        var nonce = ExtensionPairings.NewNonce();
+        await SendAsync(again, new { type = "hello", version = "0.3.0", browser = "Chrome", nonce, pairingId });
+        var challenge = await ReceiveAsync(again);
+        Assert.Equal("auth:challenge", challenge.GetProperty("type").GetString());
+        var agentNonce = challenge.GetProperty("nonce").GetString()!;
+        Assert.Equal(ExtensionPairings.Proof(key, "agent", nonce, agentNonce), challenge.GetProperty("proof").GetString());
+        await SendAsync(again, new { type = "auth:response", proof = ExtensionPairings.Proof(key, "extension", agentNonce, nonce) });
+        Assert.Equal("auth:ok", (await ReceiveAsync(again)).GetProperty("type").GetString());
+        Assert.True(await _bridge.StartCaptureAsync("cap-paired"));
+        Assert.Equal("capture:start", (await ReceiveAsync(again)).GetProperty("type").GetString());
+    }
+
+    [Fact]
+    public async Task Refuses_a_wrong_proof_and_a_pairing_it_never_issued()
+    {
+        const string origin = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+        using var paired = await OpenAsync(origin, _port);
+        await SendAsync(paired, new { type = "hello", version = "0.3.0", browser = "Chrome", nonce = ExtensionPairings.NewNonce() });
+        var pairingId = (await ReceiveAsync(paired)).GetProperty("pairingId").GetString()!;
+        await ReceiveAsync(paired);
+        paired.Abort();
+
+        // Someone who knows the pairing id but not the key.
+        using var guesser = await OpenAsync(origin, _port);
+        await SendAsync(guesser, new { type = "hello", version = "0.3.0", browser = "Chrome", nonce = ExtensionPairings.NewNonce(), pairingId });
+        Assert.Equal("auth:challenge", (await ReceiveAsync(guesser)).GetProperty("type").GetString());
+        await SendAsync(guesser, new { type = "auth:response", proof = Convert.ToBase64String(new byte[32]) });
+        await Assert.ThrowsAnyAsync<Exception>(async () => Assert.Equal("auth:ok", (await ReceiveAsync(guesser)).GetProperty("type").GetString()));
+        Assert.False(_bridge.IsExtensionConnected);
+
+        // An extension paired with another agent is told so (it then offers to pair again).
+        using var stranger = await OpenAsync(origin, _port);
+        await SendAsync(stranger, new { type = "hello", version = "0.3.0", browser = "Chrome", nonce = ExtensionPairings.NewNonce(), pairingId = "0123456789abcdef0123456789abcdef" });
+        Assert.Equal("auth:unknown", (await ReceiveAsync(stranger)).GetProperty("type").GetString());
+        Assert.False(_bridge.IsExtensionConnected);
+    }
+
+    [Fact]
+    public async Task An_extension_from_before_pairing_still_connects()
+    {
+        using var old = await OpenAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop", _port);
+        await SendAsync(old, new { type = "hello", version = "0.2.8", browser = "Chrome" });
+        await WaitUntil(() => _bridge.IsExtensionConnected);
+    }
+
+    [Fact]
+    public async Task Refuses_programs_the_peer_check_turns_down()
+    {
+        var port = FreePort();
+        await using var bridge = new WebCaptureBridge(new AgentActivityLog(), NullLogger<WebCaptureBridge>.Instance, port, peers: new RefuseAll());
+        Assert.True(bridge.Start());
+        await Assert.ThrowsAnyAsync<Exception>(() => OpenAsync("chrome-extension://abcdefghijklmnopabcdefghijklmnop", port));
+        Assert.False(bridge.IsExtensionConnected);
+    }
+
+    private sealed class RefuseAll : IBridgePeers
+    {
+        public string? Refusal(IPEndPoint remote, IPEndPoint local) => "not a browser";
+    }
+
+    [Fact]
+    public async Task The_peer_check_finds_the_connecting_process_and_lets_only_browsers_in()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            using var client = new TcpClient();
+            await client.ConnectAsync(IPAddress.Loopback, ((IPEndPoint)listener.LocalEndpoint).Port);
+            using var accepted = await listener.AcceptTcpClientAsync();
+            // This test process connected: found, in this session, and it is no browser.
+            var refusal = new BrowserPeers().Refusal((IPEndPoint)accepted.Client.RemoteEndPoint!, (IPEndPoint)accepted.Client.LocalEndPoint!);
+            Assert.NotNull(refusal);
+            Assert.Contains($"process {Environment.ProcessId}", refusal);
+            Assert.Contains("is not Chrome or Edge", refusal);
+        }
+        finally
+        {
+            listener.Stop();
+        }
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        Assert.True(BrowserPeers.IsBrowser(Path.Combine(programFiles, @"Google\Chrome\Application\chrome.exe")));
+        Assert.True(BrowserPeers.IsBrowser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe")));
+        Assert.False(BrowserPeers.IsBrowser(@"C:\Temp\chrome.exe"));
+        Assert.False(BrowserPeers.IsBrowser(Path.Combine(programFiles, @"Botream\python.exe")));
+        Assert.False(BrowserPeers.IsBrowser(null));
+    }
+
+    [Fact]
+    public void Keeps_the_pairings_encrypted_for_this_user()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"task1-pairings-{Guid.NewGuid():N}.dat");
+        try
+        {
+            var (id, key) = new ExtensionPairings(path).Issue();
+            Assert.DoesNotContain(Convert.ToBase64String(key), File.ReadAllText(path));
+            Assert.Equal(key, new ExtensionPairings(path).KeyOf(id));
+            Assert.Null(new ExtensionPairings(path).KeyOf("unknown"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

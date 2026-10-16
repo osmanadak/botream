@@ -100,9 +100,41 @@ export const agentDtoSchema = z.object({
   /** The agent reported its network cards, so its machine can be woken with Wake-on-LAN. */
   canWake: z.boolean(),
   mode: z.enum(AGENT_MODES),
+  /** Workstations: the person it belongs to (only they and agent managers run tasks and capture on it). */
+  owner: z.object({ id: z.number().int(), username: z.string() }).nullable(),
+  /** Robots: people who edit tasks may capture elements on it (agent managers always may). */
+  allowCapture: z.boolean(),
+  /**
+   * The agent's identity: `secured` it proves itself with its own secret; `pending` it supports one
+   * and gets it when it next connects; `legacy` it is too old for one (anyone with its token and
+   * machine key can stand in for it — update it).
+   */
+  identity: z.enum(['secured', 'pending', 'legacy']),
 });
 export type AgentDto = z.infer<typeof agentDtoSchema>;
 export const agentListSchema = z.array(agentDtoSchema);
+
+/** `PUT /api/agents/:id/access`: who may use the agent by hand (agent managers). */
+export const updateAgentAccessSchema = z.object({
+  ownerUserId: z.number().int().positive().nullable().optional(),
+  allowCapture: z.boolean().optional(),
+});
+export type UpdateAgentAccessRequest = z.infer<typeof updateAgentAccessSchema>;
+
+// ─── Agent identity ───────────────────────────────────────────────────
+// Every agent proves itself with its own secret besides the shared registration token and its
+// machine key (both readable on the agent machine). The server issues the secret on the first
+// connection of an agent that announces AGENT_SECRET_CAPABILITY and has none yet (trust on first
+// use): `agent:secret { secret }`, acknowledged once stored. From then on the handshake must carry
+// it as `agentSecret`; "Reset identity" on the Agents page clears it, so the next connection
+// gets a new one.
+
+/** Capability of agents that keep their own secret. */
+export const AGENT_SECRET_CAPABILITY = 'agent-secret';
+/** Server → agent: the agent's new secret `{ secret }` (64 hex characters); ack `{ stored: true }`. */
+export const AGENT_SECRET_EVENT = 'agent:secret';
+/** Handshake auth field carrying the secret. */
+export const AGENT_SECRET_FIELD = 'agentSecret';
 
 /**
  * A wired network card of an agent machine: its MAC address and the broadcast address of its
@@ -135,7 +167,11 @@ export function wakeTargetsOf(value: unknown): WakeTarget[] {
 
 /** Handshake `auth` payload of an agent connection. */
 export const agentHandshakeSchema = z.object({
-  token: z.string().min(1),
+  /**
+   * The shared AGENT_REGISTRATION_TOKEN. Agents drop it once the server issued them their own
+   * secret (it is readable by others on the agent machine); then the secret alone proves the agent.
+   */
+  token: z.preprocess((value) => (value === '' ? undefined : value), z.string().min(1).optional()),
   machineKey: z.string().min(16).max(255),
   name: z.string().trim().min(1).max(100),
   machineName: z.string().max(255).optional(),
@@ -154,6 +190,8 @@ export const agentHandshakeSchema = z.object({
    * run schedules, triggers and queues.
    */
   unattended: z.preprocess((value) => (value === 'true' ? true : value === 'false' ? false : value), z.boolean()).optional(),
+  /** The agent's own secret (see AGENT_SECRET_EVENT); absent until it was issued one. */
+  [AGENT_SECRET_FIELD]: z.string().max(200).optional(),
 });
 export type AgentHandshake = z.infer<typeof agentHandshakeSchema>;
 

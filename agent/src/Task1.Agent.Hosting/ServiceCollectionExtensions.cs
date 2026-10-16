@@ -26,6 +26,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ExecutionHost>();
         // Started only by hosts in the user's session (the tray app): Chrome runs there.
         services.TryAddSingleton<IRobotBrowserPicker, Task1.Agent.Automation.Web.RobotBrowserPicker>();
+        // Only this session's Chrome or Edge, with an extension paired with this agent.
+        services.TryAddSingleton<IBridgePeers, BrowserPeers>();
+        services.TryAddSingleton(_ => ExtensionPairings.ForCurrentUser());
         services.AddSingleton<WebCaptureBridge>();
         // Triggers: the folders, mailboxes and key combinations the server asks this agent to watch.
         services.TryAddSingleton<Triggers.ITriggerServer, Triggers.ServerTriggerServer>();

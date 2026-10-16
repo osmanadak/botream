@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, readdir, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AgentInstallerDto } from '@task1/shared';
+import { UPDATE_SIGNING_PUBLIC_KEY, verifyUpdateSignature } from './agent-update-signature.js';
 
 const AGENT_INSTALLER = /^Botream-Agent-(\d+)\.(\d+)\.(\d+)\.msi$/i;
 
@@ -33,26 +34,45 @@ export async function findAgentInstaller(downloadsDir: string | null): Promise<A
 /** Compound File header: every MSI starts with it. */
 const MSI_MAGIC = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
 
-/** The name an uploaded installer must have, or why not. */
-export function checkInstallerUpload(fileName: string, content: Buffer): string | null {
+/**
+ * The name an uploaded installer must have and its signature (the `.sig` the build made next to
+ * it, tools/Botream.UpdateSigner), or why it is refused. Agents run it as LocalSystem: only
+ * packages from the build machine are accepted, whoever uploads them.
+ */
+export function checkInstallerUpload(fileName: string, content: Buffer, signature: string | null | undefined, publicKeyPem = UPDATE_SIGNING_PUBLIC_KEY): string | null {
   if (!AGENT_INSTALLER.test(fileName)) return 'The file must be named Botream-Agent-<major>.<minor>.<patch>.msi';
   if (content.length < 1024 || !content.subarray(0, 8).equals(MSI_MAGIC)) return 'The file is not a Windows Installer package (.msi)';
+  const sha256 = createHash('sha256').update(content).digest('hex');
+  if (!verifyUpdateSignature(signature, { fileName, version: versionOf(fileName).join('.'), sha256, sizeBytes: content.length }, publicKeyPem)) {
+    return "The installer's signature is missing or not valid: upload the .msi together with its .sig file from the same build";
+  }
   return null;
 }
 
 /**
- * Puts a new agent installer where agents and administrators download it (atomically: written
- * next to it first). Replaces a file of the same version; older versions stay for the record.
+ * Puts a new agent installer and its signature where agents and administrators download them
+ * (atomically: written next to them first, the signature before the package). Replaces a file of
+ * the same version; older versions stay for the record.
  */
-export async function saveAgentInstaller(downloadsDir: string, fileName: string, content: Buffer): Promise<AgentInstallerDto> {
-  const problem = checkInstallerUpload(fileName, content);
+export async function saveAgentInstaller(downloadsDir: string, fileName: string, content: Buffer, signature: string, publicKeyPem = UPDATE_SIGNING_PUBLIC_KEY): Promise<AgentInstallerDto> {
+  const problem = checkInstallerUpload(fileName, content, signature, publicKeyPem);
   if (problem) throw new Error(problem);
   await mkdir(downloadsDir, { recursive: true });
   const target = join(downloadsDir, fileName);
-  const temporary = `${target}.uploading`;
-  await writeFile(temporary, content);
-  await rename(temporary, target);
+  await writeFile(`${target}.sig.uploading`, `${signature.trim()}\n`);
+  await rename(`${target}.sig.uploading`, `${target}.sig`);
+  await writeFile(`${target}.uploading`, content);
+  await rename(`${target}.uploading`, target);
   return { fileName, version: versionOf(fileName).join('.'), url: `/downloads/${encodeURIComponent(fileName)}`, sizeBytes: content.length };
+}
+
+/** The signature next to an installer (`<file>.sig`), or null when there is none. */
+export async function readInstallerSignature(downloadsDir: string, fileName: string): Promise<string | null> {
+  try {
+    return (await readFile(join(downloadsDir, `${fileName}.sig`), 'utf8')).trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 /** SHA-256 of the installers, computed once per file version (name, size, modification time). */

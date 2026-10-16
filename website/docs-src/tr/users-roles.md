@@ -41,6 +41,8 @@ Bir rolün sahip olabileceği yetkiler şunlardır. Sunucu bunları her istekte 
 
 Oturum açan herkes, rolleri ne olursa olsun gösterge panelini ve kendi [Inbox](inbox.html)'ını görür.
 
+> **Önemli:** **Manage users and roles** ve **Manage settings** güçlü yetkilerdir: bunları yalnızca tüm platformu emanet edebileceğiniz kişilere verin. Bazı işler, yetkiler ne olursa olsun **Admin** rolünün üyelerinde kalır: Admin rolünü vermek, Admin hesaplarını değiştirmek, parolalarını sıfırlamak veya devre dışı bırakmak, Admin rolünü değiştirmek, dizin (LDAP) ayarları, [lisans](licenses.html) ve ajan kurulum paketlerini yüklemek. Kayıtlı bir parolanın veya anahtarın gönderildiği yeri değiştirmek (posta sunucusu veya kullanıcı adı, dizinin arama hesabı, yapay zekâ adresi) o parolanın veya anahtarın yeniden girilmesini gerektirir.
+
 ### Sayfalar ve yetkiler {#pages-per-role}
 
 Menü yalnızca kullanıcının yetkilerinin açtığı sayfaları gösterir:
@@ -138,6 +140,8 @@ Parolalar yalnızca bcrypt özetleri olarak saklanır; yöneticiler dahil hiç k
 
 - Kullanıcı adınız ve parolanızla oturum açın. Başarısız bir oturum açma denemesi, kullanıcı adının var olup olmadığını belirtmez.
 - Oturum açma denemeleri dakika başına sınırlandırılır (varsayılan olarak 10); böylece parolalar hızlıca tahmin edilemez.
+- Bir kullanıcı adıyla 5 başarısız denemeden sonra o ad, yeniden denemeden önce bekler: 30 saniye, sonra her yeni başarısızlıkta iki katı, en fazla 15 dakika; hangi bilgisayardan denendiği fark etmez. Bekleme var olmayan adlara da uygulanır; böylece hangi hesapların var olduğu anlaşılmaz. Başarılı bir oturum açma sayacı sıfırlar.
+- Bir ters vekil sunucunun (reverse proxy) arkasında, sınırların her kişinin kendi adresini görmesi için sunucu yapılandırmasında `TRUST_PROXY` ayarını yapın (bkz. [Sunucuyu kurma](install-server.html)).
 - Oturum açtıktan sonra tarayıcı kısa ömürlü bir erişim belirteci (varsayılan olarak 15 dakika) ve bunu arka planda yenileyen bir yenileme çerezi (varsayılan olarak 7 gün) tutar. Botream'i kullandığınız sürece, sekmeler arasında da oturumunuz açık kalır.
 - Kullanıcı menüsündeki (sağ üst) **Sign out** oturumu sonlandırır.
 - Daha önce kullanılmış bir yenileme belirteci yeniden sunulursa Botream onu çalınmış kabul eder: o kullanıcının tüm oturumlarını sonlandırır ve olayı denetim kaydına işler.

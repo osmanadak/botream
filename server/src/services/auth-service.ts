@@ -8,6 +8,7 @@ import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import { DirectoryRejection, DirectoryUnavailable, plainUsername, type DirectoryService, type DirectoryUser } from './directory-service.js';
 import { BCRYPT_ROUNDS, toUserDto, type UserSeatGuard, type UserWithRoles } from './user-service.js';
 import { sortedRoleNames, USER_ROLES_INCLUDE, type AccessService } from './access-service.js';
+import { LoginThrottle } from './login-throttle.js';
 
 export interface AuthConfig {
   accessSecret: string;
@@ -43,9 +44,29 @@ export class AuthService {
     private readonly access?: AccessService,
     /** Refuses directory sign-ins that would need more licensed seats (new users, changed roles). */
     private readonly license?: Pick<UserSeatGuard, 'assertUserSeats'>,
+    /** Failed sign-ins per user name (on top of the per-address rate limit of the route). */
+    private readonly throttle = new LoginThrottle(),
   ) {}
 
   async login(input: LoginRequest, meta: ClientMeta): Promise<IssuedSession> {
+    const waitMs = this.throttle.waitMs(input.username);
+    if (waitMs > 0) {
+      // Not even checked: the right password is refused too while the name waits.
+      await this.audit.record({ userId: null, action: AUDIT_ACTIONS.loginFailed, entityType: 'User', details: { username: input.username, reason: 'throttled' }, ipAddress: meta.ipAddress });
+      throw new AppError(429, 'TOO_MANY_ATTEMPTS', waitMs <= 60_000 ? 'Too many failed sign-ins. Try again in a minute.' : 'Too many failed sign-ins. Try again in a few minutes.');
+    }
+    try {
+      const session = await this.checkedLogin(input, meta);
+      this.throttle.succeed(input.username);
+      return session;
+    } catch (error) {
+      // Wrong passwords and unknown names count; a directory that cannot be reached does not.
+      if (error instanceof AppError && error.statusCode === 401 && error.message === INVALID_CREDENTIALS) this.throttle.fail(input.username);
+      throw error;
+    }
+  }
+
+  private async checkedLogin(input: LoginRequest, meta: ClientMeta): Promise<IssuedSession> {
     const user = await this.prisma.user.findUnique({
       where: { username: input.username },
       include: USER_ROLES_INCLUDE,

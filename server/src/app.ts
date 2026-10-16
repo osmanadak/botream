@@ -72,6 +72,7 @@ import { VaultService } from './services/vault-service.js';
 import { ScheduleService } from './services/schedule-service.js';
 import { Scheduler } from './services/scheduler.js';
 import { SecretBox } from './utils/secret-box.js';
+import { securityHeadersPlugin } from './plugins/security-headers.js';
 import { attachSocketServer } from './socket/index.js';
 import { RealtimeHub } from './socket/realtime-hub.js';
 
@@ -122,6 +123,8 @@ export interface BuildAppOptions {
   wakeSender?: WakeSender;
   /** PEM of the key that verifies license files (default: the built-in one; tests use their own). */
   licensePublicKey?: string;
+  /** PEM of the key agent installers are signed with (default: the build's; tests use their own). */
+  updateSigningPublicKey?: string;
   /** The current time for licensing (tests move it to check trials and expiry). */
   licenseClock?: () => Date;
   /** This server's key for licensing (default: derived from the machine; tests use their own). */
@@ -134,7 +137,13 @@ export interface BuildAppOptions {
 
 export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const loggerOptions = buildLoggerOptions(env);
-  const app = Fastify({ logger: options.logStream && typeof loggerOptions === 'object' ? { ...loggerOptions, transport: undefined, stream: options.logStream } : loggerOptions });
+  const serverOptions: FastifyServerOptions = {
+    logger: options.logStream && typeof loggerOptions === 'object' ? { ...loggerOptions, transport: undefined, stream: options.logStream } : loggerOptions,
+    // Behind a reverse proxy: the client's address and protocol from X-Forwarded-* (see TRUST_PROXY).
+    trustProxy: env.TRUST_PROXY,
+  };
+  const app = Fastify(serverOptions);
+  await app.register(securityHeadersPlugin);
 
   const webRoot = resolveWebRoot(env.WEB_ROOT);
   await app.register(errorHandlerPlugin, { serveWebApp: webRoot !== null });
@@ -148,7 +157,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const accessService = new AccessService(app.prisma);
   await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET, access: accessService });
   // Before the routes: it documents every route registered after it.
-  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.8' });
+  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.10' });
   if (webRoot) await app.register(webAppPlugin, { root: webRoot });
 
   const auditService = new AuditService(app.prisma);
@@ -225,6 +234,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
     agentRegistrationToken: env.AGENT_REGISTRATION_TOKEN ?? null,
     downloadsDir: webRoot ? join(webRoot, 'downloads') : null,
     settingsService,
+    ...(options.updateSigningPublicKey ? { updateSigningPublicKey: options.updateSigningPublicKey } : {}),
   });
   const dashboardService = new DashboardService(app.prisma, agentService);
   const aiClient = new AiClient(settingsService, options.aiFetch);

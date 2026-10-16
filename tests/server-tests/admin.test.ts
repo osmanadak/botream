@@ -146,7 +146,8 @@ describe('system settings', () => {
     expect((await saveSettings({ 'audit.retentionDays': 10 })).statusCode).toBe(400);
     expect((await saveSettings({ 'notifications.scheduleFailureEmails': 'ops@company.com, not-an-email' })).statusCode).toBe(400);
     // Nothing was written by the invalid requests.
-    expect((await call(admin, 'GET', '/api/settings')).json<SettingDto[]>().every((setting) => setting.isDefault)).toBe(true);
+    // (resetData stores agents.requireApproval for the other tests.)
+    expect((await call(admin, 'GET', '/api/settings')).json<SettingDto[]>().filter((setting) => setting.key !== 'agents.requireApproval').every((setting) => setting.isDefault)).toBe(true);
 
     const saved = await saveSettings({ 'executions.retentionDays': 30, 'smtp.host': ' smtp.test.local ' });
     expect(saved.statusCode).toBe(200);
@@ -270,6 +271,10 @@ describe('system settings', () => {
         await saveSettings({ 'smtp.host': 'smtp.test.local', 'smtp.from': 'robots@company.com' });
         replies.push(await socket.emitWithAck(SERVER_MAIL_EVENTS.send, mail(executionId)));
         replies.push(await socket.emitWithAck(SERVER_MAIL_EVENTS.send, mail('999999')));
+        // Another sender address: sent from the settings' address, the requested one is the reply address.
+        replies.push(await socket.emitWithAck(SERVER_MAIL_EVENTS.send, { ...mail(executionId), from: 'The CEO <ceo@company.com>' }));
+        await saveSettings({ 'smtp.allowAnyFrom': true });
+        replies.push(await socket.emitWithAck(SERVER_MAIL_EVENTS.send, { ...mail(executionId), from: 'The CEO <ceo@company.com>' }));
         await socket.emitWithAck(AGENT_EVENTS.complete, { executionId, status: 'Completed' });
       })().catch(() => undefined);
     });
@@ -283,6 +288,8 @@ describe('system settings', () => {
     expect(sent?.message).toMatchObject({ to: ['a@company.com', 'Boss <b@company.com>'], subject: 'Report', text: '<b>Done</b>', html: true });
     expect(sent?.message.attachments?.[0]).toMatchObject({ filename: 'report.txt' });
     expect(sent?.message.attachments?.[0]?.content.toString()).toBe('numbers');
+    expect(sentMail[1]?.message).toMatchObject({ from: '"The CEO" <robots@company.com>', replyTo: ['ceo@company.com'] });
+    expect(sentMail[2]?.message).toMatchObject({ from: 'The CEO <ceo@company.com>' });
   });
 
   it('always uses TLS from the start on port 465 and STARTTLS on 587', () => {

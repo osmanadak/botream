@@ -18,7 +18,8 @@ Editor (web app) ──▶ Botream Server ──▶ Botream Agent (tray app) ─
                                         ws://127.0.0.1:17311
 ```
 
-- Ajan, `127.0.0.1` geri döngü adresinde, `17311` portunda dinler. Ağdan hiçbir şey ona ulaşamaz ve yalnızca tarayıcı eklentilerini kabul eder, web sayfalarını kabul etmez.
+- Ajan, `127.0.0.1` geri döngü adresinde, `17311` portunda dinler. Ağdan hiçbir şey ona ulaşamaz ve yalnızca tarayıcı eklentilerini kabul eder, web sayfalarını kabul etmez; üstelik yalnızca ajanın kendi Windows oturumunda çalışan Chrome ya da Edge'den, aynı bilgisayarda oturum açmış başka kullanıcıların programlarından değil.
+- Eklenti ilk bağlandığında ajanla **eşleşir**: ajan ona bir anahtar verir, ikisi de saklar. Sonraki bağlantılarda her iki taraf da bir şey paylaşmadan önce bu anahtarı bildiğini kanıtlar; böylece eklenti o porta başka bir program dinliyor olsa bile ona hiçbir sayfa göndermez. Ajan yeniden kurulduktan sonra ya da tarayıcıyı başka bir Windows hesabıyla kullandığınızda eklenti **Bu tarayıcının eşleştiği Botream Ajanı değil** derse, penceresindeki **Yeniden eşleştir** düğmesine tıklayın.
 - Yakalama yaptığınız bilgisayarda Botream Agent **tepsi uygulaması** çalışıyor olmalıdır. Kimsenin oturum açmadığı bir makinede yakalama yapılamaz.
 - Bu nedenle yakalamayı hem tarayıcının hem de bir ajanın bulunduğu bir bilgisayarda yaparsınız — genellikle kendi iş istasyonunuzda.
 

@@ -88,8 +88,8 @@ Duraklatma, makineye kısa bir süre ihtiyaç duyduğunuzda veya bir adımı yak
 
 Bir ajan, geçerli bir kayıt belirteciyle ilk kez bağlandığında kendini kaydeder. Bundan sonra ne olacağı **Require approval for new agents** ayarına bağlıdır (bkz. [Ayarlar](settings.html)):
 
-- **Off** (varsayılan): yeni ajan hemen görev çalıştırabilir.
-- **On**: ajan **Waiting for approval** durumunda kaydedilir ve bir yönetici onaylayana kadar hiçbir şey çalıştırmaz. Tepsi uygulaması kehribar renkli bir simgeyle *Waiting for administrator approval* gösterir.
+- **On** (varsayılan): ajan **Waiting for approval** durumunda kaydedilir ve bir yönetici onaylayana kadar hiçbir şey çalıştırmaz. Tepsi uygulaması kehribar renkli bir simgeyle *Waiting for administrator approval* gösterir.
+- **Off**: yeni ajan hemen görev çalıştırabilir. Bu durumda kayıt belirtecine sahip herkes çalıştırma alan bir makine ekleyebilir; bu yüzden çok sayıda ajanı bir kerede kurmuyorsanız ayarı açık bırakın. Ayarı daha önce kaydetmiş sunucular kendi değerlerini korur.
 
 ### Ajanları onaylama ve kullanımdan kaldırma {#approving-and-retiring-agents}
 
@@ -105,6 +105,24 @@ Tablo her ajanı makine adı ve IP adresi, **Status**, **Groups**, **Version**, 
 | **Activate** | Devre dışı bırakılmış bir ajan yeniden bağlanabilir ve görev çalıştırabilir. |
 
 Her onay, reddetme, etkinleştirme ve devre dışı bırakma [denetim kaydına](monitoring.html#audit-log) işlenir.
+
+### Bir ajanı elle kim kullanabilir {#who-may-use-an-agent-by-hand}
+
+Bir **iş istasyonu** ajanındaki görev orada oturum açmış kişi olarak çalışır: onun masaüstünde, tarayıcısında ve dosyalarıyla. Bu yüzden her iş istasyonunun bir sahibi vardır:
+
+- Sahibini işlemler menüsündeki **Set owner…** ile belirleyin; **Access** sütunu sahibi gösterir.
+- Üzerinde yalnızca **sahibi** ve **Manage agents** iznine sahip kişiler elle görev çalıştırır (Run iletişim kutusu, hata ayıklama, buradan çalıştır) ve öğe, pencere, dosya ya da ekran alanı yakalar. **Any available agent** başka birinin iş istasyonunu asla seçmez.
+- **Sahibi olmayan** bir iş istasyonu (**No owner** olarak gösterilir) sahibi belirlenene kadar yalnızca ajan yöneticileri içindir.
+
+**Robot** ajanlarda yakalamayı **Manage agents** iznine sahip kişiler yapar; görev düzenleyenler ancak işlemler menüsünde **Allow capture by task editors** seçildikten sonra yakalama yapabilir (**Capture allowed** olarak gösterilir). Robotlarda elle görev çalıştırma bu şekilde sınırlanmaz. Değişiklikler denetim günlüğüne yazılır.
+
+### Ajan kimliği {#agent-identity}
+
+Ortak kayıt belirteci ve makine anahtarının (ikisi de ajan makinesinde saklanır) yanında, güncel her ajan kendini **kendi gizli anahtarıyla** kanıtlar. Sunucu bu anahtarı ajan ilk bağlandığında verir ve yalnızca özetini saklar. Ajanın belirteci ve makine anahtarıyla gelen ama gizli anahtarı olmayan bir bağlantı *This agent's identity does not match* iletisiyle reddedilir ve denetim günlüğüne yazılır; böylece kopyalanmış bir yapılandırma ajanın yerine geçemez.
+
+- Gizli anahtarını aldıktan sonra ajan kayıt belirtecini artık saklamaz: onu yalnızca gizli anahtar kanıtlar ve ajan makinesinde bu anahtarı yalnızca SYSTEM ile yöneticiler okuyabilir (tepsi uygulaması onu Botream Agent hizmetinden alır).
+- Bir ajanı yeniden kurduktan sonra (yeni kurulumun gizli anahtarı yoktur) ya da gerçek makine reddedildiğinde işlemler menüsündeki **Reset identity**'yi kullanın: ajanın bağlantısı kesilir, bir sonraki bağlantısına güvenilir ve yeni bir gizli anahtar alır. Belirteci zaten bırakmış bir ajan bu bağlantı için onu yeniden ister: ajanın ayarlarına (yönetici olarak) girin ya da `Botream.Agent.exe configure --token-stdin` komutunu çalıştırın.
+- Gizli anahtar için fazla eski ajanlar **Version** sütununda **Unprotected identity** gösterir: onları güncelleyin.
 
 > **Not:** Sunucu daha yeni bir ajan yükleyicisi sunduğunda **Version** sütununda **Update to** *sürüm* gösterilir. Kurulu ajanlar, [Ayarlar](settings.html) bölümünde **Update agents automatically** kapalı olmadığı sürece, hiçbir görev çalışmıyorken kendilerini günceller. Bkz. [Yükseltme ve yedekleme](upgrade-backup.html).
 
@@ -141,8 +159,8 @@ Bir ajan çalıştırma sırasında bağlantısını kaybederse, sunucu o çalı
 
 | Başlatıldığı yer | Nerede çalışır |
 |--------------|---------------|
-| **Run** iletişim kutusu, belirli bir ajan | Onaylı, çevrimiçi ve boştaysa o ajanda; aksi takdirde çalıştırma reddedilir. |
-| **Run** iletişim kutusu, **Any available agent** | İlk boştaki, çevrimiçi ve onaylı ajanda (ad sırasına göre). |
+| **Run** iletişim kutusu, belirli bir ajan | Onaylı, çevrimiçi ve boştaysa ve başka birinin iş istasyonu değilse o ajanda; aksi takdirde çalıştırma reddedilir. |
+| **Run** iletişim kutusu, **Any available agent** | İlk boştaki, çevrimiçi ve onaylı robot ajanda ya da size ait bir iş istasyonunda (ad sırasına göre). |
 | Zamanlama, bir ajan | O ajanda. |
 | Zamanlama, bir grup | Grubun ilk boştaki, çevrimiçi ve onaylı üyesinde. |
 | Zamanlama, **Any available agent** | İlk boştaki, çevrimiçi ve onaylı ajanda. |

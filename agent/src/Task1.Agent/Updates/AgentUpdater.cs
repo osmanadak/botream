@@ -1,9 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Reflection;
-using System.Security.AccessControl;
 using System.Security.Cryptography;
-using System.Security.Principal;
 using System.Text.Json;
 using Task1.Agent.Hosting;
 
@@ -11,9 +9,13 @@ namespace Task1.Agent.Updates;
 
 /// <summary>
 /// Keeps an installed agent on the version its server offers. Asks the server every half hour
-/// (GET /api/agents/update); when a newer MSI is there and no task runs, downloads it into a
-/// folder only SYSTEM and administrators can write, checks its SHA-256 and starts a silent
+/// (GET /api/agents/update); when a newer MSI is there and no task runs, downloads it from that
+/// server into a folder only SYSTEM and administrators can write, checks its SHA-256 and the build's
+/// signature (<see cref="UpdatePackageSignature"/>; and, when this agent is code-signed, that the
+/// package is signed by the same publisher), holds it open against changes and starts a silent
 /// msiexec. The installer then stops this service, replaces the files and starts the new version.
+/// Over plain http it updates only while AllowHttpUpdates is on (the installer's UPDATEOVERHTTP),
+/// with a warning each time; the signature makes a package changed on the way useless anyway.
 /// </summary>
 public sealed class AgentUpdater(AgentSettingsStore store, ILogger<AgentUpdater> logger) : BackgroundService
 {
@@ -24,6 +26,8 @@ public sealed class AgentUpdater(AgentSettingsStore store, ILogger<AgentUpdater>
 
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(10) };
     private (Version Version, DateTimeOffset At)? _lastAttempt;
+    /// <summary>The package being installed, held open so it cannot be swapped under msiexec.</summary>
+    private FileStream? _installerLock;
 
     public static Version CurrentVersion { get; } =
         Version.TryParse(typeof(AgentUpdater).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+', '-')[0], out var version)
@@ -65,64 +69,110 @@ public sealed class AgentUpdater(AgentSettingsStore store, ILogger<AgentUpdater>
         if (decision == UpdateDecision.WaitUntilIdle) logger.LogInformation("Version {Version} is available; updating once the running task has finished", info!.Installer!.Version);
         if (decision != UpdateDecision.Install) return decision;
 
+        // The package runs as LocalSystem: over plain http anyone on the network path could replace it.
+        if (server.Scheme == Uri.UriSchemeHttp)
+        {
+            if (!settings.AllowHttpUpdates)
+            {
+                logger.LogWarning("Version {Version} is available, but updates over http are turned off for this agent (UPDATEOVERHTTP=0); use an https server address", info!.Installer!.Version);
+                return UpdateDecision.None;
+            }
+            logger.LogWarning("Updating over plain http from {Server}: use an https server address so the package cannot be replaced on the way", server);
+        }
+
         var installer = info!.Installer!;
         _lastAttempt = (Version.Parse(installer.Version), DateTimeOffset.UtcNow);
+        var download = new Uri(server, installer.Url.TrimStart('/'));
+        // From the agent's own server only (an absolute address elsewhere, or http instead of https, is refused).
+        if (Uri.Compare(download, server, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) != 0)
+        {
+            throw new InvalidDataException($"The server offered the update from another address ({download.GetLeftPart(UriPartial.Authority)})");
+        }
         logger.LogInformation("Updating the agent from {Current} to {Version}", CurrentVersion, installer.Version);
-        var msi = await DownloadAsync(new Uri(server, installer.Url.TrimStart('/')), installer, cancellationToken);
-        StartInstaller(msi, installer.Version);
+        var (msi, sha256) = await DownloadAsync(download, installer, cancellationToken);
+        try
+        {
+            // Signed on the build machine, over the very bytes held open for msiexec: neither the
+            // network nor whoever controls the server's downloads folder can make such a package.
+            if (UpdatePackageCheck.Problem(installer, sha256, msi.Length) is { } unsigned) throw new InvalidDataException(unsigned);
+            if (UpdateSignature.Check(Environment.ProcessPath, msi.Name) is { } problem) throw new InvalidDataException(problem);
+            StartInstaller(msi, installer.Version);
+        }
+        catch
+        {
+            await msi.DisposeAsync();
+            throw;
+        }
         return decision;
     }
 
-    private async Task<string> DownloadAsync(Uri url, AgentInstaller installer, CancellationToken cancellationToken)
+    /// <summary>
+    /// Downloads the package and returns it opened for reading with others allowed to read only,
+    /// with its SHA-256: from the checks until the installer has it, nobody can change the file.
+    /// </summary>
+    private async Task<(FileStream Stream, string Sha256)> DownloadAsync(Uri url, AgentInstaller installer, CancellationToken cancellationToken)
     {
         var folder = CreateProtectedFolder(Path.Combine(DataDir, "updates"));
         var path = Path.Combine(folder, $"Botream-Agent-{installer.Version}.msi");
         using (var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
         {
             response.EnsureSuccessStatusCode();
-            await using var file = File.Create(path);
+            await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             await response.Content.CopyToAsync(file, cancellationToken);
         }
 
-        await using var stream = File.OpenRead(path);
-        var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
-        if (!hash.Equals(installer.Sha256, StringComparison.OrdinalIgnoreCase) || stream.Length != installer.SizeBytes)
+        var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
         {
-            throw new InvalidDataException($"The downloaded {installer.FileName} does not match what the server announced (SHA-256 or size)");
+            var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
+            if (!hash.Equals(installer.Sha256, StringComparison.OrdinalIgnoreCase) || stream.Length != installer.SizeBytes)
+            {
+                throw new InvalidDataException($"The downloaded {installer.FileName} does not match what the server announced (SHA-256 or size)");
+            }
+            return (stream, hash);
         }
-        return path;
+        catch
+        {
+            await stream.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>
     /// Runs as LocalSystem, so what it installs must not be replaceable by a standard user: the
-    /// folder is recreated with access for SYSTEM and administrators only.
+    /// folder is recreated with access for SYSTEM and administrators only. A folder someone
+    /// recreated in between (they may create folders in ProgramData) fails the update.
     /// </summary>
-    private static string CreateProtectedFolder(string path)
+    internal static string CreateProtectedFolder(string path)
     {
         if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
-        var security = new DirectorySecurity();
-        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        foreach (var sid in new[] { WellKnownSidType.LocalSystemSid, WellKnownSidType.BuiltinAdministratorsSid })
+        if (Directory.Exists(path)) throw new IOException($"{path} could not be removed");
+        new DirectoryInfo(path).Create(MachineDataFolder.FolderSecurity(usersRead: false));
+        var security = new DirectoryInfo(path).GetAccessControl();
+        if (!MachineDataFolder.IsTrustedOwner(path) || !security.AreAccessRulesProtected)
         {
-            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), FileSystemRights.FullControl,
-                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+            throw new UnauthorizedAccessException($"{path} was created by someone else meanwhile; the update is not installed");
         }
-        new DirectoryInfo(path).Create(security);
         return path;
     }
 
-    /// <summary>Not awaited: the installer stops this service on its way.</summary>
-    private void StartInstaller(string msi, string version)
+    /// <summary>Not awaited: the installer stops this service on its way (and with it the lock on the package).</summary>
+    private void StartInstaller(FileStream msi, string version)
     {
-        var logs = Directory.CreateDirectory(Path.Combine(DataDir, "logs")).FullName;
+        var logs = MachineDataFolder.CreateProtected(Path.Combine(DataDir, "logs")).FullName;
         var log = Path.Combine(logs, $"agent-update-{version}.log");
         var msiexec = Path.Combine(Environment.SystemDirectory, "msiexec.exe");
-        using var process = Process.Start(new ProcessStartInfo(msiexec, $"/i \"{msi}\" /qn /norestart /l*v \"{log}\"") { UseShellExecute = false, CreateNoWindow = true });
+        var start = new ProcessStartInfo(msiexec) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var argument in new[] { "/i", msi.Name, "/qn", "/norestart", "/l*v", log }) start.ArgumentList.Add(argument);
+        using var process = Process.Start(start);
+        _installerLock?.Dispose();
+        _installerLock = msi;
         logger.LogInformation("Started the installer for {Version} (log: {Log})", version, log);
     }
 
     public override void Dispose()
     {
+        _installerLock?.Dispose();
         _http.Dispose();
         base.Dispose();
     }

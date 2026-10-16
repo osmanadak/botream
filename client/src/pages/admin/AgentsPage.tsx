@@ -5,16 +5,19 @@ import {
   CloseOutlined,
   DeleteOutlined,
   EditOutlined,
+  KeyOutlined,
   MoreOutlined,
   PlayCircleOutlined,
   PlusOutlined,
   PoweroffOutlined,
+  SelectOutlined,
   StopOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import type { AdminAgentDto, AgentApprovalStatus, AgentGroupDto, SaveAgentGroupRequest } from '@task1/shared';
 import { AgentModeTag } from '@/components/Common/AgentModeTag';
 import { PageHeader } from '@/components/Common/PageHeader';
-import { useAdminAgents, useAgentGroupMutations, useAgentGroups, useAgentMutations } from '@/hooks/useAdmin';
+import { useAdminAgents, useAgentGroupMutations, useAgentGroups, useAgentMutations, useAgentOwners } from '@/hooks/useAdmin';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime, formatRelativeTime } from '@/utils/format';
@@ -31,10 +34,62 @@ const APPROVAL_TAG: Record<AgentApprovalStatus, { color: string; label: string }
   Rejected: { color: 'error', label: t('Rejected') },
 };
 
+/** Who a workstation agent belongs to: only they (and agent managers) run tasks and capture on it. */
+function OwnerModal({ agent, onClose }: { agent: AdminAgentDto | null; onClose: () => void }) {
+  const { message } = App.useApp();
+  const { data: users = [], isPending } = useAgentOwners(agent !== null);
+  const { access } = useAgentMutations();
+  const [owner, setOwner] = useState<number | null | undefined>(undefined);
+  const chosen = owner === undefined ? (agent?.owner?.id ?? null) : owner;
+  const close = () => {
+    setOwner(undefined);
+    onClose();
+  };
+
+  const save = async () => {
+    if (!agent) return;
+    try {
+      await access.mutateAsync({ id: agent.id, request: { ownerUserId: chosen } });
+      message.success(chosen === null ? t('{name} has no owner now', { name: agent.name }) : t('Owner of {name} saved', { name: agent.name }));
+      close();
+    } catch (error) {
+      message.error(getErrorMessage(error));
+    }
+  };
+
+  return (
+    <Modal
+      title={agent ? t('Owner of {name}', { name: agent.name }) : ''}
+      open={agent !== null}
+      onCancel={close}
+      onOk={() => void save()}
+      okText={t('Save')}
+      okButtonProps={{ loading: access.isPending }}
+      destroyOnHidden
+    >
+      <p style={{ color: palette.textMuted }}>
+        {t('Tasks run on a workstation as the person signed in there, on their desktop and in their browser. Only its owner and agent managers run tasks and capture elements on it.')}
+      </p>
+      <Select<number | null>
+        className="w-full"
+        showSearch
+        loading={isPending}
+        optionFilterProp="label"
+        value={chosen}
+        onChange={(value) => setOwner(value ?? null)}
+        allowClear
+        placeholder={t('No owner (agent managers only)')}
+        options={users.map((user) => ({ value: user.id, label: user.name ? `${user.name} (${user.username})` : user.username }))}
+      />
+    </Modal>
+  );
+}
+
 function AgentsTab() {
   const { message, modal } = App.useApp();
   const { data: agents = [], isPending } = useAdminAgents();
-  const { update, wake } = useAgentMutations();
+  const { update, wake, access, resetIdentity } = useAgentMutations();
+  const [ownerOf, setOwnerOf] = useState<AdminAgentDto | null>(null);
   const latest = useAgentInstaller().data?.version;
   const pendingCount = agents.filter((agent) => agent.isActive && agent.approvalStatus === 'Pending').length;
 
@@ -80,7 +135,41 @@ function AgentsTab() {
     }
   };
 
+  const setCapture = async (agent: AdminAgentDto, allowCapture: boolean) => {
+    try {
+      await access.mutateAsync({ id: agent.id, request: { allowCapture } });
+      message.success(allowCapture ? t('People who edit tasks may now capture on {name}', { name: agent.name }) : t('Only agent managers capture on {name} now', { name: agent.name }));
+    } catch (error) {
+      message.error(getErrorMessage(error));
+    }
+  };
+
+  const confirmReset = (agent: AdminAgentDto) =>
+    modal.confirm({
+      title: t('Reset the identity of {name}?', { name: agent.name }),
+      content: t(
+        'The agent is disconnected. Its next connection is trusted and gets a new secret. Do this after reinstalling the agent, or when it is refused because its identity does not match and you are sure it is the real machine.',
+      ),
+      okText: t('Reset identity'),
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await resetIdentity.mutateAsync(agent.id);
+          message.success(t('The identity of {name} was reset', { name: agent.name }));
+        } catch (error) {
+          message.error(getErrorMessage(error));
+        }
+      },
+    });
+
   const actions = (agent: AdminAgentDto): MenuProps['items'] => [
+    agent.mode === 'workstation'
+      ? { key: 'owner', icon: <UserOutlined />, label: t('Set owner…'), onClick: () => setOwnerOf(agent) }
+      : agent.allowCapture
+        ? { key: 'capture', icon: <SelectOutlined />, label: t('Stop allowing capture'), onClick: () => void setCapture(agent, false) }
+        : { key: 'capture', icon: <SelectOutlined />, label: t('Allow capture by task editors'), onClick: () => void setCapture(agent, true) },
+    { key: 'identity', icon: <KeyOutlined />, label: t('Reset identity'), disabled: agent.identity === 'legacy', onClick: () => confirmReset(agent) },
+    { type: 'divider' as const },
     ...(agent.isActive && agent.status === 'Offline'
       ? [
           {
@@ -143,6 +232,31 @@ function AgentsTab() {
       render: (_, agent) => <AgentModeTag mode={agent.mode} />,
     },
     {
+      title: t('Access'),
+      key: 'access',
+      width: 190,
+      render: (_, agent) =>
+        agent.mode === 'workstation' ? (
+          agent.owner ? (
+            <span className="inline-flex items-center gap-1.5" style={{ color: palette.text }}>
+              <UserOutlined style={{ color: palette.textSubtle }} /> {agent.owner.username}
+            </span>
+          ) : (
+            <Tooltip title={t('Without an owner only agent managers run tasks and capture on it. Set its owner in the menu.')}>
+              <Tag color="warning" style={{ marginInlineEnd: 0 }}>
+                {t('No owner')}
+              </Tag>
+            </Tooltip>
+          )
+        ) : agent.allowCapture ? (
+          <Tooltip title={t('People who edit tasks may capture elements on this robot.')}>
+            <Tag style={{ marginInlineEnd: 0 }}>{t('Capture allowed')}</Tag>
+          </Tooltip>
+        ) : (
+          <span style={{ color: palette.textSubtle }}>{t('Agent managers capture')}</span>
+        ),
+    },
+    {
       title: t('Groups'),
       dataIndex: 'groups',
       render: (groups: AdminAgentDto['groups']) =>
@@ -157,6 +271,13 @@ function AgentsTab() {
           <Tooltip title={agent.osVersion}>
             <span style={{ color: palette.textMuted }}>{agent.agentVersion ?? '–'}</span>
           </Tooltip>
+          {agent.identity === 'legacy' && agent.isActive && (
+            <Tooltip title={t('This agent is too old for its own secret: anyone with its registration token and machine key can stand in for it. Update it.')}>
+              <Tag color="warning" style={{ marginInlineEnd: 0 }}>
+                {t('Unprotected identity')}
+              </Tag>
+            </Tooltip>
+          )}
           {latest && agent.agentVersion && isOlderVersion(agent.agentVersion, latest) && (
             <Tooltip title={t('This server offers {version}. Installed agents update themselves while idle, unless automatic updates are off in Settings.', { version: latest })}>
               <Tag color="processing" style={{ marginInlineEnd: 0 }}>
@@ -220,6 +341,7 @@ function AgentsTab() {
         rowClassName={(agent) => (agent.isActive ? '' : 'opacity-60')}
         locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No agent has connected yet')} /> }}
       />
+      <OwnerModal agent={ownerOf} onClose={() => setOwnerOf(null)} />
     </Card>
   );
 }

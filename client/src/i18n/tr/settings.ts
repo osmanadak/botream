@@ -81,6 +81,9 @@ const tr: Record<string, string> = {
   'Leave empty when the server does not need authentication.': 'Sunucu kimlik doğrulama gerektirmiyorsa boş bırakın.',
   'Sender address': 'Gönderen adresi',
   'The From address of notification emails.': 'Bildirim e-postalarının From (gönderen) adresi.',
+  'Tasks may send from any address': 'Görevler herhangi bir adresten gönderebilir',
+  "Off: mails that tasks send through these settings always come from the sender address above (a --from address becomes the reply address). On: tasks may set any From address, so they can send in other people's names.":
+    'Kapalı: görevlerin bu ayarlarla gönderdiği e-postalar her zaman yukarıdaki gönderen adresinden çıkar (--from adresi yanıt adresi olur). Açık: görevler herhangi bir From adresi kullanabilir, yani başkaları adına gönderebilir.',
   'API base URL': 'API temel URL’si',
   'An OpenAI-compatible chat completions API, e.g. NVIDIA build (https://integrate.api.nvidia.com/v1) or OpenAI (https://api.openai.com/v1).': 'OpenAI uyumlu bir chat completions API\'si, ör. NVIDIA build (https://integrate.api.nvidia.com/v1) veya OpenAI (https://api.openai.com/v1).',
   'API key': 'API anahtarı',

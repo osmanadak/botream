@@ -87,7 +87,8 @@ export class HumanTaskService {
       orderBy: view === 'open' ? { createdAt: 'asc' } : { completedAt: 'desc' },
       ...(view === 'done' ? { take: DONE_LIMIT * 3 } : {}),
     });
-    const visible = rows.filter((row) => this.visibleTo(row, user)).map((row) => this.toDto(row, user));
+    const roleNames = await this.roleNames();
+    const visible = rows.filter((row) => this.visibleTo(row, user, roleNames)).map((row) => this.toDto(row, user));
     return view === 'done' ? visible.slice(0, DONE_LIMIT) : visible;
   }
 
@@ -136,7 +137,7 @@ export class HumanTaskService {
   async handleAgentRequest(agentId: number, payload: HumanTaskRequestPayload): Promise<{ task: HumanTaskDto & { result: HumanTaskValues | null } }> {
     const execution = await this.prisma.execution.findFirst({
       where: { id: BigInt(payload.executionId), agentId, status: { in: ['Pending', 'Running'] } },
-      select: { id: true, task: { select: { name: true } } },
+      select: { id: true, taskId: true, triggeredById: true, task: { select: { name: true } } },
     });
     if (!execution) throw AppError.forbidden('The execution is not running on this agent');
     switch (payload.action) {
@@ -144,14 +145,29 @@ export class HumanTaskService {
         return { task: await this.create(execution.id, execution.task.name, payload) };
       case 'get': {
         await this.expireDue();
-        return { task: this.agentView(await this.rowOrThrow(payload.id)) };
+        return { task: this.agentView(await this.rowForRun(payload.id, execution)) };
       }
       case 'cancel': {
+        await this.rowForRun(payload.id, execution);
         const updated = await this.prisma.humanTask.updateMany({ where: { id: payload.id, status: 'Open' }, data: { status: 'Cancelled', completedAt: new Date() } });
         if (updated.count > 0) this.hub.notifyHumanTasksChanged();
         return { task: this.agentView(await this.rowOrThrow(payload.id)) };
       }
     }
+  }
+
+  /**
+   * A human task a run may read or cancel: one created by a run of the same task or of the same
+   * person (the run that waits for it, or a later one that picks it up). Others' look missing.
+   */
+  private async rowForRun(id: number, run: { id: bigint; taskId: number; triggeredById: number | null }): Promise<TaskRow> {
+    const row = await this.rowOrThrow(id);
+    if (row.executionId === run.id) return row;
+    const creator = row.executionId
+      ? await this.prisma.execution.findUnique({ where: { id: row.executionId }, select: { taskId: true, triggeredById: true } })
+      : null;
+    if (creator && (creator.taskId === run.taskId || (run.triggeredById !== null && creator.triggeredById === run.triggeredById))) return row;
+    throw AppError.notFound(`Human task ${id} not found`);
   }
 
   /** A run ended: the tasks its humantask --action:ask left open go away. */
@@ -200,13 +216,28 @@ export class HumanTaskService {
     if (expired.count > 0) this.hub.notifyHumanTasksChanged();
   }
 
-  private visibleTo(row: Pick<TaskRow, 'assigneesJson'>, user: AuthUser): boolean {
+  /**
+   * Assignees name a user or a role: `user:<name>` and `role:<name>` say which; a bare name is the
+   * role when a role has that name, else the user. So a user named like a role (e.g. an account
+   * called "Finance") does not see that role's tasks unless they hold the role.
+   */
+  private visibleTo(row: Pick<TaskRow, 'assigneesJson'>, user: AuthUser, roleNames: ReadonlySet<string>): boolean {
     if (isAdmin(user)) return true;
     const assignees = parse<string[]>(row.assigneesJson, []);
     if (assignees.length === 0) return true;
-    // The user's name or any of their roles' names.
-    const names = new Set([user.username, ...user.roles].map((name) => name.toLowerCase()));
-    return assignees.some((assignee) => names.has(assignee.trim().toLowerCase()));
+    const username = user.username.toLowerCase();
+    const roles = new Set(user.roles.map((role) => role.toLowerCase()));
+    return assignees.some((entry) => {
+      const assignee = entry.trim().toLowerCase();
+      if (assignee.startsWith('user:')) return assignee.slice(5).trim() === username;
+      if (assignee.startsWith('role:')) return roles.has(assignee.slice(5).trim());
+      return roleNames.has(assignee) ? roles.has(assignee) : assignee === username;
+    });
+  }
+
+  /** Every role's name in lower case (bare assignee names are roles when one has the name). */
+  private async roleNames(): Promise<Set<string>> {
+    return new Set((await this.prisma.role.findMany({ select: { name: true } })).map((role) => role.name.toLowerCase()));
   }
 
   private async rowOrThrow(id: number): Promise<TaskRow> {
@@ -218,7 +249,7 @@ export class HumanTaskService {
   private async visibleOrThrow(id: number, user: AuthUser): Promise<TaskRow> {
     const row = await this.prisma.humanTask.findUnique({ where: { id }, select: TASK_SELECT });
     // Tasks meant for others look like tasks that do not exist.
-    if (!row || !this.visibleTo(row, user)) throw AppError.notFound('Task not found');
+    if (!row || !this.visibleTo(row, user, await this.roleNames())) throw AppError.notFound('Task not found');
     return row;
   }
 
@@ -242,7 +273,8 @@ export class HumanTaskService {
       dueAt: row.dueAt?.toISOString() ?? null,
       completedAt: row.completedAt?.toISOString() ?? null,
       completedBy: row.completedBy?.username ?? null,
-      canComplete: status === 'Open' && user !== null && this.visibleTo(row, user),
+      // Rows reach here for a user only when they may see them (list, get), so they may complete them.
+      canComplete: status === 'Open' && user !== null,
     };
   }
 

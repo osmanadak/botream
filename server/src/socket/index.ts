@@ -56,7 +56,7 @@ import { secretsMatch } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
 import { verifyAccessToken, type AuthUser, type TokenUser } from '../utils/jwt.js';
 import { can, type AccessService } from '../services/access-service.js';
-import { executionRoom, type RealtimeHub } from './realtime-hub.js';
+import { executionIdOfRoom, executionRoom, type RealtimeHub } from './realtime-hub.js';
 
 export interface SocketOptions {
   corsOrigins: string[];
@@ -79,26 +79,52 @@ export interface SocketOptions {
   accessService: AccessService;
 }
 
+/** A connection must pass its namespace's sign-in within this time. */
+const PRE_AUTH_TIMEOUT_MS = 10_000;
+/** Open connections from one address (browsers behind one proxy share it; agents use one each). */
+const MAX_CONNECTIONS_PER_ADDRESS = 200;
+/** Live-log watchers are checked again this often (roles changed, user deactivated). */
+const MONITOR_RECHECK_MS = 60_000;
+
 /**
  * Socket.io on the Fastify HTTP server: `/agents` for agents (registration token + machine
  * key) and `/monitor` for the web UI (access token). Closed together with Fastify.
  */
 export function attachSocketServer(app: FastifyInstance, options: SocketOptions): Server {
+  // Connections that have not signed in yet: a client that does not join a namespace in time is
+  // dropped, and one address may hold only so many connections, so large messages sent before
+  // the handshake is checked cannot pile up in memory.
+  const openByAddress = new Map<string, number>();
   const io = new Server(app.server, {
     cors: { origin: options.corsOrigins, credentials: true },
     // Log batches and task payloads can be larger than the 1 MB default.
     // A human task's file (10 MB) travels base64 encoded.
     maxHttpBufferSize: 16 * 1024 * 1024,
+    connectTimeout: PRE_AUTH_TIMEOUT_MS,
+    allowRequest: (request, callback) => {
+      const address = request.socket.remoteAddress ?? 'unknown';
+      callback(null, (openByAddress.get(address) ?? 0) < MAX_CONNECTIONS_PER_ADDRESS);
+    },
+  });
+  io.engine.on('connection', (raw: { request: { socket: { remoteAddress?: string } }; once(event: 'close', listener: () => void): void }) => {
+    const address = raw.request.socket.remoteAddress ?? 'unknown';
+    openByAddress.set(address, (openByAddress.get(address) ?? 0) + 1);
+    raw.once('close', () => {
+      const left = (openByAddress.get(address) ?? 1) - 1;
+      if (left <= 0) openByAddress.delete(address);
+      else openByAddress.set(address, left);
+    });
   });
   const agents = io.of(AGENT_NAMESPACE);
   const monitor = io.of(MONITOR_NAMESPACE);
   options.hub.attach(agents, monitor);
-  app.addHook('onClose', async () => {
-    await io.close();
-  });
 
   registerAgentNamespace(app, agents, options);
-  registerMonitorNamespace(monitor, options.accessSecret, options.executionService, options.accessService);
+  const stopMonitor = registerMonitorNamespace(monitor, options.accessSecret, options.executionService, options.accessService);
+  app.addHook('onClose', async () => {
+    stopMonitor();
+    await io.close();
+  });
   return io;
 }
 
@@ -110,7 +136,10 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       const handshake = agentHandshakeSchema.safeParse(socket.handshake.auth);
       const expected = options.agentRegistrationToken;
       if (!expected) return next(new Error('Agent connections are disabled on this server (AGENT_REGISTRATION_TOKEN is not set)'));
-      if (!handshake.success || !secretsMatch(expected, handshake.data.token)) {
+      // The token, or (agents that dropped it) the agent's own secret, checked when it registers.
+      const tokenVerified = handshake.success && handshake.data.token !== undefined && secretsMatch(expected, handshake.data.token);
+      const secretOnly = handshake.success && handshake.data.token === undefined && handshake.data.agentSecret !== undefined;
+      if (!handshake.success || (!tokenVerified && !secretOnly)) {
         await options.auditService.record({
           userId: null,
           action: AUDIT_ACTIONS.agentConnectRejected,
@@ -121,7 +150,7 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
         return next(new Error('Invalid agent credentials'));
       }
       try {
-        const agent = await agentService.register(handshake.data, socket.handshake.address);
+        const agent = await agentService.register(handshake.data, socket.handshake.address, tokenVerified);
         socket.data.agentId = agent.id;
         socket.data.agentName = agent.name;
         socket.data.approvalStatus = agent.approvalStatus;
@@ -143,6 +172,8 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
     // Unapproved agents stay connected (so administrators see them) and are told why no task comes.
     socket.emit(AGENT_EVENTS.approval, { status: socket.data.approvalStatus as string });
     if (socket.data.approvalStatus === 'Approved') agentService.notifyAvailable(agentId);
+    // Agents that keep their own secret get one on their first connection (trust on first use).
+    void agentService.issueSecret(agentId, socket.handshake.address).catch((error: unknown) => log.error({ err: error }, 'Issuing the agent its secret failed'));
 
     /** Validates an agent message and runs its handler; bad messages are logged, never thrown. */
     const on = <T>(event: string, schema: ZodType<T>, handler: (payload: T) => Promise<void>) => {
@@ -180,7 +211,10 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
       if (!ack) return;
       const parsed = agentTaskControlPayloadSchema.safeParse(raw);
       if (!parsed.success) return ack({ ok: false, reason: 'Invalid task control request' });
-      executionService.controlTaskRuns(agentId, parsed.data).then(
+      executionService.controlTaskRuns(agentId, parsed.data, async (userId) => {
+        const access = await options.accessService.of(userId);
+        return access?.isActive ? access : null;
+      }).then(
         (count) => ack({ ok: true, count }),
         (error: unknown) => ack({ ok: false, reason: error instanceof AppError ? error.message : 'The request failed' }),
       );
@@ -278,7 +312,8 @@ function registerAgentNamespace(app: FastifyInstance, agents: ReturnType<Server[
   });
 }
 
-function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecret: string, executionService: ExecutionService, accessService: AccessService): void {
+/** Returns a function that stops the namespace's timers. */
+function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecret: string, executionService: ExecutionService, accessService: AccessService): () => void {
   /** The watching user with their current roles and permissions (changes apply without reconnecting). */
   const currentUser = async (socket: Socket): Promise<AuthUser> => {
     const access = await accessService.of((socket.data.user as TokenUser).id);
@@ -301,6 +336,27 @@ function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecre
       () => next(new Error('Authentication required')),
     );
   });
+
+  // Watchers whose access changed (roles, deactivated) stop getting live logs of runs they may no longer see.
+  const recheck = setInterval(() => {
+    for (const socket of monitor.sockets.values()) {
+      currentUser(socket).then(
+        async (user) => {
+          if (!can(user, 'tasks.run', 'executions.viewAll')) return void socket.disconnect(true);
+          for (const room of [...socket.rooms]) {
+            const executionId = executionIdOfRoom(room);
+            if (executionId === null) continue;
+            await executionService.getVisible(executionId, user).catch(() => {
+              void socket.leave(room);
+              executionService.unwatch(socket.id, executionId);
+            });
+          }
+        },
+        () => socket.disconnect(true),
+      );
+    }
+  }, MONITOR_RECHECK_MS);
+  recheck.unref();
 
   monitor.on('connection', (socket: Socket) => {
     socket.on(MONITOR_EVENTS.subscribe, (executionId: unknown, ack?: (reply: unknown) => void) => {
@@ -333,4 +389,5 @@ function registerMonitorNamespace(monitor: ReturnType<Server['of']>, accessSecre
     });
     socket.on('disconnect', () => executionService.unwatch(socket.id));
   });
+  return () => clearInterval(recheck);
 }

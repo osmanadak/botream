@@ -88,6 +88,16 @@ msiexec /i Botream-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<
 | `MODE=robot` | Install as an unattended robot; needs `ROBOTUSER` and `ROBOTPASSWORD` |
 | `ROBOTUSER`, `ROBOTPASSWORD` | Windows account that signs in automatically |
 | `EXTENSION=0` | Do not add the browser extension policy |
+| `UPDATEOVERHTTP=0` | Update automatically only from an `https://` server address (default `1`: plain `http://` too, with a warning in the service log) |
+
+A repair or change of an installed agent rewrites its settings only when an administrator starts it; a standard user's repair keeps the server address, token, sign-in and extension policy as they are.
+
+## What the agent protects on the machine
+
+- `%ProgramData%\Botream` (settings, logs, downloaded updates) can only be changed by SYSTEM and administrators; users can read the settings the tray app needs. Settings files a standard user created there before are put aside (`agent.json.untrusted-…`) when the service starts: configure the agent again if that happens.
+- The agent's identity (its machine key, the registration token and the secret the server issued) is in `%ProgramData%\Botream\identity.dat`, which only SYSTEM and administrators can open. The tray app gets it from the Botream Agent service, which hands it only to the installed tray app running in the agent's own Windows session as that session's user. Other users of the machine cannot read it, so they cannot pass for the agent. The token is dropped once the agent has its own secret.
+- Automatic updates come only from the agent's own server and run only after the SHA-256 check and the check of the Botream build's signature: a package changed on the way or put on the server by someone else is refused. A code-signed agent also requires the package to be signed by the same publisher. An `https://` server address is still recommended.
+- The local endpoint the browser extension uses accepts only the Botream extension installed with the agent, in Chrome or Edge running in the agent's own Windows session, and paired with the agent (see [Install the browser extension](install-extension.html#how-it-connects)). For an unpacked development build, an administrator adds its id to `HKLM\SOFTWARE\Botream\Agent\AllowedExtensionIds` (separated by `;`).
 
 ## Approve the agent
 

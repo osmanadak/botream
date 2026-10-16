@@ -38,8 +38,11 @@ export const authPlugin = fp(
     // Default-deny: every matched /api route requires a valid access token unless marked public.
     app.addHook('onRequest', async (request) => {
       if (request.method === 'OPTIONS') return;
-      if (!request.url.startsWith('/api/')) return;
-      if (!request.routeOptions.url) return; // unmatched route → 404 handler
+      // Decided by the matched route, never by the raw URL: the router decodes the path first, so
+      // /%61pi/... reaches an /api route although the raw URL does not start with /api/.
+      const route = request.routeOptions.url;
+      if (!route) return; // unmatched route → 404 handler
+      if (!route.startsWith('/api/')) return;
       if (request.routeOptions.config.public) return;
 
       const token = extractBearerToken(request.headers.authorization);

@@ -16,6 +16,18 @@ namespace Task1.Agent.Setup
             @"SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist",
         };
 
+        /// <summary>
+        /// Ids of extension keys no longer used (the key before 0.1.10 was exposed). Installing or
+        /// removing the agent takes them out of the policies, so browsers drop the old extension.
+        /// </summary>
+        public static readonly string[] RetiredExtensionIds = { "knkljfdmgidmlglompdlhdadajkonodp" };
+
+        /// <summary>Takes the retired Botream extensions out of the policies.</summary>
+        public static void RemoveRetired()
+        {
+            foreach (var id in RetiredExtensionIds) Remove(id);
+        }
+
         public static void Add(string extensionId, string updateUrl)
         {
             var entry = $"{extensionId};{updateUrl}";

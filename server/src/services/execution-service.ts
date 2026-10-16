@@ -71,6 +71,7 @@ import { AppError } from '../utils/errors.js';
 import { RUNNER_AGENT_WHERE } from '../licensing/license-service.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { can } from './access-service.js';
+import { agentUserOf, manualRunAgentsWhere, workstationRunRefusal, type AgentUser } from './agent-targets.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 import type { GlobalValueService } from './global-value-service.js';
 import type { SettingsService } from './settings-service.js';
@@ -92,6 +93,8 @@ const EXECUTION_INCLUDE = {
 type ExecutionWithRelations = Prisma.ExecutionGetPayload<{ include: typeof EXECUTION_INCLUDE }>;
 
 const ACTIVE_STATUSES: ExecutionStatus[] = ['Pending', 'Running'];
+/** Log entries of a run are still taken this long after it finished (the agent's last batch). */
+const LATE_LOG_GRACE_MS = 60_000;
 
 /**
  * Who starts a run: a schedule or trigger ('unattended'), or a person by hand — one who edits
@@ -99,12 +102,10 @@ const ACTIVE_STATUSES: ExecutionStatus[] = ['Pending', 'Running'];
  */
 type RunStarter = 'unattended' | 'botCreator' | 'user';
 
-/** Why a workstation agent may not take this run. */
-function workstationRefusal(name: string, runner: RunStarter): AppError {
+/** Why a workstation agent may not take a scheduled or triggered run. */
+function workstationRefusal(name: string): AppError {
   // Not a 409: schedules and triggers wait for a busy agent, but a workstation never becomes one.
-  return runner === 'unattended'
-    ? new AppError(422, 'WORKSTATION_AGENT', `'${name}' is a workstation agent: scheduled and triggered runs need an unattended robot agent (Runner license)`)
-    : AppError.forbidden(`'${name}' is a workstation agent: only users who edit tasks run tasks on it. Choose an unattended robot agent`);
+  return new AppError(422, 'WORKSTATION_AGENT', `'${name}' is a workstation agent: scheduled and triggered runs need an unattended robot agent (Runner license)`);
 }
 
 /** executions.viewAll sees every execution; everyone else only the runs they started. */
@@ -264,8 +265,10 @@ export class ExecutionService {
       debug,
       startAt,
       local: workspace === 'local',
-      // Workstation agents run tasks by hand only for users who edit tasks (trying them out).
+      // Workstation agents run tasks by hand only for users who edit tasks (trying them out), and
+      // only on their own workstation (agent managers on any).
       runner: can(actor, 'tasks.edit') ? 'botCreator' : 'user',
+      person: agentUserOf(actor),
     });
   }
 
@@ -323,6 +326,8 @@ export class ExecutionService {
     local?: boolean;
     /** Who starts it, which decides the agents it may go to (see pickAgent). */
     runner: RunStarter;
+    /** The person starting a run by hand (whose workstations it may use). */
+    person?: AgentUser;
   }): Promise<ExecutionDto> {
     const { taskId, agentId, inputs } = request;
     // Runs of every kind (Run dialog, API, debug, schedules, triggers) stop when the license is over.
@@ -363,7 +368,7 @@ export class ExecutionService {
 
     // The Pending run marks the agent busy for the next start.
     const { agent, sent, execution } = await this.claimAgent(async () => {
-      const agent = await this.pickAgent(agentId, request.agentGroupId, request.runner);
+      const agent = await this.pickAgent(agentId, request.agentGroupId, request.runner, request.person);
       this.ensureAgentRunsFlowBlocks(agent, [commands, ...tasks.map((calledTask) => calledTask.commands)]);
       // Screen conditions (if --type:elementexists…) as commands older agents know; formulas marked for the agent.
       const sent = withFormulasMarked(this.withScreenConditionsFor(agent, { commands, tasks }));
@@ -512,14 +517,17 @@ export class ExecutionService {
   /**
    * stoptask/pausetask/resumetask --name: the runs of another task that are active (pause: running
    * and not paused; resume: paused), on any agent. The calling run is left alone. Returns how many
-   * runs were asked to stop, pause or resume.
+   * runs were asked to stop, pause or resume. Only a run that is running on this agent may ask, and
+   * it reaches the runs its starting user may see (every run with executions.viewAll, else their own).
    */
-  async controlTaskRuns(agentId: number, request: AgentTaskControlPayload): Promise<number> {
+  async controlTaskRuns(agentId: number, request: AgentTaskControlPayload, accessOf: (userId: number) => Promise<AuthUser | null>): Promise<number> {
     const caller = await this.prisma.execution.findFirst({
-      where: { id: BigInt(request.executionId), agentId },
+      where: { id: BigInt(request.executionId), agentId, status: 'Running' },
       select: { id: true, triggeredById: true, task: { select: { folderId: true } } },
     });
-    if (!caller) throw AppError.notFound('The calling execution is unknown');
+    if (!caller) throw AppError.notFound('The calling execution is not running on this agent');
+    const starter = caller.triggeredById === null ? null : await accessOf(caller.triggeredById);
+    if (!starter) throw AppError.forbidden('The user who started this run can no longer control other runs');
     const [tasks, folders] = await Promise.all([
       this.prisma.task.findMany({ where: { isActive: true }, select: { id: true, name: true, folderId: true } }),
       this.prisma.taskFolder.findMany({ select: { id: true, name: true, parentFolderId: true } }),
@@ -527,7 +535,7 @@ export class ExecutionService {
     const resolved = resolveTaskReference(request.task, caller.task.folderId, tasks, folders);
     if ('error' in resolved) throw AppError.badRequest(resolved.error);
     const runs = await this.prisma.execution.findMany({
-      where: { taskId: resolved.task.id, status: { in: request.action === 'stop' ? ACTIVE_STATUSES : ['Running'] }, id: { not: caller.id } },
+      where: { taskId: resolved.task.id, status: { in: request.action === 'stop' ? ACTIVE_STATUSES : ['Running'] }, id: { not: caller.id }, ...visibleTo(starter) },
       select: { id: true, agentId: true },
     });
     let count = 0;
@@ -718,7 +726,15 @@ export class ExecutionService {
   }
 
   async appendLogs(agentId: number, payload: AgentLogPayload): Promise<void> {
-    const execution = await this.prisma.execution.findFirst({ where: { id: BigInt(payload.executionId), agentId }, select: { id: true } });
+    // Active runs, and the last batch of one that just finished (it may arrive right after the result).
+    const execution = await this.prisma.execution.findFirst({
+      where: {
+        id: BigInt(payload.executionId),
+        agentId,
+        OR: [{ status: { in: ACTIVE_STATUSES } }, { completedAt: { gte: new Date(Date.now() - LATE_LOG_GRACE_MS) } }],
+      },
+      select: { id: true },
+    });
     if (!execution) return;
     const entries = (await this.settings.get('executions.storeDebugLogs')) ? payload.entries : payload.entries.filter((entry) => entry.level !== 'Debug');
     if (entries.length === 0) return;
@@ -736,7 +752,8 @@ export class ExecutionService {
   }
 
   async complete(agentId: number, payload: AgentCompletePayload): Promise<void> {
-    const owned = await this.prisma.execution.findFirst({ where: { id: BigInt(payload.executionId), agentId }, select: { id: true } });
+    // A finished run keeps its result: a late or repeated report changes nothing.
+    const owned = await this.prisma.execution.findFirst({ where: { id: BigInt(payload.executionId), agentId, status: { in: ACTIVE_STATUSES } }, select: { id: true } });
     if (!owned) return;
     const error = payload.error
       ? `${payload.error.line ? `Line ${payload.error.line}: ` : ''}${payload.error.message}`
@@ -835,16 +852,19 @@ export class ExecutionService {
     return result;
   }
 
-  private async pickAgent(agentId: number | undefined, agentGroupId: number | null, runner: RunStarter): Promise<number> {
+  private async pickAgent(agentId: number | undefined, agentGroupId: number | null, runner: RunStarter, person?: AgentUser): Promise<number> {
     const busy = new Set(
       (await this.prisma.execution.findMany({ where: { status: { in: ACTIVE_STATUSES } }, select: { agentId: true } })).map((e) => e.agentId),
     );
-    const robotsOnly = runner !== 'botCreator';
+    const robotsOnly = runner !== 'botCreator' || person === undefined;
     if (agentId !== undefined) {
       const agent = await this.prisma.agent.findFirst({ where: { id: agentId, isActive: true } });
       if (!agent) throw AppError.notFound('Agent not found');
       if (agent.approvalStatus !== 'Approved') throw AppError.conflict(`Agent '${agent.name}' is not approved`);
-      if (robotsOnly && agent.unattended === false) throw workstationRefusal(agent.name, runner);
+      if (runner === 'unattended' && agent.unattended === false) throw workstationRefusal(agent.name);
+      // By hand: a workstation is its owner's (and agent managers') — tasks run there as that person.
+      const refusal = person ? workstationRunRefusal(agent, person) : agent.unattended === false ? `'${agent.name}' is a workstation agent` : null;
+      if (refusal) throw AppError.forbidden(refusal);
       if (!this.hub.isAgentConnected(agentId)) throw AppError.conflict(`Agent '${agent.name}' is offline`);
       if (busy.has(agentId)) throw AppError.conflict(`Agent '${agent.name}' is already running a task`);
       return agentId;
@@ -856,7 +876,8 @@ export class ExecutionService {
         isActive: true,
         approvalStatus: 'Approved',
         ...(agentGroupId !== null ? { groupMembers: { some: { agentGroupId } } } : {}),
-        ...(robotsOnly ? RUNNER_AGENT_WHERE : {}),
+        // Never someone else's workstation: robots, plus the person's own workstations.
+        ...(person && runner !== 'unattended' ? manualRunAgentsWhere(person) : RUNNER_AGENT_WHERE),
       },
       orderBy: { name: 'asc' },
       select: { id: true },

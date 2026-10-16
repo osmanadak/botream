@@ -413,10 +413,14 @@ public sealed class RestApiExecutor(ICredentialProvider? credentials = null) : I
         if (command.Param("authtype") is null) return;
         if (command.Param("credential") is null) throw new DslRuntimeException("--authtype needs --credential");
         var secret = await Credentials.ResolveAsync(command.Value(context, "credential"), credentials, cancellationToken);
+        // Masked like other credential passwords: a response or error that echoes it must not log it.
+        if (secret.Password.Length > 0) context.Secrets.Add(secret.Password);
         switch (command.Text(context, "authtype").ToLowerInvariant())
         {
             case "basic":
-                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{secret.Username}:{secret.Password}")));
+                var basic = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{secret.Username}:{secret.Password}"));
+                context.Secrets.Add(basic);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Basic", basic);
                 break;
             case "bearer":
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secret.Password);

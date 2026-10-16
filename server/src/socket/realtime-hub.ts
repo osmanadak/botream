@@ -110,3 +110,8 @@ export class RealtimeHub {
 export function executionRoom(executionId: string): string {
   return `execution:${executionId}`;
 }
+
+/** The execution id of an executionRoom name, or null for any other room. */
+export function executionIdOfRoom(room: string): string | null {
+  return /^execution:(\d+)$/.exec(room)?.[1] ?? null;
+}

@@ -1,4 +1,5 @@
 import {
+  ADMIN_ROLE_NAME,
   SETTING_DEFINITIONS,
   SETTING_KEYS,
   settingValueSchema,
@@ -11,6 +12,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import type { SecretBox } from '../utils/secret-box.js';
+import { isAdmin } from './access-service.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
 
 function isSettingKey(key: string): key is SettingKey {
@@ -30,6 +32,23 @@ function decode(definition: SettingDefinition, stored: string): boolean | number
     return definition.defaultValue;
   }
 }
+
+/**
+ * Settings that say where a stored secret is sent. Changing one needs the secret again in the same
+ * save: otherwise Manage settings could point the server at a host of one's own and receive a
+ * password the API never shows.
+ */
+const SECRET_ENDPOINTS: { secret: SettingKey; endpoints: SettingKey[]; message: string }[] = [
+  { secret: 'ldap.bindPassword', endpoints: ['ldap.url', 'ldap.bindUser'], message: 'Enter the bind password again when changing the directory server or the bind account' },
+  { secret: 'smtp.password', endpoints: ['smtp.host', 'smtp.username'], message: 'Enter the SMTP password again when changing the mail server or the user name' },
+  { secret: 'ai.apiKey', endpoints: ['ai.baseUrl'], message: 'Enter the API key again when changing the AI address' },
+];
+
+/**
+ * Directory sign-in decides who becomes Admin (a fake directory server could vouch for any account
+ * in the Admin groups), so it is changed by members of the Admin role only.
+ */
+const ADMIN_ONLY_PREFIX = 'ldap.';
 
 /**
  * Global settings in the SystemSetting table (a missing row means the default). Values are read
@@ -94,6 +113,7 @@ export class SettingsService {
       }
     }
     if (changes.length === 0) return this.list();
+    await this.assertAllowedChanges(changes.map(({ key }) => key), values, actor);
 
     await this.prisma.$transaction(
       changes.map(({ key, stored }) => {
@@ -115,6 +135,22 @@ export class SettingsService {
       ipAddress,
     });
     return this.list();
+  }
+
+  /** Keys that really change (a form may send every value again). */
+  private async assertAllowedChanges(keys: SettingKey[], values: Record<string, boolean | number | string>, actor: AuthUser): Promise<void> {
+    const current = await this.getMany(keys);
+    const changed = keys.filter((key) =>
+      definitionOf(key).type === 'secret' ? values[key] !== '' || current[key] !== '' : current[key] !== settingValueSchema(definitionOf(key)).parse(values[key]),
+    );
+    if (changed.some((key) => key.startsWith(ADMIN_ONLY_PREFIX)) && !isAdmin(actor)) {
+      throw AppError.forbidden(`Only members of the ${ADMIN_ROLE_NAME} role can change the directory (LDAP) settings`);
+    }
+    for (const { secret, endpoints, message } of SECRET_ENDPOINTS) {
+      if (!endpoints.some((key) => changed.includes(key)) || keys.includes(secret)) continue;
+      if ((await this.get(secret)) === '') continue; // nothing stored that could leave
+      throw AppError.badRequest(message);
+    }
   }
 
   private valueOf(key: SettingKey, stored: string | null): boolean | number | string {

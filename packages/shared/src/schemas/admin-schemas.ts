@@ -112,7 +112,8 @@ export const SETTING_DEFINITIONS = {
     category: 'Agents',
     label: 'Require approval for new agents',
     description: 'Agents connecting for the first time wait until an administrator approves them. Until then no task runs on them.',
-    defaultValue: false,
+    // On by default: the registration token alone (shared by every agent) must not be enough to receive runs.
+    defaultValue: true,
   },
   'agents.autoUpdate': {
     type: 'boolean',
@@ -275,6 +276,14 @@ export const SETTING_DEFINITIONS = {
     maxLength: 255,
     placeholder: 'robots@company.com',
     format: 'email',
+  },
+  'smtp.allowAnyFrom': {
+    type: 'boolean',
+    category: 'Mail (SMTP)',
+    label: 'Tasks may send from any address',
+    description:
+      'Off: mails that tasks send through these settings always come from the sender address above (a --from address becomes the reply address). On: tasks may set any From address, so they can send in other people\'s names.',
+    defaultValue: false,
   },
   'ai.baseUrl': {
     type: 'string',
@@ -547,7 +556,8 @@ export type AgentInstallerInfoDto = z.infer<typeof agentInstallerInfoSchema>;
  */
 export const agentUpdateInfoSchema = z.object({
   autoUpdate: z.boolean(),
-  installer: agentInstallerSchema.extend({ sha256: z.string() }).nullable(),
+  /** `signature`: the build's ECDSA signature of the package (its .sig), checked by agents from 0.1.10. */
+  installer: agentInstallerSchema.extend({ sha256: z.string(), signature: z.string().optional() }).nullable(),
 });
 export type AgentUpdateInfoDto = z.infer<typeof agentUpdateInfoSchema>;
 

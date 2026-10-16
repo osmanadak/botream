@@ -14,6 +14,7 @@ import {
 } from '@task1/shared';
 import { z } from 'zod';
 import { requireUser } from '../plugins/auth.js';
+import { agentUserOf } from '../services/agent-targets.js';
 import type { CaptureService, DesktopCaptureOutcome, RegionCaptureOutcome, WebCaptureOutcome } from '../services/capture-service.js';
 import { parseOrThrow } from '../utils/errors.js';
 
@@ -23,7 +24,10 @@ export interface CaptureRoutesOptions {
   captureService: CaptureService;
 }
 
-/** Element capture for the editor: the tasks.edit permission. */
+/**
+ * Element capture for the editor: the tasks.edit permission, and an agent the person may capture
+ * on (their own workstation, or a robot that allows capture; agent managers any: captureRefusal).
+ */
 export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (app, { captureService }) => {
   app.addHook('preHandler', app.requirePermission('tasks.edit'));
 
@@ -38,7 +42,7 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
       if (!reply.raw.writableEnded) aborted.abort();
     });
     const technology = body.technology === 'auto' || body.technology === 'html' || body.technology === 'uia' ? body.technology : undefined;
-    return captureService.captureWebElement(body.agentId, aborted.signal, body.window, requireUser(request).id, body.browserUrl, technology);
+    return captureService.captureWebElement(agentUserOf(requireUser(request)), body.agentId, aborted.signal, body.window, body.browserUrl, technology);
   });
 
   /**
@@ -51,28 +55,28 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.recordWeb(body.agentId, aborted.signal, requireUser(request).id, body.browserUrl);
+    return captureService.recordWeb(agentUserOf(requireUser(request)), body.agentId, aborted.signal, body.browserUrl);
   });
 
   /** Extract data wizard: how many items the selector finds in the open page, and the first rows. */
   app.post('/captures/web/preview', async (request): Promise<WebExtractPreview> => {
-    return captureService.previewWebExtract(parseOrThrow(webExtractPreviewRequestSchema, request.body ?? {}));
+    return captureService.previewWebExtract(agentUserOf(requireUser(request)), parseOrThrow(webExtractPreviewRequestSchema, request.body ?? {}));
   });
 
   /** Stop clicked in the editor: the pending recording request answers with the steps so far. */
   app.post('/captures/record/finish', async (request): Promise<{ stopped: boolean }> => {
     const body = parseOrThrow(startWebCaptureRequestSchema, request.body ?? {});
-    return { stopped: await captureService.finishRecording(body.agentId) };
+    return { stopped: await captureService.finishRecording(agentUserOf(requireUser(request)), body.agentId) };
   });
 
   /** Windows open on the agent machine, to fill in a window variable. */
   app.get('/captures/windows', async (request): Promise<OpenWindow[]> => {
-    return captureService.listWindows(parseOrThrow(listWindowsQuerySchema, request.query).agentId);
+    return captureService.listWindows(agentUserOf(requireUser(request)), parseOrThrow(listWindowsQuerySchema, request.query).agentId);
   });
 
   /** A folder on the agent machine (or its drives), for the Browse button of file and folder params. */
   app.get('/captures/files', async (request): Promise<DirectoryListing> => {
-    return captureService.listFiles(parseOrThrow(listFilesQuerySchema, request.query));
+    return captureService.listFiles(agentUserOf(requireUser(request)), parseOrThrow(listFilesQuerySchema, request.query));
   });
 
   /**
@@ -80,7 +84,7 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
    * when the agent runs on the user's own computer. Waits for the user's answer.
    */
   app.post('/captures/path', async (request): Promise<PickPathResult> => {
-    return captureService.pickPath(parseOrThrow(pickPathRequestSchema, request.body ?? {}));
+    return captureService.pickPath(agentUserOf(requireUser(request)), parseOrThrow(pickPathRequestSchema, request.body ?? {}));
   });
 
   /** Same for desktop elements: the agent shows its picker over the user's desktop. */
@@ -91,7 +95,7 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
       if (!reply.raw.writableEnded) aborted.abort();
     });
     const technology = body.technology === 'uia3' || body.technology === 'uia2' ? body.technology : 'auto';
-    return captureService.captureDesktopElement(body.agentId, aborted.signal, body.window, requireUser(request).id, technology);
+    return captureService.captureDesktopElement(agentUserOf(requireUser(request)), body.agentId, aborted.signal, body.window, technology);
   });
 
   /** A screenshot taken at capture time (the element's position comes with the element). */
@@ -115,6 +119,6 @@ export const captureRoutes: FastifyPluginAsync<CaptureRoutesOptions> = async (ap
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) aborted.abort();
     });
-    return captureService.captureRegion(body.agentId, aborted.signal, body.window, body.point ?? false, body.picture ?? false, requireUser(request).id, body.sap ?? false);
+    return captureService.captureRegion(agentUserOf(requireUser(request)), body.agentId, aborted.signal, body.window, body.point ?? false, body.picture ?? false, body.sap ?? false);
   });
 };

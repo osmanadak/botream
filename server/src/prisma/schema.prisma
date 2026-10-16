@@ -82,6 +82,7 @@ model User {
   localTaskCopies   TaskLocalCopy[]   @relation("TaskLocalCopyOwner")
   updatedGlobals    GlobalValue[]     @relation("GlobalValueUpdater")
   completedHuman    HumanTask[]       @relation("HumanTaskCompleter")
+  ownedAgents       Agent[]           @relation("AgentOwner")
 }
 
 model UserSession {
@@ -381,15 +382,24 @@ model Agent {
   wakeTargetsJson String?   @db.NVarChar(2000)
   /// Installed as an unattended robot (true) or a workstation (false); null for agents too old to report it (treated as robots)
   unattended      Boolean?
+  /// The person whose workstation this is: only they (and agent managers) run tasks and capture on it
+  ownerUserId     Int?
+  /// Robots: whether people who edit tasks may capture elements on it (agent managers always may)
+  allowCapture    Boolean   @default(false)
+  /// SHA-256 of the agent's own secret, issued on its first connection (trust on first use); null until then or after a reset
+  secretHash      String?   @db.VarChar(64)
   isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
+  owner        User?              @relation("AgentOwner", fields: [ownerUserId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   groupMembers AgentGroupMember[]
   schedules    Schedule[]
   triggers     Trigger[]
   executions   Execution[]
   performance  PerformanceRecord[]
+
+  @@index([ownerUserId])
 }
 
 model AgentGroup {

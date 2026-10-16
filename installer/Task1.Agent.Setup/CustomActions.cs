@@ -17,7 +17,9 @@ namespace Task1.Agent.Setup
     /// add or remove the browser extension policy, stop running agents before files are replaced.</item>
     /// </list>
     /// Public properties: SERVER, TOKEN, AGENTNAME, MODE (workstation | robot), ROBOTUSER,
-    /// ROBOTPASSWORD, EXTENSION (1 | 0), EXTENSIONID, EXTENSIONUPDATEURL.
+    /// ROBOTPASSWORD, EXTENSION (1 | 0), EXTENSIONID, EXTENSIONUPDATEURL, UPDATEOVERHTTP (1 | 0).
+    /// A repair or change started by a standard user (Package.wxs: AdminUser) leaves the settings,
+    /// the automatic sign-in and the extension policy alone: those actions run as LocalSystem.
     /// </summary>
     public static class CustomActions
     {
@@ -68,7 +70,8 @@ namespace Task1.Agent.Setup
             var mode = session["MODE"] == Robot ? Robot : Workstation;
             var name = session["AGENTNAME"].Trim();
             string? problem = null;
-            if (server is null) problem = "Enter the Botream server address (SERVER=http://rpa-server:3000).";
+            if (server is null) problem = "Enter the Botream server address (SERVER=https://rpa-server:3000), without spaces or quotes.";
+            else if (session["UPDATEOVERHTTP"].Trim() is { Length: > 0 } http && http != "0" && http != "1") problem = "UPDATEOVERHTTP must be 1 or 0.";
             else if (session["TOKEN"].Trim().Length == 0 && session["EXISTINGTOKEN"] != "1") problem = "Enter the agent registration token (TOKEN=...).";
             else if (name.Length == 0 || name.Length > 100 || name.Contains("\"")) problem = "The agent name must be 1 to 100 characters, without quotes (AGENTNAME=...).";
             else if (mode == Robot) problem = RobotAccountProblem(session);
@@ -82,6 +85,8 @@ namespace Task1.Agent.Setup
                 ["Name"] = name,
                 ["Mode"] = mode,
                 ["Token"] = session["TOKEN"].Trim(),
+                // Given: written; not given (upgrades, automatic updates): the saved choice stays.
+                ["HttpUpdates"] = session["UPDATEOVERHTTP"].Trim() switch { "1" => "true", "0" => "false", _ => string.Empty },
             }.ToString();
             session["ConfigureAutoLogon"] = new CustomActionData
             {
@@ -115,9 +120,10 @@ namespace Task1.Agent.Setup
         {
             var data = session.CustomActionData;
             var token = data["Token"];
-            var arguments = $"configure --server \"{data["Server"]}\" --name \"{data["Name"]}\" --unattended {(data["Mode"] == Robot ? "true" : "false")}"
-                + (token.Length > 0 ? " --token-stdin" : string.Empty);
-            var exit = AgentExe.Run(data["Exe"], arguments, token.Length > 0 ? token : null, out var output);
+            var arguments = new System.Collections.Generic.List<string> { "configure", "--server", data["Server"], "--name", data["Name"], "--unattended", data["Mode"] == Robot ? "true" : "false" };
+            if (data.ContainsKey("HttpUpdates") && data["HttpUpdates"].Length > 0) arguments.AddRange(new[] { "--http-updates", data["HttpUpdates"] });
+            if (token.Length > 0) arguments.Add("--token-stdin");
+            var exit = AgentExe.Run(data["Exe"], arguments.ToArray(), token.Length > 0 ? token : null, out var output);
             session.Log($"Botream: configure exited with {exit}: {output}");
             return exit == 0 ? ActionResult.Success : Fail(session, $"The agent settings could not be saved: {output}");
         }
@@ -128,7 +134,7 @@ namespace Task1.Agent.Setup
             var data = session.CustomActionData;
             if (data["Mode"] == Robot && data["Password"].Length > 0)
             {
-                var exit = AgentExe.Run(data["Exe"], $"autologon enable --user \"{data["User"]}\" --password-stdin", data["Password"], out var output);
+                var exit = AgentExe.Run(data["Exe"], new[] { "autologon", "enable", "--user", data["User"], "--password-stdin" }, data["Password"], out var output);
                 session.Log($"Botream: autologon enable exited with {exit}: {output}");
                 if (exit != 0) return Fail(session, $"Automatic sign-in could not be set up: {output}");
                 using var key = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(AgentKey);
@@ -154,6 +160,8 @@ namespace Task1.Agent.Setup
         public static ActionResult SetBrowserExtension(Session session)
         {
             var data = session.CustomActionData;
+            // An upgrade from an agent that installed the extension under its old key.
+            BrowserPolicy.RemoveRetired();
             if (data["Id"].Length == 0) return ActionResult.Success;
             if (data["Enabled"] == "1")
             {
@@ -172,6 +180,7 @@ namespace Task1.Agent.Setup
         {
             var id = session.CustomActionData["Id"];
             if (id.Length > 0) BrowserPolicy.Remove(id);
+            BrowserPolicy.RemoveRetired();
             return ActionResult.Success;
         }
 
@@ -239,7 +248,7 @@ namespace Task1.Agent.Setup
         {
             using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(AgentKey, writable: true);
             if (key?.GetValue(AutoLogonMarker) as string != "1") return;
-            var exit = AgentExe.Run(exe, "autologon disable", null, out var output);
+            var exit = AgentExe.Run(exe, new[] { "autologon", "disable" }, null, out var output);
             session.Log($"Botream: autologon disable exited with {exit}: {output}");
             if (exit == 0) key.DeleteValue(AutoLogonMarker, throwOnMissingValue: false);
         }

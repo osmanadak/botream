@@ -25,6 +25,7 @@ import {
   type SaveRoleRequest,
   type SettingDto,
   type SystemHealth,
+  type UpdateAgentAccessRequest,
   type UpdateAgentRequest,
   type UpdateRoleRequest,
 } from '@task1/shared';
@@ -89,11 +90,11 @@ export const adminService = {
     const { data } = await httpClient.get<unknown>('/admin/agents/installer');
     return agentInstallerInfoSchema.parse(data).installer;
   },
-  /** A newer agent MSI, sent as the request body; answers the installer now offered. */
-  async uploadAgentInstaller(file: File): Promise<AgentInstallerInfoDto['installer']> {
+  /** A newer agent MSI, sent as the request body with its build signature (the .sig next to it); answers the installer now offered. */
+  async uploadAgentInstaller(file: File, signature: string): Promise<AgentInstallerInfoDto['installer']> {
     const { data } = await httpClient.put<unknown>('/admin/agents/installer', file, {
       params: { fileName: file.name },
-      headers: { 'Content-Type': 'application/octet-stream' },
+      headers: { 'Content-Type': 'application/octet-stream', 'X-Botream-Signature': signature.trim() },
       timeout: 10 * 60 * 1000,
     });
     return agentInstallerInfoSchema.parse(data).installer;
@@ -101,6 +102,24 @@ export const adminService = {
   async updateAgent(id: number, request: UpdateAgentRequest): Promise<AdminAgentDto> {
     const { data } = await httpClient.put<unknown>(`/admin/agents/${id}`, request);
     return adminAgentDtoSchema.parse(data);
+  },
+
+  /** A workstation's owner, and for robots whether people who edit tasks may capture on it. */
+  async updateAgentAccess(id: number, request: UpdateAgentAccessRequest): Promise<AdminAgentDto> {
+    const { data } = await httpClient.put<unknown>(`/admin/agents/${id}/access`, request);
+    return adminAgentDtoSchema.parse(data);
+  },
+
+  /** Clears the agent's own secret: its next connection is trusted and gets a new one. */
+  async resetAgentIdentity(id: number): Promise<AdminAgentDto> {
+    const { data } = await httpClient.post<unknown>(`/admin/agents/${id}/reset-identity`);
+    return adminAgentDtoSchema.parse(data);
+  },
+
+  /** Active users, for choosing a workstation's owner. */
+  async agentOwners(): Promise<{ id: number; username: string; name: string | null }[]> {
+    const { data } = await httpClient.get<{ id: number; username: string; name: string | null }[]>('/admin/agents/owners');
+    return data;
   },
 
   /** Wake-on-LAN for an offline agent's machine: `relays` online agents of its network passed it on. */

@@ -75,6 +75,12 @@ export const AUDIT_ACTIONS = {
   agentDeactivate: 'AGENT_DEACTIVATE',
   /** An administrator woke an agent machine (Wake-on-LAN). */
   agentWake: 'AGENT_WAKE',
+  /** An agent manager set who may use an agent by hand (its owner, capture on a robot). */
+  agentAccessUpdate: 'AGENT_ACCESS_UPDATE',
+  /** An agent was issued its own secret on its first connection (trust on first use). */
+  agentIdentityIssued: 'AGENT_IDENTITY_ISSUED',
+  /** An agent manager cleared an agent's secret (the next connection gets a new one). */
+  agentIdentityReset: 'AGENT_IDENTITY_RESET',
   /** Someone completed a human task in the Inbox. */
   humanTaskComplete: 'HUMAN_TASK_COMPLETE',
   agentGroupCreate: 'AGENT_GROUP_CREATE',

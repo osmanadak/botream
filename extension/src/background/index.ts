@@ -19,6 +19,7 @@ import type {
 import { AGENT_URL } from '../shared/protocol';
 import { t } from '../shared/i18n';
 import { chooseTargetTab, previewTab } from './targetTab';
+import { isAuthMessage, PairingSession, type PairingStorage, type StoredPairing } from './pairing';
 import { extractInPage, type ExtractPageResult } from '../content/extract';
 
 interface ActiveCapture {
@@ -41,44 +42,99 @@ interface ActiveCapture {
 const NAVIGATION_FOLLOWS_MS = 15_000;
 
 const RECONNECT_DELAY_MS = 5000;
+/** The agent must finish the pairing step this soon after the connection opened. */
+const PAIRING_TIMEOUT_MS = 10_000;
 let socket: WebSocket | null = null;
+/** Paired and proven: only then does anything go to the agent or come from it. */
 let connected = false;
+/** The program on the agent's port did not prove it is the agent this browser was paired with. */
+let pairingRefused = false;
 let capture: ActiveCapture | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 
 // ─── Agent connection ─────────────────────────────────────────────────
+
+const PAIRING_STORAGE_KEY = 'agentPairing';
+
+/** The pairing with the agent, kept in this browser profile. */
+const chromePairingStorage: PairingStorage = {
+  async get() {
+    const stored = (await chrome.storage.local.get(PAIRING_STORAGE_KEY))[PAIRING_STORAGE_KEY] as StoredPairing | undefined;
+    return stored && typeof stored.id === 'string' && typeof stored.key === 'string' ? stored : undefined;
+  },
+  async set(pairing) {
+    if (pairing) await chrome.storage.local.set({ [PAIRING_STORAGE_KEY]: pairing });
+    else await chrome.storage.local.remove(PAIRING_STORAGE_KEY);
+  },
+};
 
 function connect(): void {
   if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
   clearTimeout(reconnectTimer);
   const ws = new WebSocket(AGENT_URL);
   socket = ws;
+  const pairing = new PairingSession(chromePairingStorage);
+  let pairingTimer: ReturnType<typeof setTimeout> | undefined;
   ws.onopen = () => {
-    connected = true;
-    send({ type: 'hello', version: chrome.runtime.getManifest().version, browser: navigator.userAgent });
-    void updateIndicator();
+    pairingTimer = setTimeout(() => ws.close(), PAIRING_TIMEOUT_MS);
+    void pairing.hello(chrome.runtime.getManifest().version, navigator.userAgent).then((hello) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(hello));
+    });
   };
   ws.onmessage = (event) => {
+    let message: AgentToExtension;
     try {
-      void handleAgentMessage(JSON.parse(String(event.data)) as AgentToExtension);
+      message = JSON.parse(String(event.data)) as AgentToExtension;
     } catch {
-      // Ignore malformed messages.
+      return; // Ignore malformed messages.
     }
+    if (connected && socket === ws) {
+      void handleAgentMessage(message);
+      return;
+    }
+    // Before the pairing is proven nothing else is listened to (or sent).
+    if (!isAuthMessage(message)) return;
+    void pairing.handle(message).then((step) => {
+      if (step.reply && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(step.reply));
+      if (step.outcome === 'ok') {
+        clearTimeout(pairingTimer);
+        connected = true;
+        pairingRefused = false;
+        void updateIndicator();
+      } else if (step.outcome === 'refused') {
+        clearTimeout(pairingTimer);
+        pairingRefused = true;
+        ws.close();
+        void updateIndicator();
+      }
+    });
   };
   ws.onclose = () => {
+    clearTimeout(pairingTimer);
     if (socket !== ws) return;
     socket = null;
     connected = false;
     if (capture) void stopCapture();
     void updateIndicator();
-    reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
+    reconnectTimer = setTimeout(connect, pairingRefused ? 6 * RECONNECT_DELAY_MS : RECONNECT_DELAY_MS);
   };
   // An error is always followed by close; nothing else to do.
   ws.onerror = () => undefined;
 }
 
 function send(message: ExtensionToAgent): void {
-  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  if (connected && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+}
+
+/** Forgets the pairing and pairs with the agent that answers now (the popup's Pair again). */
+async function pairAgain(): Promise<void> {
+  await chromePairingStorage.set(undefined);
+  pairingRefused = false;
+  const current = socket;
+  socket = null;
+  connected = false;
+  current?.close();
+  connect();
 }
 
 async function handleAgentMessage(message: AgentToExtension): Promise<void> {
@@ -360,8 +416,11 @@ chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackg
     case 'reconnect':
       connect();
       return false;
+    case 'pair-again':
+      void pairAgain();
+      return false;
     case 'status':
-      reply({ agentConnected: connected, capturing: capture !== null, recording: capture?.recording !== undefined });
+      reply({ agentConnected: connected, capturing: capture !== null, recording: capture?.recording !== undefined, pairingRefused: !connected && pairingRefused });
       return false;
   }
   return false;
@@ -382,7 +441,9 @@ async function updateIndicator(): Promise<void> {
         ? t('Botream: click an element to capture it')
         : connected
           ? t('Botream Element Capture: connected to the agent')
-          : t('Botream Element Capture: agent not running'),
+          : pairingRefused
+            ? t('Botream Element Capture: not the paired agent')
+            : t('Botream Element Capture: agent not running'),
   });
 }
 

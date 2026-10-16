@@ -3,7 +3,8 @@ namespace Task1.Agent.Updates;
 /// <summary>The newest agent installer the server offers (GET /api/agents/update).</summary>
 public sealed record AgentUpdateInfo(bool AutoUpdate, AgentInstaller? Installer);
 
-public sealed record AgentInstaller(string FileName, string Version, string Url, long SizeBytes, string Sha256);
+/// <param name="Signature">The build's signature of the package (its .sig, <see cref="UpdatePackageSignature"/>); servers before 0.1.10 send none.</param>
+public sealed record AgentInstaller(string FileName, string Version, string Url, long SizeBytes, string Sha256, string? Signature = null);
 
 public enum UpdateDecision
 {

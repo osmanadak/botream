@@ -43,6 +43,9 @@ public sealed class SessionSupervisor(IWindowsSessions sessions, IUserProcessLau
     /// <summary>The session in which the user closed the tray app; it stays closed there.</summary>
     private int? _closedByUserIn;
 
+    /// <summary>The session of the tray app this service started and that still runs, or null.</summary>
+    public int? TraySession => _tray is { ExitCode: null } ? _traySession : null;
+
     public void Tick()
     {
         var now = time.GetUtcNow();

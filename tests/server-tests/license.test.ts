@@ -393,6 +393,10 @@ describe('licensing on the server', () => {
     expect(refused.statusCode).toBe(403);
     expect(refused.json<{ message: string }>().message).toBe("'Desk-2' is a workstation agent: only users who edit tasks run tasks on it. Choose an unattended robot agent");
     expect((await call(runner, 'POST', '/api/executions', { taskId: task.id })).json<{ message: string }>().message).toBe('No approved robot agent is online');
+    // A workstation is its owner's (see agent-access.test.ts): without one only agent managers use it.
+    expect((await call(developer, 'POST', '/api/executions', { taskId: task.id, agentId: deskId })).statusCode).toBe(403);
+    const owner = await app.prisma.user.findUniqueOrThrow({ where: { username: 'developer' } });
+    await app.prisma.agent.update({ where: { id: deskId }, data: { ownerUserId: owner.id } });
     expect((await call(developer, 'POST', '/api/executions', { taskId: task.id, agentId: deskId })).statusCode).toBe(201);
   });
 

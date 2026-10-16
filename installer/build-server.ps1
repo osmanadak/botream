@@ -21,7 +21,8 @@
   Private key the browser extension is signed with (default extension\dist.pem, never committed).
   The server then hosts the signed extension and /extension/update.xml for the Chrome and Edge
   policies the agent installer sets. The same key must be used for every release: the
-  extension id derives from it.
+  extension id derives from it. (Replaced in 0.1.10 because the old key had been committed; the
+  agent installer takes the old id out of the browser policies, BrowserPolicy.RetiredExtensionIds.)
 #>
 param(
   [string]$Version,
@@ -91,9 +92,13 @@ try {
   # The web app offers it under Administration > Agents > Install an agent (build-agent.ps1 makes it).
   $agentMsi = Get-ChildItem $out -Filter 'Botream-Agent-*.msi' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
   if ($agentMsi) {
-    Invoke-Step "Stage the agent installer ($($agentMsi.Name))" {
+    # Without its signature agents would not be offered it (and 0.1.10+ would not install it).
+    $signature = "$($agentMsi.FullName).sig"
+    if (-not (Test-Path $signature)) { throw "$($agentMsi.Name) has no signature ($signature): build it with build-agent.ps1, which signs it" }
+    Invoke-Step "Stage the agent installer ($($agentMsi.Name) and its signature)" {
       New-Item -ItemType Directory -Path (Join-Path $stage 'web\downloads') | Out-Null
       Copy-Item $agentMsi.FullName (Join-Path $stage 'web\downloads')
+      Copy-Item $signature (Join-Path $stage 'web\downloads')
     }
   }
   else {

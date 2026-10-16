@@ -19,15 +19,33 @@ public sealed record WebCaptureResult(string CaptureId, string Status, JsonEleme
 
 /// <summary>
 /// Local WebSocket endpoint for the Botream Chrome extension (ws://127.0.0.1:17311). Only loopback
-/// connections from a browser extension origin are accepted, so web pages cannot talk to it.
+/// connections from the Botream extension's origin are accepted (<see cref="ExtensionOrigins"/>),
+/// so web pages and other extensions cannot talk to it; the connecting program must be Chrome or
+/// Edge in this Windows session (<see cref="IBridgePeers"/>, against other users' programs on the
+/// shared loopback port), and the extension must be paired with this agent (<see cref="ExtensionPairings"/>).
 /// Every browser with the extension (Chrome, Edge, several profiles) stays connected; a capture
 /// is offered to all of them, the first pick wins and the others are cancelled. Browsers tasks
 /// opened have no extension: <see cref="IRobotBrowserPicker"/> shows the picker in them.
 /// </summary>
-public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptureBridge> logger, int port = WebCaptureBridge.Port, IRobotBrowserPicker? robots = null, ICaptureCancelConfirmation? confirmCancel = null) : IAsyncDisposable
+public sealed class WebCaptureBridge(
+    AgentActivityLog activity,
+    ILogger<WebCaptureBridge> logger,
+    int port = WebCaptureBridge.Port,
+    IRobotBrowserPicker? robots = null,
+    ICaptureCancelConfirmation? confirmCancel = null,
+    IBridgePeers? peers = null,
+    ExtensionPairings? pairings = null) : IAsyncDisposable
 {
+    /// <summary>How long a new connection may take to say hello and prove its pairing.</summary>
+    private static readonly TimeSpan AuthTimeout = TimeSpan.FromSeconds(10);
+
+    private readonly ExtensionPairings _pairings = pairings ?? new ExtensionPairings();
+
     /// <summary>Must match AGENT_PORT in extension/src/shared/protocol.ts.</summary>
     public const int Port = 17311;
+
+    /// <summary>The extensions that may connect (see <see cref="ExtensionOrigins"/>); empty: any extension.</summary>
+    public static IReadOnlySet<string> AllowedExtensionIds { get; set; } = ExtensionOrigins.FromRegistry();
 
     private static readonly TimeSpan PingInterval = TimeSpan.FromSeconds(20);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -476,6 +494,11 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
     {
         using (client)
         {
+            if (peers?.Refusal((IPEndPoint)client.Client.RemoteEndPoint!, (IPEndPoint)client.Client.LocalEndPoint!) is { } refusal)
+            {
+                logger.LogWarning("Refused a connection to the browser extension port: {Reason}", refusal);
+                return;
+            }
             var stream = client.GetStream();
             WebSocket socket;
             try
@@ -486,6 +509,11 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
             }
             catch (Exception exception) when (exception is IOException or OperationCanceledException or FormatException)
             {
+                return;
+            }
+            if (!await AuthenticateAsync(socket, stop))
+            {
+                socket.Dispose();
                 return;
             }
 
@@ -552,7 +580,7 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
         var isUpgrade = lines[0].StartsWith("GET ", StringComparison.Ordinal)
             && headers.GetValueOrDefault("Upgrade")?.Equals("websocket", StringComparison.OrdinalIgnoreCase) == true
             && headers.ContainsKey("Sec-WebSocket-Key");
-        if (!isUpgrade || !origin.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase))
+        if (!isUpgrade || !ExtensionOrigins.IsAllowed(origin, AllowedExtensionIds))
         {
             await stream.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), stop);
             return null;
@@ -562,6 +590,80 @@ public sealed class WebCaptureBridge(AgentActivityLog activity, ILogger<WebCaptu
         var response = $"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {acceptKey}\r\n\r\n";
         await stream.WriteAsync(Encoding.ASCII.GetBytes(response), stop);
         return WebSocket.CreateFromStream(stream, new WebSocketCreationOptions { IsServer = true, KeepAliveInterval = TimeSpan.Zero });
+    }
+
+    /// <summary>
+    /// The extension's hello, then the pairing: a browser that has none gets one (<c>auth:pair</c>);
+    /// one that has a pairing gets a challenge with the agent's proof (<c>auth:challenge</c>) and
+    /// answers with its own (<c>auth:response</c>). A pairing this agent never issued is refused
+    /// (<c>auth:unknown</c>): the extension then offers to pair again. <c>auth:ok</c> ends it.
+    /// Extensions from before pairing (no nonce in their hello) are let in, as before.
+    /// </summary>
+    private async Task<bool> AuthenticateAsync(WebSocket socket, CancellationToken stop)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        timeout.CancelAfter(AuthTimeout);
+        try
+        {
+            if (await ReceiveOneAsync(socket, timeout.Token) is not { } hello || Text(hello, "type") != "hello") return false;
+            lock (_gate) _browsers[socket] = BrowserProcess(Text(hello, "browser"));
+            logger.LogInformation("Chrome extension {Version} said hello", Text(hello, "version") ?? "?");
+            if (Text(hello, "nonce") is not { Length: > 0 and <= 100 } extensionNonce)
+            {
+                logger.LogWarning("An older Botream extension connected without pairing; it pairs once it is updated");
+                return true;
+            }
+            if (Text(hello, "pairingId") is not { } pairingId)
+            {
+                var (id, newKey) = _pairings.Issue();
+                await SendAsync(new { type = "auth:pair", pairingId = id, key = Convert.ToBase64String(newKey) }, socket);
+                activity.Add(ExecutionLogLevel.Info, "Paired with the browser extension");
+            }
+            else
+            {
+                if (_pairings.KeyOf(pairingId) is not { } key)
+                {
+                    await SendAsync(new { type = "auth:unknown" }, socket);
+                    activity.Add(ExecutionLogLevel.Warning, "A browser extension paired with another agent tried to connect; pair it again in its window");
+                    return false;
+                }
+                var agentNonce = ExtensionPairings.NewNonce();
+                await SendAsync(new { type = "auth:challenge", nonce = agentNonce, proof = ExtensionPairings.Proof(key, "agent", extensionNonce, agentNonce) }, socket);
+                var response = await ReceiveOneAsync(socket, timeout.Token);
+                if (response is not { } answer || Text(answer, "type") != "auth:response"
+                    || !ExtensionPairings.Matches(ExtensionPairings.Proof(key, "extension", agentNonce, extensionNonce), Text(answer, "proof")))
+                {
+                    logger.LogWarning("A browser extension did not prove its pairing");
+                    return false;
+                }
+            }
+            await SendAsync(new { type = "auth:ok" }, socket);
+            return true;
+        }
+        catch (Exception exception) when (exception is WebSocketException or OperationCanceledException or IOException or JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static string? Text(JsonElement message, string name) =>
+        message.ValueKind == JsonValueKind.Object && message.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    /// <summary>One small message (the pairing steps), null when the connection closed.</summary>
+    private static async Task<JsonElement?> ReceiveOneAsync(WebSocket socket, CancellationToken cancellationToken)
+    {
+        var buffer = new byte[16 * 1024];
+        using var message = new MemoryStream();
+        WebSocketReceiveResult result;
+        do
+        {
+            result = await socket.ReceiveAsync(buffer, cancellationToken);
+            if (result.MessageType == WebSocketMessageType.Close) return null;
+            message.Write(buffer, 0, result.Count);
+            if (message.Length > buffer.Length) return null;
+        }
+        while (!result.EndOfMessage);
+        return JsonSerializer.Deserialize<JsonElement>(message.ToArray());
     }
 
     private async Task ReceiveLoopAsync(WebSocket socket, CancellationToken stop)

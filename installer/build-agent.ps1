@@ -6,9 +6,13 @@
   1. Publishes the service (Task1.Agent) and the tray app (Task1.Agent.UI) self-contained into one folder.
   2. Builds the installer's custom actions (Task1.Agent.Setup, .NET Framework, x64).
   3. Packs everything into an MSI with WiX 5.
+  4. Signs it (Botream-Agent-<version>.msi.sig) with the update signing key: installed agents
+     update only to packages signed with it (tools\Botream.UpdateSigner).
   Run build-server.ps1 afterwards to offer this MSI for download from the server's web app.
 
-  Needs: the .NET 8 SDK and the WiX 5 dotnet tool with the UI and Util extensions.
+  Needs: the .NET 8 SDK, the WiX 5 dotnet tool with the UI and Util extensions, and the update
+  signing key of this Windows user (%LOCALAPPDATA%\Botream Build; on another build machine import
+  its backup: dotnet run --project tools\Botream.UpdateSigner -- import-backup <file>).
 
 .PARAMETER Version
   Product version (major.minor.build). Defaults to the version in the root package.json.
@@ -89,6 +93,12 @@ Invoke-Step "Build $msi" {
     -o $msi
 }
 Remove-Item (Join-Path $out "Botream-Agent-$Version.wixpdb") -ErrorAction SilentlyContinue
+
+# Agents check this signature before they install an update (the key agents trust is committed).
+Remove-Item "$msi.sig" -ErrorAction SilentlyContinue
+Invoke-Step "Sign $msi" {
+  dotnet run --project (Join-Path $root 'tools\Botream.UpdateSigner') -c Release -- sign $msi --public-key (Join-Path $PSScriptRoot 'update-signing-public-key.pem')
+}
 
 $size = (Get-Item $msi).Length / 1MB
 Write-Host ("Done: {0} ({1:N1} MB){2}" -f $msi, $size, $(if ($ExtensionId) { ", extension $ExtensionId from $(if ($ExtensionUpdateUrl) { 'the Chrome Web Store' } else { 'the Botream server' })" } else { ', without the browser extension policy' })) -ForegroundColor Green

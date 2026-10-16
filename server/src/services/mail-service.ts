@@ -122,13 +122,14 @@ export class MailService {
     if (!smtp['smtp.host'] || !smtp['smtp.from']) {
       throw AppError.badRequest('Mail is not set up on the Botream server: fill in Administration → Settings → Mail (SMTP), or give the command its own --smtp server');
     }
+    const sender = await this.taskSender(request.from, smtp['smtp.from']);
     try {
       await this.transport(smtp, {
-        from: request.from,
+        from: sender.from,
         to: request.to,
         cc: request.cc,
         bcc: request.bcc,
-        replyTo: request.replyTo,
+        replyTo: request.replyTo ?? (sender.replyTo ? [sender.replyTo] : undefined),
         subject: request.subject,
         text: request.body,
         html: request.html,
@@ -139,6 +140,20 @@ export class MailService {
       throw AppError.badRequest(`The mail server ${smtp['smtp.host']} refused the message: ${caught instanceof Error ? caught.message : 'unknown error'}`);
     }
     return { server: smtp['smtp.host'] };
+  }
+
+  /**
+   * The From of a task's mail. Unless smtp.allowAnyFrom is on, it is always the settings' sender
+   * address, so tasks cannot send in other people's names through the server: a --from with
+   * another address keeps its display name and becomes the reply address.
+   */
+  private async taskSender(requested: string | undefined, configured: string): Promise<{ from: string | undefined; replyTo?: string }> {
+    if (!requested || (await this.settings.get('smtp.allowAnyFrom'))) return { from: requested };
+    const match = /^\s*(?:"?([^"<]*?)"?\s*)?<([^>]+)>\s*$/.exec(requested);
+    const address = (match ? match[2]! : requested).trim();
+    const name = match?.[1]?.trim();
+    if (address.toLowerCase() === configured.trim().toLowerCase()) return { from: requested };
+    return { from: name ? `"${name.replace(/"/g, '')}" <${configured}>` : configured, replyTo: address };
   }
 
   /** Sends a test message; SMTP errors come back as a readable 400 (never with the password). */

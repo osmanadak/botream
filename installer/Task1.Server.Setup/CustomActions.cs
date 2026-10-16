@@ -145,6 +145,14 @@ namespace Task1.Server.Setup
         public static ActionResult WriteDatabaseConfig(Session session)
         {
             var path = ConfigPath;
+            // Settings a standard user planted (a Server folder made before this installer protected
+            // it) would bring their own sign-in secret and encryption key: put aside, never kept.
+            if (File.Exists(path) && !TrustedFiles.IsTrustedOwner(path))
+            {
+                var aside = path + $".untrusted-{DateTime.Now:yyyyMMddHHmmss}";
+                File.Move(path, aside);
+                session.Log($"Botream: {path} was not written by the server or an administrator and was moved to {aside}");
+            }
             AdoptLegacyConfig(session, path);
             var config = File.Exists(path)
                 ? new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(path)) ?? new Dictionary<string, object>()
@@ -180,18 +188,28 @@ namespace Task1.Server.Setup
             var dataDir = Path.GetDirectoryName(path);
             var legacyDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), legacyName, "Server");
             if (File.Exists(path) || !File.Exists(Path.Combine(legacyDir, "server.json"))) return;
+            // Anyone may create the old folders: only what the server or an administrator wrote is taken.
+            if (!TrustedFiles.IsTrustedOwner(Path.Combine(legacyDir, "server.json")))
+            {
+                session.Log($"Botream: {legacyDir} was not written by the server or an administrator; not taken over");
+                return;
+            }
             try
             {
                 Directory.CreateDirectory(dataDir);
                 foreach (var file in Directory.GetFiles(legacyDir))
                 {
                     var target = Path.Combine(dataDir, Path.GetFileName(file));
-                    if (!File.Exists(target)) File.Move(file, target);
+                    if (File.Exists(target) || !TrustedFiles.IsTrustedOwner(file)) continue;
+                    File.Move(file, target);
+                    TrustedFiles.InheritFromFolder(target, isFolder: false);
                 }
                 foreach (var folder in Directory.GetDirectories(legacyDir))
                 {
                     var target = Path.Combine(dataDir, Path.GetFileName(folder));
-                    if (!Directory.Exists(target)) Directory.Move(folder, target);
+                    if (Directory.Exists(target) || !TrustedFiles.IsTrustedOwner(folder)) continue;
+                    Directory.Move(folder, target);
+                    TrustedFiles.InheritFromFolder(target, isFolder: true);
                 }
                 session.Log($"Botream: settings moved from {legacyDir} to {dataDir}");
             }

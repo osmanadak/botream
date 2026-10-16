@@ -59,7 +59,22 @@ export interface RecordedStep {
 
 // ─── Agent ↔ extension (WebSocket, JSON) ─────────────────────────────
 
+/**
+ * Pairing (before anything else on a connection): the extension's hello carries a nonce and, once
+ * paired, its pairing id. A first connection gets `auth:pair` (the key to keep); a paired one gets
+ * `auth:challenge` with the agent's proof — HMAC-SHA256(key, "agent|<extension nonce>|<agent nonce>") —
+ * and answers `auth:response` with its own — HMAC-SHA256(key, "extension|<agent nonce>|<extension nonce>").
+ * `auth:unknown`: this agent never issued that pairing (another program on the port, or another
+ * agent); the extension refuses it until the user pairs again. `auth:ok` ends the pairing step.
+ */
+export type AgentAuthMessage =
+  | { type: 'auth:pair'; pairingId: string; key: string }
+  | { type: 'auth:challenge'; nonce: string; proof: string }
+  | { type: 'auth:unknown' }
+  | { type: 'auth:ok' };
+
 export type AgentToExtension =
+  | AgentAuthMessage
   | { type: 'ping' }
   /**
    * focus: show the tab to pick in (the one at url, else the last used); the agent then brings its window forward.
@@ -80,7 +95,8 @@ export type AgentToExtension =
     };
 
 export type ExtensionToAgent =
-  | { type: 'hello'; version: string; browser: string }
+  | { type: 'hello'; version: string; browser: string; nonce: string; pairingId?: string }
+  | { type: 'auth:response'; proof: string }
   | { type: 'pong' }
   /** The tab shown for the capture; the agent brings the browser window with this title to the front. */
   | { type: 'capture:focused'; captureId: string; title: string }
@@ -124,12 +140,15 @@ export type PickerToBackground =
   /** Stop clicked in the page banner. */
   | { type: 'recorder:finish' };
 
-export type PopupToBackground = { type: 'status' } | { type: 'reconnect' };
+/** `pair-again`: forget the pairing and pair with the agent that answers now. */
+export type PopupToBackground = { type: 'status' } | { type: 'reconnect' } | { type: 'pair-again' };
 
 export interface ExtensionStatus {
   agentConnected: boolean;
   capturing: boolean;
   recording?: boolean;
+  /** The program on the agent's port is not the agent this browser was paired with. */
+  pairingRefused?: boolean;
 }
 
 /** The Botream web editor marks its pages with this meta tag. */

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MONITOR_EVENTS, type ListAuditLogsQuery, type SaveAgentGroupRequest, type SaveRoleRequest, type UpdateAgentRequest, type UpdateRoleRequest } from '@task1/shared';
+import { MONITOR_EVENTS, type ListAuditLogsQuery, type SaveAgentGroupRequest, type SaveRoleRequest, type UpdateAgentAccessRequest, type UpdateAgentRequest, type UpdateRoleRequest } from '@task1/shared';
 import { adminService } from '@/services/adminService';
 import { getMonitorSocket } from '@/services/monitorSocket';
 import { refreshCurrentUser } from './useUsers';
@@ -83,7 +83,17 @@ export function useAgentMutations() {
       onSuccess: invalidate,
     }),
     wake: useMutation({ mutationFn: (id: number) => adminService.wakeAgent(id) }),
+    access: useMutation({
+      mutationFn: ({ id, request }: { id: number; request: UpdateAgentAccessRequest }) => adminService.updateAgentAccess(id, request),
+      onSuccess: invalidate,
+    }),
+    resetIdentity: useMutation({ mutationFn: (id: number) => adminService.resetAgentIdentity(id), onSuccess: invalidate }),
   };
+}
+
+/** Active users, for choosing a workstation agent's owner (agent managers). */
+export function useAgentOwners(enabled: boolean) {
+  return useQuery({ queryKey: [...adminKeys.agents, 'owners'], queryFn: adminService.agentOwners, enabled });
 }
 
 export function useAgentGroups(enabled = true) {

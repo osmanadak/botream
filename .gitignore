@@ -53,6 +53,8 @@ test-results/
 # Chrome extension packaging output and its signing key (never commit the key)
 *.pem
 *.crx
+# ...except the public key agent updates are checked against (its private key never leaves the build machine)
+!installer/update-signing-public-key.pem
 
 # Website mail settings (holds the mailbox password)
 website/api-config.php

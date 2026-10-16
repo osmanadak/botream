@@ -1,3 +1,5 @@
+using Task1.Agent.Hosting;
+
 namespace Task1.Agent;
 
 /// <summary>
@@ -14,6 +16,19 @@ public sealed class FileLoggerProvider : ILoggerProvider
     public FileLoggerProvider(string folder)
     {
         _folder = folder;
+        // The service's logs: SYSTEM and Administrators only, like the rest it keeps there.
+        if (string.Equals(Path.GetFullPath(folder), Path.GetFullPath(DefaultFolder), StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                MachineDataFolder.CreateProtected(folder);
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                // Logging must never stop the service: a plain folder then.
+            }
+        }
         Directory.CreateDirectory(folder);
     }
 

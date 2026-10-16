@@ -1,17 +1,22 @@
+import { randomBytes } from 'node:crypto';
 import {
   AGENT_EVENTS,
+  AGENT_SECRET_CAPABILITY,
+  AGENT_SECRET_EVENT,
   type AdminAgentDto,
   type AgentApprovalStatus,
   type AgentDto,
   type AgentHandshake,
   type AgentInstallationCheckResponse,
   type AgentStatus,
+  type UpdateAgentAccessRequest,
   type UpdateAgentRequest,
   agentModeOf,
   wakeTargetsOf,
 } from '@task1/shared';
 import type { Agent, PrismaClient } from '../generated/prisma/client.js';
 import type { RealtimeHub } from '../socket/realtime-hub.js';
+import { secretsMatch, sha256 } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditAction, type AuditService } from './audit-service.js';
@@ -19,6 +24,12 @@ import type { SettingsService } from './settings-service.js';
 import type { WakeService } from './wake-service.js';
 
 type CurrentExecution = AgentDto['currentExecution'];
+type AgentWithOwner = Agent & { owner: { id: number; username: string } | null };
+
+const OWNER_INCLUDE = { owner: { select: { id: true, username: true } } } as const;
+
+/** Refused handshake of an agent whose own secret does not match (someone else with its token and machine key). */
+export const AGENT_IDENTITY_MISMATCH = "This agent's identity does not match; reset its identity on the Agents page or reinstall the agent";
 
 function wakeTargetsJson(reported: unknown): string | null {
   const targets = wakeTargetsOf(reported);
@@ -31,7 +42,7 @@ export interface AgentWakeResult {
   relays: number;
 }
 
-function toDto(agent: Agent, connected: boolean, current: CurrentExecution = null): AgentDto {
+function toDto(agent: AgentWithOwner, connected: boolean, current: CurrentExecution = null, supportsSecret = false): AgentDto {
   return {
     id: agent.id,
     name: agent.name,
@@ -46,6 +57,9 @@ function toDto(agent: Agent, connected: boolean, current: CurrentExecution = nul
     currentExecution: connected ? current : null,
     canWake: agent.wakeTargetsJson !== null,
     mode: agentModeOf(agent.unattended),
+    owner: agent.owner,
+    allowCapture: agent.allowCapture,
+    identity: agent.secretHash ? 'secured' : connected && supportsSecret ? 'pending' : 'legacy',
   };
 }
 
@@ -93,7 +107,7 @@ export class AgentService {
 
   async list(): Promise<AgentDto[]> {
     const [agents, active] = await Promise.all([
-      this.prisma.agent.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+      this.prisma.agent.findMany({ where: { isActive: true }, include: OWNER_INCLUDE, orderBy: { name: 'asc' } }),
       this.prisma.execution.findMany({
         where: { status: { in: ['Pending', 'Running'] } },
         select: { id: true, agentId: true, startedAt: true, task: { select: { name: true } } },
@@ -106,15 +120,45 @@ export class AgentService {
         current.set(execution.agentId, { id: execution.id.toString(), taskName: execution.task.name, startedAt: execution.startedAt?.toISOString() ?? null });
       }
     }
-    return agents.map((agent) => toDto(agent, this.hub.isAgentConnected(agent.id), current.get(agent.id) ?? null));
+    return agents.map((agent) => this.dtoOf(agent, current.get(agent.id) ?? null));
+  }
+
+  private dtoOf(agent: AgentWithOwner, current: CurrentExecution = null): AgentDto {
+    return toDto(agent, this.hub.isAgentConnected(agent.id), current, this.hub.agentSupports(agent.id, AGENT_SECRET_CAPABILITY));
   }
 
   /**
    * Registers a connecting agent by its machine key (created once per installation). A name
    * already used by another machine is refused so that agents stay distinguishable.
    */
-  async register(handshake: AgentHandshake, ipAddress: string): Promise<Agent> {
+  async register(handshake: AgentHandshake, ipAddress: string, tokenVerified = true): Promise<Agent> {
     const existing = await this.prisma.agent.findUnique({ where: { machineKey: handshake.machineKey } });
+    // Without the registration token only an agent that was issued its own secret may connect
+    // (it dropped the token, which others on its machine could read); everyone else needs the token.
+    if (!tokenVerified && !existing?.secretHash) {
+      await this.audit.record({
+        userId: null,
+        action: AUDIT_ACTIONS.agentConnectRejected,
+        entityType: 'Agent',
+        ...(existing ? { entityId: existing.id } : {}),
+        details: { reason: 'no token', name: existing?.name ?? handshake.name },
+        ipAddress,
+      });
+      throw AppError.unauthorized('Invalid agent credentials');
+    }
+    // Once issued, the agent's own secret must come with its machine key (and the token, while the
+    // agent still has it): without it, someone else is trying to stand in for the agent.
+    if (existing?.secretHash && !(handshake.agentSecret && secretsMatch(existing.secretHash, sha256(handshake.agentSecret)))) {
+      await this.audit.record({
+        userId: null,
+        action: AUDIT_ACTIONS.agentConnectRejected,
+        entityType: 'Agent',
+        entityId: existing.id,
+        details: { reason: 'identity mismatch', name: existing.name },
+        ipAddress,
+      });
+      throw AppError.forbidden(AGENT_IDENTITY_MISMATCH);
+    }
     if (existing && !existing.isActive) throw AppError.forbidden('This agent has been deactivated');
     if (existing?.approvalStatus === 'Rejected') throw AppError.forbidden('This agent was rejected by an administrator');
 
@@ -180,12 +224,12 @@ export class AgentService {
       this.list(),
       this.prisma.agent.findMany({
         orderBy: { name: 'asc' },
-        include: { groupMembers: { include: { group: { select: { id: true, name: true } } } }, _count: { select: { executions: true } } },
+        include: { ...OWNER_INCLUDE, groupMembers: { include: { group: { select: { id: true, name: true } } } }, _count: { select: { executions: true } } },
       }),
     ]);
     const live = new Map(base.map((agent) => [agent.id, agent]));
     return agents.map((agent) => ({
-      ...(live.get(agent.id) ?? toDto(agent, false)),
+      ...(live.get(agent.id) ?? this.dtoOf(agent)),
       // The machine key identifies the installation; only its end is shown.
       machineKeyHint: `…${agent.machineKey.slice(-6)}`,
       isActive: agent.isActive,
@@ -235,6 +279,88 @@ export class AgentService {
     }
     this.hub.notifyAgentsChanged();
 
+    const updated = (await this.adminList()).find((entry) => entry.id === id);
+    if (!updated) throw AppError.notFound('Agent not found');
+    return updated;
+  }
+
+  /**
+   * Who may use the agent by hand: the owner of a workstation (only they and agent managers run
+   * tasks and capture on it) and, for robots, whether people who edit tasks may capture on it.
+   */
+  async updateAccess(id: number, input: UpdateAgentAccessRequest, actor: AuthUser, ipAddress: string): Promise<AdminAgentDto> {
+    const agent = await this.prisma.agent.findUnique({ where: { id }, include: OWNER_INCLUDE });
+    if (!agent) throw AppError.notFound('Agent not found');
+    let ownerName: string | null | undefined;
+    if (input.ownerUserId !== undefined && input.ownerUserId !== null) {
+      const owner = await this.prisma.user.findFirst({ where: { id: input.ownerUserId, isActive: true }, select: { username: true } });
+      if (!owner) throw AppError.badRequest('User not found');
+      ownerName = owner.username;
+    } else if (input.ownerUserId === null) ownerName = null;
+    await this.prisma.agent.update({
+      where: { id },
+      data: {
+        ...(input.ownerUserId !== undefined ? { ownerUserId: input.ownerUserId } : {}),
+        ...(input.allowCapture !== undefined ? { allowCapture: input.allowCapture } : {}),
+      },
+    });
+    await this.audit.record({
+      userId: actor.id,
+      action: AUDIT_ACTIONS.agentAccessUpdate,
+      entityType: 'Agent',
+      entityId: id,
+      details: {
+        name: agent.name,
+        ...(ownerName !== undefined ? { owner: { from: agent.owner?.username ?? null, to: ownerName } } : {}),
+        ...(input.allowCapture !== undefined ? { allowCapture: input.allowCapture } : {}),
+      },
+      ipAddress,
+    });
+    this.hub.notifyAgentsChanged();
+    return this.adminEntry(id);
+  }
+
+  /**
+   * Gives a connected agent that keeps its own secret (AGENT_SECRET_CAPABILITY) and has none yet a
+   * new one (trust on first use). Stored only once the agent confirmed it saved the secret, so an
+   * agent that missed it is not locked out; it gets another on its next connection.
+   */
+  async issueSecret(agentId: number, ipAddress: string): Promise<boolean> {
+    if (!this.hub.agentSupports(agentId, AGENT_SECRET_CAPABILITY)) return false;
+    const agent = await this.prisma.agent.findUnique({ where: { id: agentId }, select: { name: true, secretHash: true } });
+    if (!agent || agent.secretHash) return false;
+    const secret = randomBytes(32).toString('hex');
+    const reply = await this.hub.requestFromAgent(agentId, AGENT_SECRET_EVENT, { secret });
+    if (typeof reply !== 'object' || reply === null || (reply as { stored?: unknown }).stored !== true) return false;
+    // A concurrent connection may have been issued one first: keep that one.
+    const { count } = await this.prisma.agent.updateMany({ where: { id: agentId, secretHash: null }, data: { secretHash: sha256(secret) } });
+    if (count === 0) return false;
+    await this.audit.record({ userId: null, action: AUDIT_ACTIONS.agentIdentityIssued, entityType: 'Agent', entityId: agentId, details: { name: agent.name }, ipAddress });
+    this.hub.notifyAgentsChanged();
+    return true;
+  }
+
+  /**
+   * Clears an agent's secret, e.g. after reinstalling it (the new installation has none): its
+   * next connection is trusted and issued a new one. The current connection is closed.
+   */
+  async resetIdentity(id: number, actor: AuthUser, ipAddress: string): Promise<AdminAgentDto> {
+    const agent = await this.prisma.agent.findUnique({ where: { id }, select: { name: true } });
+    if (!agent) throw AppError.notFound('Agent not found');
+    await this.prisma.agent.update({ where: { id }, data: { secretHash: null } });
+    await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.agentIdentityReset, entityType: 'Agent', entityId: id, details: { name: agent.name }, ipAddress });
+    this.hub.disconnectAgent(id);
+    this.hub.notifyAgentsChanged();
+    return this.adminEntry(id);
+  }
+
+  /** Who can own a workstation: active users (for the Agents page's owner picker). */
+  async ownerCandidates(): Promise<{ id: number; username: string; name: string | null }[]> {
+    const users = await this.prisma.user.findMany({ where: { isActive: true }, select: { id: true, username: true, firstName: true, lastName: true }, orderBy: { username: 'asc' } });
+    return users.map((user) => ({ id: user.id, username: user.username, name: [user.firstName, user.lastName].filter(Boolean).join(' ') || null }));
+  }
+
+  private async adminEntry(id: number): Promise<AdminAgentDto> {
     const updated = (await this.adminList()).find((entry) => entry.id === id);
     if (!updated) throw AppError.notFound('Agent not found');
     return updated;

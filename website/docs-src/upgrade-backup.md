@@ -31,7 +31,7 @@ The **Version** column under **Administration → Agents** shows each agent's ve
 
 ### Offer a newer agent without upgrading the server
 
-To update only the agents, open **Administration → Agents → Install an agent** and click **Upload a newer version** to upload the new `Botream-Agent-<version>.msi`. From then on the server offers it, and agents install it when idle. Alternatively, copy the MSI into `<server installation folder>\web\downloads`.
+To update only the agents, open **Administration → Agents → Install an agent** and click **Upload a newer version** to upload the new `Botream-Agent-<version>.msi` together with its signature file `Botream-Agent-<version>.msi.sig` (choose both; they come from the same build). From then on the server offers it, and agents install it when idle. Alternatively, copy both files into `<server installation folder>\web\downloads`. A package without a valid signature is refused on upload and not offered to agents.
 
 ### Turn automatic updates off
 

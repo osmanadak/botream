@@ -152,17 +152,22 @@ describe('users with several roles', () => {
     const second = (await asAdmin('POST', '/api/users', { username: 'second', email: 'second@test.local', password: 'Secret123', roles: ['Developer', 'Admin'] })).json<UserDto>();
     expect((await asAdmin('PUT', `/api/users/${second.id}`, { roles: ['Developer'] })).statusCode).toBe(200);
 
-    // A user manager without the Admin role cannot take it from the last active admin.
+    // A user manager without the Admin role does not touch Admin accounts or the role at all.
     await asAdmin('POST', '/api/roles', { name: 'User managers', permissions: ['users.manage'] });
     await setUserRoles(app, 'developer', ['Developer', 'User managers']);
     const manager = (await login(app, 'developer')).body.accessToken;
     const refused = await call(manager, 'PUT', `/api/users/${self}`, { roles: ['Developer'] });
-    expect(refused.statusCode).toBe(409);
-    expect(refused.json<{ message: string }>().message).toBe('At least one active user must keep the Admin role');
-    expect((await call(manager, 'DELETE', `/api/users/${self}`)).statusCode).toBe(409);
-    // With a second admin it is allowed.
-    await call(manager, 'PUT', `/api/users/${second.id}`, { roles: ['Admin'] });
-    expect((await call(manager, 'PUT', `/api/users/${self}`, { roles: ['Developer'] })).statusCode).toBe(200);
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json<{ message: string }>().message).toBe('Only members of the Admin role can change Admin accounts');
+    expect((await call(manager, 'DELETE', `/api/users/${self}`)).statusCode).toBe(403);
+    expect((await call(manager, 'PUT', `/api/users/${second.id}`, { roles: ['Admin'] })).statusCode).toBe(403);
+
+    // Another Admin may take the role from the first once there are two.
+    await asAdmin('PUT', `/api/users/${second.id}`, { roles: ['Admin'] });
+    const secondToken = (await login(app, 'second', 'Secret123')).body.accessToken;
+    expect((await call(secondToken, 'PUT', `/api/users/${self}`, { roles: ['Developer'] })).statusCode).toBe(200);
+    // Now the second is the last active Admin: they cannot drop it themselves.
+    expect((await call(secondToken, 'PUT', `/api/users/${second.id}`, { roles: ['Developer'] })).statusCode).toBe(400);
   });
 
   it('sees human tasks assigned to any of their roles', async () => {

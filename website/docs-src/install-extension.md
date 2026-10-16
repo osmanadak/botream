@@ -18,7 +18,8 @@ Editor (web app) ──▶ Botream Server ──▶ Botream Agent (tray app) ─
                                         ws://127.0.0.1:17311
 ```
 
-- The agent listens on the loopback address `127.0.0.1`, port `17311`. Nothing from the network can reach it, and it accepts only browser extensions, not web pages.
+- The agent listens on the loopback address `127.0.0.1`, port `17311`. Nothing from the network can reach it, and it accepts only browser extensions, not web pages — and only from Chrome or Edge running in the agent's own Windows session, not from programs of other users signed in to the same computer.
+- The first time it connects, the extension is **paired** with the agent: the agent gives it a key, which both keep. Afterwards each side proves it knows the key before anything is exchanged, so the extension never sends a page to another program listening on that port. If the extension shows **Not the Botream Agent this browser is paired with** after the agent was reinstalled or you use the browser under another Windows account, click **Pair again** in its window.
 - The Botream Agent **tray app** must be running on the computer where you capture. A machine where nobody is signed in cannot capture.
 - Because of this, you capture on a computer that has both the browser and an agent — usually your own workstation.
 

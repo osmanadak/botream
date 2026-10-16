@@ -40,6 +40,14 @@ afterEach(() => {
   for (const socket of sockets.splice(0)) socket.disconnect();
 });
 
+/**
+ * The fake agents are robots (they report no mode); people who edit tasks capture on a robot only
+ * when it allows capture (the rules themselves are tested in 'who may capture').
+ */
+function allowCapture(): Promise<unknown> {
+  return app.prisma.agent.updateMany({ data: { allowCapture: true } });
+}
+
 type StartHandler = (socket: Socket, captureId: string, ack: (reply: unknown) => void, payload: Record<string, unknown>) => void;
 
 function connectAgent(name: string, onStart: StartHandler): Promise<Socket> {
@@ -51,7 +59,7 @@ function connectAgent(name: string, onStart: StartHandler): Promise<Socket> {
   sockets.push(socket);
   socket.on(CAPTURE_EVENTS.webStart, (payload: { captureId: string }, ack: (reply: unknown) => void) => onStart(socket, payload.captureId, ack, payload));
   return new Promise((resolve, reject) => {
-    socket.once('connect', () => resolve(socket));
+    socket.once('connect', () => void allowCapture().then(() => resolve(socket)));
     socket.once('connect_error', reject);
   });
 }
@@ -85,7 +93,7 @@ describe('desktop element capture', () => {
       setTimeout(() => socket.emit(CAPTURE_EVENTS.desktopResult, { captureId: payload.captureId, status: 'captured', element: DESKTOP_ELEMENT, message: null }), 50);
     });
     await new Promise((resolve, reject) => {
-      socket.once('connect', () => resolve(undefined));
+      socket.once('connect', () => void allowCapture().then(() => resolve(undefined)));
       socket.once('connect_error', reject);
     });
     const response = await app.inject({ method: 'POST', url: '/api/captures/desktop', headers: bearer(token), payload: {} });
@@ -120,7 +128,7 @@ describe('screen area capture', () => {
       setTimeout(() => socket.emit(CAPTURE_EVENTS.regionResult, { captureId: payload.captureId, status: 'captured', region, message: null }), 50);
     });
     await new Promise((resolve, reject) => {
-      socket.once('connect', () => resolve(undefined));
+      socket.once('connect', () => void allowCapture().then(() => resolve(undefined)));
       socket.once('connect_error', reject);
     });
 
@@ -146,7 +154,7 @@ describe('screen area capture', () => {
       setTimeout(() => socket.emit(CAPTURE_EVENTS.regionResult, { captureId: payload.captureId, status: 'captured', region: { ...region, picture: `data:image/png;base64,${png.toString('base64')}` } }), 50);
     });
     await new Promise((resolve, reject) => {
-      socket.once('connect', () => resolve(undefined));
+      socket.once('connect', () => void allowCapture().then(() => resolve(undefined)));
       socket.once('connect_error', reject);
     });
 
@@ -305,6 +313,7 @@ describe('web recording', () => {
       socket.emit(CAPTURE_EVENTS.webResult, { captureId: payload.captureId, status: 'recorded', steps, element: null, message: null });
     });
     await new Promise<void>((resolve) => socket.once('connect', () => resolve()));
+    await allowCapture();
 
     const recording = app.inject({ method: 'POST', url: '/api/captures/record/web', headers: bearer(token), payload: {} });
     for (let attempt = 0; attempt < 50 && !started; attempt++) await new Promise((resolve) => setTimeout(resolve, 20));

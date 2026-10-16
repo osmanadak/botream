@@ -22,7 +22,7 @@
   </div>
   <a class="site-link" href="../">Website</a>
   <a class="lang-link" href="tr/users-roles" hreflang="tr" lang="tr">Türkçe</a>
-  <span class="version">v0.1.8</span>
+  <span class="version">v0.1.10</span>
 </header>
 <div class="shell">
   <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="./">Botream documentation</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor">The task editor</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="recorder">Recording</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="debugging">Debugging</a></li><li><a href="ai">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles" aria-current="page">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands">Command reference</a></li><li class="nested"><a href="commands-variables">Variables</a></li><li class="nested"><a href="commands-condition">Condition</a></li><li class="nested"><a href="commands-loop">Loop</a></li><li class="nested"><a href="commands-flow-control">Flow Control</a></li><li class="nested"><a href="commands-error-handling">Error Handling</a></li><li class="nested"><a href="commands-wait-delay">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Desktop</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Data</a></li><li class="nested"><a href="commands-files-folders">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></div></nav>
@@ -159,6 +159,8 @@
 </tr>
 </tbody></table>
 </div><p>Everyone who signs in sees the dashboard and their <a href="inbox">Inbox</a>, whatever their roles.</p>
+<blockquote class="callout important"><p><strong>Important:</strong> <strong>Manage users and roles</strong> and <strong>Manage settings</strong> are powerful: give them only to people you trust with the whole platform. Some things stay with members of the <strong>Admin</strong> role whatever the permissions: giving the Admin role, changing, resetting or deactivating Admin accounts, changing the Admin role, the directory (LDAP) settings, the <a href="licenses">license</a> and uploading agent installers. Changing where a stored password or key is sent (the mail server or its user name, the directory&#39;s lookup account, the AI address) needs that password or key to be entered again.</p>
+</blockquote>
 <h3 id="pages-per-role"><a class="anchor" href="#pages-per-role" aria-hidden="true">#</a>Pages and permissions</h3>
 <p>The menu shows only the pages a user&#39;s permissions open:</p>
 <div class="table-wrap"><table>
@@ -334,6 +336,8 @@
 <ul>
 <li>Sign in with your username and password. A failed sign-in does not tell whether the username exists.</li>
 <li>Sign-in attempts are rate limited per minute (10 by default), so passwords cannot be guessed quickly.</li>
+<li>After 5 failed sign-ins with one user name, that name waits before it may try again: 30 seconds, then twice as long after each further failure, up to 15 minutes, from any computer. The wait applies to names that do not exist too, so it does not tell which accounts exist. A successful sign-in clears the count.</li>
+<li>Behind a reverse proxy, set <code>TRUST_PROXY</code> in the server&#39;s configuration so the limits see each person&#39;s own address (see <a href="install-server">Install the server</a>).</li>
 <li>After sign-in, the browser holds a short-lived access token (15 minutes by default) and a refresh cookie (7 days by default) that renews it in the background. You stay signed in while you use Botream, also across tabs.</li>
 <li><strong>Sign out</strong> in the user menu (top right) ends the session.</li>
 <li>If a refresh token that was already used is presented again, Botream treats it as stolen: it ends all sessions of that user and records the event in the audit log.</li>
@@ -347,7 +351,7 @@
       <a class="prev" href="performance"><span>Previous</span>Performance measurement</a>
       <a class="next" href="settings"><span>Next</span>Settings</a>
     </nav>
-    <footer class="footer">Botream 0.1.8 · Generated 2026-10-16</footer>
+    <footer class="footer">Botream 0.1.10 · Generated 2026-10-16</footer>
   </main>
   <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#roles">Roles</a></li><li class="d3"><a href="#permissions">Permissions</a></li><li class="d3"><a href="#pages-per-role">Pages and permissions</a></li><li class="d3"><a href="#manage-roles">Manage roles</a></li><li class="d2"><a href="#manage-users">Manage users</a></li><li class="d3"><a href="#add-a-user">Add a user</a></li><li class="d3"><a href="#edit-a-user">Edit a user</a></li><li class="d3"><a href="#deactivate-a-user">Deactivate a user</a></li><li class="d2"><a href="#directory-sign-in">Directory sign-in (Active Directory / LDAP)</a></li><li class="d2"><a href="#password-policy">Password policy</a></li><li class="d2"><a href="#signing-in-and-sessions">Signing in and sessions</a></li><li class="d2"><a href="#audit">Audit</a></li></ul></aside>
 </div>

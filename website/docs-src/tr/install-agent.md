@@ -88,6 +88,16 @@ msiexec /i Botream-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<
 | `MODE=robot` | Gözetimsiz robot olarak kurar; `ROBOTUSER` ve `ROBOTPASSWORD` gerektirir |
 | `ROBOTUSER`, `ROBOTPASSWORD` | Otomatik olarak oturum açan Windows hesabı |
 | `EXTENSION=0` | Tarayıcı eklentisi ilkesini eklemez |
+| `UPDATEOVERHTTP=0` | Otomatik güncelleme yalnızca `https://` sunucu adresinden yapılır (varsayılan `1`: düz `http://` da olur, hizmet günlüğüne uyarı yazılır) |
+
+Kurulu bir ajanın onarımı veya değiştirilmesi ayarları yalnızca bir yönetici başlattığında yeniden yazar; standart bir kullanıcının onarımı sunucu adresini, belirteci, otomatik oturum açmayı ve eklenti ilkesini olduğu gibi bırakır.
+
+## Ajanın makinede koruduğu şeyler {#what-the-agent-protects-on-the-machine}
+
+- `%ProgramData%\Botream` (ayarlar, günlükler, indirilen güncellemeler) yalnızca SYSTEM ve yöneticiler tarafından değiştirilebilir; kullanıcılar tepsi uygulamasının ihtiyaç duyduğu ayarları okuyabilir. Daha önce standart bir kullanıcının orada oluşturduğu ayar dosyaları hizmet başlarken kenara alınır (`agent.json.untrusted-…`): böyle olursa ajanı yeniden yapılandırın.
+- Ajanın kimliği (makine anahtarı, kayıt belirteci ve sunucunun verdiği gizli anahtar) yalnızca SYSTEM ve yöneticilerin açabildiği `%ProgramData%\Botream\identity.dat` dosyasındadır. Tepsi uygulaması onu Botream Agent hizmetinden alır; hizmet de onu yalnızca ajanın kendi Windows oturumunda, o oturumun kullanıcısı olarak çalışan kurulu tepsi uygulamasına verir. Makinenin diğer kullanıcıları onu okuyamaz, bu yüzden ajanın yerine geçemez. Ajan kendi gizli anahtarını aldığında belirteç bırakılır.
+- Otomatik güncellemeler yalnızca ajanın kendi sunucusundan gelir ve SHA-256 denetiminden ve Botream derlemesinin imzası denetlendikten sonra çalışır: yolda değiştirilmiş ya da sunucuya başkası tarafından konmuş bir paket reddedilir. Kod imzalı bir ajan, paketin de aynı yayımcı tarafından imzalanmış olmasını ister. Yine de `https://` sunucu adresi önerilir.
+- Tarayıcı eklentisinin kullandığı yerel uç nokta yalnızca ajanla birlikte kurulan, ajanın kendi Windows oturumunda çalışan Chrome ya da Edge içindeki ve ajanla eşleşmiş Botream eklentisini kabul eder (bkz. [Tarayıcı eklentisini kurma](install-extension.html#how-it-connects)). Paketlenmemiş bir geliştirme sürümü için bir yönetici onun kimliğini `HKLM\SOFTWARE\Botream\Agent\AllowedExtensionIds` değerine ekler (`;` ile ayrılır).
 
 ## Ajanı onaylayın {#approve-the-agent}
 

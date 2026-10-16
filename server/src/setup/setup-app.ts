@@ -11,10 +11,18 @@ import { webAppPlugin } from '../plugins/web-app.js';
 import { AppError, parseOrThrow } from '../utils/errors.js';
 import { SetupService } from './setup-service.js';
 
-/** Setup is done in a browser on the server itself; the network never sees an unconfigured server's setup API. */
+/** `localhost`, `127.0.0.1` or `[::1]`, with or without a port. */
+const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i;
+
+/**
+ * Setup is done in a browser on the server itself; the network never sees an unconfigured server's
+ * setup API. The Host header must name this machine too: a web page whose name an attacker points
+ * at 127.0.0.1 (DNS rebinding) reaches the local address but not with a local name.
+ */
 export function isFromThisMachine(request: FastifyRequest): boolean {
   const address = request.socket.remoteAddress ?? request.ip;
-  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+  const local = address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1';
+  return local && LOCAL_HOST.test(request.headers.host ?? '');
 }
 
 export interface SetupAppOptions {

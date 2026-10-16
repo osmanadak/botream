@@ -27,7 +27,7 @@ function StatCard({ label, icon, value, hint, tone = palette.primary }: { label:
     <Card styles={{ body: { padding: 18 } }}>
       <div className="flex items-start justify-between">
         <span style={{ color: palette.textMuted, fontSize: 13, fontWeight: 500 }}>{label}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: `${tone}14`, color: tone }}>
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg" style={{ background: `${tone}1f`, color: tone, fontSize: 16 }}>
           {icon}
         </span>
       </div>
@@ -184,6 +184,7 @@ function MonitoringDashboard() {
             <StatCard
               label={t('Last 24 hours')}
               icon={<DashboardOutlined />}
+              tone="#6d5bd0"
               value={stats.last24h.total}
               hint={t('{completed} completed · {failed} failed', { completed: stats.last24h.completed, failed: stats.last24h.failed })}
             />

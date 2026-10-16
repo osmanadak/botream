@@ -88,8 +88,8 @@ Pausing is handy when you need the machine for a moment, or want to watch a step
 
 An agent registers itself the first time it connects with a valid registration token. What happens next depends on the setting **Require approval for new agents** (see [Settings](settings.html)):
 
-- **Off** (default): the new agent can run tasks at once.
-- **On**: the agent registers as **Waiting for approval** and runs nothing until an administrator approves it. The tray app shows *Waiting for administrator approval* with an amber icon.
+- **On** (default): the agent registers as **Waiting for approval** and runs nothing until an administrator approves it. The tray app shows *Waiting for administrator approval* with an amber icon.
+- **Off**: the new agent can run tasks at once. Anyone who has the registration token can then add a machine that receives runs, so leave it on unless you install many agents at once. Servers that saved the setting before keep their value.
 
 ### Approving and retiring agents
 
@@ -105,6 +105,24 @@ The table lists every agent with its machine name and IP address, **Status**, **
 | **Activate** | A deactivated agent may connect and run tasks again. |
 
 Every approval, rejection, activation and deactivation is recorded in the [audit log](monitoring.html#audit-log).
+
+### Who may use an agent by hand
+
+A task on a **workstation** agent runs as the person signed in there: on their desktop, in their browser, with their files. So a workstation belongs to someone:
+
+- Set its owner with **Set owner…** in the actions menu; the **Access** column shows it.
+- Only its **owner** and people with **Manage agents** run tasks on it by hand (Run dialog, debugging, run from here) and capture elements, windows, files or screen areas on it. **Any available agent** never picks someone else's workstation.
+- A workstation **without an owner** (shown as **No owner**) is for agent managers only, until they set its owner.
+
+On **robot** agents people with **Manage agents** capture; people who edit tasks capture there only after **Allow capture by task editors** in the actions menu (shown as **Capture allowed**). Running tasks on robots by hand is not limited this way. Changes are recorded in the audit log.
+
+### Agent identity
+
+Besides the shared registration token and its machine key (both stored on the agent machine), every current agent proves itself with **its own secret**. The server issues it the first time the agent connects and keeps only a hash. A connection with the agent's token and machine key but without its secret is refused with *This agent's identity does not match* and recorded in the audit log, so a copied configuration cannot stand in for the agent.
+
+- Once it has its secret, the agent no longer keeps the registration token: the secret alone proves it, and only SYSTEM and administrators on the agent machine can read it (the tray app gets it from the Botream Agent service).
+- After reinstalling an agent (the new installation has no secret), or when the real machine is refused, use **Reset identity** in the actions menu: the agent is disconnected, its next connection is trusted and gets a new secret. An agent that had already dropped the token needs it again for that connection: enter it in the agent's settings (as an administrator) or run `Botream.Agent.exe configure --token-stdin`.
+- Agents too old for a secret show **Unprotected identity** in the **Version** column: update them.
 
 > **Note:** When the server offers a newer agent installer, the **Version** column shows **Update to** *version*. Installed agents update themselves while no task runs, unless **Update agents automatically** is off in [Settings](settings.html). See [Upgrade and backup](upgrade-backup.html).
 
@@ -141,8 +159,8 @@ If an agent loses its connection during a run, the server marks that execution a
 
 | Started from | Where it runs |
 |--------------|---------------|
-| **Run** dialog, a specific agent | That agent, if it is approved, online and idle; otherwise the run is refused. |
-| **Run** dialog, **Any available agent** | The first idle, online and approved agent (in name order). |
+| **Run** dialog, a specific agent | That agent, if it is approved, online and idle, and not someone else's workstation; otherwise the run is refused. |
+| **Run** dialog, **Any available agent** | The first idle, online and approved robot agent or workstation of your own (in name order). |
 | Schedule, an agent | That agent. |
 | Schedule, a group | The first free, online and approved member of the group. |
 | Schedule, **Any available agent** | The first free, online and approved agent. |

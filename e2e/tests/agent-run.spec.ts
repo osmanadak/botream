@@ -56,6 +56,10 @@ test('a real agent runs a task with a formula, switch, continue on error and the
         { timeout: 60_000, message: `the agent did not come online:\n${output}` },
       )
       .toBe(true);
+    // A workstation agent is used by its owner: "any available agent" never picks someone else's.
+    const me = await api<{ id: number }>('GET', '/api/auth/me', token);
+    const agentId = (await api<{ id: number; name: string }[]>('GET', '/api/agents', token)).find((entry) => entry.name === AGENT_NAME)!.id;
+    await api('PUT', `/api/admin/agents/${agentId}/access`, token, { ownerUserId: me.id });
 
     const name = `E2E real run ${Date.now() % 1_000_000}`;
     const id = await taskFromDsl(

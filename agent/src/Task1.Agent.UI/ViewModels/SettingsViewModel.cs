@@ -31,7 +31,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _serverUrl = settings.ServerUrl;
         _agentName = settings.AgentName;
         _startWithWindows = settings.StartWithWindows;
-        HasStoredToken = settings.RegistrationToken.Length > 0;
+        // After the server issued the agent its own secret the token is dropped: the agent is still registered.
+        HasStoredToken = settings.RegistrationToken.Length > 0 || settings.AgentSecret.Length > 0;
         Unattended = settings.Unattended;
         _language = _languagePreference.Load();
     }

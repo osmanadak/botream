@@ -41,6 +41,8 @@ These are the permissions a role can have. The server checks them on every reque
 
 Everyone who signs in sees the dashboard and their [Inbox](inbox.html), whatever their roles.
 
+> **Important:** **Manage users and roles** and **Manage settings** are powerful: give them only to people you trust with the whole platform. Some things stay with members of the **Admin** role whatever the permissions: giving the Admin role, changing, resetting or deactivating Admin accounts, changing the Admin role, the directory (LDAP) settings, the [license](licenses.html) and uploading agent installers. Changing where a stored password or key is sent (the mail server or its user name, the directory's lookup account, the AI address) needs that password or key to be entered again.
+
 ### Pages and permissions {#pages-per-role}
 
 The menu shows only the pages a user's permissions open:
@@ -138,6 +140,8 @@ Passwords are stored only as bcrypt hashes; nobody, administrators included, can
 
 - Sign in with your username and password. A failed sign-in does not tell whether the username exists.
 - Sign-in attempts are rate limited per minute (10 by default), so passwords cannot be guessed quickly.
+- After 5 failed sign-ins with one user name, that name waits before it may try again: 30 seconds, then twice as long after each further failure, up to 15 minutes, from any computer. The wait applies to names that do not exist too, so it does not tell which accounts exist. A successful sign-in clears the count.
+- Behind a reverse proxy, set `TRUST_PROXY` in the server's configuration so the limits see each person's own address (see [Install the server](install-server.html)).
 - After sign-in, the browser holds a short-lived access token (15 minutes by default) and a refresh cookie (7 days by default) that renews it in the background. You stay signed in while you use Botream, also across tabs.
 - **Sign out** in the user menu (top right) ends the session.
 - If a refresh token that was already used is presented again, Botream treats it as stolen: it ends all sessions of that user and records the event in the audit log.

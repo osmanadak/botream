@@ -164,12 +164,13 @@ export function AppLayout() {
         collapsedWidth={72}
         collapsed={collapsed}
         trigger={null}
-        style={{ borderRight: `1px solid ${palette.border}` }}
+        style={{ background: palette.sidebarBg }}
       >
         <div className="flex h-16 items-center" style={{ padding: collapsed ? '0 20px' : '0 24px' }}>
-          <BrandMark withName={!collapsed} />
+          <BrandMark withName={!collapsed} onDark />
         </div>
         <Menu
+          theme="dark"
           mode="inline"
           selectedKeys={activeKey ? [activeKey] : []}
           items={menuItems}

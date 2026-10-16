@@ -273,6 +273,8 @@ test('mail asks for its account with vault and credential pickers', async ({ adm
   await addFromPalette(page, 'mail', 'Mail');
   const props = propertiesPanel(page);
   await pick(page, props.getByRole('combobox').first(), 'Send');
+  // The account is optional (without --smtp the server's mail settings send it).
+  await props.getByText(/^Optional settings/).click();
   await expect(fieldLabel(props, 'Vault')).toBeVisible();
   await expect(fieldLabel(props, 'Credential')).toBeVisible();
   await expect(props.getByText('Vault name')).toBeVisible();

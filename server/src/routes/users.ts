@@ -55,7 +55,10 @@ export const userRoutes: FastifyPluginAsync<UserRoutesOptions> = async (app, { u
   });
 
   /** Every role name, for anyone signed in (e.g. the human task assignee picker). */
-  app.get('/roles/names', async (): Promise<string[]> => userService.listRoleNames());
+  app.get('/roles/names', async (request): Promise<string[]> => {
+    requireUser(request);
+    return userService.listRoleNames();
+  });
 
   app.get('/roles', manage, async (): Promise<RoleDto[]> => userService.listRoles());
 

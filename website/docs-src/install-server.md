@@ -163,6 +163,15 @@ The first-run setup writes `C:\ProgramData\Botream\Server\server.json`. It holds
 
 Environment variables with the same names take precedence over the file. Everything else — approval of new agents, history retention, self-healing, mail, AI — is configured in the web app under **Administration → Settings** ([Settings](settings.html)).
 
+When Botream is published behind a reverse proxy (for example for HTTPS), add these keys to the file:
+
+| Key | Content |
+|---|---|
+| `TRUST_PROXY` | `true`, or the proxy's addresses separated by commas: the server then takes the client's address and protocol from the proxy's `X-Forwarded-For` / `X-Forwarded-Proto` headers, for sign-in limits, the audit log and secure cookies. Leave it out when browsers connect directly. |
+| `COOKIE_SECURE` | `true` sends the sign-in cookie over HTTPS only. It is set by itself on requests that arrive over HTTPS. |
+
+The server sends browser security headers (a content security policy, no framing by other sites, HSTS on HTTPS) on every answer.
+
 > **Warning:** Back up `server.json` together with the SQL database. Without the encryption key in it, the passwords in the vaults cannot be decrypted. See [Upgrade, back up and uninstall](upgrade-backup.html).
 
 ## HTTPS

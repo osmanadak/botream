@@ -96,8 +96,10 @@ const tr: Record<string, string> = {
   '{file} is now offered; agents with auto-update install it when idle': '{file} artık sunuluyor; otomatik güncellemesi açık ajanlar boştayken onu yükler',
   Uploaded: 'Yüklendi',
   'The installer could not be uploaded': 'Yükleyici karşıya yüklenemedi',
-  'Upload a newer {file}: installed agents update themselves to it (Settings → Agents → auto-update)':
-    'Daha yeni bir {file} yükleyin: yüklü ajanlar kendilerini ona günceller (Ayarlar → Ajanlar → otomatik güncelleme)',
+  'Upload a newer {file} together with its {signature}: installed agents update themselves to it (Settings → Agents → auto-update)':
+    'Daha yeni bir {file} dosyasını {signature} imza dosyasıyla birlikte yükleyin: yüklü ajanlar kendilerini ona günceller (Ayarlar → Ajanlar → otomatik güncelleme)',
+  'Choose the installer together with its signature: {file} and {file}.sig from the same build':
+    'Yükleyiciyi imzasıyla birlikte seçin: aynı derlemeden {file} ve {file}.sig',
   'Upload a newer version': 'Daha yeni bir sürüm yükle',
   'Run it on the machine and enter': 'Makinede çalıştırın ve şunları girin',
   'Server address': 'Sunucu adresi',
@@ -579,6 +581,34 @@ const tr: Record<string, string> = {
   '{name} (workstation: schedules need a robot agent)': '{name} (iş istasyonu: zamanlamalar robot ajan gerektirir)',
   '{name} (workstation: triggers need a robot agent)': '{name} (iş istasyonu: tetikleyiciler robot ajan gerektirir)',
   Mode: 'Mod',
+
+  // Agent access and identity
+  "Another person's workstation: only its owner and agent managers run tasks on it": 'Başka birinin iş istasyonu: üzerinde yalnızca sahibi ve ajan yöneticileri görev çalıştırır',
+  '{name} has no owner now': '{name} artık sahipsiz',
+  'Owner of {name} saved': '{name} için sahip kaydedildi',
+  'Owner of {name}': '{name} sahibi',
+  'Tasks run on a workstation as the person signed in there, on their desktop and in their browser. Only its owner and agent managers run tasks and capture elements on it.':
+    'Bir iş istasyonundaki görevler orada oturum açmış kişi olarak, onun masaüstünde ve tarayıcısında çalışır. Üzerinde yalnızca sahibi ve ajan yöneticileri görev çalıştırır ve öğe yakalar.',
+  'No owner (agent managers only)': 'Sahip yok (yalnızca ajan yöneticileri)',
+  'People who edit tasks may now capture on {name}': 'Görev düzenleyenler artık {name} üzerinde yakalama yapabilir',
+  'Only agent managers capture on {name} now': '{name} üzerinde artık yalnızca ajan yöneticileri yakalama yapar',
+  'Reset the identity of {name}?': '{name} kimliği sıfırlansın mı?',
+  'The agent is disconnected. Its next connection is trusted and gets a new secret. Do this after reinstalling the agent, or when it is refused because its identity does not match and you are sure it is the real machine.':
+    'Ajanın bağlantısı kesilir. Bir sonraki bağlantısına güvenilir ve yeni bir gizli anahtar alır. Bunu ajanı yeniden kurduktan sonra ya da kimliği eşleşmediği için reddedildiğinde, gerçek makine olduğundan eminseniz yapın.',
+  'Reset identity': 'Kimliği sıfırla',
+  'The identity of {name} was reset': '{name} kimliği sıfırlandı',
+  'Set owner…': 'Sahibini belirle…',
+  'Stop allowing capture': 'Yakalama iznini kaldır',
+  'Allow capture by task editors': 'Görev düzenleyenlerin yakalamasına izin ver',
+  'Without an owner only agent managers run tasks and capture on it. Set its owner in the menu.':
+    'Sahibi olmadan üzerinde yalnızca ajan yöneticileri görev çalıştırır ve yakalama yapar. Sahibini menüden belirleyin.',
+  'No owner': 'Sahip yok',
+  'People who edit tasks may capture elements on this robot.': 'Görev düzenleyenler bu robotta öğe yakalayabilir.',
+  'Capture allowed': 'Yakalama açık',
+  'Agent managers capture': 'Ajan yöneticileri yakalar',
+  'This agent is too old for its own secret: anyone with its registration token and machine key can stand in for it. Update it.':
+    'Bu ajan kendi gizli anahtarı için fazla eski: kayıt belirtecini ve makine anahtarını bilen herkes onun yerine geçebilir. Güncelleyin.',
+  'Unprotected identity': 'Korumasız kimlik',
 };
 
 export default tr;
