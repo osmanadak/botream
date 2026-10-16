@@ -130,6 +130,22 @@ describe('fallback locators', () => {
     expect(webFallbackSelectors(table, webPropertiesToXPath(table))).toEqual(['(//a[normalize-space(.)="Open"])[2]', '//a[normalize-space(.)="Open"]']);
   });
 
+  it('starts from the XPath before the DOM path, and falls back to it alone', () => {
+    const table = [p('tag', 'input'), p('name', 'q'), p('xpath', '//*[@id="search"]'), p('path', '/html/body/form/input[2]', false), p('index', '1', false)];
+    // The tag goes into a one-step XPath.
+    expect(webPropertiesToXPath(table)).toBe('//input[@id="search"][@name="q"]');
+    expect(webFallbackSelectors(table, webPropertiesToXPath(table))).toEqual(['//input[@name="q"]', '//*[@id="search"]']);
+    // Both checked: the XPath wins.
+    expect(webPropertiesToXPath([p('xpath', '//input[@name="q"]'), p('path', '/html/body/form/input[2]')])).toBe('//input[@name="q"]');
+    // An XPath through an ancestor keeps its `*` and takes the tag as a condition.
+    expect(webPropertiesToXPath([p('tag', 'span'), p('xpath', '//*[@id="row"]/td[2]/span')])).toBe('//*[@id="row"]/td[2]/span');
+    expect(webPropertiesToXPath([p('tag', 'span'), p('xpath', '//*[@id="row"]/td[2]')])).toBe('//*[@id="row"]/td[2][local-name()="span"]');
+    // A position from the root is no fallback.
+    expect(webFallbackSelectors([p('tag', 'b'), p('xpath', '/html/body/b'), p('path', '/html/body/b', false)], '/html/body/b')).toEqual(['//b']);
+    // Positions take no operator.
+    expect(parseElementProperties('web', '{"match": {"xpath": "//a"}, "other": {}, "ops": {"xpath": "contains"}}')[0]!.op).toBeUndefined();
+  });
+
   it('derives desktop locators with and without the control type', () => {
     const table = [p('controltype', 'Button'), p('automationid', 'btnOk'), p('name', 'OK', false), p('classname', 'Button', false)];
     expect(desktopFallbackLocators(table, { by: 'xpath', target: '//Button[@AutomationId="btnOk"]' })).toEqual([

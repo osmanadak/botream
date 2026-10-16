@@ -217,7 +217,7 @@
         <Control Id="TokenEdit" Type="Edit" X="20" Y="121" Width="330" Height="18" Property="TOKEN" Password="yes" Text="{512}" />
         <Control Id="TokenHint" Type="Text" X="20" Y="142" Width="330" Height="24" NoPrefix="yes"
                  Text="In the web app: Administration, Agents, Install an agent." />
-        <Control Id="TokenKeep" Type="Text" X="20" Y="154" Width="330" Height="12" NoPrefix="yes" Text="Leave it empty to keep the token this machine already has."
+        <Control Id="TokenKeep" Type="Text" X="20" Y="154" Width="330" Height="12" NoPrefix="yes" Text="Already registered: leave it empty to keep that (same server)."
                  HideCondition="EXISTINGTOKEN &lt;&gt; &quot;1&quot;" ShowCondition="EXISTINGTOKEN = &quot;1&quot;" />
 
         <Control Id="Test" Type="PushButton" X="20" Y="176" Width="90" Height="17" Text="Test &amp;connection">

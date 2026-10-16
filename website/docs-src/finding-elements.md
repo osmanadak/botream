@@ -28,7 +28,8 @@ desktop --action:click --window:$erp$ --by:automationid --target:"btnSave" --fal
 
 You do not have to write fallbacks for captured elements. When a run starts, Botream completes the list from the whole **Object properties** table:
 
-- First, the checked properties without the index and the DOM XPath, because a changed position is the most common break. When the DOM XPath is checked, the captured position among those properties' matches (the unchecked index) is tried before them.
+- First, the checked properties without the index, the XPath and the DOM XPath, because a changed position is the most common break. When the XPath or the DOM XPath is checked, the captured position among those properties' matches (the unchecked index) is tried before them.
+- Then the captured **XPath** alone (unless it is a position from the page root).
 - Then the element type with one identifying property each: test id, id, name, aria-label, placeholder, title, `for`, link, source, alt text, text or value for web; AutomationId, Name, help text or class name for desktop.
 
 Values that look generated (hex strings, GUIDs, framework counters, long digit runs) are skipped. Your stored task is not changed.
@@ -146,7 +147,7 @@ A selector's status comes from its latest run:
 - **Similarity** in the latest run, and the lowest of the period.
 - **Runs** and **Last run** (a link to that execution).
 
-Filter by status, and click a row to open the command in the editor with its block selected. Only commands with captured object properties are measured: capture elements with the Capture button or the recorder.
+Only selectors that need attention are listed; healthy ones are counted above the list. You see the runs of public versions and the runs of your own local copies: the **Task** column marks each row **Local** or **Public**. Filter by status, and click a row to open the task where that run came from (your local copy or the public version) with the command's block selected and scrolled into view. Only commands with captured object properties are measured: capture elements with the Capture button or the recorder.
 
 ### Dashboard card
 
@@ -168,7 +169,7 @@ Under [Notifications settings](settings.html#notifications), **Daily selector he
 ## Best practices for stable selectors
 
 - **Capture, don't type.** Captured commands carry object properties, which give you automatic fallbacks, self-healing and selector health. Hand-written selectors get none of these.
-- **Check what the element is, not only where it is.** Prefer test ids, ids, names, labels and AutomationIds. A web capture checks the **DOM XPath** together with them: the run finds exactly the captured element, and when the layout changes the fallbacks (the same properties without the path) find it again. Leave **Index** unchecked whenever another property makes the element unique. Desktop captures skip values that look generated or contain a time when choosing what to check.
+- **Check what the element is, not only where it is.** Prefer test ids, ids, names, labels and AutomationIds. A web capture checks the **XPath** together with them (the **DOM XPath** only when the XPath does not find exactly this element): the run finds exactly the captured element, and when the page changes the fallbacks (the same properties without the XPath) find it again. Leave **Index** unchecked whenever another property makes the element unique. Desktop captures skip values that look generated or contain a time when choosing what to check.
 - **Use wildcards for changing parts.** `Invoice*` instead of `Invoice 2026-10-06`, `*total*` instead of a full sentence.
 - **Use variables for data-driven elements.** An inner text of `$customerName$` finds the row for the current customer.
 - **Anchor anonymous fields** to their labels instead of counting them with an index.

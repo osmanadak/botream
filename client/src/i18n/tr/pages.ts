@@ -239,9 +239,14 @@ const tr: Record<string, string> = {
   '{count} failures prevented': '{count} hata önlendi',
   'All statuses': 'Tüm durumlar',
   'Click a row to open the command in the editor.': 'Komutu düzenleyicide açmak için bir satıra tıklayın.',
+  'A run of your local copy: opens your local copy': 'Yerel kopyanızın bir çalıştırması: yerel kopyanızı açar',
+  'A run of the public version: opens the public version': 'Public sürümün bir çalıştırması: public sürümü açar',
+  'No selector needs attention: all {count} element commands found their elements as captured.':
+    'İlgilenilmesi gereken seçici yok: {count} öğe komutunun hepsi öğesini yakalandığı gibi buldu.',
   'No element commands with captured properties ran in this period. Commands captured with the Capture button or the recorder are measured.':
     'Bu dönemde yakalanmış özelliklere sahip öğe komutu çalışmadı. Yakala düğmesiyle veya kaydediciyle yakalanan komutlar ölçülür.',
   // TaskEditorPage
+  'That command is no longer in this task.': 'Bu komut artık bu görevde değil.',
   'Saved to your local copy': 'Yerel kopyanıza kaydedildi',
   'Cannot save': 'Kaydedilemiyor',
   'Save failed': 'Kaydedilemedi',

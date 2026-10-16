@@ -36,7 +36,7 @@ namespace Task1.Agent.Setup
             SetIfEmpty(session, "AGENTNAME", existing.AgentName ?? Environment.MachineName);
             SetIfEmpty(session, "MODE", existing.Unattended ? Robot : Workstation);
             if (existing.Unattended && existing.AutoLogonEnabled) SetIfEmpty(session, "ROBOTUSER", existing.AutoLogonUser);
-            session["EXISTINGTOKEN"] = existing.Token is null ? string.Empty : "1";
+            session["EXISTINGTOKEN"] = existing.Token is not null || existing.Registered ? "1" : string.Empty;
             session["WASROBOT"] = existing.Unattended ? "1" : string.Empty;
             session["AUTOLOGONENABLED"] = existing.AutoLogonEnabled ? "1" : string.Empty;
             session.Log($"Botream: existing settings {(existing.ServerUrl is null ? "not found" : $"for {existing.ServerUrl} ({existing.AgentName})")}");
@@ -72,7 +72,7 @@ namespace Task1.Agent.Setup
             string? problem = null;
             if (server is null) problem = "Enter the Botream server address (SERVER=https://rpa-server:3000), without spaces or quotes.";
             else if (session["UPDATEOVERHTTP"].Trim() is { Length: > 0 } http && http != "0" && http != "1") problem = "UPDATEOVERHTTP must be 1 or 0.";
-            else if (session["TOKEN"].Trim().Length == 0 && session["EXISTINGTOKEN"] != "1") problem = "Enter the agent registration token (TOKEN=...).";
+            else if (session["TOKEN"].Trim().Length == 0 && !KeepsIdentity(ExistingInstallation.Read(), server)) problem = "Enter the agent registration token (TOKEN=...).";
             else if (name.Length == 0 || name.Length > 100 || name.Contains("\"")) problem = "The agent name must be 1 to 100 characters, without quotes (AGENTNAME=...).";
             else if (mode == Robot) problem = RobotAccountProblem(session);
             if (problem is not null) return Fail(session, problem);
@@ -219,14 +219,29 @@ namespace Task1.Agent.Setup
             var existing = ExistingInstallation.Read();
             var token = session["TOKEN"].Trim();
             if (token.Length == 0) token = existing.Token ?? string.Empty;
-            if (token.Length == 0) return (false, "Enter the registration token (Administration → Agents → Install an agent in the web app).");
+            var keepIdentity = token.Length == 0 && KeepsIdentity(existing, server);
+            if (token.Length == 0 && !keepIdentity) return (false, "Enter the registration token (Administration → Agents → Install an agent in the web app).");
 
             var name = session["AGENTNAME"].Trim();
             if (name.Length == 0 || name.Length > 100 || name.Contains("\"")) return (false, "The agent name must be 1 to 100 characters, without quotes.");
 
+            if (keepIdentity)
+            {
+                // Without the token the server says nothing about names: the agent keeps its own.
+                var reachable = ServerCheck.Reach(server);
+                return (reachable.Reachable, reachable.Message);
+            }
             var result = ServerCheck.Run(server, token, name, existing.MachineKey);
             return (result.TokenValid && (result.NameAvailable || !nameMustBeFree), result.Message);
         }
+
+        /// <summary>
+        /// Registered before: the agent connects with its saved token, or with its own secret as long
+        /// as the server stays the same (the agent drops the secret for another server, AgentSettings.Save).
+        /// </summary>
+        private static bool KeepsIdentity(ExistingInstallation existing, string? server) =>
+            existing.Token is not null
+            || (existing.Registered && server is not null && string.Equals(existing.ServerUrl?.TrimEnd('/'), server, StringComparison.OrdinalIgnoreCase));
 
         private static string? RobotAccountProblem(Session session)
         {

@@ -118,6 +118,7 @@ capture --action:click --technology:uia --window:$window1$ --dompath:"name=Open"
 | **HTML class** | Listelenen her sınıf, sırası fark etmeksizin bulunmalıdır. |
 | placeholder, aria-label, title, alt, role, for, data-testid | Aynı adlı öznitelikler. |
 | **Value attribute**, **Link (href)**, **Source (src)** | `value`, `href` ve `src` öznitelikleri. |
+| **XPath** | Mümkünse elementin id'sinden, tanımlayıcı bir özniteliğinden ya da metninden oluşturulan kısa bir XPath (`//input[@name="q"]`); değilse id'si olan en yakın üst elementin altındaki konumu (`//*[@id="form"]/div[2]/input`). Her zaman `//` ile başlar; böyle bir XPath yoksa bu satır eklenmez. Yakalama DOM XPath yerine bunu işaretler; ikisi de işaretliyse bu geçerli olur. |
 | **DOM XPath** | Sayfadaki tam konum. Düzen değiştiğinde bozulur; bu nedenle başka hiçbir şey işe yaramadıkça işaretlemeyin. |
 | **Index** | Diğer işaretli özelliklerle birden çok element eşleştiğinde hangisinin kullanılacağı (1 = sayfadaki ilk element). |
 

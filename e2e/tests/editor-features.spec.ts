@@ -137,6 +137,83 @@ test('switch sections, retry, loop index and element conditions are edited in th
   expect(dsl).toMatch(/^\s*if --type:elementexists/m);
 });
 
+test('if conditions are built as rows joined by and/or, in groups', async ({ adminPage: page }) => {
+  const id = await taskFromDsl(
+    token,
+    `E2E conditions ${stamp()}`,
+    ['set --name:total --type:number --value:150', 'set --name:status --type:string --value:New', 'if --condition:"$total$ > 100"', 'log --message:"big"', 'endif'].join('\n'),
+  );
+  await page.goto(`/tasks/${id}`);
+  await selectBlock(page, 'c3');
+  const props = propertiesPanel(page);
+  await expect(props.getByRole('combobox', { name: 'Value to test' }).first()).toHaveValue('$total$');
+
+  // A value field suggests the variables; Tab leaves it.
+  const fill = async (name: 'Value to test' | 'Value to compare with', index: number, value: string) => {
+    await props.getByRole('combobox', { name }).nth(index).fill(value);
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.ant-select-dropdown:visible')).toHaveCount(0);
+    await expect(props.getByRole('combobox', { name }).nth(index)).toHaveValue(value);
+  };
+
+  // A second condition, then a group of two joined by or.
+  await props.getByRole('button', { name: 'Add condition' }).click();
+  await fill('Value to test', 1, '$status$');
+  await pick(page, props.getByRole('combobox', { name: 'Comparison' }).nth(1), 'is not empty');
+  await props.getByRole('button', { name: 'Add group' }).first().click();
+  await fill('Value to test', 2, '$status$');
+  await fill('Value to compare with', 1, 'New');
+  await fill('Value to test', 3, '$status$');
+  await pick(page, props.getByRole('combobox', { name: 'Comparison' }).nth(3), 'contains');
+  await fill('Value to compare with', 2, 'Open');
+
+  // As text, the same expression; back to the rows.
+  await props.getByRole('button', { name: 'Edit as text' }).click();
+  await expect(props.getByRole('textbox').first()).toHaveValue('$total$ > 100 and $status$ != "" and ($status$ = "New" or $status$ contains "Open")');
+  await props.getByRole('button', { name: 'Edit as conditions' }).click();
+  await expect(props.getByRole('combobox', { name: 'Value to test' })).toHaveCount(4);
+
+  const dsl = await savedDsl(page, token, id);
+  expect(dsl).toContain('if --condition:"$total$ > 100 and $status$ != `"`" and ($status$ = `"New`" or $status$ contains `"Open`")"');
+});
+
+test('send keys shows special keys as key caps and inserts them from a key palette', async ({ adminPage: page }) => {
+  const id = await taskFromDsl(token, `E2E keys ${stamp()}`, ['set --name:w --type:window --title:Notepad', 'sendkeys --window:$w$ --keys:"Hello[TAB]x[CTRL+A]"'].join('\n'));
+  await page.goto(`/tasks/${id}`);
+  // The block shows the keys as key caps.
+  const block = page.locator('[data-row-id="c2"]');
+  await expect(block.locator('kbd', { hasText: 'Tab' })).toBeVisible();
+  await expect(block.locator('kbd', { hasText: 'Ctrl+A' })).toBeVisible();
+
+  await selectBlock(page, 'c2');
+  const props = propertiesPanel(page);
+  const field = props.locator('.ant-form-item').filter({ hasText: /^Keys/ });
+  // In the text box too: a layer marks [TAB] and [CTRL+A].
+  await expect(field.locator('[aria-hidden] span', { hasText: '[CTRL+A]' })).toBeVisible();
+
+  // The palette opens inside the window.
+  await field.getByRole('textbox').click();
+  await page.keyboard.press('End');
+  await field.getByRole('button', { name: 'Insert key' }).click();
+  const palette = page.locator('.ant-popover:visible');
+  await expect(palette.getByText('Function keys')).toBeVisible();
+  const box = (await palette.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await palette.getByRole('button', { name: 'Enter', exact: true }).click();
+  // A combination: Ctrl is checked; add Shift and the key S.
+  await palette.getByRole('checkbox', { name: 'Shift' }).check();
+  await pick(page, palette.getByRole('combobox', { name: 'Key' }), 'S');
+  await palette.getByRole('button', { name: 'Ctrl+Shift+S' }).click();
+  await expect(field.getByRole('textbox')).toHaveValue('Hello[TAB]x[CTRL+A][ENTER][CTRL+SHIFT+S]');
+  // A click outside closes the palette.
+  await field.getByRole('textbox').click();
+  await expect(page.locator('.ant-popover:visible')).toHaveCount(0);
+
+  const dsl = await savedDsl(page, token, id);
+  expect(dsl).toContain('Hello[TAB]x[CTRL+A][ENTER][CTRL+SHIFT+S]');
+});
+
 test('the task error handler and continue on error', async ({ adminPage: page }) => {
   const id = await taskFromDsl(token, `E2E errors ${stamp()}`, 'log --message:"step"');
   await page.goto(`/tasks/${id}`);
@@ -286,12 +363,12 @@ test('the language switches to Turkish (also the command help) and back', async 
   await page.goto(`/tasks/${id}`);
   await page.getByRole('button', { name: /admin/ }).first().click();
   await page.getByRole('menuitem', { name: /Language/ }).hover();
-  await page.getByRole('menuitem', { name: 'Türkçe' }).click();
-  await expect(page.getByText('ÖZELLİKLER').or(page.getByText('KOMUTLAR')).first()).toBeVisible();
+  await page.getByRole('menuitem', { name: 'TÃ¼rkÃ§e' }).click();
+  await expect(page.getByText('Ã–ZELLÄ°KLER').or(page.getByText('KOMUTLAR')).first()).toBeVisible();
 
   await selectBlock(page, 'c1');
-  await propertiesPanel(page).getByRole('button', { name: /için yardım$/ }).click();
-  const help = page.getByRole('dialog').filter({ hasText: 'Bir günlük kaydı yazar.' });
+  await propertiesPanel(page).getByRole('button', { name: /iÃ§in yardÄ±m$/ }).click();
+  const help = page.getByRole('dialog').filter({ hasText: 'Bir gÃ¼nlÃ¼k kaydÄ± yazar.' });
   await expect(help).toBeVisible();
   await help.getByRole('button', { name: /Close|Kapat/ }).first().click();
 

@@ -58,6 +58,7 @@ export {
   type ValidateOptions,
 } from './dsl/validator.js';
 export * from './dsl/command-tree.js';
+export * from './dsl/conditions.js';
 export { summarizeCommand } from './dsl/summary.js';
 export { humanizeIdentifier } from './dsl/labels.js';
 export {

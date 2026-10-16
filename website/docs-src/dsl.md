@@ -317,6 +317,15 @@ How values are compared:
 - Keywords (`and`, `or`, `contains`…) are not case-sensitive.
 - Quoted text in an expression has no escapes; references inside it are filled in (`"INV-$no$"`).
 
+In the **Properties** panel, a condition is built from rows instead of typed. Each row is one test: a value (a `$variable$` from the list, a number or text), a comparison, and the value to compare with. Besides the operators above, the comparisons include **does not contain**, **is empty**, **is not empty**, **is true** and **is false**.
+
+- **Add condition** adds a row. **All (and)** or **Any (or)** at the top of a group decides how its rows combine.
+- **Add group** adds a group inside the group, with its own **All**/**Any**: it is the parentheses of the expression, and groups can hold further groups.
+- **Edit as text** shows the expression the rows write, e.g. `$amount$ >= 100 and ($country$ = "DE" or $country$ = "AT")`, and **Edit as conditions** goes back.
+- An expression the rows cannot show (such as `!` before parentheses) stays text.
+- Text in a row cannot contain a double quote (`"`).
+- The editor marks an expression the agent could not read (a missing `)` or an unclosed quote) before the task runs.
+
 > **Tip:** Write the condition unquoted. If you do put the whole `--condition` value in quotes, every double quote inside it must be written as `` `" ``.
 
 ## How the editor checks the text

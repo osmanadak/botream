@@ -33,6 +33,13 @@ public class ConditionAndVariableTests
     [InlineData("($count$ > 100 or $status$ = active) and !($flag$ = false)", true)]
     [InlineData("10 > 9", true)]
     [InlineData("\"10\" > \"9\"", true)] // numeric strings compare as numbers
+    // As the editor's condition builder writes them (packages/shared/src/dsl/conditions.ts)
+    [InlineData("$empty$ = \"\"", true)] // is empty
+    [InlineData("$status$ = \"\"", false)]
+    [InlineData("$status$ != \"\"", true)] // is not empty
+    [InlineData("!($name$ contains \"x\")", true)] // does not contain
+    [InlineData("$count$ > 5 and ($status$ = \"x\" or ($name$ startswith \"Invoice\" and $flag$))", true)]
+    [InlineData("($count$ > 5 and $status$ = \"x\") or !$flag$", false)]
     public void Expressions(string expression, bool expected)
     {
         Assert.Equal(expected, ConditionEvaluator.EvaluateExpression(expression, NewContext()));

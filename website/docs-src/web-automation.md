@@ -118,6 +118,7 @@ The **Object properties** table lists everything read from the element at captur
 | **HTML class** | Every listed class must be present, in any order. |
 | placeholder, aria-label, title, alt, role, for, data-testid | The attributes of the same name. |
 | **Value attribute**, **Link (href)**, **Source (src)** | The `value`, `href` and `src` attributes. |
+| **XPath** | A short XPath built from the element's id, an identifying attribute or its text where it can be (`//input[@name="q"]`), otherwise its position below the nearest ancestor with an id (`//*[@id="form"]/div[2]/input`). It always starts with `//`; when no such XPath exists the row is left out. A capture checks it instead of the DOM XPath, and when both are checked it wins. |
 | **DOM XPath** | The full position in the page. It breaks when the layout changes, so leave it unchecked unless nothing else works. |
 | **Index** | When several elements match the other checked properties, which one (1 = first on the page). |
 

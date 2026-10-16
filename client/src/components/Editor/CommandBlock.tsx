@@ -28,8 +28,9 @@ import { useDebugStore } from '@/store/debugStore';
 import { useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore } from '@/store/runRequestStore';
 import { palette } from '@/theme/themeConfig';
+import { KeysText } from '@/components/PropertiesPanel/KeysInput';
 import { dropDepth, type BlockRow } from './blockRows';
-import { CommandIconTile, commandColors, commandLabel } from './commandVisuals';
+import { CommandIconTile, commandColors, commandLabel, iconForParams } from './commandVisuals';
 import { blockSections, canAddSection, editorActions, useDragStore } from './editorActions';
 
 const INDENT = 22;
@@ -457,7 +458,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
     >
       <BreakpointDot active={hasBreakpoint} disabled={command.disabled === true} onToggle={() => taskId !== null && useDebugStore.getState().toggleBreakpoint(taskId, command.id)} />
       <HolderOutlined className="opacity-0 group-hover:opacity-60" style={{ color: palette.textSubtle, fontSize: 12 }} />
-      <CommandIconTile type={command.type} />
+      <CommandIconTile type={command.type} icon={iconForParams(command.type, command.params)} />
       <span style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13, whiteSpace: 'nowrap' }}>
         {commandLabel(command.type)}
       </span>
@@ -469,7 +470,7 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
           fontSize: 13,
         }}
       >
-        {summary}
+        {typeof command.params.keys === 'string' ? <KeysText text={summary} /> : summary}
       </span>
       {row.kind === 'command' && row.collapsed && (
         <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#f3effe', color: '#6d28d9', fontSize: 11, fontWeight: 600 }}>

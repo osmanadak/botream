@@ -20,6 +20,7 @@ namespace Task1.Agent.Setup
     internal sealed class ExistingInstallation
     {
         private static readonly byte[] TokenEntropy = Encoding.UTF8.GetBytes("Task1.Agent.RegistrationToken");
+        private static readonly byte[] IdentityEntropy = Encoding.UTF8.GetBytes("Botream.Agent.Identity");
 
         public string? ServerUrl { get; private set; }
 
@@ -31,6 +32,14 @@ namespace Task1.Agent.Setup
 
         /// <summary>The saved registration token (protected for the machine, so any account can read it).</summary>
         public string? Token { get; private set; }
+
+        /// <summary>
+        /// The agent already has an identity in %ProgramData%\Botream\identity.dat (agents from 0.1.10
+        /// keep it there and forget the token once the server issued their own secret), so it
+        /// connects without a token. A wizard that is not elevated cannot read the file (SYSTEM and
+        /// Administrators only): there its being there counts.
+        /// </summary>
+        public bool Registered { get; private set; }
 
         public bool AutoLogonEnabled { get; private set; }
 
@@ -49,6 +58,7 @@ namespace Task1.Agent.Setup
         {
             var existing = new ExistingInstallation();
             existing.ReadSettings();
+            existing.ReadIdentity();
             existing.ReadAutoLogon();
             return existing;
         }
@@ -74,6 +84,31 @@ namespace Task1.Agent.Setup
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SerializationException)
             {
                 // Unreadable settings are treated as a new installation.
+            }
+        }
+
+        /// <summary>As ProtectedIdentityFile in the agent (Task1.Agent.Hosting/AgentIdentity.cs).</summary>
+        private void ReadIdentity()
+        {
+            var path = Path.Combine(Path.GetDirectoryName(SettingsPath)!, "identity.dat");
+            if (!File.Exists(path)) return;
+            try
+            {
+                var json = ProtectedData.Unprotect(File.ReadAllBytes(path), IdentityEntropy, DataProtectionScope.LocalMachine);
+                using var stream = new MemoryStream(json);
+                var stored = (StoredIdentity?)new DataContractJsonSerializer(typeof(StoredIdentity)).ReadObject(stream);
+                if (stored is null) return;
+                MachineKey = Blank(stored.MachineKey) ?? MachineKey;
+                Token = Blank(stored.Token) ?? Token;
+                Registered = Blank(stored.Secret) is not null || Blank(stored.Token) is not null;
+            }
+            catch (Exception exception) when (exception is UnauthorizedAccessException or IOException)
+            {
+                Registered = true;
+            }
+            catch (Exception exception) when (exception is CryptographicException or SerializationException)
+            {
+                // Copied from another machine or damaged: the agent has to be registered again.
             }
         }
 
@@ -175,6 +210,19 @@ namespace Task1.Agent.Setup
 
             [DataMember(IsRequired = false)]
             public string? ProtectedToken { get; set; }
+        }
+
+        [DataContract]
+        private sealed class StoredIdentity
+        {
+            [DataMember(IsRequired = false)]
+            public string? MachineKey { get; set; }
+
+            [DataMember(IsRequired = false)]
+            public string? Token { get; set; }
+
+            [DataMember(IsRequired = false)]
+            public string? Secret { get; set; }
         }
     }
 }

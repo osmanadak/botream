@@ -45,13 +45,19 @@ export function operatorOf(property: Pick<ElementProperty, 'value' | 'op'>): Mat
 }
 
 /**
- * Whether a property can be compared other than by Equals: the DOM path and the index are
- * positions, and the control type is the step name of the desktop XPath.
+ * Whether a property can be compared other than by Equals: the XPaths and the index find the
+ * element themselves, and the control type is the step name of the desktop XPath.
  */
 export function propertyTakesOperator(kind: ElementKind, name: string): boolean {
   if (name === INDEX_PROPERTY) return false;
-  return kind === 'web' ? name !== 'path' : name !== 'controltype';
+  return kind === 'web' ? !WEB_LOCATOR_PROPERTIES.includes(name) : name !== 'controltype';
 }
+
+/**
+ * Web properties holding an XPath the locator starts from instead of `//tag`: `xpath` (built from
+ * the id, an attribute or the text where it can be) before `path` (the full DOM position).
+ */
+const WEB_LOCATOR_PROPERTIES: readonly string[] = ['xpath', 'path'];
 
 /** Position among all elements matching the other checked properties (1 = first). */
 export const INDEX_PROPERTY = 'index';
@@ -74,6 +80,7 @@ export const WEB_PROPERTY_ORDER = [
   'src',
   'for',
   'data-testid',
+  'xpath',
   'path',
   INDEX_PROPERTY,
 ] as const;
@@ -87,6 +94,7 @@ const LABELS: Readonly<Record<string, string>> = {
   type: 'HTML type',
   text: 'Inner text',
   class: 'HTML class',
+  xpath: 'XPath',
   path: 'DOM XPath',
   value: 'Value attribute',
   href: 'Link (href)',
@@ -108,6 +116,7 @@ export function propertyHint(kind: ElementKind, name: string): string | undefine
   if (name === INDEX_PROPERTY) return 'When several elements match the other checked properties: which one (1 = first on the page / in the window)';
   if (kind === 'web' && name === 'text') return 'Visible text, spaces collapsed';
   if (kind === 'web' && name === 'class') return 'Every listed class must be present (in any order)';
+  if (kind === 'web' && name === 'xpath') return 'Built from the id, an attribute or the text where it can be; used before the DOM XPath';
   if (kind === 'web' && name === 'path') return 'Full position in the page; breaks when the page layout changes';
   return undefined;
 }
@@ -297,17 +306,21 @@ export function webPropertiesToXPath(properties: readonly ElementProperty[]): st
   const index = indexOf(properties);
   if (used.length === 0) return index === null ? null : `(//*)[${index}]`;
 
-  const path = used.find((property) => property.name === 'path')?.value.trim();
+  // A checked XPath is the base; the XPath before the DOM path when both are checked.
+  let path = WEB_LOCATOR_PROPERTIES.map((name) => used.find((property) => property.name === name)?.value.trim()).find(Boolean);
   const tagProperty = used.find((property) => property.name === 'tag');
   const tag = tagProperty?.value.trim().toLowerCase();
   const tagExact = tagProperty !== undefined && operatorOf(tagProperty) === 'equals';
-  // The tag is the base step, or already the path's last step (e.g. `/html/body/form/input[2]`).
-  const tagInBase = tag !== undefined && tagExact && (!path || new RegExp(`/${tag.replace(/[^a-z0-9-]/g, '\\$&')}(\\[\\d+\\])?$`, 'i').test(path));
+  // `//*[@id="email"]` with the tag input: `//input[@id="email"]` (one step only; in
+  // `//*[@id="form"]/div/input` the `*` is an ancestor).
+  if (path && tag && tagExact && /^[a-z][a-z0-9-]*$/.test(tag) && path.startsWith('//*[') && !path.slice(3).includes('/')) path = `//${tag}${path.slice(3)}`;
+  // The tag is the base step, or already the path's last step (`/html/body/form/input[2]`, `//input[@name="q"]`).
+  const tagInBase = tag !== undefined && tagExact && (!path || new RegExp(`/${tag.replace(/[^a-z0-9-]/g, '\\$&')}(\\[.*\\])?$`, 'i').test(path));
   const conditions: string[] = [];
   for (const property of used) {
     const { name, value } = property;
     const op = operatorOf(property);
-    if (name === 'path' || (name === 'tag' && tagInBase)) continue;
+    if (WEB_LOCATOR_PROPERTIES.includes(name) || (name === 'tag' && tagInBase)) continue;
     switch (name) {
       case 'tag':
         conditions.push(matchCondition('local-name()', value.trim().toLowerCase(), op));
@@ -327,7 +340,8 @@ export function webPropertiesToXPath(properties: readonly ElementProperty[]): st
         conditions.push(value === '*' && op === 'wildcard' ? `@${name}` : matchCondition(`@${name}`, value, op));
     }
   }
-  const base = path || `//${tag && tagExact ? tag : '*'}`;
+  // A union (`//a | //b`) takes the conditions as a whole.
+  const base = path ? (path.includes('|') && conditions.length > 0 ? `(${path})` : path) : `//${tag && tagExact ? tag : '*'}`;
   const xpath = conditions.length > 0 ? `${base}[${conditions.join(' and ')}]` : base;
   return index === null ? xpath : `(${xpath})[${index}]`;
 }
@@ -470,15 +484,18 @@ export function webFallbackSelectors(properties: readonly ElementProperty[], pri
     if (selector && selector !== primary && !results.includes(selector)) results.push(selector);
   };
 
-  const withoutIndex = properties.filter((property) => property.use && property.name !== INDEX_PROPERTY && property.name !== 'path');
-  // With the DOM path checked, an unchecked index above 1 is the position among the matches of
-  // the other checked properties (as captured), tried before those properties alone.
+  const withoutIndex = properties.filter((property) => property.use && property.name !== INDEX_PROPERTY && !WEB_LOCATOR_PROPERTIES.includes(property.name));
+  // With an XPath checked, an unchecked index above 1 is the position among the matches of the
+  // other checked properties (as captured), tried before those properties alone.
   const index = properties.find((property) => property.name === INDEX_PROPERTY);
-  const pathUsed = properties.some((property) => property.use && property.name === 'path');
+  const pathUsed = properties.some((property) => property.use && WEB_LOCATOR_PROPERTIES.includes(property.name));
   if (pathUsed && index && !index.use && /^\d+$/.test(index.value.trim()) && Number(index.value) > 1 && withoutIndex.length > 0) {
     add(webPropertiesToXPath([...withoutIndex, { ...index, use: true }]));
   }
   if (withoutIndex.length > 0) add(webPropertiesToXPath(withoutIndex));
+  // The captured XPath alone, unless it is a position from the root (as fragile as the DOM path).
+  const captured = all.get('xpath')?.value.trim();
+  if (captured && !/^\/[^/]/.test(captured)) add(captured);
   for (const name of WEB_IDENTIFYING) {
     const property = all.get(name);
     if (property === undefined || !stableValue(property.value)) continue;

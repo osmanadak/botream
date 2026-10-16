@@ -5,6 +5,7 @@ import {
   AlertOutlined,
   ApartmentOutlined,
   ApiOutlined,
+  BarsOutlined,
   BranchesOutlined,
   ChromeOutlined,
   ClockCircleOutlined,
@@ -226,20 +227,30 @@ export function commandColors(type: CommandName) {
   return type === 'onerror' ? ERROR_HANDLER_COLORS : CATEGORY_COLORS[COMMAND_DEFINITIONS[type].category];
 }
 
+/** Extract data (`capture --action:extract`): rows read into a table, not one element captured. */
+export const EXTRACT_DATA_ICON = <BarsOutlined />;
+
+/** The icon a command shows instead of its type's, from its params (undefined: its type's). */
+export function iconForParams(type: CommandName, params: Readonly<Record<string, string | undefined>> | undefined): ReactNode | undefined {
+  return type === 'capture' && params?.action === 'extract' ? EXTRACT_DATA_ICON : undefined;
+}
+
 interface CommandIconTileProps {
   type: CommandName;
   size?: number;
+  /** Instead of the command's own icon (e.g. {@link EXTRACT_DATA_ICON}). */
+  icon?: ReactNode;
 }
 
 /** Small colored tile with the command's icon. */
-export function CommandIconTile({ type, size = 26 }: CommandIconTileProps) {
+export function CommandIconTile({ type, size = 26, icon }: CommandIconTileProps) {
   const colors = commandColors(type);
   return (
     <span
       className="inline-flex shrink-0 items-center justify-center"
       style={{ width: size, height: size, borderRadius: 7, fontSize: size * 0.52, ...colors }}
     >
-      {commandIcon(type)}
+      {icon ?? commandIcon(type)}
     </span>
   );
 }

@@ -27,8 +27,8 @@ describe('buildProperties', () => {
   it('lists the properties and checks tag plus a stable id', () => {
     page('<form><input id="email" name="email" type="text" class="form-control wide" placeholder="E-mail"></form>');
     const properties = buildProperties($('input'));
-    expect(properties.map((property) => property.name)).toEqual(['tag', 'id', 'name', 'type', 'class', 'placeholder', 'path', 'index']);
-    expect(used(properties)).toEqual(['tag', 'id', 'name', 'type', 'path']);
+    expect(properties.map((property) => property.name)).toEqual(['tag', 'id', 'name', 'type', 'class', 'placeholder', 'xpath', 'path', 'index']);
+    expect(used(properties)).toEqual(['tag', 'id', 'name', 'type', 'xpath']);
     expect(find(properties)).toEqual([$('input')]);
   });
 
@@ -37,6 +37,8 @@ describe('buildProperties', () => {
     const target = document.querySelectorAll('button')[1]!;
     const properties = buildProperties(target);
     expect(used(properties)).toEqual(['tag', 'text', 'class', 'path']);
+    // No XPath from // finds it alone (two buttons say Save): no XPath row, the DOM path instead.
+    expect(properties.some((property) => property.name === 'xpath')).toBe(false);
     expect(find(properties)).toEqual([target]);
   });
 
@@ -49,6 +51,18 @@ describe('buildProperties', () => {
     expect(properties.find((property) => property.name === 'index')).toEqual({ name: 'index', value: '2', use: false });
     expect(webFallbackSelectors(properties)[0]).toBe('(//a[normalize-space(.)="Open" and @href="#"])[2]');
     expect(find(properties)).toEqual([target]);
+  });
+
+  it('lists the XPath before the DOM path and checks it instead', () => {
+    page('<main><div><div><input name="q" class="x"></div></div></main>');
+    const properties = buildProperties($('input'));
+    expect(properties.find((property) => property.name === 'xpath')).toEqual({ name: 'xpath', value: '//input[@name="q"]', use: true });
+    expect(properties.find((property) => property.name === 'path')).toEqual({ name: 'path', value: '/html/body/main/div/div/input', use: false });
+    expect(webPropertiesToXPath(properties)).toBe('//input[@name="q"][@name="q"]');
+    expect(find(properties)).toEqual([$('input')]);
+    // The page layout changes: the XPath still finds the field, the DOM path no longer does.
+    page('<main><section><input name="q" class="x"></section></main>');
+    expect(find(properties)).toEqual([$('input')]);
   });
 
   it('matches wildcards and edited values', () => {

@@ -12,11 +12,12 @@ import {
   type SelectorHealthReport,
   type SelectorHealthSummary,
   type SelectorStatus,
+  type TaskWorkspace,
 } from '@task1/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { MailService } from './mail-service.js';
 import type { SettingsService } from './settings-service.js';
-import { parseStoredCommands } from './task-service.js';
+import { localCopyCommands, parseStoredCommands } from './task-service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How often the daily report checks whether its hour has come. */
@@ -31,14 +32,23 @@ interface CheckRow {
   outcome: string;
   score: number | null;
   createdAt: Date;
-  execution: { taskId: number; status: string };
+  execution: { taskId: number; status: string; isLocal: boolean; triggeredById: number | null };
 }
 
-/** The checks of one command in the period, newest first. */
+/** The checks of one command in the period, newest first: in public runs, or in runs of a local copy. */
 interface CommandChecks {
   latest: CheckRow;
   rows: CheckRow[];
+  workspace: TaskWorkspace;
 }
+
+/**
+ * Whose runs count: every run (the dashboard figures), public runs and the viewer's own local
+ * runs (their report), or public runs only (the daily email).
+ */
+type Scope = { kind: 'all' } | { kind: 'viewer'; userId: number } | { kind: 'public' };
+
+type Owner = { taskId: number; taskName: string; command: Command; workspace: TaskWorkspace };
 
 /**
  * Selector health: how every element command found its element in recent runs (own locator,
@@ -75,21 +85,32 @@ export class SelectorHealthService {
   }
 
   async summary(days: number): Promise<SelectorHealthSummary> {
-    const { checks, drift } = await this.load(days);
+    const { checks, drift } = await this.load(days, { kind: 'all' });
     return this.summarize(days, checks, drift);
   }
 
-  async report(days: number): Promise<SelectorHealthReport> {
-    const { checks, drift } = await this.load(days);
-    const locate = await this.commandLocator([...new Set([...checks.values()].map(({ latest }) => latest.execution.taskId))]);
+  /**
+   * The selectors that need attention, worst first, for `viewerId` (public runs and their own
+   * local runs; null: public runs only). Each item says where the command is: the viewer's local
+   * copy or the task's current version, so the editor can open it there.
+   */
+  async report(days: number, viewerId: number | null): Promise<SelectorHealthReport> {
+    const { checks, drift } = await this.load(days, viewerId === null ? { kind: 'public' } : { kind: 'viewer', userId: viewerId });
+    const attention = [...checks.values()].filter(({ latest }) => statusOf(latest, drift) !== 'Healthy');
+    const taskIds = [...new Set(attention.map(({ latest }) => latest.execution.taskId))];
+    const locate = await this.commandLocator(taskIds);
+    const locateLocal = viewerId === null ? null : await this.localCommandLocator(viewerId, taskIds);
     const items = await Promise.all(
-      [...checks.values()].map(async ({ latest, rows }): Promise<SelectorHealthItem> => {
-        const owner = await locate(latest.commandId, latest.execution.taskId);
+      attention.map(async ({ latest, rows, workspace }): Promise<SelectorHealthItem> => {
+        // A local run's command is in the viewer's local copy; when it is not there any more
+        // (removed, or the copy was pushed), in the public versions.
+        const owner = (workspace === 'local' ? locateLocal?.(latest.commandId, latest.execution.taskId) : null) ?? (await locate(latest.commandId, latest.execution.taskId));
         const scores = rows.map((row) => row.score).filter((score): score is number => score !== null);
         return {
           commandId: latest.commandId,
           taskId: owner?.taskId ?? null,
           taskName: owner?.taskName ?? null,
+          workspace: owner?.workspace ?? workspace,
           line: owner?.command.line ?? latest.line,
           commandType: owner?.command.type ?? null,
           summary: owner ? summarizeCommand(owner.command) : null,
@@ -132,30 +153,58 @@ export class SelectorHealthService {
     const day = now.toDateString();
     if (recipients.length === 0 || now.getHours() !== settings['notifications.selectorHealthHour'] || this.lastReportDay === day) return false;
     this.lastReportDay = day;
-    const report = await this.report(1);
-    const attention = report.items.filter((item) => item.status !== 'Healthy');
-    if (attention.length === 0) return false;
-    await this.mail.send({ to: recipients, subject: `Selector health: ${headline(report.summary)}`, text: reportText(report.summary, attention) });
+    // The published tasks: local drafts are their authors' own business.
+    const report = await this.report(1, null);
+    if (report.items.length === 0) return false;
+    await this.mail.send({ to: recipients, subject: `Selector health: ${headline(report.summary)}`, text: reportText(report.summary, report.items) });
     return true;
   }
 
-  private async load(days: number): Promise<{ checks: Map<string, CommandChecks>; drift: number }> {
+  private async load(days: number, scope: Scope): Promise<{ checks: Map<string, CommandChecks>; drift: number }> {
     const since = new Date(Date.now() - days * DAY_MS);
+    const runs =
+      scope.kind === 'all' ? {} : scope.kind === 'public' ? { execution: { isLocal: false } } : { execution: { OR: [{ isLocal: false }, { isLocal: true, triggeredById: scope.userId }] } };
     const [rows, settings] = await Promise.all([
       this.prisma.elementCheck.findMany({
-        where: { createdAt: { gte: since } },
+        where: { createdAt: { gte: since }, ...runs },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        select: { executionId: true, commandId: true, line: true, kind: true, outcome: true, score: true, createdAt: true, execution: { select: { taskId: true, status: true } } },
+        select: {
+          executionId: true,
+          commandId: true,
+          line: true,
+          kind: true,
+          outcome: true,
+          score: true,
+          createdAt: true,
+          execution: { select: { taskId: true, status: true, isLocal: true, triggeredById: true } },
+        },
       }),
       this.settings.getMany(['healing.driftWarning']),
     ]);
+    // A command of a local draft and the same command in the public version are separate entries.
     const checks = new Map<string, CommandChecks>();
     for (const row of rows) {
-      const seen = checks.get(row.commandId);
+      const workspace: TaskWorkspace = row.execution.isLocal ? 'local' : 'public';
+      const key = `${workspace}:${row.commandId}`;
+      const seen = checks.get(key);
       if (seen) seen.rows.push(row);
-      else checks.set(row.commandId, { latest: row, rows: [row] });
+      else checks.set(key, { latest: row, rows: [row], workspace });
     }
     return { checks, drift: settings['healing.driftWarning'] / 100 };
+  }
+
+  /** Finds a command in the user's local copy of the task that ran it (the draft of a pull, the version of a clone). */
+  private async localCommandLocator(userId: number, taskIds: number[]) {
+    const copies = await this.prisma.taskLocalCopy.findMany({
+      where: { userId, taskId: { in: taskIds }, task: { isActive: true } },
+      select: { taskId: true, kind: true, commandsJson: true, syntaxVersion: true, version: { select: { commandsJson: true, syntaxVersion: true } }, task: { select: { name: true } } },
+    });
+    const tasks = new Map(copies.map((copy) => [copy.taskId, { name: copy.task.name, commands: withCanonicalLineNumbers(localCopyCommands(copy)) }]));
+    return (commandId: string, taskId: number): Owner | null => {
+      const task = tasks.get(taskId);
+      const found = task ? findNode(task.commands, commandId) : null;
+      return task && found && !found.isClause ? { taskId, taskName: task.name, command: found.node as Command, workspace: 'local' } : null;
+    };
   }
 
   private summarize(days: number, checks: Map<string, CommandChecks>, drift: number): SelectorHealthSummary {
@@ -179,7 +228,6 @@ export class SelectorHealthService {
    * through runtask) in any other task; the other tasks are loaded only when needed.
    */
   private async commandLocator(taskIds: number[]) {
-    type Owner = { taskId: number; taskName: string; command: Command };
     const load = async (where: object) => {
       const tasks = await this.prisma.task.findMany({ where: { isActive: true, currentVersionId: { not: null }, ...where }, select: { id: true, name: true, currentVersion: true } });
       return tasks.map((task) => ({ id: task.id, name: task.name, commands: withCanonicalLineNumbers(parseStoredCommands(task.currentVersion!)) }));
@@ -188,7 +236,7 @@ export class SelectorHealthService {
     let all: Awaited<ReturnType<typeof load>> | null = null;
     const find = (task: { id: number; name: string; commands: Command[] }, commandId: string): Owner | null => {
       const found = findNode(task.commands, commandId);
-      return found && !found.isClause ? { taskId: task.id, taskName: task.name, command: found.node as Command } : null;
+      return found && !found.isClause ? { taskId: task.id, taskName: task.name, command: found.node as Command, workspace: 'public' } : null;
     };
     return async (commandId: string, taskId: number): Promise<Owner | null> => {
       const root = roots.get(taskId);

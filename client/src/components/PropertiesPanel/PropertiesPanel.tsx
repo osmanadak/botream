@@ -29,7 +29,7 @@ import {
   type VariableType,
 } from '@task1/shared';
 import { CommandDoc } from '@/components/CommandDocs/CommandDoc';
-import { CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
+import { CommandIconTile, commandLabel, iconForParams } from '@/components/Editor/commandVisuals';
 import { blockSections, canAddSection, editorActions } from '@/components/Editor/editorActions';
 import { EDITABLE_TYPES, TypedValueInput } from '@/components/Variables/values/TypedValueInput';
 import { useTaskVariables } from '@/hooks/useGlobalValues';
@@ -363,7 +363,7 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
       <PanelHeader
         title={commandLabel(command.type)}
         description={commandText(definition.description)}
-        icon={<CommandIconTile type={command.type} size={34} />}
+        icon={<CommandIconTile type={command.type} size={34} icon={iconForParams(command.type, command.params)} />}
         help={<CommandHelp type={command.type} activeVariant={definition.discriminator ? command.params[definition.discriminator.param] : undefined} />}
       />
       {healing && <HealingSuggestionCard command={command} suggestion={healing} />}

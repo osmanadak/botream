@@ -11,7 +11,7 @@ import {
   type CommandCategory,
   type CommandName,
 } from '@task1/shared';
-import { ClauseIconTile, CommandIconTile, commandLabel } from '@/components/Editor/commandVisuals';
+import { ClauseIconTile, CommandIconTile, commandLabel, EXTRACT_DATA_ICON } from '@/components/Editor/commandVisuals';
 import { editorActions } from '@/components/Editor/editorActions';
 import { addExtractData } from '@/components/PropertiesPanel/ExtractWizard/extractWizardStore';
 import { t } from '@/i18n';
@@ -45,7 +45,7 @@ function PaletteItem({ type }: { type: CommandName }) {
   );
 }
 
-/** Extract data (capture --action:extract made with its wizard), right after Capture in the Web group. */
+/** Extract data (capture --action:extract made with its wizard), a command of its own right after Capture in the Web group. */
 function ExtractDataItem() {
   return (
     <Tooltip
@@ -56,11 +56,11 @@ function ExtractDataItem() {
       <button
         type="button"
         onClick={addExtractData}
-        className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 py-1.5 pr-2 pl-6 text-left hover:bg-gray-100"
+        className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 px-2 py-1.5 text-left hover:bg-gray-100"
         style={{ background: 'transparent' }}
       >
-        <CommandIconTile type="capture" size={20} />
-        <span style={{ fontSize: 13, color: palette.text }}>{t('Extract data')}</span>
+        <CommandIconTile type="capture" size={24} icon={EXTRACT_DATA_ICON} />
+        <span style={{ fontSize: 13, color: palette.text, fontWeight: 500 }}>{t('Extract data')}</span>
       </button>
     </Tooltip>
   );

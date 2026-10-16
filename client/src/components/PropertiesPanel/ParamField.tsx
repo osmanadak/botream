@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type SyntheticEvent } from 'react';
-import { App, AutoComplete, Button, Dropdown, Input, InputNumber, Radio, Select, Space, Tooltip, type MenuProps } from 'antd';
+import { App, AutoComplete, Button, Input, InputNumber, Radio, Select, Space, Tooltip } from 'antd';
 import { AimOutlined, AppstoreOutlined, CloseOutlined, FolderOpenOutlined, PlusOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import {
   collectSessions,
@@ -27,6 +27,8 @@ import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
 import { captureService } from '@/services/captureService';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
+import { ConditionBuilder } from './ConditionBuilder';
+import { KeysInput } from './KeysInput';
 import { PathBrowserModal } from './PathBrowserModal';
 import { ScriptEditor } from './ScriptEditor';
 import { useVariableCompletion } from './VariableCompletion';
@@ -107,23 +109,6 @@ const PLACEHOLDERS: Partial<Record<ParamDefinition['kind'], string>> = {
 };
 
 const MONOSPACE = { fontFamily: "'Cascadia Code', Consolas, monospace", fontSize: 13 };
-
-/** "Insert key" menu for `keys` params; item keys are the bracket contents. */
-const keyItems = (keys: string[]) => keys.map((key) => ({ key, label: `[${key}]` }));
-const KEY_MENU: MenuProps['items'] = [
-  { type: 'group', label: t('Common'), children: keyItems(['ENTER', 'TAB', 'ESC', 'SPACE', 'BACKSPACE', 'DELETE']) },
-  { type: 'group', label: t('Navigation'), children: keyItems(['UP', 'DOWN', 'LEFT', 'RIGHT', 'HOME', 'END', 'PAGEUP', 'PAGEDOWN']) },
-  {
-    key: 'function-keys',
-    label: t('Function keys'),
-    children: keyItems(Array.from({ length: 12 }, (_, index) => `F${index + 1}`)),
-  },
-  {
-    key: 'shortcuts',
-    label: t('Shortcuts'),
-    children: keyItems(['CTRL+A', 'CTRL+C', 'CTRL+V', 'CTRL+X', 'CTRL+Z', 'CTRL+S', 'ALT+TAB', 'ALT+F4', 'SHIFT+TAB']),
-  },
-];
 
 interface ParamFieldProps {
   definition: ParamDefinition;
@@ -423,24 +408,23 @@ export function ParamField({ definition, value, variables, onChange }: ParamFiel
       break;
     case 'keys':
       control = (
-        <Space.Compact className="w-full">
-          <Input {...textProps} style={MONOSPACE} suffix={variableButton} />
-          <Dropdown
-            trigger={['click']}
-            placement="bottomRight"
-            menu={{ items: KEY_MENU, onClick: ({ key }) => insertAtCursor(`[${key}]`) }}
-          >
-            <Button>{t('Insert key')}</Button>
-          </Dropdown>
-        </Space.Compact>
+        <KeysInput {...textProps} style={MONOSPACE} suffix={variableButton} onInsertKey={insertAtCursor} />
       );
       break;
     case 'expression':
+      // Conditions joined by and/or in groups; the text itself for "Edit as text".
       control = (
-        <div className="relative">
-          <Input.TextArea {...textProps} autoSize={{ minRows: 1, maxRows: 6 }} style={{ ...MONOSPACE, paddingRight: 28 }} />
-          <span className="absolute top-1 right-1">{variableButton}</span>
-        </div>
+        <ConditionBuilder
+          value={value}
+          variables={variables}
+          onChange={set}
+          textEditor={
+            <div className="relative">
+              <Input.TextArea {...textProps} autoSize={{ minRows: 1, maxRows: 6 }} style={{ ...MONOSPACE, paddingRight: 28 }} />
+              <span className="absolute top-1 right-1">{variableButton}</span>
+            </div>
+          }
+        />
       );
       break;
     default:

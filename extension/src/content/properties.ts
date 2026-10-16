@@ -3,7 +3,7 @@
  * of checked properties that finds exactly this element (checked right here on the page).
  */
 import { INDEX_PROPERTY, sortProperties, webPropertiesToXPath, type ElementProperty } from '../../../packages/shared/src/dsl/element-properties';
-import { buildDomXPath, looksGenerated, visibleText } from './selectors';
+import { buildDomXPath, buildXPath, looksGenerated, visibleText } from './selectors';
 
 /** Attributes worth listing when present, besides id, name, type and class. */
 const LISTED_ATTRIBUTES = ['placeholder', 'aria-label', 'title', 'alt', 'role', 'href', 'src', 'for', 'value'];
@@ -56,6 +56,9 @@ export function buildProperties(element: Element): ElementProperty[] {
     add(attribute, value, describes);
   }
   if (testHook) add(testHook, element.getAttribute(testHook), true);
+  // Only a relative XPath (`//…`); a position from the root is what the DOM path already is.
+  const relative = buildXPath(element).xpath;
+  if (relative.startsWith('//')) add('xpath', relative);
   add('path', buildDomXPath(element));
 
   // Make the default choice find exactly this element: add more properties, then an index.
@@ -77,24 +80,28 @@ export function buildProperties(element: Element): ElementProperty[] {
   const xpath = webPropertiesToXPath(properties) ?? `//${tag}`;
   const position = matches(xpath).indexOf(element) + 1;
   properties.push({ name: INDEX_PROPERTY, value: String(Math.max(1, position)), use: !findsOnlyThis() && position > 0 });
-  // With an index that still does not work (e.g. the element is in a frame), the DOM path does.
+  // With an index that still does not work (e.g. the element is in a frame), the XPath does, or
+  // else the DOM path.
   if (!findsOnlyThis()) {
-    for (const property of properties) property.use = property.name === 'path';
+    for (const locator of ['xpath', 'path']) {
+      for (const property of properties) property.use = property.name === locator;
+      if (findsOnlyThis()) break;
+    }
     return sortProperties('web', properties);
   }
-  // The DOM path is checked too: the exact position, confirmed by the identifying properties. The
-  // index is kept unchecked as the position among those properties' matches, so the fallbacks
-  // (the same properties without the path) still find this element when the layout changes.
-  const path = properties.find((property) => property.name === 'path');
+  // An XPath is checked too, the XPath before the DOM path: confirmed by the identifying
+  // properties. The index is kept unchecked as the position among those properties' matches, so
+  // the fallbacks (the same properties without the XPath) still find this element when the page changes.
   const index = properties.find((property) => property.name === INDEX_PROPERTY);
-  if (path && index) {
+  for (const locator of ['xpath', 'path']) {
+    const property = properties.find((candidate) => candidate.name === locator);
+    if (!property || !index) continue;
     const indexUsed = index.use;
-    path.use = true;
+    property.use = true;
     index.use = false;
-    if (!findsOnlyThis()) {
-      path.use = false;
-      index.use = indexUsed;
-    }
+    if (findsOnlyThis()) break;
+    property.use = false;
+    index.use = indexUsed;
   }
   return sortProperties('web', properties);
 }

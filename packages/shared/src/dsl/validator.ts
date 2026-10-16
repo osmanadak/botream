@@ -7,6 +7,7 @@ import type {
   ParamSpec,
 } from '../types/commands.js';
 import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getSpecParams, isClauseName, isCommandName } from './command-definitions.js';
+import { conditionSyntaxError } from './conditions.js';
 import { didYouMean, sortDiagnostics, type DslDiagnostic, type SourceSpan } from './diagnostics.js';
 import { acceptsErrorOption, ERROR_OPTION_PARAMS, ERROR_TO_PARAM, ON_ERROR_PARAM } from './error-handling.js';
 import { formulaParamNames, isFormula, validateFormula } from './formulas.js';
@@ -511,7 +512,7 @@ export function checkValue(definition: ParamDefinition, value: string): string |
       if (isVariableReference(`${value}$`)) return `close the reference with '$': '${value}$'`;
       return isReference ? null : `expected a variable reference like $name$, got '${value}'`;
     case 'expression':
-      return null;
+      return conditionSyntaxError(value);
   }
   return null;
 }

@@ -21,6 +21,13 @@ import { selectIsDirty, useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore, type RunRequest } from '@/store/runRequestStore';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
 
+/** Scrolls a block into the middle of the editor once it is drawn (right after loading it is not yet). */
+function revealBlock(commandId: string, attempts = 20) {
+  const row = document.querySelector(`[data-row-id="${CSS.escape(commandId)}"]`);
+  if (row) row.scrollIntoView({ block: 'center' });
+  else if (attempts > 0) window.setTimeout(() => revealBlock(commandId, attempts - 1), 100);
+}
+
 /** The debugger docks under the editor while a debug run is active. */
 const DEBUG_PANEL_HEIGHT = 300;
 
@@ -68,16 +75,22 @@ export default function TaskEditorPage() {
     if (task && loadKey(task) !== loadedKey) {
       useEditorStore.getState().load(task, isReadOnly(task));
       setLoadedKey(loadKey(task));
-      // ?command=<id> (from the selector health report) opens the editor with that block selected.
+      // ?command=<id> (from the selector health report) opens the editor with that block selected
+      // (its folded blocks open) and scrolled into view.
       const commandId = searchParams.get('command');
-      if (commandId && findNode(task.commands, commandId)) useEditorStore.getState().select(commandId);
+      if (commandId && findNode(task.commands, commandId)) {
+        useEditorStore.getState().select(commandId);
+        revealBlock(commandId);
+      } else if (commandId) {
+        message.info(t('That command is no longer in this task.'));
+      }
       // ?start=ai (New task → Describe it to AI) opens the AI Task Generator once.
       if (searchParams.get('start') === 'ai' && !isReadOnly(task)) {
         useEditorDialogsStore.getState().show('ai');
         navigate(`/tasks/${task.id}?ws=${task.workspace}`, { replace: true });
       }
     }
-  }, [task, loadedKey, searchParams, navigate]);
+  }, [task, loadedKey, searchParams, navigate, message]);
 
   // Dialogs of the editor do not stay open for the next task.
   useEffect(() => () => useEditorDialogsStore.getState().close(), []);

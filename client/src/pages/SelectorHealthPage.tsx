@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Alert, Card, Empty, Segmented, Select, Table, Tooltip, type TableProps } from 'antd';
+import { Alert, Card, Empty, Segmented, Select, Table, Tag, Tooltip, type TableProps } from 'antd';
+import { CloudOutlined, LaptopOutlined } from '@ant-design/icons';
 import { isCommandName, SELECTOR_STATUSES, type SelectorHealthItem, type SelectorStatus } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { commandLabel } from '@/components/Editor/commandVisuals';
@@ -12,9 +13,11 @@ import { getErrorMessage } from '@/utils/apiError';
 import { formatRelativeTime } from '@/utils/format';
 
 /**
- * Every element command that ran recently, with how its element was found in the latest run and
- * how much the element still looks like the captured one: selectors that drift show up here
- * before they break. Measured during the normal runs; nothing extra is run.
+ * The element commands of recent runs that need attention (healthy ones are only counted): how
+ * the element was found in the latest run and how much it still looks like the captured one, so
+ * selectors that drift show up before they break. Measured during the normal runs; nothing extra
+ * is run. The viewer sees public runs and the runs of their own local copies; a row opens the
+ * command in that workspace, selected.
  */
 const STATUS_LABEL: Record<SelectorStatus, string> = {
   Broken: t('Broken'),
@@ -23,6 +26,12 @@ const STATUS_LABEL: Record<SelectorStatus, string> = {
   Drifting: t('Drifting'),
   Healthy: t('Healthy'),
 };
+
+/** The statuses listed (Healthy is only counted). */
+const ATTENTION_STATUSES = SELECTOR_STATUSES.filter((status) => status !== 'Healthy');
+
+/** The editor with the command selected, in the workspace the run used. */
+const commandLink = (item: SelectorHealthItem) => `/tasks/${item.taskId}?ws=${item.workspace}&command=${encodeURIComponent(item.commandId)}`;
 
 export default function SelectorHealthPage() {
   const navigate = useNavigate();
@@ -37,13 +46,22 @@ export default function SelectorHealthPage() {
     {
       title: t('Task'),
       key: 'task',
-      width: 220,
+      width: 260,
       ellipsis: true,
       render: (_, item) =>
         item.taskId === null ? (
           <span style={{ color: palette.textSubtle }}>{t('Not in any task now')}</span>
         ) : (
-          <span style={{ fontWeight: 550, color: palette.textStrong }}>{item.taskName}</span>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <Tooltip title={item.workspace === 'local' ? t('A run of your local copy: opens your local copy') : t('A run of the public version: opens the public version')}>
+              <Tag icon={item.workspace === 'local' ? <LaptopOutlined /> : <CloudOutlined />} className="m-0" color={item.workspace === 'local' ? 'blue' : undefined}>
+                {item.workspace === 'local' ? t('Local') : t('Public')}
+              </Tag>
+            </Tooltip>
+            <span className="truncate" style={{ fontWeight: 550, color: palette.textStrong }}>
+              {item.taskName}
+            </span>
+          </span>
         ),
     },
     { title: t('Line'), dataIndex: 'line', width: 70, render: (line: number | null) => line ?? '–' },
@@ -125,28 +143,34 @@ export default function SelectorHealthPage() {
             style={{ minWidth: 260 }}
             value={statuses}
             onChange={setStatuses}
-            options={SELECTOR_STATUSES.map((status) => ({ value: status, label: `${STATUS_LABEL[status]} (${summary?.statuses[status] ?? 0})` }))}
+            options={ATTENTION_STATUSES.map((status) => ({ value: status, label: `${STATUS_LABEL[status]} (${summary?.statuses[status] ?? 0})` }))}
           />
           <span style={{ color: palette.textSubtle, fontSize: 12.5 }}>{t('Click a row to open the command in the editor.')}</span>
         </div>
         <Table<SelectorHealthItem>
-          rowKey="commandId"
+          rowKey={(item) => `${item.workspace}:${item.commandId}`}
           size="middle"
           loading={isPending}
           columns={columns}
           dataSource={items}
           pagination={{ pageSize: 50, hideOnSinglePage: true, showSizeChanger: false }}
           onRow={(item) => ({
-            onClick: () => item.taskId !== null && navigate(`/tasks/${item.taskId}?command=${encodeURIComponent(item.commandId)}`),
+            onClick: () => item.taskId !== null && navigate(commandLink(item)),
             style: { cursor: item.taskId !== null ? 'pointer' : undefined },
           })}
           locale={{
-            emptyText: (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={t('No element commands with captured properties ran in this period. Commands captured with the Capture button or the recorder are measured.')}
-              />
-            ),
+            emptyText:
+              summary && summary.checked > 0 ? (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={t('No selector needs attention: all {count} element commands found their elements as captured.', { count: summary.checked })}
+                />
+              ) : (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description={t('No element commands with captured properties ran in this period. Commands captured with the Capture button or the recorder are measured.')}
+                />
+              ),
           }}
         />
       </Card>

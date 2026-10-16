@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { selectorHealthQuerySchema, type SelectorHealthReport, type SelectorHealthSummary } from '@task1/shared';
+import { requireUser } from '../plugins/auth.js';
 import type { SelectorHealthService } from '../services/selector-health-service.js';
 import { parseOrThrow } from '../utils/errors.js';
 
@@ -13,7 +14,8 @@ export const selectorHealthRoutes: FastifyPluginAsync<SelectorHealthRoutesOption
     selectorHealthService.summary(parseOrThrow(selectorHealthQuerySchema, request.query).days),
   );
 
+  // The viewer's report: public runs, and runs of their own local copies.
   app.get('/selector-health', { preHandler: app.requirePermission('tasks.edit') }, async (request): Promise<SelectorHealthReport> =>
-    selectorHealthService.report(parseOrThrow(selectorHealthQuerySchema, request.query).days),
+    selectorHealthService.report(parseOrThrow(selectorHealthQuerySchema, request.query).days, requireUser(request).id),
   );
 };

@@ -295,7 +295,7 @@ describe('selector health', () => {
       ['cmd-total', 'Fallback', 2],
       ['cmd-name', 'Drifting', 2],
     ]);
-    expect(report.items[0]).toMatchObject({ taskId: task.id, taskName: 'Orders', line: 1, commandType: 'capture', lastScore: 0.93, minScore: 0.93 });
+    expect(report.items[0]).toMatchObject({ taskId: task.id, taskName: 'Orders', workspace: 'public', line: 1, commandType: 'capture', lastScore: 0.93, minScore: 0.93 });
     expect(report.items[0]!.summary).toContain('btnSave');
 
     // The drift warning comes from the settings.
@@ -307,6 +307,35 @@ describe('selector health', () => {
     const runner = (await login(app, 'runner')).body.accessToken;
     expect((await call('GET', '/api/selector-health/summary', undefined, runner)).statusCode).toBe(200);
     expect((await call('GET', '/api/selector-health', undefined, runner)).statusCode).toBe(403);
+  });
+
+  it('lists only what needs attention, with the runs of the viewer\'s own local copy in their local workspace', async () => {
+    const task = await createTask('Orders', [CAPTURE, { id: 'cmd-ok', type: 'capture', params: { action: 'click', dompath: '#ok', properties: '{"match":{"tag":"a"}}' } }]);
+    // The public version: one healthy, one drifting.
+    await connectAgent('Robot-H', false, { status: 'Completed', elements: [element('cmd-save', 'Found', 0.8), element('cmd-ok', 'Found', 1)] });
+    await runToEnd(task.id);
+    sockets.splice(0).forEach((socket) => socket.disconnect());
+    await sleep(100);
+    // The admin's local copy: the save button is not found there.
+    expect((await call('POST', `/api/tasks/${task.id}/pull`, {})).statusCode).toBe(200);
+    await connectAgent('Robot-H', false, { status: 'Completed', elements: [element('cmd-save', 'Failed', null)] });
+    const started = await call('POST', '/api/executions', { taskId: task.id, workspace: 'local' });
+    expect(started.statusCode).toBe(201);
+    for (let attempt = 0; attempt < 100 && (await call('GET', `/api/executions/${started.json<ExecutionDto>().id}`)).json<ExecutionDto>().status !== 'Completed'; attempt++) await sleep(50);
+
+    const mine = (await call('GET', '/api/selector-health?days=7')).json<SelectorHealthReport>();
+    // The healthy command is counted, not listed; the local and the public save button are two entries.
+    expect(mine.summary).toMatchObject({ checked: 3, statuses: { Broken: 1, Drifting: 1, Healthy: 1 } });
+    expect(mine.items.map((item) => [item.commandId, item.status, item.workspace, item.taskId])).toEqual([
+      ['cmd-save', 'Broken', 'local', task.id],
+      ['cmd-save', 'Drifting', 'public', task.id],
+    ]);
+
+    // Another author sees the public runs only.
+    const developer = (await login(app, 'developer')).body.accessToken;
+    const theirs = (await call('GET', '/api/selector-health?days=7', undefined, developer)).json<SelectorHealthReport>();
+    expect(theirs.summary).toMatchObject({ checked: 2, statuses: { Broken: 0, Drifting: 1, Healthy: 1 } });
+    expect(theirs.items.map((item) => [item.commandId, item.workspace])).toEqual([['cmd-save', 'public']]);
   });
 
   it('emails the daily report in the configured hour, once, when something needs attention', async () => {

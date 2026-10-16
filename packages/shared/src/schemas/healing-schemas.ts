@@ -144,8 +144,13 @@ export type SelectorHealthSummary = z.infer<typeof selectorHealthSummarySchema>;
 
 export const selectorHealthItemSchema = z.object({
   commandId: z.string(),
-  /** The task the command belongs to (null when it is no longer in any task's current version). */
+  /** The task the command belongs to (null when it is no longer in the task, local copy or any current version). */
   taskId: z.number().int().nullable(),
+  /**
+   * Where the command is: `local` — the viewer's own local copy (runs from the editor), `public` —
+   * the task's current version. The editor opens the task there with the command selected.
+   */
+  workspace: z.enum(['public', 'local']),
   taskName: z.string().nullable(),
   line: z.number().int().nullable(),
   commandType: z.string().nullable(),
@@ -164,7 +169,7 @@ export type SelectorHealthItem = z.infer<typeof selectorHealthItemSchema>;
 
 export const selectorHealthReportSchema = z.object({
   summary: selectorHealthSummarySchema,
-  /** Every selector that is not healthy, worst first, then the healthy ones. */
+  /** The selectors that need attention (not healthy), worst first; the healthy ones are only counted in the summary. */
   items: z.array(selectorHealthItemSchema),
 });
 export type SelectorHealthReport = z.infer<typeof selectorHealthReportSchema>;

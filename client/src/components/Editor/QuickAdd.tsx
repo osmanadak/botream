@@ -5,7 +5,7 @@ import { create } from 'zustand';
 import { getLocale, t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
-import { ClauseIconTile, CommandIconTile } from './commandVisuals';
+import { ClauseIconTile, CommandIconTile, iconForParams } from './commandVisuals';
 import { editorActions } from './editorActions';
 import { quickAddEntries, searchQuickAdd, type QuickAddEntry } from './quickAddEntries';
 import { addExtractData } from '@/components/PropertiesPanel/ExtractWizard/extractWizardStore';
@@ -168,7 +168,7 @@ export function QuickAdd() {
             onMouseEnter={() => setActive(index)}
             onClick={(event) => choose(entry, event.ctrlKey || event.metaKey)}
           >
-            {entry.clause ? <ClauseIconTile type={entry.clause} size={26} /> : <CommandIconTile type={entry.type} size={26} />}
+            {entry.clause ? <ClauseIconTile type={entry.clause} size={26} /> : <CommandIconTile type={entry.type} size={26} icon={iconForParams(entry.type, entry.params)} />}
             <div className="min-w-0 flex-1">
               <div style={{ fontWeight: 600, color: palette.textStrong, fontSize: 13.5 }}>{entry.label}</div>
               <div className="truncate" style={{ color: palette.textMuted, fontSize: 12.5 }}>

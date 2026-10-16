@@ -317,6 +317,15 @@ Değerlerin nasıl karşılaştırıldığı:
 - Anahtar sözcükler (`and`, `or`, `contains`…) büyük/küçük harfe duyarlı değildir.
 - Bir ifadedeki tırnaklı metinde kaçış karakteri yoktur; içindeki başvurular doldurulur (`"INV-$no$"`).
 
+**Properties** panelinde bir koşul yazılmak yerine satırlardan oluşturulur. Her satır tek bir sınamadır: bir değer (listeden bir `$değişken$`, bir sayı veya metin), bir karşılaştırma ve karşılaştırılan değer. Yukarıdaki işleçlerin yanında karşılaştırmalar arasında **does not contain** (içermez), **is empty** (boştur), **is not empty** (boş değildir), **is true** (doğrudur) ve **is false** (yanlıştır) da vardır.
+
+- **Add condition** bir satır ekler. Bir grubun üstündeki **All (and)** veya **Any (or)**, satırlarının nasıl birleşeceğini belirler.
+- **Add group**, grubun içine kendi **All**/**Any** seçimi olan bir grup ekler: bu, ifadedeki parantezlerdir ve gruplar başka gruplar da içerebilir.
+- **Edit as text**, satırların yazdığı ifadeyi gösterir (ör. `$amount$ >= 100 and ($country$ = "DE" or $country$ = "AT")`); **Edit as conditions** geri döner.
+- Satırlarla gösterilemeyen bir ifade (ör. parantezden önce `!`) metin olarak kalır.
+- Bir satırdaki metin çift tırnak (`"`) içeremez.
+- Düzenleyici, ajanın okuyamayacağı bir ifadeyi (eksik bir `)` veya kapanmamış bir tırnak) görev çalışmadan önce işaretler.
+
 > **İpucu:** Koşulu tırnaksız yazın. `--condition` değerinin tamamını tırnak içine alırsanız, içindeki her çift tırnak `` `" `` olarak yazılmalıdır.
 
 ## Düzenleyici metni nasıl denetler {#how-the-editor-checks-the-text}

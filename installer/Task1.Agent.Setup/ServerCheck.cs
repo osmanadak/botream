@@ -91,6 +91,31 @@ namespace Task1.Agent.Setup
             }
         }
 
+        /// <summary>Is a Botream server there (GET /api/health)? For an agent that keeps its identity and has no token to test.</summary>
+        public static ServerCheckResult Reach(string serverUrl)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            var request = (HttpWebRequest)WebRequest.Create(serverUrl + "/api/health");
+            request.Timeout = 15000;
+            request.ReadWriteTimeout = 15000;
+            try
+            {
+                using var response = (HttpWebResponse)request.GetResponse();
+                return Regex.IsMatch(Read(response), "\"status\"\\s*:\\s*\"ok\"")
+                    ? new ServerCheckResult(true, true, true, "Connected to the Botream server. This machine is already registered and keeps its identity.")
+                    : new ServerCheckResult(false, false, false, $"{serverUrl} answered, but it is not a Botream server.");
+            }
+            catch (WebException exception) when (exception.Response is HttpWebResponse response)
+            {
+                using (response) return new ServerCheckResult(false, false, false, $"{serverUrl} answered with HTTP {(int)response.StatusCode}; it is not a Botream server.");
+            }
+            catch (WebException exception)
+            {
+                return new ServerCheckResult(false, false, false,
+                    $"Cannot reach {serverUrl} ({exception.Message.TrimEnd('.')}). Check the address, and that the server is running and its port is open in the server's firewall.");
+            }
+        }
+
         private static string Read(HttpWebResponse response)
         {
             using var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8);
