@@ -230,6 +230,9 @@ function nameOf(element: Element): string {
   return label ? `“${label.trim().slice(0, 40)}”` : element.localName;
 }
 
+/** The recorder's frames come back after this long even when the step's picture is not answered (ms). */
+const PICTURE_WAIT_MS = 1500;
+
 /** How long two clicks on the same element may be apart to count as a double click (ms). */
 const DOUBLE_CLICK_MS = 500;
 
@@ -249,6 +252,8 @@ class Recorder {
   private readonly count: HTMLSpanElement;
   private readonly last: HTMLSpanElement;
   private steps = 0;
+  /** Step pictures being taken: the recorder stays hidden until none is left. */
+  private picturesPending = 0;
   private hovered: Element | null = null;
   private hoverFrame = 0;
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -318,6 +323,8 @@ class Recorder {
     cancelAnimationFrame(this.hoverFrame);
     clearTimeout(this.flashTimer);
     this.host.remove();
+    this.host.style.visibility = '';
+    this.picturesPending = 0;
     this.hovered = null;
     this.dirtyField = null;
     this.pendingKeys = null;
@@ -353,8 +360,28 @@ class Recorder {
     this.steps++;
     this.render();
     this.last.textContent = `· ${what}`;
-    if (element) this.showFlash(element, what);
-    send({ type: 'recorder:step', step: { ...step, at: Date.now() } });
+    const message = { type: 'recorder:step', step: { ...step, at: Date.now() } } as const;
+    const rect = element?.getBoundingClientRect();
+    if (!element || !rect || (rect.width === 0 && rect.height === 0)) {
+      send(message);
+      return;
+    }
+    // The service worker takes the page's picture for the step: the recorder's frames and bar
+    // stay hidden until it is taken, then the step flashes.
+    this.picturesPending++;
+    this.host.style.visibility = 'hidden';
+    let shown = false;
+    const show = () => {
+      if (shown) return;
+      shown = true;
+      clearTimeout(fallback);
+      this.picturesPending = Math.max(0, this.picturesPending - 1);
+      if (this.picturesPending === 0) this.host.style.visibility = '';
+      if (element.isConnected) this.showFlash(element, what);
+    };
+    const fallback = setTimeout(show, PICTURE_WAIT_MS);
+    const geometry = { rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }, viewport: { width: window.innerWidth, height: window.innerHeight } };
+    void chrome.runtime.sendMessage({ ...message, geometry } satisfies PickerToBackground).catch(() => undefined).finally(show);
   }
 
   /** Records what is pending before a new step, so the steps stay in the order they happened. */

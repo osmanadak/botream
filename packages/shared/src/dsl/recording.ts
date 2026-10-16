@@ -157,6 +157,7 @@ function addDesktopStep(step: RecordedStep, add: (type: Command['type'], params:
     by: locator?.by ?? element.by,
     target: locator?.target ?? element.target,
     ...(formatted ? { properties: formatted } : {}),
+    ...imageParam(step),
     ...(step.action === 'settext' || step.action === 'select' ? { value: step.value ?? '' } : {}),
   });
 }
@@ -170,7 +171,13 @@ function webElementParams(step: RecordedStep): CommandParams {
   return {
     dompath: fromProperties ?? element.selector,
     ...(formatted ? { properties: formatted } : {}),
+    ...imageParam(step),
   };
+}
+
+/** `--image`: the step's screenshot, as a capture sets it. */
+function imageParam(step: RecordedStep): CommandParams {
+  return step.screenshot ? { image: step.screenshot.imageId } : {};
 }
 
 /** A short description of a recording, for the editor's notice ("8 steps on example.com and the desktop"). */

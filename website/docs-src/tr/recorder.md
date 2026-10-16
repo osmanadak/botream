@@ -97,6 +97,8 @@ desktop --window:$window1$ --action:click --by:automationid --target:"btnNewOrde
 sendkeys --window:$window1$ --keys:"10045[TAB]"
 ```
 
+Her element adımı, o andaki sayfanın veya pencerenin elementi işaretlenmiş bir **ekran görüntüsünü** de saklar; bu görüntü, capture'da olduğu gibi komutun **Object properties** tablosuyla birlikte gösterilir. Kaydın çerçeveleri ve çubuğu görüntüye girmez. Çok uzun bir kayıtta yalnızca ilk adımların (yaklaşık ilk yüz adımın) ekran görüntüsü tutulur; bir öncekinin hemen ardından yapılan bir adımın ekran görüntüsü olmayabilir, çünkü Chrome saniyede en fazla iki görüntü alır.
+
 Sonuç sıradan komutlardır: bunları her zamanki gibi düzenleyin. [Yedek seçiciler, çapalar ve self-healing (kendi kendini onarma)](finding-elements.html), kaydedilen elementler için de çalışır; çünkü bu elementler nesne özelliklerini taşır.
 
 ## Kayıt + AI {#recording-ai}

@@ -36,6 +36,22 @@ describe('pairing with the agent', () => {
     expect(await session.handle({ type: 'auth:ok' })).toEqual({ outcome: 'ok' });
   });
 
+  it('accepts auth:ok that arrives while the new pairing is still being stored', async () => {
+    let release: () => void = () => undefined;
+    const slow: PairingStorage = {
+      async get() {
+        return undefined;
+      },
+      set: () => new Promise<void>((resolve) => (release = resolve)),
+    };
+    const session = new PairingSession(slow, 'mine');
+    await session.hello('0.3.0', 'Chrome');
+    const paired = session.handle({ type: 'auth:pair', pairingId: 'p1', key });
+    expect(await session.handle({ type: 'auth:ok' })).toEqual({ outcome: 'ok' });
+    release();
+    expect(await paired).toEqual({});
+  });
+
   it('talks to a paired agent only once it proved it knows the key, and proves itself', async () => {
     const session = new PairingSession(memoryStorage({ id: 'p1', key }), 'mine');
     expect(await session.hello('0.3.0', 'Chrome')).toMatchObject({ pairingId: 'p1', nonce: 'mine' });

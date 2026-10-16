@@ -12,6 +12,21 @@ const element = (selector: string, properties?: { name: string; value: string; u
   ...(properties ? { properties } : {}),
 });
 
+const notepad = { title: 'Untitled - Notepad', path: 'C:\\Windows\\notepad.exe', processName: 'notepad' };
+const desktopElement = (name: string, window = notepad): NonNullable<RecordedStep['desktopElement']> => ({
+  by: 'name',
+  target: name,
+  automationId: '',
+  name,
+  className: '',
+  controlType: 'MenuItem',
+  window,
+  properties: [
+    { name: 'controltype', value: 'MenuItem', use: true },
+    { name: 'name', value: name, use: true },
+  ],
+});
+
 describe('recording to commands', () => {
   it('opens the page, replays each step and leaves passwords out', () => {
     let n = 0;
@@ -44,6 +59,18 @@ describe('recording to commands', () => {
     expect(recordingToCommands([], { browserVariable: 'page', createId: () => 'x' })).toEqual([]);
   });
 
+  it('gives element commands the screenshot of their step', () => {
+    const picture = (imageId: string) => ({ imageId, width: 100, height: 50, highlight: { x: 1, y: 2, width: 3, height: 4 } });
+    const steps: RecordedStep[] = [
+      { action: 'click', element: element('#ok'), screenshot: picture('web-1') },
+      { action: 'click', element: element('#cancel') },
+      { action: 'click', source: 'desktop', window: notepad, desktopElement: desktopElement('File'), screenshot: picture('desk-1') },
+    ];
+    const commands = recordingToCommands(steps, { browserVariable: 'page', pageExists: true, createId: () => 'x' });
+    expect(commands.map((command) => command.params.image)).toEqual(['web-1', undefined, undefined, 'desk-1']);
+    expect(commands[3]?.type).toBe('desktop');
+  });
+
   it('keeps the frame of an element and notes values the task must compute', () => {
     const steps: RecordedWebStep[] = [
       { action: 'settext', element: element('#date'), value: '05.10.2026', frame: '#content >> iframe[name="form"]', valueRule: 'today minus 2 days, as dd.MM.yyyy' },
@@ -58,21 +85,6 @@ describe('recording to commands', () => {
       ].join('\n'),
     );
     expect(validateCommands(commands).filter((problem) => problem.severity === 'error')).toEqual([]);
-  });
-
-  const notepad = { title: 'Untitled - Notepad', path: 'C:\\Windows\\notepad.exe', processName: 'notepad' };
-  const desktopElement = (name: string, window = notepad): NonNullable<RecordedStep['desktopElement']> => ({
-    by: 'name',
-    target: name,
-    automationId: '',
-    name,
-    className: '',
-    controlType: 'MenuItem',
-    window,
-    properties: [
-      { name: 'controltype', value: 'MenuItem', use: true },
-      { name: 'name', value: name, use: true },
-    ],
   });
 
   it('puts browser and desktop steps in the order they happened and attaches each window once', () => {

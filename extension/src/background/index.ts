@@ -7,6 +7,7 @@ import type {
   AgentToExtension,
   BackgroundToPicker,
   CapturedElement,
+  CaptureScreenshot,
   ExtensionStatus,
   ExtensionToAgent,
   PickedGeometry,
@@ -35,6 +36,10 @@ interface ActiveCapture {
     lastStepAt: number;
     /** Current address of each armed tab, for the `open` step of the first action. */
     urls: Map<number, string>;
+    /** Screenshots being taken (the recording waits for them before it is sent). */
+    pictures?: Set<Promise<void>>;
+    /** Characters of screenshot data so far (see RECORDING_PICTURES_BUDGET). */
+    pictureChars?: number;
   };
 }
 
@@ -74,6 +79,8 @@ function connect(): void {
   const ws = new WebSocket(AGENT_URL);
   socket = ws;
   const pairing = new PairingSession(chromePairingStorage);
+  // The pairing steps are handled one after another: auth:ok follows auth:pair at once.
+  let pairingSteps: Promise<void> = Promise.resolve();
   let pairingTimer: ReturnType<typeof setTimeout> | undefined;
   ws.onopen = () => {
     pairingTimer = setTimeout(() => ws.close(), PAIRING_TIMEOUT_MS);
@@ -88,13 +95,18 @@ function connect(): void {
     } catch {
       return; // Ignore malformed messages.
     }
-    if (connected && socket === ws) {
+    pairingSteps = pairingSteps.then(() => onAgentMessage(message)).catch(() => ws.close());
+  };
+  /** After the pairing steps before it, so a message right behind auth:ok is not lost. */
+  const onAgentMessage = async (message: AgentToExtension): Promise<void> => {
+    if (socket !== ws) return;
+    if (connected) {
       void handleAgentMessage(message);
       return;
     }
     // Before the pairing is proven nothing else is listened to (or sent).
     if (!isAuthMessage(message)) return;
-    void pairing.handle(message).then((step) => {
+    await pairing.handle(message).then((step) => {
       if (step.reply && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(step.reply));
       if (step.outcome === 'ok') {
         clearTimeout(pairingTimer);
@@ -272,9 +284,10 @@ function recorderLoaded(tabId: number, url: string): void {
   void updateIndicator();
 }
 
-function recorderStep(tabId: number, step: RecordedStep): void {
+/** Adds a step to the recording; the step as it is kept there (null: no recording). */
+function recorderStep(tabId: number, step: RecordedStep): RecordedStep | null {
   const recording = capture?.recording;
-  if (!recording) return;
+  if (!recording) return null;
   if (recording.steps.length === 0) {
     recording.steps.push({ action: 'open', url: recording.urls.get(tabId) ?? step.element?.url ?? '', ...(step.at ? { at: step.at - 1 } : {}) });
   }
@@ -291,6 +304,45 @@ function recorderStep(tabId: number, step: RecordedStep): void {
   for (const other of capture?.tabs ?? []) {
     if (other !== tabId) void chrome.tabs.sendMessage(other, { type: 'recorder:count', count: recording.steps.length } satisfies BackgroundToPicker).catch(() => undefined);
   }
+  return step;
+}
+
+/** Recording screenshots are smaller than a capture's: a recording carries many of them. */
+const RECORDING_PICTURE = { maxWidth: 1280, quality: 0.6 };
+/**
+ * Screenshot data one recording may carry (characters of base64): the recording goes to the agent
+ * and on to the server in one message (16 MB each); later steps go without a picture.
+ */
+const RECORDING_PICTURES_BUDGET = 10 * 1024 * 1024;
+/** Chrome takes at most two pictures of a tab per second. */
+const PICTURE_SPACING_MS = 520;
+/** A picture this late would show the page after the step, not at it: the step goes without one. */
+const PICTURE_TOO_LATE_MS = 600;
+let pictureQueue: Promise<void> = Promise.resolve();
+let lastPictureAt = 0;
+
+/** Takes the page's picture for a recorded element step (one at a time, as Chrome allows). */
+function pictureOfStep(step: RecordedStep, geometry: PickedGeometry, windowId: number): Promise<void> {
+  const recording = capture?.recording;
+  if (!recording) return Promise.resolve();
+  const requestedAt = Date.now();
+  const job = pictureQueue.then(async () => {
+    const wait = Math.max(PICTURE_SPACING_MS - (Date.now() - lastPictureAt), 60); // 60 ms: the page hides its recorder frames
+    if (Date.now() + wait - requestedAt > PICTURE_TOO_LATE_MS) return;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    lastPictureAt = Date.now();
+    if ((recording.pictureChars ?? 0) >= RECORDING_PICTURES_BUDGET) return;
+    const picture = await screenshotOf(windowId, geometry, RECORDING_PICTURE);
+    if (!picture) return;
+    const chars = (recording.pictureChars ?? 0) + picture.image.length;
+    recording.pictureChars = chars;
+    if (chars <= RECORDING_PICTURES_BUDGET) step.screenshot = picture;
+  });
+  pictureQueue = job.catch(() => undefined);
+  const pictures = (recording.pictures ??= new Set());
+  pictures.add(job);
+  void job.finally(() => pictures.delete(job)).catch(() => undefined);
+  return job;
 }
 
 /** How long the pages get to send what is typed but not recorded yet. */
@@ -315,6 +367,8 @@ async function finishRecording(): Promise<void> {
   for (const { tabId, steps } of await Promise.all(flushes)) {
     for (const step of steps) if (capture === active) recorderStep(tabId, step);
   }
+  // Pictures still being taken belong to their steps.
+  await Promise.race([Promise.allSettled([...(recording.pictures ?? [])]), new Promise((resolve) => setTimeout(resolve, FLUSH_TIMEOUT_MS))]);
   if (capture === active) finish({ status: 'recorded', steps: recording.steps });
 }
 
@@ -358,19 +412,30 @@ function toBase64(bytes: Uint8Array): string {
  * preview). Without it (restricted page, old picker) the element is sent as it is.
  */
 async function withScreenshot(element: CapturedElement, geometry: PickedGeometry | undefined, windowId: number): Promise<CapturedElement> {
-  if (!geometry || geometry.viewport.width <= 0) return element;
+  if (!geometry) return element;
+  // Give the page a moment to repaint without the picker's highlight.
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const screenshot = await screenshotOf(windowId, geometry);
+  return screenshot ? { ...element, screenshot } : element;
+}
+
+/** The visible tab of a window as a JPEG with the element's place in it; null when it cannot be taken. */
+async function screenshotOf(
+  windowId: number,
+  geometry: PickedGeometry,
+  { maxWidth = SCREENSHOT_MAX_WIDTH, quality = 0.75 }: { maxWidth?: number; quality?: number } = {},
+): Promise<CaptureScreenshot | null> {
+  if (geometry.viewport.width <= 0) return null;
   try {
-    // Give the page a moment to repaint without the picker's highlight.
-    await new Promise((resolve) => setTimeout(resolve, 150));
     const png = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
     const bitmap = await createImageBitmap(await (await fetch(png)).blob());
-    const scale = Math.min(1, SCREENSHOT_MAX_WIDTH / bitmap.width);
+    const scale = Math.min(1, maxWidth / bitmap.width);
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
     const canvas = new OffscreenCanvas(width, height);
     canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
-    const jpeg = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.75 });
+    const jpeg = await canvas.convertToBlob({ type: 'image/jpeg', quality });
     const image = `data:image/jpeg;base64,${toBase64(new Uint8Array(await jpeg.arrayBuffer()))}`;
 
     // CSS pixels → image pixels (device pixel ratio and scaling included).
@@ -383,15 +448,15 @@ async function withScreenshot(element: CapturedElement, geometry: PickedGeometry
       width: Math.max(0, Math.min(width - x, Math.round((geometry.rect.width + Math.min(0, geometry.rect.x)) * ratio))),
       height: Math.max(0, Math.min(height - y, Math.round((geometry.rect.height + Math.min(0, geometry.rect.y)) * ratio))),
     };
-    return { ...element, screenshot: { image, width, height, highlight } };
+    return { image, width, height, highlight };
   } catch {
-    return element;
+    return null;
   }
 }
 
 // ─── Messages from the picker and the popup ───────────────────────────
 
-chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackground, sender, reply: (status: ExtensionStatus) => void) => {
+chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackground, sender, reply: (status?: ExtensionStatus) => void) => {
   switch (message.type) {
     case 'picker:result':
       if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) {
@@ -407,9 +472,15 @@ chrome.runtime.onMessage.addListener((message: PickerToBackground | PopupToBackg
     case 'recorder:loaded':
       if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) recorderLoaded(sender.tab.id, message.url);
       return false;
-    case 'recorder:step':
-      if (sender.tab?.id !== undefined && capture?.tabs.has(sender.tab.id)) recorderStep(sender.tab.id, message.step);
-      return false;
+    case 'recorder:step': {
+      const tab = sender.tab;
+      if (tab?.id === undefined || !capture?.tabs.has(tab.id)) return false;
+      const step = recorderStep(tab.id, message.step);
+      // The page waits for the answer with its recorder frames hidden, so they are not in the picture.
+      if (!step || !message.geometry || !tab.active) return false;
+      void pictureOfStep(step, message.geometry, tab.windowId).finally(() => reply());
+      return true;
+    }
     case 'recorder:finish':
       void finishRecording();
       return false;

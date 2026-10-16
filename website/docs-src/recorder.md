@@ -97,6 +97,8 @@ desktop --window:$window1$ --action:click --by:automationid --target:"btnNewOrde
 sendkeys --window:$window1$ --keys:"10045[TAB]"
 ```
 
+Each element step also keeps a **screenshot** of the page or window at that moment, with the element marked, shown with the command's **Object properties** as for a capture. The recording's frames and bar are left out of the picture. A very long recording keeps screenshots for its first steps only (about the first hundred), and a step done very quickly after the one before may have none: Chrome takes at most two pictures a second.
+
 The result is ordinary commands: edit them as usual. [Fallback locators, anchors and self-healing](finding-elements.html) work for recorded elements, because they carry their object properties.
 
 ## Recording + AI

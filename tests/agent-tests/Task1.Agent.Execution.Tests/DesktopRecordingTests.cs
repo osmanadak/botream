@@ -46,6 +46,46 @@ public sealed class DesktopRecordingTests
     }
 
     [Fact]
+    public void Click_steps_carry_their_screenshot_and_a_drag_drops_it()
+    {
+        var timeline = new DesktopRecordingTimeline(TimeSpan.FromMilliseconds(500));
+        var picture = new { image = "data:image/jpeg;base64,AAAA", width = 10, height = 10, highlight = new { x = 1, y = 1, width = 2, height = 2 } };
+
+        timeline.AddClick(1000, 10, 10, "left", Notepad, new { name = "File" }, picture);
+        // The double click keeps the picture of its first click.
+        timeline.AddClick(1200, 11, 10, "left", Notepad, null);
+        timeline.AddClick(3000, 200, 100, "left", Notepad, new { name = "Row 1" }, picture);
+        Assert.True(timeline.CompleteDrag(500, 400, new WindowBounds(0, 0, 800, 600)));
+        timeline.AddKeys(4000, Notepad, "x", secret: false);
+
+        var steps = timeline.Finish();
+        Assert.Equal(["doubleclick", "drag", "keys"], steps.Select(step => step.Action));
+        Assert.Same(picture, steps[0].ToPayload()["screenshot"]);
+        Assert.False(steps[1].ToPayload().ContainsKey("screenshot"));
+        Assert.False(steps[2].ToPayload().ContainsKey("screenshot"));
+    }
+
+    [Fact]
+    public void A_recording_too_large_for_one_message_loses_the_pictures_of_its_last_steps()
+    {
+        var big = "data:image/jpeg;base64," + new string('A', 400);
+        var browser = System.Text.Json.JsonSerializer.SerializeToElement(new { action = "click", screenshot = new { image = big } });
+        var desktop = new Dictionary<string, object?> { ["action"] = "click", ["source"] = "desktop", ["screenshot"] = new { image = big } };
+        var keys = new Dictionary<string, object?> { ["action"] = "keys", ["keys"] = "x" };
+        List<object> steps = [browser, desktop, keys];
+
+        Assert.Equal(0, AgentConnection.WithoutPicturesToFit(steps, maxBytes: 10_000));
+        Assert.Equal(1, AgentConnection.WithoutPicturesToFit(steps, maxBytes: 700));
+        Assert.True(((System.Text.Json.JsonElement)steps[0]).TryGetProperty("screenshot", out _));
+        Assert.False(((Dictionary<string, object?>)steps[1]).ContainsKey("screenshot"));
+        Assert.Equal("desktop", ((Dictionary<string, object?>)steps[1])["source"]);
+
+        Assert.Equal(1, AgentConnection.WithoutPicturesToFit(steps, maxBytes: 200));
+        Assert.False(((System.Text.Json.JsonElement)steps[0]).TryGetProperty("screenshot", out _));
+        Assert.Equal("click", ((System.Text.Json.JsonElement)steps[0]).GetProperty("action").GetString());
+    }
+
+    [Fact]
     public void Wheel_turns_and_drags_are_recorded_at_window_positions()
     {
         var timeline = new DesktopRecordingTimeline(TimeSpan.FromMilliseconds(500));

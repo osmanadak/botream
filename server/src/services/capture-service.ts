@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   CAPTURE_EVENTS,
+  type AgentRecordedStep,
   WEB_CAPTURE_TIMEOUT_SECONDS,
   type CaptureKind,
   type CaptureWindow,
@@ -214,8 +215,12 @@ export class CaptureService {
     const capture = this.pending.get(payload.captureId);
     if (!capture || capture.agentId !== agentId || capture.kind !== kind) return;
     if (payload.status === 'recorded') {
+      if (!capture.recording) {
+        capture.finish({ status: 'failed', message: 'The browser sent a recording for an element capture' });
+        return;
+      }
       const steps = 'steps' in payload ? (payload.steps ?? []) : [];
-      capture.finish(capture.recording ? { status: 'recorded', steps } : { status: 'failed', message: 'The browser sent a recording for an element capture' });
+      capture.finish({ status: 'recorded', steps: await this.storeStepScreenshots(steps, capture.userId) });
       return;
     }
     if (payload.status !== 'captured') {
@@ -262,6 +267,23 @@ export class CaptureService {
       status: 'captured',
       element: { ...rest, ...(stored ? { screenshot: stored } : {}), ...(browserUi ? { browserUi: true } : {}) } as CapturedElements[CaptureKind],
     });
+  }
+
+  /** The screenshots of recorded steps are stored like a capture's; a step whose picture fails keeps going without it. */
+  private async storeStepScreenshots(steps: readonly AgentRecordedStep[], userId: number | null): Promise<RecordedWebStep[]> {
+    const stored: RecordedWebStep[] = [];
+    for (const { screenshot, ...step } of steps) {
+      let picture: CaptureScreenshot | null = null;
+      if (screenshot) {
+        try {
+          picture = await this.saveScreenshot(screenshot, userId);
+        } catch {
+          picture = null;
+        }
+      }
+      stored.push(picture ? { ...step, screenshot: picture } : step);
+    }
+    return stored;
   }
 
   /** A stored capture screenshot (content type and bytes), or 404. */

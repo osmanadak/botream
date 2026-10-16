@@ -69,8 +69,8 @@ export class PairingSession {
         // not get to hand us a new one.
         if (this.pairing) return { outcome: 'refused' };
         this.pairing = { id: message.pairingId, key: message.key };
-        await this.storage.set(this.pairing);
         this.proven = true;
+        await this.storage.set(this.pairing);
         return {};
       case 'auth:challenge': {
         if (!this.pairing) return { outcome: 'refused' };

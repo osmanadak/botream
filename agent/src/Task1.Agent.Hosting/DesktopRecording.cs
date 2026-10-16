@@ -14,6 +14,9 @@ public sealed record DesktopRecordedStep(string Action, long At, RecordedWindow 
     /// <summary>scroll / drag: positions from the window's top-left corner and the wheel notches.</summary>
     public MouseGesture? Mouse { get; init; }
 
+    /// <summary>Element steps: the window with the element marked (captureScreenshotUploadSchema in @task1/shared).</summary>
+    public object? Screenshot { get; init; }
+
     /// <summary>The JSON the server expects (camelCase, absent values left out).</summary>
     public Dictionary<string, object?> ToPayload()
     {
@@ -25,6 +28,7 @@ public sealed record DesktopRecordedStep(string Action, long At, RecordedWindow 
             ["window"] = new { title = Window.Title, path = Window.Path, processName = Window.ProcessName },
         };
         if (DesktopElement is not null) payload["desktopElement"] = DesktopElement;
+        if (Screenshot is not null) payload["screenshot"] = Screenshot;
         if (Keys is not null) payload["keys"] = Keys;
         if (Secret) payload["secret"] = true;
         if (Mouse is { } mouse)
@@ -115,8 +119,11 @@ public sealed class DesktopRecordingTimeline(TimeSpan doubleClickTime, int doubl
         lock (_gate) return IsDoubleClickLocked(at, x, y, button);
     }
 
-    /// <summary>A click (left or right) on an element; null <paramref name="element"/> with a double click.</summary>
-    public void AddClick(long at, int x, int y, string button, RecordedWindow window, object? element)
+    /// <summary>
+    /// A click (left or right) on an element, with the window's <paramref name="screenshot"/>; null
+    /// <paramref name="element"/> with a double click (which keeps the first click's picture).
+    /// </summary>
+    public void AddClick(long at, int x, int y, string button, RecordedWindow window, object? element, object? screenshot = null)
     {
         DesktopRecordedStep? flushed;
         DesktopRecordedStep step;
@@ -133,7 +140,7 @@ public sealed class DesktopRecordingTimeline(TimeSpan doubleClickTime, int doubl
             else
             {
                 if (element is null) return;
-                step = new DesktopRecordedStep(button == "right" ? "rightclick" : "click", at, window, element);
+                step = new DesktopRecordedStep(button == "right" ? "rightclick" : "click", at, window, element) { Screenshot = screenshot };
                 _steps.Add(step);
                 _lastClick = (at, x, y, button);
             }
@@ -195,6 +202,7 @@ public sealed class DesktopRecordingTimeline(TimeSpan doubleClickTime, int doubl
             {
                 Action = "drag",
                 DesktopElement = null,
+                Screenshot = null,
                 Mouse = new MouseGesture(down.X - bounds.X, down.Y - bounds.Y, x - bounds.X, y - bounds.Y),
             };
             _steps[^1] = step;

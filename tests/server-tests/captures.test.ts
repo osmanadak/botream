@@ -275,7 +275,7 @@ describe('web recording', () => {
       { action: 'open', url: 'https://example.com/form' },
       { action: 'settext', element: ELEMENT, value: 'Ali' },
       { action: 'settext', element: { ...ELEMENT, selector: '#pwd' }, value: '', secret: true },
-      { action: 'click', element: ELEMENT },
+      { action: 'click', element: ELEMENT, screenshot: { image: 'data:image/jpeg;base64,/9j/AAAA', width: 4, height: 3, highlight: { x: 1, y: 1, width: 2, height: 1 } } },
       { action: 'keys', element: ELEMENT, keys: '[CTRL+S]', at: 1791210463000 },
       // Desktop steps of the agent's recorder come with the browser's.
       {
@@ -322,7 +322,14 @@ describe('web recording', () => {
     expect(stop.json()).toEqual({ stopped: true });
     const response = await recording;
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: 'recorded', steps });
+    // A step's screenshot is stored like a capture's: the editor gets its id.
+    const recorded = response.json() as { status: string; steps: Record<string, unknown>[] };
+    const stored = recorded.steps[3]?.screenshot as { imageId: string };
+    expect(stored).toEqual({ imageId: expect.any(String), width: 4, height: 3, highlight: { x: 1, y: 1, width: 2, height: 1 } });
+    expect(recorded).toEqual({ status: 'recorded', steps: steps.map((step, index) => (index === 3 ? { ...step, screenshot: stored } : step)) });
+    const image = await app.inject({ method: 'GET', url: `/api/captures/images/${stored.imageId}`, headers: bearer(token) });
+    expect(image.statusCode).toBe(200);
+    expect(image.headers['content-type']).toBe('image/jpeg');
 
     // Nothing runs any more.
     expect((await app.inject({ method: 'POST', url: '/api/captures/record/finish', headers: bearer(token), payload: {} })).json()).toEqual({ stopped: false });

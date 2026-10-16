@@ -44,7 +44,12 @@ internal sealed class RecorderOverlayWindow : Window
             _flashTimer.Stop();
             _flash.Visibility = _flashLabel.Visibility = Visibility.Collapsed;
         };
-        SourceInitialized += (_, _) => NativeWindows.MakeClickThrough(new WindowInteropHelper(this).Handle);
+        SourceInitialized += (_, _) =>
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            NativeWindows.MakeClickThrough(handle);
+            NativeWindows.ExcludeFromCapture(handle);
+        };
     }
 
     public void ShowOnScreen()

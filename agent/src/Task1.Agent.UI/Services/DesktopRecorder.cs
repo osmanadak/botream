@@ -221,7 +221,7 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
                 if (element is null || _skipProcess(DesktopElementInspector.ProcessNameOf(element))) return;
                 var inspected = inspector.Inspect(element);
                 var window = new RecordedWindow(inspected.Window.Title, inspected.Window.Path, inspected.Window.ProcessName);
-                _timeline.AddClick(click.At, click.X, click.Y, click.Button, window, ElementPayload(inspected));
+                _timeline.AddClick(click.At, click.X, click.Y, click.Button, window, ElementPayload(inspected), Picture(inspected));
                 _lastClickWindow = new WindowBounds(inspected.WindowBounds.X, inspected.WindowBounds.Y, inspected.WindowBounds.Width, inspected.WindowBounds.Height);
                 var clicked = $"{inspected.ControlType}{(inspected.Name.Length > 0 ? $" “{Shorten(inspected.Name, 30)}”" : string.Empty)}";
                 var label = Loc.T(click.Button == "right" ? "Right-clicked {element}" : "Clicked {element}", ("element", clicked));
@@ -267,6 +267,46 @@ internal sealed class DesktopRecordingSession : IDesktopRecording
         ["candidates"] = element.Candidates.Select(candidate => new { by = candidate.By, target = candidate.Target, unique = candidate.Unique }).ToList(),
         ["properties"] = element.Properties.Select(property => new { name = property.Name, value = property.Value, use = property.Use }).ToList(),
     };
+
+    /// <summary>Recording pictures are smaller than a capture's: a recording carries many of them.</summary>
+    private const int PictureMaxWidth = 1280;
+    private const long PictureQuality = 60L;
+
+    /// <summary>
+    /// Screenshot data the desktop part of a recording may carry (characters of base64): it goes to
+    /// the server in one message with the browser's steps; later clicks go without a picture.
+    /// </summary>
+    private const int PictureBudget = 5 * 1024 * 1024;
+
+    /// <summary>Characters of screenshot data so far (worker thread).</summary>
+    private int _pictureChars;
+
+    /// <summary>
+    /// The window with the clicked element marked (captureScreenshotUploadSchema), taken right
+    /// away; the recorder's frame and bar are left out of screen pictures. Null past the budget
+    /// or when the screen cannot be read (a locked screen).
+    /// </summary>
+    private object? Picture(InspectedElement element)
+    {
+        if (_pictureChars >= PictureBudget) return null;
+        try
+        {
+            if (ElementScreenshot.Take(element.WindowBounds, element.Bounds, PictureMaxWidth, PictureQuality) is not { } image) return null;
+            _pictureChars += image.DataUrl.Length;
+            if (_pictureChars > PictureBudget) return null;
+            return new
+            {
+                image = image.DataUrl,
+                width = image.Width,
+                height = image.Height,
+                highlight = new { x = image.Highlight.X, y = image.Highlight.Y, width = image.Highlight.Width, height = image.Highlight.Height },
+            };
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or ExternalException or ArgumentException)
+        {
+            return null;
+        }
+    }
 
     private void FollowMouse(DesktopElementInspector inspector, POINT cursor)
     {

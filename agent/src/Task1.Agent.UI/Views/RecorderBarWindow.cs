@@ -64,7 +64,12 @@ internal sealed class RecorderBarWindow : Window
             Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 2, Opacity = 0.35, Color = BarRed },
         };
 
-        SourceInitialized += (_, _) => NativeWindows.MakeNoActivate(new WindowInteropHelper(this).Handle);
+        SourceInitialized += (_, _) =>
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            NativeWindows.MakeNoActivate(handle);
+            NativeWindows.ExcludeFromCapture(handle);
+        };
         SizeChanged += (_, _) => PlaceAtBottom();
     }
 

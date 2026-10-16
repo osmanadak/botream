@@ -55,6 +55,8 @@ export interface RecordedStep {
   element?: CapturedElement;
   /** A password field: the value was not recorded. */
   secret?: boolean;
+  /** Element steps: the page when it happened, with the element marked (added by the service worker). */
+  screenshot?: CaptureScreenshot;
 }
 
 // ─── Agent ↔ extension (WebSocket, JSON) ─────────────────────────────
@@ -136,7 +138,11 @@ export type PickerToBackground =
   | { type: 'picker:cancel' }
   /** The recorder is on in a page (first load or after a navigation). */
   | { type: 'recorder:loaded'; url: string }
-  | { type: 'recorder:step'; step: RecordedStep }
+  /**
+   * A recorded step; with `geometry` (an element step) the service worker takes the page's picture
+   * and then answers, while the page keeps its recorder frames hidden.
+   */
+  | { type: 'recorder:step'; step: RecordedStep; geometry?: PickedGeometry }
   /** Stop clicked in the page banner. */
   | { type: 'recorder:finish' };
 

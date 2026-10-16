@@ -296,8 +296,16 @@ export const recordedStepSchema = z.object({
    * days as dd.MM.yyyy": the recorded value is only what it was this time.
    */
   valueRule: z.string().max(300).nullish(),
+  /**
+   * Element steps: the page or window when it happened, with the element marked (stored by the
+   * server like a capture's screenshot; the command gets it as --image). Older recorders send none.
+   */
+  screenshot: captureScreenshotSchema.nullish(),
 });
 export type RecordedStep = z.infer<typeof recordedStepSchema>;
+/** As the agent sends it: the screenshot still as image data. */
+const agentRecordedStepSchema = recordedStepSchema.extend({ screenshot: captureScreenshotUploadSchema.nullish() });
+export type AgentRecordedStep = z.infer<typeof agentRecordedStepSchema>;
 /** @deprecated Use recordedStepSchema. */
 export const recordedWebStepSchema = recordedStepSchema;
 export type RecordedWebStep = RecordedStep;
@@ -313,7 +321,7 @@ export const webCaptureResultPayloadSchema = z.object({
   element: agentCapturedWebElementSchema.nullish(),
   /** Captured with auto in the browser's own windows (agents with WEB_TECHNOLOGY_CAPABILITY): a desktop element instead of `element`. */
   desktopElement: agentCapturedDesktopElementSchema.nullish(),
-  steps: z.array(recordedStepSchema).max(MAX_RECORDED_STEPS).nullish(),
+  steps: z.array(agentRecordedStepSchema).max(MAX_RECORDED_STEPS).nullish(),
   message: z.string().max(500).nullish(),
 });
 export type WebCaptureResultPayload = z.infer<typeof webCaptureResultPayloadSchema>;

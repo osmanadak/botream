@@ -18,12 +18,12 @@ public static class ElementScreenshot
     private const int MaxWidth = 1600;
     private const long JpegQuality = 75L;
 
-    /// <summary>Null when the area is empty or off screen.</summary>
-    public static ElementScreenshotImage? Take(Rectangle area, Rectangle element)
+    /// <summary>Null when the area is empty or off screen. Recordings ask for smaller pictures (they carry many).</summary>
+    public static ElementScreenshotImage? Take(Rectangle area, Rectangle element, int maxWidth = MaxWidth, long quality = JpegQuality)
     {
         var visible = Rectangle.Intersect(area, ScreenCapture.VirtualScreen());
         if (visible.Width <= 0 || visible.Height <= 0) return null;
-        var (picture, scale) = Jpeg(visible);
+        var (picture, scale) = Jpeg(visible, maxWidth, quality);
 
         var inArea = Rectangle.Intersect(element, visible);
         var highlight = inArea.IsEmpty
@@ -36,8 +36,8 @@ public static class ElementScreenshot
         return new ElementScreenshotImage("data:image/jpeg;base64," + Convert.ToBase64String(picture.Jpeg), picture.Width, picture.Height, highlight);
     }
 
-    /// <summary>The screen area as a JPEG at most <see cref="MaxWidth"/> wide, with the scale applied.</summary>
-    internal static (ScreenPicture Picture, double Scale) Jpeg(Rectangle visible)
+    /// <summary>The screen area as a JPEG at most <paramref name="maxWidth"/> wide, with the scale applied.</summary>
+    internal static (ScreenPicture Picture, double Scale) Jpeg(Rectangle visible, int maxWidth = MaxWidth, long quality = JpegQuality)
     {
         using var bitmap = new Bitmap(visible.Width, visible.Height, PixelFormat.Format24bppRgb);
         using (var graphics = Graphics.FromImage(bitmap))
@@ -45,7 +45,7 @@ public static class ElementScreenshot
             graphics.CopyFromScreen(visible.Location, Point.Empty, visible.Size, CopyPixelOperation.SourceCopy);
         }
 
-        var scale = Math.Min(1d, (double)MaxWidth / visible.Width);
+        var scale = Math.Min(1d, (double)maxWidth / visible.Width);
         var width = Math.Max(1, (int)Math.Round(visible.Width * scale));
         var height = Math.Max(1, (int)Math.Round(visible.Height * scale));
         using var scaled = scale < 1 ? Resize(bitmap, width, height) : null;
@@ -53,7 +53,7 @@ public static class ElementScreenshot
         using var stream = new MemoryStream();
         var encoder = ImageCodecInfo.GetImageEncoders().First(codec => codec.FormatID == ImageFormat.Jpeg.Guid);
         using var parameters = new EncoderParameters(1);
-        parameters.Param[0] = new EncoderParameter(Encoder.Quality, JpegQuality);
+        parameters.Param[0] = new EncoderParameter(Encoder.Quality, quality);
         (scaled ?? bitmap).Save(stream, encoder, parameters);
         return (new ScreenPicture(stream.ToArray(), width, height), scale);
     }

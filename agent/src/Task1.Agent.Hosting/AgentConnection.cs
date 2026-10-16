@@ -950,6 +950,10 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
             _activity.Add(ExecutionLogLevel.Warning, $"The recording has {steps.Count} steps; the first {MaxRecordedSteps} are kept");
             steps = steps.Take(MaxRecordedSteps).ToList();
         }
+        if (WithoutPicturesToFit(steps) is > 0 and var dropped)
+        {
+            _activity.Add(ExecutionLogLevel.Warning, $"The recording is large; {dropped} steps are sent without their screenshot");
+        }
         Foreground.Bring(session.EditorWindow);
         _activity.Add(ExecutionLogLevel.Info, $"Recording finished ({steps.Count} steps)");
         await EmitAsync(AgentEvents.CaptureWebResult, new { captureId = session.CaptureId, status = "recorded", steps }, CancellationToken.None);
@@ -957,6 +961,36 @@ public sealed class AgentConnection : IAgentChannel, IAsyncDisposable
 
     /// <summary>Must match MAX_RECORDED_STEPS in @task1/shared.</summary>
     private const int MaxRecordedSteps = 2000;
+
+    /// <summary>The server takes one message of at most 16 MB (Socket.io maxHttpBufferSize); some room is left.</summary>
+    public const int MaxRecordingBytes = 15 * 1024 * 1024;
+
+    /// <summary>
+    /// Leaves the screenshots out of the last steps until the recording fits in one message to the
+    /// server (the steps themselves are kept). Returns how many steps lost their picture.
+    /// </summary>
+    public static int WithoutPicturesToFit(List<object> steps, int maxBytes = MaxRecordingBytes)
+    {
+        var sizes = steps.Select(step => (long)JsonSerializer.SerializeToUtf8Bytes(step).Length).ToList();
+        var total = sizes.Sum();
+        var dropped = 0;
+        for (var i = steps.Count - 1; i >= 0 && total > maxBytes; i--)
+        {
+            object? without = steps[i] switch
+            {
+                Dictionary<string, object?> step when step.ContainsKey("screenshot") => step.Where(entry => entry.Key != "screenshot").ToDictionary(entry => entry.Key, entry => entry.Value),
+                JsonElement { ValueKind: JsonValueKind.Object } step when step.TryGetProperty("screenshot", out _) =>
+                    JsonSerializer.SerializeToElement(step.EnumerateObject().Where(property => property.Name != "screenshot").ToDictionary(property => property.Name, property => property.Value)),
+                _ => null,
+            };
+            if (without is null) continue;
+            var size = JsonSerializer.SerializeToUtf8Bytes(without).Length;
+            total -= sizes[i] - size;
+            steps[i] = without;
+            dropped++;
+        }
+        return dropped;
+    }
 
     /// <summary>Stops the desktop part (its steps are returned) and forgets the session.</summary>
     private async Task<IReadOnlyList<DesktopRecordedStep>> EndRecordingAsync(RecordingSession session, string? reason = null)

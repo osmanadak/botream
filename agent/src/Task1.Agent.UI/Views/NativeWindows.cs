@@ -14,6 +14,18 @@ internal static class NativeWindows
     public static void MakeClickThrough(nint handle) =>
         SetWindowLong(handle, GwlExStyle, GetWindowLong(handle, GwlExStyle) | WsExTransparent | WsExToolWindow | WsExNoActivate);
 
+    /// <summary>
+    /// Left out of screen pictures (the recording's step screenshots), still shown on the screen.
+    /// Windows 10 2004 and later; older systems keep it in the pictures.
+    /// </summary>
+    public static void ExcludeFromCapture(nint handle) => SetWindowDisplayAffinity(handle, WdaExcludeFromCapture);
+
+    private const uint WdaExcludeFromCapture = 0x11;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowDisplayAffinity(nint window, uint affinity);
+
     /// <summary>Takes clicks but never the focus (the program being recorded keeps it).</summary>
     public static void MakeNoActivate(nint handle) =>
         SetWindowLong(handle, GwlExStyle, GetWindowLong(handle, GwlExStyle) | WsExToolWindow | WsExNoActivate);
