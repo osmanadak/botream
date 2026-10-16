@@ -42,16 +42,23 @@ public interface ITriggerServer
 /// <summary>Looks into a mailbox (MailTriggerCheck; a fake in tests).</summary>
 public delegate Task<int> MailCheck(MailTriggerSettings settings, CredentialSecret secret, Func<Dictionary<string, object?>, Task<bool>> handle, CancellationToken cancellationToken);
 
+/// <summary>An event waiting for the server (kept on disk, so it survives a restart of the agent).</summary>
+internal sealed record PendingEvent(int TriggerId, string EventId, Dictionary<string, object?> Data, DateTimeOffset At);
+
 /// <summary>
 /// Runs the watchers of the triggers the server gives this agent: folders (FileSystemWatcher),
 /// mailboxes (checked every few seconds) and key combinations. Each event goes to the server, which
 /// starts the task here (or queues it while the agent is busy). Events that cannot reach the server
-/// wait here and are sent again, for up to an hour.
+/// wait here and are sent again, for up to an hour, also after the agent restarts. Folder triggers
+/// remember until when they were watched, so files that arrived while the agent was not running are
+/// sent when it watches again.
 /// </summary>
 public sealed class TriggerHost : IDisposable
 {
     private static readonly TimeSpan PendingLimit = TimeSpan.FromHours(1);
     private const int PendingMax = 500;
+    private const string PendingFile = "pending-events.json";
+    private const string WatermarkFile = "folder-watermarks.json";
 
     private readonly ITriggerServer _server;
     private readonly AgentActivityLog _activity;
@@ -59,9 +66,16 @@ public sealed class TriggerHost : IDisposable
     private readonly IHotkeyRegistry? _hotkeys;
     private readonly MailCheck _mailCheck;
     private readonly object _gate = new();
-    private readonly Dictionary<int, (string Key, IDisposable Watcher)> _watchers = [];
-    private readonly ConcurrentQueue<(WatchedTrigger Trigger, string EventId, Dictionary<string, object?> Data, DateTimeOffset At)> _pending = new();
+    private readonly object _fileGate = new();
+    private readonly Dictionary<int, (string Key, WatchedTrigger Trigger, IDisposable Watcher)> _watchers = [];
+    private readonly ConcurrentQueue<PendingEvent> _pending = new();
+    // Folder trigger (WatchedTrigger.Key) → until when it was watched (UTC).
+    private readonly ConcurrentDictionary<string, DateTime> _watermarks = new();
     private readonly Timer _retry;
+    private readonly Timer _marks;
+    private bool _loaded;
+    // Waiting events are sent once the server said which triggers this agent watches.
+    private volatile bool _synced;
 
     public TriggerHost(ITriggerServer server, AgentActivityLog activity, ILogger<TriggerHost> logger, IHotkeyRegistry? hotkeys = null, MailCheck? mailCheck = null)
     {
@@ -71,7 +85,18 @@ public sealed class TriggerHost : IDisposable
         _hotkeys = hotkeys;
         _mailCheck = mailCheck ?? MailTriggerCheck.RunAsync;
         _retry = new Timer(_ => _ = SendPendingAsync(), null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
+        _marks = new Timer(_ => MarkWatchedFolders(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
     }
+
+    /// <summary>
+    /// Where waiting events and folder watermarks are kept (%LOCALAPPDATA%\Botream\triggers for the
+    /// agent); null keeps them only in memory.
+    /// </summary>
+    public string? StateFolder { get; init; }
+
+    /// <summary>The default <see cref="StateFolder"/>: the signed-in user's, as the tray app runs the watchers.</summary>
+    public static string DefaultStateFolder =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Botream", "triggers");
 
     /// <summary>How long a folder watcher waits for a new file to be complete (tests use less).</summary>
     public TimeSpan FileReadyTimeout { get; init; } = TimeSpan.FromMinutes(2);
@@ -102,19 +127,23 @@ public sealed class TriggerHost : IDisposable
     {
         lock (_gate)
         {
+            LoadState();
             var wanted = triggers.ToDictionary(trigger => trigger.Id);
-            foreach (var (id, (key, watcher)) in _watchers.ToList())
+            foreach (var (id, (key, _, watcher)) in _watchers.ToList())
             {
                 if (wanted.TryGetValue(id, out var trigger) && trigger.Key == key) continue;
                 watcher.Dispose();
                 _watchers.Remove(id);
             }
+            // A trigger removed or changed starts afresh: files that arrive while it is off are not its business.
+            var keys = triggers.Select(trigger => trigger.Key).ToHashSet();
+            foreach (var key in _watermarks.Keys.Where(key => !keys.Contains(key)).ToList()) _watermarks.TryRemove(key, out _);
             foreach (var trigger in triggers)
             {
                 if (_watchers.ContainsKey(trigger.Id)) continue;
                 try
                 {
-                    _watchers[trigger.Id] = (trigger.Key, Start(trigger));
+                    _watchers[trigger.Id] = (trigger.Key, trigger, Start(trigger));
                     _activity.Add(ExecutionLogLevel.Info, $"Watching trigger '{trigger.Name}' ({trigger.Type})");
                 }
                 catch (Exception exception)
@@ -123,7 +152,9 @@ public sealed class TriggerHost : IDisposable
                     Problem(trigger, exception.Message);
                 }
             }
+            SaveWatermarks();
         }
+        _synced = true;
     }
 
     public static IReadOnlyList<WatchedTrigger> Parse(JsonElement payload) =>
@@ -175,8 +206,15 @@ public sealed class TriggerHost : IDisposable
         }
         if (reply is null)
         {
-            if (_pending.Count < PendingMax) _pending.Enqueue((trigger, eventId, data, at ?? DateTimeOffset.Now));
-            else _logger.LogWarning("Trigger {TriggerId} event dropped: {PendingMax} events are already waiting for the server", trigger.Id, PendingMax);
+            if (_pending.Count < PendingMax)
+            {
+                _pending.Enqueue(new PendingEvent(trigger.Id, eventId, data, at ?? DateTimeOffset.Now));
+                SavePending();
+            }
+            else
+            {
+                _logger.LogWarning("Trigger {TriggerId} event dropped: {PendingMax} events are already waiting for the server", trigger.Id, PendingMax);
+            }
             return;
         }
         _activity.Add(
@@ -212,19 +250,101 @@ public sealed class TriggerHost : IDisposable
 
     private async Task SendPendingAsync()
     {
+        // Until the first triggers:sync it is not known which triggers still exist.
+        if (!_synced || _pending.IsEmpty) return;
         var count = _pending.Count;
         for (var i = 0; i < count && _pending.TryDequeue(out var item); i++)
         {
-            bool watched;
-            lock (_gate) watched = _watchers.ContainsKey(item.Trigger.Id);
+            WatchedTrigger? trigger;
+            lock (_gate) trigger = _watchers.TryGetValue(item.TriggerId, out var watched) ? watched.Trigger : null;
             // Dropped: the trigger is gone, or the event is too old to matter.
-            if (!watched) continue;
+            if (trigger is null) continue;
             if (DateTimeOffset.Now - item.At > PendingLimit)
             {
-                _logger.LogWarning("Trigger {TriggerId} event dropped: the server could not be reached for an hour", item.Trigger.Id);
+                _logger.LogWarning("Trigger {TriggerId} event dropped: the server could not be reached for an hour", item.TriggerId);
                 continue;
             }
-            await FireAsync(item.Trigger, item.Data, item.At, item.EventId);
+            await FireAsync(trigger, item.Data, item.At, item.EventId);
+        }
+        SavePending();
+    }
+
+    // ─── State kept on disk ───────────────────────────────────────────────
+
+    private sealed record StoredEvent(int TriggerId, string EventId, JsonElement Data, DateTimeOffset At);
+
+    /// <summary>Reads the waiting events and watermarks left by the previous run (once).</summary>
+    private void LoadState()
+    {
+        if (_loaded) return;
+        _loaded = true;
+        if (StateFolder is null) return;
+        var events = Read<List<StoredEvent>>(PendingFile) ?? [];
+        foreach (var stored in events.Take(PendingMax - _pending.Count))
+        {
+            _pending.Enqueue(new PendingEvent(stored.TriggerId, stored.EventId, JsonValues.RecordFromJson(stored.Data), stored.At));
+        }
+        foreach (var (key, at) in Read<Dictionary<string, DateTime>>(WatermarkFile) ?? []) _watermarks.TryAdd(key, DateTime.SpecifyKind(at, DateTimeKind.Utc));
+    }
+
+    private void SavePending() =>
+        Write(PendingFile, _pending.Select(item => new StoredEvent(item.TriggerId, item.EventId, JsonSerializer.SerializeToElement(JsonValues.ToJson(item.Data)), item.At)).ToList());
+
+    private void SaveWatermarks() => Write(WatermarkFile, new Dictionary<string, DateTime>(_watermarks));
+
+    /// <summary>Until when a folder trigger was watched (null: never, or with other settings).</summary>
+    internal DateTime? Watermark(string key) => _watermarks.TryGetValue(key, out var at) ? at : null;
+
+    /// <summary>The folder trigger is watched now.</summary>
+    internal void Mark(string key)
+    {
+        _watermarks[key] = DateTime.UtcNow;
+        SaveWatermarks();
+    }
+
+    private void MarkWatchedFolders()
+    {
+        List<FolderWatcher> folders;
+        lock (_gate) folders = _watchers.Values.Select(entry => entry.Watcher).OfType<FolderWatcher>().Where(folder => folder.IsWatching).ToList();
+        if (folders.Count == 0) return;
+        var now = DateTime.UtcNow;
+        foreach (var folder in folders) _watermarks[folder.Key] = now;
+        SaveWatermarks();
+    }
+
+    private T? Read<T>(string name)
+    {
+        var path = Path.Combine(StateFolder!, name);
+        try
+        {
+            return File.Exists(path) ? JsonSerializer.Deserialize<T>(File.ReadAllText(path)) : default;
+        }
+        catch (Exception exception)
+        {
+            // A damaged file (a crash while writing it) is started afresh.
+            _logger.LogWarning(exception, "Trigger state {Path} could not be read; it is ignored", path);
+            return default;
+        }
+    }
+
+    /// <summary>Written to a temporary file first, so a crash never leaves half a file.</summary>
+    private void Write<T>(string name, T value)
+    {
+        if (StateFolder is null) return;
+        var path = Path.Combine(StateFolder, name);
+        try
+        {
+            lock (_fileGate)
+            {
+                Directory.CreateDirectory(StateFolder);
+                var temporary = path + ".tmp";
+                File.WriteAllText(temporary, JsonSerializer.Serialize(value));
+                File.Move(temporary, path, overwrite: true);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Trigger state {Path} could not be saved", path);
         }
     }
 
@@ -244,9 +364,12 @@ public sealed class TriggerHost : IDisposable
     public void Dispose()
     {
         _retry.Dispose();
+        _marks.Dispose();
+        // The agent stops: the folders were watched until now (files after this are caught up next time).
+        MarkWatchedFolders();
         lock (_gate)
         {
-            foreach (var (_, watcher) in _watchers.Values) watcher.Dispose();
+            foreach (var (_, _, watcher) in _watchers.Values) watcher.Dispose();
             _watchers.Clear();
         }
     }
@@ -324,6 +447,10 @@ internal sealed class FolderWatcher : IDisposable
                 watcher.EnableRaisingEvents = true;
                 _watcher = watcher;
                 _host.Problem(_trigger, null);
+                // Watching again after a stop (agent closed, folder gone): send what arrived meanwhile.
+                var since = _host.Watermark(_trigger.Key);
+                _host.Mark(_trigger.Key);
+                if (since is { } watchedUntil && _event != "deleted") _ = Task.Run(() => CatchUpAsync(watchedUntil));
             }
             catch (Exception exception)
             {
@@ -374,44 +501,109 @@ internal sealed class FolderWatcher : IDisposable
 
     private bool MatchesFilter(string path) => MatchesFilter(_filter, path);
 
+    /// <summary>The trigger's key (id and settings), under which its watermark is kept.</summary>
+    public string Key => _trigger.Key;
+
+    /// <summary>Whether the folder is being watched now (not while it is missing or failing).</summary>
+    public bool IsWatching
+    {
+        get
+        {
+            lock (_gate) return _watcher is not null;
+        }
+    }
+
     private void Seen(string path, string kind)
     {
-        var now = DateTime.UtcNow;
-        if (_recent.TryGetValue(path, out var last) && now - last < TimeSpan.FromSeconds(2)) return;
-        if (!_inFlight.TryAdd(path, 0)) return;
-        if (_recent.Count > 1000) foreach (var old in _recent.Where(entry => now - entry.Value > TimeSpan.FromMinutes(1)).ToList()) _recent.TryRemove(old.Key, out _);
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                if (kind != "deleted")
-                {
-                    if (Directory.Exists(path)) return; // folders are not files
-                    var problem = await ReadyAsync(path);
-                    if (problem is not null)
-                    {
-                        if (problem.Length > 0) EventProblem(problem);
-                        return;
-                    }
-                }
-                await _host.FireAsync(_trigger, Describe(path, kind));
-                if (_eventProblem)
-                {
-                    _eventProblem = false;
-                    _host.Problem(_trigger, null);
-                }
-            }
-            catch (Exception exception)
-            {
-                _host.Logger.LogWarning(exception, "Trigger {TriggerId} could not send {Path}", _trigger.Id, path);
-            }
-            finally
-            {
-                _recent[path] = DateTime.UtcNow;
-                _inFlight.TryRemove(path, out _);
-            }
-        });
+        if (Claim(path)) _ = Task.Run(() => SendAsync(path, kind));
     }
+
+    /// <summary>Whether this path is not already on its way (one write raises several events).</summary>
+    private bool Claim(string path)
+    {
+        var now = DateTime.UtcNow;
+        if (_recent.TryGetValue(path, out var last) && now - last < TimeSpan.FromSeconds(2)) return false;
+        if (!_inFlight.TryAdd(path, 0)) return false;
+        if (_recent.Count > 1000) foreach (var old in _recent.Where(entry => now - entry.Value > TimeSpan.FromMinutes(1)).ToList()) _recent.TryRemove(old.Key, out _);
+        return true;
+    }
+
+    private async Task SendAsync(string path, string kind)
+    {
+        try
+        {
+            string? eventId = null;
+            if (kind != "deleted")
+            {
+                if (Directory.Exists(path)) return; // folders are not files
+                var problem = await ReadyAsync(path);
+                if (problem is not null)
+                {
+                    if (problem.Length > 0) EventProblem(problem);
+                    return;
+                }
+                eventId = EventId(path, kind);
+            }
+            await _host.FireAsync(_trigger, Describe(path, kind), eventId: eventId);
+            if (_eventProblem)
+            {
+                _eventProblem = false;
+                _host.Problem(_trigger, null);
+            }
+        }
+        catch (Exception exception)
+        {
+            _host.Logger.LogWarning(exception, "Trigger {TriggerId} could not send {Path}", _trigger.Id, path);
+        }
+        finally
+        {
+            _recent[path] = DateTime.UtcNow;
+            _inFlight.TryRemove(path, out _);
+        }
+    }
+
+    /// <summary>
+    /// One write of one file has one id (path and last write time), so the server starts the task
+    /// once when the live watcher and the catch-up both see it.
+    /// </summary>
+    private string EventId(string path, string kind)
+    {
+        var text = $"{_trigger.Id}|{kind}|{path.ToUpperInvariant()}|{File.GetLastWriteTimeUtc(path).Ticks}";
+        return "file:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
+    }
+
+    /// <summary>
+    /// Files created or changed after the folder was last watched (the agent was not running, the
+    /// folder was gone), oldest first. Created files count by the later of their creation and last
+    /// write time: a copied file keeps its old write time but is created now.
+    /// </summary>
+    private async Task CatchUpAsync(DateTime watchedUntil)
+    {
+        try
+        {
+            // File times and the watermark come from different clocks moments apart.
+            var since = watchedUntil - TimeSpan.FromSeconds(2);
+            var options = new EnumerationOptions { RecurseSubdirectories = _trigger.Flag("subfolders"), IgnoreInaccessible = true, MatchType = MatchType.Win32 };
+            var files = Directory.EnumerateFiles(_folder, _filter, options)
+                .Select(path => new FileInfo(path))
+                .Select(info => (info.FullName, At: _event == "changed" ? info.LastWriteTimeUtc : Max(info.CreationTimeUtc, info.LastWriteTimeUtc)))
+                .Where(file => file.At > since)
+                .OrderBy(file => file.At)
+                .ToList();
+            if (files.Count > 0) _host.Logger.LogInformation("Trigger {TriggerId}: {Count} files arrived in {Folder} while it was not watched", _trigger.Id, files.Count, _folder);
+            foreach (var (path, _) in files)
+            {
+                if (_stop.IsCancellationRequested) return;
+                if (Claim(path)) await SendAsync(path, _event);
+            }
+        }
+        catch (Exception exception)
+        {
+            _host.Logger.LogWarning(exception, "Trigger {TriggerId} could not look for files that arrived meanwhile in {Folder}", _trigger.Id, _folder);
+        }
+    }
+
+    private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
 
     /// <summary>
     /// Null once the file can be opened and its size stays the same for half a second (the writer

@@ -95,9 +95,11 @@ Hotkey'ler, ajan makinesinde biri oturum açmışken ve Botream Agent tepsi uygu
 
 ## Ajan meşgul olduğunda {#when-the-agent-is-busy}
 
-Bir ajan aynı anda bir görev çalıştırır. Boş ajan bulamayan bir olay sunucuda bekler ve tetikleyici, bekleyen olay sayısıyla birlikte **Waiting for an agent** gösterir. Sunucu birkaç saniyede bir, en eski olaydan başlayarak yeniden dener. Olaylar en fazla bir saat (ve tetikleyici başına en fazla 1.000 olay) bekler; sonra bırakılır ve tetikleyici bunu belirtir.
+Bir ajan aynı anda bir görev çalıştırır. Boş ajan bulamayan bir olay sunucuda bekler ve tetikleyici, bekleyen olay sayısıyla birlikte **Waiting for an agent** gösterir. Sunucu birkaç saniyede bir, en eski olaydan başlayarak yeniden dener. Olaylar en fazla bir saat (ve tetikleyici başına en fazla 1.000 olay) bekler; sonra bırakılır ve tetikleyici bunu belirtir. Bekleyen olaylar veritabanında tutulur, bu yüzden sunucu yeniden başlatılsa da kaybolmaz. Kapatılan bir tetikleyicinin bekleyen olayları silinir.
 
-Bir ajanın sunucuya ulaşamadığı sırada fark ettiği olaylar ajanda bekler ve bağlantı yeniden kurulduğunda gönderilir (en fazla bir saat).
+Bir ajanın sunucuya ulaşamadığı sırada fark ettiği olaylar ajanda bekler ve bağlantı yeniden kurulduğunda gönderilir (en fazla bir saat); ajan bu arada yeniden başlatılsa bile.
+
+Bir klasör tetikleyicisi, klasörünün en son ne zamana kadar izlendiğini hatırlar. Ajan çalışmazken (makine kapalıyken, kimse oturum açmamışken) oluşturulan veya değiştirilen dosyalar, ajan klasörü yeniden izlemeye başladığında en eskisinden başlayarak gönderilir. Aynı sürücüden klasöre taşınan bir dosya eski zamanlarını korur ve bu yolla fark edilmez; silinen dosyalar da sonradan yakalanamaz. Yeni bir tetikleyici ya da ayarları değiştirilmiş veya kapatılmış bir tetikleyici, o andan sonra gelen dosyalarla başlar.
 
 ## Triggers sayfası {#the-triggers-page}
 

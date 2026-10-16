@@ -95,9 +95,11 @@ Hotkeys work while someone is signed in on the agent machine and the Botream Age
 
 ## When the agent is busy {#when-the-agent-is-busy}
 
-An agent runs one task at a time. An event that finds no free agent waits on the server, and the trigger shows **Waiting for an agent** with the number of waiting events. The server tries again every few seconds, oldest event first. Events wait up to an hour (and at most 1,000 per trigger); then they are dropped and the trigger says so.
+An agent runs one task at a time. An event that finds no free agent waits on the server, and the trigger shows **Waiting for an agent** with the number of waiting events. The server tries again every few seconds, oldest event first. Events wait up to an hour (and at most 1,000 per trigger); then they are dropped and the trigger says so. Waiting events are kept in the database, so they survive a server restart. Turning a trigger off drops its waiting events.
 
-Events an agent notices while it cannot reach the server wait on the agent and are sent when it is connected again (up to an hour).
+Events an agent notices while it cannot reach the server wait on the agent and are sent when it is connected again (up to an hour), also when the agent is restarted meanwhile.
+
+A folder trigger remembers until when its folder was watched. Files created or changed while the agent was not running (the machine was off, nobody was signed in) are sent, oldest first, when the agent watches the folder again. A file moved into the folder from the same drive keeps its old times and is not noticed this way, and deleted files cannot be caught up. A new trigger, or one whose settings were changed or which was switched off, starts with the files that arrive from then on.
 
 ## The Triggers page {#the-triggers-page}
 

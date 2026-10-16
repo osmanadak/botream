@@ -33,7 +33,10 @@ public static class ServiceCollectionExtensions
             provider.GetRequiredService<Triggers.ITriggerServer>(),
             provider.GetRequiredService<AgentActivityLog>(),
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Triggers.TriggerHost>>(),
-            provider.GetService<Triggers.IHotkeyRegistry>()));
+            provider.GetService<Triggers.IHotkeyRegistry>())
+        {
+            StateFolder = Triggers.TriggerHost.DefaultStateFolder,
+        });
         services.AddSingleton<AgentConnection>();
         return services;
     }

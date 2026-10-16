@@ -172,9 +172,7 @@ describe('event triggers', () => {
     // The agent is busy: the next files wait, in order.
     expect(await fire({ Name: 'b.pdf' })).toMatchObject({ ok: true, status: 'Queued' });
     expect(await fire({ Name: 'c.pdf' })).toMatchObject({ ok: true, status: 'Queued' });
-    // Read between two retries: the event being retried is briefly out of the queue.
-    const waiting = await until(async () => (await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>(), (dto) => dto.queued === 2);
-    expect(waiting).toMatchObject({ queued: 2, lastStatus: 'Queued' });
+    expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>()).toMatchObject({ queued: 2, lastStatus: 'Queued' });
 
     hold = false;
     await robot.socket.emitWithAck(AGENT_EVENTS.complete, { executionId: first.executionId, status: 'Completed' });
@@ -188,6 +186,56 @@ describe('event triggers', () => {
     // Only the watching agent may fire it.
     const other = await connectAgent('Robot-X');
     expect(await other.socket.emitWithAck(TRIGGER_EVENTS.fire, { triggerId: trigger.id, data: {} })).toEqual({ ok: false, reason: 'Trigger not found' });
+  });
+
+  it('keeps waiting events across a server restart', async () => {
+    const task = await createSavedTask('Book invoice');
+    const robot = await connectAgent('Robot-R', () => false);
+    const id = await agentId('Robot-R');
+    const { trigger } = await createTrigger({ name: 'Survives', type: 'file', taskId: task.id, agentId: id, config: { folder: 'C:\\In' } });
+    const fire = (socket: Socket, name: string, eventId: string) =>
+      socket.emitWithAck(TRIGGER_EVENTS.fire, { triggerId: trigger.id, eventId, data: { Name: name } }) as Promise<{ ok: boolean; status: string; executionId?: string }>;
+    const first = await fire(robot.socket, 'a.pdf', 'ev-a');
+    expect(first.status).toBe('Started');
+    expect((await fire(robot.socket, 'b.pdf', 'ev-b')).status).toBe('Queued');
+    expect(await app.prisma.triggerEvent.findMany({ where: { triggerId: trigger.id }, select: { eventId: true, dataJson: true } })).toEqual([{ eventId: 'ev-b', dataJson: '{"Name":"b.pdf"}' }]);
+
+    // The server restarts while b.pdf waits (the run of a.pdf is still going).
+    robot.socket.disconnect();
+    await app.close();
+    app = await createTestApp({ triggerRetryMs: 1500 });
+    await app.listen({ host: '127.0.0.1', port: 0 });
+    baseUrl = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
+    expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>().queued).toBe(1);
+
+    const again = await connectAgent('Robot-R');
+    // The agent reports b.pdf again (its acknowledgement was lost): still the one waiting event.
+    expect((await fire(again.socket, 'b.pdf', 'ev-b')).status).toBe('Queued');
+    expect(await app.prisma.triggerEvent.count({ where: { triggerId: trigger.id } })).toBe(1);
+
+    await app.prisma.execution.update({ where: { id: BigInt(first.executionId!) }, data: { status: 'Completed', completedAt: new Date() } });
+    await until(() => again.executions, (executions) => executions.length === 1);
+    expect(again.executions[0]!.inputs.trigger).toEqual({ Name: 'b.pdf' });
+    await until(() => app.prisma.triggerEvent.count({ where: { triggerId: trigger.id } }), (count) => count === 0);
+  });
+
+  it('drops the waiting events of a trigger switched off or deleted', async () => {
+    const task = await createSavedTask('Book invoice');
+    const robot = await connectAgent('Robot-O', () => false);
+    const id = await agentId('Robot-O');
+    const create = (name: string) => createTrigger({ name, type: 'file', taskId: task.id, agentId: id, config: { folder: `C:\\${name}` } });
+    const off = (await create('Off')).trigger;
+    const gone = (await create('Gone')).trigger;
+    const fire = (triggerId: number) => robot.socket.emitWithAck(TRIGGER_EVENTS.fire, { triggerId, data: {} }) as Promise<{ status: string }>;
+    expect((await fire(off.id)).status).toBe('Started');
+    expect((await fire(off.id)).status).toBe('Queued');
+    expect((await fire(gone.id)).status).toBe('Queued');
+    expect(await app.prisma.triggerEvent.count()).toBe(2);
+
+    expect((await call('PUT', `/api/triggers/${off.id}`, { isActive: false })).statusCode).toBe(200);
+    expect(await app.prisma.triggerEvent.count({ where: { triggerId: off.id } })).toBe(0);
+    expect((await call('DELETE', `/api/triggers/${gone.id}`)).statusCode).toBe(204);
+    expect(await app.prisma.triggerEvent.count()).toBe(0);
   });
 
   it('starts the run even when the trigger is deleted while the run is starting', async () => {

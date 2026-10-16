@@ -295,4 +295,79 @@ public sealed class TriggerHostTests : IDisposable
         var trigger = Assert.Single(TriggerHost.Parse(payload));
         Assert.Equal((9, "file", "Invoices", @"C:\In"), (trigger.Id, trigger.Type, trigger.Name, trigger.Text("folder")));
     }
+
+    private TriggerHost StatefulHost(FakeServer server, string state) =>
+        new(server, new AgentActivityLog(), NullLogger<TriggerHost>.Instance) { FileReadyTimeout = TimeSpan.FromSeconds(10), StateFolder = state };
+
+    [Fact]
+    public async Task Files_that_arrive_while_the_agent_is_stopped_are_sent_when_it_watches_again()
+    {
+        var state = Path.Combine(_folder, "state");
+        var watched = Path.Combine(_folder, "in");
+        Directory.CreateDirectory(watched);
+        var trigger = Trigger(20, "file", new { folder = watched, filter = "*.pdf" });
+        var server = new FakeServer();
+        using (var first = StatefulHost(server, state)) first.Apply([trigger]);
+
+        // The agent is not running: a file arrives, one that does not match, and an old one copied in.
+        await Task.Delay(2100);
+        await File.WriteAllTextAsync(Path.Combine(watched, "missed.pdf"), "%PDF");
+        await File.WriteAllTextAsync(Path.Combine(watched, "missed.txt"), "no");
+        var copied = Path.Combine(watched, "copied.pdf");
+        await File.WriteAllTextAsync(copied, "%PDF old");
+        File.SetLastWriteTimeUtc(copied, DateTime.UtcNow.AddDays(-3));
+
+        using var second = StatefulHost(server, state);
+        second.Apply([trigger]);
+        await WaitUntilAsync(() => server.Fired.Count == 2);
+        Assert.Equal(["copied.pdf", "missed.pdf"], server.Fired.Select(fired => (string)fired.Data["Name"]!).Order());
+        await Task.Delay(500);
+        Assert.Equal(2, server.Fired.Count);
+    }
+
+    [Fact]
+    public async Task A_folder_trigger_watched_for_the_first_time_or_with_new_settings_sends_no_old_files()
+    {
+        var state = Path.Combine(_folder, "state");
+        var watched = Path.Combine(_folder, "in");
+        Directory.CreateDirectory(watched);
+        await File.WriteAllTextAsync(Path.Combine(watched, "before.pdf"), "%PDF");
+        var server = new FakeServer();
+        using (var first = StatefulHost(server, state)) first.Apply([Trigger(21, "file", new { folder = watched, filter = "*.pdf" })]);
+
+        await Task.Delay(2100);
+        await File.WriteAllTextAsync(Path.Combine(watched, "meanwhile.pdf"), "%PDF");
+        // Other settings: the trigger starts afresh, as it did the first time.
+        using var second = StatefulHost(server, state);
+        second.Apply([Trigger(21, "file", new { folder = watched, filter = "*.*" })]);
+        await Task.Delay(1500);
+        Assert.Empty(server.Fired);
+    }
+
+    [Fact]
+    public async Task Events_waiting_for_the_server_survive_a_restart_of_the_agent()
+    {
+        var state = Path.Combine(_folder, "state");
+        var watched = Path.Combine(_folder, "in");
+        Directory.CreateDirectory(watched);
+        var trigger = Trigger(22, "file", new { folder = watched });
+        var offline = new FakeServer { Online = false };
+        using (var first = StatefulHost(offline, state))
+        {
+            first.Apply([trigger]);
+            await File.WriteAllTextAsync(Path.Combine(watched, "a.csv"), "1;2");
+            await WaitUntilAsync(() => first.Pending == 1);
+        }
+
+        var server = new FakeServer();
+        using var second = StatefulHost(server, state);
+        Assert.Equal(0, second.Pending);
+        // Sent once the server said the trigger still exists, with the id of the first attempt.
+        second.Apply([trigger]);
+        await second.FlushAsync();
+        var fired = Assert.Single(server.Fired);
+        Assert.Equal("a.csv", fired.Data["Name"]);
+        Assert.Equal(offline.EventIds.Single(), server.EventIds.Single());
+        Assert.Equal(0, second.Pending);
+    }
 }

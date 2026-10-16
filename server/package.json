@@ -1,6 +1,6 @@
 {
   "name": "@task1/server",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "description": "Botream API server (Fastify)",
   "type": "module",

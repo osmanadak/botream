@@ -32,6 +32,7 @@ const TRIGGER_INCLUDE = {
   agentGroup: { select: { name: true } },
   createdBy: { select: { username: true } },
   executions: { select: { id: true }, orderBy: { id: 'desc' }, take: 1 },
+  _count: { select: { events: true } },
 } satisfies Prisma.TriggerInclude;
 type TriggerWithRelations = Prisma.TriggerGetPayload<{ include: typeof TRIGGER_INCLUDE }>;
 
@@ -43,9 +44,12 @@ const QUEUE_RETRY_MS = 10_000;
 /** How long a reported event id is remembered, so a repeated report starts no second run. */
 const RECENT_EVENT_MS = 10 * 60 * 1000;
 const RECENT_EVENT_MAX = 10_000;
+/** How long a server may take to start a waiting event it claimed before another server may try it. */
+const CLAIM_MS = 5 * 60 * 1000;
 
+/** A waiting event being started again (its TriggerEvent row). */
 interface QueuedEvent {
-  data: Record<string, unknown>;
+  rowId: number;
   at: number;
 }
 
@@ -78,10 +82,9 @@ function normalizeKeys(keys: string): string {
 /**
  * Event triggers: their definitions, the agents that watch them (kept in sync over the socket), the
  * webhook endpoint, and starting runs when events happen. An event that finds no free agent waits
- * in memory and is retried, for up to an hour.
+ * in the TriggerEvent table (so it survives a restart) and is retried, for up to an hour.
  */
 export class TriggerService {
-  private readonly queues = new Map<number, QueuedEvent[]>();
   /** Events agents reported lately, by `triggerId:eventId`. */
   private readonly recentEvents = new Map<string, { at: number; result: Promise<FireResult> }>();
   private timer: NodeJS.Timeout | null = null;
@@ -168,7 +171,8 @@ export class TriggerService {
     });
     // Deleted meanwhile.
     if (updated.count === 0) throw AppError.notFound('Trigger not found');
-    if (input.isActive === false) this.queues.delete(id);
+    // A trigger switched off drops the events still waiting.
+    if (input.isActive === false) await this.prisma.triggerEvent.deleteMany({ where: { triggerId: id } });
     await this.audit.record({
       userId: actor.id,
       action: AUDIT_ACTIONS.triggerUpdate,
@@ -181,11 +185,10 @@ export class TriggerService {
     return this.get(id);
   }
 
-  /** Past executions keep their history; they just lose the link to the trigger. */
+  /** Past executions keep their history; they just lose the link to the trigger. Waiting events go with it (cascade). */
   async delete(id: number, actor: AuthUser, ipAddress: string): Promise<void> {
     const trigger = await this.getOrThrow(id);
     await this.prisma.trigger.delete({ where: { id } });
-    this.queues.delete(id);
     await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.triggerDelete, entityType: 'Trigger', entityId: id, details: { name: trigger.name, type: trigger.type }, ipAddress });
     await this.syncAgents([trigger.agentId]);
   }
@@ -232,7 +235,10 @@ export class TriggerService {
     const key = `${triggerId}:${eventId}`;
     const seen = this.recentEvents.get(key);
     if (seen && Date.now() - seen.at < RECENT_EVENT_MS) return seen.result;
-    const result = this.fire(triggerId, data);
+    // Still waiting from an earlier report (also one made before a server restart).
+    const waiting = await this.prisma.triggerEvent.findFirst({ where: { triggerId, eventId }, select: { id: true } });
+    if (waiting) return { status: 'Queued', message: 'Waiting for a free agent' };
+    const result = this.fire(triggerId, data, undefined, eventId);
     this.rememberEvent(key, result);
     return result;
   }
@@ -252,12 +258,18 @@ export class TriggerService {
     });
   }
 
-  /** Starts the task (or queues the event when no agent is free) and records the outcome. */
-  async fire(triggerId: number, data: Record<string, unknown>, queuedAt?: number): Promise<FireResult> {
+  /**
+   * Starts the task (or queues the event when no agent is free) and records the outcome. `queued`:
+   * a waiting event started again, whose row is removed once it started or failed.
+   */
+  async fire(triggerId: number, data: Record<string, unknown>, queued?: QueuedEvent, eventId?: string): Promise<FireResult> {
     const trigger = await this.prisma.trigger.findUnique({ where: { id: triggerId }, include: { task: { select: { isActive: true, currentVersionId: true } } } });
+    // Deleted (its waiting events went with it), or switched off while the event waited.
     if (!trigger) return { status: 'Failed', message: 'The trigger was deleted' };
-    // Switched off while the event waited in the queue.
-    if (!trigger.isActive) return { status: 'Failed', message: 'The trigger is turned off' };
+    if (!trigger.isActive) {
+      if (queued) await this.prisma.triggerEvent.deleteMany({ where: { id: queued.rowId } });
+      return { status: 'Failed', message: 'The trigger is turned off' };
+    }
     let result: FireResult;
     if (!trigger.task.isActive || !trigger.task.currentVersionId) {
       result = { status: 'Failed', message: trigger.task.isActive ? 'The task has never been pushed' : 'The task has been deleted' };
@@ -275,11 +287,16 @@ export class TriggerService {
       } catch (error) {
         // Busy or offline agents: the event waits for one.
         if (error instanceof AppError && error.statusCode === 409) {
-          result = this.enqueue(triggerId, data, queuedAt ?? Date.now(), error.message);
+          result = queued ? this.stillWaiting(queued, error.message) : await this.enqueue(triggerId, data, eventId, error.message);
         } else {
           result = { status: 'Failed', message: error instanceof Error ? error.message : 'The run could not start' };
         }
       }
+    }
+    // A waiting event keeps its row while it still waits and leaves the queue once it started or failed.
+    if (queued) {
+      if (result.status === 'Queued') await this.prisma.triggerEvent.updateMany({ where: { id: queued.rowId }, data: { claimedUntil: null } });
+      else await this.prisma.triggerEvent.deleteMany({ where: { id: queued.rowId } });
     }
     // updateMany: the trigger may have been deleted while the run was starting.
     await this.prisma.trigger.updateMany({
@@ -294,33 +311,48 @@ export class TriggerService {
     return result;
   }
 
-  private enqueue(triggerId: number, data: Record<string, unknown>, at: number, reason: string): FireResult {
-    const queue = this.queues.get(triggerId) ?? [];
-    if (Date.now() - at > QUEUE_LIMIT_MS) return { status: 'Failed', message: `Dropped: no agent was free for an hour (${reason})` };
-    if (queue.length >= QUEUE_MAX) return { status: 'Failed', message: `Dropped: ${QUEUE_MAX} events are already waiting (${reason})` };
-    // A retried event goes back to the front, so events start in the order they happened.
-    if (queue.some((event) => event.at > at)) queue.unshift({ data, at });
-    else queue.push({ data, at });
-    this.queues.set(triggerId, queue);
+  /** A new event waits in the table (rows keep their order by id). */
+  private async enqueue(triggerId: number, data: Record<string, unknown>, eventId: string | undefined, reason: string): Promise<FireResult> {
+    if ((await this.prisma.triggerEvent.count({ where: { triggerId } })) >= QUEUE_MAX) return { status: 'Failed', message: `Dropped: ${QUEUE_MAX} events are already waiting (${reason})` };
+    await this.prisma.triggerEvent.create({ data: { triggerId, dataJson: JSON.stringify(data), eventId: eventId ?? null, queuedAt: new Date() } });
     return { status: 'Queued', message: `Waiting for a free agent: ${reason}` };
   }
 
-  /** Starts queued events, oldest first, while agents are free. */
+  /** A waiting event that still finds no free agent keeps its place, for up to an hour. */
+  private stillWaiting(queued: QueuedEvent, reason: string): FireResult {
+    if (Date.now() - queued.at > QUEUE_LIMIT_MS) return { status: 'Failed', message: `Dropped: no agent was free for an hour (${reason})` };
+    return { status: 'Queued', message: `Waiting for a free agent: ${reason}` };
+  }
+
+  /**
+   * Starts waiting events, oldest first per trigger, while agents are free. A server claims an
+   * event (claimedUntil) before starting it, and leaves a trigger alone while another server has
+   * one of its events claimed, so with two servers on one database every event starts once and in order.
+   */
   async drainQueues(): Promise<void> {
     if (this.draining) return;
     this.draining = true;
     try {
-      for (const [triggerId, queue] of [...this.queues]) {
-        while (queue.length > 0) {
-          const event = queue.shift()!;
-          const result = await this.fire(triggerId, event.data, event.at).catch((error: unknown) => {
-            queue.unshift(event);
+      const triggers = await this.prisma.triggerEvent.groupBy({ by: ['triggerId'] });
+      for (const { triggerId } of triggers) {
+        for (;;) {
+          const now = new Date();
+          const row = await this.prisma.triggerEvent.findFirst({ where: { triggerId }, orderBy: { id: 'asc' } });
+          if (!row || (row.claimedUntil && row.claimedUntil > now)) break;
+          const claimed = await this.prisma.triggerEvent.updateMany({
+            where: { id: row.id, OR: [{ claimedUntil: null }, { claimedUntil: { lte: now } }] },
+            data: { claimedUntil: new Date(now.getTime() + CLAIM_MS) },
+          });
+          if (claimed.count === 0) break;
+          const queued: QueuedEvent = { rowId: row.id, at: row.queuedAt.getTime() };
+          const result = await this.fire(triggerId, parseRecord(row.dataJson), queued).catch(async (error: unknown) => {
+            // Tried again in the next round.
+            await this.prisma.triggerEvent.updateMany({ where: { id: row.id }, data: { claimedUntil: null } }).catch(() => undefined);
             throw error;
           });
           // Queued again: no agent is free for this trigger now.
           if (result.status === 'Queued') break;
         }
-        if (queue.length === 0) this.queues.delete(triggerId);
       }
     } finally {
       this.draining = false;
@@ -394,7 +426,7 @@ export class TriggerService {
       lastMessage: trigger.lastMessage,
       lastExecutionId: trigger.executions[0]?.id.toString() ?? null,
       fireCount: trigger.fireCount,
-      queued: this.queues.get(trigger.id)?.length ?? 0,
+      queued: trigger._count.events,
       createdBy: trigger.createdBy.username,
       createdAt: trigger.createdAt.toISOString(),
     };
