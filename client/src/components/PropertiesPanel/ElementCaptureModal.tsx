@@ -3,6 +3,7 @@ import { Alert, App, Button, Modal, Radio, Select, Spin, Tag, Tooltip } from 'an
 import { AimOutlined, BorderOutlined, ChromeOutlined, DesktopOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons';
 import { isBrowserUiElement, type CaptureKind, type CaptureWindow, type CapturedDesktopElement, type CapturedRegion, type CapturedWebElement, type DesktopTechnology, type WebCaptureElement, type WebTechnology } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
+import { rememberComputerAgent, usePreselectComputerAgent } from '@/hooks/useComputerAgent';
 import { technologyLabel, webTechnologyLabel } from './captureTechnology';
 import { t } from '@/i18n';
 import { captureService, type CapturedElements } from '@/services/captureService';
@@ -183,6 +184,7 @@ export function ElementCaptureModal<K extends CaptureKind>({
   const [stage, setStage] = useState<Stage<K>>({ name: 'waiting' });
   const [agentId, setAgentId] = useState<number | undefined>();
   const [chosen, setChosen] = useState<string>('');
+  usePreselectComputerAgent(stage.name === 'choose-agent', agents, agentId, setAgentId);
   const abort = useRef<AbortController | null>(null);
   /** The agent the running capture was started on (undefined: the server chose the only one). */
   const captureAgent = useRef<number | undefined>(undefined);
@@ -222,6 +224,7 @@ export function ElementCaptureModal<K extends CaptureKind>({
         );
         if (controller.signal.aborted) return;
         if (outcome.status === 'captured') {
+          rememberComputerAgent(chosenAgentId);
           const options = locatorOptions(kind, outcome.element);
           // With object properties the choice is made in the properties table instead.
           const hasProperties = 'properties' in outcome.element && (outcome.element.properties?.length ?? 0) > 0;

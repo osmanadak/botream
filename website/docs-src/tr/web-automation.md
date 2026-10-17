@@ -76,7 +76,7 @@ Seçicileri nadiren kendiniz yazarsınız. Düzenleyicide bir `capture` komutu s
 - **Elementler vurgulanır:** fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için **Esc** tuşuna basın: Botream önce **Yakalama iptal edilsin mi?** diye sorar (**Enter** iptal eder, yeniden **Esc** yakalamaya devam eder).
 - **Nerede yakalayabilirsiniz:** Botream Element Capture eklentisinin kurulu olduğu Chrome veya Edge'de (bkz. [Eklentiyi kurma](install-extension.html)) ve görevlerinizin açtığı Chrome ve Edge pencerelerinde. Bu pencereler eklenti içermeyen yeni bir profille çalıştığından seçiciyi ajan kendisi gösterir.
 - **Hangi sayfa öne gelir:** komutta, `browser --action:open` komutu sabit bir adrese sahip bir `--browser:$page$` varsa o sekme öne getirilir.
-- **Gereksinimler:** Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister.
+- **Gereksinimler:** Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son capture yaptığınız ajan zaten seçili gelir.
 
 Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir sayfa ekran görüntüsünü doldurur; tam boyutunu görmek için ekran görüntüsüne tıklayın.
 

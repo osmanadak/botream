@@ -70,7 +70,7 @@ The extension's texts (the popup, the capture banner and the recording bar in th
 4. Elements are highlighted as you move the mouse. Click the element: the click does not reach the page, and the editor comes back to the front. **Esc** asks whether to cancel the capture.
 5. If several selectors were found, choose one in the editor and click **Use selected**.
 
-If several agents are online, the editor first asks you to choose the one on this computer.
+If several agents are online, the editor first asks you to choose the one on this computer. The agent you last captured with in this browser (or your own workstation) is already selected.
 
 Some pages cannot be captured: browser pages such as `chrome://`, the Chrome Web Store, the built-in PDF viewer, and the Botream web app itself.
 

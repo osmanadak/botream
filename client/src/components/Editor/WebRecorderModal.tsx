@@ -4,6 +4,7 @@ import { LoadingOutlined, VideoCameraOutlined } from '@ant-design/icons';
 import { describeRecording, findNode, referenceTo, referencedName, type Command, type RecordedWindow } from '@task1/shared';
 import { captureWindowFor, existingWindowVariable } from '@/components/PropertiesPanel/desktopCapture';
 import { useAgents } from '@/hooks/useExecutions';
+import { rememberComputerAgent, usePreselectComputerAgent } from '@/hooks/useComputerAgent';
 import { t } from '@/i18n';
 import { useEditorStore } from '@/store/editorStore';
 import { captureService } from '@/services/captureService';
@@ -82,6 +83,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
   const [stage, setStage] = useState<Stage>({ name: 'recording' });
   const [agentId, setAgentId] = useState<number | undefined>();
   const [stopping, setStopping] = useState(false);
+  usePreselectComputerAgent(stage.name === 'choose-agent', agents, agentId, setAgentId);
   const [comparing, setComparing] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const onCloseRef = useRef(onClose);
@@ -98,6 +100,7 @@ export function WebRecorderModal({ open, onClose }: WebRecorderModalProps) {
         const result = await captureService.recordWeb(chosenAgentId, controller.signal);
         if (controller.signal.aborted) return;
         if (result.status === 'recorded') {
+          rememberComputerAgent(chosenAgentId);
           const targets = selectedTargets();
           const recorded = editorActions.recordedCommands(result.steps, (window) => windowVariableFor(window, targets.window), targets.browser);
           if (recorded.length === 0) {

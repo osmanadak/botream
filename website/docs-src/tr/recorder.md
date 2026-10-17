@@ -7,7 +7,7 @@ Kaydedici, tarayıcıda ve Windows programlarında yaptıklarınızı komutlara 
 - **Botream Agent tepsi uygulaması**, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır.
 - Tarayıcıda kayıt yapmak için **Botream Element Capture** eklentisinin o tarayıcıda kurulu olması gerekir (bkz. [Eklentiyi kurma](install-extension.html)).
 - Masaüstü kaydı yalnızca tepsi uygulamasında çalışır ve ajan bir görev çalıştırırken çalışmaz.
-- Birden çok ajan çevrimiçiyse **Record** iletişim kutusu bu bilgisayardakini seçmenizi, ardından **Start recording** düğmesine tıklamanızı ister.
+- Birden çok ajan çevrimiçiyse **Record** iletişim kutusu bu bilgisayardakini seçmenizi (bu tarayıcıda en son kullandığınız ajan zaten seçili gelir), ardından **Start recording** düğmesine tıklamanızı ister.
 
 ## Bir görevi kaydetme {#recording-a-task}
 

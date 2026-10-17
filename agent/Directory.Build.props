@@ -9,7 +9,7 @@
         <NoWarn>$(NoWarn);CS1591</NoWarn>
         <Company>Botream</Company>
         <Product>Botream Agent</Product>
-        <Version>0.1.12</Version>
+        <Version>0.1.13</Version>
         <!-- Installed files carry the product name (Botream.Agent.exe, Botream.Agent.UI.exe, Botream.Agent.Core.dll…);
              projects and namespaces keep the code name Task1. -->
         <AssemblyName>$(MSBuildProjectName.Replace('Task1.', 'Botream.'))</AssemblyName>

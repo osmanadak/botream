@@ -7,7 +7,7 @@ The recorder turns what you do in the browser and in Windows programs into comma
 - The **Botream Agent tray app** must run on the computer you are working on.
 - To record in the browser, the **Botream Element Capture** extension must be installed there (see [Install the extension](install-extension.html)).
 - Desktop recording runs only in the tray app, and not while the agent is running a task.
-- When several agents are online, the **Record** dialog asks you to choose the one on this computer, then **Start recording**.
+- When several agents are online, the **Record** dialog asks you to choose the one on this computer (the agent you last used in this browser is already selected), then **Start recording**.
 
 ## Recording a task
 

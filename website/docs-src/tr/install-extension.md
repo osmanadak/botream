@@ -70,7 +70,7 @@ Eklentinin metinleri (açılır pencere, sayfadaki yakalama başlığı ve kayı
 4. Fareyi hareket ettirdikçe elementler vurgulanır. Elemente tıklayın: tıklama sayfaya ulaşmaz ve düzenleyici öne gelir. **Esc** yakalamanın iptal edilip edilmeyeceğini sorar.
 5. Birden fazla seçici bulunduysa düzenleyicide birini seçin ve **Use selected** düğmesine tıklayın.
 
-Birden fazla ajan çevrimiçiyse düzenleyici önce bu bilgisayardakini seçmenizi ister.
+Birden fazla ajan çevrimiçiyse düzenleyici önce bu bilgisayardakini seçmenizi ister. Bu tarayıcıda en son capture yaptığınız ajan (ya da kendi iş istasyonunuz) zaten seçili gelir.
 
 Bazı sayfalar yakalanamaz: `chrome://` gibi tarayıcı sayfaları, Chrome Web Mağazası, yerleşik PDF görüntüleyici ve Botream web uygulamasının kendisi.
 

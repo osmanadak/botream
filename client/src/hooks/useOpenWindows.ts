@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { OpenWindow } from '@task1/shared';
 import { useAgents } from '@/hooks/useExecutions';
+import { rememberComputerAgent, usePreselectComputerAgent } from '@/hooks/useComputerAgent';
 import { t } from '@/i18n';
 import { captureService } from '@/services/captureService';
 import { getErrorMessage, toApiError } from '@/utils/apiError';
@@ -26,13 +27,18 @@ export function useOpenWindows(enabled: boolean): OpenWindows {
   const [agentId, setAgentId] = useState<number | undefined>();
   const [state, setState] = useState<OpenWindowsState>({ name: 'loading' });
   const [reload, setReload] = useState(0);
+  usePreselectComputerAgent(state.name === 'choose-agent', agents, agentId, setAgentId);
 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
     setState({ name: 'loading' });
     captureService.listWindows(agentId).then(
-      (windows) => active && setState({ name: 'loaded', windows }),
+      (windows) => {
+        if (!active) return;
+        rememberComputerAgent(agentId);
+        setState({ name: 'loaded', windows });
+      },
       (error: unknown) => {
         if (!active) return;
         const apiError = toApiError(error);

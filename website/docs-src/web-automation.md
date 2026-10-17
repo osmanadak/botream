@@ -76,7 +76,7 @@ You rarely write selectors yourself. Select a `capture` command in the editor an
 - **Elements are highlighted** as you move the mouse. Press **Esc** to cancel: Botream asks **Cancel the capture?** first (**Enter** cancels, **Esc** again keeps capturing).
 - **Where you can capture:** in Chrome or Edge with the Botream Element Capture extension installed (see [Install the extension](install-extension.html)), and in the Chrome and Edge windows your tasks opened. Those run with a fresh profile without the extension, so the agent shows the picker in them itself.
 - **Which page comes forward:** when the command has a `--browser:$page$` whose `browser --action:open` has a fixed address, that tab is brought to the front.
-- **Requirements:** the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer.
+- **Requirements:** the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer, with the agent you last captured with in this browser already selected.
 
 The capture fills **Selector** (`--dompath`), the **Object properties** table and a screenshot of the page with the element framed in red; click the screenshot to see it in full.
 

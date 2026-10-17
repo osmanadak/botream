@@ -40,6 +40,45 @@ async function api<T>(method: string, url: string, token: string | null, body?: 
   return (await response.json()) as T;
 }
 
+test('with several agents online, a capture preselects the agent last used in this browser', async ({ adminPage: page }) => {
+  const { accessToken } = await api<{ accessToken: string }>('POST', '/api/auth/login', null, { username: 'admin', password: PASSWORD });
+  const task = await api<{ id: number }>('POST', '/api/tasks', accessToken, { name: `E2E capture agent ${Date.now()}` });
+  await api('POST', `/api/tasks/${task.id}/versions`, accessToken, {
+    baseVersionNumber: null,
+    commands: [{ id: 'w', type: 'wait', params: { type: 'screenchange' } }],
+  });
+  const agent = (id: number, name: string) => ({
+    id,
+    name,
+    machineName: name,
+    ipAddress: null,
+    osVersion: null,
+    agentVersion: '0.1.12',
+    status: 'Online',
+    lastHeartbeatAt: null,
+    approvalStatus: 'Approved',
+    currentExecution: null,
+    canWake: false,
+    mode: 'workstation',
+    owner: null,
+    allowCapture: true,
+    identity: 'secured',
+  });
+  await page.route('**/api/agents', (route) => route.fulfill({ json: [agent(901, 'PC-ONE'), agent(902, 'PC-TWO')] }));
+  await page.route('**/api/captures/region', (route) =>
+    route.fulfill({ status: 409, json: { statusCode: 409, code: 'CONFLICT', message: 'Several agents are online: choose the one on your computer' } }),
+  );
+  await page.addInitScript(() => localStorage.setItem('botream.computerAgent', '902'));
+
+  await page.goto(`/tasks/${task.id}`);
+  await page.locator('[data-row-id="w"]').click();
+  await page.getByRole('button', { name: 'Mark area' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Several agents are online. Choose the one on this computer:')).toBeVisible();
+  await expect(dialog.locator('.ant-select-selection-item')).toHaveText('PC-TWO (PC-TWO)');
+  await expect(dialog.getByRole('button', { name: 'Start capture' })).toBeEnabled();
+});
+
 test('marks the area to watch for a screen change', async ({ adminPage: page }) => {
   const { accessToken } = await api<{ accessToken: string }>('POST', '/api/auth/login', null, { username: 'admin', password: PASSWORD });
   const task = await api<{ id: number }>('POST', '/api/tasks', accessToken, { name: `E2E area ${Date.now()}` });
