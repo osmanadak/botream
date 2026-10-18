@@ -31,6 +31,7 @@ To keep all data inside your network, run a model server that exposes an OpenAI-
 - Free or busy endpoints can queue a request for minutes before they start answering. If you see timeouts, choose a faster model or raise **Timeout**.
 - "Thinking" models spend part of **Maximum answer length** on reasoning before they write the answer. Keep the value generous; if answers come back cut off, raise it.
 - Pictures (in the `ai` command, in failure screenshots and while exploring) need a model that reads images.
+- **Cost of the task generator:** a request sends the DSL rules and a one-line index of every command (the same each time, so OpenAI bills it at its cached rate after the first request), then the full reference of only the commands the request points at (core commands such as `set`, `if` and `loop` always; `excel` for *Excel*, `browser` and `capture` for *web site*, `mail` for *e-posta*…). A repair round adds the reference of the commands the answer used. The tokens each request used (prompt, cached and answer) are in the audit log entries `AI_GENERATE_TASK` and `AI_REFINE_RECORDING` (under **usage**).
 
 ## Privacy: what is sent where
 

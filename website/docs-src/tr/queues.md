@@ -8,6 +8,7 @@ Bir iş kuyruğu, bir görevin veya bir kişinin eklediği ve bir ya da daha faz
 - Bir **iş öğesi**, **verisini** (bir kayıt veya herhangi bir değer), isteğe bağlı bir **referansı** (fatura numarası gibi bir iş anahtarı) ve bir **önceliği** taşır.
 - Bir üretici öğe ekler: `queue --action:add` içeren bir görev, **Queues** sayfasındaki bir kişi veya [API](api.html) üzerinden başka bir sistem.
 - Bir işçi görev öğeleri tek tek alır. Birkaç ajan aynı kuyruk üzerinde aynı anda çalışabilir; bir öğe hiçbir zaman iki çalıştırmaya verilmez.
+- Bir [iş kuyruğu tetikleyicisi](triggers.html#queue-triggers), öğeler geldiğinde işçi görevi başlatır; bir [zamanlama](schedules.html) da kullanılabilir.
 - Öğeler **önceliğe** göre (en yüksek önce), ardından geliş sırasına göre alınır.
 
 Kuyruklar Botream veritabanında saklanır; ek bir bileşen gerekmez.

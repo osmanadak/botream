@@ -44,6 +44,10 @@ function describe(trigger: TriggerDto): string {
       return String(config.keys ?? '');
     case 'webhook':
       return `POST ${trigger.webhookPath ?? ''}`;
+    case 'queue':
+      return Number(config.maxRuns ?? 1) > 1
+        ? t('New items in {queue}, up to {count} runs at once', { queue: String(config.queue ?? ''), count: Number(config.maxRuns) })
+        : t('New items in {queue}', { queue: String(config.queue ?? '') });
   }
 }
 

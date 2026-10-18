@@ -382,8 +382,8 @@ export function buildDocumentationDefinition(doc: TaskDocumentationDto, options:
   };
 }
 
-function isTriggerType(type: string): type is 'file' | 'mail' | 'webhook' | 'hotkey' {
-  return type === 'file' || type === 'mail' || type === 'webhook' || type === 'hotkey';
+function isTriggerType(type: string): type is 'file' | 'mail' | 'webhook' | 'hotkey' | 'queue' {
+  return type === 'file' || type === 'mail' || type === 'webhook' || type === 'hotkey' || type === 'queue';
 }
 
 /** The report as PDF bytes. */

@@ -76,10 +76,21 @@ function toItemDto(item: WorkItemRow, creators: ReadonlyMap<number, string> = ne
  * back to the queue.
  */
 export class QueueService {
+  private readonly availableListeners: ((queueId: number) => void)[] = [];
+
   constructor(
     private readonly prisma: PrismaClient,
     private readonly audit: AuditService,
   ) {}
+
+  /** Called when items are added to a queue or a failed one is put back by hand (queue triggers). */
+  onItemsAvailable(listener: (queueId: number) => void): void {
+    this.availableListeners.push(listener);
+  }
+
+  private itemsAvailable(queueId: number): void {
+    for (const listener of this.availableListeners) listener(queueId);
+  }
 
   // ─── Queues ─────────────────────────────────────────────────────────
 
@@ -166,6 +177,7 @@ export class QueueService {
     await this.get(queueId);
     const results: AddWorkItemResult[] = [];
     for (const item of items) results.push(await this.addOne(queueId, item, actor.id));
+    if (results.some((result) => result.added)) this.itemsAvailable(queueId);
     return results;
   }
 
@@ -177,6 +189,7 @@ export class QueueService {
       data: { status: 'New', attempt: 0, errorMessage: null, executionId: null, startedAt: null, completedAt: null },
     });
     if (updated.count === 0) throw AppError.conflict('Only failed items can be retried');
+    this.itemsAvailable(queueId);
     return this.item(itemId);
   }
 
@@ -199,7 +212,9 @@ export class QueueService {
     switch (payload.action) {
       case 'add': {
         const queue = await this.byName(payload.queue);
-        return this.addOne(queue.id, payload.item, execution.triggeredById);
+        const added = await this.addOne(queue.id, payload.item, execution.triggeredById);
+        if (added.added) this.itemsAvailable(queue.id);
+        return added;
       }
       case 'next': {
         const queue = await this.byName(payload.queue);

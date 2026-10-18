@@ -3,10 +3,10 @@ import { z } from 'zod';
 // ─── Triggers ─────────────────────────────────────────────────────────
 // Event triggers start a task when something happens, as schedules do at a time: a file appears
 // in a folder (watched by an agent), a mail arrives (the agent checks the mailbox), an outside
-// system calls the trigger's web address (webhook), or someone presses a key combination on the
-// agent machine. The event's details reach the task as its `trigger` input (a record).
+// system calls the trigger's web address (webhook), someone presses a key combination on the
+// agent machine, or a work queue has new items (queue, watched by the server). The event's details reach the task as its `trigger` input (a record).
 
-export const TRIGGER_TYPES = ['file', 'mail', 'webhook', 'hotkey'] as const;
+export const TRIGGER_TYPES = ['file', 'mail', 'webhook', 'hotkey', 'queue'] as const;
 export type TriggerType = (typeof TRIGGER_TYPES)[number];
 
 /** Which input of the task receives the event's details (declare `input --name:trigger --type:record --required:false`). */
@@ -66,6 +66,16 @@ const mailConfigSchema = z.object({
 
 const webhookConfigSchema = z.object({});
 
+/** Most runs a queue trigger keeps going at once (each takes items from the queue). */
+export const QUEUE_TRIGGER_MAX_RUNS = 20;
+
+const queueConfigSchema = z.object({
+  /** The work queue's name, as tasks use it (--queue:Invoices). */
+  queue: z.string({ error: 'Choose the queue' }).trim().min(1, 'Choose the queue').max(100),
+  /** Runs at once while the queue has new items (1: one run works the queue at a time). */
+  maxRuns: z.number().int().min(1).max(QUEUE_TRIGGER_MAX_RUNS).default(1),
+});
+
 const hotkeyConfigSchema = z.object({
   keys: z
     .string({ error: 'Enter a key combination' })
@@ -78,11 +88,12 @@ const hotkeyConfigSchema = z.object({
     }),
 });
 
-export const triggerConfigSchemas = { file: fileConfigSchema, mail: mailConfigSchema, webhook: webhookConfigSchema, hotkey: hotkeyConfigSchema } as const;
+export const triggerConfigSchemas = { file: fileConfigSchema, mail: mailConfigSchema, webhook: webhookConfigSchema, hotkey: hotkeyConfigSchema, queue: queueConfigSchema } as const;
 export type FileTriggerConfig = z.infer<typeof fileConfigSchema>;
 export type MailTriggerConfig = z.infer<typeof mailConfigSchema>;
 export type HotkeyTriggerConfig = z.infer<typeof hotkeyConfigSchema>;
-export type TriggerConfig = FileTriggerConfig | MailTriggerConfig | HotkeyTriggerConfig | Record<string, never>;
+export type QueueTriggerConfig = z.infer<typeof queueConfigSchema>;
+export type TriggerConfig = FileTriggerConfig | MailTriggerConfig | HotkeyTriggerConfig | QueueTriggerConfig | Record<string, never>;
 
 /** The config of a trigger type, checked (defaults filled in); issues point at `config.<field>`. */
 export function parseTriggerConfig(type: TriggerType, config: unknown): { config: TriggerConfig } | { issues: { path: string; message: string }[] } {
@@ -100,7 +111,7 @@ export const triggerDtoSchema = z.object({
   type: z.enum(TRIGGER_TYPES),
   taskId: z.number().int(),
   taskName: z.string(),
-  /** file, mail, hotkey: the agent that watches and runs the task. webhook: where it runs (null: any free agent). */
+  /** file, mail, hotkey: the agent that watches and runs the task. webhook, queue: where it runs (null: any free agent). */
   agentId: z.number().int().nullable(),
   agentName: z.string().nullable(),
   agentGroupId: z.number().int().nullable(),

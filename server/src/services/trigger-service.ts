@@ -6,6 +6,7 @@ import {
   type AgentTrigger,
   type createTriggerRequestSchema,
   type MailTriggerConfig,
+  type QueueTriggerConfig,
   type TriggerDto,
   type TriggerFireStatus,
   type TriggerType,
@@ -50,6 +51,9 @@ const OUTCOME_ABANDONED_MS = 2 * QUEUE_LIMIT_MS;
 /** How long a server may take to start a waiting event it claimed before another server may try it. */
 const CLAIM_MS = 5 * 60 * 1000;
 
+/** Runs of a queue trigger that count as going. */
+const ACTIVE_RUN_STATUSES = ['Pending', 'Running'];
+
 /** A waiting event being started again (its TriggerEvent row). */
 interface QueuedEvent {
   rowId: number;
@@ -92,6 +96,10 @@ function normalizeKeys(keys: string): string {
 export class TriggerService {
   private timer: NodeJS.Timeout | null = null;
   private draining = false;
+  private checkingQueues = false;
+  private queueRecheck = false;
+  /** Queues that got items (or had items put back by hand) since the last check. */
+  private readonly nudgedQueues = new Set<number>();
 
   constructor(
     private readonly prisma: PrismaClient,
@@ -101,10 +109,13 @@ export class TriggerService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Retries queued events every few seconds. */
+  /** Retries queued events and checks the queues of queue triggers every few seconds. */
   start(intervalMs = QUEUE_RETRY_MS, onError: (error: unknown) => void = () => undefined): void {
     // A failed round (e.g. the database briefly unreachable) keeps its events for the next one.
-    this.timer ??= setInterval(() => void this.drainQueues().catch(onError), intervalMs);
+    this.timer ??= setInterval(() => {
+      void this.drainQueues().catch(onError);
+      void this.checkQueueTriggers().catch(onError);
+    }, intervalMs);
     this.timer.unref();
   }
 
@@ -140,6 +151,7 @@ export class TriggerService {
     });
     await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.triggerCreate, entityType: 'Trigger', entityId: trigger.id, details: { name: trigger.name, type: trigger.type, taskId: trigger.taskId }, ipAddress });
     await this.syncAgents([trigger.agentId]);
+    await this.queueTriggerChanged(trigger.type, config);
     return { trigger: await this.get(trigger.id), webhookToken: token };
   }
 
@@ -188,6 +200,7 @@ export class TriggerService {
       ipAddress,
     });
     await this.syncAgents([existing.agentId, agentId]);
+    if (definitionChanged || input.isActive === true) await this.queueTriggerChanged(existing.type, config);
     return this.get(id);
   }
 
@@ -407,6 +420,117 @@ export class TriggerService {
     });
   }
 
+  // ─── Queue triggers ─────────────────────────────────────────────────
+
+  /** Items were added to a queue, or put back by hand: its triggers check it at once. */
+  queueItemsAvailable(queueId: number): Promise<void> {
+    this.nudgedQueues.add(queueId);
+    return this.checkQueueTriggers();
+  }
+
+  /**
+   * Queue triggers: while a trigger's queue has new items and fewer than its `maxRuns` runs are
+   * going, one more run starts (at most one per trigger and check, and only while more items wait
+   * than runs are going, so runs ramp up as the first ones take items). Checked when items arrive,
+   * when a run ends, when an agent becomes free, and every few seconds. A run that took no item
+   * stops the restarts until new items arrive, so a task that does not work the queue is not
+   * started over and over.
+   */
+  async checkQueueTriggers(): Promise<void> {
+    if (this.checkingQueues) {
+      this.queueRecheck = true;
+      return;
+    }
+    this.checkingQueues = true;
+    try {
+      do {
+        this.queueRecheck = false;
+        const nudged = new Set(this.nudgedQueues);
+        this.nudgedQueues.clear();
+        const triggers = await this.prisma.trigger.findMany({ where: { type: 'queue', isActive: true }, select: { id: true, configJson: true, lastFiredAt: true, lastStatus: true, lastMessage: true }, orderBy: { id: 'asc' } });
+        for (const trigger of triggers) await this.checkQueueTrigger(trigger, nudged);
+      } while (this.queueRecheck);
+    } finally {
+      this.checkingQueues = false;
+    }
+  }
+
+  private async checkQueueTrigger(
+    trigger: { id: number; configJson: string; lastFiredAt: Date | null; lastStatus: string | null; lastMessage: string | null },
+    nudged: ReadonlySet<number>,
+  ): Promise<void> {
+    const config = parseRecord(trigger.configJson) as Partial<QueueTriggerConfig>;
+    const name = String(config.queue ?? '');
+    const queue = await this.prisma.workQueue.findUnique({ where: { name }, select: { id: true } });
+    if (!queue) return this.noteQueueState(trigger, 'Failed', `Queue '${name}' not found`);
+    const waiting = await this.prisma.workItem.count({ where: { queueId: queue.id, status: 'New' } });
+    if (waiting === 0) return;
+    const going = await this.prisma.execution.count({ where: { triggerId: trigger.id, status: { in: ACTIVE_RUN_STATUSES } } });
+    if (going >= (config.maxRuns ?? 1) || waiting <= going) return;
+    if (going === 0 && !nudged.has(queue.id) && !(await this.lastRunLeftWork(trigger.id, queue.id))) {
+      return this.noteQueueState(trigger, 'Failed', 'The last run took no item from the queue: new items start the task again');
+    }
+    // With two servers on one database, only the one that moves lastFiredAt starts the run.
+    const now = new Date();
+    const claimed = await this.prisma.trigger.updateMany({ where: { id: trigger.id, isActive: true, lastFiredAt: trigger.lastFiredAt }, data: { lastFiredAt: now } });
+    if (claimed.count === 0) return;
+    await this.startQueueRun(trigger.id, { Queue: name, Waiting: waiting, ReceivedAt: now.toISOString() });
+  }
+
+  /**
+   * Whether the queue may be worked again after the trigger's last run: there was none, it took
+   * items (some may have been put back for a retry), or items arrived since it started.
+   */
+  private async lastRunLeftWork(triggerId: number, queueId: number): Promise<boolean> {
+    const last = await this.prisma.execution.findFirst({ where: { triggerId }, orderBy: { id: 'desc' }, select: { id: true, createdAt: true } });
+    if (!last) return true;
+    if ((await this.prisma.workItem.count({ where: { executionId: last.id } })) > 0) return true;
+    return (await this.prisma.workItem.count({ where: { queueId, status: 'New', createdAt: { gte: last.createdAt } } })) > 0;
+  }
+
+  /** Starts a run of a queue trigger; with no free agent the next check tries again (nothing waits in TriggerEvent). */
+  private async startQueueRun(triggerId: number, data: Record<string, unknown>): Promise<void> {
+    const trigger = await this.prisma.trigger.findUnique({ where: { id: triggerId }, include: { task: { select: { isActive: true, currentVersionId: true } } } });
+    if (!trigger?.isActive) return;
+    let result: FireResult;
+    if (!trigger.task.isActive || !trigger.task.currentVersionId) {
+      result = { status: 'Failed', message: trigger.task.isActive ? 'The task has never been pushed' : 'The task has been deleted' };
+    } else {
+      try {
+        const execution = await this.executions.startForTrigger({
+          id: trigger.id,
+          taskId: trigger.taskId,
+          agentId: trigger.agentId,
+          agentGroupId: trigger.agentGroupId,
+          inputs: { ...parseRecord(trigger.inputValuesJson), [TRIGGER_INPUT]: data },
+          createdById: trigger.createdById,
+        });
+        result = { status: 'Started', executionId: execution.id, message: `Started on ${execution.agentName}` };
+      } catch (error) {
+        if (error instanceof AppError && error.statusCode === 409) result = { status: 'Queued', message: `Waiting for a free agent: ${error.message}` };
+        else result = { status: 'Failed', message: error instanceof Error ? error.message : 'The run could not start' };
+      }
+    }
+    await this.prisma.trigger.updateMany({
+      where: { id: triggerId },
+      data: { lastStatus: result.status, lastMessage: result.message.slice(0, 500), ...(result.status === 'Started' ? { fireCount: { increment: 1 } } : {}) },
+    });
+  }
+
+  /** A queue trigger set up, changed or switched on works the items already waiting. */
+  private async queueTriggerChanged(type: string, config: object): Promise<void> {
+    if (type !== 'queue') return;
+    const queue = await this.prisma.workQueue.findUnique({ where: { name: (config as QueueTriggerConfig).queue }, select: { id: true } });
+    if (queue) this.nudgedQueues.add(queue.id);
+    await this.checkQueueTriggers();
+  }
+
+  /** Shows why a queue trigger does not start (written only when it changes). */
+  private async noteQueueState(trigger: { id: number; lastStatus: string | null; lastMessage: string | null }, status: TriggerFireStatus, message: string): Promise<void> {
+    if (trigger.lastStatus === status && trigger.lastMessage === message) return;
+    await this.prisma.trigger.updateMany({ where: { id: trigger.id }, data: { lastStatus: status, lastMessage: message } });
+  }
+
   // ─── Agents ─────────────────────────────────────────────────────────
 
   /** What an agent watches: its active file, mail and hotkey triggers. */
@@ -505,6 +629,12 @@ export class TriggerService {
       const others = await this.prisma.trigger.findMany({ where: { type: 'hotkey', agentId, isActive: true, ...(excludeId ? { id: { not: excludeId } } : {}) }, select: { configJson: true, name: true } });
       const clash = others.find((other) => normalizeKeys(String(parseRecord(other.configJson).keys ?? '')) === keys);
       if (clash) throw AppError.conflict(`'${clash.name}' already uses this key combination on the agent`);
+    }
+    if (type === 'queue') {
+      const { queue } = parsed.config as QueueTriggerConfig;
+      if (!(await this.prisma.workQueue.findUnique({ where: { name: queue }, select: { id: true } }))) {
+        throw AppError.badRequest(`Queue '${queue}' not found`, [{ path: 'config.queue', message: 'Queue not found' }]);
+      }
     }
     if (type === 'mail') {
       // The agent reads the mailbox with the vault access of whoever sets the trigger up.

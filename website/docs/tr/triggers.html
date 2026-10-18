@@ -22,7 +22,7 @@
   </div>
   <a class="site-link" href="../../">Web sitesi</a>
   <a class="lang-link" href="../triggers" hreflang="en" lang="en">English</a>
-  <span class="version">v0.1.12</span>
+  <span class="version">v0.1.14</span>
 </header>
 <div class="shell">
   <nav class="sidebar" aria-label="Dokümanlar"><a class="nav-site" href="../../">← Web sitesi</a><div class="nav-group"><div class="nav-title">Başlarken</div><ul><li><a href="./">Botream dokümantasyonu</a></li><li><a href="quick-start">Hızlı başlangıç</a></li><li><a href="install-server">Sunucuyu kurun</a></li><li><a href="install-agent">Ajanları kurun</a></li><li><a href="install-extension">Tarayıcı eklentisini kurun</a></li><li><a href="upgrade-backup">Yükseltme, yedekleme ve kaldırma</a></li></ul></div><div class="nav-group"><div class="nav-title">Görev oluşturma</div><ul><li><a href="editor">Görev düzenleyici</a></li><li><a href="dsl">Görev dili (DSL)</a></li><li><a href="variables">Değişkenler ve veri tipleri</a></li><li><a href="formulas">Formüller</a></li><li><a href="web-automation">Web otomasyonu</a></li><li><a href="desktop-automation">Masaüstü otomasyonu</a></li><li><a href="sap">SAP otomasyonu</a></li><li><a href="recorder">Kayıt</a></li><li><a href="finding-elements">Elementleri güvenilir şekilde bulma</a></li><li><a href="error-handling">Hata yönetimi ve yeniden denemeler</a></li><li><a href="versions">Sürümler ve çalışma alanları</a></li><li><a href="documentation">Görev dokümantasyonu</a></li><li><a href="debugging">Hata ayıklama</a></li><li><a href="ai">AI özellikleri</a></li></ul></div><div class="nav-group"><div class="nav-title">Otomasyonları çalıştırma</div><ul><li><a href="agents">Ajanlar</a></li><li><a href="running-tasks">Görevleri çalıştırma</a></li><li><a href="schedules">Zamanlamalar</a></li><li><a href="triggers" aria-current="page">Tetikleyiciler</a></li><li><a href="queues">İş kuyrukları</a></li><li><a href="inbox">Gelen kutusu ve insan görevleri {#inbox-and-human-tasks}</a></li><li><a href="vaults">Kasalar ve kimlik bilgileri</a></li><li><a href="performance">Performans ölçümü</a></li></ul></div><div class="nav-group"><div class="nav-title">Yönetim</div><ul><li><a href="users-roles">Kullanıcılar ve roller</a></li><li><a href="settings">Ayarlar</a></li><li><a href="licenses">Lisanslar</a></li><li><a href="monitoring">İzleme ve yönetim</a></li></ul></div><div class="nav-group"><div class="nav-title">Referans</div><ul><li><a href="commands">Komut referansı</a></li><li class="nested"><a href="commands-variables">Değişkenler</a></li><li class="nested"><a href="commands-condition">Koşul</a></li><li class="nested"><a href="commands-loop">Döngü</a></li><li class="nested"><a href="commands-flow-control">Akış Denetimi</a></li><li class="nested"><a href="commands-error-handling">Hata Yönetimi</a></li><li class="nested"><a href="commands-wait-delay">Bekleme ve Gecikme</a></li><li class="nested"><a href="commands-messages-logs">Mesajlar ve Günlükler</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Masaüstü</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Veri</a></li><li class="nested"><a href="commands-files-folders">Dosyalar ve Klasörler</a></li><li class="nested"><a href="commands-email-api">E-posta ve API</a></li><li class="nested"><a href="commands-scripts-programs">Betikler ve Programlar</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Sorun giderme ve SSS</a></li></ul></div></nav>
@@ -58,6 +58,11 @@
 <td>biri ajan makinesinde bir tuş kombinasyonuna bastığında</td>
 <td>görevi de çalıştıran ajan (tepsi uygulaması)</td>
 </tr>
+<tr>
+<td><strong>Work queue</strong></td>
+<td>bir <a href="queues">iş kuyruğunda</a> yeni öğeler olduğunda</td>
+<td>sunucu; görev herhangi bir boştaki ajanda, bir grupta veya tek bir ajanda çalışır</td>
+</tr>
 </tbody></table>
 </div><p>Zamanlamalar gibi tetikleyiciler de görevin <strong>genel sürümünü</strong>, tetikleyiciyi oluşturan kullanıcı adına çalıştırır (o kullanıcının <a href="vaults">kasa</a> erişimi geçerlidir). Görevini, ajanını, ayarlarını veya girdilerini değiştiren ya da webhook belirtecini yenileyen kullanıcı tetikleyiciyi devralır: o andan itibaren onun kasa erişimi geçerli olur. Bir tetikleyicinin başlattığı çalıştırmalar, <a href="running-tasks">çalıştırma sayfalarında</a> <strong>Started by</strong> altında tetikleyicinin adını gösterir.</p>
 <h2 id="the-event-in-the-task"><a class="anchor" href="#the-event-in-the-task" aria-hidden="true">#</a>Görevdeki olay</h2>
@@ -87,6 +92,10 @@
 <td>Hotkey</td>
 <td><code>Keys</code>, <code>Machine</code>, <code>UserName</code>, <code>Time</code></td>
 </tr>
+<tr>
+<td>Work queue</td>
+<td><code>Queue</code> (adı), <code>Waiting</code> (çalıştırma başladığında yeni öğe sayısı), <code>ReceivedAt</code></td>
+</tr>
 </tbody></table>
 </div><p>Bir postanın <code>Id</code> değeri <code>mail</code> komutuyla kullanılabilir; örneğin eklerini kaydetmek için:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>trigger <span class="tok-param">--type:</span>record <span class="tok-param">--required:</span>false
@@ -111,7 +120,7 @@
 </tr>
 <tr>
 <td><strong>Agent</strong></td>
-<td>File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook: <strong>Any available agent</strong>, bir ajan grubu veya tek bir ajan. Tetikleyiciler yalnızca gözetimsiz robot ajanlarda çalışır; iş istasyonu ajanları seçilemez.</td>
+<td>File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook ve iş kuyruğu tetikleyicileri: <strong>Any available agent</strong>, bir ajan grubu veya tek bir ajan. Tetikleyiciler yalnızca gözetimsiz robot ajanlarda çalışır; iş istasyonu ajanları seçilemez.</td>
 </tr>
 <tr>
 <td><strong>Active</strong></td>
@@ -193,6 +202,34 @@
 <h3 id="hotkey-triggers"><a class="anchor" href="#hotkey-triggers" aria-hidden="true">#</a>Hotkey tetikleyicileri</h3>
 <p><strong>Key combination</strong> alanına tıklayın ve tuşlara basın, örneğin <code>Ctrl+Shift+F9</code>. Bir kombinasyon Ctrl, Alt, Shift veya Win içermelidir; F tuşları, Pause ve Print Screen tek başına kullanılabilir. Bir ajanın iki hotkey tetikleyicisi aynı kombinasyonu paylaşamaz ve başka bir programın tuttuğu bir kombinasyon reddedilir (tetikleyici nedenini gösterir).</p>
 <p>Hotkey&#39;ler, ajan makinesinde biri oturum açmışken ve Botream Agent tepsi uygulaması çalışırken çalışır.</p>
+<h3 id="queue-triggers"><a class="anchor" href="#queue-triggers" aria-hidden="true">#</a>İş kuyruğu tetikleyicileri</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Alan</th>
+<th>Açıklama</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Queue</strong></td>
+<td>İzlenecek <a href="queues">iş kuyruğu</a>; listede her kuyruğun kaç yeni öğesi olduğu görünür.</td>
+</tr>
+<tr>
+<td><strong>Runs at once</strong></td>
+<td>1 ile 20 arası (varsayılan 1): kuyruğu aynı anda, farklı ajanlarda kaç çalıştırmanın işleyebileceği.</td>
+</tr>
+</tbody></table>
+</div><p>Kuyrukta <strong>yeni</strong> öğeler oldukça görev başlar. Görev öğeleri, kuyruk boşalana kadar işleyen <code>loop --type:queue</code> ile almalıdır:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>queue <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--variable:</span>item
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;BookInvoice&quot;</span> <span class="tok-param">--invoice:</span><span class="tok-var">$item.Data$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li>Sunucu kuyruğu öğe eklendiği anda (bir görevle, <strong>Queues</strong> sayfasından veya API ile), başarısız bir öğe geri gönderildiğinde, bir çalıştırma bittiğinde, bir ajan boşaldığında ve birkaç saniyede bir denetler.</li>
+<li><strong>Runs at once</strong> 1&#39;den büyükse, bekleyen öğe sayısı süren çalıştırma sayısından fazla oldukça her denetimde, bu sayıya kadar bir çalıştırma daha başlar.</li>
+<li>Bir çalıştırma bittiğinde kalan öğeler (bu arada eklenenler veya yeniden deneme için geri gönderilenler) sonraki çalıştırmayı başlatır.</li>
+<li><strong>Hiç</strong> öğe almayan bir çalıştırmadan sonra (örneğin kuyruğu kullanmayan ya da hemen hata veren bir görev) görev, yeni öğeler gelene kadar yeniden başlatılmaz. Bu sırada tetikleyici <em>The last run took no item from the queue</em> gösterir.</li>
+<li>Boş ajan yoksa tetikleyici <strong>Waiting for an agent</strong> gösterir ve sunucu bir sonraki denetimde yeniden dener. Öğeler kuyrukta beklediği için hiçbir şey kaybolmaz.</li>
+</ul>
 <h2 id="when-the-agent-is-busy"><a class="anchor" href="#when-the-agent-is-busy" aria-hidden="true">#</a>Ajan meşgul olduğunda</h2>
 <p>Bir ajan aynı anda bir görev çalıştırır. Boş ajan bulamayan bir olay sunucuda bekler ve tetikleyici, bekleyen olay sayısıyla birlikte <strong>Waiting for an agent</strong> gösterir. Sunucu birkaç saniyede bir, en eski olaydan başlayarak yeniden dener. Olaylar en fazla bir saat (ve tetikleyici başına en fazla 1.000 olay) bekler; sonra bırakılır ve tetikleyici bunu belirtir. Bekleyen olaylar veritabanında tutulur, bu yüzden sunucu yeniden başlatılsa da kaybolmaz. Kapatılan bir tetikleyicinin bekleyen olayları silinir.</p>
 <p>Bir ajanın sunucuya ulaşamadığı sırada fark ettiği olaylar ajanda bekler ve bağlantı yeniden kurulduğunda gönderilir (en fazla bir saat); ajan bu arada yeniden başlatılsa bile.</p>
@@ -205,9 +242,9 @@
       <a class="prev" href="schedules"><span>Önceki</span>Zamanlamalar</a>
       <a class="next" href="queues"><span>Sonraki</span>İş kuyrukları</a>
     </nav>
-    <footer class="footer">Botream 0.1.12 · Oluşturulma 2026-10-17</footer>
+    <footer class="footer">Botream 0.1.14 · Oluşturulma 2026-10-18</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#the-event-in-the-task">Görevdeki olay</a></li><li class="d2"><a href="#create-a-trigger">Tetikleyici oluşturma</a></li><li class="d3"><a href="#file-triggers">File tetikleyicileri</a></li><li class="d3"><a href="#mail-triggers">Mail tetikleyicileri</a></li><li class="d3"><a href="#webhook-triggers">Webhook tetikleyicileri</a></li><li class="d3"><a href="#hotkey-triggers">Hotkey tetikleyicileri</a></li><li class="d2"><a href="#when-the-agent-is-busy">Ajan meşgul olduğunda</a></li><li class="d2"><a href="#the-triggers-page">Triggers sayfası</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#the-event-in-the-task">Görevdeki olay</a></li><li class="d2"><a href="#create-a-trigger">Tetikleyici oluşturma</a></li><li class="d3"><a href="#file-triggers">File tetikleyicileri</a></li><li class="d3"><a href="#mail-triggers">Mail tetikleyicileri</a></li><li class="d3"><a href="#webhook-triggers">Webhook tetikleyicileri</a></li><li class="d3"><a href="#hotkey-triggers">Hotkey tetikleyicileri</a></li><li class="d3"><a href="#queue-triggers">İş kuyruğu tetikleyicileri</a></li><li class="d2"><a href="#when-the-agent-is-busy">Ajan meşgul olduğunda</a></li><li class="d2"><a href="#the-triggers-page">Triggers sayfası</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

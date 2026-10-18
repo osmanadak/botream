@@ -157,7 +157,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const accessService = new AccessService(app.prisma);
   await app.register(authPlugin, { accessSecret: env.JWT_ACCESS_SECRET, access: accessService });
   // Before the routes: it documents every route registered after it.
-  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.13' });
+  if (env.API_DOCS ?? env.NODE_ENV !== 'production') await app.register(openApiPlugin, { version: '0.1.14' });
   if (webRoot) await app.register(webAppPlugin, { root: webRoot });
 
   const auditService = new AuditService(app.prisma);
@@ -271,8 +271,17 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   executionService.onFinished((execution) => void humanTaskService.onExecutionFinished(execution.id).catch((error: unknown) => app.log.error({ err: error }, 'Closing the human tasks of a run failed')));
   await app.register(humanTaskRoutes, { prefix: '/api', humanTaskService });
   const queueService = new QueueService(app.prisma, auditService);
-  // Items a run was processing when it ended go back to their queue.
-  executionService.onFinished((execution) => void queueService.releaseItems(execution.id).catch((error: unknown) => app.log.error({ err: error }, 'Releasing work items failed')));
+  // Items a run was processing when it ended go back to their queue; queue triggers then start the next run.
+  const checkQueueTriggers = () => triggerService.checkQueueTriggers().catch((error: unknown) => app.log.error({ err: error }, 'Checking queue triggers failed'));
+  executionService.onFinished(
+    (execution) =>
+      void queueService
+        .releaseItems(execution.id)
+        .catch((error: unknown) => app.log.error({ err: error }, 'Releasing work items failed'))
+        .then(checkQueueTriggers),
+  );
+  agentService.onAvailable(() => void checkQueueTriggers());
+  queueService.onItemsAvailable((queueId) => void triggerService.queueItemsAvailable(queueId).catch((error: unknown) => app.log.error({ err: error }, 'Checking queue triggers failed')));
   await app.register(queueRoutes, { prefix: '/api', queueService });
   const healthService = new HealthService(app.prisma, scheduler, hub, options.scheduler !== false);
   await app.register(systemRoutes, { prefix: '/api/system', healthService });

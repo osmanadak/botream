@@ -8,6 +8,7 @@ A trigger starts a task when something happens, as a [schedule](schedules.html) 
 | **Mail** | a mail that matches arrives in a mailbox | the agent, which also runs the task |
 | **Webhook** | another system calls the trigger's web address | the server; the task runs on any free agent, a group or one agent |
 | **Hotkey** | someone presses a key combination on the agent machine | the agent (its tray app), which also runs the task |
+| **Work queue** | a [work queue](queues.html) has new items | the server; the task runs on any free agent, a group or one agent |
 
 Like schedules, triggers run the task's **public version** on behalf of the user who created the trigger (that user's [vault](vaults.html) access applies). Whoever changes its task, agent, settings or inputs, or renews its webhook token, takes it over: from then on their vault access applies. Runs started by a trigger show its name under **Started by** on the [execution pages](running-tasks.html).
 
@@ -26,6 +27,7 @@ log --message:"New file: $trigger.Path$"
 | Mail | `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `Attachments` (names), `Folder` |
 | Webhook | `Body` (JSON as a record or list; any other body as text), `Query` (the address's parameters), `ContentType`, `ReceivedAt` |
 | Hotkey | `Keys`, `Machine`, `UserName`, `Time` |
+| Work queue | `Queue` (its name), `Waiting` (new items when the run started), `ReceivedAt` |
 
 A mail's `Id` works with the `mail` command, for example to save its attachments:
 
@@ -44,7 +46,7 @@ Open **Triggers** (**Manage triggers** permission, Developer by default) and cli
 |---|---|
 | **Name** | For example *New invoices*. |
 | **Task** | The task to run. Tasks without a public version are disabled. |
-| **Agent** | File, mail and hotkey triggers: the agent that watches and runs the task. Webhooks: **Any available agent**, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen. |
+| **Agent** | File, mail and hotkey triggers: the agent that watches and runs the task. Webhook and work queue triggers: **Any available agent**, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen. |
 | **Active** | Whether the trigger starts the task. |
 
 ### File triggers {#file-triggers}
@@ -93,6 +95,26 @@ Click the **Key combination** field and press the keys, for example `Ctrl+Shift+
 
 Hotkeys work while someone is signed in on the agent machine and the Botream Agent tray app runs.
 
+### Work queue triggers {#queue-triggers}
+
+| Field | Description |
+|---|---|
+| **Queue** | The [work queue](queues.html) to watch; the list shows how many new items each has. |
+| **Runs at once** | 1 to 20 (default 1): how many runs may work the queue at the same time, on different agents. |
+
+While the queue has **new** items, the task starts. It should take them with `loop --type:queue`, which works the queue until it is empty:
+
+```botream
+loop --type:queue --queue:Invoices --variable:item
+    runtask --name:"BookInvoice" --invoice:$item.Data$
+endloop
+```
+
+- The server checks the queue as soon as items are added (by a task, on the **Queues** page or through the API) or a failed item is put back, when a run ends and an agent becomes free, and every few seconds.
+- With **Runs at once** above 1, one more run starts at each check while more items wait than runs are going, up to that number.
+- Items left when a run ends (added meanwhile, or put back for a retry) start the next run.
+- A run that took **no** item, for example a task that does not use the queue or fails at once, is not started again until new items arrive. The trigger shows *The last run took no item from the queue* meanwhile.
+- When no agent is free, the trigger shows **Waiting for an agent** and the server tries again at the next check. The items wait in the queue, so nothing is dropped.
 ## When the agent is busy {#when-the-agent-is-busy}
 
 An agent runs one task at a time. An event that finds no free agent waits on the server, and the trigger shows **Waiting for an agent** with the number of waiting events. The server tries again every few seconds, oldest event first. Events wait up to an hour (and at most 1,000 per trigger); then they are dropped and the trigger says so. Waiting events are kept in the database, so they survive a server restart. Turning a trigger off drops its waiting events.

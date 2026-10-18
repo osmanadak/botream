@@ -770,10 +770,10 @@ model GlobalValue {
 model Trigger {
   id               Int       @id @default(autoincrement())
   name             String    @db.NVarChar(100)
-  /// file, mail, webhook or hotkey
+  /// file, mail, webhook, hotkey or queue
   type             String    @db.VarChar(20)
   taskId           Int
-  /// file, mail, hotkey: the agent that watches and runs. webhook: where to run (null: any free agent).
+  /// file, mail, hotkey: the agent that watches and runs. webhook, queue: where to run (null: any free agent).
   agentId          Int?
   agentGroupId     Int?
   configJson       String    @db.NVarChar(Max)

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { parseDsl, validateCommands, type GenerateTaskResponse, type RefineRecordingResponse } from '@task1/shared';
-import { buildSystemPrompt, buildUserPrompt, extractCode } from '../../server/src/services/ai-prompt.js';
+import { buildSystemPrompt, buildUserPrompt, commandReference, extractCode, selectCommands } from '../../server/src/services/ai-prompt.js';
 import { bearer, createTestApp, login, resetData } from './setup/helpers.js';
 
 interface Call {
@@ -55,9 +55,14 @@ async function generate(username: string, payload: object) {
 }
 
 describe('AI task generator', () => {
-  it('asks the configured model with the DSL reference and returns the code', async () => {
+  it('asks the configured model with the command index and the reference the request needs, and returns the code', async () => {
     await configure();
-    answers.push(reply('Here is the task:\n```task1\nlog --message:"Hello"\ndelay --seconds:1\n```\nDone.'));
+    answers.push(() =>
+      Response.json({
+        choices: [{ message: { role: 'assistant', content: 'Here is the task:\n```task1\nlog --message:"Hello"\ndelay --seconds:1\n```\nDone.' } }],
+        usage: { prompt_tokens: 7000, completion_tokens: 40, prompt_tokens_details: { cached_tokens: 4352 } },
+      }),
+    );
 
     const response = await generate('developer', { prompt: 'Log hello and wait a second', mode: 'replace' });
     expect(response.statusCode).toBe(200);
@@ -68,10 +73,40 @@ describe('AI task generator', () => {
     expect(call!.url).toBe('https://ai.example.com/v1/chat/completions');
     expect(call!.headers.authorization).toBe(`Bearer ${API_KEY}`);
     expect(call!.body).toMatchObject({ model: 'z-ai/glm-5.3', max_tokens: 2048, stream: false });
-    expect(call!.body.messages[0]!.content).toContain('--dompath');
-    expect(call!.body.messages[1]!.content).toContain('Log hello and wait a second');
+    // The system message is the same for every request (cached by the provider); it names every command.
+    expect(call!.body.messages[0]!.content).toBe(buildSystemPrompt());
+    expect(call!.body.messages[0]!.content).toContain('- capture:');
+    // The user message describes the core commands and those the request points at, not the rest.
+    const user = call!.body.messages[1]!.content;
+    expect(user).toContain('Log hello and wait a second');
+    expect(user).toContain('- delay:');
+    expect(user).toContain('- wait:');
+    expect(user).not.toContain('- capture:');
+    expect(user).not.toContain('- excel:');
+    // Web element waits belong to capture: only named here.
+    expect(user).toMatch(/also .*\belement\b.*their params are not listed here/);
+
+    const audit = await app.prisma.auditLog.findFirst({ where: { action: 'AI_GENERATE_TASK' }, orderBy: { id: 'desc' } });
+    expect(JSON.parse(audit!.details!)).toMatchObject({ usage: { promptTokens: 7000, cachedTokens: 4352, completionTokens: 40 } });
   });
 
+  it('gives the repair round the reference of the commands the answer used, after the same start', async () => {
+    await configure();
+    answers.push(
+      reply('```task1\nexcel --action:frobnicate --session:Book\nwait --type:element --dompath:"#x"\n```'),
+      reply('```task1\nlog --message:x\n```'),
+    );
+    await generate('developer', { prompt: 'Log x', mode: 'replace' });
+    expect(calls).toHaveLength(2);
+    // The repair starts like the first request, so the provider's prompt cache applies.
+    expect(calls[1]!.body.messages.slice(0, 2)).toEqual(calls[0]!.body.messages);
+    const repair = calls[1]!.body.messages.at(-1)!.content;
+    expect(repair).toContain('# Reference of the commands you used');
+    expect(repair).toContain('- excel:');
+    // wait was sent without its web variants: now it goes in full.
+    expect(repair).toMatch(/\n {6}element( - |:)/);
+    expect(repair).toContain('The code has these problems');
+  });
   it('sends the current code when appending and asks once to fix invalid code', async () => {
     await configure();
     answers.push(reply('```\nlog --mesage:x\n```'), reply('```task1\nlog --message:x\n```'));
@@ -225,7 +260,21 @@ describe('AI prompts', () => {
     const parsed = parseDsl(example);
     expect(parsed.diagnostics).toEqual([]);
     expect(validateCommands(parsed.commands).filter((diagnostic) => diagnostic.severity === 'error')).toEqual([]);
-    for (const keyword of ['capture', 'desktop', 'excel', 'restapi', 'runtask', 'elseif', 'catch']) expect(prompt).toContain(`- ${keyword}`);
+    for (const keyword of ['capture', 'desktop', 'excel', 'restapi', 'runtask', 'queue', 'sap']) expect(prompt).toContain(`- ${keyword}`);
+    for (const keyword of ['elseif', 'catch', 'finally']) expect(commandReference()).toContain(`- ${keyword}`);
+  });
+
+  it('chooses the commands a request needs from its words, in English and Turkish', () => {
+    const chosen = (text: string, code = '') => [...selectCommands([text], code)];
+    expect(chosen('Excel dosyasındaki her satır için web sitesinde arama yap')).toEqual(expect.arrayContaining(['excel', 'browser', 'capture', 'wait', 'datatable']));
+    expect(chosen('Gelen kutusundaki faturaların eklerini kaydet')).toEqual(expect.arrayContaining(['mail', 'document']));
+    expect(chosen('Read the invoices from the mailbox and ask AI for the totals')).toEqual(expect.arrayContaining(['mail', 'ai']));
+    // Short words only as whole words: "ait" and "ekle" ask for neither ai nor mail.
+    expect(chosen('Bu kayda ait değeri listeye ekle')).not.toEqual(expect.arrayContaining(['ai']));
+    expect(chosen('Bu kayda ait değeri listeye ekle')).not.toContain('mail');
+    // Commands of the current code always go along.
+    expect(chosen('Add a log line', 'sap --action:logon --system:PRD')).toContain('sap');
+    expect(chosen('log hello')).not.toContain('browser');
   });
 
   it('only includes the current code when appending to it', () => {

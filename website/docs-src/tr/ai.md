@@ -30,6 +30,7 @@ Tüm verileri ağınızın içinde tutmak için Botream Server'ın erişebildiğ
 
 - Ücretsiz veya yoğun uç noktalar, bir isteği yanıtlamaya başlamadan önce dakikalarca kuyrukta tutabilir. Zaman aşımları görüyorsanız daha hızlı bir model seçin veya **Timeout** değerini artırın.
 - "Düşünen" modeller, yanıtı yazmadan önce **Maximum answer length** değerinin bir kısmını akıl yürütmeye harcar. Değeri cömert tutun; yanıtlar yarıda kesilmiş geliyorsa artırın.
+- **Görev üreticinin maliyeti:** Bir istek, DSL kurallarını ve her komutun tek satırlık dizinini gönderir (her seferinde aynıdır, bu yüzden OpenAI ilk istekten sonra bunu önbellek fiyatıyla ücretlendirir); ardından yalnızca isteğin işaret ettiği komutların tam başvurusunu gönderir (`set`, `if`, `loop` gibi çekirdek komutlar her zaman; *Excel* için `excel`, *web sitesi* için `browser` ve `capture`, *e-posta* için `mail`…). Düzeltme turu, yanıtın kullandığı komutların başvurusunu ekler. Her isteğin kullandığı tokenlar (istem, önbellekten gelen ve yanıt) `AI_GENERATE_TASK` ve `AI_REFINE_RECORDING` denetim kaydı girdilerinde (**usage** altında) yer alır.
 - Resimler (`ai` komutunda, hata ekran görüntülerinde ve keşif sırasında) resim okuyabilen bir model gerektirir.
 
 ## Gizlilik: ne nereye gönderilir {#privacy-what-is-sent-where}

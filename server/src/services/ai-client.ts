@@ -14,6 +14,25 @@ export interface AiConfig {
 /** Text, or text and pictures for models that read images (OpenAI content parts). */
 export type ChatContent = string | ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[];
 
+/** Tokens a request used, as the provider reported them (OpenAI `usage`); cached: prompt tokens billed at the cached rate. */
+export interface AiUsage {
+  promptTokens: number;
+  cachedTokens: number;
+  completionTokens: number;
+}
+
+/** Adds up the usage of several requests (a generation and its repair round). */
+export function addUsage(...usages: (AiUsage | undefined)[]): AiUsage {
+  const total: AiUsage = { promptTokens: 0, cachedTokens: 0, completionTokens: 0 };
+  for (const usage of usages) {
+    if (!usage) continue;
+    total.promptTokens += usage.promptTokens;
+    total.cachedTokens += usage.cachedTokens;
+    total.completionTokens += usage.completionTokens;
+  }
+  return total;
+}
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: ChatContent;
@@ -46,8 +65,8 @@ export class AiClient {
    */
   private readonly dialects = new Map<string, Dialect>();
 
-  /** The answer text; `truncated` when the model hit the answer length before finishing. */
-  async complete(config: AiConfig, messages: ChatMessage[]): Promise<{ content: string; truncated: boolean }> {
+  /** The answer text; `truncated` when the model hit the answer length before finishing; `usage` when the provider reports it. */
+  async complete(config: AiConfig, messages: ChatMessage[]): Promise<{ content: string; truncated: boolean; usage?: AiUsage }> {
     const url = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
     const host = new URL(url).host;
     const timeout = AbortSignal.timeout(config.timeoutSeconds * 1000);
@@ -83,8 +102,11 @@ export class AiClient {
     }
     this.dialects.set(key, dialect);
     let choice: { finish_reason?: unknown; message?: { content?: unknown } } | undefined;
+    let usage: AiUsage | undefined;
     try {
-      choice = (JSON.parse(text) as { choices?: (typeof choice)[] }).choices?.[0];
+      const parsed = JSON.parse(text) as { choices?: (typeof choice)[]; usage?: unknown };
+      choice = parsed.choices?.[0];
+      usage = readUsage(parsed.usage);
     } catch {
       choice = undefined;
     }
@@ -99,8 +121,17 @@ export class AiClient {
           : 'The AI service returned no answer',
       );
     }
-    return { content, truncated };
+    return { content, truncated, ...(usage ? { usage } : {}) };
   }
+}
+
+/** OpenAI's `usage` (`prompt_tokens_details.cached_tokens` for the cached part); undefined when the provider sends none. */
+function readUsage(value: unknown): AiUsage | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const usage = value as { prompt_tokens?: unknown; completion_tokens?: unknown; prompt_tokens_details?: { cached_tokens?: unknown } | null };
+  const count = (field: unknown) => (typeof field === 'number' && Number.isFinite(field) ? field : 0);
+  if (typeof usage.prompt_tokens !== 'number') return undefined;
+  return { promptTokens: count(usage.prompt_tokens), cachedTokens: count(usage.prompt_tokens_details?.cached_tokens), completionTokens: count(usage.completion_tokens) };
 }
 
 /** What a model accepts in a request. */

@@ -1,10 +1,11 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { App, Form, Input, InputNumber, Modal, Radio, Select, Switch, Tag } from 'antd';
 import type { DefaultOptionType } from 'antd/es/select';
-import { ApiOutlined, FolderOpenOutlined, MailOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { AGENT_TRIGGER_TYPES, parseHotkey, TRIGGER_INPUT, type TriggerDto, type TriggerType, type TriggerWithToken } from '@task1/shared';
+import { ApiOutlined, FolderOpenOutlined, MailOutlined, OrderedListOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { AGENT_TRIGGER_TYPES, parseHotkey, QUEUE_TRIGGER_MAX_RUNS, TRIGGER_INPUT, type TriggerDto, type TriggerType, type TriggerWithToken } from '@task1/shared';
 import { useAgentGroups } from '@/hooks/useAdmin';
 import { useAgents } from '@/hooks/useExecutions';
+import { useQueues } from '@/hooks/useQueues';
 import { useTaskInterface, useTaskList } from '@/hooks/useTasks';
 import { useTriggerMutations } from '@/hooks/useTriggers';
 import { useVaultCredentials, useVaults } from '@/hooks/useVaults';
@@ -17,6 +18,7 @@ export const TRIGGER_TYPE_VIEW: Record<TriggerType, { label: string; icon: React
   mail: { label: t('Mail'), icon: <MailOutlined />, description: t('A mail arrives in a mailbox (checked by the agent)') },
   webhook: { label: t('Webhook'), icon: <ApiOutlined />, description: t('Another system calls the trigger’s web address') },
   hotkey: { label: t('Hotkey'), icon: <ThunderboltOutlined />, description: t('Someone presses a key combination on the agent machine') },
+  queue: { label: t('Work queue'), icon: <OrderedListOutlined />, description: t('A work queue has new items to process') },
 };
 
 /** A translated sentence with its `{input}` placeholder shown as code. */
@@ -84,6 +86,7 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
   const { data: agents = [] } = useAgents(open);
   const { data: groups = [] } = useAgentGroups(open);
   const { data: vaults = [] } = useVaults(open && type === 'mail');
+  const { data: queues = [] } = useQueues(open && type === 'queue');
   const taskId = Form.useWatch('taskId', form) as number | undefined;
   const vaultName = Form.useWatch(['config', 'vault'], form) as string | undefined;
   const authType = Form.useWatch(['config', 'authType'], form) as string | undefined;
@@ -103,7 +106,7 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
       taskId: trigger?.taskId,
       agent: trigger?.agentId ? `agent:${trigger.agentId}` : trigger?.agentGroupId ? `group:${trigger.agentGroupId}` : AGENT_TRIGGER_TYPES.includes(initialType) ? undefined : ANY_AGENT,
       isActive: trigger?.isActive ?? true,
-      config: { filter: '*.*', event: 'created', port: 993, security: 'ssl', authType: 'password', folder: initialType === 'mail' ? 'INBOX' : undefined, intervalSeconds: 60, ...(trigger?.config ?? {}) },
+      config: { filter: '*.*', event: 'created', port: 993, security: 'ssl', authType: 'password', folder: initialType === 'mail' ? 'INBOX' : undefined, intervalSeconds: 60, maxRuns: 1, ...(trigger?.config ?? {}) },
       ...Object.fromEntries(Object.entries(trigger?.inputs ?? {}).map(([name, value]) => [`input:${name}`, typeof value === 'string' ? value : JSON.stringify(value)])),
     });
   }, [open, trigger, form]);
@@ -322,8 +325,28 @@ export function TriggerFormModal({ open, trigger, onClose, onToken }: TriggerFor
           </Form.Item>
         )}
 
-        {type === 'webhook' && (
-          <div style={{ color: palette.textMuted, fontSize: 13, marginBottom: 16 }}>
+        {type === 'queue' && (
+          <>
+            <div className="grid grid-cols-[1fr_200px] gap-x-4">
+              <Form.Item name={['config', 'queue']} label={t('Queue')} rules={[{ required: true, message: t('Choose the queue') }]}>
+                <Select
+                  showSearch
+                  placeholder={t('Queue to watch')}
+                  options={queues.map((queue) => ({ value: queue.name, label: t('{name} ({count} new)', { name: queue.name, count: queue.counts.New }) }))}
+                />
+              </Form.Item>
+              <Form.Item name={['config', 'maxRuns']} label={t('Runs at once')} extra={t('Up to {count}', { count: QUEUE_TRIGGER_MAX_RUNS })}>
+                <InputNumber min={1} max={QUEUE_TRIGGER_MAX_RUNS} className="w-full" />
+              </Form.Item>
+            </div>
+            <div style={{ color: palette.textMuted, fontSize: 13, marginTop: -8, marginBottom: 16 }}>
+              {t('While the queue has new items, the task starts (on more agents when Runs at once is higher), so it should take them with')} <code>loop --type:queue</code>.{' '}
+              {t('A run that takes no item is not started again until new items arrive.')}
+            </div>
+          </>
+        )}
+
+        {type === 'webhook' && (          <div style={{ color: palette.textMuted, fontSize: 13, marginBottom: 16 }}>
             {t('The trigger gets a web address and a token when it is created.')} {t('Other systems call it with')} <code>POST</code>;{' '}
             {t('the request body reaches the task as')} <code>$trigger.Body$</code>.
           </div>

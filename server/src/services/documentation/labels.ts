@@ -115,6 +115,7 @@ const EN = {
   'trigger.mail': 'E-mail',
   'trigger.webhook': 'Webhook',
   'trigger.hotkey': 'Hotkey',
+  'trigger.queue': 'Work queue',
 } as const;
 
 export type DocumentationLabel = keyof typeof EN;
@@ -230,6 +231,7 @@ const TR: Record<DocumentationLabel, string> = {
   'trigger.mail': 'E-posta',
   'trigger.webhook': 'Webhook',
   'trigger.hotkey': 'Kısayol tuşu',
+  'trigger.queue': 'İş kuyruğu',
 };
 
 const DICTIONARIES: Record<DocumentationLanguage, Record<DocumentationLabel, string>> = { en: EN, tr: TR };

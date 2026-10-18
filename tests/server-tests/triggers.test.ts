@@ -4,6 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 import {
   AGENT_EVENTS,
   AGENT_NAMESPACE,
+  QUEUE_EVENTS,
   TRIGGER_EVENTS,
   type AgentDto,
   type AgentTrigger,
@@ -14,6 +15,7 @@ import {
   type TriggerDto,
   type TriggerWithToken,
   type VaultDto,
+  type WorkQueueDto,
 } from '@task1/shared';
 import { urlForLog } from '../../server/src/app.js';
 import { TEST_AGENT_TOKEN, bearer, createTestApp, login, resetData, sleep } from './setup/helpers.js';
@@ -403,6 +405,79 @@ describe('event triggers', () => {
 
     await robot.socket.emitWithAck(TRIGGER_EVENTS.problem, { triggerId: trigger.id, message: 'The mailbox refused the sign-in' });
     expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>()).toMatchObject({ lastStatus: 'Failed', lastMessage: 'The mailbox refused the sign-in' });
+  });
+});
+
+describe('queue triggers', () => {
+  /** A robot whose runs work the queue (next/complete until it is empty) when `works` says so. */
+  async function connectWorker(name: string, queue: string, works: () => boolean): Promise<FakeAgent> {
+    const agent = await connectAgent(name, () => false);
+    agent.socket.on(AGENT_EVENTS.execute, (payload: ExecuteTaskPayload) => {
+      void (async () => {
+        await sleep(20);
+        for (let round = 0; works() && round < 50; round++) {
+          const taken = (await agent.socket.emitWithAck(QUEUE_EVENTS.request, { action: 'next', executionId: payload.executionId, queue })) as { item: { id: string } | null };
+          if (!taken.item) break;
+          await agent.socket.emitWithAck(QUEUE_EVENTS.request, { action: 'complete', executionId: payload.executionId, itemId: taken.item.id });
+        }
+        await agent.socket.emitWithAck(AGENT_EVENTS.complete, { executionId: payload.executionId, status: 'Completed' });
+      })().catch(() => undefined);
+    });
+    return agent;
+  }
+
+  async function createQueue(name: string): Promise<WorkQueueDto> {
+    const response = await call('POST', '/api/queues', { name });
+    expect(response.statusCode, response.body).toBe(201);
+    return response.json<WorkQueueDto>();
+  }
+
+  const newItems = async (queueId: number) => (await call('GET', '/api/queues')).json<WorkQueueDto[]>().find((queue) => queue.id === queueId)!.counts.New;
+
+  it('starts the task when items arrive, until the queue is empty, with the queue as the trigger input', async () => {
+    const task = await createSavedTask('Book invoices');
+    const queue = await createQueue('Invoices');
+    expect((await call('POST', '/api/triggers', { name: 'Q', type: 'queue', taskId: task.id, config: { queue: 'Nope' } })).json<{ message: string }>().message).toBe("Queue 'Nope' not found");
+    const robot = await connectWorker('Robot-Q', 'Invoices', () => true);
+    const { trigger } = await createTrigger({ name: 'Invoices arrive', type: 'queue', taskId: task.id, config: { queue: 'Invoices' } });
+    expect(trigger.config).toEqual({ queue: 'Invoices', maxRuns: 1 });
+    // An empty queue starts nothing.
+    await sleep(300);
+    expect(robot.executions).toHaveLength(0);
+
+    await call('POST', `/api/queues/${queue.id}/items`, [{ data: { no: 1 } }, { data: { no: 2 } }, { data: { no: 3 } }]);
+    await until(() => newItems(queue.id), (count) => count === 0);
+    expect(robot.executions[0]!.inputs.trigger).toMatchObject({ Queue: 'Invoices', Waiting: 3 });
+    await until(() => call('GET', '/api/executions').then((response) => response.json<{ items: ExecutionDto[] }>().items), (items) => items.length > 0 && items.every((item) => item.status === 'Completed'));
+    // One run at a time took all three.
+    expect(robot.executions).toHaveLength(1);
+
+    // Items added later start it again.
+    await call('POST', `/api/queues/${queue.id}/items`, [{ data: { no: 4 } }]);
+    await until(() => robot.executions, (executions) => executions.length === 2);
+    await until(() => newItems(queue.id), (count) => count === 0);
+    expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>()).toMatchObject({ lastStatus: 'Started', fireCount: 2 });
+  });
+
+  it('does not start a task over and over when its run takes no item', async () => {
+    const task = await createSavedTask('Ignores the queue');
+    const queue = await createQueue('Orders');
+    let works = false;
+    const robot = await connectWorker('Robot-Idle', 'Orders', () => works);
+    const { trigger } = await createTrigger({ name: 'Orders arrive', type: 'queue', taskId: task.id, config: { queue: 'Orders' } });
+
+    await call('POST', `/api/queues/${queue.id}/items`, [{ data: { no: 1 } }]);
+    await until(() => robot.executions, (executions) => executions.length === 1);
+    // The run ended with the item still waiting: the checks (every 100 ms here) leave it alone.
+    await sleep(800);
+    expect(robot.executions).toHaveLength(1);
+    expect((await call('GET', `/api/triggers/${trigger.id}`)).json<TriggerDto>().lastMessage).toBe('The last run took no item from the queue: new items start the task again');
+
+    // A new item starts it again; this time the run works the queue.
+    works = true;
+    await call('POST', `/api/queues/${queue.id}/items`, [{ data: { no: 2 } }]);
+    await until(() => newItems(queue.id), (count) => count === 0);
+    expect(robot.executions).toHaveLength(2);
   });
 });
 

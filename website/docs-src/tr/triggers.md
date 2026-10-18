@@ -8,6 +8,7 @@ Bir tetikleyici, bir şey olduğunda bir görevi başlatır; tıpkı bir [zamanl
 | **Mail** | bir posta kutusuna koşula uyan bir posta geldiğinde | görevi de çalıştıran ajan |
 | **Webhook** | başka bir sistem tetikleyicinin web adresini çağırdığında | sunucu; görev herhangi bir boştaki ajanda, bir grupta veya tek bir ajanda çalışır |
 | **Hotkey** | biri ajan makinesinde bir tuş kombinasyonuna bastığında | görevi de çalıştıran ajan (tepsi uygulaması) |
+| **Work queue** | bir [iş kuyruğunda](queues.html) yeni öğeler olduğunda | sunucu; görev herhangi bir boştaki ajanda, bir grupta veya tek bir ajanda çalışır |
 
 Zamanlamalar gibi tetikleyiciler de görevin **genel sürümünü**, tetikleyiciyi oluşturan kullanıcı adına çalıştırır (o kullanıcının [kasa](vaults.html) erişimi geçerlidir). Görevini, ajanını, ayarlarını veya girdilerini değiştiren ya da webhook belirtecini yenileyen kullanıcı tetikleyiciyi devralır: o andan itibaren onun kasa erişimi geçerli olur. Bir tetikleyicinin başlattığı çalıştırmalar, [çalıştırma sayfalarında](running-tasks.html) **Started by** altında tetikleyicinin adını gösterir.
 
@@ -26,6 +27,7 @@ log --message:"New file: $trigger.Path$"
 | Mail | `Id`, `From`, `FromName`, `To`, `Cc`, `Subject`, `Date`, `Body`, `HtmlBody`, `Attachments` (adlar), `Folder` |
 | Webhook | `Body` (JSON record veya liste olarak; diğer gövdeler metin olarak), `Query` (adresin parametreleri), `ContentType`, `ReceivedAt` |
 | Hotkey | `Keys`, `Machine`, `UserName`, `Time` |
+| Work queue | `Queue` (adı), `Waiting` (çalıştırma başladığında yeni öğe sayısı), `ReceivedAt` |
 
 Bir postanın `Id` değeri `mail` komutuyla kullanılabilir; örneğin eklerini kaydetmek için:
 
@@ -44,7 +46,7 @@ Tetikleyici, görevin diğer girdilerine de sabit değerler verebilir (tetikleyi
 |---|---|
 | **Name** | Örneğin *New invoices*. |
 | **Task** | Çalıştırılacak görev. Genel sürümü olmayan görevler seçilemez. |
-| **Agent** | File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook: **Any available agent**, bir ajan grubu veya tek bir ajan. Tetikleyiciler yalnızca gözetimsiz robot ajanlarda çalışır; iş istasyonu ajanları seçilemez. |
+| **Agent** | File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook ve iş kuyruğu tetikleyicileri: **Any available agent**, bir ajan grubu veya tek bir ajan. Tetikleyiciler yalnızca gözetimsiz robot ajanlarda çalışır; iş istasyonu ajanları seçilemez. |
 | **Active** | Tetikleyicinin görevi başlatıp başlatmayacağı. |
 
 ### File tetikleyicileri {#file-triggers}
@@ -93,6 +95,26 @@ curl -X POST "https://rpa-server/api/hooks/12" \
 
 Hotkey'ler, ajan makinesinde biri oturum açmışken ve Botream Agent tepsi uygulaması çalışırken çalışır.
 
+### İş kuyruğu tetikleyicileri {#queue-triggers}
+
+| Alan | Açıklama |
+|---|---|
+| **Queue** | İzlenecek [iş kuyruğu](queues.html); listede her kuyruğun kaç yeni öğesi olduğu görünür. |
+| **Runs at once** | 1 ile 20 arası (varsayılan 1): kuyruğu aynı anda, farklı ajanlarda kaç çalıştırmanın işleyebileceği. |
+
+Kuyrukta **yeni** öğeler oldukça görev başlar. Görev öğeleri, kuyruk boşalana kadar işleyen `loop --type:queue` ile almalıdır:
+
+```botream
+loop --type:queue --queue:Invoices --variable:item
+    runtask --name:"BookInvoice" --invoice:$item.Data$
+endloop
+```
+
+- Sunucu kuyruğu öğe eklendiği anda (bir görevle, **Queues** sayfasından veya API ile), başarısız bir öğe geri gönderildiğinde, bir çalıştırma bittiğinde, bir ajan boşaldığında ve birkaç saniyede bir denetler.
+- **Runs at once** 1'den büyükse, bekleyen öğe sayısı süren çalıştırma sayısından fazla oldukça her denetimde, bu sayıya kadar bir çalıştırma daha başlar.
+- Bir çalıştırma bittiğinde kalan öğeler (bu arada eklenenler veya yeniden deneme için geri gönderilenler) sonraki çalıştırmayı başlatır.
+- **Hiç** öğe almayan bir çalıştırmadan sonra (örneğin kuyruğu kullanmayan ya da hemen hata veren bir görev) görev, yeni öğeler gelene kadar yeniden başlatılmaz. Bu sırada tetikleyici *The last run took no item from the queue* gösterir.
+- Boş ajan yoksa tetikleyici **Waiting for an agent** gösterir ve sunucu bir sonraki denetimde yeniden dener. Öğeler kuyrukta beklediği için hiçbir şey kaybolmaz.
 ## Ajan meşgul olduğunda {#when-the-agent-is-busy}
 
 Bir ajan aynı anda bir görev çalıştırır. Boş ajan bulamayan bir olay sunucuda bekler ve tetikleyici, bekleyen olay sayısıyla birlikte **Waiting for an agent** gösterir. Sunucu birkaç saniyede bir, en eski olaydan başlayarak yeniden dener. Olaylar en fazla bir saat (ve tetikleyici başına en fazla 1.000 olay) bekler; sonra bırakılır ve tetikleyici bunu belirtir. Bekleyen olaylar veritabanında tutulur, bu yüzden sunucu yeniden başlatılsa da kaybolmaz. Kapatılan bir tetikleyicinin bekleyen olayları silinir.

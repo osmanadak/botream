@@ -8,6 +8,7 @@ A work queue holds work items (one invoice, one order, one request) that a task 
 - A **work item** carries its **data** (a record or any value), an optional **reference** (a business key such as the invoice number) and a **priority**.
 - A producer adds items: a task with `queue --action:add`, a person on the **Queues** page, or another system through the [API](api.html).
 - A worker task takes items one at a time. Several agents can work the same queue at once; an item is never given to two runs.
+- A [work queue trigger](triggers.html#queue-triggers) starts the worker task when items arrive; a [schedule](schedules.html) works too.
 - Items are taken by **priority** (highest first), then in the order they arrived.
 
 Queues are stored in the Botream database; no extra component is needed.

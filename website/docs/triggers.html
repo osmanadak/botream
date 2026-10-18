@@ -22,7 +22,7 @@
   </div>
   <a class="site-link" href="../">Website</a>
   <a class="lang-link" href="tr/triggers" hreflang="tr" lang="tr">Türkçe</a>
-  <span class="version">v0.1.12</span>
+  <span class="version">v0.1.14</span>
 </header>
 <div class="shell">
   <nav class="sidebar" aria-label="Docs"><a class="nav-site" href="../">← Website</a><div class="nav-group"><div class="nav-title">Getting started</div><ul><li><a href="./">Botream documentation</a></li><li><a href="quick-start">Quick start</a></li><li><a href="install-server">Install the server</a></li><li><a href="install-agent">Install agents</a></li><li><a href="install-extension">Install the browser extension</a></li><li><a href="upgrade-backup">Upgrade, back up and uninstall</a></li></ul></div><div class="nav-group"><div class="nav-title">Building tasks</div><ul><li><a href="editor">The task editor</a></li><li><a href="dsl">The task language (DSL)</a></li><li><a href="variables">Variables and data types</a></li><li><a href="formulas">Formulas</a></li><li><a href="web-automation">Web automation</a></li><li><a href="desktop-automation">Desktop automation</a></li><li><a href="sap">SAP automation</a></li><li><a href="recorder">Recording</a></li><li><a href="finding-elements">Finding elements reliably</a></li><li><a href="error-handling">Error handling and retries</a></li><li><a href="versions">Versions and workspaces</a></li><li><a href="documentation">Task documentation</a></li><li><a href="debugging">Debugging</a></li><li><a href="ai">AI features</a></li></ul></div><div class="nav-group"><div class="nav-title">Running automations</div><ul><li><a href="agents">Agents</a></li><li><a href="running-tasks">Running tasks</a></li><li><a href="schedules">Schedules</a></li><li><a href="triggers" aria-current="page">Triggers</a></li><li><a href="queues">Work queues</a></li><li><a href="inbox">Inbox and human tasks</a></li><li><a href="vaults">Vaults and credentials</a></li><li><a href="performance">Performance measurement</a></li></ul></div><div class="nav-group"><div class="nav-title">Administration</div><ul><li><a href="users-roles">Users and roles</a></li><li><a href="settings">Settings</a></li><li><a href="licenses">Licenses</a></li><li><a href="monitoring">Monitoring and administration</a></li></ul></div><div class="nav-group"><div class="nav-title">Reference</div><ul><li><a href="commands">Command reference</a></li><li class="nested"><a href="commands-variables">Variables</a></li><li class="nested"><a href="commands-condition">Condition</a></li><li class="nested"><a href="commands-loop">Loop</a></li><li class="nested"><a href="commands-flow-control">Flow Control</a></li><li class="nested"><a href="commands-error-handling">Error Handling</a></li><li class="nested"><a href="commands-wait-delay">Wait &amp; Delay</a></li><li class="nested"><a href="commands-messages-logs">Messages &amp; Logs</a></li><li class="nested"><a href="commands-web">Web</a></li><li class="nested"><a href="commands-desktop">Desktop</a></li><li class="nested"><a href="commands-sap">SAP</a></li><li class="nested"><a href="commands-data">Data</a></li><li class="nested"><a href="commands-files-folders">Files &amp; Folders</a></li><li class="nested"><a href="commands-email-api">Email &amp; API</a></li><li class="nested"><a href="commands-scripts-programs">Scripts &amp; Programs</a></li><li class="nested"><a href="commands-ai">AI</a></li><li><a href="api">REST API</a></li><li><a href="troubleshooting">Troubleshooting and FAQ</a></li></ul></div></nav>
@@ -58,6 +58,11 @@
 <td>someone presses a key combination on the agent machine</td>
 <td>the agent (its tray app), which also runs the task</td>
 </tr>
+<tr>
+<td><strong>Work queue</strong></td>
+<td>a <a href="queues">work queue</a> has new items</td>
+<td>the server; the task runs on any free agent, a group or one agent</td>
+</tr>
 </tbody></table>
 </div><p>Like schedules, triggers run the task&#39;s <strong>public version</strong> on behalf of the user who created the trigger (that user&#39;s <a href="vaults">vault</a> access applies). Whoever changes its task, agent, settings or inputs, or renews its webhook token, takes it over: from then on their vault access applies. Runs started by a trigger show its name under <strong>Started by</strong> on the <a href="running-tasks">execution pages</a>.</p>
 <h2 id="the-event-in-the-task"><a class="anchor" href="#the-event-in-the-task" aria-hidden="true">#</a>The event in the task</h2>
@@ -87,6 +92,10 @@
 <td>Hotkey</td>
 <td><code>Keys</code>, <code>Machine</code>, <code>UserName</code>, <code>Time</code></td>
 </tr>
+<tr>
+<td>Work queue</td>
+<td><code>Queue</code> (its name), <code>Waiting</code> (new items when the run started), <code>ReceivedAt</code></td>
+</tr>
 </tbody></table>
 </div><p>A mail&#39;s <code>Id</code> works with the <code>mail</code> command, for example to save its attachments:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>trigger <span class="tok-param">--type:</span>record <span class="tok-param">--required:</span>false
@@ -111,7 +120,7 @@
 </tr>
 <tr>
 <td><strong>Agent</strong></td>
-<td>File, mail and hotkey triggers: the agent that watches and runs the task. Webhooks: <strong>Any available agent</strong>, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen.</td>
+<td>File, mail and hotkey triggers: the agent that watches and runs the task. Webhook and work queue triggers: <strong>Any available agent</strong>, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen.</td>
 </tr>
 <tr>
 <td><strong>Active</strong></td>
@@ -193,6 +202,34 @@
 <h3 id="hotkey-triggers"><a class="anchor" href="#hotkey-triggers" aria-hidden="true">#</a>Hotkey triggers</h3>
 <p>Click the <strong>Key combination</strong> field and press the keys, for example <code>Ctrl+Shift+F9</code>. A combination needs Ctrl, Alt, Shift or Win, except F-keys, Pause and Print Screen, which may stand alone. Two hotkey triggers of an agent cannot share a combination, and a combination another program holds is refused (the trigger shows why).</p>
 <p>Hotkeys work while someone is signed in on the agent machine and the Botream Agent tray app runs.</p>
+<h3 id="queue-triggers"><a class="anchor" href="#queue-triggers" aria-hidden="true">#</a>Work queue triggers</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Queue</strong></td>
+<td>The <a href="queues">work queue</a> to watch; the list shows how many new items each has.</td>
+</tr>
+<tr>
+<td><strong>Runs at once</strong></td>
+<td>1 to 20 (default 1): how many runs may work the queue at the same time, on different agents.</td>
+</tr>
+</tbody></table>
+</div><p>While the queue has <strong>new</strong> items, the task starts. It should take them with <code>loop --type:queue</code>, which works the queue until it is empty:</p>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>queue <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--variable:</span>item
+    <span class="tok-cmd">runtask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;BookInvoice&quot;</span> <span class="tok-param">--invoice:</span><span class="tok-var">$item.Data$</span>
+<span class="tok-cmd">endloop</span></code></pre>
+<ul>
+<li>The server checks the queue as soon as items are added (by a task, on the <strong>Queues</strong> page or through the API) or a failed item is put back, when a run ends and an agent becomes free, and every few seconds.</li>
+<li>With <strong>Runs at once</strong> above 1, one more run starts at each check while more items wait than runs are going, up to that number.</li>
+<li>Items left when a run ends (added meanwhile, or put back for a retry) start the next run.</li>
+<li>A run that took <strong>no</strong> item, for example a task that does not use the queue or fails at once, is not started again until new items arrive. The trigger shows <em>The last run took no item from the queue</em> meanwhile.</li>
+<li>When no agent is free, the trigger shows <strong>Waiting for an agent</strong> and the server tries again at the next check. The items wait in the queue, so nothing is dropped.</li>
+</ul>
 <h2 id="when-the-agent-is-busy"><a class="anchor" href="#when-the-agent-is-busy" aria-hidden="true">#</a>When the agent is busy</h2>
 <p>An agent runs one task at a time. An event that finds no free agent waits on the server, and the trigger shows <strong>Waiting for an agent</strong> with the number of waiting events. The server tries again every few seconds, oldest event first. Events wait up to an hour (and at most 1,000 per trigger); then they are dropped and the trigger says so. Waiting events are kept in the database, so they survive a server restart. Turning a trigger off drops its waiting events.</p>
 <p>Events an agent notices while it cannot reach the server wait on the agent and are sent when it is connected again (up to an hour), also when the agent is restarted meanwhile.</p>
@@ -205,9 +242,9 @@
       <a class="prev" href="schedules"><span>Previous</span>Schedules</a>
       <a class="next" href="queues"><span>Next</span>Work queues</a>
     </nav>
-    <footer class="footer">Botream 0.1.12 · Generated 2026-10-17</footer>
+    <footer class="footer">Botream 0.1.14 · Generated 2026-10-18</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#the-event-in-the-task">The event in the task</a></li><li class="d2"><a href="#create-a-trigger">Create a trigger</a></li><li class="d3"><a href="#file-triggers">File triggers</a></li><li class="d3"><a href="#mail-triggers">Mail triggers</a></li><li class="d3"><a href="#webhook-triggers">Webhook triggers</a></li><li class="d3"><a href="#hotkey-triggers">Hotkey triggers</a></li><li class="d2"><a href="#when-the-agent-is-busy">When the agent is busy</a></li><li class="d2"><a href="#the-triggers-page">The Triggers page</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#the-event-in-the-task">The event in the task</a></li><li class="d2"><a href="#create-a-trigger">Create a trigger</a></li><li class="d3"><a href="#file-triggers">File triggers</a></li><li class="d3"><a href="#mail-triggers">Mail triggers</a></li><li class="d3"><a href="#webhook-triggers">Webhook triggers</a></li><li class="d3"><a href="#hotkey-triggers">Hotkey triggers</a></li><li class="d3"><a href="#queue-triggers">Work queue triggers</a></li><li class="d2"><a href="#when-the-agent-is-busy">When the agent is busy</a></li><li class="d2"><a href="#the-triggers-page">The Triggers page</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>
