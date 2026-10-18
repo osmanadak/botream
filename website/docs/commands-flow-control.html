@@ -35,6 +35,11 @@
 <p class="block-note">Block command: <code>step</code> … <code>endstep</code>.</p>
 <h4>Parameters</h4>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--description</code></td><td>text</td><td></td><td>What this step does, e.g. &quot;Log in to the portal&quot;</td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">step</span> <span class="tok-param">--description:</span><span class="tok-str">&quot;Log in to the portal&quot;</span>
+    <span class="tok-cmd">browser</span> <span class="tok-param">--action:</span>open <span class="tok-param">--url:</span><span class="tok-str">&quot;https://portal.example.com&quot;</span> <span class="tok-param">--output:</span>web
+    <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@id='login']&quot;</span>
+<span class="tok-cmd">endstep</span></code></pre>
 </section>
 <section class="command" id="runtask">
 <h2 id="runtask-heading"><code>runtask</code> <span class="command-label">Run task</span></h2>
@@ -53,12 +58,9 @@
 <tr><td><code>--name</code></td><td>text</td><td></td><td>Another task to stop: every run of it that is waiting or running, on any agent (its name, or folder path when several folders have it)</td></tr>
 <tr><td><code>--output</code></td><td>variable name</td><td></td><td>With --name: variable that receives how many runs were stopped</td></tr></tbody></table></div>
 <h4>Examples</h4>
-<pre class="code"><code class="language-botream"><span class="tok-cmd">stoptask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;No orders today&quot;</span>            # ends the run, Completed (finally runs, catch does not see it)
-<span class="tok-cmd">stoptask</span> <span class="tok-param">--scope:</span>task                           # ends only this task: a called task returns to its caller
-<span class="tok-cmd">pausetask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Check the invoice&quot;</span> <span class="tok-param">--timeout:</span>600
-<span class="tok-cmd">stoptask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Finance/Import&quot;</span> <span class="tok-param">--output:</span>stopped
-<span class="tok-cmd">pausetask</span> <span class="tok-param">--name:</span>Export
-<span class="tok-cmd">resumetask</span> <span class="tok-param">--name:</span>Export</code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">stoptask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;No orders today&quot;</span>
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--scope:</span>task
+<span class="tok-cmd">stoptask</span> <span class="tok-param">--name:</span><span class="tok-str">&quot;Finance/Import&quot;</span> <span class="tok-param">--output:</span>stopped</code></pre>
 </section>
 <section class="command" id="pausetask">
 <h2 id="pausetask-heading"><code>pausetask</code> <span class="command-label">Pausetask</span></h2>
@@ -68,6 +70,9 @@
 <tr><td><code>--timeout</code></td><td>number</td><td><code>0</code></td><td>Seconds after which the run goes on by itself; 0 waits until resumed</td></tr>
 <tr><td><code>--name</code></td><td>text</td><td></td><td>Another task to pause: every run of it that is running, on any agent (resume it with resumetask or in the web app)</td></tr>
 <tr><td><code>--output</code></td><td>variable name</td><td></td><td>With --name: variable that receives how many runs were paused</td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">pausetask</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Check the invoice&quot;</span> <span class="tok-param">--timeout:</span>600
+<span class="tok-cmd">pausetask</span> <span class="tok-param">--name:</span>Export <span class="tok-param">--output:</span>paused</code></pre>
 </section>
 <section class="command" id="resumetask">
 <h2 id="resumetask-heading"><code>resumetask</code> <span class="command-label">Resumetask</span></h2>
@@ -75,6 +80,8 @@
 <h4>Parameters</h4>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name</code> <span class="req">required</span></td><td>text</td><td></td><td>The task to resume: its name, or folder path when several folders have it</td></tr>
 <tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives how many runs were resumed</td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">resumetask</span> <span class="tok-param">--name:</span>Export <span class="tok-param">--output:</span>resumed</code></pre>
 </section>
 <section class="command" id="queue">
 <h2 id="queue-heading"><code>queue</code> <span class="command-label">Queue</span></h2>

@@ -53,13 +53,22 @@
 <td>Botream Agent (tepsi uygulaması ve <code>BotreamAgent</code> Windows hizmeti) ve tarayıcı eklentisi</td>
 </tr>
 </tbody></table>
-</div><p>Şu sırayla kurun:</p>
-<ol>
-<li>SQL Server</li>
-<li>Botream Server</li>
-<li>Tarayıcıda ilk çalıştırma kurulumu</li>
-<li>Ajanlar (<a href="install-agent">Ajanları kurun</a>)</li>
-</ol>
+</div><div class="arch">
+  <div><div class="node"><b>Tarayıcılar</b><small>Web uygulaması: görev oluşturma, çalıştırma ve izleme</small></div></div>
+  <div class="link">HTTP<br>port 3000</div>
+  <div class="node server"><b>Botream Server</b><small>Web uygulaması · API · zamanlayıcı<br><code>BotreamServer</code> hizmeti</small><div class="db">SQL Server · <code>Botream</code> veritabanı</div></div>
+  <div class="link">ajanın açtığı<br>canlı bağlantı</div>
+  <div><div class="node"><b>Robot makineler</b><small>Botream Agent, gözetimsiz</small></div><div class="node"><b>İş istasyonları</b><small>Botream Agent + tarayıcı eklentisi</small></div></div>
+</div>
+
+<p>Şu sırayla kurun:</p>
+<div class="flow">
+  <div><b>SQL Server</b><span>2019 veya üzeri; Express yeterli</span></div>
+  <div><b>Botream Server</b><span>Sunucuya <code>Botream-Server-&lt;version&gt;.msi</code></span></div>
+  <div><b>İlk çalıştırma kurulumu</b><span>Sunucudaki tarayıcıda: veritabanı, yönetici</span></div>
+  <div><b><a href="install-agent">Ajanlar</a></b><span>Her makineye <code>Botream-Agent-&lt;version&gt;.msi</code></span></div>
+</div>
+
 <h2 id="requirements"><a class="anchor" href="#requirements" aria-hidden="true">#</a>Gereksinimler</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -101,6 +110,15 @@
 <li><p><strong>Destination Folder</strong> — kurulum klasörü. Varsayılan: <code>C:\Program Files\Botream Server</code>.</p>
 </li>
 <li><p><strong>Port</strong> — tarayıcıların ve ajanların Botream&#39;e ulaşmak için kullandığı port (varsayılan 3000). Kurulum bu portu Windows Güvenlik Duvarı&#39;nda açar. 3000 başka bir uygulama tarafından kullanılıyorsa başka bir port seçin.</p>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: Port">
+  <div class="msi-title"><img src="../../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-banner"><b>Port</b><span>The port browsers and agents use to reach Botream.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Port (default 3000):</span><span class="msi-input short msi-mark">3000</span></div>
+    <p>Choose another port if 3000 is already used on this server. The Windows firewall is opened for it so agents on other machines can connect. After the installation Botream opens in the browser to finish the setup.</p>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>Port sayfası: başka bir uygulama kullanmıyorsa 3000.</figcaption></figure>
 </li>
 <li><p><strong>Database</strong> — SQL Server&#39;ın nerede olduğu:</p>
 <div class="table-wrap"><table>
@@ -127,15 +145,46 @@
 <td>Doğrudan kuruluma geçer</td>
 </tr>
 </tbody></table>
-</div></li>
+</div><figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: Database">
+  <div class="msi-title"><img src="../../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-banner"><b>Database</b><span>Botream keeps its data in a SQL Server database. Where is SQL Server?</span></div>
+  <div class="msi-body">
+    <span class="msi-radio on">On this computer</span>
+    <span class="msi-hint">Setup finds the installed instances and, with your Windows account, creates the database and a SQL login for Botream, turning on TCP/IP and SQL Server logins if needed.</span>
+    <span class="msi-radio">On another computer</span>
+    <span class="msi-hint">A SQL Server on the network: you enter its address and a SQL login that may create the database.</span>
+    <span class="msi-radio">Decide later, in the browser</span>
+    <span class="msi-hint">The setup page that opens after the installation asks for the connection.</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>Database sayfası.</figcaption></figure>
+</li>
 <li><p>Seçiminize ait veritabanı ayrıntıları (aşağıya bakın).</p>
 </li>
 <li><p><strong>Ready to install</strong> — <strong>Install</strong> düğmesine tıklayın.</p>
 </li>
 <li><p>Son sayfada <strong>Open Botream in the browser to finish the setup</strong> seçeneğini işaretli bırakın ve <strong>Finish</strong> düğmesine tıklayın. İlk çalıştırma kurulumu tarayıcıda açılır.</p>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: Completed">
+  <div class="msi-title"><img src="../../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-exit"><div class="side"></div><div class="text"><b>Completed the Botream Server Setup Wizard</b><p>Click the Finish button to exit the Setup Wizard.</p><span class="msi-check on msi-mark">Open Botream in the browser to finish the setup</span></div></div>
+  <div class="msi-foot"><span class="msi-button off">&lt; Back</span><span class="msi-button default">Finish</span><span class="gap"></span><span class="msi-button off">Cancel</span></div>
+</div><figcaption>Kutuyu işaretli bırakın: ilk çalıştırma kurulumu tarayıcıda açılır.</figcaption></figure>
 </li>
 </ol>
 <h3 id="sql-server-on-this-computer"><a class="anchor" href="#sql-server-on-this-computer" aria-hidden="true">#</a>Bu bilgisayardaki SQL Server</h3>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: SQL Server on this computer">
+  <div class="msi-title"><img src="../../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-banner"><b>SQL Server on this computer</b><span>Choose the instance and how setup signs in to it.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Instance:</span><span class="msi-input combo">SQLEXPRESS</span></div>
+    <div class="msi-field"><span>Database:</span><span class="msi-input short">Botream</span></div>
+    <span class="msi-radio on">My Windows account (COMPANY\admin): setup creates a SQL login for Botream</span>
+    <span class="msi-radio">A SQL Server login:</span>
+    <div class="msi-row" style="margin: 6px 0 4px 20px; opacity: .45"><div class="msi-field"><span>Login:</span><span class="msi-input">&nbsp;</span></div><div class="msi-field"><span>Password:</span><span class="msi-input">&nbsp;</span></div></div>
+    <span class="msi-button msi-mark">Test connection</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>Windows hesabınızla kurulum, veritabanını ve Botream için bir SQL oturum açma hesabı oluşturur.</figcaption></figure>
 <ul>
 <li><strong>Instance:</strong> Kurulu örnekler listelenir; kullanılacak olanı seçin.</li>
 <li><strong>Database:</strong> Veritabanı adı (varsayılan <code>Botream</code>). Yoksa oluşturulur.</li>
@@ -148,6 +197,19 @@
 </ul>
 <p>Bu makinede SQL Server yoksa sihirbaz bunu belirtir. Önce SQL Server&#39;ı kurun veya diğer seçeneklerden birini kullanın.</p>
 <h3 id="sql-server-on-another-computer"><a class="anchor" href="#sql-server-on-another-computer" aria-hidden="true">#</a>Başka bir bilgisayardaki SQL Server</h3>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: SQL Server on another computer">
+  <div class="msi-title"><img src="../../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-banner"><b>SQL Server on another computer</b><span>The database is created if it does not exist yet.</span></div>
+  <div class="msi-body">
+    <div class="msi-row"><div class="msi-field" style="flex: 3"><span>Server (host name or IP):</span><span class="msi-input">sql01</span></div><div class="msi-field"><span>Port:</span><span class="msi-input">1433</span></div></div>
+    <span class="msi-hint">For a named instance, enter its fixed TCP port instead of the instance name.</span>
+    <div class="msi-field"><span>Database:</span><span class="msi-input short">Botream</span></div>
+    <div class="msi-row"><div class="msi-field"><span>SQL login:</span><span class="msi-input">botream</span></div><div class="msi-field"><span>Password:</span><span class="msi-input">••••••••••</span></div></div>
+    <span class="msi-check on">Trust the server's certificate (usual for SQL Server on the company network)</span>
+    <p style="margin-top: 10px"><span class="msi-button msi-mark">Test connection</span></p>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>Ağdaki bir SQL Server: adresi, veritabanı ve veritabanını oluşturabilen bir SQL oturum açma hesabı.</figcaption></figure>
 <ul>
 <li><strong>Server:</strong> Makine adı veya IP adresi. <strong>Port:</strong> varsayılan 1433. Adlandırılmış bir örnek için örnek adı yerine o örneğin sabit TCP portunu girin.</li>
 <li><strong>Database:</strong> Veritabanı adı (varsayılan <code>Botream</code>). Yoksa oluşturulur.</li>
@@ -161,16 +223,22 @@
 </blockquote>
 <p>Kurulum üç adımdan oluşur: <strong>Database</strong>, <strong>Administrator</strong> ve <strong>Done</strong>.</p>
 <ol>
-<li><strong>Database</strong><ul>
+<li><p><strong>Database</strong></p>
+<ul>
 <li>Veritabanını kurulum paketinde seçtiyseniz sayfa hazırlanan bağlantıyı (<strong>Server</strong>, <strong>Database</strong>, <strong>SQL login</strong>) gösterir ve denetler; siz de <strong>Next</strong> düğmesine tıklarsınız. <strong>Use a different SQL Server</strong> başka bir sunucu girmenizi sağlar.</li>
 <li><strong>Decide later, in the browser</strong> seçeneğini seçtiyseniz <strong>Server</strong>, <strong>Port</strong>, <strong>Database</strong>, <strong>SQL login</strong> ve <strong>Password</strong> bilgilerini girer, <strong>Test connection</strong> ve ardından <strong>Next</strong> düğmesine tıklarsınız. Veritabanı ve tabloları oluşturulur.</li>
 </ul>
+<p><span class="shot"><img src="../images/tr/setup-database.png" alt="Kurulum paketinin hazırladığı bağlantıyla Database adımı" width="592" height="607" loading="lazy"><span class="caption">Adım 1: kurulum paketinin hazırladığı bağlantı denetlenir.</span></span></p>
 </li>
-<li><strong>Administrator</strong> — tam erişime sahip ilk hesap: <strong>Username</strong> (en az 3 karakter), <strong>Email</strong>, <strong>Password</strong> (en az 8 karakter) ve <strong>Repeat password</strong>. <strong>Finish setup</strong> düğmesine tıklayın.</li>
-<li><strong>Done</strong> — sayfa iki anahtarı <strong>yalnızca bir kez</strong> gösterir:<ul>
+<li><p><strong>Administrator</strong> — tam erişime sahip ilk hesap: <strong>Username</strong> (en az 3 karakter), <strong>Email</strong>, <strong>Password</strong> (en az 8 karakter) ve <strong>Repeat password</strong>. <strong>Finish setup</strong> düğmesine tıklayın.</p>
+<p><span class="shot"><img src="../images/tr/setup-administrator.png" alt="Administrator adımı" width="592" height="562" loading="lazy"><span class="caption">Adım 2: ilk yönetici hesabı.</span></span></p>
+</li>
+<li><p><strong>Done</strong> — sayfa iki anahtarı <strong>yalnızca bir kez</strong> gösterir:</p>
+<ul>
 <li><strong>Agent registration token</strong> — ajanları kurarken girersiniz. Yöneticiler bunu daha sonra <strong>Administration → Agents → Install an agent</strong> altında yeniden görüntüleyebilir.</li>
 <li><strong>Encryption key</strong> — kasalardaki parolaları, e-posta parolasını ve yapay zekâ anahtarını şifreler. Bir kopyasını güvenli bir yerde saklayın: yeniden kurulumda saklanan parolaları okumak için gereklidir.</li>
 </ul>
+<p><span class="shot"><img src="../images/tr/setup-done.png" alt="İki anahtarla Done adımı" width="592" height="765" loading="lazy"><span class="caption">Adım 3: iki anahtarı da not edin; bir daha gösterilmezler.</span></span></p>
 </li>
 </ol>
 <p><strong>Open Botream</strong> düğmesine tıklayın. Sunucu yeniden başlatma gerektirmeden normal çalışmaya geçer ve yönetici hesabıyla oturum açabilirsiniz. Diğer kullanıcılar <strong>Administration → Users</strong> altında eklenir (<a href="users-roles">Kullanıcılar ve roller</a>).</p>

@@ -15,7 +15,7 @@ Bir görev bir kez tamamlanır: iki kişi aynı anda açarsa ikincisi *Someone e
 
 ### Görevi kimler görür {#who-sees-a-task}
 
-Görev, kimin tamamlayabileceğini `--assignee` ile belirtir: kullanıcı adları ve rol adları, virgülle ayrılmış. Kimseyi belirtmeyen bir görev herkes içindir; bir rolü belirten görev, rolleri arasında o rol bulunan herkes içindir. Admin rolünün üyeleri her görevi görür. Başkaları için olan bir görev Inbox'ınızda görünmez; adresiyle açmaya çalışırsanız *not found* yanıtı alırsınız.
+Görev, kimin tamamlayabileceğini `--assignee` ile belirtir: kullanıcı adları ve rol adları, virgülle ayrılmış. Kimseyi belirtmeyen bir görev herkes içindir; bir rolü belirten görev, rolleri arasında o rol bulunan herkes içindir. Bir ad, o adda bir rol varsa rol, yoksa kullanıcı adı olarak alınır; hangisi olduğunu belirtmek için `user:ad` veya `role:ad` yazın (`--assignee:"role:Finance, user:ayse"`); böylece bir rolle aynı adı taşıyan bir kullanıcı o rolün görevlerini görmez. Admin rolünün üyeleri her görevi görür. Başkaları için olan bir görev Inbox'ınızda görünmez; adresiyle açmaya çalışırsanız *not found* yanıtı alırsınız.
 
 ## Görevde kullanım {#in-a-task}
 

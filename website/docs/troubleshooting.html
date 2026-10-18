@@ -66,18 +66,25 @@
 <td>An administrator blocked the agent</td>
 <td>An administrator activates it again under <strong>Administration → Agents</strong>.</td>
 </tr>
+<tr>
+<td>This agent&#39;s identity does not match; reset its identity on the Agents page or reinstall the agent</td>
+<td>The secret the agent sends is not the one the server issued to it (for example a copied or restored installation)</td>
+<td>An agent manager chooses <strong>Reset identity</strong> for the agent under <strong>Administration → Agents</strong>; then restart the agent.</td>
+</tr>
 </tbody></table>
-</div><p>After a refusal like the last four, the agent tries again only once a minute, so fix the cause and click <strong>Reconnect</strong> in the tray menu instead of waiting. Network problems are retried automatically, with growing pauses of up to a minute.</p>
+</div><p>After a refusal like the last five, the agent tries again only once a minute, so fix the cause and click <strong>Reconnect</strong> in the tray menu instead of waiting. Network problems are retried automatically, with growing pauses of up to a minute.</p>
 <blockquote class="callout tip"><p><strong>Tip:</strong> On an installed agent, the settings belong to the machine and only an administrator can change them. If the <strong>Settings</strong> window shows <strong>Change as administrator</strong>, use it.</p>
 </blockquote>
 <h3 id="the-agent-connects-but-runs-nothing-waiting-for-approval"><a class="anchor" href="#the-agent-connects-but-runs-nothing-waiting-for-approval" aria-hidden="true">#</a>The agent connects but runs nothing (&quot;Waiting for approval&quot;)</h3>
-<p>When <strong>Require approval for new agents</strong> is on (<strong>Administration → Settings</strong>, Agents), a new agent waits for an administrator. The tray icon turns amber and shows &quot;Waiting for administrator approval&quot;. An administrator opens <strong>Administration → Agents</strong>, finds the agent marked <strong>Waiting for approval</strong> and chooses <strong>Approve</strong>. No task runs on the agent until then.</p>
+<p>When <strong>Require approval for new agents</strong> is on (<strong>Administration → Settings</strong>, Agents; on by default), a new agent waits for an administrator. The tray icon turns amber and shows &quot;Waiting for administrator approval&quot;. An administrator opens <strong>Administration → Agents</strong>, finds the agent marked <strong>Waiting for approval</strong> and chooses <strong>Approve</strong>. No task runs on the agent until then.</p>
 <h3 id="no-agent-is-online-or-several-agents-are-online"><a class="anchor" href="#no-agent-is-online-or-several-agents-are-online" aria-hidden="true">#</a>&quot;No agent is online&quot; or &quot;Several agents are online&quot;</h3>
 <p>These messages come from captures, recordings and the AI Task Generator, which need the agent on your own computer:</p>
 <ul>
 <li><strong>No agent is online</strong>: start the Botream Agent on your computer (Start menu → <strong>Botream Agent</strong>) and check that it is connected.</li>
-<li><strong>Several agents are online: choose the one on your computer</strong>: pick your agent in the dialog.</li>
+<li><strong>Several agents are online: choose the one on your computer</strong>: pick your agent in the dialog. The agent you last captured with in this browser (or your own workstation) is already selected.</li>
 <li><strong>Agent &#39;…&#39; is offline</strong> or <strong>is not approved</strong>: see the sections above.</li>
+<li><strong>No agent you may capture on is online</strong>, <strong>&#39;…&#39; is another person&#39;s workstation agent</strong> or <strong>&#39;…&#39; is a workstation agent without an owner</strong>: only a workstation&#39;s owner and people with <strong>Manage agents</strong> capture on it. An agent manager sets the owner with <strong>Set owner…</strong> under <strong>Administration → Agents</strong> (see <a href="agents#who-may-use-an-agent-by-hand">Agents</a>).</li>
+<li><strong>Capturing on the robot agent &#39;…&#39; is not allowed</strong>: an agent manager switches on <strong>Allow capture by task editors</strong> for that agent under <strong>Administration → Agents</strong>.</li>
 </ul>
 <h3 id="the-agent-does-not-appear-in-the-tray"><a class="anchor" href="#the-agent-does-not-appear-in-the-tray" aria-hidden="true">#</a>The agent does not appear in the tray</h3>
 <p>Check that the <strong>BotreamAgent</strong> Windows service is running. It starts the tray app on the signed-in user&#39;s desktop. If a user exits the tray app on a workstation, it stays closed until the next sign-in; start it again from the Start menu (<strong>Botream Agent</strong>). On an unattended robot it is started again automatically.</p>
@@ -192,7 +199,8 @@
 <li><strong>Is the scheduler running?</strong> The scheduler runs inside the Botream Server and needs SQL Server. When it cannot work, the <strong>Schedules</strong> page shows &quot;The scheduler is not working&quot;. <strong>Administration → System health</strong> shows its state and the last error. It recovers by itself once the database is reachable again.</li>
 <li><strong>What happened last time?</strong> The <strong>Last run</strong> column of the <strong>Schedules</strong> page shows the outcome of the last trigger; hover over it for the message:<ul>
 <li><strong>Skipped</strong>: there was no free agent, the agent was offline, or &quot;The previous run is still going&quot;. The schedule tries again at its next time.</li>
-<li><strong>Failed</strong>: for example &quot;The task has never been saved&quot; (the task has no public version: push it first, see <a href="versions">Versions</a>) or &quot;The task has been deleted&quot;.</li>
+<li><strong>Waiting for an agent</strong>: no agent was free and the schedule waits for one (see <a href="schedules#waiting-for-an-agent">Waiting for an agent</a>).</li>
+<li><strong>Failed</strong>: for example &quot;The task has never been saved&quot; (the task has no public version: push it first, see <a href="versions">Versions</a>), &quot;The task has been deleted&quot;, or the <a href="licenses">license</a> has expired.</li>
 </ul>
 </li>
 <li><strong>Is the target agent able to run it?</strong> The agent (or a member of the agent group) must be online, approved and not busy. For desktop work it needs a signed-in session: install machines that run schedules as <strong>Unattended robot</strong>.</li>
@@ -203,7 +211,7 @@
 <h3 id="a-user-forgot-their-password"><a class="anchor" href="#a-user-forgot-their-password" aria-hidden="true">#</a>A user forgot their password</h3>
 <p>An administrator opens <strong>Administration → Users</strong>, edits the user and enters a <strong>New password</strong>. Changing it signs the user out everywhere. Botream does not send password reset emails.</p>
 <h3 id="sign-in-is-refused-after-many-attempts"><a class="anchor" href="#sign-in-is-refused-after-many-attempts" aria-hidden="true">#</a>Sign-in is refused after many attempts</h3>
-<p>Sign-in attempts are rate limited (by default 10 per minute). Wait a minute and try again. For scripts, see <a href="api">REST API</a>.</p>
+<p>Sign-in attempts are rate limited (by default 10 per minute). Wait a minute and try again. After 5 failed sign-ins with one user name, that name also has to wait: 30 seconds, doubling with each further failure up to 15 minutes (see <a href="users-roles#signing-in-and-sessions">Signing in and sessions</a>). For scripts, see <a href="api">REST API</a>.</p>
 <h2 id="where-to-find-the-logs"><a class="anchor" href="#where-to-find-the-logs" aria-hidden="true">#</a>Where to find the logs</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -234,7 +242,7 @@
 </tr>
 <tr>
 <td>Agent settings</td>
-<td><code>C:\ProgramData\Botream\agent.json</code></td>
+<td><code>C:\ProgramData\Botream\agent.json</code> (the agent&#39;s identity is in <code>identity.dat</code> next to it)</td>
 </tr>
 <tr>
 <td>Server</td>

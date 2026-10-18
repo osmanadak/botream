@@ -46,7 +46,7 @@ Tetikleyici, görevin diğer girdilerine de sabit değerler verebilir (tetikleyi
 |---|---|
 | **Name** | Örneğin *New invoices*. |
 | **Task** | Çalıştırılacak görev. Genel sürümü olmayan görevler seçilemez. |
-| **Agent** | File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook ve iş kuyruğu tetikleyicileri: **Any available agent**, bir ajan grubu veya tek bir ajan. Tetikleyiciler yalnızca gözetimsiz robot ajanlarda çalışır; iş istasyonu ajanları seçilemez. |
+| **Agent (watches and runs)** / **Runs on** | File, mail ve hotkey tetikleyicileri: izleyen ve görevi çalıştıran ajan. Webhook ve iş kuyruğu tetikleyicileri: **Any available agent**, bir ajan grubu veya tek bir ajan. Tetikleyiciler yalnızca gözetimsiz robot ajanlarda çalışır; iş istasyonu ajanları seçilemez. |
 | **Active** | Tetikleyicinin görevi başlatıp başlatmayacağı. |
 
 ### File tetikleyicileri {#file-triggers}
@@ -85,7 +85,7 @@ curl -X POST "https://rpa-server/api/hooks/12" \
 ```
 
 - Token, `X-Botream-Token` başlığında veya adreste `?token=` olarak gönderilir. Yanlış veya eksik token, tetikleyici yokmuş gibi `404` döndürür.
-- Yanıt `202` ve `{"status": "Started", "executionId": "1042"}` ya da hiçbir ajan boş değilse `"Queued"` olur; kapatılmış bir tetikleyici `409` döndürür.
+- Yanıt `202` ve `{"status": "Started", "executionId": "1042"}` ya da hiçbir ajan boş değilse `"Queued"` olur; kapatılmış ya da çalıştırması başlatılamayan (örneğin görevi silinmiş) bir tetikleyici, nedeni `message` içinde olmak üzere `409` döndürür.
 - Tetikleyici menüsündeki **New token** token'ı değiştirir; eskisi hemen çalışmaz olur.
 - Adres oturum açma gerektirmez. Onu yalnızca çağıracak sistemlerle, tercihen HTTPS üzerinden paylaşın.
 
@@ -113,8 +113,9 @@ endloop
 - Sunucu kuyruğu öğe eklendiği anda (bir görevle, **Queues** sayfasından veya API ile), başarısız bir öğe geri gönderildiğinde, bir çalıştırma bittiğinde, bir ajan boşaldığında ve birkaç saniyede bir denetler.
 - **Runs at once** 1'den büyükse, bekleyen öğe sayısı süren çalıştırma sayısından fazla oldukça her denetimde, bu sayıya kadar bir çalıştırma daha başlar.
 - Bir çalıştırma bittiğinde kalan öğeler (bu arada eklenenler veya yeniden deneme için geri gönderilenler) sonraki çalıştırmayı başlatır.
-- **Hiç** öğe almayan bir çalıştırmadan sonra (örneğin kuyruğu kullanmayan ya da hemen hata veren bir görev) görev, yeni öğeler gelene kadar yeniden başlatılmaz. Bu sırada tetikleyici *The last run took no item from the queue* gösterir.
+- **Hiç** öğe almayan bir çalıştırmadan sonra (örneğin kuyruğu kullanmayan ya da hemen hata veren bir görev) görev, yeni öğeler gelene kadar yeniden başlatılmaz. Bu sırada tetikleyici **Problem** (*The last run took no item from the queue: new items start the task again*) gösterir.
 - Boş ajan yoksa tetikleyici **Waiting for an agent** gösterir ve sunucu bir sonraki denetimde yeniden dener. Öğeler kuyrukta beklediği için hiçbir şey kaybolmaz.
+
 ## Ajan meşgul olduğunda {#when-the-agent-is-busy}
 
 Bir ajan aynı anda bir görev çalıştırır. Boş ajan bulamayan bir olay sunucuda bekler ve tetikleyici, bekleyen olay sayısıyla birlikte **Waiting for an agent** gösterir. Sunucu birkaç saniyede bir, en eski olaydan başlayarak yeniden dener. Olaylar en fazla bir saat (ve tetikleyici başına en fazla 1.000 olay) bekler; sonra bırakılır ve tetikleyici bunu belirtir. Bekleyen olaylar veritabanında tutulur, bu yüzden sunucu yeniden başlatılsa da kaybolmaz. Kapatılan bir tetikleyicinin bekleyen olayları silinir.

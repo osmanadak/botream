@@ -193,6 +193,9 @@
 <tr><td><code>--keys</code> <span class="req">zorunlu</span></td><td>tuşlar</td><td></td><td>Yazılacak metin; özel tuşlar köşeli parantez içinde, ör. Hello[ENTER] veya [CTRL+A]. Düz bir [ için [[ kullanın</td></tr>
 <tr><td><code>--interval</code></td><td>sayı</td><td><code>0</code></td><td>Tuş vuruşları arasındaki milisaniye cinsinden gecikme</td></tr>
 <tr><td><code>--activate</code></td><td>true / false</td><td><code>true</code></td><td>Önce pencereyi öne getir</td></tr></tbody></table></div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;<span class="tok-var">$orderNo$</span>[TAB]<span class="tok-var">$amount$</span>[ENTER]&quot;</span>
+<span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+S]&quot;</span> <span class="tok-param">--interval:</span>50 <span class="tok-param">--activate:</span>false</code></pre>
 </section>
 <section class="command" id="mouse">
 <h2 id="mouse-heading"><code>mouse</code> <span class="command-label">Mouse</span></h2>

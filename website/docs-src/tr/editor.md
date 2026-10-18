@@ -47,12 +47,13 @@ Panellerin kenarlarını sürükleyerek boyutlarını değiştirebilirsiniz. Ort
 
 ## Komut paleti {#command-palette}
 
-**COMMANDS** sekmesi tüm komutları gruplar halinde listeler (**Variables**, **Condition**, **Loop**, **Flow Control**, **Error Handling**, **Wait & Delay**, **Messages & Logs**, **Web**, **Desktop**, **Data**, **Files & Folders**, **Email & API**, **Scripts & Programs**, **AI**). Aynı anda tek bir grup açık olur; bir komutun ne yaptığını okumak için fareyle üzerine gelin.
+**COMMANDS** sekmesi tüm komutları gruplar halinde listeler (**Variables**, **Condition**, **Loop**, **Flow Control**, **Error Handling**, **Wait & Delay**, **Messages & Logs**, **Web**, **Desktop**, **SAP**, **Data**, **Files & Folders**, **Email & API**, **Scripts & Programs**, **AI**). Aynı anda tek bir grup açık olur; bir komutun ne yaptığını okumak için fareyle üzerine gelin.
 
 - **Search commands** ada ve açıklamaya göre filtreler ve eşleşme içeren tüm grupları açar.
 - Bir komutu seçili bloğun ardına eklemek için üzerine **tıklayın** (seçili bir bölüm varsa onun içine, hiçbir şey seçili değilse sona eklenir).
 - Bir komutu tam istediğiniz yere bırakmak için **sürükleyin**; nereye düşeceğini mavi bir çizgi gösterir.
-- **Else if**, **Else**, **Catch** ve **Finally** bölümleri **If** ve **Try** altında listelenir. Bir If veya Try bloğu seçiliyken bunlardan birine tıklayın ya da bloğun üzerine sürükleyin.
+- **Else if**, **Else**, **Catch**, **Finally**, **Case** ve **Default** bölümleri **If**, **Try** ve **Switch** altında listelenir. Böyle bir blok seçiliyken bunlardan birine tıklayın ya da bloğun üzerine sürükleyin.
+- **Extract data** (**Web** grubunda **Capture**'ın hemen ardında) bir `capture --action:extract` bloğu ekler ve sihirbazını açar; bkz. [Web otomasyonu](web-automation.html#extracting-data-from-lists-and-multiple-pages).
 
 Salt okunur bir görevde paletin yerine bir not görünür: komut eklemek veya değiştirmek için görevi çekin.
 
@@ -64,16 +65,16 @@ Görev oluşturmanın en hızlı yolu: **Ctrl+K**'ye basın (ya da blokların ü
 - Bu şekilde bulunan bir eylem yeni blokta zaten seçili olur; örneğin **Excel · Read**, `excel --action:read` ekler.
 - **Enter** seçili bloğun ardına ekler ve özelliklerini açar. **Ctrl+Enter** ekler ve kutuyu açık tutar; böylece art arda birkaç blok eklenir. **↑ ↓** seçer, **Esc** kapatır.
 - Siz yazmadan önce kutu son kullandığınız komutları, ardından en sık kullanılanları listeler.
-- Bölümler (Else if, Else, Catch, Finally) de bulunur ve seçili If veya Try bloğuna eklenir.
+- Bölümler (Else if, Else, Catch, Finally, Case, Default) de bulunur ve seçili If, Try veya Switch bloğuna eklenir.
 
 ## Blok görünümü {#blocks-view}
 
-Her komut; simgesi, adı ve parametrelerinin tek satırlık özetiyle bir karttır. Blok komutlarının (**If**, **Loop**, **Try**, **Step**) renkli bir kenarı vardır, içeriklerini girintili gösterir ve bir **End …** satırıyla biter. Her satırın solundaki numara, görev metnindeki satır numarasıdır: günlükler, hatalar ve hata ayıklayıcı bu numarayı kullanır.
+Her komut; simgesi, adı ve parametrelerinin tek satırlık özetiyle bir karttır. Blok komutlarının (**If**, **Switch**, **Loop**, **Try**, **Retry**, **Step**, **Task error handler**) renkli bir kenarı vardır, içeriklerini girintili gösterir ve bir **End …** satırıyla biter. Her satırın solundaki numara, görev metnindeki satır numarasıdır: günlükler, hatalar ve hata ayıklayıcı bu numarayı kullanır.
 
 - Bir bloğu üzerine tıklayarak **seçin**. Bir blok komutunun solundaki ok onu daraltır; daraltılmış bir blok kaç komut gizlediğini gösterir (bazılarında sorun varsa **N inside** da görünür).
 - Blokları sürükleyerek **taşıyın**.
-- Bir bloğun **⋯** menüsünde **Run from here**, **Debug from here**, **Add breakpoint**, **Copy**, **Cut**, **Duplicate**, **Disable** ve **Delete** bulunur; If bloğunda ayrıca **Add else if** ve **Add else**, Try bloğunda **Add catch** ve **Add finally** vardır.
-- **End if** ve **End try** satırları, bloğun henüz sahip olmadığı bölümler için **+ Else if**, **+ Else**, **+ Catch** ve **+ Finally** seçeneklerini sunar.
+- Bir bloğun **⋯** menüsünde **Run from here**, **Debug from here**, **Run to here**, **Run this block now** (bkz. [Hata ayıklama](debugging.html)), **Add breakpoint**, **Copy**, **Cut**, **Duplicate**, **Disable** ve **Delete** bulunur; If bloğunda ayrıca **Add else if** ve **Add else**, Try bloğunda **Add catch** ve **Add finally**, Switch bloğunda **Add case** ve **Add default** vardır.
+- **End if**, **End try** ve **End switch** satırları, bloğun hâlâ alabileceği bölümler için **+ Else if**, **+ Else**, **+ Catch**, **+ Finally**, **+ Case** ve **+ Default** seçeneklerini sunar.
 
 ### Birden fazla blok seçme {#selecting-several-blocks}
 
@@ -125,9 +126,11 @@ Bir bloğu düzenlemek için seçin; **PROPERTIES** içinde düzenleyebilirsiniz
 
 - Birden fazla biçimi olan komutlar bir **Action** veya **Type** listesiyle başlar; alttaki alanlar seçiminize göre değişir.
 - Zorunlu alanlar önce gelir ve * ile işaretlenir. Nadiren ihtiyaç duyulan alanlar **Optional settings (N)** altındadır. Bir alanın yanındaki bilgi simgesi o alanı açıklar.
-- If ve Try bloklarında else if, else, catch ve finally eklemek için bir **Sections** alanı bulunur. Bir bölümün (örneğin Catch) kendi özellikleri ve bir **Remove …** düğmesi vardır.
+- If, Try ve Switch bloklarında else if, else, catch, finally, case ve default eklemek için bir **Sections** alanı bulunur. Bir bölümün (örneğin Catch) kendi özellikleri ve bir **Remove …** düğmesi vardır.
+- Bir koşul (If, Else if, koşul döngüsü, Retry'ın until değeri) **All (and)** veya **Any (or)** ile birleşen satırlardan, gruplar halinde kurulur; **Edit as text** ifadeyi gösterir. Bkz. [Koşul ifadeleri](dsl.html#condition-expressions).
+- **Keys to send**, `[ENTER]` gibi özel tuşları tuş başlıkları olarak gösterir, blok satırında da; yanındaki **Insert key** bir tuş paleti (**Common**, **Navigation**, **Function keys**, **Other keys**, **Shortcuts**) ve bir **Key combination** oluşturucusu açar.
 - Alttaki **Duplicate**, **Disable** ve **Delete** seçili blok üzerinde işlem yapar.
-- Bir şeyi işaret eden alanlar bir düğme sunar: **Capture** (bir web veya masaüstü elementi ya da bir çapa), **Choose** (açık bir pencere), **New** (bir pencere değişkeni), **Browse** (ajan makinesindeki bir dosya veya klasör), **Choose task** (**Run task** için).
+- Bir şeyi işaret eden alanlar bir düğme sunar: **Capture** (bir web veya masaüstü elementi, bir çapa, bir SAP bileşeni ya da ekrandaki bir resim), **Mark area** (ekranın bir alanı), **Pick** (ekrandaki bir nokta), **Choose** (açık bir pencere), **New** (bir pencere değişkeni), **Browse** (ajan makinesindeki bir dosya veya klasör), **Choose task** (**Run task** için). Birden fazla ajan çevrimiçiyken ajan makinesinde çalışan düğmeler önce hangi ajanın kullanılacağını sorar; **Browse** dışında, bu tarayıcıda en son kullandığınız ajan (yoksa kendi iş istasyonunuz) zaten seçilidir.
 
 ### Nesne özellikleri {#object-properties}
 
@@ -137,7 +140,7 @@ Bir web veya masaüstü elementi üzerinde işlem yapan komutlarda bir **Object 
 - İşaretli her değer, elementinkine eşit olmalıdır. Değişen kısımlar için `*` yazın; değeri joker karakterli yapar: `Invoice*` Invoice ile başlar, `*total*` total içerir, `*.pdf` .pdf ile biter. `$variables$` da çalışır.
 - Daha önce yapılmış görevler diğer karşılaştırmalarını (Contains, Starts with…) korur; bunlar özelliğin yanında bir etiket olarak görünür. Eşittir olarak karşılaştırmak için etiketi kapatın.
 - Masaüstü elementleri için **teknolojiyi** yakalamadan önce **Capture** düğmesinin yanından seçin: **Otomatik** (UI Automation 3; öğeyi daha iyi gösterdiğinde UI Automation 2), **UI Automation 3** (modern uygulamalar) veya **UI Automation 2** (eski Win32 ve WinForms uygulamaları). Görev çalışırken element aynı teknolojiyle bulunur. Bkz. [Masaüstü otomasyonu](desktop-automation.html#ui-technology).
-- Web elementleri için başka bir öznitelik adı (örneğin `data-id`) yazın ve **Add** düğmesine tıklayın.
+- Web elementleri için **Capture** yanındaki kutu **Auto**, **HTML** veya **UI Automation** (tarayıcının kendi pencereleri ve iletişim kutuları) seçer; bkz. [Web otomasyonu](web-automation.html#ui-technology). Başka bir öznitelik adı (örneğin `data-id`) yazın ve **Add** düğmesine tıklayın.
 - Seçiciyi elle düzenlerseniz tablo artık kullanılmaz; **Use properties** seçiciyi tablodan yeniden oluşturur.
 
 Yedekler, çapalar ve kendi kendini onarma için [Elementleri bulma](finding-elements.html) sayfasına bakın.

@@ -46,7 +46,7 @@
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@id='submit']&quot;</span>
 <span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Error occurred: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
-    <span class="tok-cmd">mail</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Error&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$err.Message$</span>
+    <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Error&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$err.Message$</span>
 <span class="tok-cmd">finally</span>
     <span class="tok-cmd">browser</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>close
 <span class="tok-cmd">endtry</span></code></pre>
@@ -99,6 +99,9 @@ endonerror</code></pre>
 <h4>Parameters</h4>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--message</code></td><td>text</td><td></td><td>Error message, e.g. &quot;Invoice $no$ has no total&quot;; inside catch, empty re-throws the caught error</td></tr>
 <tr><td><code>--type</code></td><td>one of <code>business</code>, <code>system</code></td><td><code>business</code></td><td>business: a rule of the process is broken (bad data, missing approval) - never retried, the item is skipped. system: the application or network failed - retried like other technical errors</td></tr></tbody></table></div>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$customerNo$</span> is blocked&quot;</span> <span class="tok-param">--type:</span>business
+<span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The portal did not answer&quot;</span> <span class="tok-param">--type:</span>system</code></pre>
 </section>
     </article>
     <nav class="pager">

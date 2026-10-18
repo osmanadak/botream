@@ -38,16 +38,17 @@
 <li>Pencerede <strong>Agent</strong> (veya <strong>Any available agent</strong>) seçin, görevin <strong>INPUTS</strong> alanlarını doldurun ve <strong>Stop at errors no catch handles (to look at the variables)</strong> seçeneğini kullanıp kullanmayacağınıza karar verin.</li>
 <li><strong>Start debugging</strong> düğmesine tıklayın.</li>
 </ol>
-<p>Hata ayıklama paneli düzenleyicinin altında açılır. <strong>Debug</strong>, <strong>Debug tasks</strong> yetkisi (varsayılan olarak Developer) gerektirir; yerel bir kopyada kaydedilmiş yerel kopyanızı, genel görünümde ise genel sürümü çalıştırır.</p>
+<p>Hata ayıklama paneli düzenleyicinin altında açılır. <strong>Debug</strong>, <strong>Debug tasks</strong> yetkisi (varsayılan olarak Developer) gerektirir; yerel bir kopyada kaydedilmiş yerel kopyanızı, genel görünümde ise genel sürümü çalıştırır. Bir iş istasyonu ajanında yalnızca sahibi ve ajan yöneticileri hata ayıklayabilir (bkz. <a href="agents#who-may-use-an-agent-by-hand">Ajanlar</a>).</p>
 <blockquote class="callout note"><p><strong>Not:</strong> Kesme noktası olmadan çalıştırma yalnızca ele alınmamış bir hatada (bu seçenek açıksa) veya <strong>Pause</strong> düğmesine bastığınızda durur.</p>
 </blockquote>
 <h2 id="breakpoints"><a class="anchor" href="#breakpoints" aria-hidden="true">#</a>Kesme noktaları</h2>
 <p>Bir kesme noktası, çalıştırmayı bir komut çalışmadan <strong>önce</strong> durdurur.</p>
 <ul>
 <li><strong>Blok görünümü:</strong> bir bloğun sol kenarındaki noktaya tıklayın (fareyle üzerine geldiğinizde görünür), blokları seçip F9 tuşuna basın veya bloğun <strong>⋯</strong> menüsündeki <strong>Add breakpoint</strong> seçeneğini kullanın. Birden fazla blok seçiliyken F9 hepsine kesme noktası koyar veya hepsinden kaldırır.</li>
-<li><strong>Kod görünümü:</strong> bir komutun satırında F9 tuşuna basın veya satır numaralarının solundaki kenar boşluğuna tıklayın.</li>
+<li><strong>Kod görünümü:</strong> bir komutun satırında F9 tuşuna basın veya satır numaralarının solundaki kenar boşluğuna tıklayın. Bir <code>else</code>, <code>elseif</code>, <code>catch</code>, <code>finally</code>, <code>case</code> veya <code>default</code> satırında kesme noktası o bölümün ilk komutuna konur. Kodu düzenlediğinizde kesme noktaları komutlarında kalır.</li>
 </ul>
-<p>Kesme noktası kırmızı bir noktayla işaretlenir. Else veya Catch gibi bölümlere kesme noktası konamaz; bunun yerine içindeki ilk komuta koyun. Kesme noktaları her görev için tarayıcınızda saklanır ve bir hata ayıklama çalıştırması sürerken bunları ekleyip kaldırabilirsiniz: çalıştırma yeni kümeyi hemen kullanır.</p>
+<p>Kesme noktası kırmızı bir noktayla işaretlenir; devre dışı bir blokta nokta içi boş gösterilir, çünkü devre dışı bir blok çalışmaz ve çalıştırma orada durmaz. Kesme noktaları her görev için tarayıcınızda saklanır ve bir hata ayıklama çalıştırması sürerken bunları ekleyip kaldırabilirsiniz: çalıştırma yeni kümeyi hemen kullanır. <strong>Debug</strong> penceresi ve hata ayıklama paneli, çalıştırmanın kaç kesme noktasında duracağını gösterir.</p>
+<p>Bir çalıştırma kesme noktalarının hiçbirine ulaşmadan biterse bir bildirim nedenini açıklar: kesme noktaları yalnızca çalışan komutlarda durur; koşulu yanlış olan bir If veya Else bölümünde, hiç tur atmayan bir döngüde, hiçbir şey başarısız olmadığında bir catch bölümünde, devre dışı bir blokta veya <code>runtask</code> ile çağrılan bir görevde durmaz.</p>
 <h2 id="the-debug-panel"><a class="anchor" href="#the-debug-panel" aria-hidden="true">#</a>Hata ayıklama paneli</h2>
 <div class="table-wrap"><table>
 <thead>

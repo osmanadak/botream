@@ -40,16 +40,17 @@
 <li><strong>local</strong> çalışma alanınızda çalıştırma, yerel kopyanızı kullanır (iletişim kutusunun başlığı <em>(local copy)</em> ile biter). <code>runtask</code> ile çağrılan görevler de, varsa yerel kopyalarınızı, yoksa genel sürümlerini kullanır.</li>
 <li><strong>public</strong> çalışma alanında çalıştırma, geçerli genel sürümü kullanır.</li>
 </ul>
-<p>Çalıştırmalar hangisinin çalıştığını kaydeder: geçmişte <em>v3</em>, <em>Local copy of v3</em> veya <em>Local copy</em> (hiç gönderilmemiş bir görev için) görünür. Zamanlamalar her zaman genel sürümü çalıştırır. Bkz. <a href="versions">Sürümler ve çalışma alanları</a>.</p>
+<p>Çalıştırmalar hangisinin çalıştığını kaydeder: geçmişte <em>v3</em>, <em>Local copy of v3</em> veya <em>Local copy</em> (hiç gönderilmemiş bir görev için) görünür. Zamanlamalar ve tetikleyiciler her zaman genel sürümü çalıştırır. Bkz. <a href="versions">Sürümler ve çalışma alanları</a>.</p>
 <h3 id="choose-the-agent"><a class="anchor" href="#choose-the-agent" aria-hidden="true">#</a>Ajanı seçme</h3>
 <p><strong>Agent</strong> listesi şunları sunar:</p>
 <ul>
-<li><strong>Any available agent (N online)</strong>: çalıştırma ilk boştaki, çevrimiçi ve onaylı ajana gider.</li>
-<li>Belirli bir ajan. Her ajan durumunu gösterir; çevrimdışı, meşgul veya onaylanmamış (<em>Not approved</em>) ajanlar seçilemez.</li>
+<li><strong>Any available agent (N online)</strong>: çalıştırma ilk boştaki, çevrimiçi ve onaylı robot ajana ya da size ait bir iş istasyonuna gider.</li>
+<li>Belirli bir ajan. Her ajan durumunu gösterir, iş istasyonu ajanları <strong>Workstation</strong> etiketi taşır; çevrimdışı, meşgul veya onaylanmamış (<em>Not approved</em>) ajanlar ve başkalarının iş istasyonları seçilemez. Bkz. <a href="agents#who-may-use-an-agent-by-hand">Bir ajanı elle kim kullanabilir</a>.</li>
 </ul>
 <p>Hiçbir ajan çevrimiçi değilken <strong>Run</strong> devre dışıdır ve iletişim kutusu <em>No agent is online. Start the Botream Agent on a machine first.</em> der. Ajanların nasıl seçildiği için bkz. <a href="agents#how-a-run-picks-its-agent">Ajanlar</a>.</p>
-<blockquote class="callout note"><p><strong>Not:</strong> Ajan grupları <a href="schedules">zamanlamalar</a> tarafından kullanılır. <strong>Run</strong> iletişim kutusundan başlatılan bir çalıştırma tek bir ajana veya herhangi bir uygun ajana gider.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Ajan grupları <a href="schedules">zamanlamalar</a> ve <a href="triggers">tetikleyiciler</a> tarafından kullanılır. <strong>Run</strong> iletişim kutusundan başlatılan bir çalıştırma tek bir ajana veya herhangi bir uygun ajana gider.</p>
 </blockquote>
+<p>Deneme süresi veya lisans dolduğunda iletişim kutusu bunu belirtir ve bir yönetici <strong>Administration → Licenses</strong> altında yeni bir lisans yükleyene kadar <strong>Run</strong> devre dışı kalır.</p>
 <h3 id="fill-in-the-inputs"><a class="anchor" href="#fill-in-the-inputs" aria-hidden="true">#</a>Girdileri doldurma</h3>
 <p>Görev girdiler bildiriyorsa (<code>input --name:... --type:...</code>), iletişim kutusu bunları türleriyle birlikte <strong>INPUTS</strong> altında listeler. Varsayılan değerler doldurulmuştur; varsayılanı olmayan zorunlu girdiler girilmelidir. Boolean girdiler <strong>Yes (true)</strong> ve <strong>No (false)</strong> seçeneklerini sunar.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>invoiceDate <span class="tok-param">--type:</span>datetime <span class="tok-param">--required:</span>true
@@ -79,7 +80,7 @@
 </tr>
 <tr>
 <td><strong>Status</strong></td>
-<td><strong>Waiting</strong>, <strong>Running</strong>, <strong>Completed</strong>, <strong>Failed</strong> veya <strong>Stopped</strong></td>
+<td><strong>Waiting</strong>, <strong>Running</strong>, <strong>Paused</strong>, <strong>Completed</strong>, <strong>Failed</strong> veya <strong>Stopped</strong></td>
 </tr>
 <tr>
 <td><strong>Agent</strong></td>
@@ -95,7 +96,7 @@
 </tr>
 <tr>
 <td><strong>Started by</strong></td>
-<td>Kullanıcı veya zamanlama (saat simgesi)</td>
+<td>Kullanıcı, zamanlama (saat simgesi) veya tetikleyici</td>
 </tr>
 <tr>
 <td><strong>Error</strong></td>

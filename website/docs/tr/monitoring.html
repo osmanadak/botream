@@ -97,15 +97,19 @@
 </tr>
 <tr>
 <td>Kullanıcılar ve roller</td>
-<td>User create, User update, User deactivate, Role update</td>
+<td>User create, User update, User deactivate, Role create, Role update, Role delete, Directory test</td>
 </tr>
 <tr>
 <td>Görevler</td>
-<td>Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release</td>
+<td>Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release, Task documentation update</td>
 </tr>
 <tr>
 <td>Çalıştırmalar</td>
 <td>Execution start, Execution cancel, Execution pause, Execution resume, Execution task control (<code>stoptask</code>/<code>pausetask</code>/<code>resumetask --name</code>)</td>
+</tr>
+<tr>
+<td>Gelen kutusu</td>
+<td>Human task complete</td>
 </tr>
 <tr>
 <td>Zamanlamalar</td>
@@ -117,7 +121,7 @@
 </tr>
 <tr>
 <td>Kasalar</td>
-<td>Vault create / update / delete, Vault permissions change, Credential create / update / delete, Credential access, Credential access denied</td>
+<td>Vault create / update / delete, Vault permissions change, Vault connection test, Credential create / update / delete, Credential test, Credential access, Credential access denied, Credential access failed</td>
 </tr>
 <tr>
 <td>Kuyruklar</td>
@@ -129,11 +133,11 @@
 </tr>
 <tr>
 <td>Ajanlar</td>
-<td>Agent approve, Agent reject, Agent activate, Agent deactivate, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete</td>
+<td>Agent approve, Agent reject, Agent activate, Agent deactivate, Agent access update, Agent wake, Agent identity issued, Agent identity reset, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete</td>
 </tr>
 <tr>
-<td>Ayarlar</td>
-<td>Settings update, Mail test, Retention run</td>
+<td>Ayarlar ve lisans</td>
+<td>Settings update, Mail test, Retention run, License upload</td>
 </tr>
 <tr>
 <td>Performans</td>
@@ -141,10 +145,10 @@
 </tr>
 <tr>
 <td>Yapay zekâ ve kendi kendini onarma</td>
-<td>AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, Healing apply, Healing dismiss</td>
+<td>AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, AI improve documentation, Healing apply, Healing dismiss</td>
 </tr>
 </tbody></table>
-</div><p>Denetim girdileri hiçbir zaman parola, belirteç veya başka gizli değerler içermez. SMTP parolası gibi değiştirilen bir gizli ayar <em>(changed)</em> olarak görünür.</p>
+</div><p>Denetim girdileri hiçbir zaman parola, belirteç veya başka gizli değerler içermez. SMTP parolası gibi değiştirilen bir gizli ayar <em>(changed)</em> olarak görünür. AI Task Generator&#39;ın girdileri (AI generate task, AI refine recording), isteğin kaç token kullandığını (istem, önbellekten gelen ve yanıt) <strong>usage</strong> altında gösterir.</p>
 <blockquote class="callout tip"><p><strong>İpucu:</strong> Bir kimlik bilgisini kimin kullandığını öğrenmek için <strong>Any action</strong>&#39;ı <em>Credential access</em> ile filtreleyin ve kasa veya kimlik bilgisi adını arayın.</p>
 </blockquote>
 <h2 id="retention"><a class="anchor" href="#retention" aria-hidden="true">#</a>Saklama süresi</h2>
@@ -203,6 +207,11 @@
 <td><strong>Performance</strong></td>
 <td>Yapılan iş ve kazanılan süre</td>
 <td><a href="performance">Performans ölçümü</a></td>
+</tr>
+<tr>
+<td><strong>Licenses</strong></td>
+<td>Geçerli lisans, kullanılan koltuklar ve sunucu anahtarı</td>
+<td><a href="licenses">Lisanslar</a></td>
 </tr>
 </tbody></table>
 </div>

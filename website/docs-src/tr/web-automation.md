@@ -54,7 +54,7 @@ Diğer `browser` eylemleri `navigate`, `refresh`, `back`, `forward`, `scroll`, `
 | Grup | Eylemler |
 |---|---|
 | Fare | `click`, `doubleclick`, `rightclick`, `hover` |
-| Giriş | `settext` (alanın metnini değiştirir), `clear`, `select`, `check`, `uncheck`, `sendkeys`, `focus`, `submit` |
+| Giriş | `settext` (alanın metnini değiştirir), `appendtext` (metne ekler), `clear`, `select`, `selectindex`, `check`, `uncheck`, `sendkeys`, `focus`, `submit` |
 | Okuma | `gettext`, `getproperty`, `getattribute`, `exists`, `gettable`, `extract` |
 | Yazma | `setproperty` |
 | Bekleme ve kaydırma | `waitfor`, `scrollto`, `scroll` |
@@ -67,7 +67,7 @@ capture --browser:$shop$ --action:getproperty --dompath:"//h1" --property:text -
 capture --browser:$shop$ --action:exists --dompath:"//div[@class='error']" --output:hasError
 ```
 
-`getproperty` için `--property`; `text`, `value`, `innerhtml`, `outerhtml` veya herhangi bir HTML özniteliğini alır. Her element eylemi elementi `--timeout` süresine kadar (varsayılan 30 saniye) bekler ve `--retry` ile `--retryinterval` kullanılarak tekrarlanabilir.
+`getproperty` için `--property`; `text`, `value`, `innerhtml`, `outerhtml`, bir durumu (`visible`, `enabled`, `checked`), açılır listenin `selectedtext`, `selectedindex` veya `itemcount` değerini, konumu (`x`, `y`, `width`, `height`), `tag` ya da herhangi bir HTML özniteliğini alır. Her element eylemi elementi `--timeout` süresine kadar (varsayılan 30 saniye) bekler ve `--retry` ile `--retryinterval` kullanılarak tekrarlanabilir.
 
 ## Elementleri yakalama {#capturing-elements}
 
@@ -76,7 +76,7 @@ Seçicileri nadiren kendiniz yazarsınız. Düzenleyicide bir `capture` komutu s
 - **Elementler vurgulanır:** fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için **Esc** tuşuna basın: Botream önce **Yakalama iptal edilsin mi?** diye sorar (**Enter** iptal eder, yeniden **Esc** yakalamaya devam eder).
 - **Nerede yakalayabilirsiniz:** Botream Element Capture eklentisinin kurulu olduğu Chrome veya Edge'de (bkz. [Eklentiyi kurma](install-extension.html)) ve görevlerinizin açtığı Chrome ve Edge pencerelerinde. Bu pencereler eklenti içermeyen yeni bir profille çalıştığından seçiciyi ajan kendisi gösterir.
 - **Hangi sayfa öne gelir:** komutta, `browser --action:open` komutu sabit bir adrese sahip bir `--browser:$page$` varsa o sekme öne getirilir.
-- **Gereksinimler:** Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son capture yaptığınız ajan zaten seçili gelir.
+- **Gereksinimler:** Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son capture yaptığınız ajan (yoksa kendi iş istasyonunuz) zaten seçili gelir.
 
 Yakalama işlemi **Selector** (`--dompath`) alanını, **Object properties** tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir sayfa ekran görüntüsünü doldurur; tam boyutunu görmek için ekran görüntüsüne tıklayın.
 
@@ -281,7 +281,7 @@ capture --browser:$shop$ --action:sendkeys --dompath:"#search" --keys:"laptop[EN
 capture --browser:$shop$ --action:sendkeys --dompath:"#grid" --keys:"[CTRL+A][CTRL+C]"
 ```
 
-- Özel tuşlar ve kısayollar köşeli parantez içinde yazılır: `[TAB]`, `[ESC]`, `[DOWN]`, `[CTRL+A]`. Değişmez bir `[` için `[[` kullanın. **Keys to send** yanındaki **Insert key** menüsü yaygın olanları listeler.
+- Özel tuşlar ve kısayollar köşeli parantez içinde yazılır: `[TAB]`, `[ESC]`, `[DOWN]`, `[CTRL+A]`. Değişmez bir `[` için `[[` kullanın. **Keys to send** özel tuşları tuş başlıkları olarak gösterir; yanındaki **Insert key** bir **Key combination** oluşturucusuyla birlikte bir tuş paleti açar (bkz. [Tuş gönderme](desktop-automation.html#sending-keys)).
 - `settext`'ten farklı olarak alan önce temizlenmez.
 - Odağı taşıyan bir tuştan (örneğin `[TAB]`) sonraki tuşlar, odağın gittiği yere gönderilir.
 

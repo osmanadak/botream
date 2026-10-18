@@ -70,7 +70,8 @@ Alanların altındaki **Language** (Türkçe arayüzde **Dil**), tepsi uygulamas
 Ajanın ekranına bakan herkes bir çalıştırmayı takip edebilir:
 
 - **İlerleme penceresi**: sağ altta, odağı hiçbir zaman almayan küçük bir pencere. Durumu, görev adını, geçen süreyi, geçerli komutu ve bulunulan satırı (örneğin *Line 12 of 40*) bir ilerleme çubuğuyla gösterir. Pencereyi başlığından sürükleyebilirsiniz; kapatma düğmesi, görev çalışmaya devam ederken pencereyi gizler.
-- **Öndeki pencere**: her öğe eyleminden önce, eylemin yapıldığı pencere — sayfanın sekmesi seçili tarayıcı ya da masaüstü programı — öne gelir (simge durumundaysa geri getirilir). Arka planda (headless) çalışan tarayıcıların penceresi yoktur., her öğe eyleminden (tıklama, yazma, seçme…) önce bir işaretçi öğeye gider ve eylemin adıyla etiketlenmiş turuncu bir çerçeve (örneğin *Click* veya *Type*) öğeyi yaklaşık bir saniye boyunca işaretler.
+- **Öndeki pencere**: her öğe eyleminden önce, eylemin yapıldığı pencere — sayfanın sekmesi seçili tarayıcı ya da masaüstü programı — öne gelir (simge durumundaysa geri getirilir). Arka planda (headless) çalışan tarayıcıların penceresi yoktur.
+- **Web eylemleri**: her öğe eyleminden (tıklama, yazma, seçme…) önce bir işaretçi öğeye gider ve eylemin adıyla etiketlenmiş turuncu bir çerçeve (örneğin *Click* veya *Type*) öğeyi yaklaşık bir saniye boyunca işaretler.
 - **Masaüstü eylemleri**: her öğe eyleminden önce fare işaretçisi öğeye gider ve turuncu bir çerçeve öğeyi kısa bir süre çevreler.
 
 İlerleme penceresi çalıştırma biter bitmez kapanır. Sonuç, çalıştırmayı başlatan web uygulamasında ve tepsi uygulamasının son çalıştırmalar listesinde görünür.
@@ -95,7 +96,7 @@ Bir ajan, geçerli bir kayıt belirteciyle ilk kez bağlandığında kendini kay
 
 Yöneticiler ajanları **Administration → Agents** altında yönetir. Bir başlık kaç ajanın onay beklediğini bildirir ve **Agents** sekmesi bu sayıyı bir rozetle gösterir.
 
-Tablo her ajanı makine adı ve IP adresi, **Status**, **Groups**, **Version**, **Runs** (çalıştırma sayısı) ve **Last seen** ile listeler. Satırdaki **Approve** düğmesini veya eylemler menüsünü kullanın:
+Tablo her ajanı makine adı ve IP adresi, **Status**, **Mode** (**Robot**, **Workstation** ya da bunu bildirmeyen ve robot sayılan eski bir ajan için **Unknown**), **Access**, **Groups**, **Version**, **Runs** (çalıştırma sayısı) ve **Last seen** ile listeler. Satırdaki **Approve** düğmesini veya eylemler menüsünü kullanın:
 
 | Eylem | Etkisi |
 |--------|--------|
@@ -141,7 +142,7 @@ Ortak kayıt belirteci ve makine anahtarının (ikisi de ajan makinesinde saklan
 
 ## Ajan grupları {#agent-groups}
 
-Bir grup, bir zamanlamanın birkaç ajandan hangisi boştaysa onda çalışmasını sağlar. **Administration → Agents → Groups**'u açın ve **New group**'a tıklayın:
+Bir grup, bir zamanlamanın (veya bir webhook ya da iş kuyruğu [tetikleyicisinin](triggers.html)) birkaç ajandan hangisi boştaysa onda çalışmasını sağlar. **Administration → Agents → Groups**'u açın ve **New group**'a tıklayın:
 
 - **Name**, örneğin *Finance robots*.
 - **Description**: bu ajanların ne için kullanıldığı.
@@ -161,8 +162,8 @@ Bir ajan çalıştırma sırasında bağlantısını kaybederse, sunucu o çalı
 |--------------|---------------|
 | **Run** iletişim kutusu, belirli bir ajan | Onaylı, çevrimiçi ve boştaysa ve başka birinin iş istasyonu değilse o ajanda; aksi takdirde çalıştırma reddedilir. |
 | **Run** iletişim kutusu, **Any available agent** | İlk boştaki, çevrimiçi ve onaylı robot ajanda ya da size ait bir iş istasyonunda (ad sırasına göre). |
-| Zamanlama, bir ajan | O ajanda. |
-| Zamanlama, bir grup | Grubun ilk boştaki, çevrimiçi ve onaylı üyesinde. |
-| Zamanlama, **Any available agent** | İlk boştaki, çevrimiçi ve onaylı ajanda. |
+| Zamanlama veya tetikleyici, bir ajan | O ajanda; gözetimsiz bir robot ajan olmalıdır. |
+| Zamanlama veya tetikleyici, bir grup | Grubun ilk boştaki, çevrimiçi ve onaylı robot üyesinde. |
+| Zamanlama veya tetikleyici, **Any available agent** | İlk boştaki, çevrimiçi ve onaylı robot ajanda. |
 
-Çalıştırmalar kuyruğa alınmaz: uygun bir ajan boşta olmadığında, elle başlatılan bir çalıştırma reddedilir (örneğin *All online agents are busy*) ve zamanlanmış bir çalıştırma **Skipped** olarak kaydedilip bir sonraki zamanında yeniden denenir.
+Elle başlatılan çalıştırmalar kuyruğa alınmaz: uygun bir ajan boşta olmadığında elle başlatılan bir çalıştırma reddedilir (örneğin *All online agents are busy*). Zamanlanmış bir çalıştırma, zamanlaması [bir ajan beklemiyorsa](schedules.html#waiting-for-an-agent) **Skipped** olarak kaydedilip bir sonraki zamanında yeniden denenir; bir tetikleyici olayı ise [sunucuda bekler](triggers.html#when-the-agent-is-busy).

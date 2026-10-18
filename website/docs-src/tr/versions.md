@@ -8,7 +8,7 @@ Her görevin, zamanlamaların ve çalıştırmaların kullandığı numaralı s�
 |---|---|---|
 | İçerdikleri | Yayınlanmış sürümler; 1, 2, 3… şeklinde numaralanır. Sürümler yayınlandıktan sonra asla değişmez. | Kopyalarınız: çektiğiniz veya klonladığınız görevler ve henüz yayınlamadığınız yeni görevler |
 | Kimler görür | **Edit tasks** yetkisine sahip herkes | Yalnızca siz; hiç yayınlanmamış bir görev başkalarına görünmez |
-| Kullananlar | Zamanlamalar, görev listesinden yapılan çalıştırmalar, API | Kopyanız üzerinde çalışırken düzenleyiciden başlattığınız çalıştırmalar |
+| Kullananlar | Zamanlamalar, tetikleyiciler, görev listesinden yapılan çalıştırmalar, API | Kopyanız üzerinde çalışırken düzenleyiciden başlattığınız çalıştırmalar |
 | Düzenleyicide | Salt okunur | Çekildiğinde düzenlenebilir, klonlandığında salt okunur |
 
 Aralarında **Tasks** sayfasının üstündeki **Local** ve **Public** ile geçiş yapın. Düzenleyicide görev adının yanındaki etiketler neye baktığınızı belirtir; örneğin **Public · v4**, **Local · pulled from v4** veya **Local clone of v4**.

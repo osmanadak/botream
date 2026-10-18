@@ -37,6 +37,7 @@ window --action:close --window:$editor$
 
 - Next to a **Window** field, **New** creates a window variable from one of the windows open on the agent machine.
 - Next to a **Title** field, **Choose** lists the open windows and fills **Title** and **Path** (the path is reduced to the program name).
+- When several agents are online, both lists first ask for the agent whose windows you want to see; the agent you last used in this browser (else your own workstation) is already selected.
 - When you capture an element and the command has no window yet, the editor reuses a window variable for that program or declares a new one (`$window1$`, `$window2$`…) at the top of the task.
 
 ### Window actions
@@ -65,12 +66,12 @@ desktop --action:exists --window:$erp$ --by:name --target:"Save" --output:saveEx
 | Group | Actions |
 |---|---|
 | Mouse | `click`, `doubleclick`, `rightclick`, `hover` |
-| Input | `settext` (replaces the text), `clear`, `select`, `check`, `uncheck`, `focus`, `expandcollapse` |
+| Input | `settext` (replaces the text), `appendtext` (adds to it), `clear`, `select`, `check`, `uncheck`, `focus`, `expandcollapse` |
 | Read | `getproperty`, `exists`, `getchildren` |
 | Write | `setproperty` (only `value`, the text of an edit box) |
 | Wait and scroll | `waitfor`, `scrollto` |
 
-`getproperty` reads `value`, `name`, `automationid`, `classname`, `controltype`, `isenabled`, `isoffscreen`, `ischecked` or `helptext`. Element actions wait up to `--timeout` (30 seconds by default) and can be repeated with `--retry` and `--retryinterval`.
+`getproperty` reads `value`, `name`, `automationid`, `classname`, `controltype`, `isenabled`, `isoffscreen`, `isvisible`, `ischecked`, `selectedtext`, `helptext`, `frameworkid`, `processid`, or the position `x`, `y`, `width`, `height`. Element actions wait up to `--timeout` (30 seconds by default) and can be repeated with `--retry` and `--retryinterval`.
 
 ### Locator strategies
 
@@ -93,7 +94,7 @@ Select a `desktop` command and click **Capture** next to **Target**. The **Captu
 
 The capture fills **By** and **Target** with the recommended locator (a unique AutomationId, then Name, then class name, else an XPath from the window), the **Object properties** table, and a screenshot of the window with the element framed in red.
 
-> **Note:** Desktop capture needs the Botream Agent tray app running on the computer you are working on.
+> **Note:** Desktop capture needs the Botream Agent tray app running on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer, with the agent you last used in this browser (else your own workstation) already selected.
 
 ### UI technology {#ui-technology}
 
@@ -131,7 +132,7 @@ sendkeys --window:$erp$ --keys:"$orderNo$[TAB]$amount$[ENTER]"
 sendkeys --window:$erp$ --keys:"[CTRL+S]" --interval:50
 ```
 
-- Special keys go in brackets: `[ENTER]`, `[TAB]`, `[ESC]`, `[F5]`, `[CTRL+C]`, `[ALT+F4]`. Use `[[` for a literal `[`. **Insert key** next to **Keys to send** lists the common ones.
+- Special keys go in brackets: `[ENTER]`, `[TAB]`, `[ESC]`, `[F5]`, `[CTRL+C]`, `[ALT+F4]`. Use `[[` for a literal `[`. In the editor, **Keys to send** shows each special key as a gray key cap (an unknown one in red), also in the block row. **Insert key** next to it opens a key palette: **Common**, **Navigation**, **Function keys**, **Other keys** and **Shortcuts**, and under **Key combination** any key with Ctrl, Alt, Shift or Win. Click a key to insert it at the cursor.
 - `--activate` (default `true`) brings the window to the front first.
 - `--interval` waits between keystrokes, in milliseconds, for programs that miss fast typing.
 
@@ -230,7 +231,7 @@ wait --type:image --image:"C:\Pictures\ok-button.png" --window:$citrix$ --timeou
 wait --type:imagegone --image:"C:\Pictures\spinner.png" --timeout:120
 ```
 
-`image` and `imagegone` wait for a picture to appear on the screen or to go away, with the `--image`, `--window` and `--similarity` of [image](cmd:image); **Capture picture** marks it.
+`image` and `imagegone` wait for a picture to appear on the screen or to go away, with the `--image`, `--window` and `--similarity` of [image](cmd:image); **Capture** next to **Image** marks it.
 
 `screenchange` watches the screen, a window or an area of it:
 
@@ -260,7 +261,7 @@ if --type:desktopelementnotexists --window:$erp$ --by:name --target:"Loading" --
 endif
 ```
 
-The properties panel shows the same **Capture** button and object properties table as `desktop`, and **Capture picture** with its preview as `image`. `--timeout` (default 0) waits up to that many seconds for the element or picture to appear (`…exists`) or go away (`…notexists`) before deciding. A missing element, window or picture is an answer, never an error. See [if / elseif / else](dsl.html#if-elseif-else) for all condition types.
+The properties panel shows the same **Capture** button and object properties table as `desktop`, and **Capture** next to **Image** with its preview as `image`. `--timeout` (default 0) waits up to that many seconds for the element or picture to appear (`…exists`) or go away (`…notexists`) before deciding. A missing element, window or picture is an answer, never an error. See [if / elseif / else](dsl.html#if-elseif-else) for all condition types.
 
 ## Clipboard
 

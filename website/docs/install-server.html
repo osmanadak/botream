@@ -53,13 +53,22 @@
 <td>The Botream Agent (tray app and <code>BotreamAgent</code> Windows service) and the browser extension</td>
 </tr>
 </tbody></table>
-</div><p>Install in this order:</p>
-<ol>
-<li>SQL Server</li>
-<li>Botream Server</li>
-<li>First-run setup in the browser</li>
-<li>Agents (<a href="install-agent">Install agents</a>)</li>
-</ol>
+</div><div class="arch">
+  <div><div class="node"><b>Browsers</b><small>Web app: build, run and watch tasks</small></div></div>
+  <div class="link">HTTP<br>port 3000</div>
+  <div class="node server"><b>Botream Server</b><small>Web app · API · scheduler<br><code>BotreamServer</code> service</small><div class="db">SQL Server · database <code>Botream</code></div></div>
+  <div class="link">live connection<br>from the agent</div>
+  <div><div class="node"><b>Robot machines</b><small>Botream Agent, unattended</small></div><div class="node"><b>Workstations</b><small>Botream Agent + browser extension</small></div></div>
+</div>
+
+<p>Install in this order:</p>
+<div class="flow">
+  <div><b>SQL Server</b><span>2019 or later; Express is enough</span></div>
+  <div><b>Botream Server</b><span><code>Botream-Server-&lt;version&gt;.msi</code> on the server</span></div>
+  <div><b>First-run setup</b><span>In the browser on the server: database, administrator</span></div>
+  <div><b><a href="install-agent">Agents</a></b><span><code>Botream-Agent-&lt;version&gt;.msi</code> on every machine</span></div>
+</div>
+
 <h2 id="requirements"><a class="anchor" href="#requirements" aria-hidden="true">#</a>Requirements</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -101,6 +110,15 @@
 <li><p><strong>Destination Folder</strong> — the installation folder. Default: <code>C:\Program Files\Botream Server</code>.</p>
 </li>
 <li><p><strong>Port</strong> — the port browsers and agents use to reach Botream (default 3000). Setup opens it in Windows Firewall. Choose another port if 3000 is used by another application.</p>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: Port">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-banner"><b>Port</b><span>The port browsers and agents use to reach Botream.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Port (default 3000):</span><span class="msi-input short msi-mark">3000</span></div>
+    <p>Choose another port if 3000 is already used on this server. The Windows firewall is opened for it so agents on other machines can connect. After the installation Botream opens in the browser to finish the setup.</p>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>The Port page: 3000 unless another application uses it.</figcaption></figure>
 </li>
 <li><p><strong>Database</strong> — where SQL Server is:</p>
 <div class="table-wrap"><table>
@@ -127,15 +145,46 @@
 <td>Goes straight to the installation</td>
 </tr>
 </tbody></table>
-</div></li>
+</div><figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: Database">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-banner"><b>Database</b><span>Botream keeps its data in a SQL Server database. Where is SQL Server?</span></div>
+  <div class="msi-body">
+    <span class="msi-radio on">On this computer</span>
+    <span class="msi-hint">Setup finds the installed instances and, with your Windows account, creates the database and a SQL login for Botream, turning on TCP/IP and SQL Server logins if needed.</span>
+    <span class="msi-radio">On another computer</span>
+    <span class="msi-hint">A SQL Server on the network: you enter its address and a SQL login that may create the database.</span>
+    <span class="msi-radio">Decide later, in the browser</span>
+    <span class="msi-hint">The setup page that opens after the installation asks for the connection.</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>The Database page.</figcaption></figure>
+</li>
 <li><p>The database details for your choice (see below).</p>
 </li>
 <li><p><strong>Ready to install</strong> — click <strong>Install</strong>.</p>
 </li>
 <li><p>On the last page, leave <strong>Open Botream in the browser to finish the setup</strong> checked and click <strong>Finish</strong>. The first-run setup opens in the browser.</p>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: Completed">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-exit"><div class="side"></div><div class="text"><b>Completed the Botream Server Setup Wizard</b><p>Click the Finish button to exit the Setup Wizard.</p><span class="msi-check on msi-mark">Open Botream in the browser to finish the setup</span></div></div>
+  <div class="msi-foot"><span class="msi-button off">&lt; Back</span><span class="msi-button default">Finish</span><span class="gap"></span><span class="msi-button off">Cancel</span></div>
+</div><figcaption>Leave the box checked: the first-run setup opens in the browser.</figcaption></figure>
 </li>
 </ol>
 <h3 id="sql-server-on-this-computer"><a class="anchor" href="#sql-server-on-this-computer" aria-hidden="true">#</a>SQL Server on this computer</h3>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: SQL Server on this computer">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-banner"><b>SQL Server on this computer</b><span>Choose the instance and how setup signs in to it.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Instance:</span><span class="msi-input combo">SQLEXPRESS</span></div>
+    <div class="msi-field"><span>Database:</span><span class="msi-input short">Botream</span></div>
+    <span class="msi-radio on">My Windows account (COMPANY\admin): setup creates a SQL login for Botream</span>
+    <span class="msi-radio">A SQL Server login:</span>
+    <div class="msi-row" style="margin: 6px 0 4px 20px; opacity: .45"><div class="msi-field"><span>Login:</span><span class="msi-input">&nbsp;</span></div><div class="msi-field"><span>Password:</span><span class="msi-input">&nbsp;</span></div></div>
+    <span class="msi-button msi-mark">Test connection</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>With your Windows account, setup creates the database and a SQL login for Botream.</figcaption></figure>
 <ul>
 <li><strong>Instance:</strong> the installed instances are listed; choose the one to use.</li>
 <li><strong>Database:</strong> the database name (default <code>Botream</code>). It is created if it does not exist.</li>
@@ -148,6 +197,19 @@
 </ul>
 <p>If there is no SQL Server on this machine, the wizard says so. Install SQL Server first or use one of the other options.</p>
 <h3 id="sql-server-on-another-computer"><a class="anchor" href="#sql-server-on-another-computer" aria-hidden="true">#</a>SQL Server on another computer</h3>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Server Setup: SQL Server on another computer">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Server Setup<i></i></div>
+  <div class="msi-banner"><b>SQL Server on another computer</b><span>The database is created if it does not exist yet.</span></div>
+  <div class="msi-body">
+    <div class="msi-row"><div class="msi-field" style="flex: 3"><span>Server (host name or IP):</span><span class="msi-input">sql01</span></div><div class="msi-field"><span>Port:</span><span class="msi-input">1433</span></div></div>
+    <span class="msi-hint">For a named instance, enter its fixed TCP port instead of the instance name.</span>
+    <div class="msi-field"><span>Database:</span><span class="msi-input short">Botream</span></div>
+    <div class="msi-row"><div class="msi-field"><span>SQL login:</span><span class="msi-input">botream</span></div><div class="msi-field"><span>Password:</span><span class="msi-input">••••••••••</span></div></div>
+    <span class="msi-check on">Trust the server's certificate (usual for SQL Server on the company network)</span>
+    <p style="margin-top: 10px"><span class="msi-button msi-mark">Test connection</span></p>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>A SQL Server on the network: its address, the database and a SQL login that may create it.</figcaption></figure>
 <ul>
 <li><strong>Server:</strong> machine name or IP address. <strong>Port:</strong> default 1433. For a named instance, enter that instance&#39;s fixed TCP port instead of the instance name.</li>
 <li><strong>Database:</strong> the database name (default <code>Botream</code>). It is created if it does not exist.</li>
@@ -161,16 +223,22 @@
 </blockquote>
 <p>The setup has three steps: <strong>Database</strong>, <strong>Administrator</strong> and <strong>Done</strong>.</p>
 <ol>
-<li><strong>Database</strong><ul>
+<li><p><strong>Database</strong></p>
+<ul>
 <li>If you chose the database in the installer, the page shows the prepared connection (<strong>Server</strong>, <strong>Database</strong>, <strong>SQL login</strong>), checks it and you click <strong>Next</strong>. <strong>Use a different SQL Server</strong> lets you enter another one.</li>
 <li>If you chose <strong>Decide later, in the browser</strong>, you enter <strong>Server</strong>, <strong>Port</strong>, <strong>Database</strong>, <strong>SQL login</strong> and <strong>Password</strong>, click <strong>Test connection</strong> and then <strong>Next</strong>. The database and its tables are created.</li>
 </ul>
+<p><span class="shot"><img src="images/setup-database.png" alt="The Database step with the connection the installer prepared" width="592" height="607" loading="lazy"><span class="caption">Step 1: the connection the installer prepared is checked.</span></span></p>
 </li>
-<li><strong>Administrator</strong> — the first account, with full access: <strong>Username</strong> (at least 3 characters), <strong>Email</strong>, <strong>Password</strong> (at least 8 characters) and <strong>Repeat password</strong>. Click <strong>Finish setup</strong>.</li>
-<li><strong>Done</strong> — the page shows two keys, <strong>once</strong>:<ul>
+<li><p><strong>Administrator</strong> — the first account, with full access: <strong>Username</strong> (at least 3 characters), <strong>Email</strong>, <strong>Password</strong> (at least 8 characters) and <strong>Repeat password</strong>. Click <strong>Finish setup</strong>.</p>
+<p><span class="shot"><img src="images/setup-administrator.png" alt="The Administrator step" width="592" height="562" loading="lazy"><span class="caption">Step 2: the first administrator account.</span></span></p>
+</li>
+<li><p><strong>Done</strong> — the page shows two keys, <strong>once</strong>:</p>
+<ul>
 <li><strong>Agent registration token</strong> — you enter it when installing agents. Administrators can show it again later under <strong>Administration → Agents → Install an agent</strong>.</li>
 <li><strong>Encryption key</strong> — encrypts the passwords in vaults, the mail password and the AI key. Keep a copy somewhere safe: a reinstallation needs it to read stored passwords.</li>
 </ul>
+<p><span class="shot"><img src="images/setup-done.png" alt="The Done step with the two keys" width="592" height="765" loading="lazy"><span class="caption">Step 3: note down both keys; they are not shown again.</span></span></p>
 </li>
 </ol>
 <p>Click <strong>Open Botream</strong>. The server switches to normal operation without a restart and you can sign in with the administrator account. More users are added under <strong>Administration → Users</strong> (<a href="users-roles">Users and roles</a>).</p>

@@ -40,16 +40,17 @@
 <li>In your <strong>local</strong> workspace, the run uses your local copy (the dialog title ends with <em>(local copy)</em>). Tasks it calls with <code>runtask</code> also use your local copies where you have them, else their public versions.</li>
 <li>In the <strong>public</strong> workspace, the run uses the current public version.</li>
 </ul>
-<p>Executions record which one ran: the history shows <em>v3</em>, <em>Local copy of v3</em> or <em>Local copy</em> (for a task never pushed). Schedules always run the public version. See <a href="versions">Versions and workspaces</a>.</p>
+<p>Executions record which one ran: the history shows <em>v3</em>, <em>Local copy of v3</em> or <em>Local copy</em> (for a task never pushed). Schedules and triggers always run the public version. See <a href="versions">Versions and workspaces</a>.</p>
 <h3 id="choose-the-agent"><a class="anchor" href="#choose-the-agent" aria-hidden="true">#</a>Choose the agent</h3>
 <p>The <strong>Agent</strong> list offers:</p>
 <ul>
-<li><strong>Any available agent (N online)</strong>: the run goes to the first idle, online and approved agent.</li>
-<li>A specific agent. Each agent shows its status; agents that are offline, busy or not approved (<em>Not approved</em>) cannot be chosen.</li>
+<li><strong>Any available agent (N online)</strong>: the run goes to the first idle, online and approved robot agent, or a workstation of your own.</li>
+<li>A specific agent. Each agent shows its status, and workstation agents are tagged <strong>Workstation</strong>; agents that are offline, busy or not approved (<em>Not approved</em>), and other people&#39;s workstations, cannot be chosen. See <a href="agents#who-may-use-an-agent-by-hand">Who may use an agent by hand</a>.</li>
 </ul>
 <p>When no agent is online, <strong>Run</strong> is disabled and the dialog says <em>No agent is online. Start the Botream Agent on a machine first.</em> For how agents are picked, see <a href="agents#how-a-run-picks-its-agent">Agents</a>.</p>
-<blockquote class="callout note"><p><strong>Note:</strong> Agent groups are used by <a href="schedules">schedules</a>. A run from the <strong>Run</strong> dialog goes to one agent or to any available agent.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Agent groups are used by <a href="schedules">schedules</a> and <a href="triggers">triggers</a>. A run from the <strong>Run</strong> dialog goes to one agent or to any available agent.</p>
 </blockquote>
+<p>When the trial or the license has expired, the dialog says so and <strong>Run</strong> is disabled until an administrator uploads a new license under <strong>Administration → Licenses</strong>.</p>
 <h3 id="fill-in-the-inputs"><a class="anchor" href="#fill-in-the-inputs" aria-hidden="true">#</a>Fill in the inputs</h3>
 <p>If the task declares inputs (<code>input --name:... --type:...</code>), the dialog lists them under <strong>INPUTS</strong> with their type. Default values are filled in; required inputs without a default must be entered. Boolean inputs offer <strong>Yes (true)</strong> and <strong>No (false)</strong>.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">input</span> <span class="tok-param">--name:</span>invoiceDate <span class="tok-param">--type:</span>datetime <span class="tok-param">--required:</span>true
@@ -79,7 +80,7 @@
 </tr>
 <tr>
 <td><strong>Status</strong></td>
-<td><strong>Waiting</strong>, <strong>Running</strong>, <strong>Completed</strong>, <strong>Failed</strong> or <strong>Stopped</strong></td>
+<td><strong>Waiting</strong>, <strong>Running</strong>, <strong>Paused</strong>, <strong>Completed</strong>, <strong>Failed</strong> or <strong>Stopped</strong></td>
 </tr>
 <tr>
 <td><strong>Agent</strong></td>
@@ -95,7 +96,7 @@
 </tr>
 <tr>
 <td><strong>Started by</strong></td>
-<td>The user, or the schedule (clock icon)</td>
+<td>The user, the schedule (clock icon) or the trigger</td>
 </tr>
 <tr>
 <td><strong>Error</strong></td>

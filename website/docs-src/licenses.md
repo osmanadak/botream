@@ -32,6 +32,8 @@ A license file copied to another server is refused there. When the database is m
 
 A server without a license runs as a **30-day trial** from its first start, with no limits on users and agents. Administrators see a banner at the top of the app with the days left. When the trial ends, tasks no longer run until a license is uploaded; everything else keeps working.
 
+The trial's start is kept, sealed, in the database and on the server machine (`C:\ProgramData\Botream\Server\state.dat` and the registry), and the earliest copy counts, so reinstalling the server or deleting one copy does not start a new trial. Turning the server's clock back does not extend it either.
+
 ## Uploading a license
 
 Only members of the **Admin** role see the **Licenses** page (it is a role, not a permission: no other role can be given it).

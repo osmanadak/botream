@@ -32,6 +32,8 @@ Başka bir sunucuya kopyalanan lisans dosyası orada reddedilir. Veritabanı ba�
 
 Lisansı olmayan bir sunucu, ilk başlatıldığı andan itibaren kullanıcı ve ajan sınırı olmadan **30 günlük deneme sürümü** olarak çalışır. Yöneticiler uygulamanın üst kısmında kalan günleri gösteren bir şerit görür. Deneme süresi bittiğinde bir lisans yüklenene kadar görevler çalışmaz; geri kalan her şey çalışmaya devam eder.
 
+Deneme süresinin başlangıcı mühürlenmiş olarak veritabanında ve sunucu makinesinde (`C:\ProgramData\Botream\Server\state.dat` ve kayıt defteri) saklanır ve en erken kopya geçerli sayılır; bu nedenle sunucuyu yeniden kurmak veya bir kopyayı silmek yeni bir deneme süresi başlatmaz. Sunucunun saatini geri almak da süreyi uzatmaz.
+
 ## Lisans yükleme {#uploading-a-license}
 
 **Licenses** sayfasını yalnızca **Admin** rolünün üyeleri görür (bu bir izin değil, bir roldür: başka hiçbir role verilemez).

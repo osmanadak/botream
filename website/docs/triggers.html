@@ -119,7 +119,7 @@
 <td>The task to run. Tasks without a public version are disabled.</td>
 </tr>
 <tr>
-<td><strong>Agent</strong></td>
+<td><strong>Agent (watches and runs)</strong> / <strong>Runs on</strong></td>
 <td>File, mail and hotkey triggers: the agent that watches and runs the task. Webhook and work queue triggers: <strong>Any available agent</strong>, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen.</td>
 </tr>
 <tr>
@@ -195,7 +195,7 @@
   -d &quot;{\&quot;orderNo\&quot;: \&quot;A-17\&quot;}&quot;</code></pre>
 <ul>
 <li>The token goes in the <code>X-Botream-Token</code> header, or as <code>?token=</code> in the address. A wrong or missing token answers <code>404</code>, as if the trigger did not exist.</li>
-<li>The answer is <code>202</code> with <code>{&quot;status&quot;: &quot;Started&quot;, &quot;executionId&quot;: &quot;1042&quot;}</code>, or <code>&quot;Queued&quot;</code> when no agent is free; a trigger that is turned off answers <code>409</code>.</li>
+<li>The answer is <code>202</code> with <code>{&quot;status&quot;: &quot;Started&quot;, &quot;executionId&quot;: &quot;1042&quot;}</code>, or <code>&quot;Queued&quot;</code> when no agent is free; a trigger that is turned off, or whose run cannot start (for example its task was deleted), answers <code>409</code> with the reason in <code>message</code>.</li>
 <li><strong>New token</strong> in the trigger&#39;s menu replaces the token; the old one stops working at once.</li>
 <li>The address needs no sign-in. Publish it to the systems that call it only, preferably over HTTPS.</li>
 </ul>
@@ -227,7 +227,7 @@
 <li>The server checks the queue as soon as items are added (by a task, on the <strong>Queues</strong> page or through the API) or a failed item is put back, when a run ends and an agent becomes free, and every few seconds.</li>
 <li>With <strong>Runs at once</strong> above 1, one more run starts at each check while more items wait than runs are going, up to that number.</li>
 <li>Items left when a run ends (added meanwhile, or put back for a retry) start the next run.</li>
-<li>A run that took <strong>no</strong> item, for example a task that does not use the queue or fails at once, is not started again until new items arrive. The trigger shows <em>The last run took no item from the queue</em> meanwhile.</li>
+<li>A run that took <strong>no</strong> item, for example a task that does not use the queue or fails at once, is not started again until new items arrive. The trigger shows <strong>Problem</strong> (<em>The last run took no item from the queue: new items start the task again</em>) meanwhile.</li>
 <li>When no agent is free, the trigger shows <strong>Waiting for an agent</strong> and the server tries again at the next check. The items wait in the queue, so nothing is dropped.</li>
 </ul>
 <h2 id="when-the-agent-is-busy"><a class="anchor" href="#when-the-agent-is-busy" aria-hidden="true">#</a>When the agent is busy</h2>

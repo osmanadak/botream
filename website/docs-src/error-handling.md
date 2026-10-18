@@ -128,6 +128,7 @@ These commands accept `--retry` (number of extra attempts) and `--retryinterval`
 | `mail` | A mail server that refuses a connection |
 | `restapi` | A service that times out or answers with an error |
 | `ai` | An AI model that is busy |
+| `document` (`extract`, `classify`, `ask`) | The same, for document understanding |
 | `file --action:wait` | A file that is still being written |
 | `runtask` | A called task that fails for a technical reason |
 

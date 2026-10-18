@@ -15,9 +15,9 @@ Yeni `Botream-Server-<version>.msi` dosyasını sunucuda, mevcut kurulumun üzer
 - Bekleyen veritabanı güncellemeleri sunucu başladığında otomatik olarak uygulanır. Ayrı bir geçiş adımı yoktur.
 - Yeni sunucu MSI'ı uyumlu ajan kurulum paketini de içerir; bu nedenle sunucu çalışmaya başladığında ajanlar güncellenmeye başlar (aşağıya bakın).
 
-Ardından **Administration → System health** sayfasını kontrol edin: veritabanının ve zamanlayıcının çalışıp çalışmadığını gösterir.
+Ardından **Administration → System health** sayfasını kontrol edin: veritabanının ve zamanlayıcının çalışıp çalışmadığını gösterir. Kenar çubuğunda Botream logosunun yanındaki sürüm, sunucunun sürümüdür.
 
-> **Not:** Yükseltme yalnızca **daha düşük** bir sürüm numarasının üzerine kurulur. Daha yeni bir sürümün üzerine daha eski bir paket kurmak reddedilir ("A newer version of Botream Server is already installed."). Daha eski bir sürüme dönmek için kaldırın, yükseltmeden önce aldığınız veritabanı yedeğini geri yükleyin ve eski paketi kurun.
+> **Not:** Bir paket aynı veya daha düşük bir sürüm numarasının üzerine kurulur. Daha yeni bir sürümün üzerine daha eski bir paket kurmak reddedilir ("A newer version of Botream Server is already installed."). Daha eski bir sürüme dönmek için kaldırın, yükseltmeden önce aldığınız veritabanı yedeğini geri yükleyin ve eski paketi kurun.
 
 ## Ajanları güncelleyin {#update-agents}
 
@@ -43,7 +43,7 @@ Yeni ajan MSI'ını makinede çalıştırın. Kaydedilmiş ayarlar korunur.
 
 ### Aynı sürüm numarası {#same-version-number}
 
-Güncellemeler yalnızca **daha yüksek sürüm numarasına** sahip paketlerle çalışır. Aynı sürüm numarasına sahip yeni bir paket ne mevcut kurulumun üzerine kurulur ne de ajanlara otomatik olarak dağıtılır. Önce kurulu olanı kaldırın (bkz. [Kaldırma](#uninstall)), ardından yeni paketi kurun. Kaldırma sırasında ayarlar, veritabanı ve ajan kimliği korunur; bu nedenle yeniden kurulum bunları değişmemiş olarak bulur.
+Kurulu olanla aynı sürüm numarasına sahip bir paket (yeniden derleme) onun üzerine kurulur ve onun yerini alır; ayarlar, veritabanı ve ajan kimliği korunur. Ajanlar kendilerini yalnızca **daha yüksek bir sürüm numarasına** günceller; bu nedenle böyle bir paketi her ajan makinesinde elle çalıştırın.
 
 ## Yedekleme {#back-up}
 
@@ -72,7 +72,7 @@ Veritabanının ne kadar büyüyeceği çoğunlukla çalıştırma geçmişine v
 
 ### Ajan makineleri {#agent-machines}
 
-Ajanlar görev verisi tutmaz. `C:\ProgramData\Botream\agent.json`, makinenin ajan kimliğini ve ayarlarını saklar; o makineye özel olarak korunur ve ajan kaldırıldığında da silinmez.
+Ajanlar görev verisi tutmaz. `C:\ProgramData\Botream\agent.json` ajanın ayarlarını, `C:\ProgramData\Botream\identity.dat` makinenin ajan kimliğini saklar; ikisi de o makineye özel olarak korunur ve ajan kaldırıldığında da silinmez.
 
 ## Sunucuyu taşıyın veya geri yükleyin {#move-or-restore-the-server}
 
@@ -86,6 +86,8 @@ Ajanlar görev verisi tutmaz. `C:\ProgramData\Botream\agent.json`, makinenin aja
 4. **Administrator** adımında **Keep the existing accounts** seçeneğini işaretli bırakın ve **Encryption key of the previous installation** değerini girin. Bu anahtar olmadan saklanan parolalar (kasalar, e-posta, yapay zekâ anahtarı) okunamaz ve yeniden girilmeleri gerekir.
 5. **Finish setup** düğmesine tıklayın. Kullanıcılar mevcut hesaplarıyla oturum açar.
 
+Bir lisans tek bir sunucunun anahtarı için verilir; bu nedenle eski makinede yüklenen lisanslar yenisinde sayılmaz: yeni makinenin **Server key** değeri için verilmiş bir lisans yükleyin (bkz. [Lisanslar](licenses.html#the-server-key)).
+
 Kurulum yeni bir **Agent registration token** oluşturur. Bu nedenle ajanların yeni belirtece ve değiştiyse yeni sunucu adresine ihtiyacı vardır: her ajanın tepsi simgesinden **Settings** öğesini açın, **Change as administrator** düğmesine tıklayın ve bunları girin ([Ajanları kurun](install-agent.html#change-the-server-address-or-token)).
 
 ## Kaldırma {#uninstall}
@@ -95,7 +97,7 @@ Kurulum yeni bir **Agent registration token** oluşturur. Bu nedenle ajanların 
 | Kaldırılan | Sildikleri | Korudukları |
 |---|---|---|
 | **Botream Server** | Program, `BotreamServer` hizmeti ve güvenlik duvarı kuralı | `C:\ProgramData\Botream\Server` (ayarlar ve günlükler) ve SQL Server veritabanı |
-| **Botream Agent** | Program, `BotreamAgent` hizmeti, tarayıcı eklentisi ilkesi ve kurulumun ayarladığı otomatik oturum açma | Makinenin ajan kimliği, `C:\ProgramData\Botream\agent.json` |
+| **Botream Agent** | Program, `BotreamAgent` hizmeti, tarayıcı eklentisi ilkesi ve kurulumun ayarladığı otomatik oturum açma | Ajanın ayarları ve kimliği, `C:\ProgramData\Botream\agent.json` ve `identity.dat` |
 
 Ayarlar, veritabanı ve ajan kimliği yerinde kaldığı için yeniden kurulum bunları değişmemiş olarak bulur.
 

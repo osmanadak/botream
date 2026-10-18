@@ -67,11 +67,12 @@ sap --action:settext --id:wnd[0]/usr/ctxtVBCOM-KUNDE --value:$customer$
 sap --action:press --id:wnd[0]/tbar[1]/btn[8]
 sap --action:gettable --id:wnd[0]/usr/cntlGRID1/shellcont/shell --output:orders
 loop --type:datatable --table:$orders$ --variable:row
-    log --message:"$row.Sales Document$: $row.Net Value$"
+    dictionary --action:getvalue --name:row --key:"Sales Document" --output:orderNo
+    log --message:"Order $orderNo$"
 endloop
 ```
 
-Column titles become the data table's column names; a title that appears twice gets a number (`Date 2`).
+Column titles become the data table's column names; a title that appears twice gets a number (`Date 2`). A title with spaces cannot follow a dot in `$row.…$`: read it with `dictionary --action:getvalue`, as above.
 
 ## Good practice {#good-practice}
 

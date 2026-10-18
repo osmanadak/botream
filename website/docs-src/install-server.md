@@ -13,12 +13,22 @@ A Botream installation consists of two packages:
 | `Botream-Server-<version>.msi` | The server, once | Web app, API, scheduler and the `BotreamServer` Windows service |
 | `Botream-Agent-<version>.msi` | Every Windows machine that runs tasks | The Botream Agent (tray app and `BotreamAgent` Windows service) and the browser extension |
 
+<div class="arch">
+  <div><div class="node"><b>Browsers</b><small>Web app: build, run and watch tasks</small></div></div>
+  <div class="link">HTTP<br>port 3000</div>
+  <div class="node server"><b>Botream Server</b><small>Web app · API · scheduler<br><code>BotreamServer</code> service</small><div class="db">SQL Server · database <code>Botream</code></div></div>
+  <div class="link">live connection<br>from the agent</div>
+  <div><div class="node"><b>Robot machines</b><small>Botream Agent, unattended</small></div><div class="node"><b>Workstations</b><small>Botream Agent + browser extension</small></div></div>
+</div>
+
 Install in this order:
 
-1. SQL Server
-2. Botream Server
-3. First-run setup in the browser
-4. Agents ([Install agents](install-agent.html))
+<div class="flow">
+  <div><b>SQL Server</b><span>2019 or later; Express is enough</span></div>
+  <div><b>Botream Server</b><span><code>Botream-Server-&lt;version&gt;.msi</code> on the server</span></div>
+  <div><b>First-run setup</b><span>In the browser on the server: database, administrator</span></div>
+  <div><b><a href="install-agent">Agents</a></b><span><code>Botream-Agent-&lt;version&gt;.msi</code> on every machine</span></div>
+</div>
 
 ## Requirements
 
@@ -47,6 +57,12 @@ Run `Botream-Server-<version>.msi` on the server. The wizard has these pages:
 1. **Welcome** — click **Next**.
 2. **Destination Folder** — the installation folder. Default: `C:\Program Files\Botream Server`.
 3. **Port** — the port browsers and agents use to reach Botream (default 3000). Setup opens it in Windows Firewall. Choose another port if 3000 is used by another application.
+
+   ```figure
+   server-port
+   The Port page: 3000 unless another application uses it.
+   ```
+
 4. **Database** — where SQL Server is:
 
    | Option | When | Next page |
@@ -55,11 +71,26 @@ Run `Botream-Server-<version>.msi` on the server. The wizard has these pages:
    | **On another computer** | SQL Server is on another machine in the network | Asks for the address, port and SQL login |
    | **Decide later, in the browser** | You want to enter the connection later | Goes straight to the installation |
 
+   ```figure
+   server-database
+   The Database page.
+   ```
+
 5. The database details for your choice (see below).
 6. **Ready to install** — click **Install**.
 7. On the last page, leave **Open Botream in the browser to finish the setup** checked and click **Finish**. The first-run setup opens in the browser.
 
+   ```figure
+   server-finish
+   Leave the box checked: the first-run setup opens in the browser.
+   ```
+
 ### SQL Server on this computer
+
+```figure
+server-local-sql
+With your Windows account, setup creates the database and a SQL login for Botream.
+```
 
 - **Instance:** the installed instances are listed; choose the one to use.
 - **Database:** the database name (default `Botream`). It is created if it does not exist.
@@ -71,6 +102,11 @@ Run `Botream-Server-<version>.msi` on the server. The wizard has these pages:
 If there is no SQL Server on this machine, the wizard says so. Install SQL Server first or use one of the other options.
 
 ### SQL Server on another computer
+
+```figure
+server-remote-sql
+A SQL Server on the network: its address, the database and a SQL login that may create it.
+```
 
 - **Server:** machine name or IP address. **Port:** default 1433. For a named instance, enter that instance's fixed TCP port instead of the instance name.
 - **Database:** the database name (default `Botream`). It is created if it does not exist.
@@ -89,10 +125,18 @@ The setup has three steps: **Database**, **Administrator** and **Done**.
 1. **Database**
    - If you chose the database in the installer, the page shows the prepared connection (**Server**, **Database**, **SQL login**), checks it and you click **Next**. **Use a different SQL Server** lets you enter another one.
    - If you chose **Decide later, in the browser**, you enter **Server**, **Port**, **Database**, **SQL login** and **Password**, click **Test connection** and then **Next**. The database and its tables are created.
+
+   ![The Database step with the connection the installer prepared](images/setup-database.png "Step 1: the connection the installer prepared is checked.")
+
 2. **Administrator** — the first account, with full access: **Username** (at least 3 characters), **Email**, **Password** (at least 8 characters) and **Repeat password**. Click **Finish setup**.
+
+   ![The Administrator step](images/setup-administrator.png "Step 2: the first administrator account.")
+
 3. **Done** — the page shows two keys, **once**:
    - **Agent registration token** — you enter it when installing agents. Administrators can show it again later under **Administration → Agents → Install an agent**.
    - **Encryption key** — encrypts the passwords in vaults, the mail password and the AI key. Keep a copy somewhere safe: a reinstallation needs it to read stored passwords.
+
+   ![The Done step with the two keys](images/setup-done.png "Step 3: note down both keys; they are not shown again.")
 
 Click **Open Botream**. The server switches to normal operation without a restart and you can sign in with the administrator account. More users are added under **Administration → Users** ([Users and roles](users-roles.html)).
 

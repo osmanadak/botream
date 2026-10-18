@@ -9,7 +9,7 @@
 //                                          copy English guides without a Turkish version to tr/ (with
 //                                          their heading ids pinned) and add new reference strings to
 //                                          tr/reference.json, ready to translate
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { marked } from 'marked';
@@ -202,6 +202,12 @@ function architectureExamples() {
     if (list.length < 3 && !list.includes(code)) list.push(code);
     examples.set(first, list);
   }
+  // Commands that only make sense inside a block (break, continue) borrow the first block using them.
+  const blocks = [...section.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((match) => match[1].trimEnd());
+  for (const name of COMMAND_NAMES.filter((command) => !examples.has(command))) {
+    const code = blocks.find((block) => block.split('\n').some((line) => line.trim().split(/\s+/)[0] === name));
+    if (code) examples.set(name, [code]);
+  }
   return examples;
 }
 const examples = architectureExamples();
@@ -273,7 +279,21 @@ const highlightVariables = (escaped) => escaped.replace(/\$[A-Za-z_][\w.[\]]*\$/
 /** A pinned id at the end of a heading: `## Seçici sağlığı {#selector-health}`. */
 const PINNED_ID = /\s*\{#([a-z0-9-]+)\}\s*$/;
 
-function renderMarkdown(markdown) {
+/**
+ * A drawing shared by both languages (website/docs-src/figures/<name>.html, e.g. an installer
+ * page), written in a guide as a ```figure block: the name on the first line, the caption after.
+ */
+function renderFigure(text, up, parseInline) {
+  const [name, ...caption] = text.trim().split('\n');
+  const source = join(sourceDir, 'figures', `${name.trim()}.html`);
+  if (!existsSync(source)) throw new Error(`Unknown figure ${name}`);
+  const html = readFileSync(source, 'utf8').replace(/\{\{up\}\}/g, up).trim();
+  const label = caption.join(' ').trim();
+  return `<figure class="figure">${html}${label ? `<figcaption>${parseInline(label)}</figcaption>` : ''}</figure>\n`;
+}
+
+/** `up`: the way from the page to the docs root ('' for English, '../' for a translation). */
+function renderMarkdown(markdown, up = '') {
   const toc = [];
   const ids = [];
   const used = new Set();
@@ -295,6 +315,7 @@ function renderMarkdown(markdown) {
     return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${html}</h${depth}>\n`;
   };
   renderer.code = ({ text, lang }) => {
+    if (lang === 'figure') return renderFigure(text, up, (inline) => marked.parseInline(inline));
     const body = lang === 'botream' || lang === 'task1' ? highlightBotream(text) : escapeHtml(text);
     return `<pre class="code"><code class="language-${escapeHtml(lang || 'text')}">${body}</code></pre>\n`;
   };
@@ -303,6 +324,16 @@ function renderMarkdown(markdown) {
     const kind = /^<p><strong>(Note|Tip|Warning|Important|Not|İpucu|Uyarı|Önemli):?<\/strong>/i.exec(html)?.[1]?.toLowerCase();
     const classes = { not: 'note', ipucu: 'tip', 'i̇pucu': 'tip', uyarı: 'warning', önemli: 'important' };
     return `<blockquote class="callout ${classes[kind] ?? kind ?? 'note'}">${html}</blockquote>\n`;
+  };
+  // Pictures live in website/docs-src/images (copied to the site); the title becomes a caption.
+  renderer.image = ({ href, title, text }) => {
+    const local = href.startsWith('images/');
+    const src = local ? up + href : href;
+    // The screenshots are taken at twice the screen's pixel density (pnpm docs:shots): shown at half size.
+    const png = local && href.endsWith('.png') && existsSync(join(sourceDir, href)) ? readFileSync(join(sourceDir, href)) : null;
+    const size = png ? ` width="${Math.round(png.readUInt32BE(16) / 2)}" height="${Math.round(png.readUInt32BE(20) / 2)}"` : '';
+    const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${size} loading="lazy">`;
+    return `<span class="shot">${img}${title ? `<span class="caption">${escapeHtml(title)}</span>` : ''}</span>`;
   };
   renderer.table = function (token) {
     return `<div class="table-wrap">${marked.Renderer.prototype.table.call(this, token)}</div>`;
@@ -471,7 +502,7 @@ function buildLanguage(lang) {
 
   const addMarkdownPage = (slug, markdown, extra = { html: '', toc: [] }) => {
     const { title, lead } = pageMeta(markdown);
-    const { html, toc } = renderMarkdown(markdown);
+    const { html, toc } = renderMarkdown(markdown, up);
     pages.set(slug, { slug, title, lead, html: html + extra.html, toc: [...toc, ...extra.toc] });
   };
 
@@ -613,5 +644,6 @@ function buildLanguage(lang) {
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 for (const asset of ['docs.css', 'docs.js']) copyFileSync(join(sourceDir, 'assets', asset), join(outDir, asset));
+if (existsSync(join(sourceDir, 'images'))) cpSync(join(sourceDir, 'images'), join(outDir, 'images'), { recursive: true });
 buildLanguage('en');
 if (existsSync(join(sourceDir, 'tr'))) buildLanguage('tr');

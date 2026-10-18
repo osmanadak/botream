@@ -98,12 +98,13 @@
 <blockquote class="callout note"><p><strong>Note:</strong> <strong>Run</strong> and <strong>Debug</strong> are disabled while you have unsaved changes: agents run the saved local copy (or the public version), never what is only in your browser.</p>
 </blockquote>
 <h2 id="command-palette"><a class="anchor" href="#command-palette" aria-hidden="true">#</a>Command palette</h2>
-<p>The <strong>COMMANDS</strong> tab lists every command in groups (<strong>Variables</strong>, <strong>Condition</strong>, <strong>Loop</strong>, <strong>Flow Control</strong>, <strong>Error Handling</strong>, <strong>Wait &amp; Delay</strong>, <strong>Messages &amp; Logs</strong>, <strong>Web</strong>, <strong>Desktop</strong>, <strong>Data</strong>, <strong>Files &amp; Folders</strong>, <strong>Email &amp; API</strong>, <strong>Scripts &amp; Programs</strong>, <strong>AI</strong>). One group is open at a time; hover a command to read what it does.</p>
+<p>The <strong>COMMANDS</strong> tab lists every command in groups (<strong>Variables</strong>, <strong>Condition</strong>, <strong>Loop</strong>, <strong>Flow Control</strong>, <strong>Error Handling</strong>, <strong>Wait &amp; Delay</strong>, <strong>Messages &amp; Logs</strong>, <strong>Web</strong>, <strong>Desktop</strong>, <strong>SAP</strong>, <strong>Data</strong>, <strong>Files &amp; Folders</strong>, <strong>Email &amp; API</strong>, <strong>Scripts &amp; Programs</strong>, <strong>AI</strong>). One group is open at a time; hover a command to read what it does.</p>
 <ul>
 <li><strong>Search commands</strong> filters by name and description and opens every group with a match.</li>
 <li><strong>Click</strong> a command to add it after the selected block (into a selected section, or at the end when nothing is selected).</li>
 <li><strong>Drag</strong> a command to drop it exactly where you want; a blue line shows where it lands.</li>
-<li>The sections <strong>Else if</strong>, <strong>Else</strong>, <strong>Catch</strong> and <strong>Finally</strong> are listed under <strong>If</strong> and <strong>Try</strong>. Click one with an If or Try block selected, or drag it onto the block.</li>
+<li>The sections <strong>Else if</strong>, <strong>Else</strong>, <strong>Catch</strong>, <strong>Finally</strong>, <strong>Case</strong> and <strong>Default</strong> are listed under <strong>If</strong>, <strong>Try</strong> and <strong>Switch</strong>. Click one with such a block selected, or drag it onto the block.</li>
+<li><strong>Extract data</strong> (right after <strong>Capture</strong> in the <strong>Web</strong> group) adds a <code>capture --action:extract</code> block and opens its wizard; see <a href="web-automation#extracting-data-from-lists-and-multiple-pages">Web automation</a>.</li>
 </ul>
 <p>In a read-only task the palette is replaced by a note: pull the task to add or change commands.</p>
 <h2 id="add-a-command-with-the-keyboard-ctrl-k"><a class="anchor" href="#add-a-command-with-the-keyboard-ctrl-k" aria-hidden="true">#</a>Add a command with the keyboard (Ctrl+K)</h2>
@@ -113,15 +114,15 @@
 <li>An action found this way is already chosen in the new block, e.g. <strong>Excel · Read</strong> adds <code>excel --action:read</code>.</li>
 <li><strong>Enter</strong> adds after the selected block and opens its properties. <strong>Ctrl+Enter</strong> adds and keeps the box open, to add several blocks in a row. <strong>↑ ↓</strong> choose, <strong>Esc</strong> closes.</li>
 <li>Before you type, the box lists the commands you used last, then the most common ones.</li>
-<li>Sections (Else if, Else, Catch, Finally) are found too and go into the selected If or Try block.</li>
+<li>Sections (Else if, Else, Catch, Finally, Case, Default) are found too and go into the selected If, Try or Switch block.</li>
 </ul>
 <h2 id="blocks-view"><a class="anchor" href="#blocks-view" aria-hidden="true">#</a>Blocks view</h2>
-<p>Every command is a card with its icon, name and a one-line summary of its parameters. Block commands (<strong>If</strong>, <strong>Loop</strong>, <strong>Try</strong>, <strong>Step</strong>) have a colored edge, indent their contents and end with an <strong>End …</strong> line. The number left of each row is its line in the task text: logs, errors and the debugger refer to that number.</p>
+<p>Every command is a card with its icon, name and a one-line summary of its parameters. Block commands (<strong>If</strong>, <strong>Switch</strong>, <strong>Loop</strong>, <strong>Try</strong>, <strong>Retry</strong>, <strong>Step</strong>, <strong>Task error handler</strong>) have a colored edge, indent their contents and end with an <strong>End …</strong> line. The number left of each row is its line in the task text: logs, errors and the debugger refer to that number.</p>
 <ul>
 <li><strong>Select</strong> a block by clicking it. The arrow left of a block command folds it; a folded block shows how many commands it hides (and <strong>N inside</strong> when some of them have problems).</li>
 <li><strong>Move</strong> blocks by dragging them.</li>
-<li>The <strong>⋯</strong> menu of a block has <strong>Run from here</strong>, <strong>Debug from here</strong>, <strong>Add breakpoint</strong>, <strong>Copy</strong>, <strong>Cut</strong>, <strong>Duplicate</strong>, <strong>Disable</strong> and <strong>Delete</strong>; on an If block also <strong>Add else if</strong> and <strong>Add else</strong>, on a Try block <strong>Add catch</strong> and <strong>Add finally</strong>.</li>
-<li>The <strong>End if</strong> and <strong>End try</strong> lines offer <strong>+ Else if</strong>, <strong>+ Else</strong>, <strong>+ Catch</strong> and <strong>+ Finally</strong> for the sections the block does not have yet.</li>
+<li>The <strong>⋯</strong> menu of a block has <strong>Run from here</strong>, <strong>Debug from here</strong>, <strong>Run to here</strong>, <strong>Run this block now</strong> (see <a href="debugging">Debugging</a>), <strong>Add breakpoint</strong>, <strong>Copy</strong>, <strong>Cut</strong>, <strong>Duplicate</strong>, <strong>Disable</strong> and <strong>Delete</strong>; on an If block also <strong>Add else if</strong> and <strong>Add else</strong>, on a Try block <strong>Add catch</strong> and <strong>Add finally</strong>, on a Switch block <strong>Add case</strong> and <strong>Add default</strong>.</li>
+<li>The <strong>End if</strong>, <strong>End try</strong> and <strong>End switch</strong> lines offer <strong>+ Else if</strong>, <strong>+ Else</strong>, <strong>+ Catch</strong>, <strong>+ Finally</strong>, <strong>+ Case</strong> and <strong>+ Default</strong> for the sections the block can still take.</li>
 </ul>
 <h3 id="selecting-several-blocks"><a class="anchor" href="#selecting-several-blocks" aria-hidden="true">#</a>Selecting several blocks</h3>
 <div class="table-wrap"><table>
@@ -173,9 +174,11 @@
 <ul>
 <li>Commands with several forms start with an <strong>Action</strong> or <strong>Type</strong> list; the fields below follow your choice.</li>
 <li>Required fields come first and are marked with *. Fields you rarely need are under <strong>Optional settings (N)</strong>. The info icon next to a field explains it.</li>
-<li>If and Try blocks have a <strong>Sections</strong> area to add else if, else, catch and finally. A section (such as Catch) has its own properties and a <strong>Remove …</strong> button.</li>
+<li>If, Try and Switch blocks have a <strong>Sections</strong> area to add else if, else, catch, finally, case and default. A section (such as Catch) has its own properties and a <strong>Remove …</strong> button.</li>
+<li>A condition (If, Else if, a condition loop, Retry&#39;s until) is built from rows joined by <strong>All (and)</strong> or <strong>Any (or)</strong>, in groups; <strong>Edit as text</strong> shows the expression. See <a href="dsl#condition-expressions">Condition expressions</a>.</li>
+<li><strong>Keys to send</strong> shows special keys such as <code>[ENTER]</code> as key caps, also in the block row; <strong>Insert key</strong> next to it opens a key palette (<strong>Common</strong>, <strong>Navigation</strong>, <strong>Function keys</strong>, <strong>Other keys</strong>, <strong>Shortcuts</strong>) and a <strong>Key combination</strong> builder.</li>
 <li><strong>Duplicate</strong>, <strong>Disable</strong> and <strong>Delete</strong> at the bottom act on the selected block.</li>
-<li>Fields that point at something offer a button: <strong>Capture</strong> (a web or desktop element, or an anchor), <strong>Choose</strong> (an open window), <strong>New</strong> (a window variable), <strong>Browse</strong> (a file or folder on the agent machine), <strong>Choose task</strong> (for <strong>Run task</strong>).</li>
+<li>Fields that point at something offer a button: <strong>Capture</strong> (a web or desktop element, an anchor, an SAP component or a picture on the screen), <strong>Mark area</strong> (an area of the screen), <strong>Pick</strong> (a point on the screen), <strong>Choose</strong> (an open window), <strong>New</strong> (a window variable), <strong>Browse</strong> (a file or folder on the agent machine), <strong>Choose task</strong> (for <strong>Run task</strong>). When several agents are online, the buttons that work on the agent machine first ask which agent to use; except for <strong>Browse</strong>, the agent you last used in this browser (else your own workstation) is already selected.</li>
 </ul>
 <h3 id="object-properties"><a class="anchor" href="#object-properties" aria-hidden="true">#</a>Object properties</h3>
 <p>Commands that act on a web or desktop element have an <strong>Object properties</strong> table: the screenshot taken when you captured the element, with the element marked, its <strong>Object type</strong> (Text box, Button, Check box, Drop-down list, Link…) and technology, and every property read from it. The element is found by the checked properties, all of which must match.</p>
@@ -184,7 +187,7 @@
 <li>Each checked value must be equal to the element&#39;s. For the parts that change, type a <code>*</code>: it makes the value a wildcard. <code>Invoice*</code> starts with Invoice, <code>*total*</code> contains total, <code>*.pdf</code> ends with .pdf. <code>$variables$</code> work too.</li>
 <li>Tasks made before this kept their other comparisons (Contains, Starts with…), shown as a tag next to the property; close the tag to compare as equal.</li>
 <li>For desktop elements, choose the <strong>technology</strong> next to the <strong>Capture</strong> button before capturing: <strong>Auto</strong> (UI Automation 3, and UI Automation 2 where it shows more of the element), <strong>UI Automation 3</strong> (modern applications) or <strong>UI Automation 2</strong> (older Win32 and WinForms applications). The task finds the element with the same technology when it runs. See <a href="desktop-automation#ui-technology">Desktop automation</a>.</li>
-<li>For web elements, type another attribute name (such as <code>data-id</code>) and click <strong>Add</strong>.</li>
+<li>For web elements, the box next to <strong>Capture</strong> chooses <strong>Auto</strong>, <strong>HTML</strong> or <strong>UI Automation</strong> (the browser&#39;s own windows and dialogs); see <a href="web-automation#ui-technology">Web automation</a>. Type another attribute name (such as <code>data-id</code>) and click <strong>Add</strong>.</li>
 <li>If you edit the selector by hand, the table is no longer used; <strong>Use properties</strong> rebuilds the selector from the table.</li>
 </ul>
 <p>See <a href="finding-elements">Finding elements</a> for fallbacks, anchors and self-healing.</p>

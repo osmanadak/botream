@@ -10,7 +10,7 @@ Hata ayıklayıcı bir görevi bir ajan üzerinde çalıştırır ve tümü düz
 4. Pencerede **Agent** (veya **Any available agent**) seçin, görevin **INPUTS** alanlarını doldurun ve **Stop at errors no catch handles (to look at the variables)** seçeneğini kullanıp kullanmayacağınıza karar verin.
 5. **Start debugging** düğmesine tıklayın.
 
-Hata ayıklama paneli düzenleyicinin altında açılır. **Debug**, **Debug tasks** yetkisi (varsayılan olarak Developer) gerektirir; yerel bir kopyada kaydedilmiş yerel kopyanızı, genel görünümde ise genel sürümü çalıştırır.
+Hata ayıklama paneli düzenleyicinin altında açılır. **Debug**, **Debug tasks** yetkisi (varsayılan olarak Developer) gerektirir; yerel bir kopyada kaydedilmiş yerel kopyanızı, genel görünümde ise genel sürümü çalıştırır. Bir iş istasyonu ajanında yalnızca sahibi ve ajan yöneticileri hata ayıklayabilir (bkz. [Ajanlar](agents.html#who-may-use-an-agent-by-hand)).
 
 > **Not:** Kesme noktası olmadan çalıştırma yalnızca ele alınmamış bir hatada (bu seçenek açıksa) veya **Pause** düğmesine bastığınızda durur.
 
@@ -19,9 +19,11 @@ Hata ayıklama paneli düzenleyicinin altında açılır. **Debug**, **Debug tas
 Bir kesme noktası, çalıştırmayı bir komut çalışmadan **önce** durdurur.
 
 - **Blok görünümü:** bir bloğun sol kenarındaki noktaya tıklayın (fareyle üzerine geldiğinizde görünür), blokları seçip F9 tuşuna basın veya bloğun **⋯** menüsündeki **Add breakpoint** seçeneğini kullanın. Birden fazla blok seçiliyken F9 hepsine kesme noktası koyar veya hepsinden kaldırır.
-- **Kod görünümü:** bir komutun satırında F9 tuşuna basın veya satır numaralarının solundaki kenar boşluğuna tıklayın.
+- **Kod görünümü:** bir komutun satırında F9 tuşuna basın veya satır numaralarının solundaki kenar boşluğuna tıklayın. Bir `else`, `elseif`, `catch`, `finally`, `case` veya `default` satırında kesme noktası o bölümün ilk komutuna konur. Kodu düzenlediğinizde kesme noktaları komutlarında kalır.
 
-Kesme noktası kırmızı bir noktayla işaretlenir. Else veya Catch gibi bölümlere kesme noktası konamaz; bunun yerine içindeki ilk komuta koyun. Kesme noktaları her görev için tarayıcınızda saklanır ve bir hata ayıklama çalıştırması sürerken bunları ekleyip kaldırabilirsiniz: çalıştırma yeni kümeyi hemen kullanır.
+Kesme noktası kırmızı bir noktayla işaretlenir; devre dışı bir blokta nokta içi boş gösterilir, çünkü devre dışı bir blok çalışmaz ve çalıştırma orada durmaz. Kesme noktaları her görev için tarayıcınızda saklanır ve bir hata ayıklama çalıştırması sürerken bunları ekleyip kaldırabilirsiniz: çalıştırma yeni kümeyi hemen kullanır. **Debug** penceresi ve hata ayıklama paneli, çalıştırmanın kaç kesme noktasında duracağını gösterir.
+
+Bir çalıştırma kesme noktalarının hiçbirine ulaşmadan biterse bir bildirim nedenini açıklar: kesme noktaları yalnızca çalışan komutlarda durur; koşulu yanlış olan bir If veya Else bölümünde, hiç tur atmayan bir döngüde, hiçbir şey başarısız olmadığında bir catch bölümünde, devre dışı bir blokta veya `runtask` ile çağrılan bir görevde durmaz.
 
 ## Hata ayıklama paneli {#the-debug-panel}
 

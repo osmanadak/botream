@@ -69,6 +69,7 @@
 </tr>
 </tbody></table>
 </div><p>Yöneticiler ayrıca her ajanı, durumunu ve sürümünü <strong>Administration → Agents</strong> altında görür.</p>
+<p>Ajan iş istasyonu olarak kurulduysa, üzerinde yalnızca sahibi ve <strong>Manage agents</strong> iznine sahip kişiler yakalama yapabilir ve görev çalıştırabilir. Bir ajan yöneticisi, o sayfada ajanın işlemler menüsündeki <strong>Set owner…</strong> ile sizi sahibi yapar (bkz. <a href="agents#who-may-use-an-agent-by-hand">Ajanlar</a>).</p>
 <h2 id="3-create-a-task"><a class="anchor" href="#3-create-a-task" aria-hidden="true">#</a>3. Bir görev oluşturun</h2>
 <ol>
 <li>Kenar çubuğunda <strong>Tasks</strong> öğesini açın.</li>
@@ -98,10 +99,10 @@
 <li>Bilgisayarınızda bir Chrome sekmesinde <code>https://example.com</code> adresini açın. Capture, elementi görevin açtığı tarayıcıda değil, kendi tarayıcınızda seçer.</li>
 <li>Bir <strong>Capture</strong> komutu ekleyin. <strong>Action</strong> değerini <code>gettext</code>, <strong>Browser</strong> değerini <code>$page$</code> ve <strong>Output</strong> değerini <code>heading</code> olarak ayarlayın.</li>
 <li><strong>Selector</strong> yanındaki <strong>Capture</strong> düğmesine tıklayın. İletişim kutusunda <strong>Switch to Chrome and click the element</strong> yazar.</li>
-<li>Chrome sekmesine geçin. Fareyi hareket ettirdikçe elementler vurgulanır; <strong>Example Domain</strong> başlığına tıklayın. Tıklama sayfaya ulaşmaz; <strong>Esc</strong> işlemi iptal eder.</li>
+<li>Chrome sekmesine geçin. Fareyi hareket ettirdikçe elementler vurgulanır; <strong>Example Domain</strong> başlığına tıklayın. Tıklama sayfaya ulaşmaz; <strong>Esc</strong> yakalamanın iptal edilip edilmeyeceğini sorar.</li>
 <li>Düzenleyiciye döndüğünüzde, elementi bulmanın birden fazla yolu bulunduysa birini seçin (ilki <strong>Recommended</strong> olarak işaretlidir) ve <strong>Use selected</strong> düğmesine tıklayın.</li>
 </ol>
-<p><strong>Selector</strong> artık doldurulmuştur. Birden fazla ajan çevrimiçiyse, iletişim kutusu önce bu bilgisayardakini seçmenizi ister.</p>
+<p><strong>Selector</strong> artık doldurulmuştur. Birden fazla ajan çevrimiçiyse, iletişim kutusu önce bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son yakalama yaptığınız ajan (ya da kendi iş istasyonunuz) zaten seçilidir.</p>
 <blockquote class="callout note"><p><strong>Not:</strong> Capture için bu bilgisayarda Botream Agent tepsi uygulaması ve Chrome&#39;da Botream Element Capture eklentisi gerekir. İletişim kutusu bir sorun bildirirse bkz. <a href="install-extension#troubleshooting">Tarayıcı eklentisini kurun</a>.</p>
 </blockquote>
 <h3 id="log-and-show-the-result"><a class="anchor" href="#log-and-show-the-result" aria-hidden="true">#</a>Sonucu günlüğe yazın ve gösterin</h3>

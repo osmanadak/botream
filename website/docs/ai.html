@@ -146,7 +146,7 @@
 <p><strong>Requirements</strong></p>
 <ul>
 <li>The Botream Agent <strong>tray app</strong> must be running and connected on the machine. The Windows service alone cannot explore, because it has no desktop.</li>
-<li>If several agents are online, choose the one whose browser the model should use (normally your own computer). With exactly one online agent, it is used automatically.</li>
+<li>If several agents are online, choose the one whose browser the model should use (normally your own computer). With exactly one online agent, it is used automatically. Exploring uses the same agents you may capture on (see <a href="agents#who-may-use-an-agent-by-hand">Agents</a>).</li>
 <li>Only one exploration runs per agent at a time.</li>
 </ul>
 <p><strong>Starting</strong></p>
@@ -247,7 +247,7 @@
 <span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>ask <span class="tok-param">--prompt:</span><span class="tok-str">&quot;Summarize this complaint in two sentences&quot;</span> <span class="tok-param">--input:</span><span class="tok-var">$complaint$</span> <span class="tok-param">--output:</span>summary
 <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Summary: <span class="tok-var">$summary$</span>&quot;</span></code></pre>
 <h3 id="extract"><a class="anchor" href="#extract" aria-hidden="true">#</a>Extract</h3>
-<p>List the fields separated by commas. Each field can have a type: <code>:text</code> (default), <code>:number</code>, <code>:date</code>, <code>:boolean</code> or <code>:list</code>. A field the input does not contain is empty. Numbers written as <code>1.250,00 EUR</code> or <code>1,250.00</code> become 1250, and dates become date values.</p>
+<p>List the fields separated by commas. Each field can have a type: <code>:text</code> (default), <code>:number</code>, <code>:date</code>, <code>:boolean</code>, <code>:list</code> or <code>:table(...)</code> with its columns, for example <code>Lines:table(Description, Amount:number)</code>, which becomes a data table. A field the input does not contain is empty. Numbers written as <code>1.250,00 EUR</code> or <code>1,250.00</code> become 1250, and dates become date values.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\invoice.pdf&quot;</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Date:date, Total:number, Lines:list&quot;</span> <span class="tok-param">--instructions:</span><span class="tok-str">&quot;Amounts are in EUR&quot;</span> <span class="tok-param">--output:</span>invoice
 <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$invoice.Total$</span>&gt;1000
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$invoice.InvoiceNo$</span> needs approval&quot;</span>
@@ -265,7 +265,7 @@
 </thead>
 <tbody><tr>
 <td>PDF</td>
-<td>Its text layer. Scanned PDFs have none: save the pages as pictures or use <code>ocr</code> first.</td>
+<td>Its text layer. Scanned PDFs have none: read them with the <a href="commands-data#document">document</a> command (OCR for pages without text), save the pages as pictures or use <code>ocr</code> first.</td>
 </tr>
 <tr>
 <td>Text files: .txt, .csv, .json, .xml, .html, .eml, .md, .log</td>

@@ -15,22 +15,25 @@ Tepsi simgesinin araç ipucu ve ajan penceresi (tepsi simgesi → **Open dashboa
 | Another machine already uses the agent name '…' | İki makine aynı **Agent name** değerini kullanıyor | Tepsi uygulamasının **Settings** penceresinde başka bir ajan adı seçin. |
 | Agent connections are disabled on this server | Sunucuda yapılandırılmış bir kayıt belirteci yok | Bir yönetici, sunucu yapılandırmasında `AGENT_REGISTRATION_TOKEN` değerini ayarlar. |
 | This agent was rejected by an administrator / This agent has been deactivated | Bir yönetici ajanı engellemiş | Bir yönetici ajanı **Administration → Agents** altında yeniden etkinleştirir. |
+| This agent's identity does not match; reset its identity on the Agents page or reinstall the agent | Ajanın gönderdiği gizli anahtar, sunucunun ona verdiği anahtar değil (örneğin kopyalanmış veya geri yüklenmiş bir kurulum) | Bir ajan yöneticisi **Administration → Agents** altında ajan için **Reset identity** seçeneğini seçer; ardından ajanı yeniden başlatın. |
 
-Son dördü gibi bir retten sonra ajan yalnızca dakikada bir yeniden dener; bu nedenle beklemek yerine nedeni giderin ve tepsi menüsünde **Reconnect** seçeneğine tıklayın. Ağ sorunları, bir dakikaya kadar artan aralıklarla otomatik olarak yeniden denenir.
+Son beşi gibi bir retten sonra ajan yalnızca dakikada bir yeniden dener; bu nedenle beklemek yerine nedeni giderin ve tepsi menüsünde **Reconnect** seçeneğine tıklayın. Ağ sorunları, bir dakikaya kadar artan aralıklarla otomatik olarak yeniden denenir.
 
 > **İpucu:** Kurulu bir ajanda ayarlar makineye aittir ve yalnızca bir yönetici bunları değiştirebilir. **Settings** penceresinde **Change as administrator** görünüyorsa onu kullanın.
 
 ### Ajan bağlanıyor ancak hiçbir şey çalıştırmıyor ("Waiting for approval") {#the-agent-connects-but-runs-nothing-waiting-for-approval}
 
-**Require approval for new agents** açık olduğunda (**Administration → Settings**, Agents), yeni bir ajan bir yöneticiyi bekler. Tepsi simgesi kehribar rengine döner ve "Waiting for administrator approval" mesajını gösterir. Bir yönetici **Administration → Agents** sayfasını açar, **Waiting for approval** olarak işaretlenmiş ajanı bulur ve **Approve** seçeneğini seçer. O zamana kadar ajanda hiçbir görev çalışmaz.
+**Require approval for new agents** açık olduğunda (**Administration → Settings**, Agents; varsayılan olarak açıktır), yeni bir ajan bir yöneticiyi bekler. Tepsi simgesi kehribar rengine döner ve "Waiting for administrator approval" mesajını gösterir. Bir yönetici **Administration → Agents** sayfasını açar, **Waiting for approval** olarak işaretlenmiş ajanı bulur ve **Approve** seçeneğini seçer. O zamana kadar ajanda hiçbir görev çalışmaz.
 
 ### "No agent is online" veya "Several agents are online" {#no-agent-is-online-or-several-agents-are-online}
 
 Bu mesajlar, kendi bilgisayarınızdaki ajana ihtiyaç duyan yakalamalardan, kayıtlardan ve AI Task Generator'dan gelir:
 
 - **No agent is online**: Bilgisayarınızda Botream Agent'ı başlatın (Başlat menüsü → **Botream Agent**) ve bağlı olduğunu denetleyin.
-- **Several agents are online: choose the one on your computer**: İletişim kutusunda kendi ajanınızı seçin.
+- **Several agents are online: choose the one on your computer**: İletişim kutusunda kendi ajanınızı seçin. Bu tarayıcıda en son yakalama yaptığınız ajan (ya da kendi iş istasyonunuz) zaten seçilidir.
 - **Agent '…' is offline** veya **is not approved**: Yukarıdaki bölümlere bakın.
+- **No agent you may capture on is online**, **'…' is another person's workstation agent** veya **'…' is a workstation agent without an owner**: Bir iş istasyonunda yalnızca sahibi ve **Manage agents** iznine sahip kişiler yakalama yapar. Bir ajan yöneticisi sahibi **Administration → Agents** altında **Set owner…** ile belirler (bkz. [Ajanlar](agents.html#who-may-use-an-agent-by-hand)).
+- **Capturing on the robot agent '…' is not allowed**: Bir ajan yöneticisi **Administration → Agents** altında o ajan için **Allow capture by task editors** seçeneğini açar.
 
 ### Ajan tepside görünmüyor {#the-agent-does-not-appear-in-the-tray}
 
@@ -110,7 +113,8 @@ Bkz. [Yapay zeka özellikleri](ai.html).
 1. **Zamanlayıcı çalışıyor mu?** Zamanlayıcı, Botream Server içinde çalışır ve SQL Server gerektirir. Çalışamadığında **Schedules** sayfası "The scheduler is not working" mesajını gösterir. **Administration → System health** zamanlayıcının durumunu ve son hatayı gösterir. Veritabanına yeniden erişilebildiğinde kendiliğinden toparlanır.
 2. **Son seferde ne oldu?** **Schedules** sayfasının **Last run** sütunu son tetiklemenin sonucunu gösterir; mesajı görmek için fareyle üzerine gelin:
    - **Skipped**: Boş ajan yoktu, ajan çevrimdışıydı veya "The previous run is still going". Zamanlama bir sonraki zamanında yeniden dener.
-   - **Failed**: Örneğin "The task has never been saved" (görevin genel sürümü yok: önce push edin, bkz. [Sürümler](versions.html)) veya "The task has been deleted".
+   - **Waiting for an agent**: Boş ajan yoktu ve zamanlama bir ajan bekliyor (bkz. [Ajan beklemek](schedules.html#waiting-for-an-agent)).
+   - **Failed**: Örneğin "The task has never been saved" (görevin genel sürümü yok: önce push edin, bkz. [Sürümler](versions.html)), "The task has been deleted" veya [lisansın](licenses.html) süresi dolmuş.
 3. **Hedef ajan görevi çalıştırabilir mi?** Ajan (veya ajan grubunun bir üyesi) çevrimiçi, onaylanmış ve meşgul olmayan durumda olmalıdır. Masaüstü işleri için oturum açılmış bir oturum gerekir: zamanlamaları çalıştıran makineleri **Unattended robot** olarak yükleyin.
 4. **O sırada sunucu durdurulmuş muydu?** Zamanlanan saatte sunucu çalışmıyorsa çalıştırma kaçırılır. **If a run is missed** altında bir zamanlama ya **Skip it** (varsayılan) ya da **Run once when back (within 24 h)** seçeneğini kullanır.
 
@@ -124,7 +128,7 @@ Bir yönetici **Administration → Users** sayfasını açar, kullanıcıyı dü
 
 ### Birçok denemeden sonra oturum açma reddediliyor {#sign-in-is-refused-after-many-attempts}
 
-Oturum açma denemeleri hız sınırına tabidir (varsayılan olarak dakikada 10). Bir dakika bekleyip yeniden deneyin. Betikler için bkz. [REST API](api.html).
+Oturum açma denemeleri hız sınırına tabidir (varsayılan olarak dakikada 10). Bir dakika bekleyip yeniden deneyin. Bir kullanıcı adıyla 5 başarısız oturum açma denemesinden sonra o ad da beklemek zorundadır: 30 saniye, sonraki her başarısız denemede iki katı, en fazla 15 dakika (bkz. [Oturum açma ve oturumlar](users-roles.html#signing-in-and-sessions)). Betikler için bkz. [REST API](api.html).
 
 ## Günlükler nerede bulunur {#where-to-find-the-logs}
 
@@ -135,7 +139,7 @@ Oturum açma denemeleri hız sınırına tabidir (varsayılan olarak dakikada 10
 | Ajan etkinliği (bağlantı, yakalamalar, kayıtlar) | Tepsi simgesi → **View logs**. **Copy** satırları panoya kopyalar. Bu satırlar yalnızca tepsi uygulaması çalıştığı sürece tutulur. |
 | Ajan hizmeti | `C:\ProgramData\Botream\logs\agent-service-*.log` (günde bir dosya) ve Windows Olay Günlüğü'ndeki uyarılar (Application, kaynak "Botream Agent") |
 | Ajanın kendi kendini güncellemeleri | `C:\ProgramData\Botream\logs\agent-update-<version>.log` |
-| Ajan ayarları | `C:\ProgramData\Botream\agent.json` |
+| Ajan ayarları | `C:\ProgramData\Botream\agent.json` (ajanın kimliği yanındaki `identity.dat` dosyasındadır) |
 | Sunucu | `C:\ProgramData\Botream\Server` (günlükler günlük olarak döndürülür ve 14 gün saklanır; yalnızca yöneticiler okuyabilir) |
 | Kim neyi değiştirdi | **Administration → Audit log** |
 | Sunucu ve zamanlayıcı sağlığı | **Administration → System health** |

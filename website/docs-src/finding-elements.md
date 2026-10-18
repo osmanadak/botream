@@ -141,7 +141,7 @@ A selector's status comes from its latest run:
 
 ### The Selector health page
 
-**Selector health** in the main menu (**Edit tasks** permission) lists every measured selector, worst first, for the last **24 hours**, **7 days** or **30 days**:
+**Selector health** in the main menu (**Edit tasks** permission) lists the measured selectors that need attention, worst first, for the last **24 hours**, **7 days** or **30 days**:
 
 - **Status**, **Task**, **Line** and **Command**.
 - **Similarity** in the latest run, and the lowest of the period.

@@ -163,6 +163,7 @@ Bir değer üreten komutlar onu `--output` ile adlandırılan değişkene yazar.
 | `queue --action:next` (ve `loop --type:queue`) | Bir kayıt: `Found`, `Id`, `Reference`, `Data`, `Attempt`, `Priority`, `Status` |
 | `pdf --action:getinfo` | Bir kayıt: `PageCount`, `Title`, `Author`, … |
 | `ocr --action:find` | Bir kayıt: `Found`, `Text`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY` |
+| `image --action:find` | Bir kayıt: `Found`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY`, `Similarity` |
 | `mouse --action:getposition` | Bir kayıt: `X`, `Y` |
 | `ai --action:extract` / `classify` | İstenen alanlardan oluşan bir kayıt / `Label`, `Confidence`, `Reason` |
 | `messagebox` | Seçilen düğme: `yes`, `no`, `ok`, `cancel` veya `timeout` |

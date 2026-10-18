@@ -38,8 +38,13 @@
 <p>Eklenti yalnızca görev oluşturmak içindir. Görevleri çalıştırmak için gerekmez: ajan tarayıcıyı Playwright aracılığıyla kendisi yönetir.</p>
 <h2 id="how-it-connects"><a class="anchor" href="#how-it-connects" aria-hidden="true">#</a>Nasıl bağlanır</h2>
 <p>Eklenti yalnızca aynı bilgisayardaki Botream Agent ile iletişim kurar:</p>
-<pre class="code"><code class="language-text">Editor (web app) ──▶ Botream Server ──▶ Botream Agent (tray app) ──▶ extension
-                                        ws://127.0.0.1:17311</code></pre>
+<div class="flow chain">
+  <div><b>Editör</b><span>Web uygulaması, <strong>Capture</strong> veya <strong>Record</strong></span></div>
+  <div><b>Botream Server</b><span>İsteği seçilen ajana iletir</span></div>
+  <div><b>Botream Agent</b><span><em>Bu</em> bilgisayardaki tepsi uygulaması, <code>ws://127.0.0.1:17311</code> adresinde dinler</span></div>
+  <div class="here"><b>Eklenti</b><span>Chrome veya Edge'de: elemente siz tıklarsınız</span></div>
+</div>
+
 <ul>
 <li>Ajan, <code>127.0.0.1</code> geri döngü adresinde, <code>17311</code> portunda dinler. Ağdan hiçbir şey ona ulaşamaz ve yalnızca tarayıcı eklentilerini kabul eder, web sayfalarını kabul etmez; üstelik yalnızca ajanın kendi Windows oturumunda çalışan Chrome ya da Edge&#39;den, aynı bilgisayarda oturum açmış başka kullanıcıların programlarından değil.</li>
 <li>Eklenti ilk bağlandığında ajanla <strong>eşleşir</strong>: ajan ona bir anahtar verir, ikisi de saklar. Sonraki bağlantılarda her iki taraf da bir şey paylaşmadan önce bu anahtarı bildiğini kanıtlar; böylece eklenti o porta başka bir program dinliyor olsa bile ona hiçbir sayfa göndermez. Ajan yeniden kurulduktan sonra ya da tarayıcıyı başka bir Windows hesabıyla kullandığınızda eklenti <strong>Bu tarayıcının eşleştiği Botream Ajanı değil</strong> derse, penceresindeki <strong>Yeniden eşleştir</strong> düğmesine tıklayın.</li>
@@ -65,6 +70,7 @@
 <p>Bu şekilde yüklenen bir eklenti otomatik olarak güncellenmez: bir Botream yükseltmesinden sonra yeni sürümü yükleyin.</p>
 <h2 id="check-that-it-works"><a class="anchor" href="#check-that-it-works" aria-hidden="true">#</a>Çalıştığını kontrol edin</h2>
 <p>Tarayıcı araç çubuğunda eklentinin simgesine tıklayın (yapboz parçası menüsünün altında gizliyse önce sabitleyin). Açılır pencere bağlantı durumunu gösterir:</p>
+<p><span class="shot"><img src="../images/tr/extension-connected.png" alt="Eklenti ajana ulaştığında açılır pencere" width="300" height="169" loading="lazy"><span class="caption">Bağlı: yakalamaya hazır.</span></span> <span class="shot"><img src="../images/tr/extension-not-running.png" alt="Ajan çalışmadığında açılır pencere" width="300" height="214" loading="lazy"><span class="caption">Ajanı başlatın, sonra Yeniden dene.</span></span></p>
 <div class="table-wrap"><table>
 <thead>
 <tr>

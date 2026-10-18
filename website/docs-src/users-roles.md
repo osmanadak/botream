@@ -53,7 +53,9 @@ The menu shows only the pages a user's permissions open:
 | **Tasks**, **Selector health** | Edit tasks |
 | **Executions** | Run tasks, See all runs |
 | **Schedules** | Manage schedules |
+| **Triggers** | Manage triggers |
 | **Queues** | Run tasks, Manage queues |
+| **Global values** | Manage global values |
 | **Vaults** | Run tasks, Use every vault, Manage vaults |
 | **Administration → Users**, **Roles** | Manage users and roles |
 | **Administration → Agents** | Manage agents |
@@ -61,6 +63,7 @@ The menu shows only the pages a user's permissions open:
 | **Administration → Performance** | See performance |
 | **Administration → Audit log** | See the audit log |
 | **Administration → System health** | See system health |
+| **Administration → Licenses** | Members of the Admin role only |
 
 ### Manage roles {#manage-roles}
 

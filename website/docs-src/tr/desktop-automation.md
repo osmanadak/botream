@@ -37,6 +37,7 @@ window --action:close --window:$editor$
 
 - Bir **Window** alanının yanındaki **New**, ajan makinesinde açık olan pencerelerden birinden bir pencere değişkeni oluşturur.
 - Bir **Title** alanının yanındaki **Choose**, açık pencereleri listeler ve **Title** ile **Path** alanlarını doldurur (yol, program adına indirgenir).
+- Birden fazla ajan çevrimiçiyken her iki liste de önce pencerelerini görmek istediğiniz ajanı sorar; bu tarayıcıda en son kullandığınız ajan (yoksa kendi iş istasyonunuz) zaten seçilidir.
 - Bir element yakaladığınızda komutun henüz bir penceresi yoksa düzenleyici o programa ait bir pencere değişkenini yeniden kullanır veya görevin en üstünde yeni bir değişken (`$window1$`, `$window2$`…) tanımlar.
 
 ### Pencere eylemleri {#window-actions}
@@ -65,12 +66,12 @@ desktop --action:exists --window:$erp$ --by:name --target:"Save" --output:saveEx
 | Grup | Eylemler |
 |---|---|
 | Fare | `click`, `doubleclick`, `rightclick`, `hover` |
-| Giriş | `settext` (metni değiştirir), `clear`, `select`, `check`, `uncheck`, `focus`, `expandcollapse` |
+| Giriş | `settext` (metni değiştirir), `appendtext` (metne ekler), `clear`, `select`, `check`, `uncheck`, `focus`, `expandcollapse` |
 | Okuma | `getproperty`, `exists`, `getchildren` |
 | Yazma | `setproperty` (yalnızca `value`, yani bir metin kutusunun metni) |
 | Bekleme ve kaydırma | `waitfor`, `scrollto` |
 
-`getproperty`; `value`, `name`, `automationid`, `classname`, `controltype`, `isenabled`, `isoffscreen`, `ischecked` veya `helptext` değerlerini okur. Element eylemleri `--timeout` süresine kadar (varsayılan 30 saniye) bekler ve `--retry` ile `--retryinterval` kullanılarak tekrarlanabilir.
+`getproperty`; `value`, `name`, `automationid`, `classname`, `controltype`, `isenabled`, `isoffscreen`, `isvisible`, `ischecked`, `selectedtext`, `helptext`, `frameworkid`, `processid` değerlerini veya `x`, `y`, `width`, `height` konumunu okur. Element eylemleri `--timeout` süresine kadar (varsayılan 30 saniye) bekler ve `--retry` ile `--retryinterval` kullanılarak tekrarlanabilir.
 
 ### Bulma stratejileri {#locator-strategies}
 
@@ -93,7 +94,7 @@ Bir `desktop` komutu seçin ve **Target** yanındaki **Capture** düğmesine tı
 
 Yakalama işlemi **By** ve **Target** alanlarını önerilen seçiciyle (benzersiz bir AutomationId, ardından Name, ardından sınıf adı, aksi takdirde pencereden başlayan bir XPath), **Object properties** tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir pencere ekran görüntüsünü doldurur.
 
-> **Not:** Masaüstü element yakalama, üzerinde çalıştığınız bilgisayarda Botream Agent tepsi uygulamasının çalışmasını gerektirir.
+> **Not:** Masaüstü element yakalama, üzerinde çalıştığınız bilgisayarda Botream Agent tepsi uygulamasının çalışmasını gerektirir. Birden fazla ajan çevrimiçiyken iletişim kutusu bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son kullandığınız ajan (yoksa kendi iş istasyonunuz) zaten seçilidir.
 
 ### UI teknolojisi {#ui-technology}
 
@@ -131,7 +132,7 @@ sendkeys --window:$erp$ --keys:"$orderNo$[TAB]$amount$[ENTER]"
 sendkeys --window:$erp$ --keys:"[CTRL+S]" --interval:50
 ```
 
-- Özel tuşlar köşeli parantez içinde yazılır: `[ENTER]`, `[TAB]`, `[ESC]`, `[F5]`, `[CTRL+C]`, `[ALT+F4]`. Değişmez bir `[` için `[[` kullanın. **Keys to send** yanındaki **Insert key** yaygın olanları listeler.
+- Özel tuşlar köşeli parantez içinde yazılır: `[ENTER]`, `[TAB]`, `[ESC]`, `[F5]`, `[CTRL+C]`, `[ALT+F4]`. Değişmez bir `[` için `[[` kullanın. Düzenleyicide **Keys to send**, her özel tuşu gri bir tuş başlığı olarak gösterir (tanınmayanı kırmızı), blok satırında da. Yanındaki **Insert key** bir tuş paleti açar: **Common**, **Navigation**, **Function keys**, **Other keys** ve **Shortcuts**, ayrıca **Key combination** altında Ctrl, Alt, Shift veya Win ile herhangi bir tuş. Bir tuşa tıklamak onu imlecin olduğu yere ekler.
 - `--activate` (varsayılan `true`) önce pencereyi öne getirir.
 - `--interval`, hızlı yazmayı kaçıran programlar için tuş vuruşları arasında milisaniye cinsinden bekler.
 
@@ -230,7 +231,7 @@ wait --type:image --image:"C:\Pictures\ok-button.png" --window:$citrix$ --timeou
 wait --type:imagegone --image:"C:\Pictures\spinner.png" --timeout:120
 ```
 
-`image` ve `imagegone`, bir resmin ekranda görünmesini veya kaybolmasını bekler; [image](cmd:image) komutundaki `--image`, `--window` ve `--similarity` parametrelerini kullanır. Resmi **Capture picture** ile işaretleyin.
+`image` ve `imagegone`, bir resmin ekranda görünmesini veya kaybolmasını bekler; [image](cmd:image) komutundaki `--image`, `--window` ve `--similarity` parametrelerini kullanır. Resmi **Image** yanındaki **Capture** ile işaretleyin.
 
 `screenchange`, ekranı, bir pencereyi veya bunun bir alanını izler:
 
@@ -260,7 +261,7 @@ if --type:desktopelementnotexists --window:$erp$ --by:name --target:"Loading" --
 endif
 ```
 
-Özellikler panelinde `desktop` komutundaki **Capture** düğmesi ve **Object properties** tablosu, `image` komutundaki **Capture picture** ve önizlemesi aynen görünür. `--timeout` (varsayılan 0), karar vermeden önce elementin ya da resmin görünmesi (`…exists`) veya kaybolması (`…notexists`) için en fazla o kadar saniye bekler. Bulunamayan bir element, pencere ya da resim bir hata değil, bir yanıttır. Tüm koşul türleri için [if / elseif / else](dsl.html#if-elseif-else) bölümüne bakın.
+Özellikler panelinde `desktop` komutundaki **Capture** düğmesi ve **Object properties** tablosu, `image` komutundaki **Image** yanındaki **Capture** ve önizlemesi aynen görünür. `--timeout` (varsayılan 0), karar vermeden önce elementin ya da resmin görünmesi (`…exists`) veya kaybolması (`…notexists`) için en fazla o kadar saniye bekler. Bulunamayan bir element, pencere ya da resim bir hata değil, bir yanıttır. Tüm koşul türleri için [if / elseif / else](dsl.html#if-elseif-else) bölümüne bakın.
 
 ## Pano {#clipboard}
 

@@ -13,10 +13,12 @@ Eklenti yalnızca görev oluşturmak içindir. Görevleri çalıştırmak için 
 
 Eklenti yalnızca aynı bilgisayardaki Botream Agent ile iletişim kurar:
 
-```
-Editor (web app) ──▶ Botream Server ──▶ Botream Agent (tray app) ──▶ extension
-                                        ws://127.0.0.1:17311
-```
+<div class="flow chain">
+  <div><b>Editör</b><span>Web uygulaması, <strong>Capture</strong> veya <strong>Record</strong></span></div>
+  <div><b>Botream Server</b><span>İsteği seçilen ajana iletir</span></div>
+  <div><b>Botream Agent</b><span><em>Bu</em> bilgisayardaki tepsi uygulaması, <code>ws://127.0.0.1:17311</code> adresinde dinler</span></div>
+  <div class="here"><b>Eklenti</b><span>Chrome veya Edge'de: elemente siz tıklarsınız</span></div>
+</div>
 
 - Ajan, `127.0.0.1` geri döngü adresinde, `17311` portunda dinler. Ağdan hiçbir şey ona ulaşamaz ve yalnızca tarayıcı eklentilerini kabul eder, web sayfalarını kabul etmez; üstelik yalnızca ajanın kendi Windows oturumunda çalışan Chrome ya da Edge'den, aynı bilgisayarda oturum açmış başka kullanıcıların programlarından değil.
 - Eklenti ilk bağlandığında ajanla **eşleşir**: ajan ona bir anahtar verir, ikisi de saklar. Sonraki bağlantılarda her iki taraf da bir şey paylaşmadan önce bu anahtarı bildiğini kanıtlar; böylece eklenti o porta başka bir program dinliyor olsa bile ona hiçbir sayfa göndermez. Ajan yeniden kurulduktan sonra ya da tarayıcıyı başka bir Windows hesabıyla kullandığınızda eklenti **Bu tarayıcının eşleştiği Botream Ajanı değil** derse, penceresindeki **Yeniden eşleştir** düğmesine tıklayın.
@@ -51,6 +53,8 @@ Bu şekilde yüklenen bir eklenti otomatik olarak güncellenmez: bir Botream yü
 ## Çalıştığını kontrol edin {#check-that-it-works}
 
 Tarayıcı araç çubuğunda eklentinin simgesine tıklayın (yapboz parçası menüsünün altında gizliyse önce sabitleyin). Açılır pencere bağlantı durumunu gösterir:
+
+![Eklenti ajana ulaştığında açılır pencere](images/tr/extension-connected.png "Bağlı: yakalamaya hazır.") ![Ajan çalışmadığında açılır pencere](images/tr/extension-not-running.png "Ajanı başlatın, sonra Yeniden dene.")
 
 | Açılır pencere | Anlamı |
 |---|---|

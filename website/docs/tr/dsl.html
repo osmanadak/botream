@@ -193,6 +193,11 @@
 <td>–</td>
 <td><code>endstep</code></td>
 </tr>
+<tr>
+<td><code>onerror</code></td>
+<td>–</td>
+<td><code>endonerror</code></td>
+</tr>
 </tbody></table>
 </div><h3 id="if-elseif-else"><a class="anchor" href="#if-elseif-else" aria-hidden="true">#</a>if / elseif / else</h3>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$total$</span> &gt; 1000
@@ -258,7 +263,7 @@
 </tr>
 <tr>
 <td><code>imageexists</code>, <code>imagenotexists</code></td>
-<td><code>--image</code> (Capture picture), <code>--window</code>, <code>--similarity</code>, <code>--timeout</code></td>
+<td><code>--image</code> (Capture), <code>--window</code>, <code>--similarity</code>, <code>--timeout</code></td>
 <td>Resim ekranda (veya pencerede) var / yok</td>
 </tr>
 </tbody></table>
@@ -268,7 +273,7 @@
 <span class="tok-cmd">if</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.xlsx
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;New workbooks are waiting&quot;</span>
 <span class="tok-cmd">endif</span></code></pre>
-<p>Element ve resim koşulları ekranda ne olduğunu tek blokta denetler; <code>capture --action:exists</code> ile bir değişkene okuyup <code>if --type:boolean</code> ile sınamaya gerek kalmaz. Düzenleyicide <strong>Capture</strong> düğmesi elementi (<strong>Object properties</strong> tablosuyla birlikte), <strong>Capture picture</strong> da resmi, <code>capture</code>, <code>desktop</code> ve <code>image</code> komutlarındaki gibi doldurur. <code>--timeout</code>, karar vermeden önce elementin ya da resmin görünmesi (<code>…exists</code>) veya kaybolması (<code>…notexists</code>) için en fazla o kadar saniye bekler; verilmezse ekran bir kez denetlenir. Bulunamayan bir element, pencere ya da resim görevi asla durdurmaz: koşul yalnızca yanlış olur (<code>not</code> biçimlerinde doğru).</p>
+<p>Element ve resim koşulları ekranda ne olduğunu tek blokta denetler; <code>capture --action:exists</code> ile bir değişkene okuyup <code>if --type:boolean</code> ile sınamaya gerek kalmaz. Düzenleyicide <strong>Capture</strong> düğmesi elementi (<strong>Object properties</strong> tablosuyla birlikte), <strong>Image</strong> yanındaki <strong>Capture</strong> da resmi, <code>capture</code>, <code>desktop</code> ve <code>image</code> komutlarındaki gibi doldurur. <code>--timeout</code>, karar vermeden önce elementin ya da resmin görünmesi (<code>…exists</code>) veya kaybolması (<code>…notexists</code>) için en fazla o kadar saniye bekler; verilmezse ekran bir kez denetlenir. Bulunamayan bir element, pencere ya da resim görevi asla durdurmaz: koşul yalnızca yanlış olur (<code>not</code> biçimlerinde doğru).</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--type:</span>elementexists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--timeout:</span>3
     <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>problem
     <span class="tok-cmd">throw</span> <span class="tok-param">--type:</span>business <span class="tok-param">--message:</span><span class="tok-str">&quot;The portal refused the invoice: <span class="tok-var">$problem$</span>&quot;</span>
@@ -339,13 +344,14 @@ endswitch</code></pre>
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span>
 endretry</code></pre>
 <p>Bkz. <a href="error-handling#retry-block">Hata yönetimi ve yeniden denemeler</a>.</p>
+<p><code>onerror</code> … <code>endonerror</code> görevin hata işleyicisidir: görev başına bir tane, ana düzeyde; yalnızca hiçbir catch&#39;in işlemediği bir hata görevi başarısız kılmak üzereyken çalışır. Bkz. <a href="error-handling#task-error-handler">Görev hata işleyicisi</a>.</p>
 <h3 id="step"><a class="anchor" href="#step" aria-hidden="true">#</a>step</h3>
 <p><code>step</code> komutları bir açıklama altında gruplar. Nasıl çalıştıklarına dair hiçbir şeyi değiştirmez.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">step</span> <span class="tok-param">--description:</span><span class="tok-str">&quot;Read the input file&quot;</span>
     <span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span>C:\In\orders.csv <span class="tok-param">--output:</span>orders
 <span class="tok-cmd">endstep</span></code></pre>
 <h2 id="condition-expressions"><a class="anchor" href="#condition-expressions" aria-hidden="true">#</a>Koşul ifadeleri</h2>
-<p><code>if</code>, <code>elseif</code> ve <code>loop --type:condition</code> komutlarının <code>--condition</code> değeri bir ifadedir:</p>
+<p><code>if</code>, <code>elseif</code> ve <code>loop --type:condition</code> komutlarının <code>--condition</code> değeri (ve <code>retry --until</code>) bir ifadedir:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>

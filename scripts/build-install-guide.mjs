@@ -13,6 +13,13 @@ const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).ver
 // The full logo trimmed to its content (the root logo.png has wide transparent margins).
 const logo = pathToFileURL(join(root, 'client/public/logo-full.png')).href;
 const mark = pathToFileURL(join(root, 'client/public/logo-mark.png')).href;
+// The documentation site's screenshots (pnpm docs:shots) and installer drawings, shared with the guides.
+const docsSource = join(root, 'website/docs-src');
+const docsBase = `${pathToFileURL(docsSource).href}/`;
+const docsCss = readFileSync(join(docsSource, 'assets/docs.css'), 'utf8');
+const figureCss = docsCss
+  .slice(docsCss.indexOf('/* ── Pictures and drawings ── */'), docsCss.indexOf('/* ── Command reference ── */'))
+  .replace(/url\('images\//g, `url('${docsBase}images/`);
 
 const GUIDES = [
   {
@@ -64,6 +71,22 @@ function buildHtml(guide) {
     }
     return `<h${depth} id="${id}">${html}</h${depth}>`;
   };
+  // Pictures: `images/...` from the documentation site (the Turkish guide uses images/tr/...), shown
+  // at half their pixel size like on the site; ```figure blocks draw an installer page.
+  renderer.image = ({ href, title, text }) => {
+    const local = href.startsWith('images/');
+    const file = local ? join(docsSource, href) : null;
+    const png = file && href.endsWith('.png') ? readFileSync(file) : null;
+    const size = png ? ` width="${Math.round(png.readUInt32BE(16) / 2)}"` : '';
+    const src = local ? docsBase + href : href;
+    return `<span class="shot"><img src="${src}" alt="${text}"${size}>${title ? `<span class="caption">${title}</span>` : ''}</span>`;
+  };
+  renderer.code = ({ text, lang }) => {
+    if (lang !== 'figure') return `<pre><code>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
+    const [name, ...caption] = text.trim().split('\n');
+    const html = readFileSync(join(docsSource, 'figures', `${name.trim()}.html`), 'utf8').replace(/\{\{up\}\}/g, docsBase);
+    return `<figure class="figure">${html}${caption.length ? `<figcaption>${marked.parseInline(caption.join(' '))}</figcaption>` : ''}</figure>`;
+  };
   const body = marked.parse(md, { renderer, gfm: true });
   const toc = sections
     .map(
@@ -81,11 +104,12 @@ function buildHtml(guide) {
 <meta charset="utf-8">
 <title>${guide.title}</title>
 <style>
-  :root { --brand: #42525f; --brand-dark: #2c3740; --accent: #808a8c; --ink: #1f262d; --muted: #6b747c; --line: #e2e6ea; --tint: #f3f5f7; }
+  /* The web app's palette (client/src/theme/themeConfig.ts). */
+  :root { --brand: #2b64a3; --brand-dark: #16202e; --accent: #d47b06; --ink: #0f172a; --muted: #5b6779; --line: #e2e7ee; --tint: #f0f3f7; --soft: #e4edf9; --nav-bg: #16202e; --nav-text: #b4c0d1; --green: #15955a; }
   @page {
     size: A4; margin: 22mm 18mm 20mm;
     @bottom-left { content: "${guide.title}"; font: 8pt "Segoe UI", sans-serif; color: #9aa3aa; }
-    @bottom-right { content: counter(page); font: 600 8.5pt "Segoe UI", sans-serif; color: #42525f; }
+    @bottom-right { content: counter(page); font: 600 8.5pt "Segoe UI", sans-serif; color: #2b64a3; }
   }
   @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
   * { box-sizing: border-box; }
@@ -119,14 +143,18 @@ function buildHtml(guide) {
   li { margin-bottom: 1.3mm; }
   li::marker { color: var(--brand); font-weight: 600; }
   strong { font-weight: 650; }
-  code { font: 9pt Consolas, "Cascadia Mono", monospace; background: #eef1f4; color: var(--brand-dark); padding: 0.3mm 1.3mm; border-radius: 1mm; }
-  pre { background: #2c3740; color: #e9edf0; border-radius: 2.5mm; padding: 4mm 5mm; margin: 0 0 4mm; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+  code { font: 9pt Consolas, "Cascadia Mono", monospace; background: #eef2f7; color: var(--brand-dark); padding: 0.3mm 1.3mm; border-radius: 1mm; }
+  pre { background: #16202e; color: #e9edf0; border-radius: 2.5mm; padding: 4mm 5mm; margin: 0 0 4mm; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
   pre code { background: none; color: inherit; padding: 0; font-size: 8.2pt; line-height: 1.5; }
   table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 1mm 0 5mm; font-size: 9.4pt; border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; break-inside: avoid; }
   th { background: var(--brand); color: #fff; text-align: left; font-weight: 600; padding: 2.4mm 3.5mm; }
   td { padding: 2.4mm 3.5mm; border-top: 1px solid var(--line); vertical-align: top; }
   tbody tr:nth-child(even) td { background: #f8f9fa; }
-  blockquote { margin: 4mm 0 5mm; padding: 4mm 5mm 1.5mm; background: #fff8e6; border-left: 1.4mm solid #e8a200; border-radius: 0 2.5mm 2.5mm 0; break-inside: avoid; }
+  ${figureCss}
+  .shot, .figure { break-inside: avoid; }
+  .shot img { max-width: 100%; height: auto; }
+  .flow > div::after { display: none; }
+  blockquote { margin: 4mm 0 5mm; padding: 4mm 5mm 1.5mm; background: #fff7e8; border-left: 1.4mm solid #d47b06; border-radius: 0 2.5mm 2.5mm 0; break-inside: avoid; }
 </style>
 </head>
 <body>

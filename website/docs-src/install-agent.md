@@ -2,6 +2,12 @@
 
 The Botream Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.
 
+<div class="flow">
+  <div><b>Install an agent</b><span>Web app, <strong>Administration → Agents</strong>: installer, address, token</span></div>
+  <div><b>Run the MSI</b><span>On the machine, as an administrator</span></div>
+  <div><b>Approve</b><span>Only if new agents need approval</span></div>
+  <div><b>Connected</b><span>The tray icon shows the state</span></div>
+</div>
 ## Requirements
 
 | Item | Requirement |
@@ -40,6 +46,8 @@ As an administrator, open **Administration → Agents** in the web app and click
 2. **Run it on the machine and enter** — the **Server address** and the **Registration token** (click **Show token**).
 3. **Or install silently (software deployment)** — a ready `msiexec` command for a **Workstation** or an **Unattended robot**.
 
+![The Install an agent dialog](images/agents-install.png "Administration → Agents → Install an agent: the installer, the server address and the registration token.")
+
 > **Warning:** If you opened the web app as `localhost`, the dialog's server address is `localhost` too. Other machines cannot reach it: use the server's name or IP address with the same port.
 
 ## Run the agent installer
@@ -50,8 +58,14 @@ Run the MSI on the agent machine:
 2. **Destination Folder** — default `C:\Program Files\Botream Agent`.
 3. **Botream server**
    - **Server address:** the address of the web app, for example `http://rpa-server:3000`.
-   - **Registration token:** the token from the **Install an agent** dialog.
+   - **Registration token:** the token from the **Install an agent** dialog. When you install again on a machine already registered with the same server, leave it empty to keep the stored one.
    - **Test connection** tries it; **Next** checks it as well.
+
+   ```figure
+   agent-server
+   The Botream server page: the two values from the Install an agent dialog.
+   ```
+
 4. **This machine**
    - **Agent name:** the name shown in the web app when you choose where a task runs.
    - How the agent runs:
@@ -62,9 +76,21 @@ Run the MSI on the agent machine:
      | **Unattended robot** | Windows signs in automatically on every start and the agent runs all the time. It takes a **Runner** license seat and is the only kind that runs schedules, triggers and other users' runs. | Machines that run tasks for the business |
 
    - **Install the Botream extension in Chrome and Edge:** needed to capture web elements; leave it checked. See [Install the browser extension](install-extension.html).
+
+   ```figure
+   agent-machine
+   The This machine page, here for a robot machine.
+   ```
+
 5. **Automatic sign-in** (only for **Unattended robot**)
    - **Windows account:** `robot` for a local account, `COMPANY\robot` for a domain account. Preferably an account used only by the robot.
-   - **Password:** the account is verified with Windows before the installation. Windows keeps the password encrypted (as an LSA secret); it is not written to a file or the registry.
+   - **Password:** the account is verified with Windows before the installation. Windows keeps the password encrypted (as an LSA secret); it is not written to a file or the registry. When you install again, leave it empty to keep the current automatic sign-in.
+
+   ```figure
+   agent-robot
+   The Automatic sign-in page of an unattended robot.
+   ```
+
 6. **Ready to install** — click **Install**, then **Finish**.
 
 After the installation the `BotreamAgent` service runs, and the agent starts on the signed-in user's desktop (in the notification area) and connects to the server. On robot machines, restart Windows to test the automatic sign-in.
@@ -105,6 +131,8 @@ If **Require approval for new agents** is on under **Administration → Settings
 
 - The tray icon shows **Waiting for administrator approval** and Windows shows one notification about it.
 - Under **Administration → Agents**, the agent has the tag **Waiting for approval**. Click **Approve**.
+
+![The Agents page with an agent waiting for approval](images/agents-list.png "Administration → Agents: ROBOT-03 waits for approval; the others are online.")
 
 The actions menu of an agent also offers **Reject** (disconnects it and refuses it from then on), **Deactivate** and **Activate**. See [Agents](agents.html).
 

@@ -66,18 +66,25 @@
 <td>Bir yönetici ajanı engellemiş</td>
 <td>Bir yönetici ajanı <strong>Administration → Agents</strong> altında yeniden etkinleştirir.</td>
 </tr>
+<tr>
+<td>This agent&#39;s identity does not match; reset its identity on the Agents page or reinstall the agent</td>
+<td>Ajanın gönderdiği gizli anahtar, sunucunun ona verdiği anahtar değil (örneğin kopyalanmış veya geri yüklenmiş bir kurulum)</td>
+<td>Bir ajan yöneticisi <strong>Administration → Agents</strong> altında ajan için <strong>Reset identity</strong> seçeneğini seçer; ardından ajanı yeniden başlatın.</td>
+</tr>
 </tbody></table>
-</div><p>Son dördü gibi bir retten sonra ajan yalnızca dakikada bir yeniden dener; bu nedenle beklemek yerine nedeni giderin ve tepsi menüsünde <strong>Reconnect</strong> seçeneğine tıklayın. Ağ sorunları, bir dakikaya kadar artan aralıklarla otomatik olarak yeniden denenir.</p>
+</div><p>Son beşi gibi bir retten sonra ajan yalnızca dakikada bir yeniden dener; bu nedenle beklemek yerine nedeni giderin ve tepsi menüsünde <strong>Reconnect</strong> seçeneğine tıklayın. Ağ sorunları, bir dakikaya kadar artan aralıklarla otomatik olarak yeniden denenir.</p>
 <blockquote class="callout tip"><p><strong>İpucu:</strong> Kurulu bir ajanda ayarlar makineye aittir ve yalnızca bir yönetici bunları değiştirebilir. <strong>Settings</strong> penceresinde <strong>Change as administrator</strong> görünüyorsa onu kullanın.</p>
 </blockquote>
 <h3 id="the-agent-connects-but-runs-nothing-waiting-for-approval"><a class="anchor" href="#the-agent-connects-but-runs-nothing-waiting-for-approval" aria-hidden="true">#</a>Ajan bağlanıyor ancak hiçbir şey çalıştırmıyor (&quot;Waiting for approval&quot;)</h3>
-<p><strong>Require approval for new agents</strong> açık olduğunda (<strong>Administration → Settings</strong>, Agents), yeni bir ajan bir yöneticiyi bekler. Tepsi simgesi kehribar rengine döner ve &quot;Waiting for administrator approval&quot; mesajını gösterir. Bir yönetici <strong>Administration → Agents</strong> sayfasını açar, <strong>Waiting for approval</strong> olarak işaretlenmiş ajanı bulur ve <strong>Approve</strong> seçeneğini seçer. O zamana kadar ajanda hiçbir görev çalışmaz.</p>
+<p><strong>Require approval for new agents</strong> açık olduğunda (<strong>Administration → Settings</strong>, Agents; varsayılan olarak açıktır), yeni bir ajan bir yöneticiyi bekler. Tepsi simgesi kehribar rengine döner ve &quot;Waiting for administrator approval&quot; mesajını gösterir. Bir yönetici <strong>Administration → Agents</strong> sayfasını açar, <strong>Waiting for approval</strong> olarak işaretlenmiş ajanı bulur ve <strong>Approve</strong> seçeneğini seçer. O zamana kadar ajanda hiçbir görev çalışmaz.</p>
 <h3 id="no-agent-is-online-or-several-agents-are-online"><a class="anchor" href="#no-agent-is-online-or-several-agents-are-online" aria-hidden="true">#</a>&quot;No agent is online&quot; veya &quot;Several agents are online&quot;</h3>
 <p>Bu mesajlar, kendi bilgisayarınızdaki ajana ihtiyaç duyan yakalamalardan, kayıtlardan ve AI Task Generator&#39;dan gelir:</p>
 <ul>
 <li><strong>No agent is online</strong>: Bilgisayarınızda Botream Agent&#39;ı başlatın (Başlat menüsü → <strong>Botream Agent</strong>) ve bağlı olduğunu denetleyin.</li>
-<li><strong>Several agents are online: choose the one on your computer</strong>: İletişim kutusunda kendi ajanınızı seçin.</li>
+<li><strong>Several agents are online: choose the one on your computer</strong>: İletişim kutusunda kendi ajanınızı seçin. Bu tarayıcıda en son yakalama yaptığınız ajan (ya da kendi iş istasyonunuz) zaten seçilidir.</li>
 <li><strong>Agent &#39;…&#39; is offline</strong> veya <strong>is not approved</strong>: Yukarıdaki bölümlere bakın.</li>
+<li><strong>No agent you may capture on is online</strong>, <strong>&#39;…&#39; is another person&#39;s workstation agent</strong> veya <strong>&#39;…&#39; is a workstation agent without an owner</strong>: Bir iş istasyonunda yalnızca sahibi ve <strong>Manage agents</strong> iznine sahip kişiler yakalama yapar. Bir ajan yöneticisi sahibi <strong>Administration → Agents</strong> altında <strong>Set owner…</strong> ile belirler (bkz. <a href="agents#who-may-use-an-agent-by-hand">Ajanlar</a>).</li>
+<li><strong>Capturing on the robot agent &#39;…&#39; is not allowed</strong>: Bir ajan yöneticisi <strong>Administration → Agents</strong> altında o ajan için <strong>Allow capture by task editors</strong> seçeneğini açar.</li>
 </ul>
 <h3 id="the-agent-does-not-appear-in-the-tray"><a class="anchor" href="#the-agent-does-not-appear-in-the-tray" aria-hidden="true">#</a>Ajan tepside görünmüyor</h3>
 <p><strong>BotreamAgent</strong> Windows hizmetinin çalıştığını denetleyin. Bu hizmet, tepsi uygulamasını oturum açmış kullanıcının masaüstünde başlatır. Bir kullanıcı bir iş istasyonunda tepsi uygulamasından çıkarsa, uygulama bir sonraki oturum açmaya kadar kapalı kalır; Başlat menüsünden (<strong>Botream Agent</strong>) yeniden başlatın. Gözetimsiz bir robotta otomatik olarak yeniden başlatılır.</p>
@@ -192,7 +199,8 @@
 <li><strong>Zamanlayıcı çalışıyor mu?</strong> Zamanlayıcı, Botream Server içinde çalışır ve SQL Server gerektirir. Çalışamadığında <strong>Schedules</strong> sayfası &quot;The scheduler is not working&quot; mesajını gösterir. <strong>Administration → System health</strong> zamanlayıcının durumunu ve son hatayı gösterir. Veritabanına yeniden erişilebildiğinde kendiliğinden toparlanır.</li>
 <li><strong>Son seferde ne oldu?</strong> <strong>Schedules</strong> sayfasının <strong>Last run</strong> sütunu son tetiklemenin sonucunu gösterir; mesajı görmek için fareyle üzerine gelin:<ul>
 <li><strong>Skipped</strong>: Boş ajan yoktu, ajan çevrimdışıydı veya &quot;The previous run is still going&quot;. Zamanlama bir sonraki zamanında yeniden dener.</li>
-<li><strong>Failed</strong>: Örneğin &quot;The task has never been saved&quot; (görevin genel sürümü yok: önce push edin, bkz. <a href="versions">Sürümler</a>) veya &quot;The task has been deleted&quot;.</li>
+<li><strong>Waiting for an agent</strong>: Boş ajan yoktu ve zamanlama bir ajan bekliyor (bkz. <a href="schedules#waiting-for-an-agent">Ajan beklemek</a>).</li>
+<li><strong>Failed</strong>: Örneğin &quot;The task has never been saved&quot; (görevin genel sürümü yok: önce push edin, bkz. <a href="versions">Sürümler</a>), &quot;The task has been deleted&quot; veya <a href="licenses">lisansın</a> süresi dolmuş.</li>
 </ul>
 </li>
 <li><strong>Hedef ajan görevi çalıştırabilir mi?</strong> Ajan (veya ajan grubunun bir üyesi) çevrimiçi, onaylanmış ve meşgul olmayan durumda olmalıdır. Masaüstü işleri için oturum açılmış bir oturum gerekir: zamanlamaları çalıştıran makineleri <strong>Unattended robot</strong> olarak yükleyin.</li>
@@ -203,7 +211,7 @@
 <h3 id="a-user-forgot-their-password"><a class="anchor" href="#a-user-forgot-their-password" aria-hidden="true">#</a>Bir kullanıcı parolasını unuttu</h3>
 <p>Bir yönetici <strong>Administration → Users</strong> sayfasını açar, kullanıcıyı düzenler ve bir <strong>New password</strong> girer. Parolanın değiştirilmesi, kullanıcının her yerdeki oturumunu kapatır. Botream parola sıfırlama e-postası göndermez.</p>
 <h3 id="sign-in-is-refused-after-many-attempts"><a class="anchor" href="#sign-in-is-refused-after-many-attempts" aria-hidden="true">#</a>Birçok denemeden sonra oturum açma reddediliyor</h3>
-<p>Oturum açma denemeleri hız sınırına tabidir (varsayılan olarak dakikada 10). Bir dakika bekleyip yeniden deneyin. Betikler için bkz. <a href="api">REST API</a>.</p>
+<p>Oturum açma denemeleri hız sınırına tabidir (varsayılan olarak dakikada 10). Bir dakika bekleyip yeniden deneyin. Bir kullanıcı adıyla 5 başarısız oturum açma denemesinden sonra o ad da beklemek zorundadır: 30 saniye, sonraki her başarısız denemede iki katı, en fazla 15 dakika (bkz. <a href="users-roles#signing-in-and-sessions">Oturum açma ve oturumlar</a>). Betikler için bkz. <a href="api">REST API</a>.</p>
 <h2 id="where-to-find-the-logs"><a class="anchor" href="#where-to-find-the-logs" aria-hidden="true">#</a>Günlükler nerede bulunur</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -234,7 +242,7 @@
 </tr>
 <tr>
 <td>Ajan ayarları</td>
-<td><code>C:\ProgramData\Botream\agent.json</code></td>
+<td><code>C:\ProgramData\Botream\agent.json</code> (ajanın kimliği yanındaki <code>identity.dat</code> dosyasındadır)</td>
 </tr>
 <tr>
 <td>Sunucu</td>

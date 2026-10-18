@@ -1,6 +1,6 @@
 # Settings
 
-Platform-wide configuration lives on one page, **Administration → Settings**, which only administrators can open; changes apply as soon as you save them.
+Platform-wide configuration lives on one page, **Administration → Settings**, which needs the **Manage settings** permission (the Directory (LDAP) settings can only be changed by members of the Admin role); changes apply as soon as you save them.
 
 ## Working with the settings page
 
@@ -11,7 +11,11 @@ Platform-wide configuration lives on one page, **Administration → Settings**, 
 
 ### Secrets
 
-The SMTP password, the AI API key and the directory lookup account's password are stored encrypted (AES-256-GCM) and are never shown again or returned by the API. The field shows that a value is stored; typing replaces it, **Clear** removes it, and leaving it empty keeps it. In the audit log a changed secret appears as "(changed)".
+The SMTP password, the AI API key and the directory lookup account's password are stored encrypted (AES-256-GCM) and are never shown again or returned by the API. The field shows that a value is stored; typing replaces it, **Clear** removes it, and leaving it empty keeps it. In the audit log a changed secret appears as "(changed)". Changing where a stored secret is sent (the SMTP server or user name, the lookup account, the AI address) needs the secret to be entered again.
+
+### Mail (SMTP) for tasks
+
+The Mail (SMTP) settings also send the mails of tasks: `mail --action:send` without `--smtp` hands the message to the server, so a task needs only `--to`, `--subject` and `--body`. Such mails come from **Sender address** (a `--from` becomes the reply address) unless **Tasks may send from any address** is on. See [mail](cmd:mail).
 
 ### Actions on the page
 

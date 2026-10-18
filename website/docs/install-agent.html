@@ -30,7 +30,14 @@
     <article>
       <h1>Install agents</h1>
       <p>The Botream Agent is the robot that runs tasks on a Windows machine; you install it with one MSI on every machine that runs tasks or that you build tasks on.</p>
-<h2 id="requirements"><a class="anchor" href="#requirements" aria-hidden="true">#</a>Requirements</h2>
+<div class="flow">
+  <div><b>Install an agent</b><span>Web app, <strong>Administration → Agents</strong>: installer, address, token</span></div>
+  <div><b>Run the MSI</b><span>On the machine, as an administrator</span></div>
+  <div><b>Approve</b><span>Only if new agents need approval</span></div>
+  <div><b>Connected</b><span>The tray icon shows the state</span></div>
+</div>
+## Requirements
+
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -92,20 +99,37 @@
 <li><strong>Run it on the machine and enter</strong> — the <strong>Server address</strong> and the <strong>Registration token</strong> (click <strong>Show token</strong>).</li>
 <li><strong>Or install silently (software deployment)</strong> — a ready <code>msiexec</code> command for a <strong>Workstation</strong> or an <strong>Unattended robot</strong>.</li>
 </ol>
+<p><span class="shot"><img src="images/agents-install.png" alt="The Install an agent dialog" width="660" height="658" loading="lazy"><span class="caption">Administration → Agents → Install an agent: the installer, the server address and the registration token.</span></span></p>
 <blockquote class="callout warning"><p><strong>Warning:</strong> If you opened the web app as <code>localhost</code>, the dialog&#39;s server address is <code>localhost</code> too. Other machines cannot reach it: use the server&#39;s name or IP address with the same port.</p>
 </blockquote>
 <h2 id="run-the-agent-installer"><a class="anchor" href="#run-the-agent-installer" aria-hidden="true">#</a>Run the agent installer</h2>
 <p>Run the MSI on the agent machine:</p>
 <ol>
-<li><strong>Welcome</strong> — click <strong>Next</strong>.</li>
-<li><strong>Destination Folder</strong> — default <code>C:\Program Files\Botream Agent</code>.</li>
-<li><strong>Botream server</strong><ul>
+<li><p><strong>Welcome</strong> — click <strong>Next</strong>.</p>
+</li>
+<li><p><strong>Destination Folder</strong> — default <code>C:\Program Files\Botream Agent</code>.</p>
+</li>
+<li><p><strong>Botream server</strong></p>
+<ul>
 <li><strong>Server address:</strong> the address of the web app, for example <code>http://rpa-server:3000</code>.</li>
-<li><strong>Registration token:</strong> the token from the <strong>Install an agent</strong> dialog.</li>
+<li><strong>Registration token:</strong> the token from the <strong>Install an agent</strong> dialog. When you install again on a machine already registered with the same server, leave it empty to keep the stored one.</li>
 <li><strong>Test connection</strong> tries it; <strong>Next</strong> checks it as well.</li>
 </ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: Botream server">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>Botream server</b><span>The agent connects to this server to receive tasks.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Server address:</span><span class="msi-input msi-mark">http://rpa-server:3000</span></div>
+    <span class="msi-hint">The address of the Botream web app, for example http://rpa-server:3000</span>
+    <div class="msi-field"><span>Registration token:</span><span class="msi-input msi-mark">••••••••••••••••••••••••••••••••</span></div>
+    <span class="msi-hint">In the web app: Administration, Agents, Install an agent.</span>
+    <span class="msi-button">Test connection</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>The Botream server page: the two values from the Install an agent dialog.</figcaption></figure>
 </li>
-<li><strong>This machine</strong><ul>
+<li><p><strong>This machine</strong></p>
+<ul>
 <li><p><strong>Agent name:</strong> the name shown in the web app when you choose where a task runs.</p>
 </li>
 <li><p>How the agent runs:</p>
@@ -132,13 +156,40 @@
 <li><p><strong>Install the Botream extension in Chrome and Edge:</strong> needed to capture web elements; leave it checked. See <a href="install-extension">Install the browser extension</a>.</p>
 </li>
 </ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: This machine">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>This machine</b><span>How the agent appears in Botream and how it runs.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Agent name:</span><span class="msi-input" style="width: 60%">ROBOT-01</span></div>
+    <span class="msi-hint">Shown in the web app when choosing where a task runs.</span>
+    <span class="msi-radio">Workstation</span>
+    <span class="msi-hint">The agent runs while someone is signed in to Windows.</span>
+    <span class="msi-radio on msi-mark">Unattended robot</span>
+    <span class="msi-hint">Windows signs in by itself at every start and the agent always runs: for machines that run schedules.</span>
+    <span class="msi-check on">Install the Botream extension in Chrome and Edge (needed to capture web elements)</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>The This machine page, here for a robot machine.</figcaption></figure>
 </li>
-<li><strong>Automatic sign-in</strong> (only for <strong>Unattended robot</strong>)<ul>
+<li><p><strong>Automatic sign-in</strong> (only for <strong>Unattended robot</strong>)</p>
+<ul>
 <li><strong>Windows account:</strong> <code>robot</code> for a local account, <code>COMPANY\robot</code> for a domain account. Preferably an account used only by the robot.</li>
-<li><strong>Password:</strong> the account is verified with Windows before the installation. Windows keeps the password encrypted (as an LSA secret); it is not written to a file or the registry.</li>
+<li><strong>Password:</strong> the account is verified with Windows before the installation. Windows keeps the password encrypted (as an LSA secret); it is not written to a file or the registry. When you install again, leave it empty to keep the current automatic sign-in.</li>
 </ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: Automatic sign-in">
+  <div class="msi-title"><img src="../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>Automatic sign-in</b><span>The robot signs in to Windows with this account at every start.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Windows account:</span><span class="msi-input">COMPANY\robot</span></div>
+    <span class="msi-hint">Local account: robot &nbsp; Domain account: CONTOSO\robot &nbsp; (ideally used only by the robot)</span>
+    <div class="msi-field"><span>Password:</span><span class="msi-input">••••••••••</span></div>
+    <span class="msi-hint">Kept encrypted by Windows (as an LSA secret), never in a file or in the registry.</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>The Automatic sign-in page of an unattended robot.</figcaption></figure>
 </li>
-<li><strong>Ready to install</strong> — click <strong>Install</strong>, then <strong>Finish</strong>.</li>
+<li><p><strong>Ready to install</strong> — click <strong>Install</strong>, then <strong>Finish</strong>.</p>
+</li>
 </ol>
 <p>After the installation the <code>BotreamAgent</code> service runs, and the agent starts on the signed-in user&#39;s desktop (in the notification area) and connects to the server. On robot machines, restart Windows to test the automatic sign-in.</p>
 <blockquote class="callout warning"><p><strong>Warning:</strong> Anyone who can reach a robot machine&#39;s screen gets to the robot account&#39;s desktop. Keep robot machines in a locked place or use them only through Remote Desktop. When a Remote Desktop session ends, the agent moves the desktop back to the console.</p>
@@ -197,6 +248,7 @@
 <li>The tray icon shows <strong>Waiting for administrator approval</strong> and Windows shows one notification about it.</li>
 <li>Under <strong>Administration → Agents</strong>, the agent has the tag <strong>Waiting for approval</strong>. Click <strong>Approve</strong>.</li>
 </ul>
+<p><span class="shot"><img src="images/agents-list.png" alt="The Agents page with an agent waiting for approval" width="1680" height="820" loading="lazy"><span class="caption">Administration → Agents: ROBOT-03 waits for approval; the others are online.</span></span></p>
 <p>The actions menu of an agent also offers <strong>Reject</strong> (disconnects it and refuses it from then on), <strong>Deactivate</strong> and <strong>Activate</strong>. See <a href="agents">Agents</a>.</p>
 <h2 id="check-the-connection"><a class="anchor" href="#check-the-connection" aria-hidden="true">#</a>Check the connection</h2>
 <p>The tray icon&#39;s colour and tooltip show the state:</p>
@@ -342,7 +394,7 @@
     </nav>
     <footer class="footer">Botream 0.1.14 · Generated 2026-10-18</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#requirements">Requirements</a></li><li class="d2"><a href="#how-the-agent-runs">How the agent runs</a></li><li class="d2"><a href="#get-the-installer-and-the-details">Get the installer and the details</a></li><li class="d2"><a href="#run-the-agent-installer">Run the agent installer</a></li><li class="d2"><a href="#silent-installation">Silent installation</a></li><li class="d2"><a href="#what-the-agent-protects-on-the-machine">What the agent protects on the machine</a></li><li class="d2"><a href="#approve-the-agent">Approve the agent</a></li><li class="d2"><a href="#check-the-connection">Check the connection</a></li><li class="d2"><a href="#change-the-server-address-or-token">Change the server address or token</a></li><li class="d2"><a href="#agent-groups">Agent groups</a></li><li class="d2"><a href="#keep-robot-machines-available">Keep robot machines available</a></li><li class="d2"><a href="#waking-machines-with-wake-on-lan">Waking machines with Wake-on-LAN</a></li><li class="d2"><a href="#updates">Updates</a></li><li class="d2"><a href="#files-and-service">Files and service</a></li><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-the-agent-runs">How the agent runs</a></li><li class="d2"><a href="#get-the-installer-and-the-details">Get the installer and the details</a></li><li class="d2"><a href="#run-the-agent-installer">Run the agent installer</a></li><li class="d2"><a href="#silent-installation">Silent installation</a></li><li class="d2"><a href="#what-the-agent-protects-on-the-machine">What the agent protects on the machine</a></li><li class="d2"><a href="#approve-the-agent">Approve the agent</a></li><li class="d2"><a href="#check-the-connection">Check the connection</a></li><li class="d2"><a href="#change-the-server-address-or-token">Change the server address or token</a></li><li class="d2"><a href="#agent-groups">Agent groups</a></li><li class="d2"><a href="#keep-robot-machines-available">Keep robot machines available</a></li><li class="d2"><a href="#waking-machines-with-wake-on-lan">Waking machines with Wake-on-LAN</a></li><li class="d2"><a href="#updates">Updates</a></li><li class="d2"><a href="#files-and-service">Files and service</a></li><li class="d2"><a href="#troubleshooting">Troubleshooting</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

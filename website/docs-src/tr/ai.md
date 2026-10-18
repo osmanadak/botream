@@ -73,7 +73,7 @@ Bu modda model, bir ajandaki gerçek bir tarayıcıda bir insanın yapacağı gi
 **Gereksinimler**
 
 - Botream Agent **tepsi uygulaması** makinede çalışıyor ve bağlı olmalıdır. Masaüstü olmadığı için yalnızca Windows hizmeti keşif yapamaz.
-- Birden çok ajan çevrimiçiyse modelin tarayıcısını kullanacağı ajanı (normalde kendi bilgisayarınız) seçin. Tam olarak bir ajan çevrimiçiyse otomatik olarak o kullanılır.
+- Birden çok ajan çevrimiçiyse modelin tarayıcısını kullanacağı ajanı (normalde kendi bilgisayarınız) seçin. Tam olarak bir ajan çevrimiçiyse otomatik olarak o kullanılır. Keşif, yakalama yapabildiğiniz ajanları kullanır (bkz. [Ajanlar](agents.html#who-may-use-an-agent-by-hand)).
 - Her ajanda aynı anda yalnızca bir keşif çalışır.
 
 **Başlatma**
@@ -155,7 +155,7 @@ log --message:"Summary: $summary$"
 
 ### Extract {#extract}
 
-Alanları virgülle ayırarak listeleyin. Her alanın bir türü olabilir: `:text` (varsayılan), `:number`, `:date`, `:boolean` veya `:list`. Girdinin içermediği bir alan boş kalır. `1.250,00 EUR` veya `1,250.00` şeklinde yazılan sayılar 1250 olur, tarihler de tarih değerlerine dönüşür.
+Alanları virgülle ayırarak listeleyin. Her alanın bir türü olabilir: `:text` (varsayılan), `:number`, `:date`, `:boolean`, `:list` veya sütunlarıyla `:table(...)`; örneğin `Lines:table(Description, Amount:number)` bir veri tablosu olur. Girdinin içermediği bir alan boş kalır. `1.250,00 EUR` veya `1,250.00` şeklinde yazılan sayılar 1250 olur, tarihler de tarih değerlerine dönüşür.
 
 ```botream
 ai --action:extract --file:"C:\In\invoice.pdf" --fields:"InvoiceNo, Date:date, Total:number, Lines:list" --instructions:"Amounts are in EUR" --output:invoice
@@ -175,7 +175,7 @@ log --message:"$kind.Label$ ($kind.Confidence$): $kind.Reason$"
 
 | Dosya | Ne gönderilir |
 |---|---|
-| PDF | Metin katmanı. Taranmış PDF'lerde metin katmanı yoktur: önce sayfaları resim olarak kaydedin veya `ocr` kullanın. |
+| PDF | Metin katmanı. Taranmış PDF'lerde metin katmanı yoktur: bunları [document](cmd:document) komutuyla okuyun (metni olmayan sayfalarda OCR), sayfaları resim olarak kaydedin veya önce `ocr` kullanın. |
 | Metin dosyaları: .txt, .csv, .json, .xml, .html, .eml, .md, .log | Metin |
 | Resimler: .png, .jpg, .gif, .webp (5 MB'a kadar) | Resim; resim okuyabilen bir model gerektirir |
 

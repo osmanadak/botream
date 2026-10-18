@@ -69,6 +69,7 @@
 <ul>
 <li>Next to a <strong>Window</strong> field, <strong>New</strong> creates a window variable from one of the windows open on the agent machine.</li>
 <li>Next to a <strong>Title</strong> field, <strong>Choose</strong> lists the open windows and fills <strong>Title</strong> and <strong>Path</strong> (the path is reduced to the program name).</li>
+<li>When several agents are online, both lists first ask for the agent whose windows you want to see; the agent you last used in this browser (else your own workstation) is already selected.</li>
 <li>When you capture an element and the command has no window yet, the editor reuses a window variable for that program or declares a new one (<code>$window1$</code>, <code>$window2$</code>…) at the top of the task.</li>
 </ul>
 <h3 id="window-actions"><a class="anchor" href="#window-actions" aria-hidden="true">#</a>Window actions</h3>
@@ -96,7 +97,7 @@
 </tr>
 <tr>
 <td>Input</td>
-<td><code>settext</code> (replaces the text), <code>clear</code>, <code>select</code>, <code>check</code>, <code>uncheck</code>, <code>focus</code>, <code>expandcollapse</code></td>
+<td><code>settext</code> (replaces the text), <code>appendtext</code> (adds to it), <code>clear</code>, <code>select</code>, <code>check</code>, <code>uncheck</code>, <code>focus</code>, <code>expandcollapse</code></td>
 </tr>
 <tr>
 <td>Read</td>
@@ -111,7 +112,7 @@
 <td><code>waitfor</code>, <code>scrollto</code></td>
 </tr>
 </tbody></table>
-</div><p><code>getproperty</code> reads <code>value</code>, <code>name</code>, <code>automationid</code>, <code>classname</code>, <code>controltype</code>, <code>isenabled</code>, <code>isoffscreen</code>, <code>ischecked</code> or <code>helptext</code>. Element actions wait up to <code>--timeout</code> (30 seconds by default) and can be repeated with <code>--retry</code> and <code>--retryinterval</code>.</p>
+</div><p><code>getproperty</code> reads <code>value</code>, <code>name</code>, <code>automationid</code>, <code>classname</code>, <code>controltype</code>, <code>isenabled</code>, <code>isoffscreen</code>, <code>isvisible</code>, <code>ischecked</code>, <code>selectedtext</code>, <code>helptext</code>, <code>frameworkid</code>, <code>processid</code>, or the position <code>x</code>, <code>y</code>, <code>width</code>, <code>height</code>. Element actions wait up to <code>--timeout</code> (30 seconds by default) and can be repeated with <code>--retry</code> and <code>--retryinterval</code>.</p>
 <h3 id="locator-strategies"><a class="anchor" href="#locator-strategies" aria-hidden="true">#</a>Locator strategies</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -156,7 +157,7 @@
 <li>A right-click cancels. <strong>Esc</strong> asks <strong>Cancel the capture?</strong> first: <strong>Enter</strong> cancels, <strong>Esc</strong> again keeps capturing.</li>
 </ul>
 <p>The capture fills <strong>By</strong> and <strong>Target</strong> with the recommended locator (a unique AutomationId, then Name, then class name, else an XPath from the window), the <strong>Object properties</strong> table, and a screenshot of the window with the element framed in red.</p>
-<blockquote class="callout note"><p><strong>Note:</strong> Desktop capture needs the Botream Agent tray app running on the computer you are working on.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> Desktop capture needs the Botream Agent tray app running on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer, with the agent you last used in this browser (else your own workstation) already selected.</p>
 </blockquote>
 <h3 id="ui-technology"><a class="anchor" href="#ui-technology" aria-hidden="true">#</a>UI technology</h3>
 <p>Windows shows the elements of a program through UI Automation, in two versions. Choose the version next to the <strong>Capture</strong> button <strong>before</strong> you capture: once the picker runs, every click picks an element.</p>
@@ -222,7 +223,7 @@
 <pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;<span class="tok-var">$orderNo$</span>[TAB]<span class="tok-var">$amount$</span>[ENTER]&quot;</span>
 <span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+S]&quot;</span> <span class="tok-param">--interval:</span>50</code></pre>
 <ul>
-<li>Special keys go in brackets: <code>[ENTER]</code>, <code>[TAB]</code>, <code>[ESC]</code>, <code>[F5]</code>, <code>[CTRL+C]</code>, <code>[ALT+F4]</code>. Use <code>[[</code> for a literal <code>[</code>. <strong>Insert key</strong> next to <strong>Keys to send</strong> lists the common ones.</li>
+<li>Special keys go in brackets: <code>[ENTER]</code>, <code>[TAB]</code>, <code>[ESC]</code>, <code>[F5]</code>, <code>[CTRL+C]</code>, <code>[ALT+F4]</code>. Use <code>[[</code> for a literal <code>[</code>. In the editor, <strong>Keys to send</strong> shows each special key as a gray key cap (an unknown one in red), also in the block row. <strong>Insert key</strong> next to it opens a key palette: <strong>Common</strong>, <strong>Navigation</strong>, <strong>Function keys</strong>, <strong>Other keys</strong> and <strong>Shortcuts</strong>, and under <strong>Key combination</strong> any key with Ctrl, Alt, Shift or Win. Click a key to insert it at the cursor.</li>
 <li><code>--activate</code> (default <code>true</code>) brings the window to the front first.</li>
 <li><code>--interval</code> waits between keystrokes, in milliseconds, for programs that miss fast typing.</li>
 </ul>
@@ -333,7 +334,7 @@
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>screenchange <span class="tok-param">--until:</span>stable <span class="tok-param">--stablefor:</span>3 <span class="tok-param">--tolerance:</span>1
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>image <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\ok-button.png&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--timeout:</span>60
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>imagegone <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\spinner.png&quot;</span> <span class="tok-param">--timeout:</span>120</code></pre>
-<p><code>image</code> and <code>imagegone</code> wait for a picture to appear on the screen or to go away, with the <code>--image</code>, <code>--window</code> and <code>--similarity</code> of <a href="commands-desktop#image">image</a>; <strong>Capture picture</strong> marks it.</p>
+<p><code>image</code> and <code>imagegone</code> wait for a picture to appear on the screen or to go away, with the <code>--image</code>, <code>--window</code> and <code>--similarity</code> of <a href="commands-desktop#image">image</a>; <strong>Capture</strong> next to <strong>Image</strong> marks it.</p>
 <p><code>screenchange</code> watches the screen, a window or an area of it:</p>
 <ul>
 <li><code>--until:change</code> (default) waits until it looks different; <code>--until:stable</code> waits until it stays the same for <code>--stablefor</code> seconds (default 2).</li>
@@ -354,7 +355,7 @@
 <span class="tok-cmd">if</span> <span class="tok-param">--type:</span>desktopelementnotexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Loading&quot;</span> <span class="tok-param">--timeout:</span>60
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The ERP is ready&quot;</span>
 <span class="tok-cmd">endif</span></code></pre>
-<p>The properties panel shows the same <strong>Capture</strong> button and object properties table as <code>desktop</code>, and <strong>Capture picture</strong> with its preview as <code>image</code>. <code>--timeout</code> (default 0) waits up to that many seconds for the element or picture to appear (<code>…exists</code>) or go away (<code>…notexists</code>) before deciding. A missing element, window or picture is an answer, never an error. See <a href="dsl#if-elseif-else">if / elseif / else</a> for all condition types.</p>
+<p>The properties panel shows the same <strong>Capture</strong> button and object properties table as <code>desktop</code>, and <strong>Capture</strong> next to <strong>Image</strong> with its preview as <code>image</code>. <code>--timeout</code> (default 0) waits up to that many seconds for the element or picture to appear (<code>…exists</code>) or go away (<code>…notexists</code>) before deciding. A missing element, window or picture is an answer, never an error. See <a href="dsl#if-elseif-else">if / elseif / else</a> for all condition types.</p>
 <h2 id="clipboard"><a class="anchor" href="#clipboard" aria-hidden="true">#</a>Clipboard</h2>
 <p><a href="commands-desktop#clipboard">clipboard</a> reads and writes the text on the Windows clipboard of the signed-in user:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+A][CTRL+C]&quot;</span>

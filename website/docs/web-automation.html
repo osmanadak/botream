@@ -89,7 +89,7 @@
 </tr>
 <tr>
 <td>Input</td>
-<td><code>settext</code> (replaces the field&#39;s text), <code>clear</code>, <code>select</code>, <code>check</code>, <code>uncheck</code>, <code>sendkeys</code>, <code>focus</code>, <code>submit</code></td>
+<td><code>settext</code> (replaces the field&#39;s text), <code>appendtext</code> (adds to it), <code>clear</code>, <code>select</code>, <code>selectindex</code>, <code>check</code>, <code>uncheck</code>, <code>sendkeys</code>, <code>focus</code>, <code>submit</code></td>
 </tr>
 <tr>
 <td>Read</td>
@@ -112,14 +112,14 @@
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>select <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//select[@id='country']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;Turkey&quot;</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//h1&quot;</span> <span class="tok-param">--property:</span>text <span class="tok-param">--output:</span>pageTitle
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>hasError</code></pre>
-<p><code>--property</code> for <code>getproperty</code> takes <code>text</code>, <code>value</code>, <code>innerhtml</code>, <code>outerhtml</code> or any HTML attribute. Every element action waits for the element up to <code>--timeout</code> (30 seconds by default) and can be repeated with <code>--retry</code> and <code>--retryinterval</code>.</p>
+<p><code>--property</code> for <code>getproperty</code> takes <code>text</code>, <code>value</code>, <code>innerhtml</code>, <code>outerhtml</code>, a state (<code>visible</code>, <code>enabled</code>, <code>checked</code>), the drop-down&#39;s <code>selectedtext</code>, <code>selectedindex</code> or <code>itemcount</code>, the position (<code>x</code>, <code>y</code>, <code>width</code>, <code>height</code>), <code>tag</code>, or any HTML attribute. Every element action waits for the element up to <code>--timeout</code> (30 seconds by default) and can be repeated with <code>--retry</code> and <code>--retryinterval</code>.</p>
 <h2 id="capturing-elements"><a class="anchor" href="#capturing-elements" aria-hidden="true">#</a>Capturing elements</h2>
 <p>You rarely write selectors yourself. Select a <code>capture</code> command in the editor and click <strong>Capture</strong> next to <strong>Selector</strong>; the <strong>Capture web element</strong> dialog opens and asks you to switch to the browser and click the element.</p>
 <ul>
 <li><strong>Elements are highlighted</strong> as you move the mouse. Press <strong>Esc</strong> to cancel: Botream asks <strong>Cancel the capture?</strong> first (<strong>Enter</strong> cancels, <strong>Esc</strong> again keeps capturing).</li>
 <li><strong>Where you can capture:</strong> in Chrome or Edge with the Botream Element Capture extension installed (see <a href="install-extension">Install the extension</a>), and in the Chrome and Edge windows your tasks opened. Those run with a fresh profile without the extension, so the agent shows the picker in them itself.</li>
 <li><strong>Which page comes forward:</strong> when the command has a <code>--browser:$page$</code> whose <code>browser --action:open</code> has a fixed address, that tab is brought to the front.</li>
-<li><strong>Requirements:</strong> the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer, with the agent you last captured with in this browser already selected.</li>
+<li><strong>Requirements:</strong> the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer, with the agent you last captured with in this browser (else your own workstation) already selected.</li>
 </ul>
 <p>The capture fills <strong>Selector</strong> (<code>--dompath</code>), the <strong>Object properties</strong> table and a screenshot of the page with the element framed in red; click the screenshot to see it in full.</p>
 <blockquote class="callout note"><p><strong>Note:</strong> Captures from older agents or extensions come without object properties. The dialog then lists the selectors it found, marked <strong>Recommended</strong> or <strong>Not unique</strong>; choose one and click <strong>Use selected</strong>.</p>
@@ -326,7 +326,7 @@
 <pre class="code"><code class="language-botream"><span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>sendkeys <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#search&quot;</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;laptop[ENTER]&quot;</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>sendkeys <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#grid&quot;</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+A][CTRL+C]&quot;</span></code></pre>
 <ul>
-<li>Special keys and shortcuts go in brackets: <code>[TAB]</code>, <code>[ESC]</code>, <code>[DOWN]</code>, <code>[CTRL+A]</code>. Use <code>[[</code> for a literal <code>[</code>. The <strong>Insert key</strong> menu next to <strong>Keys to send</strong> lists the common ones.</li>
+<li>Special keys and shortcuts go in brackets: <code>[TAB]</code>, <code>[ESC]</code>, <code>[DOWN]</code>, <code>[CTRL+A]</code>. Use <code>[[</code> for a literal <code>[</code>. <strong>Keys to send</strong> shows the special keys as key caps, and <strong>Insert key</strong> next to it opens a key palette with a <strong>Key combination</strong> builder (see <a href="desktop-automation#sending-keys">Sending keys</a>).</li>
 <li>Unlike <code>settext</code>, the field is not cleared first.</li>
 <li>Keys after one that moves the focus (such as <code>[TAB]</code>) go where the focus went.</li>
 </ul>

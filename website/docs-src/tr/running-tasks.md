@@ -15,18 +15,20 @@ Düzenleyici, gösterdiği şeyi çalıştırır:
 - **local** çalışma alanınızda çalıştırma, yerel kopyanızı kullanır (iletişim kutusunun başlığı *(local copy)* ile biter). `runtask` ile çağrılan görevler de, varsa yerel kopyalarınızı, yoksa genel sürümlerini kullanır.
 - **public** çalışma alanında çalıştırma, geçerli genel sürümü kullanır.
 
-Çalıştırmalar hangisinin çalıştığını kaydeder: geçmişte *v3*, *Local copy of v3* veya *Local copy* (hiç gönderilmemiş bir görev için) görünür. Zamanlamalar her zaman genel sürümü çalıştırır. Bkz. [Sürümler ve çalışma alanları](versions.html).
+Çalıştırmalar hangisinin çalıştığını kaydeder: geçmişte *v3*, *Local copy of v3* veya *Local copy* (hiç gönderilmemiş bir görev için) görünür. Zamanlamalar ve tetikleyiciler her zaman genel sürümü çalıştırır. Bkz. [Sürümler ve çalışma alanları](versions.html).
 
 ### Ajanı seçme {#choose-the-agent}
 
 **Agent** listesi şunları sunar:
 
-- **Any available agent (N online)**: çalıştırma ilk boştaki, çevrimiçi ve onaylı ajana gider.
-- Belirli bir ajan. Her ajan durumunu gösterir; çevrimdışı, meşgul veya onaylanmamış (*Not approved*) ajanlar seçilemez.
+- **Any available agent (N online)**: çalıştırma ilk boştaki, çevrimiçi ve onaylı robot ajana ya da size ait bir iş istasyonuna gider.
+- Belirli bir ajan. Her ajan durumunu gösterir, iş istasyonu ajanları **Workstation** etiketi taşır; çevrimdışı, meşgul veya onaylanmamış (*Not approved*) ajanlar ve başkalarının iş istasyonları seçilemez. Bkz. [Bir ajanı elle kim kullanabilir](agents.html#who-may-use-an-agent-by-hand).
 
 Hiçbir ajan çevrimiçi değilken **Run** devre dışıdır ve iletişim kutusu *No agent is online. Start the Botream Agent on a machine first.* der. Ajanların nasıl seçildiği için bkz. [Ajanlar](agents.html#how-a-run-picks-its-agent).
 
-> **Not:** Ajan grupları [zamanlamalar](schedules.html) tarafından kullanılır. **Run** iletişim kutusundan başlatılan bir çalıştırma tek bir ajana veya herhangi bir uygun ajana gider.
+> **Not:** Ajan grupları [zamanlamalar](schedules.html) ve [tetikleyiciler](triggers.html) tarafından kullanılır. **Run** iletişim kutusundan başlatılan bir çalıştırma tek bir ajana veya herhangi bir uygun ajana gider.
+
+Deneme süresi veya lisans dolduğunda iletişim kutusu bunu belirtir ve bir yönetici **Administration → Licenses** altında yeni bir lisans yükleyene kadar **Run** devre dışı kalır.
 
 ### Girdileri doldurma {#fill-in-the-inputs}
 
@@ -57,11 +59,11 @@ Düzenleyicinin üzerinde önce *Starting the task…* yazan küçük bir kart, 
 | Sütun | İçerik |
 |--------|---------|
 | **Task** | Görev adı, çalıştırma numarası ve sürüm (örneğin *#1042 · v3*) |
-| **Status** | **Waiting**, **Running**, **Completed**, **Failed** veya **Stopped** |
+| **Status** | **Waiting**, **Running**, **Paused**, **Completed**, **Failed** veya **Stopped** |
 | **Agent** | Nerede çalıştığı |
 | **Started** | Ne zaman başladığı (tam zaman için üzerine gelin) |
 | **Duration** | Ne kadar sürdüğü veya *running…* |
-| **Started by** | Kullanıcı veya zamanlama (saat simgesi) |
+| **Started by** | Kullanıcı, zamanlama (saat simgesi) veya tetikleyici |
 | **Error** | Başarısız bir çalıştırmanın hata mesajı |
 
 Listeyi **Search tasks** (görev adı), durum listesi (**Any status**) ve ajan listesi (**Any agent**) ile filtreleyin. Çalıştırmayı açmak için bir satıra tıklayın.

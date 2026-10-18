@@ -138,9 +138,10 @@
 <span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>press <span class="tok-param">--id:</span>wnd[0]/tbar[1]/btn[8]
 <span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>gettable <span class="tok-param">--id:</span>wnd[0]/usr/cntlGRID1/shellcont/shell <span class="tok-param">--output:</span>orders
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>datatable <span class="tok-param">--table:</span><span class="tok-var">$orders$</span> <span class="tok-param">--variable:</span>row
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;$row.Sales Document$: $row.Net Value$&quot;</span>
+    <span class="tok-cmd">dictionary</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--name:</span>row <span class="tok-param">--key:</span><span class="tok-str">&quot;Sales Document&quot;</span> <span class="tok-param">--output:</span>orderNo
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Order <span class="tok-var">$orderNo$</span>&quot;</span>
 <span class="tok-cmd">endloop</span></code></pre>
-<p>Column titles become the data table&#39;s column names; a title that appears twice gets a number (<code>Date 2</code>).</p>
+<p>Column titles become the data table&#39;s column names; a title that appears twice gets a number (<code>Date 2</code>). A title with spaces cannot follow a dot in <code>$row.…$</code>: read it with <code>dictionary --action:getvalue</code>, as above.</p>
 <h2 id="good-practice"><a class="anchor" href="#good-practice" aria-hidden="true">#</a>Good practice</h2>
 <ul>
 <li>Use a dedicated SAP user for the robot, with the roles it needs and a password kept in a <a href="vaults">vault</a>.</li>

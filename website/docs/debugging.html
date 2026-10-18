@@ -38,16 +38,17 @@
 <li>In the dialog, choose the <strong>Agent</strong> (or <strong>Any available agent</strong>), fill in the task&#39;s <strong>INPUTS</strong>, and decide whether to <strong>Stop at errors no catch handles (to look at the variables)</strong>.</li>
 <li>Click <strong>Start debugging</strong>.</li>
 </ol>
-<p>The debug panel opens under the editor. <strong>Debug</strong> needs the <strong>Debug tasks</strong> permission (Developer by default); in a local copy it runs your saved local copy, in the public view the public version.</p>
+<p>The debug panel opens under the editor. <strong>Debug</strong> needs the <strong>Debug tasks</strong> permission (Developer by default); in a local copy it runs your saved local copy, in the public view the public version. On a workstation agent only its owner and agent managers can debug (see <a href="agents#who-may-use-an-agent-by-hand">Agents</a>).</p>
 <blockquote class="callout note"><p><strong>Note:</strong> Without breakpoints the run stops only at an unhandled error (when that option is on) or when you press <strong>Pause</strong>.</p>
 </blockquote>
 <h2 id="breakpoints"><a class="anchor" href="#breakpoints" aria-hidden="true">#</a>Breakpoints</h2>
 <p>A breakpoint stops the run <strong>before</strong> a command runs.</p>
 <ul>
 <li><strong>Blocks view:</strong> click the dot at the left edge of a block (it shows when you hover), select blocks and press F9, or use <strong>Add breakpoint</strong> in the block&#39;s <strong>⋯</strong> menu. With several blocks selected, F9 sets or removes all of them.</li>
-<li><strong>Code view:</strong> press F9 on a command&#39;s line, or click in the margin left of the line numbers.</li>
+<li><strong>Code view:</strong> press F9 on a command&#39;s line, or click in the margin left of the line numbers. On an <code>else</code>, <code>elseif</code>, <code>catch</code>, <code>finally</code>, <code>case</code> or <code>default</code> line the breakpoint goes on the first command of that section. Breakpoints stay on their commands when you edit the code.</li>
 </ul>
-<p>A red dot marks a breakpoint. Sections such as Else or Catch cannot have one; put it on the first command inside instead. Breakpoints are kept in your browser for each task, and you can add or remove them while a debug run is going: the run uses the new set at once.</p>
+<p>A red dot marks a breakpoint; on a disabled block it is hollow, because a disabled block does not run and the run does not stop there. Breakpoints are kept in your browser for each task, and you can add or remove them while a debug run is going: the run uses the new set at once. The <strong>Debug</strong> dialog and the debug panel say how many breakpoints the run stops at.</p>
+<p>If a run ends without reaching any of its breakpoints, a notice explains why that happens: breakpoints stop only on commands that run, not in an If or Else section whose condition was false, a loop without rounds, a catch when nothing failed, a disabled block or a task called with <code>runtask</code>.</p>
 <h2 id="the-debug-panel"><a class="anchor" href="#the-debug-panel" aria-hidden="true">#</a>The debug panel</h2>
 <div class="table-wrap"><table>
 <thead>

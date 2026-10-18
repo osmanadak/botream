@@ -10,7 +10,7 @@ The debugger runs a task on an agent and lets you stop it before any command, st
 4. In the dialog, choose the **Agent** (or **Any available agent**), fill in the task's **INPUTS**, and decide whether to **Stop at errors no catch handles (to look at the variables)**.
 5. Click **Start debugging**.
 
-The debug panel opens under the editor. **Debug** needs the **Debug tasks** permission (Developer by default); in a local copy it runs your saved local copy, in the public view the public version.
+The debug panel opens under the editor. **Debug** needs the **Debug tasks** permission (Developer by default); in a local copy it runs your saved local copy, in the public view the public version. On a workstation agent only its owner and agent managers can debug (see [Agents](agents.html#who-may-use-an-agent-by-hand)).
 
 > **Note:** Without breakpoints the run stops only at an unhandled error (when that option is on) or when you press **Pause**.
 
@@ -19,9 +19,11 @@ The debug panel opens under the editor. **Debug** needs the **Debug tasks** perm
 A breakpoint stops the run **before** a command runs.
 
 - **Blocks view:** click the dot at the left edge of a block (it shows when you hover), select blocks and press F9, or use **Add breakpoint** in the block's **⋯** menu. With several blocks selected, F9 sets or removes all of them.
-- **Code view:** press F9 on a command's line, or click in the margin left of the line numbers.
+- **Code view:** press F9 on a command's line, or click in the margin left of the line numbers. On an `else`, `elseif`, `catch`, `finally`, `case` or `default` line the breakpoint goes on the first command of that section. Breakpoints stay on their commands when you edit the code.
 
-A red dot marks a breakpoint. Sections such as Else or Catch cannot have one; put it on the first command inside instead. Breakpoints are kept in your browser for each task, and you can add or remove them while a debug run is going: the run uses the new set at once.
+A red dot marks a breakpoint; on a disabled block it is hollow, because a disabled block does not run and the run does not stop there. Breakpoints are kept in your browser for each task, and you can add or remove them while a debug run is going: the run uses the new set at once. The **Debug** dialog and the debug panel say how many breakpoints the run stops at.
+
+If a run ends without reaching any of its breakpoints, a notice explains why that happens: breakpoints stop only on commands that run, not in an If or Else section whose condition was false, a loop without rounds, a catch when nothing failed, a disabled block or a task called with `runtask`.
 
 ## The debug panel
 

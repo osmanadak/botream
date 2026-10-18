@@ -128,6 +128,7 @@ Günlük bunu belirtir ("A passing problem: … Trying once more") ve işe yarad
 | `mail` | Bağlantıyı reddeden bir posta sunucusu |
 | `restapi` | Zaman aşımına uğrayan veya hatayla yanıt veren bir hizmet |
 | `ai` | Meşgul bir yapay zekâ modeli |
+| `document` (`extract`, `classify`, `ask`) | Aynısı, belge anlama için |
 | `file --action:wait` | Hâlâ yazılmakta olan bir dosya |
 | `runtask` | Teknik bir nedenle başarısız olan çağrılmış bir görev |
 

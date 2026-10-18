@@ -31,6 +31,8 @@ Ajan bilgisayarında Botream Agent simgesi bildirim alanında bulunur. Fareyle �
 
 Yöneticiler ayrıca her ajanı, durumunu ve sürümünü **Administration → Agents** altında görür.
 
+Ajan iş istasyonu olarak kurulduysa, üzerinde yalnızca sahibi ve **Manage agents** iznine sahip kişiler yakalama yapabilir ve görev çalıştırabilir. Bir ajan yöneticisi, o sayfada ajanın işlemler menüsündeki **Set owner…** ile sizi sahibi yapar (bkz. [Ajanlar](agents.html#who-may-use-an-agent-by-hand)).
+
 ## 3. Bir görev oluşturun {#3-create-a-task}
 
 1. Kenar çubuğunda **Tasks** öğesini açın.
@@ -66,10 +68,10 @@ Görev bir web sayfası açar, başlığını okur, günlüğe yazar ve bir mesa
 1. Bilgisayarınızda bir Chrome sekmesinde `https://example.com` adresini açın. Capture, elementi görevin açtığı tarayıcıda değil, kendi tarayıcınızda seçer.
 2. Bir **Capture** komutu ekleyin. **Action** değerini `gettext`, **Browser** değerini `$page$` ve **Output** değerini `heading` olarak ayarlayın.
 3. **Selector** yanındaki **Capture** düğmesine tıklayın. İletişim kutusunda **Switch to Chrome and click the element** yazar.
-4. Chrome sekmesine geçin. Fareyi hareket ettirdikçe elementler vurgulanır; **Example Domain** başlığına tıklayın. Tıklama sayfaya ulaşmaz; **Esc** işlemi iptal eder.
+4. Chrome sekmesine geçin. Fareyi hareket ettirdikçe elementler vurgulanır; **Example Domain** başlığına tıklayın. Tıklama sayfaya ulaşmaz; **Esc** yakalamanın iptal edilip edilmeyeceğini sorar.
 5. Düzenleyiciye döndüğünüzde, elementi bulmanın birden fazla yolu bulunduysa birini seçin (ilki **Recommended** olarak işaretlidir) ve **Use selected** düğmesine tıklayın.
 
-**Selector** artık doldurulmuştur. Birden fazla ajan çevrimiçiyse, iletişim kutusu önce bu bilgisayardakini seçmenizi ister.
+**Selector** artık doldurulmuştur. Birden fazla ajan çevrimiçiyse, iletişim kutusu önce bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son yakalama yaptığınız ajan (ya da kendi iş istasyonunuz) zaten seçilidir.
 
 > **Not:** Capture için bu bilgisayarda Botream Agent tepsi uygulaması ve Chrome'da Botream Element Capture eklentisi gerekir. İletişim kutusu bir sorun bildirirse bkz. [Tarayıcı eklentisini kurun](install-extension.html#troubleshooting).
 

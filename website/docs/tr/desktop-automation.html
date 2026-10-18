@@ -69,6 +69,7 @@
 <ul>
 <li>Bir <strong>Window</strong> alanının yanındaki <strong>New</strong>, ajan makinesinde açık olan pencerelerden birinden bir pencere değişkeni oluşturur.</li>
 <li>Bir <strong>Title</strong> alanının yanındaki <strong>Choose</strong>, açık pencereleri listeler ve <strong>Title</strong> ile <strong>Path</strong> alanlarını doldurur (yol, program adına indirgenir).</li>
+<li>Birden fazla ajan çevrimiçiyken her iki liste de önce pencerelerini görmek istediğiniz ajanı sorar; bu tarayıcıda en son kullandığınız ajan (yoksa kendi iş istasyonunuz) zaten seçilidir.</li>
 <li>Bir element yakaladığınızda komutun henüz bir penceresi yoksa düzenleyici o programa ait bir pencere değişkenini yeniden kullanır veya görevin en üstünde yeni bir değişken (<code>$window1$</code>, <code>$window2$</code>…) tanımlar.</li>
 </ul>
 <h3 id="window-actions"><a class="anchor" href="#window-actions" aria-hidden="true">#</a>Pencere eylemleri</h3>
@@ -96,7 +97,7 @@
 </tr>
 <tr>
 <td>Giriş</td>
-<td><code>settext</code> (metni değiştirir), <code>clear</code>, <code>select</code>, <code>check</code>, <code>uncheck</code>, <code>focus</code>, <code>expandcollapse</code></td>
+<td><code>settext</code> (metni değiştirir), <code>appendtext</code> (metne ekler), <code>clear</code>, <code>select</code>, <code>check</code>, <code>uncheck</code>, <code>focus</code>, <code>expandcollapse</code></td>
 </tr>
 <tr>
 <td>Okuma</td>
@@ -111,7 +112,7 @@
 <td><code>waitfor</code>, <code>scrollto</code></td>
 </tr>
 </tbody></table>
-</div><p><code>getproperty</code>; <code>value</code>, <code>name</code>, <code>automationid</code>, <code>classname</code>, <code>controltype</code>, <code>isenabled</code>, <code>isoffscreen</code>, <code>ischecked</code> veya <code>helptext</code> değerlerini okur. Element eylemleri <code>--timeout</code> süresine kadar (varsayılan 30 saniye) bekler ve <code>--retry</code> ile <code>--retryinterval</code> kullanılarak tekrarlanabilir.</p>
+</div><p><code>getproperty</code>; <code>value</code>, <code>name</code>, <code>automationid</code>, <code>classname</code>, <code>controltype</code>, <code>isenabled</code>, <code>isoffscreen</code>, <code>isvisible</code>, <code>ischecked</code>, <code>selectedtext</code>, <code>helptext</code>, <code>frameworkid</code>, <code>processid</code> değerlerini veya <code>x</code>, <code>y</code>, <code>width</code>, <code>height</code> konumunu okur. Element eylemleri <code>--timeout</code> süresine kadar (varsayılan 30 saniye) bekler ve <code>--retry</code> ile <code>--retryinterval</code> kullanılarak tekrarlanabilir.</p>
 <h3 id="locator-strategies"><a class="anchor" href="#locator-strategies" aria-hidden="true">#</a>Bulma stratejileri</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -156,7 +157,7 @@
 <li>Sağ tıklama işlemi iptal eder. <strong>Esc</strong> önce <strong>Yakalama iptal edilsin mi?</strong> diye sorar: <strong>Enter</strong> iptal eder, yeniden <strong>Esc</strong> yakalamaya devam eder.</li>
 </ul>
 <p>Yakalama işlemi <strong>By</strong> ve <strong>Target</strong> alanlarını önerilen seçiciyle (benzersiz bir AutomationId, ardından Name, ardından sınıf adı, aksi takdirde pencereden başlayan bir XPath), <strong>Object properties</strong> tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir pencere ekran görüntüsünü doldurur.</p>
-<blockquote class="callout note"><p><strong>Not:</strong> Masaüstü element yakalama, üzerinde çalıştığınız bilgisayarda Botream Agent tepsi uygulamasının çalışmasını gerektirir.</p>
+<blockquote class="callout note"><p><strong>Not:</strong> Masaüstü element yakalama, üzerinde çalıştığınız bilgisayarda Botream Agent tepsi uygulamasının çalışmasını gerektirir. Birden fazla ajan çevrimiçiyken iletişim kutusu bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son kullandığınız ajan (yoksa kendi iş istasyonunuz) zaten seçilidir.</p>
 </blockquote>
 <h3 id="ui-technology"><a class="anchor" href="#ui-technology" aria-hidden="true">#</a>UI teknolojisi</h3>
 <p>Windows, bir programın elementlerini UI Automation ile, iki sürümde gösterir. Sürümü yakalamadan <strong>önce</strong> <strong>Capture</strong> düğmesinin yanından seçin: seçici çalışmaya başladığında her tıklama bir element seçer.</p>
@@ -222,7 +223,7 @@
 <pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;<span class="tok-var">$orderNo$</span>[TAB]<span class="tok-var">$amount$</span>[ENTER]&quot;</span>
 <span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+S]&quot;</span> <span class="tok-param">--interval:</span>50</code></pre>
 <ul>
-<li>Özel tuşlar köşeli parantez içinde yazılır: <code>[ENTER]</code>, <code>[TAB]</code>, <code>[ESC]</code>, <code>[F5]</code>, <code>[CTRL+C]</code>, <code>[ALT+F4]</code>. Değişmez bir <code>[</code> için <code>[[</code> kullanın. <strong>Keys to send</strong> yanındaki <strong>Insert key</strong> yaygın olanları listeler.</li>
+<li>Özel tuşlar köşeli parantez içinde yazılır: <code>[ENTER]</code>, <code>[TAB]</code>, <code>[ESC]</code>, <code>[F5]</code>, <code>[CTRL+C]</code>, <code>[ALT+F4]</code>. Değişmez bir <code>[</code> için <code>[[</code> kullanın. Düzenleyicide <strong>Keys to send</strong>, her özel tuşu gri bir tuş başlığı olarak gösterir (tanınmayanı kırmızı), blok satırında da. Yanındaki <strong>Insert key</strong> bir tuş paleti açar: <strong>Common</strong>, <strong>Navigation</strong>, <strong>Function keys</strong>, <strong>Other keys</strong> ve <strong>Shortcuts</strong>, ayrıca <strong>Key combination</strong> altında Ctrl, Alt, Shift veya Win ile herhangi bir tuş. Bir tuşa tıklamak onu imlecin olduğu yere ekler.</li>
 <li><code>--activate</code> (varsayılan <code>true</code>) önce pencereyi öne getirir.</li>
 <li><code>--interval</code>, hızlı yazmayı kaçıran programlar için tuş vuruşları arasında milisaniye cinsinden bekler.</li>
 </ul>
@@ -333,7 +334,7 @@
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>screenchange <span class="tok-param">--until:</span>stable <span class="tok-param">--stablefor:</span>3 <span class="tok-param">--tolerance:</span>1
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>image <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\ok-button.png&quot;</span> <span class="tok-param">--window:</span><span class="tok-var">$citrix$</span> <span class="tok-param">--timeout:</span>60
 <span class="tok-cmd">wait</span> <span class="tok-param">--type:</span>imagegone <span class="tok-param">--image:</span><span class="tok-str">&quot;C:\Pictures\spinner.png&quot;</span> <span class="tok-param">--timeout:</span>120</code></pre>
-<p><code>image</code> ve <code>imagegone</code>, bir resmin ekranda görünmesini veya kaybolmasını bekler; <a href="commands-desktop#image">image</a> komutundaki <code>--image</code>, <code>--window</code> ve <code>--similarity</code> parametrelerini kullanır. Resmi <strong>Capture picture</strong> ile işaretleyin.</p>
+<p><code>image</code> ve <code>imagegone</code>, bir resmin ekranda görünmesini veya kaybolmasını bekler; <a href="commands-desktop#image">image</a> komutundaki <code>--image</code>, <code>--window</code> ve <code>--similarity</code> parametrelerini kullanır. Resmi <strong>Image</strong> yanındaki <strong>Capture</strong> ile işaretleyin.</p>
 <p><code>screenchange</code>, ekranı, bir pencereyi veya bunun bir alanını izler:</p>
 <ul>
 <li><code>--until:change</code> (varsayılan) görüntü farklılaşana kadar bekler; <code>--until:stable</code>, görüntü <code>--stablefor</code> saniye boyunca (varsayılan 2) aynı kalana kadar bekler.</li>
@@ -354,7 +355,7 @@
 <span class="tok-cmd">if</span> <span class="tok-param">--type:</span>desktopelementnotexists <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--by:</span>name <span class="tok-param">--target:</span><span class="tok-str">&quot;Loading&quot;</span> <span class="tok-param">--timeout:</span>60
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The ERP is ready&quot;</span>
 <span class="tok-cmd">endif</span></code></pre>
-<p>Özellikler panelinde <code>desktop</code> komutundaki <strong>Capture</strong> düğmesi ve <strong>Object properties</strong> tablosu, <code>image</code> komutundaki <strong>Capture picture</strong> ve önizlemesi aynen görünür. <code>--timeout</code> (varsayılan 0), karar vermeden önce elementin ya da resmin görünmesi (<code>…exists</code>) veya kaybolması (<code>…notexists</code>) için en fazla o kadar saniye bekler. Bulunamayan bir element, pencere ya da resim bir hata değil, bir yanıttır. Tüm koşul türleri için <a href="dsl#if-elseif-else">if / elseif / else</a> bölümüne bakın.</p>
+<p>Özellikler panelinde <code>desktop</code> komutundaki <strong>Capture</strong> düğmesi ve <strong>Object properties</strong> tablosu, <code>image</code> komutundaki <strong>Image</strong> yanındaki <strong>Capture</strong> ve önizlemesi aynen görünür. <code>--timeout</code> (varsayılan 0), karar vermeden önce elementin ya da resmin görünmesi (<code>…exists</code>) veya kaybolması (<code>…notexists</code>) için en fazla o kadar saniye bekler. Bulunamayan bir element, pencere ya da resim bir hata değil, bir yanıttır. Tüm koşul türleri için <a href="dsl#if-elseif-else">if / elseif / else</a> bölümüne bakın.</p>
 <h2 id="clipboard"><a class="anchor" href="#clipboard" aria-hidden="true">#</a>Pano</h2>
 <p><a href="commands-desktop#clipboard">clipboard</a>, oturum açmış kullanıcının Windows panosundaki metni okur ve yazar:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">sendkeys</span> <span class="tok-param">--window:</span><span class="tok-var">$erp$</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+A][CTRL+C]&quot;</span>

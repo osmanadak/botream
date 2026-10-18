@@ -13,12 +13,22 @@ Bir Botream kurulumu iki paketten oluşur:
 | `Botream-Server-<version>.msi` | Sunucuya, bir kez | Web uygulaması, API, zamanlayıcı ve `BotreamServer` Windows hizmeti |
 | `Botream-Agent-<version>.msi` | Görev çalıştıran her Windows makinesine | Botream Agent (tepsi uygulaması ve `BotreamAgent` Windows hizmeti) ve tarayıcı eklentisi |
 
+<div class="arch">
+  <div><div class="node"><b>Tarayıcılar</b><small>Web uygulaması: görev oluşturma, çalıştırma ve izleme</small></div></div>
+  <div class="link">HTTP<br>port 3000</div>
+  <div class="node server"><b>Botream Server</b><small>Web uygulaması · API · zamanlayıcı<br><code>BotreamServer</code> hizmeti</small><div class="db">SQL Server · <code>Botream</code> veritabanı</div></div>
+  <div class="link">ajanın açtığı<br>canlı bağlantı</div>
+  <div><div class="node"><b>Robot makineler</b><small>Botream Agent, gözetimsiz</small></div><div class="node"><b>İş istasyonları</b><small>Botream Agent + tarayıcı eklentisi</small></div></div>
+</div>
+
 Şu sırayla kurun:
 
-1. SQL Server
-2. Botream Server
-3. Tarayıcıda ilk çalıştırma kurulumu
-4. Ajanlar ([Ajanları kurun](install-agent.html))
+<div class="flow">
+  <div><b>SQL Server</b><span>2019 veya üzeri; Express yeterli</span></div>
+  <div><b>Botream Server</b><span>Sunucuya <code>Botream-Server-&lt;version&gt;.msi</code></span></div>
+  <div><b>İlk çalıştırma kurulumu</b><span>Sunucudaki tarayıcıda: veritabanı, yönetici</span></div>
+  <div><b><a href="install-agent">Ajanlar</a></b><span>Her makineye <code>Botream-Agent-&lt;version&gt;.msi</code></span></div>
+</div>
 
 ## Gereksinimler {#requirements}
 
@@ -47,6 +57,12 @@ Sunucuda `Botream-Server-<version>.msi` dosyasını çalıştırın. Sihirbazda 
 1. **Welcome** — **Next** düğmesine tıklayın.
 2. **Destination Folder** — kurulum klasörü. Varsayılan: `C:\Program Files\Botream Server`.
 3. **Port** — tarayıcıların ve ajanların Botream'e ulaşmak için kullandığı port (varsayılan 3000). Kurulum bu portu Windows Güvenlik Duvarı'nda açar. 3000 başka bir uygulama tarafından kullanılıyorsa başka bir port seçin.
+
+   ```figure
+   server-port
+   Port sayfası: başka bir uygulama kullanmıyorsa 3000.
+   ```
+
 4. **Database** — SQL Server'ın nerede olduğu:
 
    | Seçenek | Ne zaman | Sonraki sayfa |
@@ -55,11 +71,26 @@ Sunucuda `Botream-Server-<version>.msi` dosyasını çalıştırın. Sihirbazda 
    | **On another computer** | SQL Server ağdaki başka bir makinede | Adresi, portu ve SQL oturum açma hesabını sorar |
    | **Decide later, in the browser** | Bağlantıyı daha sonra girmek istiyorsunuz | Doğrudan kuruluma geçer |
 
+   ```figure
+   server-database
+   Database sayfası.
+   ```
+
 5. Seçiminize ait veritabanı ayrıntıları (aşağıya bakın).
 6. **Ready to install** — **Install** düğmesine tıklayın.
 7. Son sayfada **Open Botream in the browser to finish the setup** seçeneğini işaretli bırakın ve **Finish** düğmesine tıklayın. İlk çalıştırma kurulumu tarayıcıda açılır.
 
+   ```figure
+   server-finish
+   Kutuyu işaretli bırakın: ilk çalıştırma kurulumu tarayıcıda açılır.
+   ```
+
 ### Bu bilgisayardaki SQL Server {#sql-server-on-this-computer}
+
+```figure
+server-local-sql
+Windows hesabınızla kurulum, veritabanını ve Botream için bir SQL oturum açma hesabı oluşturur.
+```
 
 - **Instance:** Kurulu örnekler listelenir; kullanılacak olanı seçin.
 - **Database:** Veritabanı adı (varsayılan `Botream`). Yoksa oluşturulur.
@@ -71,6 +102,11 @@ Sunucuda `Botream-Server-<version>.msi` dosyasını çalıştırın. Sihirbazda 
 Bu makinede SQL Server yoksa sihirbaz bunu belirtir. Önce SQL Server'ı kurun veya diğer seçeneklerden birini kullanın.
 
 ### Başka bir bilgisayardaki SQL Server {#sql-server-on-another-computer}
+
+```figure
+server-remote-sql
+Ağdaki bir SQL Server: adresi, veritabanı ve veritabanını oluşturabilen bir SQL oturum açma hesabı.
+```
 
 - **Server:** Makine adı veya IP adresi. **Port:** varsayılan 1433. Adlandırılmış bir örnek için örnek adı yerine o örneğin sabit TCP portunu girin.
 - **Database:** Veritabanı adı (varsayılan `Botream`). Yoksa oluşturulur.
@@ -89,10 +125,18 @@ Kurulum üç adımdan oluşur: **Database**, **Administrator** ve **Done**.
 1. **Database**
    - Veritabanını kurulum paketinde seçtiyseniz sayfa hazırlanan bağlantıyı (**Server**, **Database**, **SQL login**) gösterir ve denetler; siz de **Next** düğmesine tıklarsınız. **Use a different SQL Server** başka bir sunucu girmenizi sağlar.
    - **Decide later, in the browser** seçeneğini seçtiyseniz **Server**, **Port**, **Database**, **SQL login** ve **Password** bilgilerini girer, **Test connection** ve ardından **Next** düğmesine tıklarsınız. Veritabanı ve tabloları oluşturulur.
+
+   ![Kurulum paketinin hazırladığı bağlantıyla Database adımı](images/tr/setup-database.png "Adım 1: kurulum paketinin hazırladığı bağlantı denetlenir.")
+
 2. **Administrator** — tam erişime sahip ilk hesap: **Username** (en az 3 karakter), **Email**, **Password** (en az 8 karakter) ve **Repeat password**. **Finish setup** düğmesine tıklayın.
+
+   ![Administrator adımı](images/tr/setup-administrator.png "Adım 2: ilk yönetici hesabı.")
+
 3. **Done** — sayfa iki anahtarı **yalnızca bir kez** gösterir:
    - **Agent registration token** — ajanları kurarken girersiniz. Yöneticiler bunu daha sonra **Administration → Agents → Install an agent** altında yeniden görüntüleyebilir.
    - **Encryption key** — kasalardaki parolaları, e-posta parolasını ve yapay zekâ anahtarını şifreler. Bir kopyasını güvenli bir yerde saklayın: yeniden kurulumda saklanan parolaları okumak için gereklidir.
+
+   ![İki anahtarla Done adımı](images/tr/setup-done.png "Adım 3: iki anahtarı da not edin; bir daha gösterilmezler.")
 
 **Open Botream** düğmesine tıklayın. Sunucu yeniden başlatma gerektirmeden normal çalışmaya geçer ve yönetici hesabıyla oturum açabilirsiniz. Diğer kullanıcılar **Administration → Users** altında eklenir ([Kullanıcılar ve roller](users-roles.html)).
 

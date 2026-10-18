@@ -163,6 +163,7 @@ Commands that produce a value write it into the variable named by `--output`. Th
 | `queue --action:next` (and `loop --type:queue`) | A record: `Found`, `Id`, `Reference`, `Data`, `Attempt`, `Priority`, `Status` |
 | `pdf --action:getinfo` | A record: `PageCount`, `Title`, `Author`, … |
 | `ocr --action:find` | A record: `Found`, `Text`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY` |
+| `image --action:find` | A record: `Found`, `X`, `Y`, `Width`, `Height`, `CenterX`, `CenterY`, `Similarity` |
 | `mouse --action:getposition` | A record: `X`, `Y` |
 | `ai --action:extract` / `classify` | A record of the requested fields / `Label`, `Confidence`, `Reason` |
 | `messagebox` | The button chosen: `yes`, `no`, `ok`, `cancel` or `timeout` |

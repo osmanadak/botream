@@ -13,10 +13,12 @@ The extension is only for building tasks. Running them does not need it: the age
 
 The extension talks only to the Botream Agent on the same computer:
 
-```
-Editor (web app) ──▶ Botream Server ──▶ Botream Agent (tray app) ──▶ extension
-                                        ws://127.0.0.1:17311
-```
+<div class="flow chain">
+  <div><b>Editor</b><span>Web app, <strong>Capture</strong> or <strong>Record</strong></span></div>
+  <div><b>Botream Server</b><span>Passes the request to the chosen agent</span></div>
+  <div><b>Botream Agent</b><span>Tray app on <em>this</em> computer, listening on <code>ws://127.0.0.1:17311</code></span></div>
+  <div class="here"><b>Extension</b><span>In Chrome or Edge: you click the element</span></div>
+</div>
 
 - The agent listens on the loopback address `127.0.0.1`, port `17311`. Nothing from the network can reach it, and it accepts only browser extensions, not web pages — and only from Chrome or Edge running in the agent's own Windows session, not from programs of other users signed in to the same computer.
 - The first time it connects, the extension is **paired** with the agent: the agent gives it a key, which both keep. Afterwards each side proves it knows the key before anything is exchanged, so the extension never sends a page to another program listening on that port. If the extension shows **Not the Botream Agent this browser is paired with** after the agent was reinstalled or you use the browser under another Windows account, click **Pair again** in its window.
@@ -51,6 +53,8 @@ An extension loaded this way is not updated automatically: load the new version 
 ## Check that it works
 
 Click the extension's icon in the browser toolbar (pin it first if it is hidden under the puzzle-piece menu). The popup shows the connection state:
+
+![The popup when the extension reaches the agent](images/extension-connected.png "Connected: ready to capture.") ![The popup when the agent does not run](images/extension-not-running.png "Start the agent, then Try again.")
 
 | Popup | Meaning |
 |---|---|

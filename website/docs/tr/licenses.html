@@ -65,6 +65,7 @@
 <p>Başka bir sunucuya kopyalanan lisans dosyası orada reddedilir. Veritabanı başka bir makineye taşındığında (örneğin yeni donanıma geri yüklenen bir yedek), eski makinede yüklenen lisanslar geçersiz sayılır ve yeni sunucu, kendi anahtarı için bir lisans yüklenene kadar deneme sürümü olarak çalışır. Botream&#39;i başka bir makineye taşımayı planlıyorsanız yeni makinenin anahtarı için önceden lisans isteyin.</p>
 <h2 id="the-trial"><a class="anchor" href="#the-trial" aria-hidden="true">#</a>Deneme sürümü</h2>
 <p>Lisansı olmayan bir sunucu, ilk başlatıldığı andan itibaren kullanıcı ve ajan sınırı olmadan <strong>30 günlük deneme sürümü</strong> olarak çalışır. Yöneticiler uygulamanın üst kısmında kalan günleri gösteren bir şerit görür. Deneme süresi bittiğinde bir lisans yüklenene kadar görevler çalışmaz; geri kalan her şey çalışmaya devam eder.</p>
+<p>Deneme süresinin başlangıcı mühürlenmiş olarak veritabanında ve sunucu makinesinde (<code>C:\ProgramData\Botream\Server\state.dat</code> ve kayıt defteri) saklanır ve en erken kopya geçerli sayılır; bu nedenle sunucuyu yeniden kurmak veya bir kopyayı silmek yeni bir deneme süresi başlatmaz. Sunucunun saatini geri almak da süreyi uzatmaz.</p>
 <h2 id="uploading-a-license"><a class="anchor" href="#uploading-a-license" aria-hidden="true">#</a>Lisans yükleme</h2>
 <p><strong>Licenses</strong> sayfasını yalnızca <strong>Admin</strong> rolünün üyeleri görür (bu bir izin değil, bir roldür: başka hiçbir role verilemez).</p>
 <ol>

@@ -47,12 +47,13 @@ The panels can be resized by dragging their borders. The line under the center s
 
 ## Command palette
 
-The **COMMANDS** tab lists every command in groups (**Variables**, **Condition**, **Loop**, **Flow Control**, **Error Handling**, **Wait & Delay**, **Messages & Logs**, **Web**, **Desktop**, **Data**, **Files & Folders**, **Email & API**, **Scripts & Programs**, **AI**). One group is open at a time; hover a command to read what it does.
+The **COMMANDS** tab lists every command in groups (**Variables**, **Condition**, **Loop**, **Flow Control**, **Error Handling**, **Wait & Delay**, **Messages & Logs**, **Web**, **Desktop**, **SAP**, **Data**, **Files & Folders**, **Email & API**, **Scripts & Programs**, **AI**). One group is open at a time; hover a command to read what it does.
 
 - **Search commands** filters by name and description and opens every group with a match.
 - **Click** a command to add it after the selected block (into a selected section, or at the end when nothing is selected).
 - **Drag** a command to drop it exactly where you want; a blue line shows where it lands.
-- The sections **Else if**, **Else**, **Catch** and **Finally** are listed under **If** and **Try**. Click one with an If or Try block selected, or drag it onto the block.
+- The sections **Else if**, **Else**, **Catch**, **Finally**, **Case** and **Default** are listed under **If**, **Try** and **Switch**. Click one with such a block selected, or drag it onto the block.
+- **Extract data** (right after **Capture** in the **Web** group) adds a `capture --action:extract` block and opens its wizard; see [Web automation](web-automation.html#extracting-data-from-lists-and-multiple-pages).
 
 In a read-only task the palette is replaced by a note: pull the task to add or change commands.
 
@@ -64,16 +65,16 @@ The quickest way to build a task: press **Ctrl+K** (or **Add command** above the
 - An action found this way is already chosen in the new block, e.g. **Excel · Read** adds `excel --action:read`.
 - **Enter** adds after the selected block and opens its properties. **Ctrl+Enter** adds and keeps the box open, to add several blocks in a row. **↑ ↓** choose, **Esc** closes.
 - Before you type, the box lists the commands you used last, then the most common ones.
-- Sections (Else if, Else, Catch, Finally) are found too and go into the selected If or Try block.
+- Sections (Else if, Else, Catch, Finally, Case, Default) are found too and go into the selected If, Try or Switch block.
 
 ## Blocks view
 
-Every command is a card with its icon, name and a one-line summary of its parameters. Block commands (**If**, **Loop**, **Try**, **Step**) have a colored edge, indent their contents and end with an **End …** line. The number left of each row is its line in the task text: logs, errors and the debugger refer to that number.
+Every command is a card with its icon, name and a one-line summary of its parameters. Block commands (**If**, **Switch**, **Loop**, **Try**, **Retry**, **Step**, **Task error handler**) have a colored edge, indent their contents and end with an **End …** line. The number left of each row is its line in the task text: logs, errors and the debugger refer to that number.
 
 - **Select** a block by clicking it. The arrow left of a block command folds it; a folded block shows how many commands it hides (and **N inside** when some of them have problems).
 - **Move** blocks by dragging them.
-- The **⋯** menu of a block has **Run from here**, **Debug from here**, **Add breakpoint**, **Copy**, **Cut**, **Duplicate**, **Disable** and **Delete**; on an If block also **Add else if** and **Add else**, on a Try block **Add catch** and **Add finally**.
-- The **End if** and **End try** lines offer **+ Else if**, **+ Else**, **+ Catch** and **+ Finally** for the sections the block does not have yet.
+- The **⋯** menu of a block has **Run from here**, **Debug from here**, **Run to here**, **Run this block now** (see [Debugging](debugging.html)), **Add breakpoint**, **Copy**, **Cut**, **Duplicate**, **Disable** and **Delete**; on an If block also **Add else if** and **Add else**, on a Try block **Add catch** and **Add finally**, on a Switch block **Add case** and **Add default**.
+- The **End if**, **End try** and **End switch** lines offer **+ Else if**, **+ Else**, **+ Catch**, **+ Finally**, **+ Case** and **+ Default** for the sections the block can still take.
 
 ### Selecting several blocks
 
@@ -125,9 +126,11 @@ Select a block to edit it in **PROPERTIES**. The header shows the command's name
 
 - Commands with several forms start with an **Action** or **Type** list; the fields below follow your choice.
 - Required fields come first and are marked with *. Fields you rarely need are under **Optional settings (N)**. The info icon next to a field explains it.
-- If and Try blocks have a **Sections** area to add else if, else, catch and finally. A section (such as Catch) has its own properties and a **Remove …** button.
+- If, Try and Switch blocks have a **Sections** area to add else if, else, catch, finally, case and default. A section (such as Catch) has its own properties and a **Remove …** button.
+- A condition (If, Else if, a condition loop, Retry's until) is built from rows joined by **All (and)** or **Any (or)**, in groups; **Edit as text** shows the expression. See [Condition expressions](dsl.html#condition-expressions).
+- **Keys to send** shows special keys such as `[ENTER]` as key caps, also in the block row; **Insert key** next to it opens a key palette (**Common**, **Navigation**, **Function keys**, **Other keys**, **Shortcuts**) and a **Key combination** builder.
 - **Duplicate**, **Disable** and **Delete** at the bottom act on the selected block.
-- Fields that point at something offer a button: **Capture** (a web or desktop element, or an anchor), **Choose** (an open window), **New** (a window variable), **Browse** (a file or folder on the agent machine), **Choose task** (for **Run task**).
+- Fields that point at something offer a button: **Capture** (a web or desktop element, an anchor, an SAP component or a picture on the screen), **Mark area** (an area of the screen), **Pick** (a point on the screen), **Choose** (an open window), **New** (a window variable), **Browse** (a file or folder on the agent machine), **Choose task** (for **Run task**). When several agents are online, the buttons that work on the agent machine first ask which agent to use; except for **Browse**, the agent you last used in this browser (else your own workstation) is already selected.
 
 ### Object properties
 
@@ -137,7 +140,7 @@ Commands that act on a web or desktop element have an **Object properties** tabl
 - Each checked value must be equal to the element's. For the parts that change, type a `*`: it makes the value a wildcard. `Invoice*` starts with Invoice, `*total*` contains total, `*.pdf` ends with .pdf. `$variables$` work too.
 - Tasks made before this kept their other comparisons (Contains, Starts with…), shown as a tag next to the property; close the tag to compare as equal.
 - For desktop elements, choose the **technology** next to the **Capture** button before capturing: **Auto** (UI Automation 3, and UI Automation 2 where it shows more of the element), **UI Automation 3** (modern applications) or **UI Automation 2** (older Win32 and WinForms applications). The task finds the element with the same technology when it runs. See [Desktop automation](desktop-automation.html#ui-technology).
-- For web elements, type another attribute name (such as `data-id`) and click **Add**.
+- For web elements, the box next to **Capture** chooses **Auto**, **HTML** or **UI Automation** (the browser's own windows and dialogs); see [Web automation](web-automation.html#ui-technology). Type another attribute name (such as `data-id`) and click **Add**.
 - If you edit the selector by hand, the table is no longer used; **Use properties** rebuilds the selector from the table.
 
 See [Finding elements](finding-elements.html) for fallbacks, anchors and self-healing.

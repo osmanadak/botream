@@ -52,20 +52,21 @@ Each entry shows **When**, the **Action**, the **User** (or *system*), the **Tar
 | Area | Actions |
 |------|---------|
 | Sign-in | Login success, Login failed (with the reason), Logout, Refresh token reuse detected |
-| Users and roles | User create, User update, User deactivate, Role update |
-| Tasks | Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release |
+| Users and roles | User create, User update, User deactivate, Role create, Role update, Role delete, Directory test |
+| Tasks | Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release, Task documentation update |
 | Runs | Execution start, Execution cancel, Execution pause, Execution resume, Execution task control (`stoptask`/`pausetask`/`resumetask --name`) |
+| Inbox | Human task complete |
 | Schedules | Schedule create, Schedule update, Schedule delete, Schedule run now |
 | Triggers | Trigger create, Trigger update, Trigger delete, Trigger token renew |
-| Vaults | Vault create / update / delete, Vault permissions change, Credential create / update / delete, Credential access, Credential access denied |
+| Vaults | Vault create / update / delete, Vault permissions change, Vault connection test, Credential create / update / delete, Credential test, Credential access, Credential access denied, Credential access failed |
 | Queues | Queue create, Queue update, Queue delete |
 | Global values | Global value create, Global value update, Global value delete |
-| Agents | Agent approve, Agent reject, Agent activate, Agent deactivate, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete |
-| Settings | Settings update, Mail test, Retention run |
+| Agents | Agent approve, Agent reject, Agent activate, Agent deactivate, Agent access update, Agent wake, Agent identity issued, Agent identity reset, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete |
+| Settings and license | Settings update, Mail test, Retention run, License upload |
 | Performance | Business unit create / update / delete |
-| AI and self-healing | AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, Healing apply, Healing dismiss |
+| AI and self-healing | AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, AI improve documentation, Healing apply, Healing dismiss |
 
-Audit entries never contain passwords, tokens or other secret values. A changed secret setting, such as the SMTP password, appears as *(changed)*.
+Audit entries never contain passwords, tokens or other secret values. A changed secret setting, such as the SMTP password, appears as *(changed)*. The AI Task Generator's entries (AI generate task, AI refine recording) show under **usage** how many tokens the request used (prompt, cached and answer).
 
 > **Tip:** To find out who used a credential, filter **Any action** by *Credential access* and search for the vault or credential name.
 
@@ -98,3 +99,4 @@ See [Finding elements reliably](finding-elements.html) for the full page and wha
 | **Agents** | Approve, retire and group agents; install agents | [Agents](agents.html) |
 | **Settings** | Platform-wide configuration | [Settings](settings.html) |
 | **Performance** | Work done and time saved | [Performance measurement](performance.html) |
+| **Licenses** | The license in force, the seats in use and the server key | [Licenses](licenses.html) |

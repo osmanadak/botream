@@ -214,7 +214,7 @@
 <p>If the server cannot reach its database, the <strong>Schedules</strong> page shows <em>The scheduler is not working</em>. Schedules are kept but do not fire until the scheduler recovers, which it does by itself. <strong>Administration → System health</strong> shows the scheduler&#39;s state and last error; see <a href="monitoring#system-health">Monitoring and administration</a>.</p>
 <h2 id="email-on-failure"><a class="anchor" href="#email-on-failure" aria-hidden="true">#</a>Email on failure</h2>
 <p>Botream can email people when a run started by a schedule or a trigger fails. An administrator enters comma separated addresses in <strong>Email when a run fails</strong> under <a href="settings#notifications">Notifications</a> (with <strong>Also email failed runs started by hand</strong> on, runs started by hand are emailed too), and configures the mail server under <strong>Mail (SMTP)</strong> in <a href="settings">Settings</a>.</p>
-<p>The email (subject <em>Scheduled run failed:</em> followed by the task name) gives the schedule, the agent, the start time, the execution number and the error. Runs you start by hand and skipped triggers do not send an email.</p>
+<p>The email (subject <em>Scheduled run failed:</em>, <em>Triggered run failed:</em> or <em>Run failed:</em> followed by the task name) gives the schedule or trigger (or who started the run), the agent, the start time, the execution number and the error. Skipped schedule runs and dropped trigger events do not send an email, and neither do runs started by hand unless that setting is on.</p>
 <h2 id="who-can-use-schedules"><a class="anchor" href="#who-can-use-schedules" aria-hidden="true">#</a>Who can use schedules</h2>
 <div class="table-wrap"><table>
 <thead>

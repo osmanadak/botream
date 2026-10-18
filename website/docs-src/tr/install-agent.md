@@ -2,6 +2,12 @@
 
 Botream Agent, görevleri bir Windows makinesinde çalıştıran robottur; görev çalıştıran veya üzerinde görev oluşturduğunuz her makineye tek bir MSI ile kurarsınız.
 
+<div class="flow">
+  <div><b>Install an agent</b><span>Web uygulaması, <strong>Administration → Agents</strong>: paket, adres, belirteç</span></div>
+  <div><b>MSI'ı çalıştırın</b><span>Makinede, yönetici olarak</span></div>
+  <div><b>Onaylayın</b><span>Yalnızca yeni ajanlar onay gerektiriyorsa</span></div>
+  <div><b>Bağlandı</b><span>Tepsi simgesi durumu gösterir</span></div>
+</div>
 ## Gereksinimler {#requirements}
 
 | Öğe | Gereksinim |
@@ -40,6 +46,8 @@ Yönetici olarak web uygulamasında **Administration → Agents** sayfasını a�
 2. **Run it on the machine and enter** — **Server address** ve **Registration token** (**Show token** düğmesine tıklayın).
 3. **Or install silently (software deployment)** — **Workstation** veya **Unattended robot** için hazır bir `msiexec` komutu.
 
+![Ajan yükle iletişim kutusu](images/tr/agents-install.png "Administration → Agents → Install an agent: kurulum paketi, sunucu adresi ve kayıt belirteci.")
+
 > **Uyarı:** Web uygulamasını `localhost` olarak açtıysanız iletişim kutusundaki sunucu adresi de `localhost` olur. Diğer makineler bu adrese ulaşamaz: aynı portla sunucunun adını veya IP adresini kullanın.
 
 ## Ajan kurulum paketini çalıştırın {#run-the-agent-installer}
@@ -50,8 +58,14 @@ MSI dosyasını ajan makinesinde çalıştırın:
 2. **Destination Folder** — varsayılan `C:\Program Files\Botream Agent`.
 3. **Botream server**
    - **Server address:** Web uygulamasının adresi, örneğin `http://rpa-server:3000`.
-   - **Registration token:** **Install an agent** iletişim kutusundaki belirteç.
+   - **Registration token:** **Install an agent** iletişim kutusundaki belirteç. Aynı sunucuya zaten kayıtlı bir makineye yeniden kurarken saklanan belirteci korumak için boş bırakın.
    - **Test connection** bağlantıyı dener; **Next** de bunu denetler.
+
+   ```figure
+   agent-server
+   Botream server sayfası: Install an agent iletişim kutusundaki iki değer.
+   ```
+
 4. **This machine**
    - **Agent name:** Bir görevin nerede çalışacağını seçerken web uygulamasında gösterilen ad.
    - Ajanın çalışma biçimi:
@@ -62,9 +76,21 @@ MSI dosyasını ajan makinesinde çalıştırın:
      | **Unattended robot** | Windows her başlangıçta otomatik olarak oturum açar ve ajan sürekli çalışır. Bir **Runner** lisans koltuğu kullanır; zamanlamaları, tetikleyicileri ve diğer kullanıcıların çalıştırmalarını yalnızca bu tür yürütür. | İş için görev çalıştıran makineler |
 
    - **Install the Botream extension in Chrome and Edge:** Web elementlerini yakalamak için gereklidir; işaretli bırakın. Bkz. [Tarayıcı eklentisini kurun](install-extension.html).
+
+   ```figure
+   agent-machine
+   This machine sayfası, burada bir robot makinesi için.
+   ```
+
 5. **Automatic sign-in** (yalnızca **Unattended robot** için)
    - **Windows account:** Yerel hesap için `robot`, etki alanı hesabı için `COMPANY\robot`. Tercihen yalnızca robotun kullandığı bir hesap.
-   - **Password:** Hesap, kurulumdan önce Windows ile doğrulanır. Windows parolayı şifrelenmiş olarak (LSA gizli bilgisi olarak) saklar; parola bir dosyaya veya kayıt defterine yazılmaz.
+   - **Password:** Hesap, kurulumdan önce Windows ile doğrulanır. Windows parolayı şifrelenmiş olarak (LSA gizli bilgisi olarak) saklar; parola bir dosyaya veya kayıt defterine yazılmaz. Yeniden kurarken mevcut otomatik oturum açmayı korumak için boş bırakın.
+
+   ```figure
+   agent-robot
+   Gözetimsiz bir robotun Automatic sign-in sayfası.
+   ```
+
 6. **Ready to install** — **Install**, ardından **Finish** düğmesine tıklayın.
 
 Kurulumdan sonra `BotreamAgent` hizmeti çalışır; ajan, oturum açmış kullanıcının masaüstünde (bildirim alanında) başlar ve sunucuya bağlanır. Robot makinelerinde otomatik oturum açmayı test etmek için Windows'u yeniden başlatın.
@@ -105,6 +131,8 @@ Kurulu bir ajanın onarımı veya değiştirilmesi ayarları yalnızca bir yöne
 
 - Tepsi simgesi **Waiting for administrator approval** gösterir ve Windows bununla ilgili bir bildirim görüntüler.
 - **Administration → Agents** altında ajanın **Waiting for approval** etiketi vardır. **Approve** düğmesine tıklayın.
+
+![Onay bekleyen bir ajanla Ajanlar sayfası](images/tr/agents-list.png "Administration → Agents: ROBOT-03 onay bekliyor; diğerleri çevrimiçi.")
 
 Bir ajanın işlemler menüsü ayrıca **Reject** (bağlantısını keser ve bundan sonra reddeder), **Deactivate** ve **Activate** seçeneklerini sunar. Bkz. [Ajanlar](agents.html).
 

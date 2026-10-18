@@ -46,7 +46,7 @@
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//button[@id='submit']&quot;</span>
 <span class="tok-cmd">catch</span> <span class="tok-param">--error:</span>err
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Error occurred: <span class="tok-var">$err.Message$</span>&quot;</span> <span class="tok-param">--level:</span>error
-    <span class="tok-cmd">mail</span> <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Error&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$err.Message$</span>
+    <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--to:</span><span class="tok-str">&quot;admin@company.com&quot;</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;RPA Error&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$err.Message$</span>
 <span class="tok-cmd">finally</span>
     <span class="tok-cmd">browser</span> <span class="tok-param">--browser:</span><span class="tok-var">$web$</span> <span class="tok-param">--action:</span>close
 <span class="tok-cmd">endtry</span></code></pre>
@@ -99,6 +99,9 @@ endonerror</code></pre>
 <h4>Parametreler</h4>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--message</code></td><td>metin</td><td></td><td>Hata mesajı, ör. &quot;Invoice $no$ has no total&quot;; catch içinde boş bırakılırsa yakalanan hata yeniden fırlatılır</td></tr>
 <tr><td><code>--type</code></td><td>şunlardan biri: <code>business</code>, <code>system</code></td><td><code>business</code></td><td>business: sürecin bir kuralı ihlal edildi (hatalı veri, eksik onay) - asla yeniden denenmez, öğe atlanır. system: uygulama veya ağ başarısız oldu - diğer teknik hatalar gibi yeniden denenir</td></tr></tbody></table></div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Customer <span class="tok-var">$customerNo$</span> is blocked&quot;</span> <span class="tok-param">--type:</span>business
+<span class="tok-cmd">throw</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;The portal did not answer&quot;</span> <span class="tok-param">--type:</span>system</code></pre>
 </section>
     </article>
     <nav class="pager">

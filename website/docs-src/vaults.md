@@ -61,7 +61,7 @@ mail --action:send --smtp:"smtp.gmail.com" --port:587 --vault:"Mail" --credentia
 mail --action:read --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --subject:"Invoice" --output:messages
 ```
 
-Store the mail address (or the account's user name) as the credential's user name. Gmail, Outlook.com and Yahoo do not accept the normal password from programs: turn on 2-step verification for the account and store an **app password** instead. Microsoft 365 mailboxes where password sign-in is switched off use `--authtype:oauth2` with an app registration; see [mail](cmd:mail). A relay server that takes mail without signing in needs no credential (`--authtype:none`).
+Store the mail address (or the account's user name) as the credential's user name. Gmail, Outlook.com and Yahoo do not accept the normal password from programs: turn on 2-step verification for the account and store an **app password** instead. Microsoft 365 mailboxes where password sign-in is switched off use `--authtype:oauth2` with an app registration; see [mail](cmd:mail). A relay server that takes mail without signing in needs no credential (`--authtype:none`). `mail --action:send` without `--smtp` needs no account at all: the Botream server sends the message with its own **Mail (SMTP)** settings under **Administration → Settings**.
 
 If the server refuses the sign-in, the error says so and the command is not repeated by `--retry`, because repeated failures can lock the account.
 
@@ -87,7 +87,7 @@ endloop
 The agent asks the server for the credential when the `set --type:credential` command runs. The server hands it over only if:
 
 - the agent is running that execution and the execution is running, and
-- the user who started the run may use the vault. For a scheduled run, that is the user who created the schedule.
+- the user who started the run may use the vault. For a scheduled or triggered run, that is the schedule's or trigger's owner: the user who created it, or who last changed what it runs (see [Schedules](schedules.html) and [Triggers](triggers.html)).
 
 Otherwise the command fails with a message such as *The user who started the execution has no access to vault 'Production'*.
 

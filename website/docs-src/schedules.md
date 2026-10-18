@@ -112,7 +112,7 @@ If the server cannot reach its database, the **Schedules** page shows *The sched
 
 Botream can email people when a run started by a schedule or a trigger fails. An administrator enters comma separated addresses in **Email when a run fails** under [Notifications](settings.html#notifications) (with **Also email failed runs started by hand** on, runs started by hand are emailed too), and configures the mail server under **Mail (SMTP)** in [Settings](settings.html).
 
-The email (subject *Scheduled run failed:* followed by the task name) gives the schedule, the agent, the start time, the execution number and the error. Runs you start by hand and skipped triggers do not send an email.
+The email (subject *Scheduled run failed:*, *Triggered run failed:* or *Run failed:* followed by the task name) gives the schedule or trigger (or who started the run), the agent, the start time, the execution number and the error. Skipped schedule runs and dropped trigger events do not send an email, and neither do runs started by hand unless that setting is on.
 
 ## Who can use schedules
 

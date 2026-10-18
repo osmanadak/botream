@@ -15,22 +15,25 @@ The tray icon's tooltip and the agent window (tray icon → **Open dashboard**) 
 | Another machine already uses the agent name '…' | Two machines use the same **Agent name** | Choose another agent name in the tray app's **Settings**. |
 | Agent connections are disabled on this server | The server has no registration token configured | An administrator sets `AGENT_REGISTRATION_TOKEN` in the server configuration. |
 | This agent was rejected by an administrator / This agent has been deactivated | An administrator blocked the agent | An administrator activates it again under **Administration → Agents**. |
+| This agent's identity does not match; reset its identity on the Agents page or reinstall the agent | The secret the agent sends is not the one the server issued to it (for example a copied or restored installation) | An agent manager chooses **Reset identity** for the agent under **Administration → Agents**; then restart the agent. |
 
-After a refusal like the last four, the agent tries again only once a minute, so fix the cause and click **Reconnect** in the tray menu instead of waiting. Network problems are retried automatically, with growing pauses of up to a minute.
+After a refusal like the last five, the agent tries again only once a minute, so fix the cause and click **Reconnect** in the tray menu instead of waiting. Network problems are retried automatically, with growing pauses of up to a minute.
 
 > **Tip:** On an installed agent, the settings belong to the machine and only an administrator can change them. If the **Settings** window shows **Change as administrator**, use it.
 
 ### The agent connects but runs nothing ("Waiting for approval")
 
-When **Require approval for new agents** is on (**Administration → Settings**, Agents), a new agent waits for an administrator. The tray icon turns amber and shows "Waiting for administrator approval". An administrator opens **Administration → Agents**, finds the agent marked **Waiting for approval** and chooses **Approve**. No task runs on the agent until then.
+When **Require approval for new agents** is on (**Administration → Settings**, Agents; on by default), a new agent waits for an administrator. The tray icon turns amber and shows "Waiting for administrator approval". An administrator opens **Administration → Agents**, finds the agent marked **Waiting for approval** and chooses **Approve**. No task runs on the agent until then.
 
 ### "No agent is online" or "Several agents are online"
 
 These messages come from captures, recordings and the AI Task Generator, which need the agent on your own computer:
 
 - **No agent is online**: start the Botream Agent on your computer (Start menu → **Botream Agent**) and check that it is connected.
-- **Several agents are online: choose the one on your computer**: pick your agent in the dialog.
+- **Several agents are online: choose the one on your computer**: pick your agent in the dialog. The agent you last captured with in this browser (or your own workstation) is already selected.
 - **Agent '…' is offline** or **is not approved**: see the sections above.
+- **No agent you may capture on is online**, **'…' is another person's workstation agent** or **'…' is a workstation agent without an owner**: only a workstation's owner and people with **Manage agents** capture on it. An agent manager sets the owner with **Set owner…** under **Administration → Agents** (see [Agents](agents.html#who-may-use-an-agent-by-hand)).
+- **Capturing on the robot agent '…' is not allowed**: an agent manager switches on **Allow capture by task editors** for that agent under **Administration → Agents**.
 
 ### The agent does not appear in the tray
 
@@ -110,7 +113,8 @@ See [AI features](ai.html).
 1. **Is the scheduler running?** The scheduler runs inside the Botream Server and needs SQL Server. When it cannot work, the **Schedules** page shows "The scheduler is not working". **Administration → System health** shows its state and the last error. It recovers by itself once the database is reachable again.
 2. **What happened last time?** The **Last run** column of the **Schedules** page shows the outcome of the last trigger; hover over it for the message:
    - **Skipped**: there was no free agent, the agent was offline, or "The previous run is still going". The schedule tries again at its next time.
-   - **Failed**: for example "The task has never been saved" (the task has no public version: push it first, see [Versions](versions.html)) or "The task has been deleted".
+   - **Waiting for an agent**: no agent was free and the schedule waits for one (see [Waiting for an agent](schedules.html#waiting-for-an-agent)).
+   - **Failed**: for example "The task has never been saved" (the task has no public version: push it first, see [Versions](versions.html)), "The task has been deleted", or the [license](licenses.html) has expired.
 3. **Is the target agent able to run it?** The agent (or a member of the agent group) must be online, approved and not busy. For desktop work it needs a signed-in session: install machines that run schedules as **Unattended robot**.
 4. **Was the server stopped at the time?** A run is missed when the server was not running at the scheduled time. Under **If a run is missed** a schedule either uses **Skip it** (the default) or **Run once when back (within 24 h)**.
 
@@ -124,7 +128,7 @@ An administrator opens **Administration → Users**, edits the user and enters a
 
 ### Sign-in is refused after many attempts
 
-Sign-in attempts are rate limited (by default 10 per minute). Wait a minute and try again. For scripts, see [REST API](api.html).
+Sign-in attempts are rate limited (by default 10 per minute). Wait a minute and try again. After 5 failed sign-ins with one user name, that name also has to wait: 30 seconds, doubling with each further failure up to 15 minutes (see [Signing in and sessions](users-roles.html#signing-in-and-sessions)). For scripts, see [REST API](api.html).
 
 ## Where to find the logs
 
@@ -135,7 +139,7 @@ Sign-in attempts are rate limited (by default 10 per minute). Wait a minute and 
 | Agent activity (connection, captures, recordings) | Tray icon → **View logs**. **Copy** puts the lines on the clipboard. These lines are kept only while the tray app runs. |
 | Agent service | `C:\ProgramData\Botream\logs\agent-service-*.log` (one file per day), and warnings in the Windows Event Log (Application, source "Botream Agent") |
 | Agent self-updates | `C:\ProgramData\Botream\logs\agent-update-<version>.log` |
-| Agent settings | `C:\ProgramData\Botream\agent.json` |
+| Agent settings | `C:\ProgramData\Botream\agent.json` (the agent's identity is in `identity.dat` next to it) |
 | Server | `C:\ProgramData\Botream\Server` (logs roll daily and are kept for 14 days; readable by administrators only) |
 | Who changed what | **Administration → Audit log** |
 | Server and scheduler health | **Administration → System health** |

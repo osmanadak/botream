@@ -35,7 +35,7 @@
 <blockquote class="callout warning"><p><strong>Uyarı:</strong> Erişim belirteçleri ve parolalar her istekte iletilir. İstemciler Botream&#39;e güvenmediğiniz ağlar üzerinden erişiyorsa Botream&#39;i HTTPS arkasında yayımlayın.</p>
 </blockquote>
 <h2 id="authentication"><a class="anchor" href="#authentication" aria-hidden="true">#</a>Kimlik doğrulama</h2>
-<p>Oturum açma, yenileme, oturumu kapatma, sağlık denetimi (<code>GET /api/system/health</code>) ve API belgeleri dışında her uç nokta oturum açmış bir kullanıcı gerektirir. API çağrıları oturum açan kullanıcının izinleriyle çalışır; bu nedenle işi görecek en küçük role sahip, bu amaca ayrılmış bir kullanıcı oluşturun (bkz. <a href="users-roles">Kullanıcılar ve roller</a>).</p>
+<p>Oturum açma, yenileme, oturumu kapatma, sağlık denetimi (<code>GET /api/system/health</code>; sunucunun <code>version</code> değerini de döndürür), <a href="triggers">webhook tetikleyicileri</a> (<code>POST /api/hooks/{id}</code>; bunun yerine tetikleyicinin belirteciyle) ve API belgeleri dışında her uç nokta oturum açmış bir kullanıcı gerektirir. API çağrıları oturum açan kullanıcının izinleriyle çalışır; bu nedenle işi görecek en küçük role sahip, bu amaca ayrılmış bir kullanıcı oluşturun (bkz. <a href="users-roles">Kullanıcılar ve roller</a>).</p>
 <h3 id="sign-in"><a class="anchor" href="#sign-in" aria-hidden="true">#</a>Oturum açma</h3>
 <p>Kullanıcı adını ve parolayı <code>POST /api/auth/login</code> adresine gönderin:</p>
 <pre class="code"><code class="language-bash">curl -X POST http://rpa-server:3000/api/auth/login \
@@ -110,9 +110,9 @@ Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $h
 <td><code>http://&lt;server&gt;:&lt;port&gt;/api/docs/json</code></td>
 </tr>
 </tbody></table>
-</div><p>Belgeler, üretim ortamı dışında varsayılan olarak açıktır. Kurulu bir Botream Server üretim modunda çalışır; bu nedenle belgeleri kendiniz açın: <code>C:\ProgramData\Botream\Server\server.json</code> dosyasına <code>&quot;API_DOCS&quot;: &quot;true&quot;</code> ekleyin (veya hizmet için <code>API_DOCS=true</code> ortam değişkenini ayarlayın) ve <strong>BotreamServer</strong> hizmetini yeniden başlatın. Swagger UI&#39;daki her rota, istek ve yanıt şemalarını ve onu çağırmaya izin verilen rolleri belirten bir <strong>Roles:</strong> satırını gösterir; bu satırı olmayan rotalar oturum açmış her kullanıcıyı kabul eder. Sayfadan çağrıları denemek için <strong>Authorize</strong> düğmesine tıklayın ve bir erişim belirteci yapıştırın.</p>
+</div><p>Belgeler, üretim ortamı dışında varsayılan olarak açıktır. Kurulu bir Botream Server üretim modunda çalışır; bu nedenle belgeleri kendiniz açın: <code>C:\ProgramData\Botream\Server\server.json</code> dosyasına <code>&quot;API_DOCS&quot;: &quot;true&quot;</code> ekleyin (veya hizmet için <code>API_DOCS=true</code> ortam değişkenini ayarlayın) ve <strong>BotreamServer</strong> hizmetini yeniden başlatın. Swagger UI&#39;daki her rota, istek ve yanıt şemalarını ve ona izin veren yetkileri belirten bir <strong>Permissions (any of):</strong> satırını gösterir; bu satırı olmayan rotalar oturum açmış her kullanıcıyı kabul eder. Sayfadan çağrıları denemek için <strong>Authorize</strong> düğmesine tıklayın ve bir erişim belirteci yapıştırın.</p>
 <h2 id="endpoint-groups"><a class="anchor" href="#endpoint-groups" aria-hidden="true">#</a>Uç nokta grupları</h2>
-<p>Tablo ana grupları özetler. Swagger UI tüm rotaları listeler.</p>
+<p>Tablo ana grupları özetler. Swagger UI rotaların çoğunu ayrıntılı olarak açıklar.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -128,18 +128,33 @@ Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $h
 </tr>
 <tr>
 <td>Görevler</td>
-<td><code>GET/POST /api/tasks</code>, <code>GET/PUT/DELETE /api/tasks/{id}</code>, sürümler, pull, push, klonlama, <code>GET/POST /api/folders</code></td>
+<td><code>GET/POST /api/tasks</code>, <code>GET/PUT/DELETE /api/tasks/{id}</code>, sürümler, pull, push, klonlama, <code>GET /api/tasks/{id}/documentation</code> (ve <code>.pdf</code>), <code>GET/POST /api/folders</code></td>
 <td>Edit tasks (kilit kaldırma: Release task locks)</td>
 </tr>
 <tr>
 <td>Çalıştırmalar</td>
-<td><code>POST /api/executions</code> (görev çalıştırma), <code>GET /api/executions</code>, <code>GET /api/executions/{id}</code>, <code>/logs</code>, <code>/failure</code>, <code>/cancel</code>, <code>GET /api/dashboard/stats</code></td>
+<td><code>POST /api/executions</code> (görev çalıştırma), <code>GET /api/executions</code>, <code>GET /api/executions/{id}</code>, <code>/logs</code>, <code>/failure</code>, <code>/cancel</code>, <code>/pause</code>, <code>/resume</code>, <code>GET /api/dashboard/stats</code></td>
 <td>Run tasks (yalnızca bakmak için: See all runs)</td>
 </tr>
 <tr>
 <td>Zamanlamalar</td>
 <td><code>GET/POST /api/schedules</code>, <code>PUT/DELETE /api/schedules/{id}</code>, <code>POST /api/schedules/{id}/run</code>, <code>GET /api/schedules/status</code></td>
 <td>Manage schedules</td>
+</tr>
+<tr>
+<td>Tetikleyiciler</td>
+<td><code>GET/POST /api/triggers</code>, <code>GET/PUT/DELETE /api/triggers/{id}</code>, <code>POST /api/triggers/{id}/token</code>; <code>POST /api/hooks/{id}</code> (webhook)</td>
+<td>Manage triggers / tetikleyicinin belirteci</td>
+</tr>
+<tr>
+<td>Global değerler</td>
+<td><code>GET/POST /api/global-values</code>, <code>PUT/DELETE /api/global-values/{id}</code></td>
+<td>Manage global values</td>
+</tr>
+<tr>
+<td>Gelen kutusu</td>
+<td><code>GET /api/human-tasks</code>, <code>GET /api/human-tasks/{id}</code>, <code>/attachment</code>, <code>POST /api/human-tasks/{id}/complete</code></td>
+<td>Oturum açmış her kullanıcı (kendisine atanan görevler)</td>
 </tr>
 <tr>
 <td>Kuyruklar</td>
@@ -173,8 +188,13 @@ Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $h
 </tr>
 <tr>
 <td>Yönetim</td>
-<td><code>/api/users</code>, <code>/api/roles</code> (<code>GET /api/roles/names</code>: herkes), <code>/api/settings</code>, <code>/api/audit-logs</code></td>
+<td><code>/api/users</code>, <code>/api/roles</code> (<code>GET /api/roles/names</code>: oturum açmış her kullanıcı), <code>/api/settings</code>, <code>/api/audit-logs</code></td>
 <td>Manage users and roles, Manage settings, See the audit log</td>
+</tr>
+<tr>
+<td>Lisans</td>
+<td><code>GET /api/license/status</code>; <code>GET /api/license</code>, <code>POST /api/license/check</code>, <code>POST /api/license</code></td>
+<td>Oturum açmış her kullanıcı / Admin rolünün üyeleri</td>
 </tr>
 <tr>
 <td>Sistem</td>
@@ -201,7 +221,7 @@ Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $h
 <tr>
 <td><code>agentId</code></td>
 <td>hayır</td>
-<td>Görevin çalışacağı ajan; belirtilmezse meşgul olmayan ilk çevrimiçi ajan</td>
+<td>Görevin çalışacağı ajan; belirtilmezse meşgul olmayan ilk çevrimiçi robot ajan (veya kendi iş istasyonu ajanınız)</td>
 </tr>
 <tr>
 <td><code>inputs</code></td>
@@ -223,7 +243,7 @@ curl http://rpa-server:3000/api/executions/1234/logs -H &quot;Authorization: Bea
 # Stop it
 curl -X POST http://rpa-server:3000/api/executions/1234/cancel -H &quot;Authorization: Bearer $TOKEN&quot;</code></pre>
 <p>Durum kesinleşene kadar <code>GET /api/executions/{id}</code> uç noktasını yoklayın. Bir çalıştırma başarısız olduğunda <code>GET /api/executions/{id}/failure</code>; hata veren satırı, değişkenleri (gizli değerler maskelenmiş olarak) ve bir ekran görüntüsünün bulunup bulunmadığını (<code>GET /api/executions/{id}/failure/screenshot</code>) döndürür.</p>
-<blockquote class="callout tip"><p><strong>İpucu:</strong> Bir robotu her öğe için ayrı ayrı başlatmak yerine ona iş beslemek için <code>POST /api/queues/{id}/items</code> ile bir <a href="queues">iş kuyruğuna</a> öğe ekleyin ve kuyruğu bir zamanlamanın işlemesini sağlayın.</p>
+<blockquote class="callout tip"><p><strong>İpucu:</strong> Bir robotu her öğe için ayrı ayrı başlatmak yerine ona iş beslemek için <code>POST /api/queues/{id}/items</code> ile bir <a href="queues">iş kuyruğuna</a> öğe ekleyin ve kuyruğu bir <a href="triggers#queue-triggers">iş kuyruğu tetikleyicisinin</a> veya bir zamanlamanın işlemesini sağlayın.</p>
 </blockquote>
 <h2 id="roles"><a class="anchor" href="#roles" aria-hidden="true">#</a>Roller ve yetkiler</h2>
 <p>API çağrıları web uygulamasıyla aynı kurallara uyar: kullanıcının rolleri ve bu rollerin <a href="users-roles#permissions">yetkileri</a> belirleyicidir; rol değişikliği bir sonraki çağrıda geçerli olur (yeni belirteç gerekmez). Swagger UI&#39;daki her rota, ona izin veren yetkileri listeler. Varsayılan rollerle:</p>

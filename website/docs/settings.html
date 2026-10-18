@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Settings · Botream Docs</title>
-<meta name="description" content="Platform-wide configuration lives on one page, Administration → Settings, which only administrators can open; changes apply as soon as you save them.">
+<meta name="description" content="Platform-wide configuration lives on one page, Administration → Settings, which needs the Manage settings permission  settings can only be changed by members of the Admin role); changes apply as soon as you save them.">
 <link rel="alternate" hreflang="tr" href="tr/settings">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
   <main class="content">
     <article>
       <h1>Settings</h1>
-      <p>Platform-wide configuration lives on one page, <strong>Administration → Settings</strong>, which only administrators can open; changes apply as soon as you save them.</p>
+      <p>Platform-wide configuration lives on one page, <strong>Administration → Settings</strong>, which needs the <strong>Manage settings</strong> permission (the Directory (LDAP) settings can only be changed by members of the Admin role); changes apply as soon as you save them.</p>
 <h2 id="working-with-the-settings-page"><a class="anchor" href="#working-with-the-settings-page" aria-hidden="true">#</a>Working with the settings page</h2>
 <ul>
 <li>Settings are grouped into cards: Directory (LDAP), Agents, Executions, Self-healing, Notifications, Mail (SMTP), AI and Audit. Each setting shows what it does and, once changed, who changed it and when.</li>
@@ -38,7 +38,9 @@
 <li>A setting you never changed uses its default, shown in the reference below. Robots and the server read the settings each time they need them, so there is nothing to restart.</li>
 </ul>
 <h3 id="secrets"><a class="anchor" href="#secrets" aria-hidden="true">#</a>Secrets</h3>
-<p>The SMTP password, the AI API key and the directory lookup account&#39;s password are stored encrypted (AES-256-GCM) and are never shown again or returned by the API. The field shows that a value is stored; typing replaces it, <strong>Clear</strong> removes it, and leaving it empty keeps it. In the audit log a changed secret appears as &quot;(changed)&quot;.</p>
+<p>The SMTP password, the AI API key and the directory lookup account&#39;s password are stored encrypted (AES-256-GCM) and are never shown again or returned by the API. The field shows that a value is stored; typing replaces it, <strong>Clear</strong> removes it, and leaving it empty keeps it. In the audit log a changed secret appears as &quot;(changed)&quot;. Changing where a stored secret is sent (the SMTP server or user name, the lookup account, the AI address) needs the secret to be entered again.</p>
+<h3 id="mail-smtp-for-tasks"><a class="anchor" href="#mail-smtp-for-tasks" aria-hidden="true">#</a>Mail (SMTP) for tasks</h3>
+<p>The Mail (SMTP) settings also send the mails of tasks: <code>mail --action:send</code> without <code>--smtp</code> hands the message to the server, so a task needs only <code>--to</code>, <code>--subject</code> and <code>--body</code>. Such mails come from <strong>Sender address</strong> (a <code>--from</code> becomes the reply address) unless <strong>Tasks may send from any address</strong> is on. See <a href="commands-email-api#mail">mail</a>.</p>
 <h3 id="actions-on-the-page"><a class="anchor" href="#actions-on-the-page" aria-hidden="true">#</a>Actions on the page</h3>
 <ul>
 <li><strong>Send test email</strong> (Mail (SMTP)): sends a message with the saved mail settings to an address you enter. Save your changes first.</li>
@@ -91,7 +93,7 @@
     </nav>
     <footer class="footer">Botream 0.1.14 · Generated 2026-10-18</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#working-with-the-settings-page">Working with the settings page</a></li><li class="d3"><a href="#secrets">Secrets</a></li><li class="d3"><a href="#actions-on-the-page">Actions on the page</a></li><li class="d2"><a href="#reference">All settings</a></li><li class="d2"><a href="#directory-ldap">Directory (LDAP)</a></li><li class="d2"><a href="#agents">Agents</a></li><li class="d2"><a href="#executions">Executions</a></li><li class="d2"><a href="#self-healing">Self-healing</a></li><li class="d2"><a href="#notifications">Notifications</a></li><li class="d2"><a href="#mail-smtp">Mail (SMTP)</a></li><li class="d2"><a href="#ai">AI</a></li><li class="d2"><a href="#audit">Audit</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#working-with-the-settings-page">Working with the settings page</a></li><li class="d3"><a href="#secrets">Secrets</a></li><li class="d3"><a href="#mail-smtp-for-tasks">Mail (SMTP) for tasks</a></li><li class="d3"><a href="#actions-on-the-page">Actions on the page</a></li><li class="d2"><a href="#reference">All settings</a></li><li class="d2"><a href="#directory-ldap">Directory (LDAP)</a></li><li class="d2"><a href="#agents">Agents</a></li><li class="d2"><a href="#executions">Executions</a></li><li class="d2"><a href="#self-healing">Self-healing</a></li><li class="d2"><a href="#notifications">Notifications</a></li><li class="d2"><a href="#mail-smtp">Mail (SMTP)</a></li><li class="d2"><a href="#ai">AI</a></li><li class="d2"><a href="#audit">Audit</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

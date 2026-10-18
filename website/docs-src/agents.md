@@ -70,7 +70,8 @@ Below the fields, **Language** sets the language of the tray app (its menu, wind
 Whoever looks at the agent's screen can follow a run:
 
 - **Progress window**: a small window at the bottom right that never takes the focus. It shows the status, the task name, the elapsed time, the current command, and the line it is on (for example *Line 12 of 40*) with a progress bar. You can drag it by its header; the close button hides it while the task keeps running.
-- **The window in front**: before each element action, the window it works in — the browser with the page's tab selected, or the desktop program — comes to the front (and is restored when minimized). Headless browsers have no window. (click, type, select…), a pointer moves to the element and an orange frame labelled with the action (for example *Click* or *Type*) marks it for about a second.
+- **The window in front**: before each element action, the window it works in — the browser with the page's tab selected, or the desktop program — comes to the front (and is restored when minimized). Headless browsers have no window.
+- **Web actions**: before each element action (click, type, select…), a pointer moves to the element and an orange frame labelled with the action (for example *Click* or *Type*) marks it for about a second.
 - **Desktop actions**: before each element action, the mouse pointer moves to the element and an orange frame surrounds it briefly.
 
 The progress window closes as soon as the run ends. The result appears in the web app that started the run and in the tray app's list of recent runs.
@@ -95,7 +96,7 @@ An agent registers itself the first time it connects with a valid registration t
 
 Administrators manage agents under **Administration → Agents**. A banner tells you how many agents are waiting for approval, and the **Agents** tab shows a badge with that number.
 
-The table lists every agent with its machine name and IP address, **Status**, **Groups**, **Version**, **Runs** (number of executions) and **Last seen**. Use the row's **Approve** button or its actions menu:
+The table lists every agent with its machine name and IP address, **Status**, **Mode** (**Robot**, **Workstation**, or **Unknown** for an older agent that does not report it and counts as a robot), **Access**, **Groups**, **Version**, **Runs** (number of executions) and **Last seen**. Use the row's **Approve** button or its actions menu:
 
 | Action | Effect |
 |--------|--------|
@@ -141,7 +142,7 @@ The [dashboard](monitoring.html#dashboard) shows the same live state for every a
 
 ## Agent groups
 
-A group lets a schedule run on whichever of several agents is free. Open **Administration → Agents → Groups** and click **New group**:
+A group lets a schedule (or a webhook or work queue [trigger](triggers.html)) run on whichever of several agents is free. Open **Administration → Agents → Groups** and click **New group**:
 
 - **Name**, for example *Finance robots*.
 - **Description**: what these agents are for.
@@ -161,8 +162,8 @@ If an agent loses its connection during a run, the server marks that execution a
 |--------------|---------------|
 | **Run** dialog, a specific agent | That agent, if it is approved, online and idle, and not someone else's workstation; otherwise the run is refused. |
 | **Run** dialog, **Any available agent** | The first idle, online and approved robot agent or workstation of your own (in name order). |
-| Schedule, an agent | That agent. |
-| Schedule, a group | The first free, online and approved member of the group. |
-| Schedule, **Any available agent** | The first free, online and approved agent. |
+| Schedule or trigger, an agent | That agent; it must be an unattended robot agent. |
+| Schedule or trigger, a group | The first free, online and approved robot member of the group. |
+| Schedule or trigger, **Any available agent** | The first free, online and approved robot agent. |
 
-Runs are not queued: when no suitable agent is free, a manual run is refused (for example *All online agents are busy*) and a scheduled run is recorded as **Skipped** and tries again at its next time.
+Manual runs are not queued: when no suitable agent is free, a manual run is refused (for example *All online agents are busy*). A scheduled run is recorded as **Skipped** and tries again at its next time, unless its schedule [waits for an agent](schedules.html#waiting-for-an-agent); a trigger event [waits on the server](triggers.html#when-the-agent-is-busy).

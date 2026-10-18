@@ -129,6 +129,7 @@ Blok komutları başka komutları kapsar ve kendi bitiş satırlarıyla sona ere
 | `switch` | `case` (en az bir), ardından `default` (en fazla bir) | `endswitch` |
 | `retry` | – | `endretry` |
 | `step` | – | `endstep` |
+| `onerror` | – | `endonerror` |
 
 ### if / elseif / else {#if-elseif-else}
 
@@ -155,7 +156,7 @@ endif
 | `windowexists`, `windownotexists` | `--window`, `--timeout` | Pencere açık / kapalı; en fazla `--timeout` saniye beklenir |
 | `elementexists`, `elementnotexists` | `--dompath` (Capture), `--frame`, `--browser`, `--timeout` | Web elementi sayfada görünüyor / gizli ya da yok |
 | `desktopelementexists`, `desktopelementnotexists` | `--window`, `--by`, `--target` (Capture), `--timeout` | Masaüstü elementi pencerede var / yok |
-| `imageexists`, `imagenotexists` | `--image` (Capture picture), `--window`, `--similarity`, `--timeout` | Resim ekranda (veya pencerede) var / yok |
+| `imageexists`, `imagenotexists` | `--image` (Capture), `--window`, `--similarity`, `--timeout` | Resim ekranda (veya pencerede) var / yok |
 
 ```botream
 if --type:string --left:$subject$ --operator:contains --right:invoice --ignorecase:true
@@ -166,7 +167,7 @@ if --type:fileexists --path:C:\In\*.xlsx
 endif
 ```
 
-Element ve resim koşulları ekranda ne olduğunu tek blokta denetler; `capture --action:exists` ile bir değişkene okuyup `if --type:boolean` ile sınamaya gerek kalmaz. Düzenleyicide **Capture** düğmesi elementi (**Object properties** tablosuyla birlikte), **Capture picture** da resmi, `capture`, `desktop` ve `image` komutlarındaki gibi doldurur. `--timeout`, karar vermeden önce elementin ya da resmin görünmesi (`…exists`) veya kaybolması (`…notexists`) için en fazla o kadar saniye bekler; verilmezse ekran bir kez denetlenir. Bulunamayan bir element, pencere ya da resim görevi asla durdurmaz: koşul yalnızca yanlış olur (`not` biçimlerinde doğru).
+Element ve resim koşulları ekranda ne olduğunu tek blokta denetler; `capture --action:exists` ile bir değişkene okuyup `if --type:boolean` ile sınamaya gerek kalmaz. Düzenleyicide **Capture** düğmesi elementi (**Object properties** tablosuyla birlikte), **Image** yanındaki **Capture** da resmi, `capture`, `desktop` ve `image` komutlarındaki gibi doldurur. `--timeout`, karar vermeden önce elementin ya da resmin görünmesi (`…exists`) veya kaybolması (`…notexists`) için en fazla o kadar saniye bekler; verilmezse ekran bir kez denetlenir. Bulunamayan bir element, pencere ya da resim görevi asla durdurmaz: koşul yalnızca yanlış olur (`not` biçimlerinde doğru).
 
 ```botream
 if --type:elementexists --dompath:"//div[@class='error']" --timeout:3
@@ -273,6 +274,8 @@ endretry
 
 Bkz. [Hata yönetimi ve yeniden denemeler](error-handling.html#retry-block).
 
+`onerror` … `endonerror` görevin hata işleyicisidir: görev başına bir tane, ana düzeyde; yalnızca hiçbir catch'in işlemediği bir hata görevi başarısız kılmak üzereyken çalışır. Bkz. [Görev hata işleyicisi](error-handling.html#task-error-handler).
+
 ### step {#step}
 
 `step` komutları bir açıklama altında gruplar. Nasıl çalıştıklarına dair hiçbir şeyi değiştirmez.
@@ -285,7 +288,7 @@ endstep
 
 ## Koşul ifadeleri {#condition-expressions}
 
-`if`, `elseif` ve `loop --type:condition` komutlarının `--condition` değeri bir ifadedir:
+`if`, `elseif` ve `loop --type:condition` komutlarının `--condition` değeri (ve `retry --until`) bir ifadedir:
 
 | Öğe | Yazılışı |
 |---|---|

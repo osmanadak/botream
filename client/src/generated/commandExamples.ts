@@ -8,6 +8,9 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   "boolean": [
     "boolean --action:toggle --name:found\nboolean --action:and --name:valid --value:$hasStock$ --output:canOrder",
   ],
+  "break": [
+    "loop --type:range --from:1 --to:100 --variable:i\n    if --condition:$i$=50\n        break\n    endif\nendloop",
+  ],
   "browser": [
     "browser --action:open --url:\"https://example.com\" --output:session\nbrowser --action:navigate --url:\"https://other.com\"\nbrowser --action:close",
     "browser --action:open --url:\"https://shop.example.com\" --output:shop\nbrowser --action:open --url:\"https://erp.local\" --output:erp\ncapture --browser:$shop$ --action:gettext --dompath:\"#price\" --output:price\ncapture --browser:$erp$ --action:settext --dompath:\"#amount\" --value:$price$\nbrowser --browser:$shop$ --action:close",
@@ -21,6 +24,9 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   ],
   "comment": [
     "comment --text:\"This section handles the login process\"",
+  ],
+  "continue": [
+    "loop --type:range --from:1 --to:10 --variable:i\n    if --condition:$i$=5\n        continue\n    endif\n    log --message:\"Processing: $i$\"\nendloop",
   ],
   "csv": [
     "csv --action:read --file:\"C:\\Data\\orders.csv\" --output:orders\ncsv --action:read --file:\"C:\\Data\\export.txt\" --delimiter:tab --header:false --encoding:\"windows-1254\" --output:rows\ncsv --action:write --data:$orders$ --file:\"C:\\Out\\orders.csv\" --delimiter:\";\"\ncsv --action:write --data:$newRows$ --file:\"C:\\Out\\orders.csv\" --append:true",
@@ -74,11 +80,18 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   "javascript": [
     "javascript --code:\"return price * (1 + rate);\" --inputs:\"$price$,rate=0.18\" --output:gross\njavascript --code:\"return orders.filter(o => o.total > 100).map(o => o.id);\" --inputs:\"orders=$response.Json.data$\" --output:bigOrders",
   ],
+  "json": [
+    "json --action:getvalue --source:$response.Json$ --path:\"data.total\" --default:0 --output:total\njson --action:count --source:$response.Json$ --path:\"data.orders\" --output:orderCount\njson --action:todatatable --source:$response.Json$ --path:\"data.orders\" --output:orders\njson --action:parse --text:$response.Body$ --output:doc",
+    "json --action:readfile --file:\"C:\\config.json\" --output:config\njson --action:setvalue --name:request --path:\"customer.id\" --value:42\njson --action:setvalue --name:request --path:\"items[0].sku\" --value:\"A-1\"\njson --action:remove --name:request --path:\"draft\"\njson --action:stringify --source:$request$ --output:body\njson --action:writefile --source:$request$ --file:\"C:\\out\\request.json\"\njson --action:keys --source:$config$ --output:names",
+  ],
   "list": [
     "list --action:add --name:names --value:$row.Name$\nlist --action:getat --name:names --index:0 --output:first\nlist --action:count --name:names --output:howMany\nlist --action:sort --name:names --ascending:false\nlist --action:join --name:names --separator:\", \" --output:text",
   ],
   "log": [
     "log --message:\"Processing started\" --level:info\nlog --message:\"Value is: $myVar$\" --level:debug",
+  ],
+  "logtofile": [
+    "logtofile --file:\"C:\\Logs\\orders.log\" --text:\"Order $orderNo$ booked\" --timestamp:true\nlogtofile --file:\"C:\\Logs\\summary.txt\" --text:\"Run started\" --append:false",
   ],
   "loop": [
     "loop --type:range --from:1 --to:10 --step:1 --variable:i\n    log --message:\"Index: $i$\"\nendloop",
@@ -107,6 +120,9 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   "output": [
     "output --name:result --type:string\noutput --name:totalAmount --type:number",
   ],
+  "pausetask": [
+    "pausetask --message:\"Check the invoice\" --timeout:600\npausetask --name:Export --output:paused",
+  ],
   "pdf": [
     "pdf --action:gettext --file:\"C:\\Invoices\\2026-001.pdf\" --output:text\npdf --action:gettext --file:$file.Path$ --pages:\"1-3,5\" --password:$pdfPassword$ --output:text\npdf --action:getpagecount --file:\"C:\\Invoices\\2026-001.pdf\" --output:pageCount\npdf --action:getinfo --file:\"C:\\Invoices\\2026-001.pdf\" --output:info\npdf --action:merge --files:$files$ --destination:\"C:\\Out\\all.pdf\"\npdf --action:merge --files:\"C:\\a.pdf, C:\\b.pdf\" --destination:\"C:\\Out\\ab.pdf\"\npdf --action:extractpages --file:\"C:\\report.pdf\" --pages:\"2-\" --destination:\"C:\\Out\\without-cover.pdf\"\npdf --action:split --file:\"C:\\report.pdf\" --folder:\"C:\\Out\\pages\" --output:pageFiles",
   ],
@@ -120,8 +136,11 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
     "queue --action:add --queue:Invoices --data:$invoice$ --reference:$invoice.No$ --priority:1 --output:itemId\nqueue --action:next --queue:Invoices --output:item\nif --type:boolean --value:$item.Found$ --is:false\n    log --message:\"Nothing to do\"\nendif\nqueue --action:complete --item:$item$ --result:$bookingNo$\nqueue --action:fail --item:$item$ --reason:$err.Message$\nqueue --action:count --queue:Invoices --status:new --output:pending",
   ],
   "restapi": [
-    "restapi --action:get --url:\"https://api.example.com/orders\" --query:\"status=open,page=1\" --output:response\njson --action:getvalue --source:$response.Json$ --path:\"data.orders[0].customer.name\" --output:name\njson --action:getvalue --source:$response.Json$ --path:\"data.total\" --default:0 --output:total\njson --action:count --source:$response.Json$ --path:\"data.orders\" --output:orderCount\njson --action:todatatable --source:$response.Json$ --path:\"data.orders\" --output:orders\njson --action:parse --text:$response.Body$ --output:doc\njson --action:readfile --file:\"C:\\config.json\" --output:config\njson --action:setvalue --name:request --path:\"customer.id\" --value:42\njson --action:setvalue --name:request --path:\"items[0].sku\" --value:\"A-1\"\njson --action:remove --name:request --path:\"draft\"\njson --action:stringify --source:$request$ --output:body\njson --action:writefile --source:$request$ --file:\"C:\\out\\request.json\"\njson --action:keys --source:$config$ --output:names",
+    "restapi --action:get --url:\"https://api.example.com/orders\" --query:\"status=open,page=1\" --output:response\njson --action:getvalue --source:$response.Json$ --path:\"data.orders[0].customer.name\" --output:name",
     "restapi --action:get --url:\"https://api.example.com/users\" --headers:\"Content-Type=application/json,Authorization=Bearer $token$\" --output:response\nrestapi --action:post --url:\"https://api.example.com/users\" --headers:\"Content-Type=application/json\" --body:$jsonBody$ --output:response\nrestapi --action:put --url:\"https://api.example.com/users/1\" --headers:\"Content-Type=application/json\" --body:$updateData$ --output:response\nrestapi --action:delete --url:\"https://api.example.com/users/1\" --headers:\"Authorization=Bearer $token$\" --output:response\nrestapi --action:patch --url:\"https://api.example.com/users/1\" --headers:\"Content-Type=application/json\" --body:$patchData$ --output:response\nrestapi --action:post --url:\"https://api.example.com/upload\" --bodytype:formdata --file:\"C:\\report.pdf\" --output:response\nrestapi --action:post --url:\"https://secure-api.com/data\" --credential:$apiCred$ --authtype:basic --body:$payload$ --output:response",
+  ],
+  "resumetask": [
+    "resumetask --name:Export --output:resumed",
   ],
   "retry": [
     "retry --times:3 --interval:5\n    browser --action:open --url:\"https://portal.example.com\" --output:web\n    capture --browser:$web$ --action:click --dompath:\"//button[@id='login']\"\nendretry",
@@ -139,20 +158,29 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   "screenshot": [
     "screenshot --file:\"C:\\Shots\\error-$orderNo$.png\"\nscreenshot --file:\"C:\\Shots\\erp.jpg\" --window:$erp$ --x:0 --y:40 --width:800 --height:500 --output:saved",
   ],
+  "sendkeys": [
+    "sendkeys --window:$erp$ --keys:\"$orderNo$[TAB]$amount$[ENTER]\"\nsendkeys --window:$erp$ --keys:\"[CTRL+S]\" --interval:50 --activate:false",
+  ],
   "set": [
     "set --name:url --type:string --value:\"https://example.com\"\nset --name:counter --type:number --value:0\nset --name:isActive --type:boolean --value:true\nset --name:notepadWin --type:window --path:\"C:\\Windows\\notepad.exe\" --title:\"*Notepad*\"\nset --name:items --type:list --value:[\"a\", \"b\", 3]\nset --name:config --type:dictionary --value:{\"env\": \"prod\", \"retries\": 3}\nset --name:people --type:datatable --value:{\"columns\": [\"Name\", \"Age\"], \"rows\": [[\"Ali\", 30], [\"Veli\", 25]]}\nset --name:today --type:datetime --value:\"now\"\nset --name:loginCred --type:credential --vault:\"Production\" --credential:\"AdminLogin\"",
   ],
+  "step": [
+    "step --description:\"Log in to the portal\"\n    browser --action:open --url:\"https://portal.example.com\" --output:web\n    capture --browser:$web$ --action:click --dompath:\"//button[@id='login']\"\nendstep",
+  ],
   "stoptask": [
-    "stoptask --message:\"No orders today\"            # ends the run, Completed (finally runs, catch does not see it)\nstoptask --scope:task                           # ends only this task: a called task returns to its caller\npausetask --message:\"Check the invoice\" --timeout:600\nstoptask --name:\"Finance/Import\" --output:stopped\npausetask --name:Export\nresumetask --name:Export",
+    "stoptask --message:\"No orders today\"\nstoptask --scope:task\nstoptask --name:\"Finance/Import\" --output:stopped",
   ],
   "string": [
     "string --action:trim --name:customer\nstring --action:uppercase --name:code --output:upper\nstring --action:replace --name:text --old:\",\" --new:\".\" --output:fixed\nstring --action:substring --name:iban --start:0 --length:4 --output:country\nstring --action:between --name:mail --start:\"Order no: \" --end:\" \" --output:orderNo\nstring --action:split --name:csvLine --separator:\";\" --output:parts\nstring --action:padleft --name:id --totalwidth:6 --paddingchar:0 --output:padded\nstring --action:regexreplace --name:phone --pattern:\"[^0-9]\" --replacement:\"\" --output:digits\nstring --action:contains --name:subject --value:\"Invoice\" --output:isInvoice\nstring --action:length --name:text --output:size\nstring --action:tonumber --name:amountText --output:amount\nstring --action:todatetime --name:dateText --format:\"dd.MM.yyyy\" --output:date",
   ],
   "switch": [
-    "switch --value:$status$ --ignorecase:true\ncase --value:Approved\n    log --message:\"Book the invoice\"\ncase --value:Rejected\n    mail --to:$requester$ --subject:\"Invoice rejected\" --body:$reason$\ncase --value:1\n    log --message:\"Priority one\"\ndefault\n    log --message:\"Unknown status $status$\" --level:warning\nendswitch",
+    "switch --value:$status$ --ignorecase:true\ncase --value:Approved\n    log --message:\"Book the invoice\"\ncase --value:Rejected\n    mail --action:send --to:$requester$ --subject:\"Invoice rejected\" --body:$reason$\ncase --value:1\n    log --message:\"Priority one\"\ndefault\n    log --message:\"Unknown status $status$\" --level:warning\nendswitch",
+  ],
+  "throw": [
+    "throw --message:\"Customer $customerNo$ is blocked\" --type:business\nthrow --message:\"The portal did not answer\" --type:system",
   ],
   "try": [
-    "try\n    browser --action:open --url:\"https://portal.example.com\" --output:web\n    capture --browser:$web$ --action:click --dompath:\"//button[@id='submit']\"\ncatch --error:err\n    log --message:\"Error occurred: $err.Message$\" --level:error\n    mail --to:\"admin@company.com\" --subject:\"RPA Error\" --body:$err.Message$\nfinally\n    browser --browser:$web$ --action:close\nendtry",
+    "try\n    browser --action:open --url:\"https://portal.example.com\" --output:web\n    capture --browser:$web$ --action:click --dompath:\"//button[@id='submit']\"\ncatch --error:err\n    log --message:\"Error occurred: $err.Message$\" --level:error\n    mail --action:send --to:\"admin@company.com\" --subject:\"RPA Error\" --body:$err.Message$\nfinally\n    browser --browser:$web$ --action:close\nendtry",
     "try\n    if --condition:\"$total$ <= 0\"\n        throw --message:\"Invoice $no$ has no total\"\n    endif\ncatch --error:err\n    log --message:$err.Message$ --level:error\n    throw\nendtry",
   ],
   "variable": [

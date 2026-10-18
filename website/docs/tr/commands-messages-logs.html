@@ -57,6 +57,9 @@
 <tr><td><code>--timestampformat</code></td><td>metin</td><td><code>yyyy-MM-dd HH:mm:ss</code></td><td>--timestamp için tarih/saat biçimi</td></tr>
 <tr><td><code>--append</code></td><td>true / false</td><td><code>true</code></td><td>Dosyanın sonuna ekle; false dosyanın üzerine yazar</td></tr>
 <tr><td><code>--encoding</code></td><td>metin</td><td><code>utf-8</code></td><td></td></tr></tbody></table></div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">logtofile</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Logs\orders.log&quot;</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;Order <span class="tok-var">$orderNo$</span> booked&quot;</span> <span class="tok-param">--timestamp:</span>true
+<span class="tok-cmd">logtofile</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\Logs\summary.txt&quot;</span> <span class="tok-param">--text:</span><span class="tok-str">&quot;Run started&quot;</span> <span class="tok-param">--append:</span>false</code></pre>
 </section>
 <section class="command" id="messagebox">
 <h2 id="messagebox-heading"><code>messagebox</code> <span class="command-label">Message box</span></h2>

@@ -8,7 +8,7 @@ Every task has a public workspace, with the numbered versions that schedules and
 |---|---|---|
 | What it holds | The pushed versions, numbered 1, 2, 3… Versions never change once pushed. | Your copies: tasks you pulled or cloned, and new tasks you have not pushed yet |
 | Who sees it | Everyone with **Edit tasks** | Only you; a task that was never pushed is invisible to others |
-| Used by | Schedules, runs from the task list, the API | Runs you start from the editor while you work on your copy |
+| Used by | Schedules, triggers, runs from the task list, the API | Runs you start from the editor while you work on your copy |
 | In the editor | Read-only | Editable when pulled, read-only when cloned |
 
 Switch between them with **Local** and **Public** at the top of the **Tasks** page. In the editor, the tags next to the task name tell you what you are looking at, for example **Public · v4**, **Local · pulled from v4** or **Local clone of v4**.

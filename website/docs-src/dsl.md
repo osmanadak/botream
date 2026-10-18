@@ -129,6 +129,7 @@ Block commands enclose other commands and end with their own end line. End lines
 | `switch` | `case` (at least one), then `default` (at most one) | `endswitch` |
 | `retry` | – | `endretry` |
 | `step` | – | `endstep` |
+| `onerror` | – | `endonerror` |
 
 ### if / elseif / else
 
@@ -155,7 +156,7 @@ Instead of an expression, `if` and `elseif` can take a typed condition with `--t
 | `windowexists`, `windownotexists` | `--window`, `--timeout` | The window is open / closed, waiting up to `--timeout` seconds |
 | `elementexists`, `elementnotexists` | `--dompath` (Capture), `--frame`, `--browser`, `--timeout` | The web element is shown on the page / is hidden or missing |
 | `desktopelementexists`, `desktopelementnotexists` | `--window`, `--by`, `--target` (Capture), `--timeout` | The desktop element is in the window / is not |
-| `imageexists`, `imagenotexists` | `--image` (Capture picture), `--window`, `--similarity`, `--timeout` | The picture is on the screen (or in the window) / is not |
+| `imageexists`, `imagenotexists` | `--image` (Capture), `--window`, `--similarity`, `--timeout` | The picture is on the screen (or in the window) / is not |
 
 ```botream
 if --type:string --left:$subject$ --operator:contains --right:invoice --ignorecase:true
@@ -166,7 +167,7 @@ if --type:fileexists --path:C:\In\*.xlsx
 endif
 ```
 
-The element and picture conditions check what is on the screen in one block, instead of reading `capture --action:exists` into a variable and testing it with `if --type:boolean`. In the editor, Capture fills in the element (with its object properties table) and Capture picture marks the picture, just as for `capture`, `desktop` and `image`. `--timeout` waits up to that many seconds for the element or picture to appear (`…exists`) or to go away (`…notexists`) before deciding; without it the screen is checked once. A missing element, window or picture never fails the task: the condition is simply false (or true for the `not` forms).
+The element and picture conditions check what is on the screen in one block, instead of reading `capture --action:exists` into a variable and testing it with `if --type:boolean`. In the editor, Capture fills in the element (with its object properties table) and Capture next to Image marks the picture, just as for `capture`, `desktop` and `image`. `--timeout` waits up to that many seconds for the element or picture to appear (`…exists`) or to go away (`…notexists`) before deciding; without it the screen is checked once. A missing element, window or picture never fails the task: the condition is simply false (or true for the `not` forms).
 
 ```botream
 if --type:elementexists --dompath:"//div[@class='error']" --timeout:3
@@ -273,6 +274,8 @@ endretry
 
 See [Error handling and retries](error-handling.html#retry-block).
 
+`onerror` … `endonerror` is the task's error handler: one per task, on the main level, run only when an error no catch handled is about to fail the task. See [The task error handler](error-handling.html#task-error-handler).
+
 ### step
 
 `step` groups commands under a description. It changes nothing about how they run.
@@ -285,7 +288,7 @@ endstep
 
 ## Condition expressions
 
-`--condition` of `if`, `elseif` and `loop --type:condition` is an expression:
+`--condition` of `if`, `elseif` and `loop --type:condition` (and `retry --until`) is an expression:
 
 | Element | Written as |
 |---|---|

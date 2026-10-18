@@ -358,6 +358,18 @@
 <tr><td><code>--indent</code></td><td>true / false</td><td><code>true</code></td><td>Çok satırlı, girintili metin</td></tr>
 <tr><td><code>--encoding</code></td><td>metin</td><td><code>utf-8</code></td><td></td></tr></tbody></table></div>
 </div>
+<h4>Örnekler</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">json</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--source:</span><span class="tok-var">$response.Json$</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;data.total&quot;</span> <span class="tok-param">--default:</span>0 <span class="tok-param">--output:</span>total
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>count <span class="tok-param">--source:</span><span class="tok-var">$response.Json$</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;data.orders&quot;</span> <span class="tok-param">--output:</span>orderCount
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>todatatable <span class="tok-param">--source:</span><span class="tok-var">$response.Json$</span> <span class="tok-param">--path:</span><span class="tok-str">&quot;data.orders&quot;</span> <span class="tok-param">--output:</span>orders
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>parse <span class="tok-param">--text:</span><span class="tok-var">$response.Body$</span> <span class="tok-param">--output:</span>doc</code></pre>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">json</span> <span class="tok-param">--action:</span>readfile <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\config.json&quot;</span> <span class="tok-param">--output:</span>config
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>setvalue <span class="tok-param">--name:</span>request <span class="tok-param">--path:</span><span class="tok-str">&quot;customer.id&quot;</span> <span class="tok-param">--value:</span>42
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>setvalue <span class="tok-param">--name:</span>request <span class="tok-param">--path:</span><span class="tok-str">&quot;items[0].sku&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;A-1&quot;</span>
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>remove <span class="tok-param">--name:</span>request <span class="tok-param">--path:</span><span class="tok-str">&quot;draft&quot;</span>
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>stringify <span class="tok-param">--source:</span><span class="tok-var">$request$</span> <span class="tok-param">--output:</span>body
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>writefile <span class="tok-param">--source:</span><span class="tok-var">$request$</span> <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\out\request.json&quot;</span>
+<span class="tok-cmd">json</span> <span class="tok-param">--action:</span>keys <span class="tok-param">--source:</span><span class="tok-var">$config$</span> <span class="tok-param">--output:</span>names</code></pre>
 </section>
 <section class="command" id="csv">
 <h2 id="csv-heading"><code>csv</code> <span class="command-label">CSV</span></h2>

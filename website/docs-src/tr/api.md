@@ -10,7 +10,7 @@ API, web uygulamasıyla aynı adres ve bağlantı noktasında `/api` altında ye
 
 ## Kimlik doğrulama {#authentication}
 
-Oturum açma, yenileme, oturumu kapatma, sağlık denetimi (`GET /api/system/health`) ve API belgeleri dışında her uç nokta oturum açmış bir kullanıcı gerektirir. API çağrıları oturum açan kullanıcının izinleriyle çalışır; bu nedenle işi görecek en küçük role sahip, bu amaca ayrılmış bir kullanıcı oluşturun (bkz. [Kullanıcılar ve roller](users-roles.html)).
+Oturum açma, yenileme, oturumu kapatma, sağlık denetimi (`GET /api/system/health`; sunucunun `version` değerini de döndürür), [webhook tetikleyicileri](triggers.html) (`POST /api/hooks/{id}`; bunun yerine tetikleyicinin belirteciyle) ve API belgeleri dışında her uç nokta oturum açmış bir kullanıcı gerektirir. API çağrıları oturum açan kullanıcının izinleriyle çalışır; bu nedenle işi görecek en küçük role sahip, bu amaca ayrılmış bir kullanıcı oluşturun (bkz. [Kullanıcılar ve roller](users-roles.html)).
 
 ### Oturum açma {#sign-in}
 
@@ -94,25 +94,29 @@ Sunucu, API'nin OpenAPI 3.1 açıklamasını bir Swagger UI ile birlikte yayıml
 | Swagger UI | `http://<server>:<port>/api/docs` |
 | OpenAPI belgesi (JSON) | `http://<server>:<port>/api/docs/json` |
 
-Belgeler, üretim ortamı dışında varsayılan olarak açıktır. Kurulu bir Botream Server üretim modunda çalışır; bu nedenle belgeleri kendiniz açın: `C:\ProgramData\Botream\Server\server.json` dosyasına `"API_DOCS": "true"` ekleyin (veya hizmet için `API_DOCS=true` ortam değişkenini ayarlayın) ve **BotreamServer** hizmetini yeniden başlatın. Swagger UI'daki her rota, istek ve yanıt şemalarını ve onu çağırmaya izin verilen rolleri belirten bir **Roles:** satırını gösterir; bu satırı olmayan rotalar oturum açmış her kullanıcıyı kabul eder. Sayfadan çağrıları denemek için **Authorize** düğmesine tıklayın ve bir erişim belirteci yapıştırın.
+Belgeler, üretim ortamı dışında varsayılan olarak açıktır. Kurulu bir Botream Server üretim modunda çalışır; bu nedenle belgeleri kendiniz açın: `C:\ProgramData\Botream\Server\server.json` dosyasına `"API_DOCS": "true"` ekleyin (veya hizmet için `API_DOCS=true` ortam değişkenini ayarlayın) ve **BotreamServer** hizmetini yeniden başlatın. Swagger UI'daki her rota, istek ve yanıt şemalarını ve ona izin veren yetkileri belirten bir **Permissions (any of):** satırını gösterir; bu satırı olmayan rotalar oturum açmış her kullanıcıyı kabul eder. Sayfadan çağrıları denemek için **Authorize** düğmesine tıklayın ve bir erişim belirteci yapıştırın.
 
 ## Uç nokta grupları {#endpoint-groups}
 
-Tablo ana grupları özetler. Swagger UI tüm rotaları listeler.
+Tablo ana grupları özetler. Swagger UI rotaların çoğunu ayrıntılı olarak açıklar.
 
 | Grup | Ana rotalar | Yetkiler (herhangi biri) |
 |---|---|---|
 | Kimlik doğrulama | `POST /api/auth/login`, `/refresh`, `/logout`, `GET /api/auth/me` | Herkese açık / oturum açmış her kullanıcı |
-| Görevler | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, sürümler, pull, push, klonlama, `GET/POST /api/folders` | Edit tasks (kilit kaldırma: Release task locks) |
-| Çalıştırmalar | `POST /api/executions` (görev çalıştırma), `GET /api/executions`, `GET /api/executions/{id}`, `/logs`, `/failure`, `/cancel`, `GET /api/dashboard/stats` | Run tasks (yalnızca bakmak için: See all runs) |
+| Görevler | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, sürümler, pull, push, klonlama, `GET /api/tasks/{id}/documentation` (ve `.pdf`), `GET/POST /api/folders` | Edit tasks (kilit kaldırma: Release task locks) |
+| Çalıştırmalar | `POST /api/executions` (görev çalıştırma), `GET /api/executions`, `GET /api/executions/{id}`, `/logs`, `/failure`, `/cancel`, `/pause`, `/resume`, `GET /api/dashboard/stats` | Run tasks (yalnızca bakmak için: See all runs) |
 | Zamanlamalar | `GET/POST /api/schedules`, `PUT/DELETE /api/schedules/{id}`, `POST /api/schedules/{id}/run`, `GET /api/schedules/status` | Manage schedules |
+| Tetikleyiciler | `GET/POST /api/triggers`, `GET/PUT/DELETE /api/triggers/{id}`, `POST /api/triggers/{id}/token`; `POST /api/hooks/{id}` (webhook) | Manage triggers / tetikleyicinin belirteci |
+| Global değerler | `GET/POST /api/global-values`, `PUT/DELETE /api/global-values/{id}` | Manage global values |
+| Gelen kutusu | `GET /api/human-tasks`, `GET /api/human-tasks/{id}`, `/attachment`, `POST /api/human-tasks/{id}/complete` | Oturum açmış her kullanıcı (kendisine atanan görevler) |
 | Kuyruklar | `GET /api/queues`, `GET /api/queues/{id}/items`; kuyruk oluşturma ve değiştirme, öğe eklemek için `POST /api/queues/{id}/items`, öğeleri yeniden deneme ve silme | Manage queues (okuma: Run tasks da) |
 | Kasalar | `GET /api/vaults`, `GET /api/vaults/{id}/credentials`, kimlik bilgisi rotaları (kullanıcının kasa erişimine bağlı); kasa oluşturma ve erişim verme Manage vaults gerektirir. Hiçbir rota parola döndürmez. | Run tasks, Use every vault, Manage vaults / Manage vaults |
 | Ajanlar | `GET /api/agents` (canlı durum), `GET /api/agent-groups`; `/api/admin/agents` altında ajanları onaylama ve yönetme, grupları yönetme | Run tasks (ve ajan seçen diğer yetkiler) / Manage agents |
 | Kendi kendini onarma | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary` | Edit tasks (özet: Run tasks da) |
 | Performans | `GET /api/performance`, `GET /api/performance/export` (Excel), iş birimleri | See performance (iş birimi listesi: Edit tasks da) |
 | Yapay zeka | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Edit tasks; analiz: Run tasks veya See all runs |
-| Yönetim | `/api/users`, `/api/roles` (`GET /api/roles/names`: herkes), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |
+| Yönetim | `/api/users`, `/api/roles` (`GET /api/roles/names`: oturum açmış her kullanıcı), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |
+| Lisans | `GET /api/license/status`; `GET /api/license`, `POST /api/license/check`, `POST /api/license` | Oturum açmış her kullanıcı / Admin rolünün üyeleri |
 | Sistem | `GET /api/system/health` (herkese açık denetim), `GET /api/system/health/details` | Herkese açık / See system health |
 
 Canlı güncellemeler (çalıştırma günlükleri, ajan durumu) REST API'nin parçası değildir: web uygulaması bunları Socket.io üzerinden `/monitor` ile alır.
@@ -124,7 +128,7 @@ Canlı güncellemeler (çalıştırma günlükleri, ajan durumu) REST API'nin pa
 | Alan | Zorunlu | Anlamı |
 |---|---|---|
 | `taskId` | evet | Görevin kimliği (düzenleyicinin adresinde `/tasks/<id>` olarak gösterilir veya `GET /api/tasks` tarafından döndürülür) |
-| `agentId` | hayır | Görevin çalışacağı ajan; belirtilmezse meşgul olmayan ilk çevrimiçi ajan |
+| `agentId` | hayır | Görevin çalışacağı ajan; belirtilmezse meşgul olmayan ilk çevrimiçi robot ajan (veya kendi iş istasyonu ajanınız) |
 | `inputs` | hayır | Görevin girdileri için girdi adına göre değerler |
 
 ```bash
@@ -149,7 +153,7 @@ curl -X POST http://rpa-server:3000/api/executions/1234/cancel -H "Authorization
 
 Durum kesinleşene kadar `GET /api/executions/{id}` uç noktasını yoklayın. Bir çalıştırma başarısız olduğunda `GET /api/executions/{id}/failure`; hata veren satırı, değişkenleri (gizli değerler maskelenmiş olarak) ve bir ekran görüntüsünün bulunup bulunmadığını (`GET /api/executions/{id}/failure/screenshot`) döndürür.
 
-> **İpucu:** Bir robotu her öğe için ayrı ayrı başlatmak yerine ona iş beslemek için `POST /api/queues/{id}/items` ile bir [iş kuyruğuna](queues.html) öğe ekleyin ve kuyruğu bir zamanlamanın işlemesini sağlayın.
+> **İpucu:** Bir robotu her öğe için ayrı ayrı başlatmak yerine ona iş beslemek için `POST /api/queues/{id}/items` ile bir [iş kuyruğuna](queues.html) öğe ekleyin ve kuyruğu bir [iş kuyruğu tetikleyicisinin](triggers.html#queue-triggers) veya bir zamanlamanın işlemesini sağlayın.
 
 ## Roller ve yetkiler {#roles}
 

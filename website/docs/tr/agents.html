@@ -111,7 +111,8 @@
 <p>Ajanın ekranına bakan herkes bir çalıştırmayı takip edebilir:</p>
 <ul>
 <li><strong>İlerleme penceresi</strong>: sağ altta, odağı hiçbir zaman almayan küçük bir pencere. Durumu, görev adını, geçen süreyi, geçerli komutu ve bulunulan satırı (örneğin <em>Line 12 of 40</em>) bir ilerleme çubuğuyla gösterir. Pencereyi başlığından sürükleyebilirsiniz; kapatma düğmesi, görev çalışmaya devam ederken pencereyi gizler.</li>
-<li><strong>Öndeki pencere</strong>: her öğe eyleminden önce, eylemin yapıldığı pencere — sayfanın sekmesi seçili tarayıcı ya da masaüstü programı — öne gelir (simge durumundaysa geri getirilir). Arka planda (headless) çalışan tarayıcıların penceresi yoktur., her öğe eyleminden (tıklama, yazma, seçme…) önce bir işaretçi öğeye gider ve eylemin adıyla etiketlenmiş turuncu bir çerçeve (örneğin <em>Click</em> veya <em>Type</em>) öğeyi yaklaşık bir saniye boyunca işaretler.</li>
+<li><strong>Öndeki pencere</strong>: her öğe eyleminden önce, eylemin yapıldığı pencere — sayfanın sekmesi seçili tarayıcı ya da masaüstü programı — öne gelir (simge durumundaysa geri getirilir). Arka planda (headless) çalışan tarayıcıların penceresi yoktur.</li>
+<li><strong>Web eylemleri</strong>: her öğe eyleminden (tıklama, yazma, seçme…) önce bir işaretçi öğeye gider ve eylemin adıyla etiketlenmiş turuncu bir çerçeve (örneğin <em>Click</em> veya <em>Type</em>) öğeyi yaklaşık bir saniye boyunca işaretler.</li>
 <li><strong>Masaüstü eylemleri</strong>: her öğe eyleminden önce fare işaretçisi öğeye gider ve turuncu bir çerçeve öğeyi kısa bir süre çevreler.</li>
 </ul>
 <p>İlerleme penceresi çalıştırma biter bitmez kapanır. Sonuç, çalıştırmayı başlatan web uygulamasında ve tepsi uygulamasının son çalıştırmalar listesinde görünür.</p>
@@ -130,7 +131,7 @@
 </ul>
 <h3 id="approving-and-retiring-agents"><a class="anchor" href="#approving-and-retiring-agents" aria-hidden="true">#</a>Ajanları onaylama ve kullanımdan kaldırma</h3>
 <p>Yöneticiler ajanları <strong>Administration → Agents</strong> altında yönetir. Bir başlık kaç ajanın onay beklediğini bildirir ve <strong>Agents</strong> sekmesi bu sayıyı bir rozetle gösterir.</p>
-<p>Tablo her ajanı makine adı ve IP adresi, <strong>Status</strong>, <strong>Groups</strong>, <strong>Version</strong>, <strong>Runs</strong> (çalıştırma sayısı) ve <strong>Last seen</strong> ile listeler. Satırdaki <strong>Approve</strong> düğmesini veya eylemler menüsünü kullanın:</p>
+<p>Tablo her ajanı makine adı ve IP adresi, <strong>Status</strong>, <strong>Mode</strong> (<strong>Robot</strong>, <strong>Workstation</strong> ya da bunu bildirmeyen ve robot sayılan eski bir ajan için <strong>Unknown</strong>), <strong>Access</strong>, <strong>Groups</strong>, <strong>Version</strong>, <strong>Runs</strong> (çalıştırma sayısı) ve <strong>Last seen</strong> ile listeler. Satırdaki <strong>Approve</strong> düğmesini veya eylemler menüsünü kullanın:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -208,7 +209,7 @@
 </tbody></table>
 </div><p><a href="monitoring#dashboard">Gösterge paneli</a>, her ajan için aynı canlı durumu, meşgul olduğu çalıştırmaya giden bir bağlantıyla birlikte gösterir.</p>
 <h2 id="agent-groups"><a class="anchor" href="#agent-groups" aria-hidden="true">#</a>Ajan grupları</h2>
-<p>Bir grup, bir zamanlamanın birkaç ajandan hangisi boştaysa onda çalışmasını sağlar. <strong>Administration → Agents → Groups</strong>&#39;u açın ve <strong>New group</strong>&#39;a tıklayın:</p>
+<p>Bir grup, bir zamanlamanın (veya bir webhook ya da iş kuyruğu <a href="triggers">tetikleyicisinin</a>) birkaç ajandan hangisi boştaysa onda çalışmasını sağlar. <strong>Administration → Agents → Groups</strong>&#39;u açın ve <strong>New group</strong>&#39;a tıklayın:</p>
 <ul>
 <li><strong>Name</strong>, örneğin <em>Finance robots</em>.</li>
 <li><strong>Description</strong>: bu ajanların ne için kullanıldığı.</li>
@@ -235,19 +236,19 @@
 <td>İlk boştaki, çevrimiçi ve onaylı robot ajanda ya da size ait bir iş istasyonunda (ad sırasına göre).</td>
 </tr>
 <tr>
-<td>Zamanlama, bir ajan</td>
-<td>O ajanda.</td>
+<td>Zamanlama veya tetikleyici, bir ajan</td>
+<td>O ajanda; gözetimsiz bir robot ajan olmalıdır.</td>
 </tr>
 <tr>
-<td>Zamanlama, bir grup</td>
-<td>Grubun ilk boştaki, çevrimiçi ve onaylı üyesinde.</td>
+<td>Zamanlama veya tetikleyici, bir grup</td>
+<td>Grubun ilk boştaki, çevrimiçi ve onaylı robot üyesinde.</td>
 </tr>
 <tr>
-<td>Zamanlama, <strong>Any available agent</strong></td>
-<td>İlk boştaki, çevrimiçi ve onaylı ajanda.</td>
+<td>Zamanlama veya tetikleyici, <strong>Any available agent</strong></td>
+<td>İlk boştaki, çevrimiçi ve onaylı robot ajanda.</td>
 </tr>
 </tbody></table>
-</div><p>Çalıştırmalar kuyruğa alınmaz: uygun bir ajan boşta olmadığında, elle başlatılan bir çalıştırma reddedilir (örneğin <em>All online agents are busy</em>) ve zamanlanmış bir çalıştırma <strong>Skipped</strong> olarak kaydedilip bir sonraki zamanında yeniden denenir.</p>
+</div><p>Elle başlatılan çalıştırmalar kuyruğa alınmaz: uygun bir ajan boşta olmadığında elle başlatılan bir çalıştırma reddedilir (örneğin <em>All online agents are busy</em>). Zamanlanmış bir çalıştırma, zamanlaması <a href="schedules#waiting-for-an-agent">bir ajan beklemiyorsa</a> <strong>Skipped</strong> olarak kaydedilip bir sonraki zamanında yeniden denenir; bir tetikleyici olayı ise <a href="triggers#when-the-agent-is-busy">sunucuda bekler</a>.</p>
 
     </article>
     <nav class="pager">

@@ -12,20 +12,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --brand: #42525f;
-    --brand-dark: #2c3740;
-    --brand-deep: #1f2830;
-    --steel: #808a8c;
-    --ink: #1f262d;
-    --text: #3d4851;
-    --muted: #6b747c;
-    --line: #e2e6ea;
-    --tint: #f3f5f7;
-    --soft: #edf0f3;
+    /* The web app's palette (client/src/theme/themeConfig.ts): blue accent, navy sidebar, cool gray page. */
+    --brand: #2b64a3;
+    --brand-dark: #1f4f86;
+    --brand-deep: #16202e;
+    --steel: #8a94a6;
+    --ink: #0f172a;
+    --text: #334155;
+    --muted: #5b6779;
+    --line: #e2e7ee;
+    --tint: #f0f3f7;
+    --soft: #e4edf9;
     --white: #ffffff;
     --accent: #f59e0b;
-    --green: #16a34a;
-    --red: #dc2626;
+    --green: #15955a;
+    --red: #d63c3c;
     --radius: 14px;
     --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .06);
     --shadow-lg: 0 24px 60px rgba(31, 40, 48, .18);
@@ -43,7 +44,7 @@
   .eyebrow::before { content: ''; width: 18px; height: 2px; background: var(--accent); border-radius: 2px; }
   .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 12px 20px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; font-family: inherit; }
   .btn:hover { transform: translateY(-1px); }
-  .btn-primary { background: var(--brand); color: var(--white); box-shadow: 0 6px 18px rgba(66, 82, 95, .28); }
+  .btn-primary { background: var(--brand); color: var(--white); box-shadow: 0 6px 18px rgba(43, 100, 163, .28); }
   .btn-primary:hover { background: var(--brand-dark); }
   .btn-ghost { background: var(--white); color: var(--brand-dark); border-color: var(--line); }
   .btn-ghost:hover { border-color: var(--steel); }
@@ -76,7 +77,7 @@
   @media (max-width: 520px) { .nav .btn-primary { display: none; } }
 
   /* ── Hero ── */
-  .hero { position: relative; overflow: hidden; padding: 80px 0 72px; background: radial-gradient(1100px 520px at 85% -10%, #e4e9ee 0%, rgba(228, 233, 238, 0) 60%), linear-gradient(#fbfcfd, #ffffff); }
+  .hero { position: relative; overflow: hidden; padding: 80px 0 72px; background: radial-gradient(1100px 520px at 85% -10%, #dbe7f6 0%, rgba(219, 231, 246, 0) 60%), linear-gradient(#f7f9fc, #ffffff); }
   .hero-grid { display: grid; gap: 56px; justify-items: center; }
   .hero h1 { font-size: clamp(38px, 5.2vw, 60px); font-weight: 800; margin: 18px 0 20px; }
   .hero h1 em { font-style: normal; color: var(--brand); position: relative; white-space: nowrap; }
@@ -88,7 +89,7 @@
   .checks svg { width: 18px; height: 18px; color: var(--green); flex: none; }
   .shot { position: relative; border-radius: 16px; background: var(--white); border: 1px solid var(--line); box-shadow: var(--shadow-lg); overflow: hidden; }
   .shot-bar { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; background: var(--tint); border-bottom: 1px solid var(--line); }
-  .shot-bar i { width: 10px; height: 10px; border-radius: 50%; background: #d5dae0; }
+  .shot-bar i { width: 10px; height: 10px; border-radius: 50%; background: #d3dbe6; }
   .shot-bar b { margin-left: 12px; font: 500 12px 'Inter', sans-serif; color: var(--muted); }
   .hero-visual { position: relative; width: 100%; max-width: 1080px; }
  .chip { position: absolute; display: flex; align-items: center; gap: 10px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow); font-size: 13px; color: var(--ink); white-space: nowrap; }
@@ -144,7 +145,7 @@
   /* Grid of capabilities */
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-  .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: #d3d9df; }
+  .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: #cdd7e3; }
   .card .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--brand); color: var(--white); display: grid; place-items: center; margin-bottom: 16px; }
   .card .ico svg { width: 20px; height: 20px; }
   .card h3 { font-size: 17px; margin-bottom: 6px; }
@@ -173,16 +174,16 @@
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 
   /* Security band */
-  .band { background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand-deep) 100%); color: #cfd6dc; position: relative; overflow: hidden; }
+  .band { background: linear-gradient(135deg, #1d3a5f 0%, var(--brand-deep) 100%); color: #cfd8e3; position: relative; overflow: hidden; }
   .band::after { content: ''; position: absolute; right: -140px; bottom: -160px; width: 520px; height: 520px; background: url('assets/logo-mark.png') center / contain no-repeat; opacity: .05; filter: grayscale(1) brightness(3); }
   .band h2, .band h3 { color: var(--white); }
-  .band .eyebrow { color: #c8d0d6; }
-  .band .section-head p { color: #aeb8c0; }
+  .band .eyebrow { color: #c3cfdf; }
+  .band .section-head p { color: #a9b6c8; }
   .sec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; position: relative; z-index: 1; }
   .sec { border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); border-radius: var(--radius); padding: 24px; }
   .sec svg { width: 24px; height: 24px; color: var(--accent); margin-bottom: 14px; }
   .sec h3 { font-size: 17px; margin-bottom: 6px; }
-  .sec p { font-size: 14.5px; color: #aeb8c0; }
+  .sec p { font-size: 14.5px; color: #a9b6c8; }
   @media (max-width: 900px) { .sec-grid { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 600px) { .sec-grid { grid-template-columns: 1fr; } }
 
@@ -303,7 +304,7 @@
       <div class="hero-visual reveal">
         <div class="shot">
           <div class="shot-bar"><i></i><i></i><i></i><b>Botream · Supplier invoices</b></div>
-          <img src="assets/app-editor-crop.png" alt="Botream görev editörü: bloklarla bir fatura işleme görevi" width="2246" height="1482" data-i18n-alt="hero.alt">
+          <img src="assets/app-editor-crop.png" alt="Botream görev editörü: bloklarla bir fatura işleme görevi" width="2254" height="1474" data-i18n-alt="hero.alt">
         </div>
         <svg class="pointer" viewBox="0 0 22 26" aria-hidden="true"><path d="M2 2 L2 21 L7 16.5 L10.5 24 L14 22.5 L10.6 15.2 L17.5 15.2 Z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
         <div class="chip run"><span class="dot"></span><div><span data-i18n="chip.run">Robot1 çalışıyor</span><small data-i18n="chip.step">Adım 11 / 17 · Capture · #amount</small></div></div>

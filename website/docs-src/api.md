@@ -10,7 +10,7 @@ The API lives under `/api` on the same address and port as the web app, for exam
 
 ## Authentication
 
-Every endpoint needs a signed-in user, except signing in, refreshing, signing out, the health probe (`GET /api/system/health`) and the API documentation. API calls run with the permissions of the user who signed in, so create a dedicated user with the smallest role that does the job (see [Users and roles](users-roles.html)).
+Every endpoint needs a signed-in user, except signing in, refreshing, signing out, the health probe (`GET /api/system/health`, which also returns the server's `version`), [webhook triggers](triggers.html) (`POST /api/hooks/{id}`, with the trigger's token instead) and the API documentation. API calls run with the permissions of the user who signed in, so create a dedicated user with the smallest role that does the job (see [Users and roles](users-roles.html)).
 
 ### Sign in
 
@@ -94,25 +94,29 @@ The server can publish an OpenAPI 3.1 description of the API with a Swagger UI:
 | Swagger UI | `http://<server>:<port>/api/docs` |
 | OpenAPI document (JSON) | `http://<server>:<port>/api/docs/json` |
 
-The documentation is on by default except in production. An installed Botream Server runs in production mode, so turn it on yourself: add `"API_DOCS": "true"` to `C:\ProgramData\Botream\Server\server.json` (or set the `API_DOCS=true` environment variable for the service) and restart the **BotreamServer** service. Each route in the Swagger UI shows its request and response schemas and a **Roles:** line with the roles allowed to call it; routes without that line accept any signed-in user. Click **Authorize** and paste an access token to try calls from the page.
+The documentation is on by default except in production. An installed Botream Server runs in production mode, so turn it on yourself: add `"API_DOCS": "true"` to `C:\ProgramData\Botream\Server\server.json` (or set the `API_DOCS=true` environment variable for the service) and restart the **BotreamServer** service. Each route in the Swagger UI shows its request and response schemas and a **Permissions (any of):** line with the permissions that allow it; routes without that line accept any signed-in user. Click **Authorize** and paste an access token to try calls from the page.
 
 ## Endpoint groups
 
-The table summarizes the main groups. The Swagger UI lists every route.
+The table summarizes the main groups. The Swagger UI describes most routes in detail.
 
 | Group | Main routes | Permissions (any of) |
 |---|---|---|
 | Auth | `POST /api/auth/login`, `/refresh`, `/logout`, `GET /api/auth/me` | Public / any signed-in user |
-| Tasks | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, versions, pull, push, clone, `GET/POST /api/folders` | Edit tasks (release a lock: Release task locks) |
-| Executions | `POST /api/executions` (run a task), `GET /api/executions`, `GET /api/executions/{id}`, `/logs`, `/failure`, `/cancel`, `GET /api/dashboard/stats` | Run tasks (to look only: See all runs) |
+| Tasks | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{id}`, versions, pull, push, clone, `GET /api/tasks/{id}/documentation` (and `.pdf`), `GET/POST /api/folders` | Edit tasks (release a lock: Release task locks) |
+| Executions | `POST /api/executions` (run a task), `GET /api/executions`, `GET /api/executions/{id}`, `/logs`, `/failure`, `/cancel`, `/pause`, `/resume`, `GET /api/dashboard/stats` | Run tasks (to look only: See all runs) |
 | Schedules | `GET/POST /api/schedules`, `PUT/DELETE /api/schedules/{id}`, `POST /api/schedules/{id}/run`, `GET /api/schedules/status` | Manage schedules |
+| Triggers | `GET/POST /api/triggers`, `GET/PUT/DELETE /api/triggers/{id}`, `POST /api/triggers/{id}/token`; `POST /api/hooks/{id}` (webhook) | Manage triggers / the trigger's token |
+| Global values | `GET/POST /api/global-values`, `PUT/DELETE /api/global-values/{id}` | Manage global values |
+| Inbox | `GET /api/human-tasks`, `GET /api/human-tasks/{id}`, `/attachment`, `POST /api/human-tasks/{id}/complete` | Any signed-in user (the tasks assigned to them) |
 | Queues | `GET /api/queues`, `GET /api/queues/{id}/items`; create and change queues, `POST /api/queues/{id}/items` to add items, retry and delete items | Manage queues (read: also Run tasks) |
 | Vaults | `GET /api/vaults`, `GET /api/vaults/{id}/credentials`, credential routes (subject to the user's vault access); creating vaults and granting access needs Manage vaults. No route ever returns a password. | Run tasks, Use every vault, Manage vaults / Manage vaults |
 | Agents | `GET /api/agents` (live status), `GET /api/agent-groups`; approve and manage agents under `/api/admin/agents`, manage groups | Run tasks (and the other permissions that pick agents) / Manage agents |
 | Self-healing | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary` | Edit tasks (summary: also Run tasks) |
 | Performance | `GET /api/performance`, `GET /api/performance/export` (Excel), business units | See performance (business unit list: also Edit tasks) |
 | AI | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Edit tasks; analysis: Run tasks or See all runs |
-| Administration | `/api/users`, `/api/roles` (`GET /api/roles/names`: everyone), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |
+| Administration | `/api/users`, `/api/roles` (`GET /api/roles/names`: any signed-in user), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |
+| License | `GET /api/license/status`; `GET /api/license`, `POST /api/license/check`, `POST /api/license` | Any signed-in user / members of the Admin role |
 | System | `GET /api/system/health` (public probe), `GET /api/system/health/details` | Public / See system health |
 
 Live updates (execution logs, agent status) are not part of the REST API: the web app receives them over Socket.io on `/monitor`.
@@ -124,7 +128,7 @@ Live updates (execution logs, agent status) are not part of the REST API: the we
 | Field | Required | Meaning |
 |---|---|---|
 | `taskId` | yes | The task's id (shown in the address of the editor, `/tasks/<id>`, or returned by `GET /api/tasks`) |
-| `agentId` | no | The agent to run on; without it, the first online agent that is not busy |
+| `agentId` | no | The agent to run on; without it, the first online robot agent (or your own workstation agent) that is not busy |
 | `inputs` | no | Values for the task's inputs, by input name |
 
 ```bash
@@ -149,7 +153,7 @@ curl -X POST http://rpa-server:3000/api/executions/1234/cancel -H "Authorization
 
 Poll `GET /api/executions/{id}` until the status is final. When a run failed, `GET /api/executions/{id}/failure` returns the failing line, the variables (secrets masked) and whether a screen picture exists (`GET /api/executions/{id}/failure/screenshot`).
 
-> **Tip:** To feed a robot with work instead of starting it per item, add items to a [work queue](queues.html) with `POST /api/queues/{id}/items` and let a schedule process the queue.
+> **Tip:** To feed a robot with work instead of starting it per item, add items to a [work queue](queues.html) with `POST /api/queues/{id}/items` and let a [work queue trigger](triggers.html#queue-triggers) or a schedule process the queue.
 
 ## Roles and permissions {#roles}
 

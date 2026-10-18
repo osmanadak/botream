@@ -138,9 +138,10 @@
 <span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>press <span class="tok-param">--id:</span>wnd[0]/tbar[1]/btn[8]
 <span class="tok-cmd">sap</span> <span class="tok-param">--action:</span>gettable <span class="tok-param">--id:</span>wnd[0]/usr/cntlGRID1/shellcont/shell <span class="tok-param">--output:</span>orders
 <span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>datatable <span class="tok-param">--table:</span><span class="tok-var">$orders$</span> <span class="tok-param">--variable:</span>row
-    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;$row.Sales Document$: $row.Net Value$&quot;</span>
+    <span class="tok-cmd">dictionary</span> <span class="tok-param">--action:</span>getvalue <span class="tok-param">--name:</span>row <span class="tok-param">--key:</span><span class="tok-str">&quot;Sales Document&quot;</span> <span class="tok-param">--output:</span>orderNo
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Order <span class="tok-var">$orderNo$</span>&quot;</span>
 <span class="tok-cmd">endloop</span></code></pre>
-<p>Sütun başlıkları data table&#39;ın sütun adları olur; iki kez geçen bir başlık bir numara alır (<code>Date 2</code>).</p>
+<p>Sütun başlıkları data table&#39;ın sütun adları olur; iki kez geçen bir başlık bir numara alır (<code>Date 2</code>). Boşluk içeren bir başlık <code>$row.…$</code> içinde noktadan sonra yazılamaz: yukarıdaki gibi <code>dictionary --action:getvalue</code> ile okuyun.</p>
 <h2 id="good-practice"><a class="anchor" href="#good-practice" aria-hidden="true">#</a>İyi uygulamalar</h2>
 <ul>
 <li>Robot için, ihtiyaç duyduğu rollere sahip ve parolası bir <a href="vaults">kasada</a> tutulan özel bir SAP kullanıcısı kullanın.</li>

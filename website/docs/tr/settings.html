@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ayarlar · Botream Dokümanlar</title>
-<meta name="description" content="Platform genelindeki yapılandırma tek bir sayfada, yalnızca yöneticilerin açabildiği Administration → Settings sayfasında bulunur; değişiklikler kaydettiğiniz anda uygulanır.">
+<meta name="description" content="Platform genelindeki yapılandırma tek bir sayfada, Manage settings izni gerektiren Administration → Settings sayfasında bulunur  ayarlarını yalnızca Admin rolünün üyeleri değiştirebilir); değişiklikler kaydettiğiniz anda uygulanır.">
 <link rel="alternate" hreflang="en" href="../settings">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +29,7 @@
   <main class="content">
     <article>
       <h1>Ayarlar</h1>
-      <p>Platform genelindeki yapılandırma tek bir sayfada, yalnızca yöneticilerin açabildiği <strong>Administration → Settings</strong> sayfasında bulunur; değişiklikler kaydettiğiniz anda uygulanır.</p>
+      <p>Platform genelindeki yapılandırma tek bir sayfada, <strong>Manage settings</strong> izni gerektiren <strong>Administration → Settings</strong> sayfasında bulunur (Directory (LDAP) ayarlarını yalnızca Admin rolünün üyeleri değiştirebilir); değişiklikler kaydettiğiniz anda uygulanır.</p>
 <h2 id="working-with-the-settings-page"><a class="anchor" href="#working-with-the-settings-page" aria-hidden="true">#</a>Ayarlar sayfasıyla çalışma</h2>
 <ul>
 <li>Ayarlar kartlar hâlinde gruplanmıştır: Directory (LDAP), Agents, Executions, Self-healing, Notifications, Mail (SMTP), AI ve Audit. Her ayar ne yaptığını ve değiştirildikten sonra kimin ne zaman değiştirdiğini gösterir.</li>
@@ -38,7 +38,9 @@
 <li>Hiç değiştirmediğiniz bir ayar, aşağıdaki başvuruda gösterilen varsayılan değerini kullanır. Robotlar ve sunucu ayarları her ihtiyaç duyduklarında okur; bu nedenle yeniden başlatılması gereken bir şey yoktur.</li>
 </ul>
 <h3 id="secrets"><a class="anchor" href="#secrets" aria-hidden="true">#</a>Gizli değerler</h3>
-<p>SMTP parolası, yapay zekâ API anahtarı ve dizin arama hesabının parolası şifrelenmiş olarak (AES-256-GCM) saklanır; bir daha asla gösterilmez ve API tarafından döndürülmez. Alan, bir değerin kayıtlı olduğunu gösterir; yazmak onu değiştirir, <strong>Clear</strong> onu kaldırır, boş bırakmak ise korur. Denetim kaydında değiştirilen bir gizli değer &quot;(changed)&quot; olarak görünür.</p>
+<p>SMTP parolası, yapay zekâ API anahtarı ve dizin arama hesabının parolası şifrelenmiş olarak (AES-256-GCM) saklanır; bir daha asla gösterilmez ve API tarafından döndürülmez. Alan, bir değerin kayıtlı olduğunu gösterir; yazmak onu değiştirir, <strong>Clear</strong> onu kaldırır, boş bırakmak ise korur. Denetim kaydında değiştirilen bir gizli değer &quot;(changed)&quot; olarak görünür. Kayıtlı bir gizli değerin gönderildiği yeri (SMTP sunucusu veya kullanıcı adı, arama hesabı, yapay zekâ adresi) değiştirmek, gizli değerin yeniden girilmesini gerektirir.</p>
+<h3 id="mail-smtp-for-tasks"><a class="anchor" href="#mail-smtp-for-tasks" aria-hidden="true">#</a>Görevler için Mail (SMTP)</h3>
+<p>Mail (SMTP) ayarları görevlerin e-postalarını da gönderir: <code>--smtp</code> olmadan <code>mail --action:send</code> iletiyi sunucuya verir; böylece bir görevin yalnızca <code>--to</code>, <code>--subject</code> ve <code>--body</code> vermesi yeterlidir. Bu e-postalar, <strong>Tasks may send from any address</strong> açık değilse <strong>Sender address</strong> adresinden gelir (<code>--from</code> yanıt adresi olur). Bkz. <a href="commands-email-api#mail">mail</a>.</p>
 <h3 id="actions-on-the-page"><a class="anchor" href="#actions-on-the-page" aria-hidden="true">#</a>Sayfadaki eylemler</h3>
 <ul>
 <li><strong>Send test email</strong> (Mail (SMTP)): kaydedilmiş posta ayarlarıyla, girdiğiniz bir adrese mesaj gönderir. Önce değişikliklerinizi kaydedin.</li>
@@ -91,7 +93,7 @@
     </nav>
     <footer class="footer">Botream 0.1.14 · Oluşturulma 2026-10-18</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#working-with-the-settings-page">Ayarlar sayfasıyla çalışma</a></li><li class="d3"><a href="#secrets">Gizli değerler</a></li><li class="d3"><a href="#actions-on-the-page">Sayfadaki eylemler</a></li><li class="d2"><a href="#reference">Tüm ayarlar</a></li><li class="d2"><a href="#directory-ldap">Dizin (LDAP)</a></li><li class="d2"><a href="#agents">Ajanlar</a></li><li class="d2"><a href="#executions">Çalıştırmalar</a></li><li class="d2"><a href="#self-healing">Self-healing</a></li><li class="d2"><a href="#notifications">Bildirimler</a></li><li class="d2"><a href="#mail-smtp">Posta (SMTP)</a></li><li class="d2"><a href="#ai">AI</a></li><li class="d2"><a href="#audit">Denetim</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#working-with-the-settings-page">Ayarlar sayfasıyla çalışma</a></li><li class="d3"><a href="#secrets">Gizli değerler</a></li><li class="d3"><a href="#mail-smtp-for-tasks">Görevler için Mail (SMTP)</a></li><li class="d3"><a href="#actions-on-the-page">Sayfadaki eylemler</a></li><li class="d2"><a href="#reference">Tüm ayarlar</a></li><li class="d2"><a href="#directory-ldap">Dizin (LDAP)</a></li><li class="d2"><a href="#agents">Ajanlar</a></li><li class="d2"><a href="#executions">Çalıştırmalar</a></li><li class="d2"><a href="#self-healing">Self-healing</a></li><li class="d2"><a href="#notifications">Bildirimler</a></li><li class="d2"><a href="#mail-smtp">Posta (SMTP)</a></li><li class="d2"><a href="#ai">AI</a></li><li class="d2"><a href="#audit">Denetim</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

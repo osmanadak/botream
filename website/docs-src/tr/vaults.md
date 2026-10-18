@@ -61,7 +61,7 @@ mail --action:send --smtp:"smtp.gmail.com" --port:587 --vault:"Mail" --credentia
 mail --action:read --server:"imap.gmail.com" --vault:"Mail" --credential:"Robot mailbox" --subject:"Invoice" --output:messages
 ```
 
-Kimlik bilgisinin kullanıcı adı olarak e-posta adresini (veya hesabın kullanıcı adını) kaydedin. Gmail, Outlook.com ve Yahoo, programlardan gelen normal parolayı kabul etmez: hesapta iki adımlı doğrulamayı açın ve bunun yerine bir **uygulama parolası** kaydedin. Parolayla oturum açmanın kapalı olduğu Microsoft 365 posta kutuları, bir uygulama kaydıyla `--authtype:oauth2` kullanır; bkz. [mail](cmd:mail). Oturum açmadan posta kabul eden bir aktarma (relay) sunucusu kimlik bilgisi gerektirmez (`--authtype:none`).
+Kimlik bilgisinin kullanıcı adı olarak e-posta adresini (veya hesabın kullanıcı adını) kaydedin. Gmail, Outlook.com ve Yahoo, programlardan gelen normal parolayı kabul etmez: hesapta iki adımlı doğrulamayı açın ve bunun yerine bir **uygulama parolası** kaydedin. Parolayla oturum açmanın kapalı olduğu Microsoft 365 posta kutuları, bir uygulama kaydıyla `--authtype:oauth2` kullanır; bkz. [mail](cmd:mail). Oturum açmadan posta kabul eden bir aktarma (relay) sunucusu kimlik bilgisi gerektirmez (`--authtype:none`). `--smtp` olmadan `mail --action:send` hiçbir hesap gerektirmez: iletiyi Botream sunucusu, **Administration → Settings** altındaki kendi **Mail (SMTP)** ayarlarıyla gönderir.
 
 Sunucu oturum açmayı reddederse hata bunu söyler ve komut `--retry` ile tekrarlanmaz, çünkü art arda başarısız denemeler hesabı kilitleyebilir.
 
@@ -87,7 +87,7 @@ endloop
 Ajan, `set --type:credential` komutu çalıştığında kimlik bilgisini sunucudan ister. Sunucu onu yalnızca şu koşullarda teslim eder:
 
 - ajan o çalıştırmayı yürütüyor ve çalıştırma devam ediyorsa ve
-- çalıştırmayı başlatan kullanıcı kasayı kullanabiliyorsa. Zamanlanmış bir çalıştırma için bu, zamanlamayı oluşturan kullanıcıdır.
+- çalıştırmayı başlatan kullanıcı kasayı kullanabiliyorsa. Zamanlanmış veya tetiklenmiş bir çalıştırma için bu, zamanlamanın ya da tetikleyicinin sahibidir: onu oluşturan veya en son neyi çalıştıracağını değiştiren kullanıcı (bkz. [Zamanlamalar](schedules.html) ve [Tetikleyiciler](triggers.html)).
 
 Aksi takdirde komut, *The user who started the execution has no access to vault 'Production'* gibi bir mesajla başarısız olur.
 

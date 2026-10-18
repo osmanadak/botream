@@ -42,8 +42,8 @@
 <li>Pending database updates are applied automatically when the server starts. There is no separate migration step.</li>
 <li>The new server MSI also contains the matching agent installer, so agents start updating once the server is up (see below).</li>
 </ul>
-<p>Check <strong>Administration → System health</strong> afterwards: it shows whether the database and the scheduler are working.</p>
-<blockquote class="callout note"><p><strong>Note:</strong> An upgrade only installs over a <strong>lower</strong> version number. Installing an older package over a newer one is refused (&quot;A newer version of Botream Server is already installed.&quot;). To go back to an older version, uninstall, restore the database backup you took before the upgrade, and install the older package.</p>
+<p>Check <strong>Administration → System health</strong> afterwards: it shows whether the database and the scheduler are working. The version next to the Botream logo in the sidebar is the server&#39;s version.</p>
+<blockquote class="callout note"><p><strong>Note:</strong> A package installs over the same or a lower version number. Installing an older package over a newer one is refused (&quot;A newer version of Botream Server is already installed.&quot;). To go back to an older version, uninstall, restore the database backup you took before the upgrade, and install the older package.</p>
 </blockquote>
 <h2 id="update-agents"><a class="anchor" href="#update-agents" aria-hidden="true">#</a>Update agents</h2>
 <p>Agents update automatically:</p>
@@ -60,7 +60,7 @@
 <h3 id="update-an-agent-by-hand"><a class="anchor" href="#update-an-agent-by-hand" aria-hidden="true">#</a>Update an agent by hand</h3>
 <p>Run the new agent MSI on the machine. The saved settings are kept.</p>
 <h3 id="same-version-number"><a class="anchor" href="#same-version-number" aria-hidden="true">#</a>Same version number</h3>
-<p>Updates only work with packages that have a <strong>higher version number</strong>. A new package with the same version number is neither installed over the existing installation nor distributed to agents automatically. Uninstall the installed one first (see <a href="#uninstall">Uninstall</a>), then install the new package. Settings, the database and the agent identity are kept when uninstalling, so the reinstallation finds them unchanged.</p>
+<p>A package with the same version number as the installed one (a rebuild) installs over it and replaces it; settings, the database and the agent identity are kept. Agents update themselves only to a <strong>higher version number</strong>, so run such a package by hand on each agent machine.</p>
 <h2 id="back-up"><a class="anchor" href="#back-up" aria-hidden="true">#</a>Back up</h2>
 <p>Botream keeps its data in two places. Back up both, together:</p>
 <div class="table-wrap"><table>
@@ -91,7 +91,7 @@
 <p>SQL Server Express has no SQL Server Agent to schedule backups; run the statement with <code>sqlcmd</code> from Windows Task Scheduler instead.</p>
 <p>How much the database grows depends mostly on execution history and logs. <strong>Keep execution history for</strong> and <strong>Keep audit log for</strong> under <strong>Administration → Settings</strong> limit it (<a href="settings">Settings</a>).</p>
 <h3 id="agent-machines"><a class="anchor" href="#agent-machines" aria-hidden="true">#</a>Agent machines</h3>
-<p>Agents hold no task data. <code>C:\ProgramData\Botream\agent.json</code> keeps the machine&#39;s agent identity and settings; it is protected for that machine and survives uninstalling the agent.</p>
+<p>Agents hold no task data. <code>C:\ProgramData\Botream\agent.json</code> keeps the agent&#39;s settings and <code>C:\ProgramData\Botream\identity.dat</code> the machine&#39;s agent identity; both are protected for that machine and survive uninstalling the agent.</p>
 <h2 id="move-or-restore-the-server"><a class="anchor" href="#move-or-restore-the-server" aria-hidden="true">#</a>Move or restore the server</h2>
 <p><strong>Same machine:</strong> restore the database, put <code>server.json</code> back into <code>C:\ProgramData\Botream\Server</code>, and start the <code>BotreamServer</code> service.</p>
 <p><strong>New machine</strong> (or <code>server.json</code> lost):</p>
@@ -102,6 +102,7 @@
 <li>On the <strong>Administrator</strong> step, leave <strong>Keep the existing accounts</strong> checked and enter the <strong>Encryption key of the previous installation</strong>. Without it, stored passwords (vaults, mail, AI key) cannot be read and must be entered again.</li>
 <li>Click <strong>Finish setup</strong>. Users sign in with their existing accounts.</li>
 </ol>
+<p>A license is issued for one server&#39;s key, so the licenses uploaded on the old machine do not count on the new one: upload a license for the new machine&#39;s <strong>Server key</strong> (see <a href="licenses#the-server-key">Licenses</a>).</p>
 <p>The setup creates a new <strong>Agent registration token</strong>. Agents therefore need the new token, and the new server address if it changed: open <strong>Settings</strong> from each agent&#39;s tray icon, click <strong>Change as administrator</strong> and enter them (<a href="install-agent#change-the-server-address-or-token">Install agents</a>).</p>
 <h2 id="uninstall"><a class="anchor" href="#uninstall" aria-hidden="true">#</a>Uninstall</h2>
 <p>Remove <strong>Botream Server</strong> or <strong>Botream Agent</strong> under Windows <strong>Settings → Apps</strong> (or <strong>Control Panel → Programs and Features</strong>).</p>
@@ -121,7 +122,7 @@
 <tr>
 <td><strong>Botream Agent</strong></td>
 <td>The program, the <code>BotreamAgent</code> service, the browser extension policy and the automatic sign-in that the installation set up</td>
-<td>The machine&#39;s agent identity, <code>C:\ProgramData\Botream\agent.json</code></td>
+<td>The agent&#39;s settings and identity, <code>C:\ProgramData\Botream\agent.json</code> and <code>identity.dat</code></td>
 </tr>
 </tbody></table>
 </div><p>Because the settings, the database and the agent identity stay, a reinstallation finds them unchanged.</p>

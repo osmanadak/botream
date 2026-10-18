@@ -15,18 +15,20 @@ The editor runs what it shows:
 - In your **local** workspace, the run uses your local copy (the dialog title ends with *(local copy)*). Tasks it calls with `runtask` also use your local copies where you have them, else their public versions.
 - In the **public** workspace, the run uses the current public version.
 
-Executions record which one ran: the history shows *v3*, *Local copy of v3* or *Local copy* (for a task never pushed). Schedules always run the public version. See [Versions and workspaces](versions.html).
+Executions record which one ran: the history shows *v3*, *Local copy of v3* or *Local copy* (for a task never pushed). Schedules and triggers always run the public version. See [Versions and workspaces](versions.html).
 
 ### Choose the agent
 
 The **Agent** list offers:
 
-- **Any available agent (N online)**: the run goes to the first idle, online and approved agent.
-- A specific agent. Each agent shows its status; agents that are offline, busy or not approved (*Not approved*) cannot be chosen.
+- **Any available agent (N online)**: the run goes to the first idle, online and approved robot agent, or a workstation of your own.
+- A specific agent. Each agent shows its status, and workstation agents are tagged **Workstation**; agents that are offline, busy or not approved (*Not approved*), and other people's workstations, cannot be chosen. See [Who may use an agent by hand](agents.html#who-may-use-an-agent-by-hand).
 
 When no agent is online, **Run** is disabled and the dialog says *No agent is online. Start the Botream Agent on a machine first.* For how agents are picked, see [Agents](agents.html#how-a-run-picks-its-agent).
 
-> **Note:** Agent groups are used by [schedules](schedules.html). A run from the **Run** dialog goes to one agent or to any available agent.
+> **Note:** Agent groups are used by [schedules](schedules.html) and [triggers](triggers.html). A run from the **Run** dialog goes to one agent or to any available agent.
+
+When the trial or the license has expired, the dialog says so and **Run** is disabled until an administrator uploads a new license under **Administration → Licenses**.
 
 ### Fill in the inputs
 
@@ -57,11 +59,11 @@ When the run ends, the card closes and a notification shows the result. On the a
 | Column | Content |
 |--------|---------|
 | **Task** | Task name, execution number and version (for example *#1042 · v3*) |
-| **Status** | **Waiting**, **Running**, **Completed**, **Failed** or **Stopped** |
+| **Status** | **Waiting**, **Running**, **Paused**, **Completed**, **Failed** or **Stopped** |
 | **Agent** | Where it ran |
 | **Started** | When it started (hover for the exact time) |
 | **Duration** | How long it took, or *running…* |
-| **Started by** | The user, or the schedule (clock icon) |
+| **Started by** | The user, the schedule (clock icon) or the trigger |
 | **Error** | The error message of a failed run |
 
 Filter the list with **Search tasks** (task name), the status list (**Any status**) and the agent list (**Any agent**). Click a row to open the run.

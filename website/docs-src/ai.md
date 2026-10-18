@@ -73,7 +73,7 @@ In this mode the model works in a real browser on an agent the way a person woul
 **Requirements**
 
 - The Botream Agent **tray app** must be running and connected on the machine. The Windows service alone cannot explore, because it has no desktop.
-- If several agents are online, choose the one whose browser the model should use (normally your own computer). With exactly one online agent, it is used automatically.
+- If several agents are online, choose the one whose browser the model should use (normally your own computer). With exactly one online agent, it is used automatically. Exploring uses the same agents you may capture on (see [Agents](agents.html#who-may-use-an-agent-by-hand)).
 - Only one exploration runs per agent at a time.
 
 **Starting**
@@ -155,7 +155,7 @@ log --message:"Summary: $summary$"
 
 ### Extract
 
-List the fields separated by commas. Each field can have a type: `:text` (default), `:number`, `:date`, `:boolean` or `:list`. A field the input does not contain is empty. Numbers written as `1.250,00 EUR` or `1,250.00` become 1250, and dates become date values.
+List the fields separated by commas. Each field can have a type: `:text` (default), `:number`, `:date`, `:boolean`, `:list` or `:table(...)` with its columns, for example `Lines:table(Description, Amount:number)`, which becomes a data table. A field the input does not contain is empty. Numbers written as `1.250,00 EUR` or `1,250.00` become 1250, and dates become date values.
 
 ```botream
 ai --action:extract --file:"C:\In\invoice.pdf" --fields:"InvoiceNo, Date:date, Total:number, Lines:list" --instructions:"Amounts are in EUR" --output:invoice
@@ -175,7 +175,7 @@ log --message:"$kind.Label$ ($kind.Confidence$): $kind.Reason$"
 
 | File | What is sent |
 |---|---|
-| PDF | Its text layer. Scanned PDFs have none: save the pages as pictures or use `ocr` first. |
+| PDF | Its text layer. Scanned PDFs have none: read them with the [document](cmd:document) command (OCR for pages without text), save the pages as pictures or use `ocr` first. |
 | Text files: .txt, .csv, .json, .xml, .html, .eml, .md, .log | The text |
 | Pictures: .png, .jpg, .gif, .webp (up to 5 MB) | The picture; needs a model that reads images |
 

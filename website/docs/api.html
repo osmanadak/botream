@@ -35,7 +35,7 @@
 <blockquote class="callout warning"><p><strong>Warning:</strong> Access tokens and passwords travel in every request. Publish Botream behind HTTPS when clients reach it over networks you do not trust.</p>
 </blockquote>
 <h2 id="authentication"><a class="anchor" href="#authentication" aria-hidden="true">#</a>Authentication</h2>
-<p>Every endpoint needs a signed-in user, except signing in, refreshing, signing out, the health probe (<code>GET /api/system/health</code>) and the API documentation. API calls run with the permissions of the user who signed in, so create a dedicated user with the smallest role that does the job (see <a href="users-roles">Users and roles</a>).</p>
+<p>Every endpoint needs a signed-in user, except signing in, refreshing, signing out, the health probe (<code>GET /api/system/health</code>, which also returns the server&#39;s <code>version</code>), <a href="triggers">webhook triggers</a> (<code>POST /api/hooks/{id}</code>, with the trigger&#39;s token instead) and the API documentation. API calls run with the permissions of the user who signed in, so create a dedicated user with the smallest role that does the job (see <a href="users-roles">Users and roles</a>).</p>
 <h3 id="sign-in"><a class="anchor" href="#sign-in" aria-hidden="true">#</a>Sign in</h3>
 <p>Send the user name and password to <code>POST /api/auth/login</code>:</p>
 <pre class="code"><code class="language-bash">curl -X POST http://rpa-server:3000/api/auth/login \
@@ -110,9 +110,9 @@ Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $h
 <td><code>http://&lt;server&gt;:&lt;port&gt;/api/docs/json</code></td>
 </tr>
 </tbody></table>
-</div><p>The documentation is on by default except in production. An installed Botream Server runs in production mode, so turn it on yourself: add <code>&quot;API_DOCS&quot;: &quot;true&quot;</code> to <code>C:\ProgramData\Botream\Server\server.json</code> (or set the <code>API_DOCS=true</code> environment variable for the service) and restart the <strong>BotreamServer</strong> service. Each route in the Swagger UI shows its request and response schemas and a <strong>Roles:</strong> line with the roles allowed to call it; routes without that line accept any signed-in user. Click <strong>Authorize</strong> and paste an access token to try calls from the page.</p>
+</div><p>The documentation is on by default except in production. An installed Botream Server runs in production mode, so turn it on yourself: add <code>&quot;API_DOCS&quot;: &quot;true&quot;</code> to <code>C:\ProgramData\Botream\Server\server.json</code> (or set the <code>API_DOCS=true</code> environment variable for the service) and restart the <strong>BotreamServer</strong> service. Each route in the Swagger UI shows its request and response schemas and a <strong>Permissions (any of):</strong> line with the permissions that allow it; routes without that line accept any signed-in user. Click <strong>Authorize</strong> and paste an access token to try calls from the page.</p>
 <h2 id="endpoint-groups"><a class="anchor" href="#endpoint-groups" aria-hidden="true">#</a>Endpoint groups</h2>
-<p>The table summarizes the main groups. The Swagger UI lists every route.</p>
+<p>The table summarizes the main groups. The Swagger UI describes most routes in detail.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -128,18 +128,33 @@ Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $h
 </tr>
 <tr>
 <td>Tasks</td>
-<td><code>GET/POST /api/tasks</code>, <code>GET/PUT/DELETE /api/tasks/{id}</code>, versions, pull, push, clone, <code>GET/POST /api/folders</code></td>
+<td><code>GET/POST /api/tasks</code>, <code>GET/PUT/DELETE /api/tasks/{id}</code>, versions, pull, push, clone, <code>GET /api/tasks/{id}/documentation</code> (and <code>.pdf</code>), <code>GET/POST /api/folders</code></td>
 <td>Edit tasks (release a lock: Release task locks)</td>
 </tr>
 <tr>
 <td>Executions</td>
-<td><code>POST /api/executions</code> (run a task), <code>GET /api/executions</code>, <code>GET /api/executions/{id}</code>, <code>/logs</code>, <code>/failure</code>, <code>/cancel</code>, <code>GET /api/dashboard/stats</code></td>
+<td><code>POST /api/executions</code> (run a task), <code>GET /api/executions</code>, <code>GET /api/executions/{id}</code>, <code>/logs</code>, <code>/failure</code>, <code>/cancel</code>, <code>/pause</code>, <code>/resume</code>, <code>GET /api/dashboard/stats</code></td>
 <td>Run tasks (to look only: See all runs)</td>
 </tr>
 <tr>
 <td>Schedules</td>
 <td><code>GET/POST /api/schedules</code>, <code>PUT/DELETE /api/schedules/{id}</code>, <code>POST /api/schedules/{id}/run</code>, <code>GET /api/schedules/status</code></td>
 <td>Manage schedules</td>
+</tr>
+<tr>
+<td>Triggers</td>
+<td><code>GET/POST /api/triggers</code>, <code>GET/PUT/DELETE /api/triggers/{id}</code>, <code>POST /api/triggers/{id}/token</code>; <code>POST /api/hooks/{id}</code> (webhook)</td>
+<td>Manage triggers / the trigger&#39;s token</td>
+</tr>
+<tr>
+<td>Global values</td>
+<td><code>GET/POST /api/global-values</code>, <code>PUT/DELETE /api/global-values/{id}</code></td>
+<td>Manage global values</td>
+</tr>
+<tr>
+<td>Inbox</td>
+<td><code>GET /api/human-tasks</code>, <code>GET /api/human-tasks/{id}</code>, <code>/attachment</code>, <code>POST /api/human-tasks/{id}/complete</code></td>
+<td>Any signed-in user (the tasks assigned to them)</td>
 </tr>
 <tr>
 <td>Queues</td>
@@ -173,8 +188,13 @@ Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $h
 </tr>
 <tr>
 <td>Administration</td>
-<td><code>/api/users</code>, <code>/api/roles</code> (<code>GET /api/roles/names</code>: everyone), <code>/api/settings</code>, <code>/api/audit-logs</code></td>
+<td><code>/api/users</code>, <code>/api/roles</code> (<code>GET /api/roles/names</code>: any signed-in user), <code>/api/settings</code>, <code>/api/audit-logs</code></td>
 <td>Manage users and roles, Manage settings, See the audit log</td>
+</tr>
+<tr>
+<td>License</td>
+<td><code>GET /api/license/status</code>; <code>GET /api/license</code>, <code>POST /api/license/check</code>, <code>POST /api/license</code></td>
+<td>Any signed-in user / members of the Admin role</td>
 </tr>
 <tr>
 <td>System</td>
@@ -201,7 +221,7 @@ Invoke-RestMethod -Uri &quot;http://rpa-server:3000/api/agents&quot; -Headers $h
 <tr>
 <td><code>agentId</code></td>
 <td>no</td>
-<td>The agent to run on; without it, the first online agent that is not busy</td>
+<td>The agent to run on; without it, the first online robot agent (or your own workstation agent) that is not busy</td>
 </tr>
 <tr>
 <td><code>inputs</code></td>
@@ -223,7 +243,7 @@ curl http://rpa-server:3000/api/executions/1234/logs -H &quot;Authorization: Bea
 # Stop it
 curl -X POST http://rpa-server:3000/api/executions/1234/cancel -H &quot;Authorization: Bearer $TOKEN&quot;</code></pre>
 <p>Poll <code>GET /api/executions/{id}</code> until the status is final. When a run failed, <code>GET /api/executions/{id}/failure</code> returns the failing line, the variables (secrets masked) and whether a screen picture exists (<code>GET /api/executions/{id}/failure/screenshot</code>).</p>
-<blockquote class="callout tip"><p><strong>Tip:</strong> To feed a robot with work instead of starting it per item, add items to a <a href="queues">work queue</a> with <code>POST /api/queues/{id}/items</code> and let a schedule process the queue.</p>
+<blockquote class="callout tip"><p><strong>Tip:</strong> To feed a robot with work instead of starting it per item, add items to a <a href="queues">work queue</a> with <code>POST /api/queues/{id}/items</code> and let a <a href="triggers#queue-triggers">work queue trigger</a> or a schedule process the queue.</p>
 </blockquote>
 <h2 id="roles"><a class="anchor" href="#roles" aria-hidden="true">#</a>Roles and permissions</h2>
 <p>API calls follow the same rules as the web app: the user&#39;s roles and their <a href="users-roles#permissions">permissions</a> decide, and a change of roles applies to the next call (no new token needed). Each route in the Swagger UI lists the permissions that allow it. With the default roles:</p>

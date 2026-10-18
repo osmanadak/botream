@@ -134,10 +134,23 @@
 <section class="command" id="break">
 <h2 id="break-heading"><code>break</code> <span class="command-label">Break</span></h2>
 <p>Exits the current loop.</p>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>100 <span class="tok-param">--variable:</span>i
+    <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$i$</span>=50
+        <span class="tok-cmd">break</span>
+    <span class="tok-cmd">endif</span>
+<span class="tok-cmd">endloop</span></code></pre>
 </section>
 <section class="command" id="continue">
 <h2 id="continue-heading"><code>continue</code> <span class="command-label">Continue</span></h2>
 <p>Skips to the next loop iteration.</p>
+<h4>Examples</h4>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>range <span class="tok-param">--from:</span>1 <span class="tok-param">--to:</span>10 <span class="tok-param">--variable:</span>i
+    <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$i$</span>=5
+        <span class="tok-cmd">continue</span>
+    <span class="tok-cmd">endif</span>
+    <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Processing: <span class="tok-var">$i$</span>&quot;</span>
+<span class="tok-cmd">endloop</span></code></pre>
 </section>
     </article>
     <nav class="pager">

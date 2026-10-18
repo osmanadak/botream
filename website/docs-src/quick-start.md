@@ -31,6 +31,8 @@ On the agent computer, the Botream Agent icon sits in the notification area. Hov
 
 Administrators also see every agent, its status and its version under **Administration → Agents**.
 
+If the agent was installed as a workstation, only its owner and people with **Manage agents** may capture and run tasks on it. An agent manager makes you its owner with **Set owner…** in the agent's actions menu on that page (see [Agents](agents.html#who-may-use-an-agent-by-hand)).
+
 ## 3. Create a task
 
 1. In the sidebar, open **Tasks**.
@@ -66,10 +68,10 @@ The **Output** variable `page` is how later commands refer to this browser.
 1. Open `https://example.com` in a Chrome tab on your computer. Capture picks the element in your own browser, not in the one the task opens.
 2. Add a **Capture** command. Set **Action** to `gettext`, **Browser** to `$page$` and **Output** to `heading`.
 3. Click **Capture** next to **Selector**. The dialog says **Switch to Chrome and click the element**.
-4. Switch to the Chrome tab. Elements are highlighted as you move the mouse; click the heading **Example Domain**. The click does not reach the page, and **Esc** cancels.
+4. Switch to the Chrome tab. Elements are highlighted as you move the mouse; click the heading **Example Domain**. The click does not reach the page, and **Esc** asks whether to cancel the capture.
 5. Back in the editor, if several ways to find the element were found, pick one (the first is marked **Recommended**) and click **Use selected**.
 
-**Selector** is now filled in. If several agents are online, the dialog first asks you to choose the one on this computer.
+**Selector** is now filled in. If several agents are online, the dialog first asks you to choose the one on this computer; the agent you last captured with in this browser (or your own workstation) is already selected.
 
 > **Note:** Capture needs the Botream Agent tray app on this computer and the Botream Element Capture extension in Chrome. If the dialog reports a problem, see [Install the browser extension](install-extension.html#troubleshooting).
 

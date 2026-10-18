@@ -52,20 +52,21 @@ Her girdi **When**, **Action**, **User** (veya *system*), **Target** (örneğin 
 | Alan | Eylemler |
 |------|---------|
 | Oturum açma | Login success, Login failed (nedeniyle birlikte), Logout, Refresh token reuse detected |
-| Kullanıcılar ve roller | User create, User update, User deactivate, Role update |
-| Görevler | Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release |
+| Kullanıcılar ve roller | User create, User update, User deactivate, Role create, Role update, Role delete, Directory test |
+| Görevler | Task create, Task update, Task delete, Task version create (push), Task pull, Task cancel pull, Task clone, Task lock release, Task documentation update |
 | Çalıştırmalar | Execution start, Execution cancel, Execution pause, Execution resume, Execution task control (`stoptask`/`pausetask`/`resumetask --name`) |
+| Gelen kutusu | Human task complete |
 | Zamanlamalar | Schedule create, Schedule update, Schedule delete, Schedule run now |
 | Tetikleyiciler | Trigger create, Trigger update, Trigger delete, Trigger token renew |
-| Kasalar | Vault create / update / delete, Vault permissions change, Credential create / update / delete, Credential access, Credential access denied |
+| Kasalar | Vault create / update / delete, Vault permissions change, Vault connection test, Credential create / update / delete, Credential test, Credential access, Credential access denied, Credential access failed |
 | Kuyruklar | Queue create, Queue update, Queue delete |
 | Global değerler | Global value create, Global value update, Global value delete |
-| Ajanlar | Agent approve, Agent reject, Agent activate, Agent deactivate, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete |
-| Ayarlar | Settings update, Mail test, Retention run |
+| Ajanlar | Agent approve, Agent reject, Agent activate, Agent deactivate, Agent access update, Agent wake, Agent identity issued, Agent identity reset, Agent connect rejected, Agent token view, Agent installer upload, Agent group create / update / delete |
+| Ayarlar ve lisans | Settings update, Mail test, Retention run, License upload |
 | Performans | Business unit create / update / delete |
-| Yapay zekâ ve kendi kendini onarma | AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, Healing apply, Healing dismiss |
+| Yapay zekâ ve kendi kendini onarma | AI generate task, AI analyze failure, AI task command, AI refine recording, AI explore, AI improve documentation, Healing apply, Healing dismiss |
 
-Denetim girdileri hiçbir zaman parola, belirteç veya başka gizli değerler içermez. SMTP parolası gibi değiştirilen bir gizli ayar *(changed)* olarak görünür.
+Denetim girdileri hiçbir zaman parola, belirteç veya başka gizli değerler içermez. SMTP parolası gibi değiştirilen bir gizli ayar *(changed)* olarak görünür. AI Task Generator'ın girdileri (AI generate task, AI refine recording), isteğin kaç token kullandığını (istem, önbellekten gelen ve yanıt) **usage** altında gösterir.
 
 > **İpucu:** Bir kimlik bilgisini kimin kullandığını öğrenmek için **Any action**'ı *Credential access* ile filtreleyin ve kasa veya kimlik bilgisi adını arayın.
 
@@ -98,3 +99,4 @@ Sayfanın tamamı ve her durumda ne yapılması gerektiği için bkz. [Öğeleri
 | **Agents** | Ajanları onaylama, kullanımdan kaldırma ve gruplama; ajan kurma | [Ajanlar](agents.html) |
 | **Settings** | Platform genelindeki yapılandırma | [Ayarlar](settings.html) |
 | **Performance** | Yapılan iş ve kazanılan süre | [Performans ölçümü](performance.html) |
+| **Licenses** | Geçerli lisans, kullanılan koltuklar ve sunucu anahtarı | [Lisanslar](licenses.html) |

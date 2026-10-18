@@ -146,7 +146,7 @@
 <p><strong>Gereksinimler</strong></p>
 <ul>
 <li>Botream Agent <strong>tepsi uygulaması</strong> makinede çalışıyor ve bağlı olmalıdır. Masaüstü olmadığı için yalnızca Windows hizmeti keşif yapamaz.</li>
-<li>Birden çok ajan çevrimiçiyse modelin tarayıcısını kullanacağı ajanı (normalde kendi bilgisayarınız) seçin. Tam olarak bir ajan çevrimiçiyse otomatik olarak o kullanılır.</li>
+<li>Birden çok ajan çevrimiçiyse modelin tarayıcısını kullanacağı ajanı (normalde kendi bilgisayarınız) seçin. Tam olarak bir ajan çevrimiçiyse otomatik olarak o kullanılır. Keşif, yakalama yapabildiğiniz ajanları kullanır (bkz. <a href="agents#who-may-use-an-agent-by-hand">Ajanlar</a>).</li>
 <li>Her ajanda aynı anda yalnızca bir keşif çalışır.</li>
 </ul>
 <p><strong>Başlatma</strong></p>
@@ -247,7 +247,7 @@
 <span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>ask <span class="tok-param">--prompt:</span><span class="tok-str">&quot;Summarize this complaint in two sentences&quot;</span> <span class="tok-param">--input:</span><span class="tok-var">$complaint$</span> <span class="tok-param">--output:</span>summary
 <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Summary: <span class="tok-var">$summary$</span>&quot;</span></code></pre>
 <h3 id="extract"><a class="anchor" href="#extract" aria-hidden="true">#</a>Extract</h3>
-<p>Alanları virgülle ayırarak listeleyin. Her alanın bir türü olabilir: <code>:text</code> (varsayılan), <code>:number</code>, <code>:date</code>, <code>:boolean</code> veya <code>:list</code>. Girdinin içermediği bir alan boş kalır. <code>1.250,00 EUR</code> veya <code>1,250.00</code> şeklinde yazılan sayılar 1250 olur, tarihler de tarih değerlerine dönüşür.</p>
+<p>Alanları virgülle ayırarak listeleyin. Her alanın bir türü olabilir: <code>:text</code> (varsayılan), <code>:number</code>, <code>:date</code>, <code>:boolean</code>, <code>:list</code> veya sütunlarıyla <code>:table(...)</code>; örneğin <code>Lines:table(Description, Amount:number)</code> bir veri tablosu olur. Girdinin içermediği bir alan boş kalır. <code>1.250,00 EUR</code> veya <code>1,250.00</code> şeklinde yazılan sayılar 1250 olur, tarihler de tarih değerlerine dönüşür.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">ai</span> <span class="tok-param">--action:</span>extract <span class="tok-param">--file:</span><span class="tok-str">&quot;C:\In\invoice.pdf&quot;</span> <span class="tok-param">--fields:</span><span class="tok-str">&quot;InvoiceNo, Date:date, Total:number, Lines:list&quot;</span> <span class="tok-param">--instructions:</span><span class="tok-str">&quot;Amounts are in EUR&quot;</span> <span class="tok-param">--output:</span>invoice
 <span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$invoice.Total$</span>&gt;1000
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Invoice <span class="tok-var">$invoice.InvoiceNo$</span> needs approval&quot;</span>
@@ -265,7 +265,7 @@
 </thead>
 <tbody><tr>
 <td>PDF</td>
-<td>Metin katmanı. Taranmış PDF&#39;lerde metin katmanı yoktur: önce sayfaları resim olarak kaydedin veya <code>ocr</code> kullanın.</td>
+<td>Metin katmanı. Taranmış PDF&#39;lerde metin katmanı yoktur: bunları <a href="commands-data#document">document</a> komutuyla okuyun (metni olmayan sayfalarda OCR), sayfaları resim olarak kaydedin veya önce <code>ocr</code> kullanın.</td>
 </tr>
 <tr>
 <td>Metin dosyaları: .txt, .csv, .json, .xml, .html, .eml, .md, .log</td>

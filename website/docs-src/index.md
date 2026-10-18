@@ -35,7 +35,7 @@ log --message:"Total for $customer$: $total$"
 - **Web applications** in Chrome, Edge or Firefox through Playwright: clicks, forms, tables, downloads, tabs, frames — no ChromeDriver to keep up to date.
 - **Windows programs** through UI Automation: buttons, fields, menus, grids; keys, mouse, screenshots, OCR and [picture matching](desktop-automation.html#finding-pictures) for anything else.
 - **SAP** through SAP GUI Scripting: [sign in, transactions, fields, ALV grids and the status bar](sap.html).
-- **Data and files:** Excel, CSV, JSON, XML, PDF, databases, files, folders and ZIP archives.
+- **Data and files:** Excel, CSV, JSON, XML, PDF, databases, files, folders and ZIP archives; scanned and digital documents with the [document](cmd:document) command.
 - **Communication:** e-mail (SMTP and IMAP, OAuth2 included) and REST APIs.
 - **Unstructured input** with the `ai` command: answers, fields pulled out of documents and e-mails, classification.
 
@@ -43,5 +43,5 @@ log --message:"Total for $customer$: $total$"
 
 - **Selectors that keep working:** fallback locators, anchors, self-healing with a similarity threshold, and [selector health](finding-elements.html#selector-health) that reports elements drifting before they break.
 - **Clear failures:** every failed run keeps the failing line, the variables and a screenshot of the robot's screen, and the AI can explain what happened.
-- **Operations:** [schedules](schedules.html), [event triggers](triggers.html) (files, mail, webhooks, hotkeys), [global values](variables.html#global-values), [work queues](queues.html), [agent groups](agents.html), [performance measurement](performance.html) and a complete [audit log](monitoring.html).
+- **Operations:** [schedules](schedules.html), [event triggers](triggers.html) (files, mail, webhooks, hotkeys, work queues), people in the loop through the [Inbox](inbox.html), [global values](variables.html#global-values), [work queues](queues.html), [agent groups](agents.html), [performance measurement](performance.html) and a complete [audit log](monitoring.html).
 - **Security:** passwords only in encrypted [vaults](vaults.html), role-based access, every security-sensitive action audited, and everything on your own network — including the AI model if you run one in-house.

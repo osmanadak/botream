@@ -1,6 +1,6 @@
 # Ayarlar
 
-Platform genelindeki yapılandırma tek bir sayfada, yalnızca yöneticilerin açabildiği **Administration → Settings** sayfasında bulunur; değişiklikler kaydettiğiniz anda uygulanır.
+Platform genelindeki yapılandırma tek bir sayfada, **Manage settings** izni gerektiren **Administration → Settings** sayfasında bulunur (Directory (LDAP) ayarlarını yalnızca Admin rolünün üyeleri değiştirebilir); değişiklikler kaydettiğiniz anda uygulanır.
 
 ## Ayarlar sayfasıyla çalışma {#working-with-the-settings-page}
 
@@ -11,7 +11,11 @@ Platform genelindeki yapılandırma tek bir sayfada, yalnızca yöneticilerin a�
 
 ### Gizli değerler {#secrets}
 
-SMTP parolası, yapay zekâ API anahtarı ve dizin arama hesabının parolası şifrelenmiş olarak (AES-256-GCM) saklanır; bir daha asla gösterilmez ve API tarafından döndürülmez. Alan, bir değerin kayıtlı olduğunu gösterir; yazmak onu değiştirir, **Clear** onu kaldırır, boş bırakmak ise korur. Denetim kaydında değiştirilen bir gizli değer "(changed)" olarak görünür.
+SMTP parolası, yapay zekâ API anahtarı ve dizin arama hesabının parolası şifrelenmiş olarak (AES-256-GCM) saklanır; bir daha asla gösterilmez ve API tarafından döndürülmez. Alan, bir değerin kayıtlı olduğunu gösterir; yazmak onu değiştirir, **Clear** onu kaldırır, boş bırakmak ise korur. Denetim kaydında değiştirilen bir gizli değer "(changed)" olarak görünür. Kayıtlı bir gizli değerin gönderildiği yeri (SMTP sunucusu veya kullanıcı adı, arama hesabı, yapay zekâ adresi) değiştirmek, gizli değerin yeniden girilmesini gerektirir.
+
+### Görevler için Mail (SMTP) {#mail-smtp-for-tasks}
+
+Mail (SMTP) ayarları görevlerin e-postalarını da gönderir: `--smtp` olmadan `mail --action:send` iletiyi sunucuya verir; böylece bir görevin yalnızca `--to`, `--subject` ve `--body` vermesi yeterlidir. Bu e-postalar, **Tasks may send from any address** açık değilse **Sender address** adresinden gelir (`--from` yanıt adresi olur). Bkz. [mail](cmd:mail).
 
 ### Sayfadaki eylemler {#actions-on-the-page}
 

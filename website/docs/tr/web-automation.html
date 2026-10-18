@@ -89,7 +89,7 @@
 </tr>
 <tr>
 <td>Giriş</td>
-<td><code>settext</code> (alanın metnini değiştirir), <code>clear</code>, <code>select</code>, <code>check</code>, <code>uncheck</code>, <code>sendkeys</code>, <code>focus</code>, <code>submit</code></td>
+<td><code>settext</code> (alanın metnini değiştirir), <code>appendtext</code> (metne ekler), <code>clear</code>, <code>select</code>, <code>selectindex</code>, <code>check</code>, <code>uncheck</code>, <code>sendkeys</code>, <code>focus</code>, <code>submit</code></td>
 </tr>
 <tr>
 <td>Okuma</td>
@@ -112,14 +112,14 @@
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>select <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//select[@id='country']&quot;</span> <span class="tok-param">--value:</span><span class="tok-str">&quot;Turkey&quot;</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>getproperty <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//h1&quot;</span> <span class="tok-param">--property:</span>text <span class="tok-param">--output:</span>pageTitle
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>exists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>hasError</code></pre>
-<p><code>getproperty</code> için <code>--property</code>; <code>text</code>, <code>value</code>, <code>innerhtml</code>, <code>outerhtml</code> veya herhangi bir HTML özniteliğini alır. Her element eylemi elementi <code>--timeout</code> süresine kadar (varsayılan 30 saniye) bekler ve <code>--retry</code> ile <code>--retryinterval</code> kullanılarak tekrarlanabilir.</p>
+<p><code>getproperty</code> için <code>--property</code>; <code>text</code>, <code>value</code>, <code>innerhtml</code>, <code>outerhtml</code>, bir durumu (<code>visible</code>, <code>enabled</code>, <code>checked</code>), açılır listenin <code>selectedtext</code>, <code>selectedindex</code> veya <code>itemcount</code> değerini, konumu (<code>x</code>, <code>y</code>, <code>width</code>, <code>height</code>), <code>tag</code> ya da herhangi bir HTML özniteliğini alır. Her element eylemi elementi <code>--timeout</code> süresine kadar (varsayılan 30 saniye) bekler ve <code>--retry</code> ile <code>--retryinterval</code> kullanılarak tekrarlanabilir.</p>
 <h2 id="capturing-elements"><a class="anchor" href="#capturing-elements" aria-hidden="true">#</a>Elementleri yakalama</h2>
 <p>Seçicileri nadiren kendiniz yazarsınız. Düzenleyicide bir <code>capture</code> komutu seçin ve <strong>Selector</strong> yanındaki <strong>Capture</strong> düğmesine tıklayın; <strong>Capture web element</strong> iletişim kutusu açılır ve tarayıcıya geçip elemente tıklamanızı ister.</p>
 <ul>
 <li><strong>Elementler vurgulanır:</strong> fareyi hareket ettirdikçe elementler vurgulanır. İptal etmek için <strong>Esc</strong> tuşuna basın: Botream önce <strong>Yakalama iptal edilsin mi?</strong> diye sorar (<strong>Enter</strong> iptal eder, yeniden <strong>Esc</strong> yakalamaya devam eder).</li>
 <li><strong>Nerede yakalayabilirsiniz:</strong> Botream Element Capture eklentisinin kurulu olduğu Chrome veya Edge&#39;de (bkz. <a href="install-extension">Eklentiyi kurma</a>) ve görevlerinizin açtığı Chrome ve Edge pencerelerinde. Bu pencereler eklenti içermeyen yeni bir profille çalıştığından seçiciyi ajan kendisi gösterir.</li>
 <li><strong>Hangi sayfa öne gelir:</strong> komutta, <code>browser --action:open</code> komutu sabit bir adrese sahip bir <code>--browser:$page$</code> varsa o sekme öne getirilir.</li>
-<li><strong>Gereksinimler:</strong> Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son capture yaptığınız ajan zaten seçili gelir.</li>
+<li><strong>Gereksinimler:</strong> Botream Agent, üzerinde çalıştığınız bilgisayarda çalışıyor olmalıdır. Birden çok ajan çevrimiçiyse iletişim kutusu bu bilgisayardakini seçmenizi ister; bu tarayıcıda en son capture yaptığınız ajan (yoksa kendi iş istasyonunuz) zaten seçili gelir.</li>
 </ul>
 <p>Yakalama işlemi <strong>Selector</strong> (<code>--dompath</code>) alanını, <strong>Object properties</strong> tablosunu ve elementin kırmızı bir çerçeveyle işaretlendiği bir sayfa ekran görüntüsünü doldurur; tam boyutunu görmek için ekran görüntüsüne tıklayın.</p>
 <blockquote class="callout note"><p><strong>Not:</strong> Eski ajanlardan veya eklentilerden gelen yakalamalar nesne özellikleri içermez. Bu durumda iletişim kutusu bulduğu seçicileri <strong>Recommended</strong> veya <strong>Not unique</strong> olarak işaretleyip listeler; birini seçin ve <strong>Use selected</strong> düğmesine tıklayın.</p>
@@ -326,7 +326,7 @@
 <pre class="code"><code class="language-botream"><span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>sendkeys <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#search&quot;</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;laptop[ENTER]&quot;</span>
 <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$shop$</span> <span class="tok-param">--action:</span>sendkeys <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#grid&quot;</span> <span class="tok-param">--keys:</span><span class="tok-str">&quot;[CTRL+A][CTRL+C]&quot;</span></code></pre>
 <ul>
-<li>Özel tuşlar ve kısayollar köşeli parantez içinde yazılır: <code>[TAB]</code>, <code>[ESC]</code>, <code>[DOWN]</code>, <code>[CTRL+A]</code>. Değişmez bir <code>[</code> için <code>[[</code> kullanın. <strong>Keys to send</strong> yanındaki <strong>Insert key</strong> menüsü yaygın olanları listeler.</li>
+<li>Özel tuşlar ve kısayollar köşeli parantez içinde yazılır: <code>[TAB]</code>, <code>[ESC]</code>, <code>[DOWN]</code>, <code>[CTRL+A]</code>. Değişmez bir <code>[</code> için <code>[[</code> kullanın. <strong>Keys to send</strong> özel tuşları tuş başlıkları olarak gösterir; yanındaki <strong>Insert key</strong> bir <strong>Key combination</strong> oluşturucusuyla birlikte bir tuş paleti açar (bkz. <a href="desktop-automation#sending-keys">Tuş gönderme</a>).</li>
 <li><code>settext</code>&#39;ten farklı olarak alan önce temizlenmez.</li>
 <li>Odağı taşıyan bir tuştan (örneğin <code>[TAB]</code>) sonraki tuşlar, odağın gittiği yere gönderilir.</li>
 </ul>

@@ -30,7 +30,14 @@
     <article>
       <h1>Ajanları kurun</h1>
       <p>Botream Agent, görevleri bir Windows makinesinde çalıştıran robottur; görev çalıştıran veya üzerinde görev oluşturduğunuz her makineye tek bir MSI ile kurarsınız.</p>
-<h2 id="requirements"><a class="anchor" href="#requirements" aria-hidden="true">#</a>Gereksinimler</h2>
+<div class="flow">
+  <div><b>Install an agent</b><span>Web uygulaması, <strong>Administration → Agents</strong>: paket, adres, belirteç</span></div>
+  <div><b>MSI'ı çalıştırın</b><span>Makinede, yönetici olarak</span></div>
+  <div><b>Onaylayın</b><span>Yalnızca yeni ajanlar onay gerektiriyorsa</span></div>
+  <div><b>Bağlandı</b><span>Tepsi simgesi durumu gösterir</span></div>
+</div>
+## Gereksinimler {#requirements}
+
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -92,20 +99,37 @@
 <li><strong>Run it on the machine and enter</strong> — <strong>Server address</strong> ve <strong>Registration token</strong> (<strong>Show token</strong> düğmesine tıklayın).</li>
 <li><strong>Or install silently (software deployment)</strong> — <strong>Workstation</strong> veya <strong>Unattended robot</strong> için hazır bir <code>msiexec</code> komutu.</li>
 </ol>
+<p><span class="shot"><img src="../images/tr/agents-install.png" alt="Ajan yükle iletişim kutusu" width="660" height="658" loading="lazy"><span class="caption">Administration → Agents → Install an agent: kurulum paketi, sunucu adresi ve kayıt belirteci.</span></span></p>
 <blockquote class="callout warning"><p><strong>Uyarı:</strong> Web uygulamasını <code>localhost</code> olarak açtıysanız iletişim kutusundaki sunucu adresi de <code>localhost</code> olur. Diğer makineler bu adrese ulaşamaz: aynı portla sunucunun adını veya IP adresini kullanın.</p>
 </blockquote>
 <h2 id="run-the-agent-installer"><a class="anchor" href="#run-the-agent-installer" aria-hidden="true">#</a>Ajan kurulum paketini çalıştırın</h2>
 <p>MSI dosyasını ajan makinesinde çalıştırın:</p>
 <ol>
-<li><strong>Welcome</strong> — <strong>Next</strong> düğmesine tıklayın.</li>
-<li><strong>Destination Folder</strong> — varsayılan <code>C:\Program Files\Botream Agent</code>.</li>
-<li><strong>Botream server</strong><ul>
+<li><p><strong>Welcome</strong> — <strong>Next</strong> düğmesine tıklayın.</p>
+</li>
+<li><p><strong>Destination Folder</strong> — varsayılan <code>C:\Program Files\Botream Agent</code>.</p>
+</li>
+<li><p><strong>Botream server</strong></p>
+<ul>
 <li><strong>Server address:</strong> Web uygulamasının adresi, örneğin <code>http://rpa-server:3000</code>.</li>
-<li><strong>Registration token:</strong> <strong>Install an agent</strong> iletişim kutusundaki belirteç.</li>
+<li><strong>Registration token:</strong> <strong>Install an agent</strong> iletişim kutusundaki belirteç. Aynı sunucuya zaten kayıtlı bir makineye yeniden kurarken saklanan belirteci korumak için boş bırakın.</li>
 <li><strong>Test connection</strong> bağlantıyı dener; <strong>Next</strong> de bunu denetler.</li>
 </ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: Botream server">
+  <div class="msi-title"><img src="../../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>Botream server</b><span>The agent connects to this server to receive tasks.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Server address:</span><span class="msi-input msi-mark">http://rpa-server:3000</span></div>
+    <span class="msi-hint">The address of the Botream web app, for example http://rpa-server:3000</span>
+    <div class="msi-field"><span>Registration token:</span><span class="msi-input msi-mark">••••••••••••••••••••••••••••••••</span></div>
+    <span class="msi-hint">In the web app: Administration, Agents, Install an agent.</span>
+    <span class="msi-button">Test connection</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>Botream server sayfası: Install an agent iletişim kutusundaki iki değer.</figcaption></figure>
 </li>
-<li><strong>This machine</strong><ul>
+<li><p><strong>This machine</strong></p>
+<ul>
 <li><p><strong>Agent name:</strong> Bir görevin nerede çalışacağını seçerken web uygulamasında gösterilen ad.</p>
 </li>
 <li><p>Ajanın çalışma biçimi:</p>
@@ -132,13 +156,40 @@
 <li><p><strong>Install the Botream extension in Chrome and Edge:</strong> Web elementlerini yakalamak için gereklidir; işaretli bırakın. Bkz. <a href="install-extension">Tarayıcı eklentisini kurun</a>.</p>
 </li>
 </ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: This machine">
+  <div class="msi-title"><img src="../../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>This machine</b><span>How the agent appears in Botream and how it runs.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Agent name:</span><span class="msi-input" style="width: 60%">ROBOT-01</span></div>
+    <span class="msi-hint">Shown in the web app when choosing where a task runs.</span>
+    <span class="msi-radio">Workstation</span>
+    <span class="msi-hint">The agent runs while someone is signed in to Windows.</span>
+    <span class="msi-radio on msi-mark">Unattended robot</span>
+    <span class="msi-hint">Windows signs in by itself at every start and the agent always runs: for machines that run schedules.</span>
+    <span class="msi-check on">Install the Botream extension in Chrome and Edge (needed to capture web elements)</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>This machine sayfası, burada bir robot makinesi için.</figcaption></figure>
 </li>
-<li><strong>Automatic sign-in</strong> (yalnızca <strong>Unattended robot</strong> için)<ul>
+<li><p><strong>Automatic sign-in</strong> (yalnızca <strong>Unattended robot</strong> için)</p>
+<ul>
 <li><strong>Windows account:</strong> Yerel hesap için <code>robot</code>, etki alanı hesabı için <code>COMPANY\robot</code>. Tercihen yalnızca robotun kullandığı bir hesap.</li>
-<li><strong>Password:</strong> Hesap, kurulumdan önce Windows ile doğrulanır. Windows parolayı şifrelenmiş olarak (LSA gizli bilgisi olarak) saklar; parola bir dosyaya veya kayıt defterine yazılmaz.</li>
+<li><strong>Password:</strong> Hesap, kurulumdan önce Windows ile doğrulanır. Windows parolayı şifrelenmiş olarak (LSA gizli bilgisi olarak) saklar; parola bir dosyaya veya kayıt defterine yazılmaz. Yeniden kurarken mevcut otomatik oturum açmayı korumak için boş bırakın.</li>
 </ul>
+<figure class="figure"><div class="msi" role="img" aria-label="Botream Agent Setup: Automatic sign-in">
+  <div class="msi-title"><img src="../../assets/logo-mark.png" alt="">Botream Agent Setup<i></i></div>
+  <div class="msi-banner"><b>Automatic sign-in</b><span>The robot signs in to Windows with this account at every start.</span></div>
+  <div class="msi-body">
+    <div class="msi-field"><span>Windows account:</span><span class="msi-input">COMPANY\robot</span></div>
+    <span class="msi-hint">Local account: robot &nbsp; Domain account: CONTOSO\robot &nbsp; (ideally used only by the robot)</span>
+    <div class="msi-field"><span>Password:</span><span class="msi-input">••••••••••</span></div>
+    <span class="msi-hint">Kept encrypted by Windows (as an LSA secret), never in a file or in the registry.</span>
+  </div>
+  <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
+</div><figcaption>Gözetimsiz bir robotun Automatic sign-in sayfası.</figcaption></figure>
 </li>
-<li><strong>Ready to install</strong> — <strong>Install</strong>, ardından <strong>Finish</strong> düğmesine tıklayın.</li>
+<li><p><strong>Ready to install</strong> — <strong>Install</strong>, ardından <strong>Finish</strong> düğmesine tıklayın.</p>
+</li>
 </ol>
 <p>Kurulumdan sonra <code>BotreamAgent</code> hizmeti çalışır; ajan, oturum açmış kullanıcının masaüstünde (bildirim alanında) başlar ve sunucuya bağlanır. Robot makinelerinde otomatik oturum açmayı test etmek için Windows&#39;u yeniden başlatın.</p>
 <blockquote class="callout warning"><p><strong>Uyarı:</strong> Bir robot makinesinin ekranına erişebilen herkes, robot hesabının masaüstüne ulaşır. Robot makinelerini kilitli bir yerde tutun veya yalnızca Uzak Masaüstü üzerinden kullanın. Bir Uzak Masaüstü oturumu sona erdiğinde ajan, masaüstünü konsola geri taşır.</p>
@@ -197,6 +248,7 @@
 <li>Tepsi simgesi <strong>Waiting for administrator approval</strong> gösterir ve Windows bununla ilgili bir bildirim görüntüler.</li>
 <li><strong>Administration → Agents</strong> altında ajanın <strong>Waiting for approval</strong> etiketi vardır. <strong>Approve</strong> düğmesine tıklayın.</li>
 </ul>
+<p><span class="shot"><img src="../images/tr/agents-list.png" alt="Onay bekleyen bir ajanla Ajanlar sayfası" width="1680" height="820" loading="lazy"><span class="caption">Administration → Agents: ROBOT-03 onay bekliyor; diğerleri çevrimiçi.</span></span></p>
 <p>Bir ajanın işlemler menüsü ayrıca <strong>Reject</strong> (bağlantısını keser ve bundan sonra reddeder), <strong>Deactivate</strong> ve <strong>Activate</strong> seçeneklerini sunar. Bkz. <a href="agents">Ajanlar</a>.</p>
 <h2 id="check-the-connection"><a class="anchor" href="#check-the-connection" aria-hidden="true">#</a>Bağlantıyı kontrol edin</h2>
 <p>Tepsi simgesinin rengi ve araç ipucu durumu gösterir:</p>
@@ -342,7 +394,7 @@
     </nav>
     <footer class="footer">Botream 0.1.14 · Oluşturulma 2026-10-18</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#requirements">Gereksinimler</a></li><li class="d2"><a href="#how-the-agent-runs">Ajan nasıl çalışır</a></li><li class="d2"><a href="#get-the-installer-and-the-details">Kurulum paketini ve bilgileri edinin</a></li><li class="d2"><a href="#run-the-agent-installer">Ajan kurulum paketini çalıştırın</a></li><li class="d2"><a href="#silent-installation">Sessiz kurulum</a></li><li class="d2"><a href="#what-the-agent-protects-on-the-machine">Ajanın makinede koruduğu şeyler</a></li><li class="d2"><a href="#approve-the-agent">Ajanı onaylayın</a></li><li class="d2"><a href="#check-the-connection">Bağlantıyı kontrol edin</a></li><li class="d2"><a href="#change-the-server-address-or-token">Sunucu adresini veya belirteci değiştirin</a></li><li class="d2"><a href="#agent-groups">Ajan grupları</a></li><li class="d2"><a href="#keep-robot-machines-available">Robot makinelerini hazır tutun</a></li><li class="d2"><a href="#waking-machines-with-wake-on-lan">Makineleri Wake-on-LAN ile uyandırma</a></li><li class="d2"><a href="#updates">Güncellemeler</a></li><li class="d2"><a href="#files-and-service">Dosyalar ve hizmet</a></li><li class="d2"><a href="#troubleshooting">Sorun giderme</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-the-agent-runs">Ajan nasıl çalışır</a></li><li class="d2"><a href="#get-the-installer-and-the-details">Kurulum paketini ve bilgileri edinin</a></li><li class="d2"><a href="#run-the-agent-installer">Ajan kurulum paketini çalıştırın</a></li><li class="d2"><a href="#silent-installation">Sessiz kurulum</a></li><li class="d2"><a href="#what-the-agent-protects-on-the-machine">Ajanın makinede koruduğu şeyler</a></li><li class="d2"><a href="#approve-the-agent">Ajanı onaylayın</a></li><li class="d2"><a href="#check-the-connection">Bağlantıyı kontrol edin</a></li><li class="d2"><a href="#change-the-server-address-or-token">Sunucu adresini veya belirteci değiştirin</a></li><li class="d2"><a href="#agent-groups">Ajan grupları</a></li><li class="d2"><a href="#keep-robot-machines-available">Robot makinelerini hazır tutun</a></li><li class="d2"><a href="#waking-machines-with-wake-on-lan">Makineleri Wake-on-LAN ile uyandırma</a></li><li class="d2"><a href="#updates">Güncellemeler</a></li><li class="d2"><a href="#files-and-service">Dosyalar ve hizmet</a></li><li class="d2"><a href="#troubleshooting">Sorun giderme</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

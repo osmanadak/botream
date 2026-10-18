@@ -7,7 +7,12 @@ This guide describes the on-premise installation of the Botream RPA platform. Th
 | `Botream-Server-<version>.msi` | The server (once) | Web app, API, scheduler and the **BotreamServer** Windows service |
 | `Botream-Agent-<version>.msi` | Every Windows machine that runs tasks | The agent (tray app + **BotreamAgent** Windows service) and the browser extension |
 
-Order: **1) SQL Server → 2) Server → 3) First-run setup in the browser → 4) Agents**
+<div class="flow">
+  <div><b>SQL Server</b><span>2019 or later; Express is enough</span></div>
+  <div><b>Server</b><span>The <code>Botream-Server</code> MSI on the server</span></div>
+  <div><b>First-run setup</b><span>In the browser on the server: database, administrator</span></div>
+  <div><b>Agents</b><span>The <code>Botream-Agent</code> MSI on every machine</span></div>
+</div>
 
 ---
 
@@ -39,6 +44,12 @@ Run `Botream-Server-<version>.msi` on the server. The wizard goes through these 
 1. **Welcome** — *Next*.
 2. **Destination Folder** — The installation folder. Default: `C:\Program Files\Botream Server`.
 3. **Port** — The port browsers and agents use to reach Botream (default 3000). The port is opened in Windows Firewall automatically. Choose another port if 3000 is used by another application.
+
+   ```figure
+   server-port
+   The Port page.
+   ```
+
 4. **Database** — Choose where SQL Server is:
 
    | Option | When | Next page |
@@ -47,11 +58,26 @@ Run `Botream-Server-<version>.msi` on the server. The wizard goes through these 
    | **On another computer** | SQL Server is on another machine in the network | Asks for the address, port and SQL login |
    | **Decide later, in the browser** | You want to enter the connection later | Goes straight to the installation |
 
+   ```figure
+   server-database
+   The Database page.
+   ```
+
 5. Database details depending on your choice (see below).
 6. **Ready to install** — *Install*.
 7. On the last page leave **Open Botream in the browser to finish the setup** checked and click *Finish*; the first-run setup page opens in the browser.
 
+   ```figure
+   server-finish
+   Leave the box checked: the first-run setup opens in the browser.
+   ```
+
 ### SQL Server on this computer (On this computer)
+
+```figure
+server-local-sql
+With your Windows account, setup creates the database and a SQL login for Botream.
+```
 
 - **Instance**: The installed instances are listed; choose the one to use.
 - **Database**: The database name (default `Botream`). It is created if it does not exist.
@@ -63,6 +89,11 @@ Run `Botream-Server-<version>.msi` on the server. The wizard goes through these 
 If there is no SQL Server on this machine, the wizard says so. Install SQL Server first or use one of the other options.
 
 ### SQL Server on another computer (On another computer)
+
+```figure
+server-remote-sql
+A SQL Server on the network: its address, the database and a SQL login that may create it.
+```
 
 - **Server**: Machine name or IP address. **Port**: default 1433.
   For a named instance, enter that instance's fixed TCP port instead of the instance name.
@@ -79,10 +110,21 @@ On the remote SQL Server, TCP/IP must be on, SQL Server authentication enabled a
 
 When the installation ends, `http://localhost:<port>` opens in the browser. This page **only works in a browser on the server itself**; setup requests from the network are refused.
 
-- If you chose the database in the wizard, the page only asks for the **first administrator account**.
-- If you chose **Decide later**, you first enter and test the SQL Server connection; the database and its tables are created, then the first administrator account is asked for.
+The setup has three steps: **Database**, **Administrator** and **Done**.
 
-When the setup is complete, the server switches to normal operation without a restart and you can sign in with the administrator account. From other computers the address is `http://<server-name>:<port>`.
+1. **Database** — If you chose the database in the wizard, the page shows the prepared connection and checks it; click *Next*. If you chose **Decide later**, you enter and test the SQL Server connection; the database and its tables are created.
+
+   ![The Database step](images/setup-database.png "The connection the installer prepared is checked.")
+
+2. **Administrator** — The first account, with full access: user name (at least 3 characters), email and password (at least 8 characters). Click *Finish setup*.
+
+   ![The Administrator step](images/setup-administrator.png "The first administrator account.")
+
+3. **Done** — The page shows two keys, **once**: the **registration token** you enter when installing agents (also shown later under **Administration → Agents → Install an agent**) and the **encryption key** that encrypts the vault passwords. Keep a copy of the encryption key somewhere safe: a reinstallation needs it to read stored passwords.
+
+   ![The Done step](images/setup-done.png "Note down both keys; they are not shown again.")
+
+Click *Open Botream*: the server switches to normal operation without a restart and you can sign in with the administrator account. From other computers the address is `http://<server-name>:<port>`.
 
 > **Important — back it up.** Settings and secret keys are in `C:\ProgramData\Botream\Server\server.json`. Without the encryption key in this file, the passwords in the vaults cannot be decrypted. Back up the file to a safe place together with the SQL database.
 
@@ -108,6 +150,10 @@ In the web app, open **Administration → Agents → Install an agent** as an ad
 - see the server address and the **registration token**,
 - copy a ready command for a silent installation.
 
+![The Install an agent dialog](images/agents-install.png "Administration → Agents → Install an agent.")
+
+> **Note.** If you opened the web app as `localhost`, the server address shown here is `localhost` too, which other machines cannot reach. Use the server's name or IP address with the same port.
+
 ### Wizard
 
 Run the MSI on the agent machine:
@@ -118,6 +164,13 @@ Run the MSI on the agent machine:
    - **Server address**: The address of the web app, for example `http://rpa-server:3000`.
    - **Registration token**: The token from the page above.
    - **Test connection** tries it; *Next* checks it as well.
+   - When you install again on a machine already registered with the same server, you can leave the token empty to keep the stored one.
+
+   ```figure
+   agent-server
+   The Botream server page.
+   ```
+
 4. **This machine**
    - **Agent name**: The name shown in the web app when choosing where a task runs.
    - How it runs:
@@ -128,9 +181,21 @@ Run the MSI on the agent machine:
      | **Unattended robot** | Windows signs in automatically on every start and the agent runs all the time. For machines that run tasks for the business: it takes a **Runner** license seat and is the only kind that runs schedules and triggers. |
 
    - **Install the Botream extension in Chrome and Edge**: Needed to capture web elements; leave it checked.
+
+   ```figure
+   agent-machine
+   The This machine page (here for a robot machine).
+   ```
+
 5. **Automatic sign-in** (only when *Unattended robot* is chosen)
    - **Windows account**: `robot` for a local account, `COMPANY\robot` for a domain account. Preferably an account used only by the robot.
    - **Password**: The account is verified with Windows before the installation. Windows keeps the password encrypted (LSA secret); it is not written to a file or the registry.
+
+   ```figure
+   agent-robot
+   The Automatic sign-in page.
+   ```
+
 6. **Ready to install** — *Install*, then *Finish*.
 
 After the installation the **BotreamAgent** service runs, and the agent starts on the signed-in user's desktop (in the system tray) and connects to the server. On robot machines, restart Windows to test the automatic sign-in.
@@ -139,11 +204,17 @@ After the installation the **BotreamAgent** service runs, and the agent starts o
 
 ### Approving the agent
 
-If **Settings → Require approval for new agents** is on, a new machine must be approved under **Administration → Agents** before it runs tasks.
+If **Administration → Settings → Require approval for new agents** is on (the default), a new machine must be approved with **Approve** under **Administration → Agents** before it runs tasks. Until then its tray icon shows **Waiting for administrator approval**.
+
+![An agent waiting for approval](images/agents-list.png "ROBOT-03 waits for approval.")
 
 ### Browser extension
 
 Setup adds the Botream extension to the forced extension policy of Chrome and Edge; the extension is installed from the Botream server (`<server>/extension/update.xml`). Browsers accept this only on **domain-joined or otherwise managed** machines. If the extension does not install itself on an unmanaged machine, it has to be loaded by hand in developer mode.
+
+The extension's icon opens a window with the connection state:
+
+![Connected](images/extension-connected.png "Connected to the agent: ready to capture.") ![Agent not running](images/extension-not-running.png "Start the agent, then Try again.")
 
 ---
 
@@ -184,7 +255,7 @@ msiexec /i Botream-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<
 - Automatic updates can be turned off under **Administration → Settings → Update agents automatically**. The Agents list marks agents that are behind.
 - To update an agent by hand, run the new MSI on the machine; the saved settings are kept.
 
-Updating only works with packages that have a **higher version number**. A new package with the same version number is not installed over the existing installation and is not distributed to agents automatically: uninstall the installed one first (see *Uninstalling*), then install the new package. Settings, the database and the agent identity are kept when uninstalling, so a reinstallation finds them unchanged.
+A package with the same version number (a rebuild) installs over the installed one and replaces it; settings, the database and the agent identity are kept. Agents, however, only update themselves to a **higher version number**: install a package with the same number on the agent machines by hand.
 
 ---
 
@@ -193,7 +264,7 @@ Updating only works with packages that have a **higher version number**. A new p
 *Botream Server* or *Botream Agent* is removed under **Settings → Apps** (or Control Panel → Programs and Features).
 
 - When the **server** is removed, its service and firewall rule are deleted. The `C:\ProgramData\Botream\Server` folder (settings and logs) and the SQL database are **not deleted**; a reinstallation finds the settings. The license state (`HKLM\SOFTWARE\Botream\Server\License`) is kept as well.
-- When an **agent** is removed, its service, the browser extension policy and the automatic sign-in set up by the installation are removed. The machine's agent identity (`C:\ProgramData\Botream\agent.json`) is kept.
+- When an **agent** is removed, its service, the browser extension policy and the automatic sign-in set up by the installation are removed. The agent settings (`C:\ProgramData\Botream\agent.json`) and the machine's agent identity (`C:\ProgramData\Botream\identity.dat`) are kept.
 
 ---
 
@@ -206,6 +277,7 @@ Updating only works with packages that have a **higher version number**. A new p
 | Server service | **BotreamServer** (Local Service account, starts automatically) |
 | Agent program | `C:\Program Files\Botream Agent` |
 | Agent settings | `C:\ProgramData\Botream\agent.json` |
+| Agent identity | `C:\ProgramData\Botream\identity.dat` (only SYSTEM and administrators can open it) |
 | Agent service logs | `C:\ProgramData\Botream\logs\agent-service-*.log` |
 | Agent service | **BotreamAgent** (Local System account, starts automatically) |
 

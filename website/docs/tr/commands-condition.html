@@ -180,7 +180,7 @@
 case <span class="tok-param">--value:</span>Approved
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Book the invoice&quot;</span>
 case <span class="tok-param">--value:</span>Rejected
-    <span class="tok-cmd">mail</span> <span class="tok-param">--to:</span><span class="tok-var">$requester$</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice rejected&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$reason$</span>
+    <span class="tok-cmd">mail</span> <span class="tok-param">--action:</span>send <span class="tok-param">--to:</span><span class="tok-var">$requester$</span> <span class="tok-param">--subject:</span><span class="tok-str">&quot;Invoice rejected&quot;</span> <span class="tok-param">--body:</span><span class="tok-var">$reason$</span>
 case <span class="tok-param">--value:</span>1
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Priority one&quot;</span>
 default

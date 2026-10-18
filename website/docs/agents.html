@@ -111,7 +111,8 @@
 <p>Whoever looks at the agent&#39;s screen can follow a run:</p>
 <ul>
 <li><strong>Progress window</strong>: a small window at the bottom right that never takes the focus. It shows the status, the task name, the elapsed time, the current command, and the line it is on (for example <em>Line 12 of 40</em>) with a progress bar. You can drag it by its header; the close button hides it while the task keeps running.</li>
-<li><strong>The window in front</strong>: before each element action, the window it works in — the browser with the page&#39;s tab selected, or the desktop program — comes to the front (and is restored when minimized). Headless browsers have no window. (click, type, select…), a pointer moves to the element and an orange frame labelled with the action (for example <em>Click</em> or <em>Type</em>) marks it for about a second.</li>
+<li><strong>The window in front</strong>: before each element action, the window it works in — the browser with the page&#39;s tab selected, or the desktop program — comes to the front (and is restored when minimized). Headless browsers have no window.</li>
+<li><strong>Web actions</strong>: before each element action (click, type, select…), a pointer moves to the element and an orange frame labelled with the action (for example <em>Click</em> or <em>Type</em>) marks it for about a second.</li>
 <li><strong>Desktop actions</strong>: before each element action, the mouse pointer moves to the element and an orange frame surrounds it briefly.</li>
 </ul>
 <p>The progress window closes as soon as the run ends. The result appears in the web app that started the run and in the tray app&#39;s list of recent runs.</p>
@@ -130,7 +131,7 @@
 </ul>
 <h3 id="approving-and-retiring-agents"><a class="anchor" href="#approving-and-retiring-agents" aria-hidden="true">#</a>Approving and retiring agents</h3>
 <p>Administrators manage agents under <strong>Administration → Agents</strong>. A banner tells you how many agents are waiting for approval, and the <strong>Agents</strong> tab shows a badge with that number.</p>
-<p>The table lists every agent with its machine name and IP address, <strong>Status</strong>, <strong>Groups</strong>, <strong>Version</strong>, <strong>Runs</strong> (number of executions) and <strong>Last seen</strong>. Use the row&#39;s <strong>Approve</strong> button or its actions menu:</p>
+<p>The table lists every agent with its machine name and IP address, <strong>Status</strong>, <strong>Mode</strong> (<strong>Robot</strong>, <strong>Workstation</strong>, or <strong>Unknown</strong> for an older agent that does not report it and counts as a robot), <strong>Access</strong>, <strong>Groups</strong>, <strong>Version</strong>, <strong>Runs</strong> (number of executions) and <strong>Last seen</strong>. Use the row&#39;s <strong>Approve</strong> button or its actions menu:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -208,7 +209,7 @@
 </tbody></table>
 </div><p>The <a href="monitoring#dashboard">dashboard</a> shows the same live state for every agent, with a link to the run it is busy with.</p>
 <h2 id="agent-groups"><a class="anchor" href="#agent-groups" aria-hidden="true">#</a>Agent groups</h2>
-<p>A group lets a schedule run on whichever of several agents is free. Open <strong>Administration → Agents → Groups</strong> and click <strong>New group</strong>:</p>
+<p>A group lets a schedule (or a webhook or work queue <a href="triggers">trigger</a>) run on whichever of several agents is free. Open <strong>Administration → Agents → Groups</strong> and click <strong>New group</strong>:</p>
 <ul>
 <li><strong>Name</strong>, for example <em>Finance robots</em>.</li>
 <li><strong>Description</strong>: what these agents are for.</li>
@@ -235,19 +236,19 @@
 <td>The first idle, online and approved robot agent or workstation of your own (in name order).</td>
 </tr>
 <tr>
-<td>Schedule, an agent</td>
-<td>That agent.</td>
+<td>Schedule or trigger, an agent</td>
+<td>That agent; it must be an unattended robot agent.</td>
 </tr>
 <tr>
-<td>Schedule, a group</td>
-<td>The first free, online and approved member of the group.</td>
+<td>Schedule or trigger, a group</td>
+<td>The first free, online and approved robot member of the group.</td>
 </tr>
 <tr>
-<td>Schedule, <strong>Any available agent</strong></td>
-<td>The first free, online and approved agent.</td>
+<td>Schedule or trigger, <strong>Any available agent</strong></td>
+<td>The first free, online and approved robot agent.</td>
 </tr>
 </tbody></table>
-</div><p>Runs are not queued: when no suitable agent is free, a manual run is refused (for example <em>All online agents are busy</em>) and a scheduled run is recorded as <strong>Skipped</strong> and tries again at its next time.</p>
+</div><p>Manual runs are not queued: when no suitable agent is free, a manual run is refused (for example <em>All online agents are busy</em>). A scheduled run is recorded as <strong>Skipped</strong> and tries again at its next time, unless its schedule <a href="schedules#waiting-for-an-agent">waits for an agent</a>; a trigger event <a href="triggers#when-the-agent-is-busy">waits on the server</a>.</p>
 
     </article>
     <nav class="pager">

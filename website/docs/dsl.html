@@ -193,6 +193,11 @@
 <td>–</td>
 <td><code>endstep</code></td>
 </tr>
+<tr>
+<td><code>onerror</code></td>
+<td>–</td>
+<td><code>endonerror</code></td>
+</tr>
 </tbody></table>
 </div><h3 id="if-elseif-else"><a class="anchor" href="#if-elseif-else" aria-hidden="true">#</a>if / elseif / else</h3>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--condition:</span><span class="tok-var">$total$</span> &gt; 1000
@@ -258,7 +263,7 @@
 </tr>
 <tr>
 <td><code>imageexists</code>, <code>imagenotexists</code></td>
-<td><code>--image</code> (Capture picture), <code>--window</code>, <code>--similarity</code>, <code>--timeout</code></td>
+<td><code>--image</code> (Capture), <code>--window</code>, <code>--similarity</code>, <code>--timeout</code></td>
 <td>The picture is on the screen (or in the window) / is not</td>
 </tr>
 </tbody></table>
@@ -268,7 +273,7 @@
 <span class="tok-cmd">if</span> <span class="tok-param">--type:</span>fileexists <span class="tok-param">--path:</span>C:\In\*.xlsx
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;New workbooks are waiting&quot;</span>
 <span class="tok-cmd">endif</span></code></pre>
-<p>The element and picture conditions check what is on the screen in one block, instead of reading <code>capture --action:exists</code> into a variable and testing it with <code>if --type:boolean</code>. In the editor, Capture fills in the element (with its object properties table) and Capture picture marks the picture, just as for <code>capture</code>, <code>desktop</code> and <code>image</code>. <code>--timeout</code> waits up to that many seconds for the element or picture to appear (<code>…exists</code>) or to go away (<code>…notexists</code>) before deciding; without it the screen is checked once. A missing element, window or picture never fails the task: the condition is simply false (or true for the <code>not</code> forms).</p>
+<p>The element and picture conditions check what is on the screen in one block, instead of reading <code>capture --action:exists</code> into a variable and testing it with <code>if --type:boolean</code>. In the editor, Capture fills in the element (with its object properties table) and Capture next to Image marks the picture, just as for <code>capture</code>, <code>desktop</code> and <code>image</code>. <code>--timeout</code> waits up to that many seconds for the element or picture to appear (<code>…exists</code>) or to go away (<code>…notexists</code>) before deciding; without it the screen is checked once. A missing element, window or picture never fails the task: the condition is simply false (or true for the <code>not</code> forms).</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">if</span> <span class="tok-param">--type:</span>elementexists <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--timeout:</span>3
     <span class="tok-cmd">capture</span> <span class="tok-param">--action:</span>gettext <span class="tok-param">--dompath:</span><span class="tok-str">&quot;//div[@class='error']&quot;</span> <span class="tok-param">--output:</span>problem
     <span class="tok-cmd">throw</span> <span class="tok-param">--type:</span>business <span class="tok-param">--message:</span><span class="tok-str">&quot;The portal refused the invoice: <span class="tok-var">$problem$</span>&quot;</span>
@@ -339,13 +344,14 @@ endswitch</code></pre>
     <span class="tok-cmd">capture</span> <span class="tok-param">--browser:</span><span class="tok-var">$portal$</span> <span class="tok-param">--action:</span>click <span class="tok-param">--dompath:</span><span class="tok-str">&quot;#login&quot;</span>
 endretry</code></pre>
 <p>See <a href="error-handling#retry-block">Error handling and retries</a>.</p>
+<p><code>onerror</code> … <code>endonerror</code> is the task&#39;s error handler: one per task, on the main level, run only when an error no catch handled is about to fail the task. See <a href="error-handling#task-error-handler">The task error handler</a>.</p>
 <h3 id="step"><a class="anchor" href="#step" aria-hidden="true">#</a>step</h3>
 <p><code>step</code> groups commands under a description. It changes nothing about how they run.</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">step</span> <span class="tok-param">--description:</span><span class="tok-str">&quot;Read the input file&quot;</span>
     <span class="tok-cmd">csv</span> <span class="tok-param">--action:</span>read <span class="tok-param">--file:</span>C:\In\orders.csv <span class="tok-param">--output:</span>orders
 <span class="tok-cmd">endstep</span></code></pre>
 <h2 id="condition-expressions"><a class="anchor" href="#condition-expressions" aria-hidden="true">#</a>Condition expressions</h2>
-<p><code>--condition</code> of <code>if</code>, <code>elseif</code> and <code>loop --type:condition</code> is an expression:</p>
+<p><code>--condition</code> of <code>if</code>, <code>elseif</code> and <code>loop --type:condition</code> (and <code>retry --until</code>) is an expression:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>

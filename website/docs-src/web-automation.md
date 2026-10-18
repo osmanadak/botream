@@ -54,7 +54,7 @@ The other `browser` actions are `navigate`, `refresh`, `back`, `forward`, `scrol
 | Group | Actions |
 |---|---|
 | Mouse | `click`, `doubleclick`, `rightclick`, `hover` |
-| Input | `settext` (replaces the field's text), `clear`, `select`, `check`, `uncheck`, `sendkeys`, `focus`, `submit` |
+| Input | `settext` (replaces the field's text), `appendtext` (adds to it), `clear`, `select`, `selectindex`, `check`, `uncheck`, `sendkeys`, `focus`, `submit` |
 | Read | `gettext`, `getproperty`, `getattribute`, `exists`, `gettable`, `extract` |
 | Write | `setproperty` |
 | Wait and scroll | `waitfor`, `scrollto`, `scroll` |
@@ -67,7 +67,7 @@ capture --browser:$shop$ --action:getproperty --dompath:"//h1" --property:text -
 capture --browser:$shop$ --action:exists --dompath:"//div[@class='error']" --output:hasError
 ```
 
-`--property` for `getproperty` takes `text`, `value`, `innerhtml`, `outerhtml` or any HTML attribute. Every element action waits for the element up to `--timeout` (30 seconds by default) and can be repeated with `--retry` and `--retryinterval`.
+`--property` for `getproperty` takes `text`, `value`, `innerhtml`, `outerhtml`, a state (`visible`, `enabled`, `checked`), the drop-down's `selectedtext`, `selectedindex` or `itemcount`, the position (`x`, `y`, `width`, `height`), `tag`, or any HTML attribute. Every element action waits for the element up to `--timeout` (30 seconds by default) and can be repeated with `--retry` and `--retryinterval`.
 
 ## Capturing elements
 
@@ -76,7 +76,7 @@ You rarely write selectors yourself. Select a `capture` command in the editor an
 - **Elements are highlighted** as you move the mouse. Press **Esc** to cancel: Botream asks **Cancel the capture?** first (**Enter** cancels, **Esc** again keeps capturing).
 - **Where you can capture:** in Chrome or Edge with the Botream Element Capture extension installed (see [Install the extension](install-extension.html)), and in the Chrome and Edge windows your tasks opened. Those run with a fresh profile without the extension, so the agent shows the picker in them itself.
 - **Which page comes forward:** when the command has a `--browser:$page$` whose `browser --action:open` has a fixed address, that tab is brought to the front.
-- **Requirements:** the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer, with the agent you last captured with in this browser already selected.
+- **Requirements:** the Botream Agent must run on the computer you are working on. When several agents are online, the dialog asks you to choose the one on this computer, with the agent you last captured with in this browser (else your own workstation) already selected.
 
 The capture fills **Selector** (`--dompath`), the **Object properties** table and a screenshot of the page with the element framed in red; click the screenshot to see it in full.
 
@@ -281,7 +281,7 @@ capture --browser:$shop$ --action:sendkeys --dompath:"#search" --keys:"laptop[EN
 capture --browser:$shop$ --action:sendkeys --dompath:"#grid" --keys:"[CTRL+A][CTRL+C]"
 ```
 
-- Special keys and shortcuts go in brackets: `[TAB]`, `[ESC]`, `[DOWN]`, `[CTRL+A]`. Use `[[` for a literal `[`. The **Insert key** menu next to **Keys to send** lists the common ones.
+- Special keys and shortcuts go in brackets: `[TAB]`, `[ESC]`, `[DOWN]`, `[CTRL+A]`. Use `[[` for a literal `[`. **Keys to send** shows the special keys as key caps, and **Insert key** next to it opens a key palette with a **Key combination** builder (see [Sending keys](desktop-automation.html#sending-keys)).
 - Unlike `settext`, the field is not cleared first.
 - Keys after one that moves the focus (such as `[TAB]`) go where the focus went.
 

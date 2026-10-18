@@ -69,6 +69,7 @@
 </tr>
 </tbody></table>
 </div><p>Administrators also see every agent, its status and its version under <strong>Administration → Agents</strong>.</p>
+<p>If the agent was installed as a workstation, only its owner and people with <strong>Manage agents</strong> may capture and run tasks on it. An agent manager makes you its owner with <strong>Set owner…</strong> in the agent&#39;s actions menu on that page (see <a href="agents#who-may-use-an-agent-by-hand">Agents</a>).</p>
 <h2 id="3-create-a-task"><a class="anchor" href="#3-create-a-task" aria-hidden="true">#</a>3. Create a task</h2>
 <ol>
 <li>In the sidebar, open <strong>Tasks</strong>.</li>
@@ -98,10 +99,10 @@
 <li>Open <code>https://example.com</code> in a Chrome tab on your computer. Capture picks the element in your own browser, not in the one the task opens.</li>
 <li>Add a <strong>Capture</strong> command. Set <strong>Action</strong> to <code>gettext</code>, <strong>Browser</strong> to <code>$page$</code> and <strong>Output</strong> to <code>heading</code>.</li>
 <li>Click <strong>Capture</strong> next to <strong>Selector</strong>. The dialog says <strong>Switch to Chrome and click the element</strong>.</li>
-<li>Switch to the Chrome tab. Elements are highlighted as you move the mouse; click the heading <strong>Example Domain</strong>. The click does not reach the page, and <strong>Esc</strong> cancels.</li>
+<li>Switch to the Chrome tab. Elements are highlighted as you move the mouse; click the heading <strong>Example Domain</strong>. The click does not reach the page, and <strong>Esc</strong> asks whether to cancel the capture.</li>
 <li>Back in the editor, if several ways to find the element were found, pick one (the first is marked <strong>Recommended</strong>) and click <strong>Use selected</strong>.</li>
 </ol>
-<p><strong>Selector</strong> is now filled in. If several agents are online, the dialog first asks you to choose the one on this computer.</p>
+<p><strong>Selector</strong> is now filled in. If several agents are online, the dialog first asks you to choose the one on this computer; the agent you last captured with in this browser (or your own workstation) is already selected.</p>
 <blockquote class="callout note"><p><strong>Note:</strong> Capture needs the Botream Agent tray app on this computer and the Botream Element Capture extension in Chrome. If the dialog reports a problem, see <a href="install-extension#troubleshooting">Install the browser extension</a>.</p>
 </blockquote>
 <h3 id="log-and-show-the-result"><a class="anchor" href="#log-and-show-the-result" aria-hidden="true">#</a>Log and show the result</h3>

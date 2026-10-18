@@ -46,7 +46,7 @@ Open **Triggers** (**Manage triggers** permission, Developer by default) and cli
 |---|---|
 | **Name** | For example *New invoices*. |
 | **Task** | The task to run. Tasks without a public version are disabled. |
-| **Agent** | File, mail and hotkey triggers: the agent that watches and runs the task. Webhook and work queue triggers: **Any available agent**, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen. |
+| **Agent (watches and runs)** / **Runs on** | File, mail and hotkey triggers: the agent that watches and runs the task. Webhook and work queue triggers: **Any available agent**, an agent group or one agent. Triggers run only on unattended robot agents; workstation agents cannot be chosen. |
 | **Active** | Whether the trigger starts the task. |
 
 ### File triggers {#file-triggers}
@@ -85,7 +85,7 @@ curl -X POST "https://rpa-server/api/hooks/12" \
 ```
 
 - The token goes in the `X-Botream-Token` header, or as `?token=` in the address. A wrong or missing token answers `404`, as if the trigger did not exist.
-- The answer is `202` with `{"status": "Started", "executionId": "1042"}`, or `"Queued"` when no agent is free; a trigger that is turned off answers `409`.
+- The answer is `202` with `{"status": "Started", "executionId": "1042"}`, or `"Queued"` when no agent is free; a trigger that is turned off, or whose run cannot start (for example its task was deleted), answers `409` with the reason in `message`.
 - **New token** in the trigger's menu replaces the token; the old one stops working at once.
 - The address needs no sign-in. Publish it to the systems that call it only, preferably over HTTPS.
 
@@ -113,8 +113,9 @@ endloop
 - The server checks the queue as soon as items are added (by a task, on the **Queues** page or through the API) or a failed item is put back, when a run ends and an agent becomes free, and every few seconds.
 - With **Runs at once** above 1, one more run starts at each check while more items wait than runs are going, up to that number.
 - Items left when a run ends (added meanwhile, or put back for a retry) start the next run.
-- A run that took **no** item, for example a task that does not use the queue or fails at once, is not started again until new items arrive. The trigger shows *The last run took no item from the queue* meanwhile.
+- A run that took **no** item, for example a task that does not use the queue or fails at once, is not started again until new items arrive. The trigger shows **Problem** (*The last run took no item from the queue: new items start the task again*) meanwhile.
 - When no agent is free, the trigger shows **Waiting for an agent** and the server tries again at the next check. The items wait in the queue, so nothing is dropped.
+
 ## When the agent is busy {#when-the-agent-is-busy}
 
 An agent runs one task at a time. An event that finds no free agent waits on the server, and the trigger shows **Waiting for an agent** with the number of waiting events. The server tries again every few seconds, oldest event first. Events wait up to an hour (and at most 1,000 per trigger); then they are dropped and the trigger says so. Waiting events are kept in the database, so they survive a server restart. Turning a trigger off drops its waiting events.
