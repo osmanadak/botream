@@ -69,6 +69,9 @@ export const localCopyDtoSchema = z.object({
 });
 export type LocalCopyDto = z.infer<typeof localCopyDtoSchema>;
 
+/** The longest run time a task may set: 7 days. */
+export const MAX_RUN_MINUTES = 7 * 24 * 60;
+
 export const taskSummaryDtoSchema = z.object({
   id: z.number().int(),
   name: z.string(),
@@ -87,6 +90,8 @@ export const taskSummaryDtoSchema = z.object({
   performance: taskPerformanceSettingsSchema.extend({ businessUnitName: z.string().nullable() }),
   /** What self-healing may do in this task's runs; null: the system setting (Settings → Self-healing). */
   healingPolicy: z.enum(HEALING_POLICIES).nullable(),
+  /** A run still going after this many minutes is stopped and fails; null: no limit. */
+  maxRunMinutes: z.number().int().nullable(),
 });
 export type TaskSummaryDto = z.infer<typeof taskSummaryDtoSchema>;
 export const taskListSchema = z.array(taskSummaryDtoSchema);
@@ -148,6 +153,8 @@ export const updateTaskRequestSchema = z.object({
   folderId: z.number().int().positive().nullable().optional(),
   performance: taskPerformanceSettingsSchema.partial().optional(),
   healingPolicy: z.enum(HEALING_POLICIES).nullable().optional(),
+  /** 1 minute to 7 days; null removes the limit. */
+  maxRunMinutes: z.number().int().min(1).max(MAX_RUN_MINUTES).nullable().optional(),
 });
 export type UpdateTaskRequest = z.infer<typeof updateTaskRequestSchema>;
 

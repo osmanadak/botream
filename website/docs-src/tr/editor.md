@@ -15,7 +15,7 @@ Otomasyonlarınızı görmek için **Tasks** sayfasını açın. Üstteki anahta
 
 - Soldaki **FOLDERS** görevleri düzenler. Başlığın yanındaki **New folder** düğmesi seçili klasörün içinde bir klasör oluşturur; bir klasörün menüsünde **New subfolder**, **Rename** ve **Delete** bulunur (yalnızca boş bir klasör silinebilir). **All tasks** tüm görevleri gösterir.
 - **New task** bir **Name**, bir **Description** ve bir **Folder** ister. Yeni görevler yerel çalışma alanınızda başlar ve düzenleyicide açılır.
-- Bir görevin menüsünde (**⋯**) çalışma alanı eylemleri, **Edit details** ve **Delete** bulunur. **Edit details** ayrıca görevin performans ayarlarını ve **Self-healing** seçimini (**When an element is not found**) içerir; bkz. [Elementleri bulma](finding-elements.html).
+- Bir görevin menüsünde (**⋯**) çalışma alanı eylemleri, **Edit details** ve **Delete** bulunur. **Edit details** ayrıca görevin performans ayarlarını ve **Self-healing** seçimini (**When an element is not found**; bkz. [Elementleri bulma](finding-elements.html)) ve **Run time limit** değerini (bkz. [Görevleri çalıştırma](running-tasks.html#run-time-limit)) içerir.
 - Bir görevi düzenleyicide açmak için üzerine tıklayın.
 
 > **Not:** Görevleri yalnızca **Edit tasks** yetkisine sahip kullanıcılar (varsayılan olarak Developer) oluşturup değiştirebilir. Genel sürüm düzenleyicide salt okunurdur; değiştirmek için görevi çekin.

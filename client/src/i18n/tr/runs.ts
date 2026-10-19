@@ -104,6 +104,11 @@ const tr: Record<string, string> = {
   'e.g. {example}': 'örn. {example}',
   'Loops inside the task can measure their rounds on their own:': 'Görevin içindeki döngüler turlarını kendileri ölçebilir:',
   'Self-healing': 'Self-healing (kendi kendini onarma)',
+  'Run time limit': 'Çalışma süresi sınırı',
+  'Stop a run after': 'Çalıştırmayı şu süreden sonra durdur',
+  'A run still going after this time is stopped and fails, so the failure email goes out. Empty: no limit. Debug runs are not stopped.':
+    'Bu süreden sonra hâlâ devam eden çalıştırma durdurulur ve başarısız sayılır; böylece hata e-postası gider. Boş: sınır yok. Hata ayıklama çalıştırmaları durdurulmaz.',
+  minutes: 'dakika',
   'When an element is not found': 'Bir öğe bulunamadığında',
   'Suggest only suits tasks whose clicks must never go to a wrong element: runs fail as before, and the editor shows the element self-healing would have used. Tasks called through runtask follow their own setting.':
     'Yalnızca önermek, tıklamaları asla yanlış öğeye gitmemesi gereken görevlere uygundur: çalıştırmalar eskisi gibi başarısız olur ve düzenleyici self-healing’in kullanacağı öğeyi gösterir. runtask ile çağrılan görevler kendi ayarlarını izler.',

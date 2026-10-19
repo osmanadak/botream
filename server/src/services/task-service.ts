@@ -85,6 +85,7 @@ function toSummary(task: TaskWithRelations): TaskSummaryDto {
       humanSeconds: task.humanSeconds,
     },
     healingPolicy: parseHealingPolicy(task.healingPolicy),
+    maxRunMinutes: task.maxRunMinutes,
   };
 }
 
@@ -252,6 +253,7 @@ export class TaskService {
         ...(performance.unitCount !== undefined ? { unitCount: performance.unitCount } : {}),
         ...(performance.humanSeconds !== undefined ? { humanSeconds: performance.humanSeconds } : {}),
         ...(input.healingPolicy !== undefined ? { healingPolicy: input.healingPolicy } : {}),
+        ...(input.maxRunMinutes !== undefined ? { maxRunMinutes: input.maxRunMinutes } : {}),
       },
     });
     await this.audit.record({

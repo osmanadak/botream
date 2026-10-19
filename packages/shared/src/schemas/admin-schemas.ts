@@ -205,6 +205,17 @@ export const SETTING_DEFINITIONS = {
     description: 'Runs started from the editor, the task list or the API also send the email above when they fail.',
     defaultValue: false,
   },
+  'notifications.longRunFactor': {
+    type: 'number',
+    category: 'Notifications',
+    label: 'Email when a run takes longer than usual',
+    description:
+      "The addresses above get an email when a run is still going after this many times its task's average run time of the last 30 days (at least 3 completed runs; runs shorter than 2 minutes and runs from the editor are left out). The run keeps going. 0 turns it off.",
+    defaultValue: 3,
+    min: 0,
+    max: 100,
+    unit: '×',
+  },
   'notifications.selectorHealthEmails': {
     type: 'string',
     category: 'Notifications',

@@ -26,6 +26,8 @@ export const AUDIT_ACTIONS = {
   executionResume: 'EXECUTION_RESUME',
   /** stoptask/pausetask/resumetask --name: a run stopped, paused or resumed another task's runs. */
   executionTaskControl: 'EXECUTION_TASK_CONTROL',
+  /** A run went past its task's maximum run time and the server stopped it. */
+  executionTimeout: 'EXECUTION_TIMEOUT',
   agentConnectRejected: 'AGENT_CONNECT_REJECTED',
   directoryTest: 'DIRECTORY_TEST',
   triggerCreate: 'TRIGGER_CREATE',

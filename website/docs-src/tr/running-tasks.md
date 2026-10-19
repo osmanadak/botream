@@ -104,6 +104,13 @@ resumetask --name:Export
 
 Başka bir görevin çalıştırmalarını durdurmak, duraklatmak ve devam ettirmek, web uygulamasındaki **Pause** ve **Resume** gibi [denetim kaydına](monitoring.html#audit-log) yazılır.
 
+## Çalışma süresi sınırı ve uzun çalıştırmalar {#run-time-limit}
+
+Takılan bir robot (yanıt bekleyen bir iletişim kutusu, hiç yüklenmeyen bir sayfa) başka türlü ajanını bütün gece meşgul ederdi. İki önlem bunu yakalar:
+
+- **Çalışma süresi sınırı:** görev listesinde **Edit details**'i seçin; **Task details** içinde, **Run time limit** altında **Stop a run after** değerini girin (dakika, en fazla 7 gün). Sunucu her 30 saniyede bir denetler: bu süreden sonra hâlâ devam eden çalıştırma durdurulur ve *Stopped: the run went past the task's maximum run time of n minutes* mesajıyla **başarısız** olur. Hata e-postası (Settings → Notifications) ve AI hata analizi diğer başarısız çalıştırmalarda olduğu gibi uygulanır; durdurma [denetim kaydına](monitoring.html#audit-log) `EXECUTION_TIMEOUT` olarak yazılır. Boş bırakmak sınır olmadığı anlamına gelir. Hata ayıklama çalıştırmaları hiçbir zaman durdurulmaz.
+- **Her zamankinden uzun:** [Ayarlar](settings.html) → Notifications içindeki **Email when a run takes longer than usual** (varsayılan 3 ×), bir çalıştırma görevinin son 30 gündeki ortalama çalışma süresinin bu kadar katını geçtiği hâlde devam ediyorsa **Email when a run fails** adreslerine bir kez e-posta gönderir. Görevin en az 3 tamamlanmış çalıştırması gerekir; 2 dakikadan kısa çalıştırmalar ve editörden başlatılanlar sayılmaz. Çalıştırma devam eder: takıldıysa sayfasından durdurun. 0 e-postayı kapatır.
+
 ### Canlı günlük {#live-log}
 
 Görev çalışırken günlük akış hâlinde gelir. Her satır zamanı, düzeyi (**DBG**, **INF**, **WRN**, **ERR**), görevdeki satır numarasını (komutu görmek için üzerine gelin) ve mesajı gösterir.

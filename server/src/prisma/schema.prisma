@@ -223,6 +223,8 @@ model Task {
   humanSeconds       Float?
   /// Self-healing in this task's runs: auto, suggest or off; null follows Settings → Self-healing.
   healingPolicy      String?   @db.VarChar(10)
+  /// A run still going after this many minutes is stopped and fails; null: no limit.
+  maxRunMinutes      Int?
   /// Documentation written by people (Markdown); the technical summary is generated from the commands on request.
   technicalDescription     String?   @db.NVarChar(Max)
   developerNotes           String?   @db.NVarChar(Max)

@@ -70,6 +70,10 @@ const tr: Record<string, string> = {
   'Runs started from the editor, the task list or the API also send the email above when they fail.': 'Editörden, görev listesinden veya API üzerinden başlatılan çalıştırmalar da başarısız olunca yukarıdaki e-postayı gönderir.',
   'Daily selector health report': 'Günlük seçici sağlığı raporu',
   'Comma separated addresses that get a daily email listing the selectors that are broken, healed, found by a fallback or drifting (sent only when there are any). Needs the mail settings below.': 'Bozuk, iyileştirilmiş, bir yedekle bulunmuş veya kayan seçicileri listeleyen günlük e-postayı alan, virgülle ayrılmış adresler (yalnızca böyle seçiciler varsa gönderilir). Aşağıdaki posta ayarlarını gerektirir.',
+  'Email when a run takes longer than usual': 'Bir çalıştırma her zamankinden uzun sürünce e-posta gönder',
+  "The addresses above get an email when a run is still going after this many times its task's average run time of the last 30 days (at least 3 completed runs; runs shorter than 2 minutes and runs from the editor are left out). The run keeps going. 0 turns it off.":
+    'Bir çalıştırma, görevinin son 30 gündeki ortalama çalışma süresinin bu kadar katı geçtiği hâlde devam ediyorsa yukarıdaki adreslere e-posta gider (en az 3 tamamlanmış çalıştırma gerekir; 2 dakikadan kısa çalıştırmalar ve editörden başlatılanlar sayılmaz). Çalıştırma devam eder. 0 kapatır.',
+  '×': '×',
   'Send the selector health report at': 'Seçici sağlığı raporunun gönderilme saati',
   'Hour of the day (server time, 0–23) when the daily report covering the last 24 hours is sent.': 'Son 24 saati kapsayan günlük raporun gönderildiği saat (sunucu saati, 0–23).',
   'h': 'sa',

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { App, Divider, Form, Input, InputNumber, Modal, Segmented, Select, Switch, TreeSelect } from 'antd';
 import { AppstoreOutlined, FileOutlined, FolderOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { parseDsl, type FolderDto, type HealingPolicy, type TaskSummaryDto, type TaskTemplate } from '@task1/shared';
+import { MAX_RUN_MINUTES, parseDsl, type FolderDto, type HealingPolicy, type TaskSummaryDto, type TaskTemplate } from '@task1/shared';
 import { newId } from '@/components/Editor/editorActions';
 import { TemplateGallery } from '@/components/Templates/TemplateGallery';
 import { templateTaskDefaults } from '@/components/Templates/templateTexts';
@@ -21,6 +21,8 @@ interface TaskFormValues {
   unitCount: number;
   humanSeconds?: number | null;
   healingPolicy: HealingPolicy | 'default';
+  /** Empty: no limit. */
+  maxRunMinutes?: number | null;
 }
 
 const HEALING_OPTIONS: { value: HealingPolicy | 'default'; label: string }[] = [
@@ -82,6 +84,7 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
             unitCount: task.performance.unitCount,
             humanSeconds: task.performance.humanSeconds,
             healingPolicy: task.healingPolicy ?? 'default',
+            maxRunMinutes: task.maxRunMinutes,
           }
         : { folderId: defaultFolderId ?? undefined, measurePerformance: false, unitCount: 1 },
     );
@@ -107,6 +110,7 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
               humanSeconds: values.humanSeconds ?? null,
             },
             healingPolicy: values.healingPolicy === 'default' ? null : values.healingPolicy,
+            maxRunMinutes: values.maxRunMinutes ?? null,
           },
         });
         message.success(t('Task updated'));
@@ -236,6 +240,16 @@ export function TaskFormModal({ open, task, folders, defaultFolderId, onClose, o
               extra={t('Suggest only suits tasks whose clicks must never go to a wrong element: runs fail as before, and the editor shows the element self-healing would have used. Tasks called through runtask follow their own setting.')}
             >
               <Select options={HEALING_OPTIONS} />
+            </Form.Item>
+            <Divider orientation="left" plain style={{ margin: '16px 0 12px' }}>
+              <span style={{ color: palette.textMuted, fontSize: 13 }}>{t('Run time limit')}</span>
+            </Divider>
+            <Form.Item
+              name="maxRunMinutes"
+              label={t('Stop a run after')}
+              extra={t('A run still going after this time is stopped and fails, so the failure email goes out. Empty: no limit. Debug runs are not stopped.')}
+            >
+              <InputNumber min={1} max={MAX_RUN_MINUTES} precision={0} className="w-full" addonAfter={t('minutes')} placeholder={t('No limit')} />
             </Form.Item>
           </>
         ) : (

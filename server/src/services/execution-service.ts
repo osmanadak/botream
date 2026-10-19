@@ -235,6 +235,8 @@ export class ExecutionService {
   private readonly pausedRuns = new Map<string, PauseState>();
   /** Picking an agent and recording the run happen one start at a time, so two starts never pick the same free agent. */
   private agentClaims: Promise<unknown> = Promise.resolve();
+  /** Runs stopped for going past their task's maximum run time, with the reason: the agent's "Cancelled" becomes this failure. */
+  private readonly timedOut = new Map<string, string>();
 
   /** Called after every execution reaches a final status (notifications, metrics). */
   onFinished(listener: (execution: ExecutionDto) => void): void {
@@ -558,6 +560,39 @@ export class ExecutionService {
     return count;
   }
 
+  /**
+   * Stops the runs that went past their task's maximum run time (Task details → Run time limit).
+   * They end as Failed with the reason, so failure emails and the failure analysis apply. Debug
+   * runs are left alone: someone is stepping through them. Returns the runs stopped.
+   */
+  async stopOverdue(now = new Date()): Promise<string[]> {
+    const running = await this.prisma.execution.findMany({
+      where: { status: 'Running', startedAt: { not: null }, task: { maxRunMinutes: { not: null } } },
+      select: { id: true, agentId: true, startedAt: true, triggeredById: true, task: { select: { maxRunMinutes: true } } },
+    });
+    const stopped: string[] = [];
+    for (const run of running) {
+      const id = run.id.toString();
+      const limit = run.task.maxRunMinutes!;
+      if (this.timedOut.has(id) || this.debugSessions.has(id) || now.getTime() - run.startedAt!.getTime() < limit * 60_000) continue;
+      const reason = `Stopped: the run went past the task's maximum run time of ${limit} minute${limit === 1 ? '' : 's'}`;
+      this.timedOut.set(id, reason);
+      stopped.push(id);
+      // Recorded first: whoever sees the failed run finds why in the audit log.
+      await this.audit.record({
+        userId: run.triggeredById,
+        action: AUDIT_ACTIONS.executionTimeout,
+        entityType: 'Execution',
+        entityId: id,
+        details: { maxRunMinutes: limit },
+        ipAddress: null,
+      });
+      const delivered = await this.hub.sendToAgent(run.agentId, AGENT_EVENTS.cancel, { executionId: id, by: 'run time limit', message: reason });
+      if (!delivered) await this.finish(id, 'Failed', null, reason);
+    }
+    return stopped;
+  }
+
   // ─── Debugging ──────────────────────────────────────────────────────
 
   /** The stopped state of a debug run, for an IDE that subscribes while it is stopped. */
@@ -774,7 +809,10 @@ export class ExecutionService {
       };
       await this.prisma.executionFailure.upsert({ where: { executionId: owned.id }, create: { executionId: owned.id, ...data }, update: data });
     }
-    await this.finish(payload.executionId, payload.status, payload.outputs ?? null, error);
+    // A run the server stopped for its run time limit failed, whatever the agent calls it.
+    const timeout = this.timedOut.get(payload.executionId);
+    if (timeout && payload.status === 'Cancelled') await this.finish(payload.executionId, 'Failed', payload.outputs ?? null, timeout);
+    else await this.finish(payload.executionId, payload.status, payload.outputs ?? null, error);
   }
 
   /** Where and with which values a run failed; null for runs without details (older agents, cancelled runs). */
@@ -830,6 +868,7 @@ export class ExecutionService {
         errorMessage,
       },
     });
+    this.timedOut.delete(executionId);
     if (updated.count > 0) {
       this.endDebugSession(executionId);
       this.pausedRuns.delete(executionId);

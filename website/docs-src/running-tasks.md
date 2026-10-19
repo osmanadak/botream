@@ -104,6 +104,13 @@ resumetask --name:Export
 
 Stopping, pausing and resuming another task's runs is recorded in the [audit log](monitoring.html#audit-log), as are **Pause** and **Resume** in the web app.
 
+## Run time limit and long runs {#run-time-limit}
+
+A robot that hangs (a dialog waiting for an answer, a page that never loads) would otherwise keep its agent busy all night. Two safeguards catch it:
+
+- **Run time limit:** in the task list, choose **Edit details**; in **Task details**, under **Run time limit**, set **Stop a run after** (minutes, up to 7 days). The server checks every 30 seconds: a run still going after this time is stopped and **fails** with the message *Stopped: the run went past the task's maximum run time of n minutes*. The failure email (Settings → Notifications) and the AI failure analysis apply as to any failed run, and the stop is recorded in the [audit log](monitoring.html#audit-log) as `EXECUTION_TIMEOUT`. Empty means no limit. Debug runs are never stopped.
+- **Longer than usual:** **Email when a run takes longer than usual** in [Settings](settings.html) → Notifications (3 × by default) emails the addresses of **Email when a run fails** once, when a run is still going after that many times its task's average run time of the last 30 days. It needs at least 3 completed runs of the task; runs shorter than 2 minutes and runs from the editor are left out. The run keeps going: stop it on its page if it is stuck. 0 turns the email off.
+
 ### Live log
 
 The log streams in while the task runs. Each line shows the time, the level (**DBG**, **INF**, **WRN**, **ERR**), the line number in the task (hover it for the command) and the message.

@@ -15,7 +15,7 @@ See [Versions and workspaces](versions.html) for pull, push and clone.
 
 - **FOLDERS** on the left organize tasks. The **New folder** button next to the heading creates a folder inside the selected one; a folder's menu has **New subfolder**, **Rename** and **Delete** (only an empty folder can be deleted). **All tasks** shows every task.
 - **New task** asks for a **Name**, a **Description** and a **Folder**. New tasks start in your local workspace and open in the editor.
-- A task's menu (**⋯**) has the workspace actions, **Edit details** and **Delete**. **Edit details** also holds the task's performance settings and its **Self-healing** choice (**When an element is not found**); see [Finding elements](finding-elements.html).
+- A task's menu (**⋯**) has the workspace actions, **Edit details** and **Delete**. **Edit details** also holds the task's performance settings and its **Self-healing** choice (**When an element is not found**; see [Finding elements](finding-elements.html)) and its **Run time limit** (see [Running tasks](running-tasks.html#run-time-limit)).
 - Click a task to open it in the editor.
 
 > **Note:** Only users with the **Edit tasks** permission (Developer by default) create and change tasks. A public version is read-only in the editor; pull the task to change it.

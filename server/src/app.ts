@@ -47,6 +47,7 @@ import { AiClient, type FetchLike } from './services/ai-client.js';
 import { AiTaskService } from './services/ai-task-service.js';
 import { FailureAnalysisService } from './services/failure-analysis-service.js';
 import { HealingService } from './services/healing-service.js';
+import { RunWatchService } from './services/run-watch-service.js';
 import { SelectorHealthService } from './services/selector-health-service.js';
 import { AiCommandService } from './services/ai-command-service.js';
 import { AiExploreService } from './services/ai-explore-service.js';
@@ -119,6 +120,8 @@ export interface BuildAppOptions {
   directoryConnect?: DirectoryConnect;
   /** How often events waiting for a free agent are retried (default 10 s; tests use less). */
   triggerRetryMs?: number;
+  /** How often running executions are checked for their run time limit and unusual length (default 30 s; tests use less). */
+  runWatchMs?: number;
   /** Replaces the UDP sender of Wake-on-LAN packets (tests). */
   wakeSender?: WakeSender;
   /** PEM of the key that verifies license files (default: the built-in one; tests use their own). */
@@ -285,7 +288,11 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   await app.register(queueRoutes, { prefix: '/api', queueService });
   const healthService = new HealthService(app.prisma, scheduler, hub, options.scheduler !== false);
   await app.register(systemRoutes, { prefix: '/api/system', healthService });
+  // Runs past their task's run time limit are stopped; runs far longer than usual are emailed.
+  const runWatchService = new RunWatchService(app.prisma, executionService, settingsService, mailService, app.log);
+  executionService.onFinished((execution) => runWatchService.onExecutionFinished(execution));
   app.addHook('onClose', async () => {
+    runWatchService.stop();
     maintenanceService.stop();
     selectorHealthService.stop();
     healthService.stop();
@@ -330,6 +337,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   if (options.scheduler !== false) {
     maintenanceService.start();
     selectorHealthService.start();
+    runWatchService.start(options.runWatchMs);
     triggerService.start(options.triggerRetryMs, (error) => app.log.error({ err: error }, 'Retrying queued trigger events failed'));
     await scheduler.start(() => scheduleService.processDue());
   }
