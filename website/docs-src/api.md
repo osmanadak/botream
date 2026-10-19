@@ -112,7 +112,7 @@ The table summarizes the main groups. The Swagger UI describes most routes in de
 | Queues | `GET /api/queues`, `GET /api/queues/{id}/items`; create and change queues, `POST /api/queues/{id}/items` to add items, retry and delete items | Manage queues (read: also Run tasks) |
 | Vaults | `GET /api/vaults`, `GET /api/vaults/{id}/credentials`, credential routes (subject to the user's vault access); creating vaults and granting access needs Manage vaults. No route ever returns a password. | Run tasks, Use every vault, Manage vaults / Manage vaults |
 | Agents | `GET /api/agents` (live status), `GET /api/agent-groups`; approve and manage agents under `/api/admin/agents`, manage groups | Run tasks (and the other permissions that pick agents) / Manage agents |
-| Self-healing | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary` | Edit tasks (summary: also Run tasks) |
+| Self-healing | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary`, `POST /api/selector-health/lookup` | Edit tasks (summary: also Run tasks) |
 | Performance | `GET /api/performance`, `GET /api/performance/export` (Excel), business units | See performance (business unit list: also Edit tasks) |
 | AI | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Edit tasks; analysis: Run tasks or See all runs |
 | Administration | `/api/users`, `/api/roles` (`GET /api/roles/names`: any signed-in user), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |

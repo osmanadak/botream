@@ -137,6 +137,32 @@
 <li><strong>Scope</strong>: <strong>Whole runs</strong> veya <strong>Loop rounds</strong> (boşsa her ikisi).</li>
 </ul>
 <h3 id="totals"><a class="anchor" href="#totals" aria-hidden="true">#</a>Toplamlar</h3>
+<p>İlk satır robotların ne kazandırdığını gösterir:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kart</th>
+<th>Gösterdiği</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Full-time employees (FTE)</strong></td>
+<td>Robotların işinin kaç tam zamanlı çalışana karşılık geldiği (aşağıya bakın)</td>
+</tr>
+<tr>
+<td><strong>Human work taken over</strong></td>
+<td>Başarılı kayıtların insan süresi ve aynı hızla bir yılda devralınacak iş</td>
+</tr>
+<tr>
+<td><strong>Labour cost saved</strong></td>
+<td>Devralınan insan işi × bir çalışma saatinin maliyeti ve aynı hızla bir yıllık tutar</td>
+</tr>
+<tr>
+<td><strong>Time saved</strong></td>
+<td>İnsan süresi eksi robot süresi ve robotların ne kadar hızlı olduğu</td>
+</tr>
+</tbody></table>
+</div><p>İkinci satır iş hacmini gösterir:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -156,19 +182,54 @@
 <td><strong>Robot time</strong></td>
 <td>Robotların ihtiyaç duyduğu süre</td>
 </tr>
+</tbody></table>
+</div><p>Kartların altındaki <strong>Work taken over per day</strong> grafiği, devralınan insan işini robot süresiyle gün gün karşılaştırır (92 günden uzun dönemlerde ay ay).</p>
+<h3 id="fte-and-cost"><a class="anchor" href="#fte-and-cost" aria-hidden="true">#</a>FTE ve maliyet</h3>
+<p><strong>FTE</strong> (tam zamanlı çalışan eşdeğeri) &quot;bu iş kaç kişiyi tam zamanlı meşgul ederdi&quot; sorusunu yanıtlar:</p>
+<blockquote class="callout note"><p>FTE = başarılı kayıtların insan saati ÷ dönem boyunca bir FTE&#39;nin çalışma saati</p>
+</blockquote>
+<p>Örneğin 1 FTE = ayda 160 çalışma saati iken, 30 günde 480 saatlik insan işini devralan robotlar yaklaşık 3,04 FTE&#39;ye (30 gün, FTE&#39;nin 157,7 saatini kapsar) karşılık gelir.</p>
+<ul>
+<li>Yalnızca <strong>başarılı</strong> kayıtlar sayılır: başarısız iş kişilere geri döner.</li>
+<li>Robot süresi düşülmez: robotlar gözetimsiz çalışır, kişiler insan süresinin tamamını geri kazanır.</li>
+<li><strong>Yıllık</strong> rakamlar dönemin hızını 365 güne yayar. Robotların olağan şekilde çalıştığı bir dönem seçin.</li>
+<li><strong>Day</strong> ve <strong>Month</strong> gruplamalarında her satır kendi gününün veya ayının FTE&#39;sidir.</li>
+</ul>
+<p>Bir FTE&#39;nin ve bir çalışma saatinin neye karşılık geldiği <strong>Administration → Settings → Performance</strong> altında ayarlanır:</p>
+<div class="table-wrap"><table>
+<thead>
 <tr>
-<td><strong>Time saved</strong></td>
-<td>İnsan süresi eksi robot süresi ve bunun insan süresi içindeki oranı</td>
+<th>Ayar</th>
+<th>Varsayılan</th>
+<th>Açıklama</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Working hours of one FTE per month</strong></td>
+<td>160</td>
+<td>Tam zamanlı bir çalışanın izin ve molalar düşüldükten sonra bir ayda çalıştığı saat</td>
+</tr>
+<tr>
+<td><strong>Cost of one working hour</strong></td>
+<td>0</td>
+<td>Bir saatin maaş ve ek giderleri; 0 maliyeti rapordan çıkarır</td>
+</tr>
+<tr>
+<td><strong>Currency</strong></td>
+<td>–</td>
+<td>Maliyetlerin yanında gösterilir, ör. TRY</td>
 </tr>
 </tbody></table>
-</div><h3 id="grouping"><a class="anchor" href="#grouping" aria-hidden="true">#</a>Gruplama</h3>
-<p><strong>By</strong> tablosu kayıtları gruplar; <strong>Task</strong>, <strong>Business unit</strong>, <strong>Robot</strong>, <strong>Day</strong> ve <strong>Month</strong> arasında geçiş yapın. Her grup <strong>Records</strong>, <strong>Succeeded</strong>, <strong>Units</strong>, <strong>Human time</strong>, <strong>Robot time</strong> ve <strong>Saved</strong> değerlerini gösterir. Negatif bir kazanç kırmızı renkte gösterilir.</p>
+</div><p>Kartların altındaki satır bu değerleri tekrarlar; ayarları değiştirebilenler orada <strong>Change in Settings</strong> bağlantısını görür.</p>
+<h3 id="grouping"><a class="anchor" href="#grouping" aria-hidden="true">#</a>Gruplama</h3>
+<p><strong>By</strong> tablosu kayıtları gruplar; <strong>Task</strong>, <strong>Business unit</strong>, <strong>Robot</strong>, <strong>Day</strong> ve <strong>Month</strong> arasında geçiş yapın. Her grup <strong>Records</strong>, <strong>Succeeded</strong>, <strong>Units</strong>, <strong>Human time</strong>, <strong>Robot time</strong>, <strong>Saved</strong>, <strong>FTE</strong> ve saatlik maliyet girilmişse <strong>Cost saved</strong> değerlerini gösterir. Negatif bir kazanç kırmızı renkte gösterilir.</p>
 <h3 id="records"><a class="anchor" href="#records" aria-hidden="true">#</a>Kayıtlar</h3>
 <p><strong>Records</strong> tablosu dönemin her kaydını listeler: başlangıç zamanı, iş birimi, görev (bağlantılı), robot ve makine, birimler, insan ve robot süresi, sonuç (<strong>OK</strong> veya <strong>Failed</strong>) ve çalıştırmaya bir bağlantı.</p>
 <h2 id="export-to-excel"><a class="anchor" href="#export-to-excel" aria-hidden="true">#</a>Excel&#39;e aktarma</h2>
 <p>Geçerli filtreler için bir çalışma kitabı indirmek üzere <strong>Export to Excel</strong>&#39;e tıklayın:</p>
 <ul>
-<li><strong>Summary</strong> sayfası: toplamlar ve gruplar.</li>
+<li><strong>Summary</strong> sayfası: dönemin ve bir yılın değeri (devralınan insan işi saati, FTE ve saatlik maliyet girilmişse tasarruf edilen işgücü maliyeti), bunların dayandığı değerler, ardından FTE ve maliyetleriyle toplamlar ve gruplar.</li>
+<li><strong>Trend</strong> sayfası: gün veya ay başına insan saati, robot saati, devralınan saat ve maliyet tasarrufu.</li>
 <li><strong>Records</strong> sayfası: otomatik filtre ve dondurulmuş başlıkla birlikte dönemin her kaydı.</li>
 </ul>
 <h2 id="who-can-see-it"><a class="anchor" href="#who-can-see-it" aria-hidden="true">#</a>Kimler görebilir</h2>
@@ -199,9 +260,9 @@
       <a class="prev" href="vaults"><span>Önceki</span>Kasalar ve kimlik bilgileri</a>
       <a class="next" href="users-roles"><span>Sonraki</span>Kullanıcılar ve roller</a>
     </nav>
-    <footer class="footer">Botream 0.1.14 · Oluşturulma 2026-10-18</footer>
+    <footer class="footer">Botream 0.1.14 · Oluşturulma 2026-10-19</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-it-works">Nasıl çalışır</a></li><li class="d2"><a href="#business-units">İş birimleri</a></li><li class="d2"><a href="#measure-every-run-of-a-task">Bir görevin her çalıştırmasını ölçme</a></li><li class="d2"><a href="#measure-loop-rounds">Döngü turlarını ölçme</a></li><li class="d2"><a href="#the-performance-report">Performans raporu</a></li><li class="d3"><a href="#filters">Filtreler</a></li><li class="d3"><a href="#totals">Toplamlar</a></li><li class="d3"><a href="#grouping">Gruplama</a></li><li class="d3"><a href="#records">Kayıtlar</a></li><li class="d2"><a href="#export-to-excel">Excel'e aktarma</a></li><li class="d2"><a href="#who-can-see-it">Kimler görebilir</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-it-works">Nasıl çalışır</a></li><li class="d2"><a href="#business-units">İş birimleri</a></li><li class="d2"><a href="#measure-every-run-of-a-task">Bir görevin her çalıştırmasını ölçme</a></li><li class="d2"><a href="#measure-loop-rounds">Döngü turlarını ölçme</a></li><li class="d2"><a href="#the-performance-report">Performans raporu</a></li><li class="d3"><a href="#filters">Filtreler</a></li><li class="d3"><a href="#totals">Toplamlar</a></li><li class="d3"><a href="#fte-and-cost">FTE ve maliyet</a></li><li class="d3"><a href="#grouping">Gruplama</a></li><li class="d3"><a href="#records">Kayıtlar</a></li><li class="d2"><a href="#export-to-excel">Excel'e aktarma</a></li><li class="d2"><a href="#who-can-see-it">Kimler görebilir</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

@@ -112,7 +112,7 @@ Tablo ana grupları özetler. Swagger UI rotaların çoğunu ayrıntılı olarak
 | Kuyruklar | `GET /api/queues`, `GET /api/queues/{id}/items`; kuyruk oluşturma ve değiştirme, öğe eklemek için `POST /api/queues/{id}/items`, öğeleri yeniden deneme ve silme | Manage queues (okuma: Run tasks da) |
 | Kasalar | `GET /api/vaults`, `GET /api/vaults/{id}/credentials`, kimlik bilgisi rotaları (kullanıcının kasa erişimine bağlı); kasa oluşturma ve erişim verme Manage vaults gerektirir. Hiçbir rota parola döndürmez. | Run tasks, Use every vault, Manage vaults / Manage vaults |
 | Ajanlar | `GET /api/agents` (canlı durum), `GET /api/agent-groups`; `/api/admin/agents` altında ajanları onaylama ve yönetme, grupları yönetme | Run tasks (ve ajan seçen diğer yetkiler) / Manage agents |
-| Kendi kendini onarma | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary` | Edit tasks (özet: Run tasks da) |
+| Kendi kendini onarma | `POST /api/healings/lookup`, `GET /api/selector-health`, `GET /api/selector-health/summary`, `POST /api/selector-health/lookup` | Edit tasks (özet: Run tasks da) |
 | Performans | `GET /api/performance`, `GET /api/performance/export` (Excel), iş birimleri | See performance (iş birimi listesi: Edit tasks da) |
 | Yapay zeka | `POST /api/ai/generate-task`, `/refine-recording`, `/explore`; `POST /api/executions/{id}/failure/analysis` | Edit tasks; analiz: Run tasks veya See all runs |
 | Yönetim | `/api/users`, `/api/roles` (`GET /api/roles/names`: oturum açmış her kullanıcı), `/api/settings`, `/api/audit-logs` | Manage users and roles, Manage settings, See the audit log |

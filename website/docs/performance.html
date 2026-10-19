@@ -137,6 +137,32 @@
 <li><strong>Scope</strong>: <strong>Whole runs</strong> or <strong>Loop rounds</strong> (both when empty).</li>
 </ul>
 <h3 id="totals"><a class="anchor" href="#totals" aria-hidden="true">#</a>Totals</h3>
+<p>The first row shows what the robots are worth:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Card</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Full-time employees (FTE)</strong></td>
+<td>How many people working full time the robots&#39; work stands for (see below)</td>
+</tr>
+<tr>
+<td><strong>Human work taken over</strong></td>
+<td>Human time of the succeeded records, and the same pace over a year</td>
+</tr>
+<tr>
+<td><strong>Labour cost saved</strong></td>
+<td>Human work taken over × the cost of one working hour, and the same pace over a year</td>
+</tr>
+<tr>
+<td><strong>Time saved</strong></td>
+<td>Human time minus robot time, and how much faster the robots are</td>
+</tr>
+</tbody></table>
+</div><p>The second row shows the volume:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -156,19 +182,54 @@
 <td><strong>Robot time</strong></td>
 <td>What the robots needed</td>
 </tr>
+</tbody></table>
+</div><p>Below the cards, <strong>Work taken over per day</strong> charts the human work taken over against the robot time, per day (per month for periods longer than 92 days).</p>
+<h3 id="fte-and-cost"><a class="anchor" href="#fte-and-cost" aria-hidden="true">#</a>FTE and cost</h3>
+<p><strong>FTE</strong> (full-time equivalent) answers &quot;how many people would this work keep busy&quot;:</p>
+<blockquote class="callout note"><p>FTE = human hours of the succeeded records ÷ working hours of one FTE in the period</p>
+</blockquote>
+<p>For example, with 1 FTE = 160 working hours a month, robots that take over 480 hours of human work in 30 days stand for about 3.04 FTE (30 days hold 157.7 of the FTE&#39;s hours).</p>
+<ul>
+<li>Only <strong>succeeded</strong> records count: failed work goes back to people.</li>
+<li>Robot time is not subtracted: robots run unattended, so people get the whole human time back.</li>
+<li><strong>Per year</strong> figures repeat the pace of the period over 365 days. Pick a period in which the robots ran as usual.</li>
+<li>In the <strong>Day</strong> and <strong>Month</strong> groupings, each row is the FTE of its own day or month.</li>
+</ul>
+<p>What one FTE and one working hour stand for is set under <strong>Administration → Settings → Performance</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
 <tr>
-<td><strong>Time saved</strong></td>
-<td>Human time minus robot time, and its share of the human time</td>
+<th>Setting</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Working hours of one FTE per month</strong></td>
+<td>160</td>
+<td>Hours one full-time employee works in a month, after leave and breaks</td>
+</tr>
+<tr>
+<td><strong>Cost of one working hour</strong></td>
+<td>0</td>
+<td>Salary and overheads of one hour; 0 leaves cost out of the report</td>
+</tr>
+<tr>
+<td><strong>Currency</strong></td>
+<td>–</td>
+<td>Shown next to costs, e.g. TRY</td>
 </tr>
 </tbody></table>
-</div><h3 id="grouping"><a class="anchor" href="#grouping" aria-hidden="true">#</a>Grouping</h3>
-<p>The <strong>By</strong> table groups the records; switch between <strong>Task</strong>, <strong>Business unit</strong>, <strong>Robot</strong>, <strong>Day</strong> and <strong>Month</strong>. Each group shows <strong>Records</strong>, <strong>Succeeded</strong>, <strong>Units</strong>, <strong>Human time</strong>, <strong>Robot time</strong> and <strong>Saved</strong>. A negative saving is shown in red.</p>
+</div><p>The line under the cards repeats these values; people who may change settings get a <strong>Change in Settings</strong> link there.</p>
+<h3 id="grouping"><a class="anchor" href="#grouping" aria-hidden="true">#</a>Grouping</h3>
+<p>The <strong>By</strong> table groups the records; switch between <strong>Task</strong>, <strong>Business unit</strong>, <strong>Robot</strong>, <strong>Day</strong> and <strong>Month</strong>. Each group shows <strong>Records</strong>, <strong>Succeeded</strong>, <strong>Units</strong>, <strong>Human time</strong>, <strong>Robot time</strong>, <strong>Saved</strong>, <strong>FTE</strong> and, with an hourly cost, <strong>Cost saved</strong>. A negative saving is shown in red.</p>
 <h3 id="records"><a class="anchor" href="#records" aria-hidden="true">#</a>Records</h3>
 <p>The <strong>Records</strong> table lists every record of the period: start time, business unit, task (linked), robot and machine, units, human and robot time, the result (<strong>OK</strong> or <strong>Failed</strong>) and a link to the run.</p>
 <h2 id="export-to-excel"><a class="anchor" href="#export-to-excel" aria-hidden="true">#</a>Export to Excel</h2>
 <p>Click <strong>Export to Excel</strong> to download a workbook for the current filters:</p>
 <ul>
-<li><strong>Summary</strong> sheet: the totals and the groups.</li>
+<li><strong>Summary</strong> sheet: the value of the period and per year (hours of human work taken over, FTE and, with an hourly cost, labour cost saved), the values they are based on, then the totals and the groups with their FTE and cost.</li>
+<li><strong>Trend</strong> sheet: human hours, robot hours, hours taken over and cost saved per day or month.</li>
 <li><strong>Records</strong> sheet: every record of the period, with an auto-filter and a frozen header.</li>
 </ul>
 <h2 id="who-can-see-it"><a class="anchor" href="#who-can-see-it" aria-hidden="true">#</a>Who can see it</h2>
@@ -199,9 +260,9 @@
       <a class="prev" href="vaults"><span>Previous</span>Vaults and credentials</a>
       <a class="next" href="users-roles"><span>Next</span>Users and roles</a>
     </nav>
-    <footer class="footer">Botream 0.1.14 · Generated 2026-10-18</footer>
+    <footer class="footer">Botream 0.1.14 · Generated 2026-10-19</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-it-works">How it works</a></li><li class="d2"><a href="#business-units">Business units</a></li><li class="d2"><a href="#measure-every-run-of-a-task">Measure every run of a task</a></li><li class="d2"><a href="#measure-loop-rounds">Measure loop rounds</a></li><li class="d2"><a href="#the-performance-report">The Performance report</a></li><li class="d3"><a href="#filters">Filters</a></li><li class="d3"><a href="#totals">Totals</a></li><li class="d3"><a href="#grouping">Grouping</a></li><li class="d3"><a href="#records">Records</a></li><li class="d2"><a href="#export-to-excel">Export to Excel</a></li><li class="d2"><a href="#who-can-see-it">Who can see it</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-it-works">How it works</a></li><li class="d2"><a href="#business-units">Business units</a></li><li class="d2"><a href="#measure-every-run-of-a-task">Measure every run of a task</a></li><li class="d2"><a href="#measure-loop-rounds">Measure loop rounds</a></li><li class="d2"><a href="#the-performance-report">The Performance report</a></li><li class="d3"><a href="#filters">Filters</a></li><li class="d3"><a href="#totals">Totals</a></li><li class="d3"><a href="#fte-and-cost">FTE and cost</a></li><li class="d3"><a href="#grouping">Grouping</a></li><li class="d3"><a href="#records">Records</a></li><li class="d2"><a href="#export-to-excel">Export to Excel</a></li><li class="d2"><a href="#who-can-see-it">Who can see it</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>
