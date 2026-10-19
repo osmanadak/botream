@@ -9,7 +9,7 @@ namespace Task1.Agent.Execution.Commands;
 /// <summary>
 /// <c>queue --action:add|next|complete|fail|count</c>: work items on the server's queues. The item
 /// record (<c>Found</c>, <c>Id</c>, <c>Reference</c>, <c>Data</c>, <c>Attempt</c>, <c>Priority</c>,
-/// <c>Status</c>) is shared with <c>loop --type:queue</c>, which auto-completes items its round
+/// <c>Status</c>, <c>Due</c>) is shared with <c>loop --type:queue</c>, which auto-completes items its round
 /// did not close itself.
 /// </summary>
 public sealed class QueueExecutor(IWorkQueueClient? queues) : ICommandExecutor
@@ -29,6 +29,7 @@ public sealed class QueueExecutor(IWorkQueueClient? queues) : ICommandExecutor
                     command.Value(context, "data"),
                     string.IsNullOrEmpty(reference) ? null : reference,
                     (int)command.Number(context, "priority", 0),
+                    Due(command, context),
                     cancellationToken));
                 context.Log(ExecutionLogLevel.Info, added ? $"Added item {id} to queue '{command.Text(context, "queue")}'" : $"Queue '{command.Text(context, "queue")}' already has item {id} with reference '{reference}'");
                 Web.SetOutput(command, context, id);
@@ -81,7 +82,22 @@ public sealed class QueueExecutor(IWorkQueueClient? queues) : ICommandExecutor
         record["Attempt"] = item is null ? null : (decimal)item.Attempt;
         record["Priority"] = item is null ? null : (decimal)item.Priority;
         record["Status"] = item?.Status;
+        record["Due"] = item?.Due;
         return record;
+    }
+
+    /// <summary>
+    /// <c>--due</c>: the item's deadline in this machine's time; midnight (a date without a time)
+    /// means the end of that day. Empty: none (the queue's SLA applies).
+    /// </summary>
+    internal static DateTimeOffset? Due(CommandNode command, TaskExecutionContext context)
+    {
+        if (command.Param("due") is null) return null;
+        var value = command.Value(context, "due");
+        if (value is null || (value is string text && string.IsNullOrWhiteSpace(text))) return null;
+        var due = ValueConverter.ToDateTime(value, what: "--due");
+        if (due.TimeOfDay == TimeSpan.Zero) due = due.AddDays(1).AddSeconds(-1);
+        return new DateTimeOffset(DateTime.SpecifyKind(due, DateTimeKind.Unspecified), TimeZoneInfo.Local.GetUtcOffset(due));
     }
 
     private static Dictionary<string, object?> ItemRecord(CommandNode command, TaskExecutionContext context) =>

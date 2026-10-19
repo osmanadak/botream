@@ -1142,12 +1142,15 @@ const definitions: readonly CommandDefinition[] = [
             required('data', 'value', { description: 'The item: a record ($invoice$) or any value' }),
             optional('reference', 'string', { description: 'Business key (invoice number…): an item with the same reference that is new, in progress or completed is not added again' }),
             optional('priority', 'number', { default: '0', description: 'Higher runs first' }),
+            optional('due', 'value', {
+              description: "Deadline (SLA) of the item, a date/time such as $invoice.DueDate$; midnight means the end of that day. Empty: the queue's SLA, if it has one",
+            }),
             OUTPUT,
           ],
         },
         next: {
-          description: 'Takes the next new item (highest priority, oldest first) and marks it in progress for this run; the record has Found false when the queue is empty.',
-          params: [QUEUE_NAME, required('output', 'identifier', { description: 'Record: Found, Id, Reference, Data, Attempt, Priority' })],
+          description: 'Takes the next new item (highest priority, then the earliest deadline, then the oldest) and marks it in progress for this run; the record has Found false when the queue is empty.',
+          params: [QUEUE_NAME, required('output', 'identifier', { description: 'Record: Found, Id, Reference, Data, Attempt, Priority, Due' })],
         },
         complete: { description: 'Marks the item taken by this run as completed.', params: [WORK_ITEM, optional('result', 'value', { description: 'Outcome kept with the item' })] },
         fail: {

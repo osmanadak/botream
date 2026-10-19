@@ -4,12 +4,12 @@ Bir iş kuyruğu, bir görevin veya bir kişinin eklediği ve bir ya da daha faz
 
 ## Kuyruklar nasıl çalışır {#how-queues-work}
 
-- Bir **kuyruğun** bir adı, bir açıklaması ve bir **Retries** (yeniden deneme) sayısı vardır.
-- Bir **iş öğesi**, **verisini** (bir kayıt veya herhangi bir değer), isteğe bağlı bir **referansı** (fatura numarası gibi bir iş anahtarı) ve bir **önceliği** taşır.
+- Bir **kuyruğun** bir adı, bir açıklaması, bir **Retries** (yeniden deneme) sayısı ve isteğe bağlı bir **Deadline (SLA)** değeri vardır.
+- Bir **iş öğesi**, **verisini** (bir kayıt veya herhangi bir değer), isteğe bağlı bir **referansı** (fatura numarası gibi bir iş anahtarı), bir **önceliği** ve isteğe bağlı bir **son tarihi** taşır.
 - Bir üretici öğe ekler: `queue --action:add` içeren bir görev, **Queues** sayfasındaki bir kişi veya [API](api.html) üzerinden başka bir sistem.
 - Bir işçi görev öğeleri tek tek alır. Birkaç ajan aynı kuyruk üzerinde aynı anda çalışabilir; bir öğe hiçbir zaman iki çalıştırmaya verilmez.
 - Bir [iş kuyruğu tetikleyicisi](triggers.html#queue-triggers), öğeler geldiğinde işçi görevi başlatır; bir [zamanlama](schedules.html) da kullanılabilir.
-- Öğeler **önceliğe** göre (en yüksek önce), ardından geliş sırasına göre alınır.
+- Öğeler **önceliğe** göre (en yüksek önce), sonra **son tarihe** göre (en yakın önce; son tarihi olmayanlar, olanlardan sonra), ardından geliş sırasına göre alınır.
 
 Kuyruklar Botream veritabanında saklanır; ek bir bileşen gerekmez.
 
@@ -33,8 +33,9 @@ Bir referansla öğe eklediğinizde, aynı referansa sahip bir öğe zaten **New
 - **Name**: görevler kuyruğa bu adla başvurur, örneğin `--queue:Invoices`.
 - **Description**: öğelerin ne olduğu ve hangi görevin onları işlediği.
 - **Retries**: başarısız bir öğenin kalıcı olarak başarısız kalmadan önce kuyruğa kaç kez geri döneceği (0: hiçbir zaman, en fazla 100).
+- **Deadline (SLA)** (isteğe bağlı): bir öğenin eklendikten en geç kaç dakika sonra bitmiş olması gerektiği; bkz. [Son tarihler (SLA)](#deadlines-sla).
 
-Liste her kuyruğu öğe sayılarıyla (**new**, **in progress**, **completed**, **failed**), **Retries** değeriyle ve ne zaman değiştiğiyle gösterir. **Manage queues** yetkisine sahip kullanıcılar (varsayılan olarak Developer) bir kuyruğu düzenleyebilir veya silebilir.
+Liste her kuyruğu öğe sayılarıyla (**new**, **in progress**, **completed**, **failed**), **Deadlines** sütunuyla, **Retries** değeriyle ve ne zaman değiştiğiyle gösterir. **Manage queues** yetkisine sahip kullanıcılar (varsayılan olarak Developer) bir kuyruğu düzenleyebilir veya silebilir.
 
 > **Uyarı:** Bir kuyruğu silmek tüm öğelerini siler. Onu kullanan görevler, bu adla bir kuyruk yeniden var olana kadar başarısız olur.
 
@@ -51,6 +52,23 @@ endloop
 - `--data`: öğe; bir kayıt (`$invoice$`) veya herhangi bir değer.
 - `--reference` (isteğe bağlı): iş anahtarı; yukarıya bakın.
 - `--priority` (isteğe bağlı, varsayılan 0): daha yüksek olan önce alınır.
+- `--due` (isteğe bağlı): öğenin son tarihi; `$invoice.DueDate$` veya `2026-11-10 17:00` gibi bir tarih/saat. Gece yarısı (saatsiz bir tarih) o günün sonu demektir. Verilmezse öğe, varsa kuyruğun SLA'sını alır.
+
+```botream
+queue --action:add --queue:Invoices --data:$invoice$ --reference:$invoice.No$ --due:$invoice.DueDate$
+```
+
+## Son tarihler (SLA) {#deadlines-sla}
+
+Son tarih, bir öğenin ne zamana kadar bitmesi gerektiğini söyler: bir faturanın ödeme tarihi veya bir müşteri talebi geldikten dört saat sonrası gibi.
+
+- **Nereden gelir:** öğenin kendi son tarihi (`--due`, ya da öğeler sayfadan veya API ile eklenirken `dueAt`); yoksa öğenin eklendiği andan itibaren sayılan kuyruğun **Deadline (SLA)** değeri; o da yoksa son tarih olmaz.
+- **Sıra:** aynı öncelikteki öğelerden son tarihi en yakın olan önce alınır; böylece son tarihine yaklaşan öğeler kendiliğinden öne geçer. Öncelik yine önce gelir.
+- **Gecikmiş:** son tarihinden sonra hâlâ **New** veya **In progress** olan öğe gecikmiştir. Queues sayfası her kuyruğun gecikmiş öğelerini sayar, öğe listesi de onları işaretler.
+- **E-posta:** [Ayarlar](settings.html) → Notifications içindeki **Email when work items miss their deadline**, son tarihi geçen öğeleri listeler; denetim 30 saniyede bir yapılır. Her öğe yalnızca bir e-postada yer alır.
+- **Zamanında oranı:** **Deadlines** sütunu, son tarihi olan ve son 30 günde biten öğelerin zamanında bitenlerinin oranını gösterir (**% on time**): son tarihine kadar tamamlanan zamanında, daha geç tamamlanan veya başarısız olan geç sayılır. Sayılar için üzerine gelin.
+
+Bir görevde `$item.Due$`, alınan öğenin son tarihini tutar (yoksa boş); örneğin bir öğenin ne kadar geciktiğini günlüğe yazmak için.
 
 ## Öğeleri bir döngüyle işleme {#process-items-with-a-loop}
 
@@ -77,6 +95,7 @@ Döngü değişkeni bir kayıttır:
 | `$item.Reference$` | Varsa referans |
 | `$item.Id$` | Öğenin kimliği |
 | `$item.Attempt$` | Bunun kaçıncı işleme turu olduğu (ilki için 1) |
+| `$item.Due$` | Varsa öğenin son tarihi |
 
 ## queue komutu {#the-queue-command}
 
@@ -85,7 +104,7 @@ Döngü değişkeni bir kayıttır:
 | Eylem | Ne yapar |
 |--------|--------------|
 | `add` | Bir öğe ekler; `--output` kimliğini alır. |
-| `next` | Bir sonraki yeni öğeyi alır ve bu çalıştırma için işleniyor olarak işaretler. |
+| `next` | Bir sonraki yeni öğeyi (öncelik, sonra son tarih, sonra geliş sırası) alır ve bu çalıştırma için işleniyor olarak işaretler. |
 | `complete` | Bu çalıştırmanın aldığı öğeyi tamamlanmış olarak işaretler; `--result` onunla birlikte bir sonuç saklar. |
 | `fail` | Öğeyi `--reason` ile başarısız olarak işaretler. |
 | `count` | Öğeleri, isteğe bağlı olarak `--status`'a göre (`new`, `inprogress`, `completed`, `failed`) sayar. |
@@ -108,7 +127,7 @@ else
 endif
 ```
 
-- `next`; `Found`, `Id`, `Reference`, `Data`, `Attempt` ve `Priority` içeren bir kayıt döndürür. Kuyrukta yeni öğe olmadığında `Found` false olur.
+- `next`; `Found`, `Id`, `Reference`, `Data`, `Attempt`, `Priority` ve `Due` içeren bir kayıt döndürür. Kuyrukta yeni öğe olmadığında `Found` false olur.
 - `--retry` olmadan `fail` kesindir: iş kararları için kullanın (fatura geçersiz). `--retry:true` ile öğe, kuyruğun yeniden deneme hakkı kaldığı sürece kuyruğa geri döner; teknik hatalar için kullanın.
 - Bir öğeyi yalnızca onu alan çalıştırma tamamlayabilir veya başarısız yapabilir.
 
@@ -133,7 +152,7 @@ Bir kuyruğun öğelerini açmak için öğeler düğmesine tıklayın (veya kuy
 
 - Duruma göre filtreleyin: her biri kendi sayısıyla **All**, **New**, **In progress**, **Completed** veya **Failed**.
 - **Reference**'a göre arayın.
-- Her öğe referansını (veya numarasını), ne zaman ve kim tarafından eklendiğini, durumunu, denemesini ve önceliğini, **Data** değerini (tüm değer için üzerine gelin) ve **Outcome** değerini gösterir: hata, sonuç veya onu işleyen çalıştırmaya bir bağlantı.
+- Her öğe referansını (veya numarasını), ne zaman ve kim tarafından eklendiğini, durumunu, denemesini ve önceliğini, **Deadline** değerini (**Overdue**, **In time** veya **Late** ile), **Data** değerini (tüm değer için üzerine gelin) ve **Outcome** değerini gösterir: hata, sonuç veya onu işleyen çalıştırmaya bir bağlantı.
 
 **Manage queues** yetkisine sahip kullanıcılar ayrıca şunları yapabilir:
 
@@ -143,12 +162,12 @@ Bir kuyruğun öğelerini açmak için öğeler düğmesine tıklayın (veya kuy
 
 ### Öğeleri toplu yükleme {#bulk-load-items}
 
-**Add items**'da bir öğe ya doğrudan verisinin kendisidir ya da `data`, `reference` ve `priority` içeren bir nesnedir:
+**Add items**'da bir öğe ya doğrudan verisinin kendisidir ya da `data`, `reference`, `priority` ve `dueAt` (bir tarih ve saat; saat dilimi verilmezse bilgisayarınızın saatidir) içeren bir nesnedir:
 
 ```json
 [
   {"data": {"invoiceNo": "A-17", "total": 120}, "reference": "A-17"},
-  {"data": {"invoiceNo": "A-18", "total": 80}, "reference": "A-18", "priority": 5}
+  {"data": {"invoiceNo": "A-18", "total": 80}, "reference": "A-18", "priority": 5, "dueAt": "2026-11-10T17:00"}
 ]
 ```
 

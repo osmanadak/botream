@@ -3,6 +3,7 @@ import { splitEmails, type ExecutionDto } from '@task1/shared';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { ExecutionService } from './execution-service.js';
 import type { MailService } from './mail-service.js';
+import type { QueueService } from './queue-service.js';
 import type { SettingsService } from './settings-service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,9 +21,10 @@ const minutes = (ms: number) => {
 };
 
 /**
- * Watches running executions: stops the ones past their task's maximum run time (they fail, so
- * the failure email follows) and emails once when a run takes far longer than its task usually
- * does (Settings → Notifications), before anyone notices a robot that hangs overnight.
+ * Watches running executions and queue deadlines: stops the runs past their task's maximum run
+ * time (they fail, so the failure email follows), emails once when a run takes far longer than
+ * its task usually does, and emails the work items that went past their deadline (Settings →
+ * Notifications), before anyone notices a robot that hangs overnight or a queue falling behind.
  */
 export class RunWatchService {
   private timer: NodeJS.Timeout | null = null;
@@ -32,6 +34,7 @@ export class RunWatchService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly executions: ExecutionService,
+    private readonly queues: QueueService,
     private readonly settings: SettingsService,
     private readonly mail: MailService,
     private readonly log: FastifyBaseLogger,
@@ -52,10 +55,36 @@ export class RunWatchService {
     this.warned.delete(execution.id);
   }
 
-  async check(now = new Date()): Promise<{ stopped: string[]; warned: string[] }> {
+  async check(now = new Date()): Promise<{ stopped: string[]; warned: string[]; overdueItems: string[] }> {
     const stopped = await this.executions.stopOverdue(now);
     const warned = await this.warnLongRuns(now, new Set(stopped));
-    return { stopped, warned };
+    const overdueItems = await this.warnOverdueItems(now);
+    return { stopped, warned, overdueItems };
+  }
+
+  /** One email per check listing the work items that went past their deadline since the last one. */
+  private async warnOverdueItems(now: Date): Promise<string[]> {
+    const recipients = splitEmails(await this.settings.get('notifications.queueOverdueEmails'));
+    if (recipients.length === 0) return [];
+    const items = await this.queues.takeNewlyOverdue(now);
+    if (items.length === 0) return [];
+    const queues = [...new Set(items.map((item) => item.queue))];
+    try {
+      await this.mail.send({
+        to: recipients,
+        subject: `${items.length} work item${items.length === 1 ? '' : 's'} past the deadline: ${queues.join(', ')}`,
+        text: [
+          `These work items are not done and went past their deadline:`,
+          '',
+          ...items.map((item) => `[${item.queue}] ${item.reference ?? `#${item.id}`} (${item.status === 'New' ? 'waiting' : 'in progress'}), due ${item.dueAt.toISOString()}`),
+          '',
+          'Each item is reported once. Botream → Queues shows the queue; a queue falling behind may need another robot or a higher priority for these items.',
+        ].join('\n'),
+      });
+    } catch (error) {
+      this.log.warn({ err: error }, 'Could not email the overdue work items');
+    }
+    return items.map((item) => item.id);
   }
 
   /** Runs going longer than `notifications.longRunFactor` × their task's average; runs from the editor are left out. */

@@ -19,6 +19,7 @@ public class QueueCommandsTests
             public string? Reference { get; init; }
             public object? Data { get; init; }
             public int Priority { get; init; }
+            public DateTimeOffset? Due { get; init; }
             public int Attempt { get; set; }
             public string Status { get; set; } = "New";
             public string? Error { get; set; }
@@ -33,12 +34,12 @@ public class QueueCommandsTests
         public IEnumerable<(string Id, string Status, string? Error, object? Result, int Attempt)> Items(string queue) =>
             _queues[queue].Select(entry => (entry.Id, entry.Status, entry.Error, entry.Result, entry.Attempt));
 
-        public Task<(string Id, bool Added)> AddAsync(string queue, object? data, string? reference, int priority, CancellationToken cancellationToken)
+        public Task<(string Id, bool Added)> AddAsync(string queue, object? data, string? reference, int priority, DateTimeOffset? due, CancellationToken cancellationToken)
         {
             var items = _queues.TryGetValue(queue, out var list) ? list : throw new InvalidOperationException($"Queue '{queue}' not found. Create it under Queues first");
             var existing = reference is null ? null : items.FirstOrDefault(entry => entry.Reference == reference && entry.Status != "Failed");
             if (existing is not null) return Task.FromResult((existing.Id, false));
-            var entry = new Entry { Id = (++_nextId).ToString(), Reference = reference, Data = data, Priority = priority };
+            var entry = new Entry { Id = (++_nextId).ToString(), Reference = reference, Data = data, Priority = priority, Due = due };
             items.Add(entry);
             return Task.FromResult((entry.Id, true));
         }
@@ -47,11 +48,16 @@ public class QueueCommandsTests
         {
             Calls.Add($"next {queue}");
             if (!_queues.TryGetValue(queue, out var items)) throw new InvalidOperationException($"Queue '{queue}' not found. Create it under Queues first");
-            var entry = items.Where(entry => entry.Status == "New").OrderByDescending(entry => entry.Priority).ThenBy(entry => int.Parse(entry.Id)).FirstOrDefault();
+            // The server's order: priority, then the earliest deadline (none last), then arrival.
+            var entry = items.Where(entry => entry.Status == "New")
+                .OrderByDescending(entry => entry.Priority)
+                .ThenBy(entry => entry.Due ?? DateTimeOffset.MaxValue)
+                .ThenBy(entry => int.Parse(entry.Id))
+                .FirstOrDefault();
             if (entry is null) return Task.FromResult<WorkItem?>(null);
             entry.Status = "InProgress";
             entry.Attempt++;
-            return Task.FromResult<WorkItem?>(new WorkItem(entry.Id, entry.Reference, entry.Data, entry.Attempt, entry.Priority, entry.Status));
+            return Task.FromResult<WorkItem?>(new WorkItem(entry.Id, entry.Reference, entry.Data, entry.Attempt, entry.Priority, entry.Status, entry.Due?.LocalDateTime));
         }
 
         public Task CompleteAsync(string itemId, object? result, CancellationToken cancellationToken)
@@ -146,7 +152,7 @@ public class QueueCommandsTests
         queues.Create("Orders");
         foreach (var (reference, amount) in new[] { ("O-1", "10"), ("O-2", "x"), ("O-3", "30"), ("O-5", "-5"), ("O-4", "40") })
         {
-            await queues.AddAsync("Orders", new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Amount"] = amount }, reference, 0, CancellationToken.None);
+            await queues.AddAsync("Orders", new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Amount"] = amount }, reference, 0, null, CancellationToken.None);
         }
 
         var (result, context, log) = await RunAsync(
@@ -188,6 +194,36 @@ public class QueueCommandsTests
         Assert.DoesNotContain("complete 3", queues.Calls);
         Assert.Contains("fail 3 final", queues.Calls);
         Assert.Contains("fail 4 final", queues.Calls);
+    }
+
+    [Fact]
+    public async Task Items_carry_a_deadline_and_the_earliest_goes_first()
+    {
+        var queues = new MemoryQueues(maxRetries: 0);
+        queues.Create("Invoices");
+        var (result, context, _) = await RunAsync(
+        [
+            Cmd("queue", P("action", "add"), P("queue", "Invoices"), P("data", "no deadline")),
+            Cmd("queue", P("action", "add"), P("queue", "Invoices"), P("data", "late"), P("due", "2026-11-20 17:30")),
+            // A date alone means the end of that day.
+            Cmd("queue", P("action", "add"), P("queue", "Invoices"), P("data", "soon"), P("due", "2026-11-10")),
+            Cmd("queue", P("action", "add"), P("queue", "Invoices"), P("data", "empty"), P("due", "")),
+            Cmd("queue", P("action", "next"), P("queue", "Invoices"), P("output", "first")),
+            Cmd("queue", P("action", "next"), P("queue", "Invoices"), P("output", "second")),
+            Cmd("queue", P("action", "next"), P("queue", "Invoices"), P("output", "third")),
+        ], engine: Engine(queues));
+
+        Assert.True(result.Error is null, result.Error?.Message);
+        var first = (Dictionary<string, object?>)context.GetVariable("first")!;
+        Assert.Equal("soon", first["Data"]);
+        Assert.Equal(new DateTime(2026, 11, 10, 23, 59, 59), first["Due"]);
+        Assert.Equal("late", ((Dictionary<string, object?>)context.GetVariable("second")!)["Data"]);
+        var third = (Dictionary<string, object?>)context.GetVariable("third")!;
+        Assert.Equal("no deadline", third["Data"]);
+        Assert.Null(third["Due"]);
+
+        var (bad, _, _) = await RunAsync([Cmd("queue", P("action", "add"), P("queue", "Invoices"), P("data", "x"), P("due", "next week"))], engine: Engine(queues));
+        Assert.Contains("Expected a date/time for --due", bad.Error!.Message);
     }
 
     [Fact]

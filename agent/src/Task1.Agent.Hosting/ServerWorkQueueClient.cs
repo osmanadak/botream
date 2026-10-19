@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Task1.Agent.Core.Interfaces;
@@ -13,9 +14,11 @@ public sealed class ServerWorkQueueClient(IServiceProvider services) : IWorkQueu
 {
     public const string RequestEvent = "queue:request";
 
-    public async Task<(string Id, bool Added)> AddAsync(string queue, object? data, string? reference, int priority, CancellationToken cancellationToken)
+    public async Task<(string Id, bool Added)> AddAsync(string queue, object? data, string? reference, int priority, DateTimeOffset? due, CancellationToken cancellationToken)
     {
-        var reply = await RequestAsync(new { action = "add", executionId = ExecutionId(), queue, item = new { data = JsonValues.ToJson(data), reference, priority } }, cancellationToken);
+        // ISO 8601 with the offset; older servers drop the unknown dueAt.
+        var dueAt = due?.ToString("yyyy-MM-dd'T'HH:mm:ss.fffzzz", CultureInfo.InvariantCulture);
+        var reply = await RequestAsync(new { action = "add", executionId = ExecutionId(), queue, item = new { data = JsonValues.ToJson(data), reference, priority, dueAt } }, cancellationToken);
         return (reply.GetProperty("id").GetString() ?? string.Empty, reply.TryGetProperty("added", out var added) && added.ValueKind == JsonValueKind.True);
     }
 
@@ -29,7 +32,10 @@ public sealed class ServerWorkQueueClient(IServiceProvider services) : IWorkQueu
             item.TryGetProperty("data", out var data) ? JsonValues.FromJson(data) : null,
             item.TryGetProperty("attempt", out var attempt) && attempt.ValueKind == JsonValueKind.Number ? attempt.GetInt32() : 1,
             item.TryGetProperty("priority", out var priority) && priority.ValueKind == JsonValueKind.Number ? priority.GetInt32() : 0,
-            item.TryGetProperty("status", out var status) ? status.GetString() ?? "InProgress" : "InProgress");
+            item.TryGetProperty("status", out var status) ? status.GetString() ?? "InProgress" : "InProgress",
+            item.TryGetProperty("dueAt", out var dueAt) && dueAt.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(dueAt.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var due)
+                ? due.LocalDateTime
+                : null);
     }
 
     public Task CompleteAsync(string itemId, object? result, CancellationToken cancellationToken) =>

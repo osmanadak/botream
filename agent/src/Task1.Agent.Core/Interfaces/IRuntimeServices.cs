@@ -29,8 +29,11 @@ public interface ITaskResolver
     Task<ResolvedTask?> ResolveAsync(string name, CancellationToken cancellationToken);
 }
 
-/// <summary>A work item taken from a queue; <see cref="Data"/> is a DSL value (usually a record).</summary>
-public sealed record WorkItem(string Id, string? Reference, object? Data, int Attempt, int Priority, string Status);
+/// <summary>
+/// A work item taken from a queue; <see cref="Data"/> is a DSL value (usually a record),
+/// <see cref="Due"/> its deadline in local time (null: none, or a server that predates deadlines).
+/// </summary>
+public sealed record WorkItem(string Id, string? Reference, object? Data, int Attempt, int Priority, string Status, DateTime? Due = null);
 
 /// <summary>
 /// Work queues on the server, for the <c>queue</c> command and <c>loop --type:queue</c>: items
@@ -39,10 +42,13 @@ public sealed record WorkItem(string Id, string? Reference, object? Data, int At
 /// </summary>
 public interface IWorkQueueClient
 {
-    /// <summary>Adds an item; Added is false when one with the same reference is already open or completed.</summary>
-    Task<(string Id, bool Added)> AddAsync(string queue, object? data, string? reference, int priority, CancellationToken cancellationToken);
+    /// <summary>
+    /// Adds an item; Added is false when one with the same reference is already open or completed.
+    /// <paramref name="due"/> is its deadline; null takes the queue's SLA (servers that predate deadlines ignore it).
+    /// </summary>
+    Task<(string Id, bool Added)> AddAsync(string queue, object? data, string? reference, int priority, DateTimeOffset? due, CancellationToken cancellationToken);
 
-    /// <summary>The next new item (highest priority, oldest first), now in progress for this run; null when the queue is empty.</summary>
+    /// <summary>The next new item (highest priority, earliest deadline, oldest first), now in progress for this run; null when the queue is empty.</summary>
     Task<WorkItem?> NextAsync(string queue, CancellationToken cancellationToken);
 
     Task CompleteAsync(string itemId, object? result, CancellationToken cancellationToken);

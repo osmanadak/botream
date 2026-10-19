@@ -216,6 +216,17 @@ export const SETTING_DEFINITIONS = {
     max: 100,
     unit: '×',
   },
+  'notifications.queueOverdueEmails': {
+    type: 'string',
+    category: 'Notifications',
+    label: 'Email when work items miss their deadline',
+    description:
+      'Comma separated addresses that get an email when work items of a queue are still waiting or in progress past their deadline (the SLA of the queue or of the item). Each item is named once; the check runs every 30 seconds. Needs the mail settings below.',
+    defaultValue: '',
+    maxLength: 1000,
+    placeholder: 'rpa-team@company.com',
+    format: 'emails',
+  },
   'notifications.selectorHealthEmails': {
     type: 'string',
     category: 'Notifications',

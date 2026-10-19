@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { App, Button, Drawer, Input, Modal, Segmented, Space, Table, Tag, Tooltip, Typography, type TableProps } from 'antd';
 import { DeleteOutlined, PlusOutlined, RedoOutlined } from '@ant-design/icons';
-import { WORK_ITEM_STATUSES, type AddWorkItem, type WorkItemDto, type WorkItemStatus, type WorkQueueDto } from '@task1/shared';
+import { WORK_ITEM_STATUSES, type AddWorkItem, type WorkItemDto, type WorkItemSlaState, type WorkItemStatus, type WorkQueueDto } from '@task1/shared';
 import { useQueueMutations, useWorkItems } from '@/hooks/useQueues';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
@@ -17,18 +17,31 @@ function preview(value: unknown): string {
   return text.length > 120 ? `${text.slice(0, 120)}…` : text;
 }
 
-/** Items typed as JSON: one object (`{"no": "A-1"}`), a list of them, or items with data/reference/priority. */
+/** Items typed as JSON: one object (`{"no": "A-1"}`), a list of them, or items with data/reference/priority/dueAt. */
 function parseItems(text: string): AddWorkItem[] {
   const parsed: unknown = JSON.parse(text);
   const list = Array.isArray(parsed) ? parsed : [parsed];
   return list.map((entry) => {
     if (entry && typeof entry === 'object' && !Array.isArray(entry) && 'data' in entry) {
-      const { data, reference, priority } = entry as { data: unknown; reference?: unknown; priority?: unknown };
-      return { data, ...(typeof reference === 'string' ? { reference } : {}), ...(typeof priority === 'number' ? { priority } : {}) };
+      const { data, reference, priority, dueAt } = entry as { data: unknown; reference?: unknown; priority?: unknown; dueAt?: unknown };
+      // A deadline as typed (2026-11-10T17:00) is local time; the API wants it with its offset.
+      const due = typeof dueAt === 'string' ? new Date(dueAt) : null;
+      return {
+        data,
+        ...(typeof reference === 'string' ? { reference } : {}),
+        ...(typeof priority === 'number' ? { priority } : {}),
+        ...(due && !Number.isNaN(due.getTime()) ? { dueAt: due.toISOString() } : {}),
+      };
     }
     return { data: entry };
   });
 }
+
+const SLA_TAGS: Record<WorkItemSlaState, { color: string; label: string; hint: string }> = {
+  overdue: { color: 'error', label: t('Overdue'), hint: t('Not done and past its deadline') },
+  met: { color: 'success', label: t('In time'), hint: t('Completed by its deadline') },
+  missed: { color: 'warning', label: t('Late'), hint: t('Completed after its deadline, or failed') },
+};
 
 function AddItemsModal({ queue, open, onClose }: { queue: WorkQueueDto; open: boolean; onClose: () => void }) {
   const { message } = App.useApp();
@@ -66,7 +79,8 @@ function AddItemsModal({ queue, open, onClose }: { queue: WorkQueueDto; open: bo
     <Modal open={open} title={t('Add items to {queue}', { queue: queue.name })} okText={t('Add')} onOk={() => void submit()} onCancel={onClose} confirmLoading={addItems.isPending} width={620} destroyOnHidden>
       <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
         {t('JSON: one item, or a list. An item is the data itself')} (<code>{'{"invoiceNo": "A-17", "total": 120}'}</code>) {t('or')}{' '}
-        <code>{'{"data": {...}, "reference": "A-17", "priority": 5}'}</code>. {t('Tasks read it as')} <code>$item.Data.invoiceNo$</code>.
+        <code>{'{"data": {...}, "reference": "A-17", "priority": 5, "dueAt": "2026-11-10T17:00"}'}</code>. {t('Tasks read it as')} <code>$item.Data.invoiceNo$</code>.{' '}
+        {queue.slaMinutes !== null && t("Items without dueAt get the queue's deadline.")}
       </Typography.Paragraph>
       <Input.TextArea
         rows={10}
@@ -153,6 +167,26 @@ export function WorkItemsDrawer({ queue, canManage, onClose }: WorkItemsDrawerPr
           {item.priority !== 0 && <div style={{ color: palette.textMuted, fontSize: 12 }}>{t('Priority {number}', { number: item.priority })}</div>}
         </div>
       ),
+    },
+    {
+      title: t('Deadline'),
+      key: 'due',
+      width: 170,
+      render: (_, item) =>
+        item.dueAt ? (
+          <div>
+            <div style={{ fontSize: 12.5, color: item.sla === 'overdue' ? palette.danger : palette.text }}>{formatDateTime(item.dueAt)}</div>
+            {item.sla && (
+              <Tooltip title={SLA_TAGS[item.sla].hint}>
+                <Tag color={SLA_TAGS[item.sla].color} style={{ marginTop: 2, marginInlineEnd: 0 }}>
+                  {SLA_TAGS[item.sla].label}
+                </Tag>
+              </Tooltip>
+            )}
+          </div>
+        ) : (
+          <span style={{ color: palette.textSubtle }}>–</span>
+        ),
     },
     {
       title: t('Data'),

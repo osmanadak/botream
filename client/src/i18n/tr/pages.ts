@@ -187,6 +187,27 @@ const tr: Record<string, string> = {
   '{count} in progress': '{count} işleniyor',
   '{count} completed': '{count} tamamlandı',
   '{count} failed': '{count} başarısız',
+  Deadlines: 'Son tarihler',
+  'Waiting or in progress past their deadline': 'Son tarihi geçtiği hâlde bekleyen veya işlenen öğeler',
+  '{count} overdue': '{count} gecikmiş',
+  'Items with a deadline that ended in the last {days} days: {met} done in time, {missed} late or failed':
+    'Son {days} günde biten, son tarihi olan öğeler: {met} zamanında tamamlandı, {missed} geç kaldı veya başarısız oldu',
+  '{percent}% on time': '%{percent} zamanında',
+  'SLA {duration}': 'SLA {duration}',
+  '{count} d': '{count} gün',
+  '{count} h': '{count} sa',
+  '{count} min': '{count} dk',
+  'Deadline (SLA)': 'Son tarih (SLA)',
+  'Items must be done this long after they are added; among items of the same priority the earliest deadline goes first. An item can bring its own (queue --action:add --due). Empty: no deadline.':
+    'Öğeler eklendikten en geç bu kadar süre sonra bitmiş olmalı; aynı öncelikteki öğelerden son tarihi en yakın olan önce işlenir. Bir öğe kendi son tarihini getirebilir (queue --action:add --due). Boş: son tarih yok.',
+  Deadline: 'Son tarih',
+  Overdue: 'Gecikmiş',
+  'Not done and past its deadline': 'Bitmedi ve son tarihi geçti',
+  'In time': 'Zamanında',
+  'Completed by its deadline': 'Son tarihinden önce tamamlandı',
+  Late: 'Geç',
+  'Completed after its deadline, or failed': 'Son tarihinden sonra tamamlandı veya başarısız oldu',
+  "Items without dueAt get the queue's deadline.": 'dueAt içermeyen öğeler kuyruğun son tarihini alır.',
   'Work items (invoices, orders…) that one task adds and others process one at a time, with retries. Tasks use queue --action:next or loop --type:queue.':
     'Bir görevin eklediği ve diğerlerinin yeniden denemelerle birer birer işlediği iş öğeleri (faturalar, siparişler…). Görevler queue --action:next veya loop --type:queue kullanır.',
   'No queues yet. Create one, then add items from a task (queue --action:add) or here.':

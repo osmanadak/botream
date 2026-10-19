@@ -4,12 +4,12 @@ A work queue holds work items (one invoice, one order, one request) that a task 
 
 ## How queues work
 
-- A **queue** has a name, a description and a number of **Retries**.
-- A **work item** carries its **data** (a record or any value), an optional **reference** (a business key such as the invoice number) and a **priority**.
+- A **queue** has a name, a description, a number of **Retries** and an optional **Deadline (SLA)**.
+- A **work item** carries its **data** (a record or any value), an optional **reference** (a business key such as the invoice number), a **priority** and an optional **deadline**.
 - A producer adds items: a task with `queue --action:add`, a person on the **Queues** page, or another system through the [API](api.html).
 - A worker task takes items one at a time. Several agents can work the same queue at once; an item is never given to two runs.
 - A [work queue trigger](triggers.html#queue-triggers) starts the worker task when items arrive; a [schedule](schedules.html) works too.
-- Items are taken by **priority** (highest first), then in the order they arrived.
+- Items are taken by **priority** (highest first), then by **deadline** (earliest first; items without one after those with one), then in the order they arrived.
 
 Queues are stored in the Botream database; no extra component is needed.
 
@@ -33,8 +33,9 @@ Open **Queues** and click **New queue**:
 - **Name**: tasks refer to the queue by this name, for example `--queue:Invoices`.
 - **Description**: what the items are and which task processes them.
 - **Retries**: how many times a failed item goes back to the queue before it stays failed (0: never, up to 100).
+- **Deadline (SLA)** (optional): in minutes, how long after it is added an item must be done; see [Deadlines (SLA)](#deadlines-sla).
 
-The list shows each queue with its item counts (**new**, **in progress**, **completed**, **failed**), its **Retries** and when it changed. Users with the **Manage queues** permission (Developer by default) can edit or delete a queue.
+The list shows each queue with its item counts (**new**, **in progress**, **completed**, **failed**), its **Deadlines**, its **Retries** and when it changed. Users with the **Manage queues** permission (Developer by default) can edit or delete a queue.
 
 > **Warning:** Deleting a queue deletes all its items. Tasks that use it fail until a queue with that name exists again.
 
@@ -51,6 +52,23 @@ endloop
 - `--data`: the item, a record (`$invoice$`) or any value.
 - `--reference` (optional): the business key; see above.
 - `--priority` (optional, default 0): higher is taken first.
+- `--due` (optional): the item's deadline, a date/time such as `$invoice.DueDate$` or `2026-11-10 17:00`. Midnight (a date without a time) means the end of that day. Without it the item gets the queue's SLA, if the queue has one.
+
+```botream
+queue --action:add --queue:Invoices --data:$invoice$ --reference:$invoice.No$ --due:$invoice.DueDate$
+```
+
+## Deadlines (SLA) {#deadlines-sla}
+
+A deadline says by when an item must be done: the payment date of an invoice, or four hours after a customer request arrived.
+
+- **Where it comes from:** the item's own (`--due`, or `dueAt` when items are added on the page or through the API), else the queue's **Deadline (SLA)** counted from when the item was added, else none.
+- **Order:** among items of the same priority, the earliest deadline is taken first, so items close to their deadline move ahead on their own. Priority still comes first.
+- **Overdue:** an item still **New** or **In progress** after its deadline is overdue. The Queues page counts overdue items per queue, and the items list marks them.
+- **Email:** **Email when work items miss their deadline** in [Settings](settings.html) → Notifications lists the items that went past their deadline, checked every 30 seconds. Each item is in one email only.
+- **On time:** the **Deadlines** column shows the share of items with a deadline that ended in the last 30 days in time (**% on time**): completed by the deadline counts as in time; completed later, or failed, as late. Hover for the numbers.
+
+In a task, `$item.Due$` holds the deadline of the item taken (empty when it has none), for example to log how late an item is.
 
 ## Process items with a loop
 
@@ -77,6 +95,7 @@ The loop variable is a record:
 | `$item.Reference$` | The reference, if any |
 | `$item.Id$` | The item's id |
 | `$item.Attempt$` | Which processing round this is (1 for the first) |
+| `$item.Due$` | The item's deadline, if it has one |
 
 ## The queue command
 
@@ -85,7 +104,7 @@ The loop variable is a record:
 | Action | What it does |
 |--------|--------------|
 | `add` | Adds an item; `--output` receives its id. |
-| `next` | Takes the next new item and marks it in progress for this run. |
+| `next` | Takes the next new item (priority, then deadline, then arrival) and marks it in progress for this run. |
 | `complete` | Marks the item this run took as completed; `--result` keeps an outcome with it. |
 | `fail` | Marks the item as failed with `--reason`. |
 | `count` | Counts items, optionally by `--status` (`new`, `inprogress`, `completed`, `failed`). |
@@ -108,7 +127,7 @@ else
 endif
 ```
 
-- `next` returns a record with `Found`, `Id`, `Reference`, `Data`, `Attempt` and `Priority`. `Found` is false when the queue has no new item.
+- `next` returns a record with `Found`, `Id`, `Reference`, `Data`, `Attempt`, `Priority` and `Due`. `Found` is false when the queue has no new item.
 - `fail` without `--retry` is final: use it for business decisions (the invoice is invalid). With `--retry:true` the item goes back to the queue while the queue has retries left; use it for technical failures.
 - Only the run that took an item can complete or fail it.
 
@@ -133,7 +152,7 @@ Click the items button (or double-click a queue) to open its items:
 
 - Filter by status: **All**, **New**, **In progress**, **Completed** or **Failed**, each with its count.
 - Search by **Reference**.
-- Each item shows its reference (or number), when and by whom it was added, its status, attempt and priority, its **Data** (hover for the whole value) and its **Outcome**: the error, the result, or a link to the execution processing it.
+- Each item shows its reference (or number), when and by whom it was added, its status, attempt and priority, its **Deadline** (with **Overdue**, **In time** or **Late**), its **Data** (hover for the whole value) and its **Outcome**: the error, the result, or a link to the execution processing it.
 
 Users with **Manage queues** can also:
 
@@ -143,12 +162,12 @@ Users with **Manage queues** can also:
 
 ### Bulk load items
 
-In **Add items**, an item is either its data itself, or an object with `data`, `reference` and `priority`:
+In **Add items**, an item is either its data itself, or an object with `data`, `reference`, `priority` and `dueAt` (a date and time; without an offset it is your computer's time):
 
 ```json
 [
   {"data": {"invoiceNo": "A-17", "total": 120}, "reference": "A-17"},
-  {"data": {"invoiceNo": "A-18", "total": 80}, "reference": "A-18", "priority": 5}
+  {"data": {"invoiceNo": "A-18", "total": 80}, "reference": "A-18", "priority": 5, "dueAt": "2026-11-10T17:00"}
 ]
 ```
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { App, Button, Card, Empty, Space, Table, Tag, Tooltip, type TableProps } from 'antd';
 import { DeleteOutlined, EditOutlined, OrderedListOutlined, PlusOutlined, UnorderedListOutlined } from '@ant-design/icons';
-import type { WorkQueueDto } from '@task1/shared';
+import { QUEUE_SLA_DAYS, type WorkQueueDto } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
 import { QueueFormModal } from '@/components/Queues/QueueFormModal';
 import { WorkItemsDrawer } from '@/components/Queues/WorkItemsDrawer';
@@ -11,6 +11,13 @@ import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatRelativeTime } from '@/utils/format';
+
+/** A queue's SLA in the largest whole unit: "4 h", "2 d", "90 min". */
+export function slaDuration(minutes: number): string {
+  if (minutes % 1440 === 0) return t('{count} d', { count: minutes / 1440 });
+  if (minutes % 60 === 0) return t('{count} h', { count: minutes / 60 });
+  return t('{count} min', { count: minutes });
+}
 
 export default function QueuesPage() {
   const { message, modal } = App.useApp();
@@ -60,6 +67,34 @@ export default function QueuesPage() {
           <Tag color={queue.counts.Failed > 0 ? 'error' : undefined}>{t('{count} failed', { count: queue.counts.Failed })}</Tag>
         </Space>
       ),
+    },
+    {
+      title: t('Deadlines'),
+      key: 'sla',
+      width: 210,
+      render: (_, queue) => {
+        const ended = queue.sla.met + queue.sla.missed;
+        if (queue.slaMinutes === null && ended === 0 && queue.overdue === 0) return <span style={{ color: palette.textSubtle }}>–</span>;
+        return (
+          <div className="flex flex-col gap-1">
+            <Space size={4} wrap>
+              {queue.overdue > 0 && (
+                <Tooltip title={t('Waiting or in progress past their deadline')}>
+                  <Tag color="error">{t('{count} overdue', { count: queue.overdue })}</Tag>
+                </Tooltip>
+              )}
+              {ended > 0 && (
+                <Tooltip title={t('Items with a deadline that ended in the last {days} days: {met} done in time, {missed} late or failed', { days: QUEUE_SLA_DAYS, met: queue.sla.met, missed: queue.sla.missed })}>
+                  <Tag color={queue.sla.missed === 0 ? 'success' : queue.sla.met / ended >= 0.9 ? 'warning' : 'error'}>
+                    {t('{percent}% on time', { percent: Math.round((queue.sla.met / ended) * 100) })}
+                  </Tag>
+                </Tooltip>
+              )}
+            </Space>
+            {queue.slaMinutes !== null && <span style={{ color: palette.textMuted, fontSize: 12 }}>{t('SLA {duration}', { duration: slaDuration(queue.slaMinutes) })}</span>}
+          </div>
+        );
+      },
     },
     { title: t('Retries'), dataIndex: 'maxRetries', width: 90 },
     {

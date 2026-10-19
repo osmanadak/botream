@@ -180,6 +180,57 @@ describe('work queues', () => {
     expect(retried.json()).toMatchObject({ status: 'New', attempt: 0, errorMessage: null });
   });
 
+  it('gives items a deadline, takes the earliest first and counts what was done in time', async () => {
+    // The queue's SLA is the deadline of items added without their own.
+    const sla = (await call('POST', '/api/queues', { name: 'Claims', slaMinutes: 60 })).json<WorkQueueDto>();
+    expect(sla.slaMinutes).toBe(60);
+    expect((await call('POST', '/api/queues', { name: 'Bad', slaMinutes: 0 })).statusCode).toBe(400);
+    const before = Date.now();
+    await call('POST', `/api/queues/${sla.id}/items`, [{ data: 1, reference: 'own', dueAt: '2030-01-01T09:00:00+03:00' }, { data: 2, reference: 'default' }]);
+    const claims = (await call('GET', `/api/queues/${sla.id}/items`)).json<PaginatedWorkItems>().items;
+    expect(claims.find((item) => item.reference === 'own')!.dueAt).toBe('2030-01-01T06:00:00.000Z');
+    const defaultDue = new Date(claims.find((item) => item.reference === 'default')!.dueAt!).getTime();
+    expect(defaultDue).toBeGreaterThanOrEqual(before + 60 * 60_000);
+    expect(defaultDue).toBeLessThan(Date.now() + 60 * 60_000 + 1000);
+
+    // Without an SLA: priority first, then the earliest deadline, items without one last.
+    const queue = await createQueue('Orders');
+    const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+    await call('POST', `/api/queues/${queue.id}/items`, [
+      { data: 'x', reference: 'no deadline' },
+      { data: 'y', reference: 'in 2 h', dueAt: inHours(2) },
+      { data: 'z', reference: 'in 1 h', dueAt: inHours(1) },
+      { data: 'w', reference: 'urgent', priority: 3 },
+    ]);
+    const taken: string[] = [];
+    await connectAgent('Robot-D', async (ask) => {
+      for (let round = 0; round < 4; round++) {
+        const reply = await ask({ action: 'next', queue: 'Orders' });
+        const item = reply.item as { id: string; reference: string; dueAt: string | null };
+        taken.push(item.reference);
+        await ask({ action: 'complete', itemId: item.id });
+      }
+      await ask({ action: 'add', queue: 'Orders', item: { data: 'from a task', reference: 'task', dueAt: inHours(-1) } });
+    });
+    expect((await runTask('Process orders')).status).toBe('Completed');
+    expect(taken).toEqual(['urgent', 'in 1 h', 'in 2 h', 'no deadline']);
+
+    // The item a task added is already past its deadline; the two completed ones with deadlines were in time.
+    const orders = (await call('GET', `/api/queues/${queue.id}/items`)).json<PaginatedWorkItems>().items;
+    expect(orders.map((item) => [item.reference, item.sla])).toEqual([
+      ['task', 'overdue'],
+      ['urgent', null],
+      ['in 1 h', 'met'],
+      ['in 2 h', 'met'],
+      ['no deadline', null],
+    ]);
+    // One finished late.
+    const late = orders.find((item) => item.reference === 'in 2 h')!;
+    await app.prisma.workItem.update({ where: { id: BigInt(late.id) }, data: { dueAt: new Date(Date.now() - 60_000), completedAt: new Date() } });
+    const listed = (await call('GET', '/api/queues')).json<WorkQueueDto[]>().find((entry) => entry.id === queue.id)!;
+    expect(listed).toMatchObject({ overdue: 1, sla: { met: 1, missed: 1 } });
+  });
+
   it('returns items a run left in progress to the queue when the run ends', async () => {
     const queue = await createQueue('Stuck', 0);
     await call('POST', `/api/queues/${queue.id}/items`, [{ data: 1, reference: 'x' }, { data: 2, reference: 'y' }]);

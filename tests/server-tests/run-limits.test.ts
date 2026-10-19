@@ -153,3 +153,26 @@ describe('run time limits', () => {
     expect(sentMail).toHaveLength(1);
   });
 });
+
+describe('queue deadlines', () => {
+  it('emails the work items that went past their deadline, each once', async () => {
+    await call('PUT', '/api/settings', { values: { 'smtp.host': 'smtp.test.local', 'smtp.from': 'robots@company.com' } });
+    const queue = (await call('POST', '/api/queues', { name: 'Claims' })).json<{ id: number }>();
+    const past = new Date(Date.now() - 60_000).toISOString();
+    await call('POST', `/api/queues/${queue.id}/items`, [
+      { data: 1, reference: 'C-1', dueAt: past },
+      { data: 2, reference: 'C-2', dueAt: new Date(Date.now() + 3_600_000).toISOString() },
+    ]);
+    // No recipients: nothing is sent and nothing is marked as reported.
+    await sleep(300);
+    expect(sentMail).toHaveLength(0);
+
+    await call('PUT', '/api/settings', { values: { 'notifications.queueOverdueEmails': 'ops@company.com' } });
+    const [mail] = await waitFor(async () => sentMail, (sent) => sent.length > 0, 'the overdue email');
+    expect(mail).toMatchObject({ to: ['ops@company.com'], subject: '1 work item past the deadline: Claims' });
+    expect(mail!.text).toContain('[Claims] C-1 (waiting)');
+    expect(mail!.text).not.toContain('C-2');
+    await sleep(400);
+    expect(sentMail).toHaveLength(1);
+  });
+});

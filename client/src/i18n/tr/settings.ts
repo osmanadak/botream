@@ -74,6 +74,9 @@ const tr: Record<string, string> = {
   "The addresses above get an email when a run is still going after this many times its task's average run time of the last 30 days (at least 3 completed runs; runs shorter than 2 minutes and runs from the editor are left out). The run keeps going. 0 turns it off.":
     'Bir çalıştırma, görevinin son 30 gündeki ortalama çalışma süresinin bu kadar katı geçtiği hâlde devam ediyorsa yukarıdaki adreslere e-posta gider (en az 3 tamamlanmış çalıştırma gerekir; 2 dakikadan kısa çalıştırmalar ve editörden başlatılanlar sayılmaz). Çalıştırma devam eder. 0 kapatır.',
   '×': '×',
+  'Email when work items miss their deadline': 'İş öğeleri son tarihi kaçırınca e-posta gönder',
+  'Comma separated addresses that get an email when work items of a queue are still waiting or in progress past their deadline (the SLA of the queue or of the item). Each item is named once; the check runs every 30 seconds. Needs the mail settings below.':
+    'Bir kuyruğun iş öğeleri son tarihlerini (kuyruğun veya öğenin SLA\'sı) geçtiği hâlde hâlâ bekliyor ya da işleniyorsa e-posta alan, virgülle ayrılmış adresler. Her öğe bir kez bildirilir; denetim 30 saniyede bir çalışır. Aşağıdaki posta ayarlarını gerektirir.',
   'Send the selector health report at': 'Seçici sağlığı raporunun gönderilme saati',
   'Hour of the day (server time, 0–23) when the daily report covering the last 24 hours is sent.': 'Son 24 saati kapsayan günlük raporun gönderildiği saat (sunucu saati, 0–23).',
   'h': 'sa',

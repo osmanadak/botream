@@ -659,6 +659,8 @@ model WorkQueue {
   description String?  @db.NVarChar(500)
   /// How many times a failed item goes back to New before it stays Failed.
   maxRetries  Int      @default(0)
+  /// Deadline of items added without their own: this many minutes after they are added; null: none.
+  slaMinutes  Int?
   createdById Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -687,12 +689,17 @@ model WorkItem {
   createdAt    DateTime  @default(now())
   startedAt    DateTime?
   completedAt  DateTime?
+  /// Deadline (SLA): the item's own or the queue's when it was added; among equal priorities the earliest goes first.
+  dueAt        DateTime?
+  /// When the overdue email named the item (it is named once).
+  overdueNotifiedAt DateTime?
 
   queue WorkQueue @relation(fields: [queueId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([queueId, status, priority, id])
   @@index([queueId, reference])
   @@index([executionId])
+  @@index([status, dueAt])
 }
 
 // ─── System ───────────────────────────────────────────────────────────

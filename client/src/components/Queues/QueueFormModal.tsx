@@ -9,6 +9,8 @@ interface Values {
   name: string;
   description?: string;
   maxRetries: number;
+  /** Empty: items have no deadline unless they bring one. */
+  slaMinutes?: number | null;
 }
 
 interface QueueFormModalProps {
@@ -26,11 +28,12 @@ export function QueueFormModal({ open, queue, onClose }: QueueFormModalProps) {
   useEffect(() => {
     if (!open) return;
     form.resetFields();
-    form.setFieldsValue({ name: queue?.name ?? '', description: queue?.description ?? '', maxRetries: queue?.maxRetries ?? 0 });
+    form.setFieldsValue({ name: queue?.name ?? '', description: queue?.description ?? '', maxRetries: queue?.maxRetries ?? 0, slaMinutes: queue?.slaMinutes ?? null });
   }, [open, queue, form]);
 
   const submit = async () => {
-    const values = await form.validateFields();
+    const fields = await form.validateFields();
+    const values = { ...fields, slaMinutes: fields.slaMinutes ?? null };
     try {
       if (queue) await update.mutateAsync({ id: queue.id, request: values });
       else await create.mutateAsync(values);
@@ -65,6 +68,13 @@ export function QueueFormModal({ open, queue, onClose }: QueueFormModalProps) {
           extra={t('How many times a failed item goes back to the queue before it stays failed (0: never).')}
         >
           <InputNumber min={0} max={100} className="w-32" />
+        </Form.Item>
+        <Form.Item
+          name="slaMinutes"
+          label={t('Deadline (SLA)')}
+          extra={t('Items must be done this long after they are added; among items of the same priority the earliest deadline goes first. An item can bring its own (queue --action:add --due). Empty: no deadline.')}
+        >
+          <InputNumber min={1} max={525_600} precision={0} className="w-48" addonAfter={t('minutes')} placeholder={t('None')} />
         </Form.Item>
       </Form>
     </Modal>

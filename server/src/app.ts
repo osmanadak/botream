@@ -289,7 +289,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   const healthService = new HealthService(app.prisma, scheduler, hub, options.scheduler !== false);
   await app.register(systemRoutes, { prefix: '/api/system', healthService });
   // Runs past their task's run time limit are stopped; runs far longer than usual are emailed.
-  const runWatchService = new RunWatchService(app.prisma, executionService, settingsService, mailService, app.log);
+  const runWatchService = new RunWatchService(app.prisma, executionService, queueService, settingsService, mailService, app.log);
   executionService.onFinished((execution) => runWatchService.onExecutionFinished(execution));
   app.addHook('onClose', async () => {
     runWatchService.stop();

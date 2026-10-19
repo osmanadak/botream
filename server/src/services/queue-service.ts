@@ -1,14 +1,16 @@
-import type {
-  AddWorkItem,
-  AddWorkItemResult,
-  CreateWorkQueueRequest,
-  ListWorkItemsQuery,
-  PaginatedWorkItems,
-  QueueRequestPayload,
-  UpdateWorkQueueRequest,
-  WorkItemDto,
-  WorkItemStatus,
-  WorkQueueDto,
+import {
+  QUEUE_SLA_DAYS,
+  workItemSla,
+  type AddWorkItem,
+  type AddWorkItemResult,
+  type CreateWorkQueueRequest,
+  type ListWorkItemsQuery,
+  type PaginatedWorkItems,
+  type QueueRequestPayload,
+  type UpdateWorkQueueRequest,
+  type WorkItemDto,
+  type WorkItemStatus,
+  type WorkQueueDto,
 } from '@task1/shared';
 import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
@@ -35,7 +37,21 @@ const ITEM_SELECT = {
   createdAt: true,
   startedAt: true,
   completedAt: true,
+  dueAt: true,
 } satisfies Prisma.WorkItemSelect;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Open statuses: an item in one of them past its deadline is overdue. */
+const OPEN: WorkItemStatus[] = ['New', 'InProgress'];
+
+/** An item that went past its deadline while still open, for the overdue email. */
+export interface OverdueItem {
+  id: string;
+  queue: string;
+  reference: string | null;
+  status: WorkItemStatus;
+  dueAt: Date;
+}
 
 /** Statuses an item with the same reference blocks a new one in (a failed one may be added again). */
 const OPEN_OR_DONE: WorkItemStatus[] = ['New', 'InProgress', 'Completed'];
@@ -66,14 +82,15 @@ function toItemDto(item: WorkItemRow, creators: ReadonlyMap<number, string> = ne
     createdAt: item.createdAt.toISOString(),
     startedAt: item.startedAt?.toISOString() ?? null,
     completedAt: item.completedAt?.toISOString() ?? null,
+    dueAt: item.dueAt?.toISOString() ?? null,
+    sla: workItemSla({ status: item.status as WorkItemStatus, dueAt: item.dueAt, completedAt: item.completedAt }),
   };
 }
 
-
 /**
  * Work queues: items added by tasks or people, taken by tasks one at a time (highest priority,
- * oldest first), completed or failed with retries. Items a run was processing when it ended go
- * back to the queue.
+ * earliest deadline, oldest first), completed or failed with retries. Items a run was processing
+ * when it ended go back to the queue. Items may have a deadline (SLA): their own or the queue's.
  */
 export class QueueService {
   private readonly availableListeners: ((queueId: number) => void)[] = [];
@@ -95,9 +112,10 @@ export class QueueService {
   // ─── Queues ─────────────────────────────────────────────────────────
 
   async list(): Promise<WorkQueueDto[]> {
-    const [queues, counts] = await Promise.all([
+    const [queues, counts, deadlines] = await Promise.all([
       this.prisma.workQueue.findMany({ include: QUEUE_INCLUDE, orderBy: { name: 'asc' } }),
       this.prisma.workItem.groupBy({ by: ['queueId', 'status'], _count: { _all: true } }),
+      this.deadlines(),
     ]);
     const byQueue = new Map<number, WorkQueueDto['counts']>();
     for (const row of counts) {
@@ -105,20 +123,45 @@ export class QueueService {
       entry[row.status as WorkItemStatus] = row._count._all;
       byQueue.set(row.queueId, entry);
     }
-    return queues.map((queue) => this.toDto(queue, byQueue.get(queue.id) ?? EMPTY_COUNTS()));
+    return queues.map((queue) => this.toDto(queue, byQueue.get(queue.id) ?? EMPTY_COUNTS(), deadlines.get(queue.id)));
   }
 
   async get(id: number): Promise<WorkQueueDto> {
     const queue = await this.prisma.workQueue.findUnique({ where: { id }, include: QUEUE_INCLUDE });
     if (!queue) throw AppError.notFound('Queue not found');
-    return this.toDto(queue, await this.counts(id));
+    return this.toDto(queue, await this.counts(id), (await this.deadlines(id)).get(id));
+  }
+
+  /**
+   * Items open past their deadline, and items with a deadline that ended in the last
+   * QUEUE_SLA_DAYS days: completed by the deadline (met) or late or failed (missed). Per queue.
+   */
+  private async deadlines(queueId?: number): Promise<Map<number, { overdue: number; met: number; missed: number }>> {
+    const now = new Date();
+    const scope = queueId === undefined ? {} : { queueId };
+    const since = new Date(now.getTime() - QUEUE_SLA_DAYS * DAY_MS);
+    const [overdue, met, ended] = await Promise.all([
+      this.prisma.workItem.groupBy({ by: ['queueId'], where: { ...scope, status: { in: OPEN }, dueAt: { lt: now } }, _count: { _all: true } }),
+      this.prisma.workItem.groupBy({
+        by: ['queueId'],
+        where: { ...scope, status: 'Completed', dueAt: { not: null }, completedAt: { gte: since, lte: this.prisma.workItem.fields.dueAt } },
+        _count: { _all: true },
+      }),
+      this.prisma.workItem.groupBy({ by: ['queueId'], where: { ...scope, status: { in: ['Completed', 'Failed'] }, dueAt: { not: null }, completedAt: { gte: since } }, _count: { _all: true } }),
+    ]);
+    const figures = new Map<number, { overdue: number; met: number; missed: number }>();
+    const entry = (id: number) => figures.get(id) ?? figures.set(id, { overdue: 0, met: 0, missed: 0 }).get(id)!;
+    for (const row of overdue) entry(row.queueId).overdue = row._count._all;
+    for (const row of met) entry(row.queueId).met = row._count._all;
+    for (const row of ended) entry(row.queueId).missed = row._count._all - entry(row.queueId).met;
+    return figures;
   }
 
   async create(request: CreateWorkQueueRequest, actor: AuthUser, ipAddress: string): Promise<WorkQueueDto> {
     this.requireManager(actor);
     if (await this.prisma.workQueue.findUnique({ where: { name: request.name } })) throw AppError.conflict(`A queue named '${request.name}' already exists`);
     const queue = await this.prisma.workQueue.create({
-      data: { name: request.name, description: request.description || null, maxRetries: request.maxRetries ?? 0, createdById: actor.id },
+      data: { name: request.name, description: request.description || null, maxRetries: request.maxRetries ?? 0, slaMinutes: request.slaMinutes ?? null, createdById: actor.id },
       include: QUEUE_INCLUDE,
     });
     await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.queueCreate, entityType: 'WorkQueue', entityId: queue.id, details: { name: queue.name }, ipAddress });
@@ -138,11 +181,12 @@ export class QueueService {
         ...(request.name !== undefined ? { name: request.name } : {}),
         ...(request.description !== undefined ? { description: request.description || null } : {}),
         ...(request.maxRetries !== undefined ? { maxRetries: request.maxRetries } : {}),
+        ...(request.slaMinutes !== undefined ? { slaMinutes: request.slaMinutes } : {}),
       },
       include: QUEUE_INCLUDE,
     });
     await this.audit.record({ userId: actor.id, action: AUDIT_ACTIONS.queueUpdate, entityType: 'WorkQueue', entityId: id, details: { name: queue.name }, ipAddress });
-    return this.toDto(queue, await this.counts(id));
+    return this.toDto(queue, await this.counts(id), (await this.deadlines(id)).get(id));
   }
 
   /** Deletes the queue with every item in it. */
@@ -174,9 +218,9 @@ export class QueueService {
   /** Adds items from the web UI or the API (a bulk load); the same reference is not added twice. */
   async addItems(queueId: number, items: readonly AddWorkItem[], actor: AuthUser): Promise<AddWorkItemResult[]> {
     this.requireManager(actor);
-    await this.get(queueId);
+    const queue = await this.get(queueId);
     const results: AddWorkItemResult[] = [];
-    for (const item of items) results.push(await this.addOne(queueId, item, actor.id));
+    for (const item of items) results.push(await this.addOne(queue, item, actor.id));
     if (results.some((result) => result.added)) this.itemsAvailable(queueId);
     return results;
   }
@@ -212,7 +256,7 @@ export class QueueService {
     switch (payload.action) {
       case 'add': {
         const queue = await this.byName(payload.queue);
-        const added = await this.addOne(queue.id, payload.item, execution.triggeredById);
+        const added = await this.addOne(queue, payload.item, execution.triggeredById);
         if (added.added) this.itemsAvailable(queue.id);
         return added;
       }
@@ -258,6 +302,22 @@ export class QueueService {
     }
   }
 
+  /**
+   * Open items that went past their deadline and were not reported yet, marked as reported
+   * (each item is named in one overdue email). Oldest deadline first, up to `limit`.
+   */
+  async takeNewlyOverdue(now = new Date(), limit = 200): Promise<OverdueItem[]> {
+    const rows = await this.prisma.workItem.findMany({
+      where: { status: { in: OPEN }, dueAt: { lt: now }, overdueNotifiedAt: null },
+      orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
+      take: limit,
+      select: { id: true, reference: true, status: true, dueAt: true, queue: { select: { name: true } } },
+    });
+    if (rows.length === 0) return [];
+    await this.prisma.workItem.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { overdueNotifiedAt: now } });
+    return rows.map((row) => ({ id: row.id.toString(), queue: row.queue.name, reference: row.reference, status: row.status as WorkItemStatus, dueAt: row.dueAt! }));
+  }
+
   // ─── Internals ──────────────────────────────────────────────────────
 
   private requireManager(actor: AuthUser): void {
@@ -279,16 +339,19 @@ export class QueueService {
     return counts;
   }
 
-  private toDto(queue: QueueWithCreator, counts: WorkQueueDto['counts']): WorkQueueDto {
+  private toDto(queue: QueueWithCreator, counts: WorkQueueDto['counts'], deadlines = { overdue: 0, met: 0, missed: 0 }): WorkQueueDto {
     return {
       id: queue.id,
       name: queue.name,
       description: queue.description,
       maxRetries: queue.maxRetries,
+      slaMinutes: queue.slaMinutes,
       createdBy: queue.createdBy.username,
       createdAt: queue.createdAt.toISOString(),
       updatedAt: queue.updatedAt.toISOString(),
       counts,
+      overdue: deadlines.overdue,
+      sla: { met: deadlines.met, missed: deadlines.missed },
     };
   }
 
@@ -305,27 +368,43 @@ export class QueueService {
     return new Map(users.map((user) => [user.id, user.username]));
   }
 
-  private async addOne(queueId: number, item: AddWorkItem, createdById: number | null): Promise<AddWorkItemResult> {
+  /** The item's own deadline, else the queue's SLA from now, else none. */
+  private async addOne(queue: { id: number; slaMinutes: number | null }, item: AddWorkItem, createdById: number | null): Promise<AddWorkItemResult> {
+    const queueId = queue.id;
     const reference = item.reference?.trim() || null;
     if (reference) {
       const existing = await this.prisma.workItem.findFirst({ where: { queueId, reference, status: { in: OPEN_OR_DONE } }, select: { id: true } });
       if (existing) return { id: existing.id.toString(), added: false };
     }
+    const dueAt = item.dueAt ? new Date(item.dueAt) : queue.slaMinutes ? new Date(Date.now() + queue.slaMinutes * 60_000) : null;
     const created = await this.prisma.workItem.create({
-      data: { queueId, reference, priority: item.priority ?? 0, dataJson: JSON.stringify(item.data ?? null), createdById },
+      data: { queueId, reference, priority: item.priority ?? 0, dataJson: JSON.stringify(item.data ?? null), createdById, dueAt },
       select: { id: true },
     });
     return { id: created.id.toString(), added: true };
   }
 
   /**
-   * Claims the next New item (highest priority, oldest first) for the execution. Two agents
-   * asking at once cannot take the same item: the claim is a conditional update, the loser asks
-   * again. Null when the queue is empty.
+   * The next New item: highest priority, then the earliest deadline (items without one after
+   * those with one), then the oldest. Two queries, as SQL Server sorts nulls first.
+   */
+  private async nextCandidate(queueId: number): Promise<{ id: bigint } | null> {
+    const [withDeadline, without] = await Promise.all([
+      this.prisma.workItem.findFirst({ where: { queueId, status: 'New', dueAt: { not: null } }, orderBy: [{ priority: 'desc' }, { dueAt: 'asc' }, { id: 'asc' }], select: { id: true, priority: true } }),
+      this.prisma.workItem.findFirst({ where: { queueId, status: 'New', dueAt: null }, orderBy: [{ priority: 'desc' }, { id: 'asc' }], select: { id: true, priority: true } }),
+    ]);
+    if (!withDeadline || !without) return withDeadline ?? without;
+    return without.priority > withDeadline.priority ? without : withDeadline;
+  }
+
+  /**
+   * Claims the next New item (see nextCandidate) for the execution. Two agents asking at once
+   * cannot take the same item: the claim is a conditional update, the loser asks again. Null
+   * when the queue is empty.
    */
   private async takeNext(queueId: number, executionId: bigint): Promise<WorkItemDto | null> {
     for (let attempt = 0; attempt < 10; attempt++) {
-      const candidate = await this.prisma.workItem.findFirst({ where: { queueId, status: 'New' }, orderBy: [{ priority: 'desc' }, { id: 'asc' }], select: { id: true } });
+      const candidate = await this.nextCandidate(queueId);
       if (!candidate) return null;
       const claimed = await this.prisma.workItem.updateMany({
         where: { id: candidate.id, status: 'New' },
