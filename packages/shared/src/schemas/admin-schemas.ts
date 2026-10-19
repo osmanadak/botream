@@ -3,7 +3,7 @@ import { agentDtoSchema } from './execution-schemas.js';
 
 // ─── System settings ─────────────────────────────────────────────────
 
-export const SETTING_CATEGORIES = ['Directory (LDAP)', 'Agents', 'Executions', 'Self-healing', 'Notifications', 'Mail (SMTP)', 'AI', 'Audit'] as const;
+export const SETTING_CATEGORIES = ['Directory (LDAP)', 'Agents', 'Executions', 'Self-healing', 'Notifications', 'Mail (SMTP)', 'AI', 'Performance', 'Audit'] as const;
 export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
 
 interface SettingBase<T> {
@@ -355,6 +355,35 @@ export const SETTING_DEFINITIONS = {
     min: 256,
     max: 65536,
     unit: 'tokens',
+  },
+  'performance.fteHoursPerMonth': {
+    type: 'number',
+    category: 'Performance',
+    label: 'Working hours of one FTE per month',
+    description:
+      'The hours one full-time employee works in a month, after leave and breaks. The Performance report divides the human time of the succeeded work by this to show how many FTE the robots take over.',
+    defaultValue: 160,
+    min: 1,
+    max: 744,
+    unit: 'hours',
+  },
+  'performance.hourlyCost': {
+    type: 'number',
+    category: 'Performance',
+    label: 'Cost of one working hour',
+    description: 'What an hour of a person\'s work costs the company (salary and overheads). The Performance report then shows the cost saved. 0 leaves cost out.',
+    defaultValue: 0,
+    min: 0,
+    max: 1_000_000,
+  },
+  'performance.currency': {
+    type: 'string',
+    category: 'Performance',
+    label: 'Currency',
+    description: 'Shown next to costs, e.g. TRY, EUR or USD.',
+    defaultValue: '',
+    maxLength: 10,
+    placeholder: 'TRY',
   },
 } as const satisfies Record<string, SettingDefinition>;
 

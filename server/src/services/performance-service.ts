@@ -8,6 +8,8 @@ import type {
   PerformanceReport,
   PerformanceScope,
   PerformanceTotals,
+  PerformanceTrendPoint,
+  PerformanceValue,
   performanceQuerySchema,
   SaveBusinessUnitRequest,
 } from '@task1/shared';
@@ -16,6 +18,7 @@ import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import { AppError } from '../utils/errors.js';
 import type { AuthUser } from '../utils/jwt.js';
 import { AUDIT_ACTIONS, type AuditService } from './audit-service.js';
+import type { SettingsService } from './settings-service.js';
 
 type PerformanceQueryInput = z.output<typeof performanceQuerySchema>;
 
@@ -28,6 +31,42 @@ type RecordWithRelations = Prisma.PerformanceRecordGetPayload<{ include: typeof 
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_PERIOD_DAYS = 30;
+/** Days of an average month: FTE hours per month are spread over the days of any span. */
+const MONTH_DAYS = 365.25 / 12;
+/** Longer periods are charted per month. */
+const TREND_DAY_LIMIT = 92;
+
+/** What the FTE and cost figures are based on (Settings → Performance). */
+interface ValueBasis {
+  fteHoursPerMonth: number;
+  hourlyCost: number;
+}
+
+type Sums = Omit<PerformanceTotals, 'fte' | 'costSaved'>;
+
+const emptySums = (): Sums => ({ records: 0, succeeded: 0, unitCount: 0, humanSeconds: 0, robotSeconds: 0, succeededHumanSeconds: 0 });
+
+/** Days of [start, end) that fall into the period. */
+function overlapDays(start: Date, end: Date, from: Date, to: Date): number {
+  return Math.max(0, (Math.min(end.getTime(), to.getTime()) - Math.max(start.getTime(), from.getTime())) / DAY_MS);
+}
+
+/** Sums with the FTE they stand for over `days` and their cost. */
+function withValue(sums: Sums, days: number, basis: ValueBasis): PerformanceTotals {
+  const hours = sums.succeededHumanSeconds / 3600;
+  const fteHours = (basis.fteHoursPerMonth * days) / MONTH_DAYS;
+  return { ...sums, fte: fteHours > 0 ? hours / fteHours : 0, costSaved: basis.hourlyCost > 0 ? hours * basis.hourlyCost : null };
+}
+
+/** Local midnight of a `YYYY-MM-DD` day or the first of a `YYYY-MM` month, and the start of the next one. */
+function spanOf(key: string): [Date, Date] {
+  const month = key.length === 7;
+  const start = new Date(`${month ? `${key}-01` : key}T00:00:00`);
+  const end = new Date(start);
+  if (month) end.setMonth(end.getMonth() + 1);
+  else end.setDate(end.getDate() + 1);
+  return [start, end];
+}
 
 function toRecordDto(record: RecordWithRelations): PerformanceRecordDto {
   return {
@@ -79,6 +118,7 @@ export class PerformanceService {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
 
   // ─── Business units ─────────────────────────────────────────────────
@@ -218,7 +258,7 @@ export class PerformanceService {
 
   async report(query: PerformanceQueryInput): Promise<PerformanceReport> {
     const { where, from, to } = this.whereOf(query);
-    const [rows, total, page] = await Promise.all([
+    const [rows, total, page, settings] = await Promise.all([
       // Grouping needs every row of the period; the figures are small (ids, counts, seconds).
       this.prisma.performanceRecord.findMany({
         where,
@@ -226,10 +266,15 @@ export class PerformanceService {
       }),
       this.prisma.performanceRecord.count({ where }),
       this.prisma.performanceRecord.findMany({ where, include: RECORD_INCLUDE, orderBy: { startedAt: 'desc' }, skip: (query.page - 1) * query.pageSize, take: query.pageSize }),
+      this.settings.getMany(['performance.fteHoursPerMonth', 'performance.hourlyCost', 'performance.currency']),
     ]);
+    const basis: ValueBasis = { fteHoursPerMonth: settings['performance.fteHoursPerMonth'], hourlyCost: settings['performance.hourlyCost'] };
+    const periodDays = (to.getTime() - from.getTime()) / DAY_MS;
+    const trendUnit = periodDays <= TREND_DAY_LIMIT ? 'day' : 'month';
 
-    const totals: PerformanceTotals = { records: 0, succeeded: 0, unitCount: 0, humanSeconds: 0, robotSeconds: 0 };
-    const groups = new Map<string | null, PerformanceGroup>();
+    const totals = emptySums();
+    const groups = new Map<string | null, Sums & { key: string | null; label: string }>();
+    const trend = new Map<string, PerformanceTrendPoint>();
     for (const row of rows) {
       const [key, label] = ((): [string | null, string] => {
         switch (query.groupBy) {
@@ -245,26 +290,65 @@ export class PerformanceService {
             return [row.taskId.toString(), row.task.name];
         }
       })();
-      const group = groups.get(key) ?? { key, label, records: 0, succeeded: 0, unitCount: 0, humanSeconds: 0, robotSeconds: 0 };
+      const group = groups.get(key) ?? { key, label, ...emptySums() };
       for (const bucket of [totals, group]) {
         bucket.records++;
-        if (row.succeeded) bucket.succeeded++;
+        if (row.succeeded) {
+          bucket.succeeded++;
+          bucket.succeededHumanSeconds += row.humanSeconds;
+        }
         bucket.unitCount += row.unitCount;
         bucket.humanSeconds += row.humanSeconds;
         bucket.robotSeconds += row.robotSeconds;
       }
       groups.set(key, group);
+      const period = trendUnit === 'day' ? dayKey(row.startedAt) : dayKey(row.startedAt).slice(0, 7);
+      const point = trend.get(period) ?? { period, humanSeconds: 0, robotSeconds: 0, succeededHumanSeconds: 0 };
+      point.humanSeconds += row.humanSeconds;
+      point.robotSeconds += row.robotSeconds;
+      if (row.succeeded) point.succeededHumanSeconds += row.humanSeconds;
+      trend.set(period, point);
     }
-    const ordered = [...groups.values()].sort((a, b) =>
-      query.groupBy === 'day' || query.groupBy === 'month' ? a.label.localeCompare(b.label) : b.humanSeconds - b.robotSeconds - (a.humanSeconds - a.robotSeconds),
-    );
+
+    // A day or month group stands for the FTE of its own days; the others for the whole period.
+    const timeGroups = query.groupBy === 'day' || query.groupBy === 'month';
+    const ordered: PerformanceGroup[] = [...groups.values()]
+      .map(({ key, label, ...sums }) => {
+        const days = timeGroups && key ? overlapDays(...spanOf(key), from, to) : periodDays;
+        return { key, label, ...withValue(sums, days, basis) };
+      })
+      .sort((a, b) => (timeGroups ? a.label.localeCompare(b.label) : b.humanSeconds - b.robotSeconds - (a.humanSeconds - a.robotSeconds)));
+
+    const annualHoursSaved = (totals.succeededHumanSeconds / 3600) * (365.25 / periodDays);
+    const value: PerformanceValue = {
+      ...basis,
+      currency: settings['performance.currency'],
+      periodDays,
+      annualHoursSaved,
+      annualCostSaved: basis.hourlyCost > 0 ? annualHoursSaved * basis.hourlyCost : null,
+    };
     return {
       from: from.toISOString(),
       to: to.toISOString(),
-      totals,
+      totals: withValue(totals, periodDays, basis),
+      value,
       groups: ordered,
+      trend: { unit: trendUnit, points: this.trendPoints(trend, trendUnit, from, to) },
       records: { items: page.map(toRecordDto), total, page: query.page, pageSize: query.pageSize },
     };
+  }
+
+  /** Every day or month of the period in order, empty ones included, so the chart shows the gaps. */
+  private trendPoints(measured: Map<string, PerformanceTrendPoint>, unit: 'day' | 'month', from: Date, to: Date): PerformanceTrendPoint[] {
+    const points: PerformanceTrendPoint[] = [];
+    const cursor = new Date(from.getFullYear(), from.getMonth(), unit === 'day' ? from.getDate() : 1);
+    while (cursor < to) {
+      const period = unit === 'day' ? dayKey(cursor) : dayKey(cursor).slice(0, 7);
+      points.push(measured.get(period) ?? { period, humanSeconds: 0, robotSeconds: 0, succeededHumanSeconds: 0 });
+      if (unit === 'day') cursor.setDate(cursor.getDate() + 1);
+      else cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return points;
   }
 
   /** The report as an Excel workbook: a summary sheet (totals and groups) and every record. */
@@ -275,18 +359,39 @@ export class PerformanceService {
     workbook.creator = 'Botream';
     workbook.created = new Date();
 
+    const { value } = report;
+    const withCost = value.hourlyCost > 0;
+    const money = `#,##0${value.currency ? ` "${value.currency.replace(/"/g, '')}"` : ''}`;
     const summary = workbook.addWorksheet('Summary');
-    summary.columns = [{ width: 36 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 12 }];
+    summary.columns = [{ width: 36 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 16 }, { width: 16 }, { width: 16 }, { width: 12 }, { width: 10 }, { width: 18 }];
     summary.addRow(['Botream performance report']).font = { bold: true, size: 14 };
     summary.addRow([`Period: ${from.toLocaleString()} – ${to.toLocaleString()}`]);
     summary.addRow([]);
+
+    // What the robots are worth: FTE and cost of the succeeded work, for the period and for a year.
+    summary.addRow(['Value', 'Period', 'Per year']).font = { bold: true };
+    const valueRow = (label: string, period: number | null, year: number | null, format: string) => {
+      const row = summary.addRow([label, period, year]);
+      row.getCell(2).numFmt = format;
+      row.getCell(3).numFmt = format;
+    };
+    const hoursTakenOver = report.totals.succeededHumanSeconds / 3600;
+    valueRow('Human work taken over (hours)', hoursTakenOver, value.annualHoursSaved, '#,##0.0');
+    valueRow('Full-time employees (FTE)', report.totals.fte, report.totals.fte, '0.00');
+    if (withCost) valueRow('Labour cost saved', report.totals.costSaved, value.annualCostSaved, money);
+    const basis = summary.addRow([
+      `1 FTE = ${value.fteHoursPerMonth} working hours a month${withCost ? `; one hour costs ${value.hourlyCost.toLocaleString()}${value.currency ? ` ${value.currency}` : ''}` : ''}. Failed work is not counted; per year = the period's pace over 365 days.`,
+    ]);
+    basis.font = { italic: true, color: { argb: 'FF6B7280' } };
+    summary.addRow([]);
+
     const header = (label: string) => {
-      const row = summary.addRow([label, 'Records', 'Succeeded', 'Units', 'Human time', 'Robot time', 'Time saved', 'Saved %']);
+      const row = summary.addRow([label, 'Records', 'Succeeded', 'Units', 'Human time', 'Robot time', 'Time saved', 'Saved %', 'FTE', ...(withCost ? ['Cost saved'] : [])]);
       row.font = { bold: true };
     };
     const totalsRow = (label: string, totals: PerformanceTotals) => {
       const saved = totals.humanSeconds - totals.robotSeconds;
-      summary.addRow([
+      const row = summary.addRow([
         label,
         totals.records,
         totals.succeeded,
@@ -295,14 +400,33 @@ export class PerformanceService {
         clock(totals.robotSeconds),
         clock(saved),
         totals.humanSeconds > 0 ? Math.round((saved / totals.humanSeconds) * 100) / 100 : null,
+        totals.fte,
+        ...(withCost ? [totals.costSaved] : []),
       ]);
+      row.getCell(8).numFmt = '0%';
+      row.getCell(9).numFmt = '0.00';
+      if (withCost) row.getCell(10).numFmt = money;
     };
     header('Total');
     totalsRow('All records', report.totals);
     summary.addRow([]);
     header({ task: 'Task', businessUnit: 'Business unit', agent: 'Robot', day: 'Day', month: 'Month' }[query.groupBy]);
     for (const group of report.groups) totalsRow(group.label, group);
-    summary.getColumn(8).numFmt = '0%';
+
+    const trend = workbook.addWorksheet('Trend');
+    trend.columns = [
+      { header: report.trend.unit === 'day' ? 'Day' : 'Month', key: 'period', width: 12 },
+      { header: 'Human hours', key: 'human', width: 14, style: { numFmt: '#,##0.0' } },
+      { header: 'Robot hours', key: 'robot', width: 14, style: { numFmt: '#,##0.0' } },
+      { header: 'Hours taken over', key: 'takenOver', width: 16, style: { numFmt: '#,##0.0' } },
+      ...(withCost ? [{ header: 'Cost saved', key: 'cost', width: 16, style: { numFmt: money } }] : []),
+    ];
+    trend.getRow(1).font = { bold: true };
+    trend.views = [{ state: 'frozen', ySplit: 1 }];
+    for (const point of report.trend.points) {
+      const takenOver = point.succeededHumanSeconds / 3600;
+      trend.addRow({ period: point.period, human: point.humanSeconds / 3600, robot: point.robotSeconds / 3600, takenOver, cost: takenOver * value.hourlyCost });
+    }
 
     const sheet = workbook.addWorksheet('Records');
     sheet.columns = [

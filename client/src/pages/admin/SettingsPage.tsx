@@ -30,6 +30,7 @@ const CATEGORY_DESCRIPTIONS: Record<SettingCategory, string> = {
   Notifications: t('Who hears about problems.'),
   'Mail (SMTP)': t('The mail server used for notification emails.'),
   AI: t('The language model behind the AI Task Generator and the failure analysis.'),
+  Performance: t('What the Performance report counts one full-time employee (FTE) and one working hour as.'),
   Audit: t('How long security-relevant actions are kept.'),
 };
 

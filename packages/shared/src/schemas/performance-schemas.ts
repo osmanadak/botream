@@ -92,6 +92,12 @@ export const performanceTotalsSchema = z.object({
   unitCount: z.number().int(),
   humanSeconds: z.number(),
   robotSeconds: z.number(),
+  /** Human time of the succeeded records: the work people no longer do (failed work goes back to them). */
+  succeededHumanSeconds: z.number(),
+  /** Full-time employees the succeeded work stands for: its human hours ÷ the hours one FTE works in the same time. */
+  fte: z.number(),
+  /** Succeeded human hours × the hourly cost; null when no hourly cost is set. */
+  costSaved: z.number().nullable(),
 });
 export type PerformanceTotals = z.infer<typeof performanceTotalsSchema>;
 
@@ -101,6 +107,30 @@ export const performanceGroupSchema = performanceTotalsSchema.extend({
   label: z.string(),
 });
 export type PerformanceGroup = z.infer<typeof performanceGroupSchema>;
+
+/** What the FTE and cost figures are based on (Settings → Performance) and the period at the same pace for a year. */
+export const performanceValueSchema = z.object({
+  fteHoursPerMonth: z.number(),
+  /** 0 when not set. */
+  hourlyCost: z.number(),
+  currency: z.string(),
+  /** Days in the period. */
+  periodDays: z.number(),
+  /** Succeeded human hours over a year at the pace of the period. */
+  annualHoursSaved: z.number(),
+  annualCostSaved: z.number().nullable(),
+});
+export type PerformanceValue = z.infer<typeof performanceValueSchema>;
+
+/** Human and robot time per day (periods up to 92 days) or per month, for the chart. */
+export const performanceTrendPointSchema = z.object({
+  /** `YYYY-MM-DD` or `YYYY-MM`. */
+  period: z.string(),
+  humanSeconds: z.number(),
+  robotSeconds: z.number(),
+  succeededHumanSeconds: z.number(),
+});
+export type PerformanceTrendPoint = z.infer<typeof performanceTrendPointSchema>;
 
 export const performanceRecordDtoSchema = z.object({
   id: z.string(),
@@ -125,7 +155,9 @@ export const performanceReportSchema = z.object({
   from: z.string(),
   to: z.string(),
   totals: performanceTotalsSchema,
+  value: performanceValueSchema,
   groups: z.array(performanceGroupSchema),
+  trend: z.object({ unit: z.enum(['day', 'month']), points: z.array(performanceTrendPointSchema) }),
   records: z.object({ items: z.array(performanceRecordDtoSchema), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() }),
 });
 export type PerformanceReport = z.infer<typeof performanceReportSchema>;

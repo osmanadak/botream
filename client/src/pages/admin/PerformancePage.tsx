@@ -1,18 +1,22 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { App, Button, Card, DatePicker, Empty, Form, Input, Modal, Segmented, Select, Space, Switch, Table, Tabs, Tag, Tooltip, type TableProps } from 'antd';
+import { App, Button, Card, DatePicker, Empty, Form, Input, Modal, Segmented, Select, Skeleton, Space, Switch, Table, Tabs, Tag, Tooltip, type TableProps } from 'antd';
 import { DeleteOutlined, DownloadOutlined, EditOutlined, LineChartOutlined, PlusOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
-import type { BusinessUnitDto, PerformanceGroup, PerformanceGrouping, PerformanceQuery, PerformanceRecordDto, PerformanceScope, PerformanceTotals } from '@task1/shared';
+import type { BusinessUnitDto, PerformanceGroup, PerformanceGrouping, PerformanceQuery, PerformanceRecordDto, PerformanceReport, PerformanceScope, PerformanceTotals, PerformanceValue } from '@task1/shared';
 import { PageHeader } from '@/components/Common/PageHeader';
+import type { SavingsChartPoint } from '@/components/Performance/SavingsChart';
 import { useBusinessUnitMutations, useBusinessUnits, usePerformanceReport } from '@/hooks/usePerformance';
 import { useAgents } from '@/hooks/useExecutions';
 import { useTaskList } from '@/hooks/useTasks';
 import { performanceService } from '@/services/performanceService';
+import { useAuthStore } from '@/store/authStore';
 import { palette } from '@/theme/themeConfig';
 import { getErrorMessage } from '@/utils/apiError';
 import { formatDateTime } from '@/utils/format';
 import { getLocale, t } from '@/i18n';
+
+const SavingsChart = lazy(() => import('@/components/Performance/SavingsChart'));
 
 /** Seconds as "3h 12m" / "45s"; the report deals in hours, not milliseconds. */
 function hours(seconds: number): string {
@@ -26,6 +30,34 @@ function hours(seconds: number): string {
 
 function savedPercent(totals: PerformanceTotals): number | null {
   return totals.humanSeconds > 0 ? Math.round(((totals.humanSeconds - totals.robotSeconds) / totals.humanSeconds) * 100) : null;
+}
+
+/** Full-time employees with two decimals ("1.25 FTE" is a fraction of a person's month). */
+function fte(value: number): string {
+  return value.toLocaleString(getLocale(), { minimumFractionDigits: value > 0 && value < 10 ? 2 : 0, maximumFractionDigits: value < 10 ? 2 : 1 });
+}
+
+/** An amount in the currency of Settings → Performance, without decimals. */
+function money(amount: number, value: PerformanceValue): string {
+  const text = Math.round(amount).toLocaleString(getLocale());
+  return value.currency ? `${text} ${value.currency}` : text;
+}
+
+/** A day (`YYYY-MM-DD`) or month (`YYYY-MM`) of the trend as a short axis label. */
+function periodLabel(period: string): string {
+  const month = period.length === 7;
+  const date = new Date(`${month ? `${period}-01` : period}T12:00:00`);
+  return date.toLocaleDateString(getLocale(), month ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' });
+}
+
+function chartPoints(report: PerformanceReport): SavingsChartPoint[] {
+  return report.trend.points.flatMap((point) => {
+    const label = periodLabel(point.period);
+    return [
+      { label, series: 'takenOver' as const, hours: Math.round((point.succeededHumanSeconds / 3600) * 10) / 10 },
+      { label, series: 'robot' as const, hours: Math.round((point.robotSeconds / 3600) * 10) / 10 },
+    ];
+  });
 }
 
 function StatCard({ label, value, hint, tone = palette.primary }: { label: string; value: string; hint?: string; tone?: string }) {
@@ -77,6 +109,9 @@ function ReportTab() {
     [range, businessUnitId, agentId, taskId, scope, groupBy, page],
   );
   const { data: report, isFetching } = usePerformanceReport(query);
+  const canManageSettings = useAuthStore((state) => state.can)('settings.manage');
+  const chartData = useMemo(() => (report ? chartPoints(report) : []), [report]);
+  const withCost = (report?.value.hourlyCost ?? 0) > 0;
 
   const exportExcel = async () => {
     setExporting(true);
@@ -119,6 +154,16 @@ function ReportTab() {
         );
       },
     },
+    {
+      title: <Tooltip title={t('Full-time employees: human hours of the succeeded work ÷ working hours of one FTE in the same time')}>{t('FTE')}</Tooltip>,
+      dataIndex: 'fte',
+      width: 80,
+      align: 'right',
+      render: (value: number) => <span style={{ fontWeight: 550, color: palette.textStrong }}>{fte(value)}</span>,
+    },
+    ...(withCost && report
+      ? [{ title: t('Cost saved'), dataIndex: 'costSaved', width: 130, align: 'right' as const, render: (value: number | null) => (value === null ? '–' : money(value, report.value)) }]
+      : []),
   ];
 
   const recordColumns: TableProps<PerformanceRecordDto>['columns'] = [
@@ -143,6 +188,7 @@ function ReportTab() {
   ];
 
   const totals = report?.totals;
+  const value = report?.value;
   const saved = totals ? totals.humanSeconds - totals.robotSeconds : 0;
 
   return (
@@ -154,7 +200,7 @@ function ReportTab() {
           <Select allowClear placeholder={t('Robot')} style={{ width: 160 }} value={agentId} onChange={(value) => { setAgentId(value); setPage(1); }} options={agents.map((agent) => ({ value: agent.id, label: agent.name }))} />
           <Select allowClear showSearch optionFilterProp="label" placeholder={t('Task')} style={{ width: 220 }} value={taskId} onChange={(value) => { setTaskId(value); setPage(1); }} options={tasks.map((task) => ({ value: task.id, label: task.name }))} />
           <Select allowClear placeholder={t('Scope')} style={{ width: 130 }} value={scope} onChange={(value) => { setScope(value); setPage(1); }} options={[{ value: 'Task', label: t('Whole runs') }, { value: 'Loop', label: t('Loop rounds') }]} />
-          <Tooltip title={t('Excel workbook: a summary sheet and every record of the period')}>
+          <Tooltip title={t('Excel workbook: the summary with FTE and cost, the trend and every record of the period')}>
             <Button icon={<DownloadOutlined />} loading={exporting} onClick={() => void exportExcel()} className="ml-auto">
               {t('Export to Excel')}
             </Button>
@@ -162,25 +208,70 @@ function ReportTab() {
         </div>
       </Card>
 
-      {totals && (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <StatCard
-            label={t('Units of work')}
-            value={totals.unitCount.toLocaleString(getLocale())}
-            hint={t('{records} records · {percent}% succeeded', {
-              records: totals.records.toLocaleString(getLocale()),
-              percent: totals.records > 0 ? Math.round((totals.succeeded / totals.records) * 100) : 0,
-            })}
-          />
-          <StatCard label={t('Human time')} value={hours(totals.humanSeconds)} hint={t('what people would have needed')} tone={palette.textStrong} />
-          <StatCard label={t('Robot time')} value={hours(totals.robotSeconds)} hint={t('what the robots needed')} tone={palette.textStrong} />
-          <StatCard
-            label={t('Time saved')}
-            value={`${saved < 0 ? '−' : ''}${hours(Math.abs(saved))}`}
-            hint={savedPercent(totals) === null ? t('Give the tasks a human time per unit to see savings') : t('{percent}% of the human time', { percent: savedPercent(totals) })}
-            tone={saved >= 0 ? palette.success : palette.danger}
-          />
-        </div>
+      {report && totals && value && (
+        <>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <StatCard
+              label={t('Full-time employees (FTE)')}
+              value={fte(totals.fte)}
+              hint={t('people working full time on this work')}
+              tone={palette.success}
+            />
+            <StatCard
+              label={t('Human work taken over')}
+              value={hours(totals.succeededHumanSeconds)}
+              hint={t('{hours} a year at this pace', { hours: t('{hours}h', { hours: Math.round(value.annualHoursSaved).toLocaleString(getLocale()) }) })}
+              tone={palette.success}
+            />
+            <StatCard
+              label={t('Labour cost saved')}
+              value={totals.costSaved === null ? '–' : money(totals.costSaved, value)}
+              hint={value.annualCostSaved === null ? t('Set the cost of one working hour in Settings') : t('{amount} a year at this pace', { amount: money(value.annualCostSaved, value) })}
+              tone={totals.costSaved === null ? palette.textSubtle : palette.success}
+            />
+            <StatCard
+              label={t('Time saved')}
+              value={`${saved < 0 ? '−' : ''}${hours(Math.abs(saved))}`}
+              hint={savedPercent(totals) === null ? t('Give the tasks a human time per unit to see savings') : t('human time − robot time, {percent}% faster', { percent: savedPercent(totals) })}
+              tone={saved >= 0 ? palette.success : palette.danger}
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <StatCard
+              label={t('Units of work')}
+              value={totals.unitCount.toLocaleString(getLocale())}
+              hint={t('{records} records · {percent}% succeeded', {
+                records: totals.records.toLocaleString(getLocale()),
+                percent: totals.records > 0 ? Math.round((totals.succeeded / totals.records) * 100) : 0,
+              })}
+              tone={palette.textStrong}
+            />
+            <StatCard label={t('Human time')} value={hours(totals.humanSeconds)} hint={t('what people would have needed')} tone={palette.textStrong} />
+            <StatCard label={t('Robot time')} value={hours(totals.robotSeconds)} hint={t('what the robots needed')} tone={palette.textStrong} />
+          </div>
+          <div style={{ color: palette.textMuted, fontSize: 12.5, marginTop: -4 }}>
+            {t('1 FTE = {hours} working hours a month', { hours: value.fteHoursPerMonth.toLocaleString(getLocale()) })}
+            {withCost && <> · {t('one working hour costs {amount}', { amount: money(value.hourlyCost, value) })}</>}
+            {' · '}
+            {t('failed work is not counted')}
+            {canManageSettings && (
+              <>
+                {' · '}
+                <Link to="/admin/settings">{t('Change in Settings')}</Link>
+              </>
+            )}
+          </div>
+
+          <Card title={report.trend.unit === 'day' ? t('Work taken over per day') : t('Work taken over per month')} styles={{ body: { paddingTop: 8 } }}>
+            {totals.records === 0 ? (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No measured work in this period')} />
+            ) : (
+              <Suspense fallback={<Skeleton active paragraph={{ rows: 5 }} />}>
+                <SavingsChart data={chartData} />
+              </Suspense>
+            )}
+          </Card>
+        </>
       )}
 
       <Card

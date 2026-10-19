@@ -80,16 +80,51 @@ Open **Administration → Performance**. The **Report** tab has:
 
 ### Totals
 
+The first row shows what the robots are worth:
+
+| Card | Shows |
+|------|-------|
+| **Full-time employees (FTE)** | How many people working full time the robots' work stands for (see below) |
+| **Human work taken over** | Human time of the succeeded records, and the same pace over a year |
+| **Labour cost saved** | Human work taken over × the cost of one working hour, and the same pace over a year |
+| **Time saved** | Human time minus robot time, and how much faster the robots are |
+
+The second row shows the volume:
+
 | Card | Shows |
 |------|-------|
 | **Units of work** | Units handled, with the number of records and the share that succeeded |
 | **Human time** | What people would have needed |
 | **Robot time** | What the robots needed |
-| **Time saved** | Human time minus robot time, and its share of the human time |
+
+Below the cards, **Work taken over per day** charts the human work taken over against the robot time, per day (per month for periods longer than 92 days).
+
+### FTE and cost
+
+**FTE** (full-time equivalent) answers "how many people would this work keep busy":
+
+> FTE = human hours of the succeeded records ÷ working hours of one FTE in the period
+
+For example, with 1 FTE = 160 working hours a month, robots that take over 480 hours of human work in 30 days stand for about 3.04 FTE (30 days hold 157.7 of the FTE's hours).
+
+- Only **succeeded** records count: failed work goes back to people.
+- Robot time is not subtracted: robots run unattended, so people get the whole human time back.
+- **Per year** figures repeat the pace of the period over 365 days. Pick a period in which the robots ran as usual.
+- In the **Day** and **Month** groupings, each row is the FTE of its own day or month.
+
+What one FTE and one working hour stand for is set under **Administration → Settings → Performance**:
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Working hours of one FTE per month** | 160 | Hours one full-time employee works in a month, after leave and breaks |
+| **Cost of one working hour** | 0 | Salary and overheads of one hour; 0 leaves cost out of the report |
+| **Currency** | – | Shown next to costs, e.g. TRY |
+
+The line under the cards repeats these values; people who may change settings get a **Change in Settings** link there.
 
 ### Grouping
 
-The **By** table groups the records; switch between **Task**, **Business unit**, **Robot**, **Day** and **Month**. Each group shows **Records**, **Succeeded**, **Units**, **Human time**, **Robot time** and **Saved**. A negative saving is shown in red.
+The **By** table groups the records; switch between **Task**, **Business unit**, **Robot**, **Day** and **Month**. Each group shows **Records**, **Succeeded**, **Units**, **Human time**, **Robot time**, **Saved**, **FTE** and, with an hourly cost, **Cost saved**. A negative saving is shown in red.
 
 ### Records
 
@@ -99,7 +134,8 @@ The **Records** table lists every record of the period: start time, business uni
 
 Click **Export to Excel** to download a workbook for the current filters:
 
-- **Summary** sheet: the totals and the groups.
+- **Summary** sheet: the value of the period and per year (hours of human work taken over, FTE and, with an hourly cost, labour cost saved), the values they are based on, then the totals and the groups with their FTE and cost.
+- **Trend** sheet: human hours, robot hours, hours taken over and cost saved per day or month.
 - **Records** sheet: every record of the period, with an auto-filter and a frozen header.
 
 ## Who can see it

@@ -80,16 +80,51 @@ Rapor, döngü kayıtlarını görevdeki döngünün satırını belirten *loop 
 
 ### Toplamlar {#totals}
 
+İlk satır robotların ne kazandırdığını gösterir:
+
+| Kart | Gösterdiği |
+|------|-------|
+| **Full-time employees (FTE)** | Robotların işinin kaç tam zamanlı çalışana karşılık geldiği (aşağıya bakın) |
+| **Human work taken over** | Başarılı kayıtların insan süresi ve aynı hızla bir yılda devralınacak iş |
+| **Labour cost saved** | Devralınan insan işi × bir çalışma saatinin maliyeti ve aynı hızla bir yıllık tutar |
+| **Time saved** | İnsan süresi eksi robot süresi ve robotların ne kadar hızlı olduğu |
+
+İkinci satır iş hacmini gösterir:
+
 | Kart | Gösterdiği |
 |------|-------|
 | **Units of work** | İşlenen birimler; kayıt sayısı ve başarılı olanların oranıyla birlikte |
 | **Human time** | Kişilerin ihtiyaç duyacağı süre |
 | **Robot time** | Robotların ihtiyaç duyduğu süre |
-| **Time saved** | İnsan süresi eksi robot süresi ve bunun insan süresi içindeki oranı |
+
+Kartların altındaki **Work taken over per day** grafiği, devralınan insan işini robot süresiyle gün gün karşılaştırır (92 günden uzun dönemlerde ay ay).
+
+### FTE ve maliyet {#fte-and-cost}
+
+**FTE** (tam zamanlı çalışan eşdeğeri) "bu iş kaç kişiyi tam zamanlı meşgul ederdi" sorusunu yanıtlar:
+
+> FTE = başarılı kayıtların insan saati ÷ dönem boyunca bir FTE'nin çalışma saati
+
+Örneğin 1 FTE = ayda 160 çalışma saati iken, 30 günde 480 saatlik insan işini devralan robotlar yaklaşık 3,04 FTE'ye (30 gün, FTE'nin 157,7 saatini kapsar) karşılık gelir.
+
+- Yalnızca **başarılı** kayıtlar sayılır: başarısız iş kişilere geri döner.
+- Robot süresi düşülmez: robotlar gözetimsiz çalışır, kişiler insan süresinin tamamını geri kazanır.
+- **Yıllık** rakamlar dönemin hızını 365 güne yayar. Robotların olağan şekilde çalıştığı bir dönem seçin.
+- **Day** ve **Month** gruplamalarında her satır kendi gününün veya ayının FTE'sidir.
+
+Bir FTE'nin ve bir çalışma saatinin neye karşılık geldiği **Administration → Settings → Performance** altında ayarlanır:
+
+| Ayar | Varsayılan | Açıklama |
+|------|------------|----------|
+| **Working hours of one FTE per month** | 160 | Tam zamanlı bir çalışanın izin ve molalar düşüldükten sonra bir ayda çalıştığı saat |
+| **Cost of one working hour** | 0 | Bir saatin maaş ve ek giderleri; 0 maliyeti rapordan çıkarır |
+| **Currency** | – | Maliyetlerin yanında gösterilir, ör. TRY |
+
+Kartların altındaki satır bu değerleri tekrarlar; ayarları değiştirebilenler orada **Change in Settings** bağlantısını görür.
 
 ### Gruplama {#grouping}
 
-**By** tablosu kayıtları gruplar; **Task**, **Business unit**, **Robot**, **Day** ve **Month** arasında geçiş yapın. Her grup **Records**, **Succeeded**, **Units**, **Human time**, **Robot time** ve **Saved** değerlerini gösterir. Negatif bir kazanç kırmızı renkte gösterilir.
+**By** tablosu kayıtları gruplar; **Task**, **Business unit**, **Robot**, **Day** ve **Month** arasında geçiş yapın. Her grup **Records**, **Succeeded**, **Units**, **Human time**, **Robot time**, **Saved**, **FTE** ve saatlik maliyet girilmişse **Cost saved** değerlerini gösterir. Negatif bir kazanç kırmızı renkte gösterilir.
 
 ### Kayıtlar {#records}
 
@@ -99,7 +134,8 @@ Rapor, döngü kayıtlarını görevdeki döngünün satırını belirten *loop 
 
 Geçerli filtreler için bir çalışma kitabı indirmek üzere **Export to Excel**'e tıklayın:
 
-- **Summary** sayfası: toplamlar ve gruplar.
+- **Summary** sayfası: dönemin ve bir yılın değeri (devralınan insan işi saati, FTE ve saatlik maliyet girilmişse tasarruf edilen işgücü maliyeti), bunların dayandığı değerler, ardından FTE ve maliyetleriyle toplamlar ve gruplar.
+- **Trend** sayfası: gün veya ay başına insan saati, robot saati, devralınan saat ve maliyet tasarrufu.
 - **Records** sayfası: otomatik filtre ve dondurulmuş başlıkla birlikte dönemin her kaydı.
 
 ## Kimler görebilir {#who-can-see-it}

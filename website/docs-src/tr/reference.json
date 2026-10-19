@@ -20,6 +20,7 @@
   "Self-healing": "Self-healing",
   "Notifications": "Bildirimler",
   "Mail (SMTP)": "Posta (SMTP)",
+  "Performance": "Performans",
   "Audit": "Denetim",
   "Descriptive comment; has no effect on execution.": "Açıklayıcı yorum; çalıştırmaya hiçbir etkisi yoktur.",
   "Declares or updates a variable.": "Bir değişken tanımlar veya günceller.",
@@ -747,5 +748,8 @@
   "Tasks may send text, documents and pictures to the model with the ai command (ask, extract, classify). Every call is in the audit log. Turn off when task data must not reach the model.": "Görevler ai komutuyla (ask, extract, classify) modele metin, belge ve resim gönderebilir. Her çağrı denetim günlüğünde yer alır. Görev verilerinin modele ulaşmaması gerekiyorsa kapatın.",
   "How long to wait for one answer. Busy free endpoints can take minutes before they start answering.": "Tek bir yanıt için ne kadar bekleneceği. Yoğun ücretsiz uç noktaların yanıt vermeye başlaması dakikalar sürebilir.",
   "Upper limit of tokens the model may generate for one task. Thinking models spend part of it on reasoning before the code, so keep it generous.": "Modelin bir görev için üretebileceği token üst sınırı. Düşünen modeller bunun bir kısmını koddan önce akıl yürütmeye harcar, bu yüzden geniş tutun.",
-  "Off: mails that tasks send through these settings always come from the sender address above (a --from address becomes the reply address). On: tasks may set any From address, so they can send in other people's names.": "Kapalı: görevlerin bu ayarlarla gönderdiği mailler her zaman yukarıdaki gönderen adresinden çıkar (--from adresi yanıt adresi olur). Açık: görevler herhangi bir gönderen adresi kullanabilir, yani başkaları adına mail gönderebilir."
+  "Off: mails that tasks send through these settings always come from the sender address above (a --from address becomes the reply address). On: tasks may set any From address, so they can send in other people's names.": "Kapalı: görevlerin bu ayarlarla gönderdiği mailler her zaman yukarıdaki gönderen adresinden çıkar (--from adresi yanıt adresi olur). Açık: görevler herhangi bir gönderen adresi kullanabilir, yani başkaları adına mail gönderebilir.",
+  "The hours one full-time employee works in a month, after leave and breaks. The Performance report divides the human time of the succeeded work by this to show how many FTE the robots take over.": "Tam zamanlı bir çalışanın izin ve molalar düşüldükten sonra bir ayda çalıştığı saat. Performans raporu, robotların kaç FTE’lik işi devraldığını göstermek için başarılı işin insan süresini buna böler.",
+  "What an hour of a person's work costs the company (salary and overheads). The Performance report then shows the cost saved. 0 leaves cost out.": "Bir kişinin bir saatlik çalışmasının şirkete maliyeti (maaş ve ek giderler). Performans raporu böylece tasarruf edilen maliyeti gösterir. 0 maliyeti dışarıda bırakır.",
+  "Shown next to costs, e.g. TRY, EUR or USD.": "Maliyetlerin yanında gösterilir, ör. TRY, EUR veya USD."
 }

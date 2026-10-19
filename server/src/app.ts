@@ -262,7 +262,7 @@ export async function buildApp(env: Env, options: BuildAppOptions = {}): Promise
   agentService.onAvailable(retryWaitingRuns);
   executionService.onFinished(retryWaitingRuns);
   await app.register(scheduleRoutes, { prefix: '/api', scheduleService });
-  const performanceService = new PerformanceService(app.prisma, auditService);
+  const performanceService = new PerformanceService(app.prisma, auditService, settingsService);
   // Runs of tasks with measurement on become performance records when they finish.
   executionService.onFinished((execution) => void performanceService.recordRun(execution).catch((error: unknown) => app.log.error({ err: error }, 'Recording run performance failed')));
   await app.register(performanceRoutes, { prefix: '/api', performanceService });

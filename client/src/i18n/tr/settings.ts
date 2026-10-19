@@ -102,6 +102,16 @@ const tr: Record<string, string> = {
   'Maximum answer length': 'En uzun yanıt uzunluğu',
   'Upper limit of tokens the model may generate for one task. Thinking models spend part of it on reasoning before the code, so keep it generous.': 'Modelin bir görev için üretebileceği token üst sınırı. Düşünen modeller bunun bir kısmını koddan önce akıl yürütmeye harcar, bu yüzden geniş tutun.',
   'tokens': 'token',
+  'Working hours of one FTE per month': 'Bir FTE’nin aylık çalışma saati',
+  'The hours one full-time employee works in a month, after leave and breaks. The Performance report divides the human time of the succeeded work by this to show how many FTE the robots take over.':
+    'Tam zamanlı bir çalışanın izin ve molalar düşüldükten sonra bir ayda çalıştığı saat. Performans raporu, robotların kaç FTE’lik işi devraldığını göstermek için başarılı işin insan süresini buna böler.',
+  'Cost of one working hour': 'Bir çalışma saatinin maliyeti',
+  "What an hour of a person's work costs the company (salary and overheads). The Performance report then shows the cost saved. 0 leaves cost out.":
+    'Bir kişinin bir saatlik çalışmasının şirkete maliyeti (maaş ve ek giderler). Performans raporu böylece tasarruf edilen maliyeti gösterir. 0 maliyeti dışarıda bırakır.',
+  'Currency': 'Para birimi',
+  'Shown next to costs, e.g. TRY, EUR or USD.': 'Maliyetlerin yanında gösterilir, ör. TRY, EUR veya USD.',
+  'What the Performance report counts one full-time employee (FTE) and one working hour as.':
+    'Performans raporunun bir tam zamanlı çalışanı (FTE) ve bir çalışma saatini neye göre hesapladığı.',
 };
 
 export default tr;

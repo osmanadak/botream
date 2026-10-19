@@ -156,7 +156,37 @@ describe('performance measurement', () => {
     expect((await call('GET', '/api/performance?from=2020-01-01&to=2020-02-01')).json<PerformanceReport>().totals.records).toBe(0);
     expect((await call('GET', '/api/performance?from=2020-02-01&to=2020-01-01')).statusCode).toBe(400);
 
-    // Excel export: a real workbook with both sheets.
+    // FTE and cost: only succeeded work counts (1200 + 90 + 90 human seconds; the failed Sales round not).
+    const takenOverHours = 1380 / 3600;
+    expect(report.totals.succeededHumanSeconds).toBe(1380);
+    expect(report.value).toMatchObject({ fteHoursPerMonth: 160, hourlyCost: 0, currency: '', periodDays: 30, annualCostSaved: null });
+    expect(report.totals.fte).toBeCloseTo(takenOverHours / ((160 * 30) / (365.25 / 12)), 6);
+    expect(report.totals.costSaved).toBeNull();
+    expect(report.value.annualHoursSaved).toBeCloseTo((takenOverHours * 365.25) / 30, 6);
+    // The default period (the last 30 days up to tomorrow) charted per day, empty days included.
+    expect(report.trend.unit).toBe('day');
+    expect(report.trend.points.length).toBeGreaterThanOrEqual(30);
+    expect(report.trend.points.reduce((sum, point) => sum + point.succeededHumanSeconds, 0)).toBe(1380);
+
+    const settings = await call('PUT', '/api/settings', { values: { 'performance.fteHoursPerMonth': 100, 'performance.hourlyCost': 500, 'performance.currency': 'TRY' } });
+    expect(settings.statusCode).toBe(200);
+    const day = (offset: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    };
+    const twoDays = (await call('GET', `/api/performance?groupBy=day&from=${day(0)}&to=${day(2)}`)).json<PerformanceReport>();
+    expect(twoDays.value).toMatchObject({ fteHoursPerMonth: 100, hourlyCost: 500, currency: 'TRY' });
+    expect(twoDays.totals.fte).toBeCloseTo(takenOverHours / ((100 * 2) / (365.25 / 12)), 6);
+    expect(twoDays.totals.costSaved).toBeCloseTo(takenOverHours * 500, 6);
+    expect(twoDays.value.annualCostSaved).toBeCloseTo(((takenOverHours * 365.25) / 2) * 500, 4);
+    // A day group stands for the FTE of its own day.
+    expect(twoDays.groups).toHaveLength(1);
+    expect(twoDays.groups[0]!.fte).toBeCloseTo(takenOverHours / (100 / (365.25 / 12)), 6);
+    expect(twoDays.trend.points.map((point) => point.period)).toEqual([day(0), day(1)]);
+    expect((await call('GET', '/api/performance?from=2020-01-01&to=2021-01-01')).json<PerformanceReport>().trend).toMatchObject({ unit: 'month', points: expect.any(Array) });
+
+    // Excel export: a real workbook with the summary, the trend and the records.
     const exported = await call('GET', '/api/performance/export?groupBy=task');
     expect(exported.statusCode).toBe(200);
     expect(exported.headers['content-type']).toContain('spreadsheetml');
@@ -165,6 +195,7 @@ describe('performance measurement', () => {
     const text = exported.rawPayload.toString('latin1');
     expect(text).toContain('xl/worksheets/sheet1.xml');
     expect(text).toContain('xl/worksheets/sheet2.xml');
+    expect(text).toContain('xl/worksheets/sheet3.xml');
 
     // Only administrators see the report.
     const developer = (await login(app, 'developer')).body.accessToken;
