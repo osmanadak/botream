@@ -6,7 +6,7 @@ import type {
   ParamDefinition,
   ParamSpec,
 } from '../types/commands.js';
-import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getSpecParams, isClauseName, isCommandName } from './command-definitions.js';
+import { CLAUSE_DEFINITIONS, COMMAND_DEFINITIONS, getSpecParams, isClauseName, isCommandName, LOOP_ONLY_COMMANDS } from './command-definitions.js';
 import { conditionSyntaxError } from './conditions.js';
 import { didYouMean, sortDiagnostics, type DslDiagnostic, type SourceSpan } from './diagnostics.js';
 import { acceptsErrorOption, ERROR_OPTION_PARAMS, ERROR_TO_PARAM, ON_ERROR_PARAM } from './error-handling.js';
@@ -88,7 +88,7 @@ class CommandValidator {
         seenOtherCommand = true;
       }
 
-      if ((command.type === 'break' || command.type === 'continue') && scope.loopDepth === 0) {
+      if (LOOP_ONLY_COMMANDS.includes(command.type) && scope.loopDepth === 0) {
         this.report(command, 'outside-loop', `'${command.type}' can only be used inside a loop`);
       }
       if (command.type === 'throw' && command.params.message === undefined && scope.catchDepth === 0) {

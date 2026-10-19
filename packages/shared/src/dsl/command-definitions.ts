@@ -88,6 +88,9 @@ export const COMMAND_NAMES = [
 
 export const CLAUSE_NAMES = ['elseif', 'else', 'catch', 'finally', 'case', 'default'] as const;
 
+/** Commands that are only valid inside a loop. */
+export const LOOP_ONLY_COMMANDS: readonly CommandName[] = ['break', 'continue'];
+
 /** Reserved DSL param that marks any command as disabled (Command.disabled in the JSON model). */
 export const DISABLED_PARAM = 'disabled';
 

@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { marked } from 'marked';
+import { escapeHtml, renderFigure, renderImage } from './docs-render.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
@@ -17,9 +18,14 @@ const mark = pathToFileURL(join(root, 'client/public/logo-mark.png')).href;
 const docsSource = join(root, 'website/docs-src');
 const docsBase = `${pathToFileURL(docsSource).href}/`;
 const docsCss = readFileSync(join(docsSource, 'assets/docs.css'), 'utf8');
-const figureCss = docsCss
-  .slice(docsCss.indexOf('/* ── Pictures and drawings ── */'), docsCss.indexOf('/* ── Command reference ── */'))
-  .replace(/url\('images\//g, `url('${docsBase}images/`);
+/** The part of docs.css between two of its section comments. */
+function cssSection(from, to) {
+  const start = docsCss.indexOf(from);
+  const end = docsCss.indexOf(to, start);
+  if (start === -1 || end === -1) throw new Error(`docs.css no longer has the sections "${from}" … "${to}"; update build-install-guide.mjs`);
+  return docsCss.slice(start, end);
+}
+const figureCss = cssSection('/* ── Pictures and drawings ── */', '/* ── Command reference ── */').replace(/url\('images\//g, `url('${docsBase}images/`);
 
 const GUIDES = [
   {
@@ -73,19 +79,10 @@ function buildHtml(guide) {
   };
   // Pictures: `images/...` from the documentation site (the Turkish guide uses images/tr/...), shown
   // at half their pixel size like on the site; ```figure blocks draw an installer page.
-  renderer.image = ({ href, title, text }) => {
-    const local = href.startsWith('images/');
-    const file = local ? join(docsSource, href) : null;
-    const png = file && href.endsWith('.png') ? readFileSync(file) : null;
-    const size = png ? ` width="${Math.round(png.readUInt32BE(16) / 2)}"` : '';
-    const src = local ? docsBase + href : href;
-    return `<span class="shot"><img src="${src}" alt="${text}"${size}>${title ? `<span class="caption">${title}</span>` : ''}</span>`;
-  };
+  renderer.image = (token) => renderImage(token, { sourceDir: docsSource, base: docsBase });
   renderer.code = ({ text, lang }) => {
-    if (lang !== 'figure') return `<pre><code>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</code></pre>`;
-    const [name, ...caption] = text.trim().split('\n');
-    const html = readFileSync(join(docsSource, 'figures', `${name.trim()}.html`), 'utf8').replace(/\{\{up\}\}/g, docsBase);
-    return `<figure class="figure">${html}${caption.length ? `<figcaption>${marked.parseInline(caption.join(' '))}</figcaption>` : ''}</figure>`;
+    if (lang !== 'figure') return `<pre><code>${escapeHtml(text)}</code></pre>`;
+    return renderFigure(text, { sourceDir: docsSource, base: docsBase, parseInline: (inline) => marked.parseInline(inline) });
   };
   const body = marked.parse(md, { renderer, gfm: true });
   const toc = sections

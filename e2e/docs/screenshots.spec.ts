@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Locator, Page } from '@playwright/test';
-import { expect, signIn, test, tokenFor } from '../support/fixtures';
-import { selectBlock, taskFromDsl } from '../support/editor';
+import { dbTask, expect, signIn, test, tokenFor } from '../support/fixtures';
+import { propertiesPanel, selectBlock, taskFromDsl } from '../support/editor';
 
 /**
  * The documentation's pictures of the web app (`pnpm docs:shots`), in English and Turkish. The
@@ -24,14 +24,35 @@ async function useLanguage(page: Page, language: Language): Promise<void> {
   await page.addInitScript((value) => localStorage.setItem('botream.language', value), language);
 }
 
-/** A screenshot of an element with some room around it. */
+/** Waits until an element stops moving and changing (an opening animation, a panel filling in). */
+async function settled(target: Locator): Promise<void> {
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify([await target.boundingBox(), await target.evaluate((element) => element.innerHTML)]);
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+}
+
+/** A screenshot of an element with some room around it; the element itself must fit the viewport. */
 async function shoot(page: Page, target: Locator, to: string, margin = 16): Promise<void> {
   const box = await target.boundingBox();
   if (!box) throw new Error(`Nothing to photograph for ${to}`);
   const viewport = page.viewportSize() ?? { width: 1440, height: 900 };
+  if (box.x < 0 || box.y < 0 || box.x + box.width > viewport.width || box.y + box.height > viewport.height) {
+    throw new Error(`${path.basename(to)}: the element (${Math.round(box.width)}×${Math.round(box.height)}) does not fit the ${viewport.width}×${viewport.height} viewport; make the viewport larger`);
+  }
   const x = Math.max(0, box.x - margin);
   const y = Math.max(0, box.y - margin);
-  await page.screenshot({ path: to, clip: { x, y, width: Math.min(box.width + 2 * margin, viewport.width - x), height: box.height + 2 * margin }, animations: 'disabled', caret: 'hide' });
+  const right = Math.min(viewport.width, box.x + box.width + margin);
+  const bottom = Math.min(viewport.height, box.y + box.height + margin);
+  await page.screenshot({ path: to, clip: { x, y, width: right - x, height: bottom - y }, animations: 'disabled', caret: 'hide' });
 }
 
 /** Replaces text in the page (addresses that only make sense on the test machine). */
@@ -79,7 +100,7 @@ for (const language of LANGUAGES) {
     });
 
     test('extension popup', async ({ page }) => {
-      // The built popup (pnpm -C extension build), served as it is, with the extension API stubbed.
+      // The built popup (pnpm docs:shots builds it first), served as it is, with the extension API stubbed.
       const dist = path.join(ROOT, 'extension/dist');
       await page.route('http://extension.botream.test/**', (route) => {
         const name = new URL(route.request().url()).pathname.slice(1) || 'popup.html';
@@ -149,12 +170,12 @@ for (const language of LANGUAGES) {
         route.fulfill({ json: { installer: { fileName: 'Botream-Agent-0.1.14.msi', version: '0.1.14', url: '/downloads/Botream-Agent-0.1.14.msi', sizeBytes: 234_099_148 } } }),
       );
       await page.route('**/api/admin/agents/registration-token', (route) => route.fulfill({ json: { token: REGISTRATION_TOKEN } }));
+      // A licensed server: no trial or expiry banner, whatever the test database's license is.
+      await page.route('**/api/license/status', (route) => route.fulfill({ json: { status: 'valid', expiresAt: '2027-12-31', daysLeft: 400 } }));
 
       await page.goto('/admin/agents');
       const table = page.locator('.ant-table').first();
       await expect(table.getByText('ROBOT-03', { exact: true })).toBeVisible();
-      // The trial banner of the test database is not part of the picture.
-      await page.locator('.ant-alert .ant-alert-close-icon').first().click();
       await page.setViewportSize({ width: 1680, height: 820 });
       await page.mouse.move(0, 0);
       await page.screenshot({ path: file(language, 'agents-list'), animations: 'disabled', caret: 'hide' });
@@ -164,7 +185,7 @@ for (const language of LANGUAGES) {
       await dialog.locator('button:has(.anticon-key)').click();
       await expect(dialog.getByText(REGISTRATION_TOKEN).first()).toBeVisible();
       // Let the dialog's opening animation finish, so its box is where the picture is taken.
-      await page.waitForTimeout(600);
+      await settled(dialog);
       await replaceText(page, new URL(page.url()).origin, SERVER_ADDRESS);
       await dialog.locator('.ant-alert-warning').evaluate((element) => element.remove());
       await shoot(page, dialog, file(language, 'agents-install'), 0);
@@ -196,19 +217,29 @@ test('landing page editor', async ({ page }) => {
       'endloop',
     ].join('\n'),
   );
-  await signIn(page, 'admin');
-  await page.goto(`/tasks/${id}`);
-  await selectBlock(page, 'c11');
-  await expect(page.locator('[data-row-id="c11"]').first()).toBeVisible();
-  // The properties panel follows the selection; let it settle before the picture.
-  await page.waitForTimeout(1000);
-  const editor = await page.locator('[data-panel]').nth(1).boundingBox();
-  const properties = await page.locator('[data-panel]').last().boundingBox();
-  if (!editor || !properties) throw new Error('The editor panels are not visible');
-  await page.screenshot({
-    path: path.join(ROOT, 'website/assets/app-editor-crop.png'),
-    clip: { x: editor.x, y: editor.y, width: properties.x + properties.width - editor.x, height: Math.min(editor.height, 740) },
-    animations: 'disabled',
-    caret: 'hide',
-  });
+  try {
+    await signIn(page, 'admin');
+    await page.goto(`/tasks/${id}`);
+    await selectBlock(page, 'c11');
+    await expect(page.locator('[data-row-id="c11"]').first()).toBeVisible();
+    // The properties panel follows the selection; let it settle before the picture.
+    await settled(propertiesPanel(page));
+    const editor = await page.locator('[data-panel]').nth(1).boundingBox();
+    const properties = await propertiesPanel(page).boundingBox();
+    if (!editor || !properties) throw new Error('The editor panels are not visible');
+    await page.screenshot({
+      path: path.join(ROOT, 'website/assets/app-editor-crop.png'),
+      clip: { x: editor.x, y: editor.y, width: properties.x + properties.width - editor.x, height: Math.min(editor.height, 740) },
+      animations: 'disabled',
+      caret: 'hide',
+    });
+  } finally {
+    // The picture's task is not left behind in the shared E2E database. A failed clean-up only
+    // warns, so it never hides the error of the test itself.
+    try {
+      dbTask('delete-task', id);
+    } catch (error) {
+      console.warn(`Could not delete the picture's task ${id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
 });

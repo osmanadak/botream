@@ -13,10 +13,11 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync,
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { marked } from 'marked';
+import { escapeHtml, renderFigure, renderImage } from './docs-render.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const shared = await import(pathToFileURL(join(root, 'packages/shared/dist/index.js')).href);
-const { COMMAND_DEFINITIONS, CLAUSE_DEFINITIONS, COMMAND_CATEGORIES, COMMAND_NAMES, SETTING_DEFINITIONS, SETTING_CATEGORIES } = shared;
+const { COMMAND_DEFINITIONS, CLAUSE_DEFINITIONS, COMMAND_CATEGORIES, COMMAND_NAMES, LOOP_ONLY_COMMANDS, SETTING_DEFINITIONS, SETTING_CATEGORIES } = shared;
 
 const sourceDir = join(root, 'website/docs-src');
 const outDir = join(root, 'website/docs');
@@ -151,8 +152,6 @@ const commandHref = (name) => `${pageHref(commandPage.get(name))}#${name}`;
 const LABELS = { restapi: 'REST API', ocr: 'OCR', sap: 'SAP', xml: 'XML', json: 'JSON', csv: 'CSV', pdf: 'PDF', ai: 'AI', logtofile: 'Log to file', messagebox: 'Message box', runtask: 'Run task', sendkeys: 'Send keys', humantask: 'Human task' };
 const commandLabel = (name) => LABELS[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
 
-const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 // ─── Reference translations ──────────────────────────────────────────
 
 const referencePath = join(sourceDir, 'tr', 'reference.json');
@@ -193,21 +192,22 @@ function architectureExamples() {
   const start = text.indexOf('### COMPLETE COMMAND REFERENCE');
   const end = text.indexOf('\n## ', start + 10);
   const section = text.slice(start, end === -1 ? undefined : end);
+  const blocks = [...section.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((match) => match[1].trimEnd());
   const examples = new Map();
-  for (const match of section.matchAll(/```[a-z]*\n([\s\S]*?)```/g)) {
-    const code = match[1].trimEnd();
+  for (const code of blocks) {
     const first = code.split('\n').find((line) => line.trim())?.trim().split(/\s+/)[0];
     if (!first || !COMMAND_DEFINITIONS[first]) continue;
     const list = examples.get(first) ?? [];
     if (list.length < 3 && !list.includes(code)) list.push(code);
     examples.set(first, list);
   }
-  // Commands that only make sense inside a block (break, continue) borrow the first block using them.
-  const blocks = [...section.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].map((match) => match[1].trimEnd());
-  for (const name of COMMAND_NAMES.filter((command) => !examples.has(command))) {
+  // Commands that only make sense inside a loop borrow the first block using them.
+  for (const name of LOOP_ONLY_COMMANDS.filter((command) => !examples.has(command))) {
     const code = blocks.find((block) => block.split('\n').some((line) => line.trim().split(/\s+/)[0] === name));
     if (code) examples.set(name, [code]);
   }
+  const without = COMMAND_NAMES.filter((name) => !examples.has(name));
+  if (without.length > 0) console.warn(`Commands without an example in architecture.md: ${without.join(', ')}`);
   return examples;
 }
 const examples = architectureExamples();
@@ -279,18 +279,8 @@ const highlightVariables = (escaped) => escaped.replace(/\$[A-Za-z_][\w.[\]]*\$/
 /** A pinned id at the end of a heading: `## Seçici sağlığı {#selector-health}`. */
 const PINNED_ID = /\s*\{#([a-z0-9-]+)\}\s*$/;
 
-/**
- * A drawing shared by both languages (website/docs-src/figures/<name>.html, e.g. an installer
- * page), written in a guide as a ```figure block: the name on the first line, the caption after.
- */
-function renderFigure(text, up, parseInline) {
-  const [name, ...caption] = text.trim().split('\n');
-  const source = join(sourceDir, 'figures', `${name.trim()}.html`);
-  if (!existsSync(source)) throw new Error(`Unknown figure ${name}`);
-  const html = readFileSync(source, 'utf8').replace(/\{\{up\}\}/g, up).trim();
-  const label = caption.join(' ').trim();
-  return `<figure class="figure">${html}${label ? `<figcaption>${parseInline(label)}</figcaption>` : ''}</figure>\n`;
-}
+/** Pictures the guides use that website/docs-src/images does not have (pnpm docs:shots makes them). */
+const missingPictures = new Set();
 
 /** `up`: the way from the page to the docs root ('' for English, '../' for a translation). */
 function renderMarkdown(markdown, up = '') {
@@ -315,7 +305,7 @@ function renderMarkdown(markdown, up = '') {
     return `<h${depth} id="${id}"><a class="anchor" href="#${id}" aria-hidden="true">#</a>${html}</h${depth}>\n`;
   };
   renderer.code = ({ text, lang }) => {
-    if (lang === 'figure') return renderFigure(text, up, (inline) => marked.parseInline(inline));
+    if (lang === 'figure') return renderFigure(text, { sourceDir, base: up, parseInline: (inline) => marked.parseInline(inline) });
     const body = lang === 'botream' || lang === 'task1' ? highlightBotream(text) : escapeHtml(text);
     return `<pre class="code"><code class="language-${escapeHtml(lang || 'text')}">${body}</code></pre>\n`;
   };
@@ -326,15 +316,8 @@ function renderMarkdown(markdown, up = '') {
     return `<blockquote class="callout ${classes[kind] ?? kind ?? 'note'}">${html}</blockquote>\n`;
   };
   // Pictures live in website/docs-src/images (copied to the site); the title becomes a caption.
-  renderer.image = ({ href, title, text }) => {
-    const local = href.startsWith('images/');
-    const src = local ? up + href : href;
-    // The screenshots are taken at twice the screen's pixel density (pnpm docs:shots): shown at half size.
-    const png = local && href.endsWith('.png') && existsSync(join(sourceDir, href)) ? readFileSync(join(sourceDir, href)) : null;
-    const size = png ? ` width="${Math.round(png.readUInt32BE(16) / 2)}" height="${Math.round(png.readUInt32BE(20) / 2)}"` : '';
-    const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${size} loading="lazy">`;
-    return `<span class="shot">${img}${title ? `<span class="caption">${escapeHtml(title)}</span>` : ''}</span>`;
-  };
+  // A missing picture is reported at the end, so the rest of the site can still be checked.
+  renderer.image = (token) => renderImage(token, { sourceDir, base: up, lazy: true, onMissing: (href) => missingPictures.add(href) });
   renderer.table = function (token) {
     return `<div class="table-wrap">${marked.Renderer.prototype.table.call(this, token)}</div>`;
   };
@@ -647,3 +630,4 @@ for (const asset of ['docs.css', 'docs.js']) copyFileSync(join(sourceDir, 'asset
 if (existsSync(join(sourceDir, 'images'))) cpSync(join(sourceDir, 'images'), join(outDir, 'images'), { recursive: true });
 buildLanguage('en');
 if (existsSync(join(sourceDir, 'tr'))) buildLanguage('tr');
+if (missingPictures.size > 0) console.warn(`Missing pictures (run pnpm docs:shots or fix the names):\n  ${[...missingPictures].join('\n  ')}`);

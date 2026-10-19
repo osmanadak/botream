@@ -22,7 +22,7 @@
     "agent:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-dev-agent.ps1",
     "i18n:check": "node scripts/check-translations.mjs",
     "docs:pdf":"node scripts/build-install-guide.mjs",
-    "docs:shots": "playwright test -c e2e/playwright.docs.config.ts",
+    "docs:shots": "node scripts/build-if-stale.mjs packages/shared dist/index.js && node scripts/build-if-stale.mjs extension dist/popup.html && playwright test -c e2e/playwright.docs.config.ts",
     "docs:site": "pnpm --filter @task1/shared build && node scripts/build-docs-site.mjs",
     "explore:eval": "pnpm --filter @task1/shared build && node scripts/explore-eval.mjs",
     "ci": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci.ps1"
