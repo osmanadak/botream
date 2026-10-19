@@ -6,6 +6,7 @@ import {
   AGENT_NAMESPACE,
   HEALING_EVENTS,
   ELEMENT_EVENTS,
+  type CommandSelectorHealth,
   type ElementHealthEntry,
   type SelectorHealthReport,
   type SelectorHealthSummary,
@@ -336,6 +337,17 @@ describe('selector health', () => {
     const theirs = (await call('GET', '/api/selector-health?days=7', undefined, developer)).json<SelectorHealthReport>();
     expect(theirs.summary).toMatchObject({ checked: 2, statuses: { Broken: 0, Drifting: 1, Healthy: 1 } });
     expect(theirs.items.map((item) => [item.commandId, item.workspace])).toEqual([['cmd-save', 'public']]);
+
+    // The editor's warnings: the local editor shows the local run, the public editor the public runs; healthy commands are left out.
+    const lookup = (workspace: string, token?: string) =>
+      call('POST', '/api/selector-health/lookup', { commandIds: ['cmd-save', 'cmd-ok', 'cmd-unknown'], workspace }, token).then((response) => response.json<CommandSelectorHealth[]>());
+    expect((await lookup('local')).map((item) => [item.commandId, item.status, item.workspace])).toEqual([['cmd-save', 'Broken', 'local']]);
+    expect(await lookup('public')).toMatchObject([{ commandId: 'cmd-save', status: 'Drifting', workspace: 'public', lastScore: 0.8, runs: 1 }]);
+    // Another author's local editor: the admin's local runs are not theirs.
+    expect((await lookup('local', developer)).map((item) => [item.commandId, item.status, item.workspace])).toEqual([['cmd-save', 'Drifting', 'public']]);
+    expect((await call('POST', '/api/selector-health/lookup', { commandIds: [] })).json()).toEqual([]);
+    const runner = (await login(app, 'runner')).body.accessToken;
+    expect((await call('POST', '/api/selector-health/lookup', { commandIds: ['cmd-save'] }, runner)).statusCode).toBe(403);
   });
 
   it('emails the daily report in the configured hour, once, when something needs attention', async () => {

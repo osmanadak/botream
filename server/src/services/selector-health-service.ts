@@ -6,6 +6,7 @@ import {
   withCanonicalLineNumbers,
   type AgentElementHealthPayload,
   type Command,
+  type CommandSelectorHealth,
   type ElementOutcome,
   type HealingKind,
   type SelectorHealthItem,
@@ -160,13 +161,44 @@ export class SelectorHealthService {
     return true;
   }
 
-  private async load(days: number, scope: Scope): Promise<{ checks: Map<string, CommandChecks>; drift: number }> {
+  /**
+   * The selectors of these commands that need attention, for the warnings in the editor. In the
+   * local workspace the viewer's runs of their copy come first (they show the draft's state),
+   * then public runs; in the public workspace only public runs count.
+   */
+  async lookup(commandIds: readonly string[], workspace: TaskWorkspace, days: number, viewerId: number): Promise<CommandSelectorHealth[]> {
+    if (commandIds.length === 0) return [];
+    const scope: Scope = workspace === 'local' ? { kind: 'viewer', userId: viewerId } : { kind: 'public' };
+    const { checks, drift } = await this.load(days, scope, commandIds);
+    const found: CommandSelectorHealth[] = [];
+    for (const commandId of new Set(commandIds)) {
+      const entry = (workspace === 'local' ? checks.get(`local:${commandId}`) : undefined) ?? checks.get(`public:${commandId}`);
+      if (!entry) continue;
+      const status = statusOf(entry.latest, drift);
+      if (status === 'Healthy') continue;
+      const scores = entry.rows.map((row) => row.score).filter((score): score is number => score !== null);
+      found.push({
+        commandId,
+        status,
+        kind: entry.latest.kind as HealingKind,
+        lastScore: entry.latest.score,
+        minScore: scores.length > 0 ? Math.min(...scores) : null,
+        runs: new Set(entry.rows.map((row) => row.executionId)).size,
+        lastAt: entry.latest.createdAt.toISOString(),
+        lastExecutionId: entry.latest.executionId.toString(),
+        workspace: entry.workspace,
+      });
+    }
+    return found;
+  }
+
+  private async load(days: number, scope: Scope, commandIds?: readonly string[]): Promise<{ checks: Map<string, CommandChecks>; drift: number }> {
     const since = new Date(Date.now() - days * DAY_MS);
     const runs =
       scope.kind === 'all' ? {} : scope.kind === 'public' ? { execution: { isLocal: false } } : { execution: { OR: [{ isLocal: false }, { isLocal: true, triggeredById: scope.userId }] } };
     const [rows, settings] = await Promise.all([
       this.prisma.elementCheck.findMany({
-        where: { createdAt: { gte: since }, ...runs },
+        where: { createdAt: { gte: since }, ...runs, ...(commandIds ? { commandId: { in: [...commandIds] } } : {}) },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: {
           executionId: true,

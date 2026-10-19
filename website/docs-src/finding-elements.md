@@ -149,6 +149,15 @@ A selector's status comes from its latest run:
 
 Only selectors that need attention are listed; healthy ones are counted above the list. You see the runs of public versions and the runs of your own local copies: the **Task** column marks each row **Local** or **Public**. Filter by status, and click a row to open the task where that run came from (your local copy or the public version) with the command's block selected and scrolled into view. Only commands with captured object properties are measured: capture elements with the Capture button or the recorder.
 
+### Warnings in the editor
+
+The editor marks the element commands whose selectors need attention, from the runs of the last 7 days:
+
+- The block shows a badge with the status (**Broken**, **Healed**, **Fallback** or **Drifting**); its tooltip gives the similarity and the number of runs.
+- Selecting the block shows a **Selector health** warning at the top of its properties, with links to the latest run and to the Selector health page.
+
+In your local copy, the runs of your local copy count first, then the public runs; in the public version only public runs count. A healed command that has a healing suggestion shows the suggestion instead. The warning goes away after a run that finds the element by its own locator, for example after you re-capture it.
+
 ### Dashboard card
 
 The **Selector health** card on the dashboard shows:

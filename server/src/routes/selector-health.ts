@@ -1,5 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { selectorHealthQuerySchema, type SelectorHealthReport, type SelectorHealthSummary } from '@task1/shared';
+import {
+  selectorHealthLookupSchema,
+  selectorHealthQuerySchema,
+  type CommandSelectorHealth,
+  type SelectorHealthReport,
+  type SelectorHealthSummary,
+} from '@task1/shared';
 import { requireUser } from '../plugins/auth.js';
 import type { SelectorHealthService } from '../services/selector-health-service.js';
 import { parseOrThrow } from '../utils/errors.js';
@@ -18,4 +24,10 @@ export const selectorHealthRoutes: FastifyPluginAsync<SelectorHealthRoutesOption
   app.get('/selector-health', { preHandler: app.requirePermission('tasks.edit') }, async (request): Promise<SelectorHealthReport> =>
     selectorHealthService.report(parseOrThrow(selectorHealthQuerySchema, request.query).days, requireUser(request).id),
   );
+
+  // The editor's warnings: the selectors of the commands it shows that need attention.
+  app.post('/selector-health/lookup', { preHandler: app.requirePermission('tasks.edit') }, async (request): Promise<CommandSelectorHealth[]> => {
+    const { commandIds, workspace, days } = parseOrThrow(selectorHealthLookupSchema, request.body);
+    return selectorHealthService.lookup(commandIds, workspace, days, requireUser(request).id);
+  });
 };

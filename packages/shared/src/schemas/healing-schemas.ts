@@ -167,6 +167,34 @@ export const selectorHealthItemSchema = z.object({
 });
 export type SelectorHealthItem = z.infer<typeof selectorHealthItemSchema>;
 
+/** The editor asks for the selectors of the task it shows: its element commands (capture, desktop). */
+export const selectorHealthLookupSchema = z.object({
+  commandIds: z.array(z.string().min(1).max(100)).max(1000),
+  /** `local`: the viewer's runs of their local copy count first, then public runs; `public`: public runs only. */
+  workspace: z.enum(['public', 'local']).default('public'),
+  days: z.number().int().min(1).max(90).default(7),
+});
+export type SelectorHealthLookup = z.input<typeof selectorHealthLookupSchema>;
+
+/** A command's selector that needs attention (healthy ones are left out), for the warning on its block. */
+export const commandSelectorHealthSchema = z.object({
+  commandId: z.string(),
+  status: z.enum(SELECTOR_STATUSES),
+  kind: z.enum(HEALING_KINDS),
+  lastScore: z.number().nullable(),
+  minScore: z.number().nullable(),
+  runs: z.number().int(),
+  lastAt: z.string(),
+  lastExecutionId: z.string(),
+  /** Whose runs the state comes from: the viewer's local runs or public runs. */
+  workspace: z.enum(['public', 'local']),
+});
+export type CommandSelectorHealth = z.infer<typeof commandSelectorHealthSchema>;
+export const commandSelectorHealthListSchema = z.array(commandSelectorHealthSchema);
+
+/** Element commands whose selectors the agent reports on (`task:elements`). */
+export const ELEMENT_COMMAND_TYPES: readonly string[] = ['capture', 'desktop'];
+
 export const selectorHealthReportSchema = z.object({
   summary: selectorHealthSummarySchema,
   /** The selectors that need attention (not healthy), worst first; the healthy ones are only counted in the summary. */

@@ -149,6 +149,15 @@ Ana menüdeki **Selector health** (**Edit tasks** yetkisi), ölçülen seçicile
 
 Yalnızca ilgilenilmesi gereken seçiciler listelenir; sağlıklı olanlar listenin üstünde sayılır. Public sürümlerin çalıştırmalarını ve kendi yerel kopyalarınızın çalıştırmalarını görürsünüz: **Task** sütunu her satırı **Local** veya **Public** olarak işaretler. Duruma göre filtreleyin ve görevi o çalıştırmanın geldiği yerde (yerel kopyanız veya public sürüm), komutun bloğu seçili ve görünür halde açmak için bir satıra tıklayın. Yalnızca yakalanmış nesne özelliklerine sahip komutlar ölçülür: elementleri Capture düğmesiyle veya kaydediciyle yakalayın.
 
+### Editördeki uyarılar {#warnings-in-the-editor}
+
+Editör, son 7 günün çalıştırmalarına göre seçicileriyle ilgilenilmesi gereken element komutlarını işaretler:
+
+- Blokta durumu (**Broken**, **Healed**, **Fallback** veya **Drifting**) gösteren bir rozet çıkar; ipucu benzerliği ve çalıştırma sayısını verir.
+- Blok seçildiğinde özelliklerin en üstünde, son çalıştırmaya ve Selector health sayfasına bağlantılarla bir **Selector health** uyarısı görünür.
+
+Yerel kopyanızda önce yerel kopyanızın çalıştırmaları, sonra public çalıştırmalar sayılır; public sürümde yalnızca public çalıştırmalar sayılır. Onarım önerisi olan onarılmış bir komut, uyarı yerine öneriyi gösterir. Uyarı, elementi kendi seçicisiyle bulan bir çalıştırmadan sonra (örneğin elementi yeniden yakaladıktan sonra) kalkar.
+
 ### Pano kartı {#dashboard-card}
 
 Panodaki **Selector health** kartı şunları gösterir:

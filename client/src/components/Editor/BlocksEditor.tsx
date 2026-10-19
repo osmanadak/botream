@@ -4,6 +4,7 @@ import { Alert, App, Button } from 'antd';
 import { AimOutlined, AppstoreAddOutlined, AppstoreOutlined, BugOutlined, DragOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { validateCommands, type DslDiagnostic } from '@task1/shared';
 import { t } from '@/i18n';
+import { useCommandSelectorHealth } from '@/hooks/useSelectorHealth';
 import { useEditorDialogsStore } from '@/store/editorDialogsStore';
 import { useEditorStore } from '@/store/editorStore';
 import { useRunRequestStore } from '@/store/runRequestStore';
@@ -110,6 +111,8 @@ export function BlocksEditor() {
     }
     return map;
   }, [commands]);
+  const workspace = useEditorStore((state) => state.workspace);
+  const selectorHealth = useCommandSelectorHealth(commands, workspace);
 
   /** Click = select, Ctrl/Cmd+click = add/remove, Shift+click = range from the last clicked block. */
   const handleSelect = (id: string, event: SelectModifiers) => {
@@ -211,6 +214,7 @@ export function BlocksEditor() {
             row={row}
             selected={selected.has(row.id)}
             diagnostics={diagnosticsById.get(row.id) ?? NO_DIAGNOSTICS}
+            selectorHealth={selectorHealth.get(row.id)}
             hiddenIssues={row.kind === 'command' && row.collapsed ? descendantIds(row.command).reduce((total, id) => total + (diagnosticsById.get(id)?.length ?? 0), 0) : 0}
             onSelect={handleSelect}
           />

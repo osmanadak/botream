@@ -19,9 +19,23 @@ import {
   ScissorOutlined,
   ThunderboltOutlined,
   VerticalAlignBottomOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
-import { canRemoveClause, canRunFrom, COMMAND_DEFINITIONS, continuesOnError, findNode, summarizeCommand, type Command, type DslDiagnostic } from '@task1/shared';
+import {
+  canRemoveClause,
+  canRunFrom,
+  COMMAND_DEFINITIONS,
+  continuesOnError,
+  findNode,
+  summarizeCommand,
+  type Command,
+  type CommandSelectorHealth,
+  type DslDiagnostic,
+  type SelectorStatus,
+} from '@task1/shared';
 import { runSelectionNow } from '@/components/Execution/runNow';
+import { selectorStatusText, similarity } from '@/components/SelectorHealth/selectorStatus';
+import { formatRelativeTime } from '@/utils/format';
 import { useHealedCommands } from '@/hooks/useHealings';
 import { t } from '@/i18n';
 import { useDebugStore } from '@/store/debugStore';
@@ -67,7 +81,45 @@ interface CommandBlockProps {
   diagnostics: readonly DslDiagnostic[];
   /** Problems inside a folded block, shown on its header. */
   hiddenIssues?: number;
+  /** The element's selector needs attention according to recent runs (selector health). */
+  selectorHealth?: CommandSelectorHealth;
   onSelect: (id: string, modifiers: SelectModifiers) => void;
+}
+
+/** Badge colours of the selector states that need attention (as on the Selector health page). */
+const SELECTOR_BADGE: Record<Exclude<SelectorStatus, 'Healthy'>, { background: string; color: string }> = {
+  Broken: { background: '#fef3f2', color: palette.danger },
+  Healed: { background: '#fffaeb', color: '#b54708' },
+  Fallback: { background: '#fefbe8', color: '#a15c07' },
+  Drifting: { background: '#eff8ff', color: '#175cd3' },
+};
+
+/** The selector health of an element command, on its block: what happened in recent runs. */
+function SelectorHealthBadge({ health }: { health: CommandSelectorHealth }) {
+  if (health.status === 'Healthy') return null;
+  const { label, hint } = selectorStatusText(health.status);
+  return (
+    <Tooltip
+      title={
+        <div>
+          <div>{hint}</div>
+          <div style={{ marginTop: 4, opacity: 0.85 }}>
+            {health.lastScore === null
+              ? t('Selector health: latest run {time}, {runs} runs in the last 7 days.', { time: formatRelativeTime(health.lastAt), runs: health.runs })
+              : t('Selector health: similarity {score} in the latest run ({time}), {runs} runs in the last 7 days.', {
+                  score: similarity(health.lastScore),
+                  time: formatRelativeTime(health.lastAt),
+                  runs: health.runs,
+                })}
+          </div>
+        </div>
+      }
+    >
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5" style={{ ...SELECTOR_BADGE[health.status], fontSize: 11, fontWeight: 600 }}>
+        <WarningOutlined /> {label}
+      </span>
+    </Tooltip>
+  );
 }
 
 /** Fold/unfold arrow of a block command, in the gutter left of its card. */
@@ -169,7 +221,7 @@ async function copyToClipboard(cut: boolean): Promise<void> {
   if (cut) editorActions.removeSelection();
 }
 
-export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onSelect }: CommandBlockProps) {
+export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, selectorHealth, onSelect }: CommandBlockProps) {
   const selectionSize = useEditorStore((state) => state.selectedIds.length);
   // For the menu label: Enable when everything selected (or this block alone) is disabled.
   const selectionAllDisabled = useEditorStore((state) =>
@@ -520,6 +572,8 @@ export function CommandBlock({ row, selected, diagnostics, hiddenIssues = 0, onS
           </span>
         </Tooltip>
       )}
+      {/* A healing suggestion already says "Healed" (and offers the fix in the properties). */}
+      {selectorHealth && !(healed && selectorHealth.status === 'Healed') && <SelectorHealthBadge health={selectorHealth} />}
       {command.disabled ? (
         <span className="shrink-0 rounded-full px-2 py-0.5" style={{ background: '#f2f4f7', color: palette.textMuted, fontSize: 11, fontWeight: 600 }}>
           {t('Disabled')}

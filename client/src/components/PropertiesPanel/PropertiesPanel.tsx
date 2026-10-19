@@ -23,6 +23,7 @@ import {
   type CommandParams,
   type DeclaredVariable,
   type DslDiagnostic,
+  type CommandSelectorHealth,
   type HealingSuggestion,
   type ParamDefinition,
   type ParamSpec,
@@ -34,10 +35,12 @@ import { blockSections, canAddSection, editorActions } from '@/components/Editor
 import { EDITABLE_TYPES, TypedValueInput } from '@/components/Variables/values/TypedValueInput';
 import { useTaskVariables } from '@/hooks/useGlobalValues';
 import { useHealingSuggestions } from '@/hooks/useHealings';
+import { useCommandSelectorHealth } from '@/hooks/useSelectorHealth';
 import { useEditorStore } from '@/store/editorStore';
 import { palette } from '@/theme/themeConfig';
 import { ElementPropertiesEditor } from './ElementPropertiesEditor';
 import { HealingSuggestionCard } from './HealingSuggestionCard';
+import { SelectorHealthAlert } from './SelectorHealthAlert';
 import { DurationEditor } from './DurationEditor';
 import { ErrorOptionFields } from './ErrorOptionFields';
 import { FormulaButton, FormulaField } from './FormulaField';
@@ -356,7 +359,13 @@ function ParamsForm({
   );
 }
 
-function CommandProperties({ command, diagnostics, variables, healing }: NodePropertiesProps & { command: Command; healing?: HealingSuggestion }) {
+function CommandProperties({
+  command,
+  diagnostics,
+  variables,
+  healing,
+  selectorHealth,
+}: NodePropertiesProps & { command: Command; healing?: HealingSuggestion; selectorHealth?: CommandSelectorHealth }) {
   const definition = COMMAND_DEFINITIONS[command.type];
   return (
     <>
@@ -367,6 +376,8 @@ function CommandProperties({ command, diagnostics, variables, healing }: NodePro
         help={<CommandHelp type={command.type} activeVariant={definition.discriminator ? command.params[definition.discriminator.param] : undefined} />}
       />
       {healing && <HealingSuggestionCard command={command} suggestion={healing} />}
+      {/* The healing suggestion card already explains a healed element and offers the fix. */}
+      {selectorHealth && !(healing && selectorHealth.status === 'Healed') && <SelectorHealthAlert health={selectorHealth} />}
       <ParamsForm node={command} spec={definition} diagnostics={diagnostics} variables={variables} errorOption={acceptsErrorOption(command.type)} />
       {blockSections(command.type).length > 0 && (
         <div className="px-5 pb-2">
@@ -518,6 +529,8 @@ export function PropertiesPanel() {
   const found = useMemo(() => (selectedId ? findNode(commands, selectedId) : null), [commands, selectedId]);
   const variables = useTaskVariables(commands);
   const healings = useHealingSuggestions(commands);
+  const workspace = useEditorStore((state) => state.workspace);
+  const selectorHealth = useCommandSelectorHealth(commands, workspace);
   const diagnostics = useMemo(
     () => (selectedId ? validateCommands(commands).filter((diagnostic) => diagnostic.commandId === selectedId) : []),
     [commands, selectedId],
@@ -547,7 +560,9 @@ export function PropertiesPanel() {
       {found.isClause ? (
         <ClauseProperties clause={found.node as CommandClause} diagnostics={diagnostics} variables={variables} />
       ) : (
-        <CommandProperties command={found.node as Command} diagnostics={diagnostics} variables={variables} healing={healings.get(found.node.id)} />
+        <CommandProperties command={found.node as Command} diagnostics={diagnostics} variables={variables} healing={healings.get(found.node.id)}
+          selectorHealth={selectorHealth.get(found.node.id)}
+        />
       )}
     </div>
   );

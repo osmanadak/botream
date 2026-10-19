@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { parseDsl, reconcileIds, serializeDsl, type Command, type TaskDetailDto } from '@task1/shared';
+import { parseDsl, reconcileIds, serializeDsl, type Command, type TaskDetailDto, type TaskWorkspace } from '@task1/shared';
 import { ancestorsOf } from '@/components/Editor/blockRows';
 
 export type EditorMode = 'blocks' | 'code';
@@ -26,6 +26,8 @@ const COALESCE_MS = 1000;
 
 interface EditorState {
   taskId: number | null;
+  /** Where the shown task is: the public version or the user's local copy. */
+  workspace: TaskWorkspace;
   /**
    * The task is shown, not edited: a public version, or a clone in the local workspace. Every
    * change to the commands is ignored (selection, folding and the view mode still work).
@@ -113,6 +115,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
   return {
     taskId: null,
+    workspace: 'public',
     readOnly: false,
     baseVersionNumber: null,
     savedText: '',
@@ -146,6 +149,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const code = serializeDsl(task.commands);
       set({
         taskId: task.id,
+        workspace: task.workspace,
         readOnly,
         baseVersionNumber: baseVersionOf(task),
         savedText: code,

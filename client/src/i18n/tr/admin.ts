@@ -536,6 +536,15 @@ const tr: Record<string, string> = {
   'The element was not found: the step failed.': 'Element bulunamadı: adım başarısız oldu.',
   'Self-healing used a similar element. Apply the suggestion in the editor.': 'Self-healing benzer bir element kullandı. Öneriyi düzenleyicide uygulayın.',
   'Found by a fallback locator only. Re-capture the element.': 'Yalnızca bir yedek bulucuyla bulundu. Elementi yeniden yakalayın.',
+  'Selector health: similarity {score} in the latest run ({time}), {runs} runs in the last 7 days.':
+    'Seçici sağlığı: son çalıştırmada benzerlik {score} ({time}), son 7 günde {runs} çalıştırma.',
+  'Selector health: {status}': 'Seçici sağlığı: {status}',
+  'Selector health: latest run {time}, {runs} runs in the last 7 days.': 'Seçici sağlığı: son çalıştırma {time}, son 7 günde {runs} çalıştırma.',
+  '{runs} runs in the last 7 days.': 'Son 7 günde {runs} çalıştırma.',
+  'Similarity {last} in the latest run, lowest {lowest}; {runs} runs in the last 7 days.':
+    'Son çalıştırmada benzerlik {last}, en düşük {lowest}; son 7 günde {runs} çalıştırma.',
+  'Latest run ({time})': 'Son çalıştırma ({time})',
+  'The warning goes away after a run that finds the element by its own locator.': 'Uyarı, elementi kendi bulucusuyla bulan bir çalıştırmadan sonra kalkar.',
   'Found, but the element changed since it was captured. Re-capture it before the selector breaks.':
     'Bulundu, ancak element yakalandığından bu yana değişti. Seçici bozulmadan önce yeniden yakalayın.',
   'Found by its own locator, as captured.': 'Yakalandığı gibi kendi bulucusuyla bulundu.',

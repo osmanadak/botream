@@ -1,4 +1,12 @@
-import { selectorHealthReportSchema, selectorHealthSummarySchema, type SelectorHealthReport, type SelectorHealthSummary } from '@task1/shared';
+import {
+  commandSelectorHealthListSchema,
+  selectorHealthReportSchema,
+  selectorHealthSummarySchema,
+  type CommandSelectorHealth,
+  type SelectorHealthLookup,
+  type SelectorHealthReport,
+  type SelectorHealthSummary,
+} from '@task1/shared';
 import { httpClient } from './httpClient';
 
 export const selectorHealthService = {
@@ -11,5 +19,10 @@ export const selectorHealthService = {
   async report(days: number): Promise<SelectorHealthReport> {
     const { data } = await httpClient.get<unknown>('/selector-health', { params: { days } });
     return selectorHealthReportSchema.parse(data);
+  },
+  /** The selectors of these commands that need attention (the editor's warnings). */
+  async lookup(request: SelectorHealthLookup): Promise<CommandSelectorHealth[]> {
+    const { data } = await httpClient.post<unknown>('/selector-health/lookup', request);
+    return commandSelectorHealthListSchema.parse(data);
   },
 };

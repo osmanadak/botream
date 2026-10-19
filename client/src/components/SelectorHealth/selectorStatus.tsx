@@ -10,6 +10,9 @@ const STATUS: Record<SelectorStatus, { color: string; label: string; hint: strin
   Healthy: { color: 'green', label: t('Healthy'), hint: t('Found by its own locator, as captured.') },
 };
 
+/** The label and explanation of a status (the editor's block badge and warning use them too). */
+export const selectorStatusText = (status: SelectorStatus) => STATUS[status];
+
 export function SelectorStatusTag({ status }: { status: SelectorStatus }) {
   const { color, label, hint } = STATUS[status];
   return (
