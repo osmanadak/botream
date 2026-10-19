@@ -133,7 +133,7 @@ export const COMMAND_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
     "prompt --title:\"Order\" --message:\"Which order number?\" --output:orderNo\nprompt --message:\"Unit?\" --type:choice --options:\"kg, lt, pcs\" --default:kg --output:unit\nprompt --message:\"Report file\" --type:file --output:reportPath",
   ],
   "queue": [
-    "queue --action:add --queue:Invoices --data:$invoice$ --reference:$invoice.No$ --priority:1 --output:itemId\nqueue --action:next --queue:Invoices --output:item\nif --type:boolean --value:$item.Found$ --is:false\n    log --message:\"Nothing to do\"\nendif\nqueue --action:complete --item:$item$ --result:$bookingNo$\nqueue --action:fail --item:$item$ --reason:$err.Message$\nqueue --action:count --queue:Invoices --status:new --output:pending",
+    "queue --action:add --queue:Invoices --data:$invoice$ --reference:$invoice.No$ --priority:1 --due:$invoice.DueDate$ --output:itemId\nqueue --action:next --queue:Invoices --output:item\nif --type:boolean --value:$item.Found$ --is:false\n    log --message:\"Nothing to do\"\nendif\nqueue --action:complete --item:$item$ --result:$bookingNo$\nqueue --action:fail --item:$item$ --reason:$err.Message$\nqueue --action:count --queue:Invoices --status:new --output:pending",
   ],
   "restapi": [
     "restapi --action:get --url:\"https://api.example.com/orders\" --query:\"status=open,page=1\" --output:response\njson --action:getvalue --source:$response.Json$ --path:\"data.orders[0].customer.name\" --output:name",

@@ -32,12 +32,12 @@
       <p>A work queue holds work items (one invoice, one order, one request) that a task or a person adds and one or more robots process one at a time, each item ending as completed or failed on its own, with retries.</p>
 <h2 id="how-queues-work"><a class="anchor" href="#how-queues-work" aria-hidden="true">#</a>How queues work</h2>
 <ul>
-<li>A <strong>queue</strong> has a name, a description and a number of <strong>Retries</strong>.</li>
-<li>A <strong>work item</strong> carries its <strong>data</strong> (a record or any value), an optional <strong>reference</strong> (a business key such as the invoice number) and a <strong>priority</strong>.</li>
+<li>A <strong>queue</strong> has a name, a description, a number of <strong>Retries</strong> and an optional <strong>Deadline (SLA)</strong>.</li>
+<li>A <strong>work item</strong> carries its <strong>data</strong> (a record or any value), an optional <strong>reference</strong> (a business key such as the invoice number), a <strong>priority</strong> and an optional <strong>deadline</strong>.</li>
 <li>A producer adds items: a task with <code>queue --action:add</code>, a person on the <strong>Queues</strong> page, or another system through the <a href="api">API</a>.</li>
 <li>A worker task takes items one at a time. Several agents can work the same queue at once; an item is never given to two runs.</li>
 <li>A <a href="triggers#queue-triggers">work queue trigger</a> starts the worker task when items arrive; a <a href="schedules">schedule</a> works too.</li>
-<li>Items are taken by <strong>priority</strong> (highest first), then in the order they arrived.</li>
+<li>Items are taken by <strong>priority</strong> (highest first), then by <strong>deadline</strong> (earliest first; items without one after those with one), then in the order they arrived.</li>
 </ul>
 <p>Queues are stored in the Botream database; no extra component is needed.</p>
 <h3 id="item-statuses"><a class="anchor" href="#item-statuses" aria-hidden="true">#</a>Item statuses</h3>
@@ -73,8 +73,9 @@
 <li><strong>Name</strong>: tasks refer to the queue by this name, for example <code>--queue:Invoices</code>.</li>
 <li><strong>Description</strong>: what the items are and which task processes them.</li>
 <li><strong>Retries</strong>: how many times a failed item goes back to the queue before it stays failed (0: never, up to 100).</li>
+<li><strong>Deadline (SLA)</strong> (optional): in minutes, how long after it is added an item must be done; see <a href="#deadlines-sla">Deadlines (SLA)</a>.</li>
 </ul>
-<p>The list shows each queue with its item counts (<strong>new</strong>, <strong>in progress</strong>, <strong>completed</strong>, <strong>failed</strong>), its <strong>Retries</strong> and when it changed. Users with the <strong>Manage queues</strong> permission (Developer by default) can edit or delete a queue.</p>
+<p>The list shows each queue with its item counts (<strong>new</strong>, <strong>in progress</strong>, <strong>completed</strong>, <strong>failed</strong>), its <strong>Deadlines</strong>, its <strong>Retries</strong> and when it changed. Users with the <strong>Manage queues</strong> permission (Developer by default) can edit or delete a queue.</p>
 <blockquote class="callout warning"><p><strong>Warning:</strong> Deleting a queue deletes all its items. Tasks that use it fail until a queue with that name exists again.</p>
 </blockquote>
 <h2 id="add-items-from-a-task"><a class="anchor" href="#add-items-from-a-task" aria-hidden="true">#</a>Add items from a task</h2>
@@ -86,7 +87,19 @@
 <li><code>--data</code>: the item, a record (<code>$invoice$</code>) or any value.</li>
 <li><code>--reference</code> (optional): the business key; see above.</li>
 <li><code>--priority</code> (optional, default 0): higher is taken first.</li>
+<li><code>--due</code> (optional): the item&#39;s deadline, a date/time such as <code>$invoice.DueDate$</code> or <code>2026-11-10 17:00</code>. Midnight (a date without a time) means the end of that day. Without it the item gets the queue&#39;s SLA, if the queue has one.</li>
 </ul>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>add <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--data:</span><span class="tok-var">$invoice$</span> <span class="tok-param">--reference:</span><span class="tok-var">$invoice.No$</span> <span class="tok-param">--due:</span><span class="tok-var">$invoice.DueDate$</span></code></pre>
+<h2 id="deadlines-sla"><a class="anchor" href="#deadlines-sla" aria-hidden="true">#</a>Deadlines (SLA)</h2>
+<p>A deadline says by when an item must be done: the payment date of an invoice, or four hours after a customer request arrived.</p>
+<ul>
+<li><strong>Where it comes from:</strong> the item&#39;s own (<code>--due</code>, or <code>dueAt</code> when items are added on the page or through the API), else the queue&#39;s <strong>Deadline (SLA)</strong> counted from when the item was added, else none.</li>
+<li><strong>Order:</strong> among items of the same priority, the earliest deadline is taken first, so items close to their deadline move ahead on their own. Priority still comes first.</li>
+<li><strong>Overdue:</strong> an item still <strong>New</strong> or <strong>In progress</strong> after its deadline is overdue. The Queues page counts overdue items per queue, and the items list marks them.</li>
+<li><strong>Email:</strong> <strong>Email when work items miss their deadline</strong> in <a href="settings">Settings</a> → Notifications lists the items that went past their deadline, checked every 30 seconds. Each item is in one email only.</li>
+<li><strong>On time:</strong> the <strong>Deadlines</strong> column shows the share of items with a deadline that ended in the last 30 days in time (<strong>% on time</strong>): completed by the deadline counts as in time; completed later, or failed, as late. Hover for the numbers.</li>
+</ul>
+<p>In a task, <code>$item.Due$</code> holds the deadline of the item taken (empty when it has none), for example to log how late an item is.</p>
 <h2 id="process-items-with-a-loop"><a class="anchor" href="#process-items-with-a-loop" aria-hidden="true">#</a>Process items with a loop</h2>
 <p>Most worker tasks use <code>loop --type:queue</code>. It takes one item per round until the queue has no new items:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>queue <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--variable:</span>item
@@ -124,6 +137,10 @@
 <td><code>$item.Attempt$</code></td>
 <td>Which processing round this is (1 for the first)</td>
 </tr>
+<tr>
+<td><code>$item.Due$</code></td>
+<td>The item&#39;s deadline, if it has one</td>
+</tr>
 </tbody></table>
 </div><h2 id="the-queue-command"><a class="anchor" href="#the-queue-command" aria-hidden="true">#</a>The queue command</h2>
 <p><code>queue</code> has five actions. See the <a href="commands-flow-control#queue">queue</a> command reference for every parameter.</p>
@@ -140,7 +157,7 @@
 </tr>
 <tr>
 <td><code>next</code></td>
-<td>Takes the next new item and marks it in progress for this run.</td>
+<td>Takes the next new item (priority, then deadline, then arrival) and marks it in progress for this run.</td>
 </tr>
 <tr>
 <td><code>complete</code></td>
@@ -169,7 +186,7 @@
     <span class="tok-cmd">endtry</span>
 <span class="tok-cmd">endif</span></code></pre>
 <ul>
-<li><code>next</code> returns a record with <code>Found</code>, <code>Id</code>, <code>Reference</code>, <code>Data</code>, <code>Attempt</code> and <code>Priority</code>. <code>Found</code> is false when the queue has no new item.</li>
+<li><code>next</code> returns a record with <code>Found</code>, <code>Id</code>, <code>Reference</code>, <code>Data</code>, <code>Attempt</code>, <code>Priority</code> and <code>Due</code>. <code>Found</code> is false when the queue has no new item.</li>
 <li><code>fail</code> without <code>--retry</code> is final: use it for business decisions (the invoice is invalid). With <code>--retry:true</code> the item goes back to the queue while the queue has retries left; use it for technical failures.</li>
 <li>Only the run that took an item can complete or fail it.</li>
 </ul>
@@ -186,7 +203,7 @@
 <ul>
 <li>Filter by status: <strong>All</strong>, <strong>New</strong>, <strong>In progress</strong>, <strong>Completed</strong> or <strong>Failed</strong>, each with its count.</li>
 <li>Search by <strong>Reference</strong>.</li>
-<li>Each item shows its reference (or number), when and by whom it was added, its status, attempt and priority, its <strong>Data</strong> (hover for the whole value) and its <strong>Outcome</strong>: the error, the result, or a link to the execution processing it.</li>
+<li>Each item shows its reference (or number), when and by whom it was added, its status, attempt and priority, its <strong>Deadline</strong> (with <strong>Overdue</strong>, <strong>In time</strong> or <strong>Late</strong>), its <strong>Data</strong> (hover for the whole value) and its <strong>Outcome</strong>: the error, the result, or a link to the execution processing it.</li>
 </ul>
 <p>Users with <strong>Manage queues</strong> can also:</p>
 <ul>
@@ -195,10 +212,10 @@
 <li><strong>Add items</strong>: paste JSON, one item or a list.</li>
 </ul>
 <h3 id="bulk-load-items"><a class="anchor" href="#bulk-load-items" aria-hidden="true">#</a>Bulk load items</h3>
-<p>In <strong>Add items</strong>, an item is either its data itself, or an object with <code>data</code>, <code>reference</code> and <code>priority</code>:</p>
+<p>In <strong>Add items</strong>, an item is either its data itself, or an object with <code>data</code>, <code>reference</code>, <code>priority</code> and <code>dueAt</code> (a date and time; without an offset it is your computer&#39;s time):</p>
 <pre class="code"><code class="language-json">[
   {&quot;data&quot;: {&quot;invoiceNo&quot;: &quot;A-17&quot;, &quot;total&quot;: 120}, &quot;reference&quot;: &quot;A-17&quot;},
-  {&quot;data&quot;: {&quot;invoiceNo&quot;: &quot;A-18&quot;, &quot;total&quot;: 80}, &quot;reference&quot;: &quot;A-18&quot;, &quot;priority&quot;: 5}
+  {&quot;data&quot;: {&quot;invoiceNo&quot;: &quot;A-18&quot;, &quot;total&quot;: 80}, &quot;reference&quot;: &quot;A-18&quot;, &quot;priority&quot;: 5, &quot;dueAt&quot;: &quot;2026-11-10T17:00&quot;}
 ]</code></pre>
 <p>Tasks read these fields as <code>$item.Data.invoiceNo$</code>. Up to 5,000 items can be added at once. Items whose reference is already in the queue are skipped, and the confirmation tells you how many.</p>
 <h2 id="who-can-use-queues"><a class="anchor" href="#who-can-use-queues" aria-hidden="true">#</a>Who can use queues</h2>
@@ -229,7 +246,7 @@
     </nav>
     <footer class="footer">Botream 0.1.15 · Generated 2026-10-19</footer>
   </main>
-  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-queues-work">How queues work</a></li><li class="d3"><a href="#item-statuses">Item statuses</a></li><li class="d3"><a href="#references-prevent-duplicates">References prevent duplicates</a></li><li class="d2"><a href="#create-a-queue">Create a queue</a></li><li class="d2"><a href="#add-items-from-a-task">Add items from a task</a></li><li class="d2"><a href="#process-items-with-a-loop">Process items with a loop</a></li><li class="d2"><a href="#the-queue-command">The queue command</a></li><li class="d3"><a href="#processing-items-by-hand">Processing items by hand</a></li><li class="d2"><a href="#retries">Retries</a></li><li class="d2"><a href="#when-a-run-ends-early">When a run ends early</a></li><li class="d2"><a href="#manage-items-on-the-queues-page">Manage items on the Queues page</a></li><li class="d3"><a href="#bulk-load-items">Bulk load items</a></li><li class="d2"><a href="#who-can-use-queues">Who can use queues</a></li></ul></aside>
+  <aside class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="d2"><a href="#how-queues-work">How queues work</a></li><li class="d3"><a href="#item-statuses">Item statuses</a></li><li class="d3"><a href="#references-prevent-duplicates">References prevent duplicates</a></li><li class="d2"><a href="#create-a-queue">Create a queue</a></li><li class="d2"><a href="#add-items-from-a-task">Add items from a task</a></li><li class="d2"><a href="#deadlines-sla">Deadlines (SLA)</a></li><li class="d2"><a href="#process-items-with-a-loop">Process items with a loop</a></li><li class="d2"><a href="#the-queue-command">The queue command</a></li><li class="d3"><a href="#processing-items-by-hand">Processing items by hand</a></li><li class="d2"><a href="#retries">Retries</a></li><li class="d2"><a href="#when-a-run-ends-early">When a run ends early</a></li><li class="d2"><a href="#manage-items-on-the-queues-page">Manage items on the Queues page</a></li><li class="d3"><a href="#bulk-load-items">Bulk load items</a></li><li class="d2"><a href="#who-can-use-queues">Who can use queues</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="docs.js"></script>

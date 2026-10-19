@@ -32,12 +32,12 @@
       <p>Bir iş kuyruğu, bir görevin veya bir kişinin eklediği ve bir ya da daha fazla robotun tek tek işlediği iş öğelerini (bir fatura, bir sipariş, bir talep) tutar; her öğe yeniden denemelerle birlikte kendi başına tamamlanmış veya başarısız olarak sonuçlanır.</p>
 <h2 id="how-queues-work"><a class="anchor" href="#how-queues-work" aria-hidden="true">#</a>Kuyruklar nasıl çalışır</h2>
 <ul>
-<li>Bir <strong>kuyruğun</strong> bir adı, bir açıklaması ve bir <strong>Retries</strong> (yeniden deneme) sayısı vardır.</li>
-<li>Bir <strong>iş öğesi</strong>, <strong>verisini</strong> (bir kayıt veya herhangi bir değer), isteğe bağlı bir <strong>referansı</strong> (fatura numarası gibi bir iş anahtarı) ve bir <strong>önceliği</strong> taşır.</li>
+<li>Bir <strong>kuyruğun</strong> bir adı, bir açıklaması, bir <strong>Retries</strong> (yeniden deneme) sayısı ve isteğe bağlı bir <strong>Deadline (SLA)</strong> değeri vardır.</li>
+<li>Bir <strong>iş öğesi</strong>, <strong>verisini</strong> (bir kayıt veya herhangi bir değer), isteğe bağlı bir <strong>referansı</strong> (fatura numarası gibi bir iş anahtarı), bir <strong>önceliği</strong> ve isteğe bağlı bir <strong>son tarihi</strong> taşır.</li>
 <li>Bir üretici öğe ekler: <code>queue --action:add</code> içeren bir görev, <strong>Queues</strong> sayfasındaki bir kişi veya <a href="api">API</a> üzerinden başka bir sistem.</li>
 <li>Bir işçi görev öğeleri tek tek alır. Birkaç ajan aynı kuyruk üzerinde aynı anda çalışabilir; bir öğe hiçbir zaman iki çalıştırmaya verilmez.</li>
 <li>Bir <a href="triggers#queue-triggers">iş kuyruğu tetikleyicisi</a>, öğeler geldiğinde işçi görevi başlatır; bir <a href="schedules">zamanlama</a> da kullanılabilir.</li>
-<li>Öğeler <strong>önceliğe</strong> göre (en yüksek önce), ardından geliş sırasına göre alınır.</li>
+<li>Öğeler <strong>önceliğe</strong> göre (en yüksek önce), sonra <strong>son tarihe</strong> göre (en yakın önce; son tarihi olmayanlar, olanlardan sonra), ardından geliş sırasına göre alınır.</li>
 </ul>
 <p>Kuyruklar Botream veritabanında saklanır; ek bir bileşen gerekmez.</p>
 <h3 id="item-statuses"><a class="anchor" href="#item-statuses" aria-hidden="true">#</a>Öğe durumları</h3>
@@ -73,8 +73,9 @@
 <li><strong>Name</strong>: görevler kuyruğa bu adla başvurur, örneğin <code>--queue:Invoices</code>.</li>
 <li><strong>Description</strong>: öğelerin ne olduğu ve hangi görevin onları işlediği.</li>
 <li><strong>Retries</strong>: başarısız bir öğenin kalıcı olarak başarısız kalmadan önce kuyruğa kaç kez geri döneceği (0: hiçbir zaman, en fazla 100).</li>
+<li><strong>Deadline (SLA)</strong> (isteğe bağlı): bir öğenin eklendikten en geç kaç dakika sonra bitmiş olması gerektiği; bkz. <a href="#deadlines-sla">Son tarihler (SLA)</a>.</li>
 </ul>
-<p>Liste her kuyruğu öğe sayılarıyla (<strong>new</strong>, <strong>in progress</strong>, <strong>completed</strong>, <strong>failed</strong>), <strong>Retries</strong> değeriyle ve ne zaman değiştiğiyle gösterir. <strong>Manage queues</strong> yetkisine sahip kullanıcılar (varsayılan olarak Developer) bir kuyruğu düzenleyebilir veya silebilir.</p>
+<p>Liste her kuyruğu öğe sayılarıyla (<strong>new</strong>, <strong>in progress</strong>, <strong>completed</strong>, <strong>failed</strong>), <strong>Deadlines</strong> sütunuyla, <strong>Retries</strong> değeriyle ve ne zaman değiştiğiyle gösterir. <strong>Manage queues</strong> yetkisine sahip kullanıcılar (varsayılan olarak Developer) bir kuyruğu düzenleyebilir veya silebilir.</p>
 <blockquote class="callout warning"><p><strong>Uyarı:</strong> Bir kuyruğu silmek tüm öğelerini siler. Onu kullanan görevler, bu adla bir kuyruk yeniden var olana kadar başarısız olur.</p>
 </blockquote>
 <h2 id="add-items-from-a-task"><a class="anchor" href="#add-items-from-a-task" aria-hidden="true">#</a>Bir görevden öğe ekleme</h2>
@@ -86,7 +87,19 @@
 <li><code>--data</code>: öğe; bir kayıt (<code>$invoice$</code>) veya herhangi bir değer.</li>
 <li><code>--reference</code> (isteğe bağlı): iş anahtarı; yukarıya bakın.</li>
 <li><code>--priority</code> (isteğe bağlı, varsayılan 0): daha yüksek olan önce alınır.</li>
+<li><code>--due</code> (isteğe bağlı): öğenin son tarihi; <code>$invoice.DueDate$</code> veya <code>2026-11-10 17:00</code> gibi bir tarih/saat. Gece yarısı (saatsiz bir tarih) o günün sonu demektir. Verilmezse öğe, varsa kuyruğun SLA&#39;sını alır.</li>
 </ul>
+<pre class="code"><code class="language-botream"><span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>add <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--data:</span><span class="tok-var">$invoice$</span> <span class="tok-param">--reference:</span><span class="tok-var">$invoice.No$</span> <span class="tok-param">--due:</span><span class="tok-var">$invoice.DueDate$</span></code></pre>
+<h2 id="deadlines-sla"><a class="anchor" href="#deadlines-sla" aria-hidden="true">#</a>Son tarihler (SLA)</h2>
+<p>Son tarih, bir öğenin ne zamana kadar bitmesi gerektiğini söyler: bir faturanın ödeme tarihi veya bir müşteri talebi geldikten dört saat sonrası gibi.</p>
+<ul>
+<li><strong>Nereden gelir:</strong> öğenin kendi son tarihi (<code>--due</code>, ya da öğeler sayfadan veya API ile eklenirken <code>dueAt</code>); yoksa öğenin eklendiği andan itibaren sayılan kuyruğun <strong>Deadline (SLA)</strong> değeri; o da yoksa son tarih olmaz.</li>
+<li><strong>Sıra:</strong> aynı öncelikteki öğelerden son tarihi en yakın olan önce alınır; böylece son tarihine yaklaşan öğeler kendiliğinden öne geçer. Öncelik yine önce gelir.</li>
+<li><strong>Gecikmiş:</strong> son tarihinden sonra hâlâ <strong>New</strong> veya <strong>In progress</strong> olan öğe gecikmiştir. Queues sayfası her kuyruğun gecikmiş öğelerini sayar, öğe listesi de onları işaretler.</li>
+<li><strong>E-posta:</strong> <a href="settings">Ayarlar</a> → Notifications içindeki <strong>Email when work items miss their deadline</strong>, son tarihi geçen öğeleri listeler; denetim 30 saniyede bir yapılır. Her öğe yalnızca bir e-postada yer alır.</li>
+<li><strong>Zamanında oranı:</strong> <strong>Deadlines</strong> sütunu, son tarihi olan ve son 30 günde biten öğelerin zamanında bitenlerinin oranını gösterir (<strong>% on time</strong>): son tarihine kadar tamamlanan zamanında, daha geç tamamlanan veya başarısız olan geç sayılır. Sayılar için üzerine gelin.</li>
+</ul>
+<p>Bir görevde <code>$item.Due$</code>, alınan öğenin son tarihini tutar (yoksa boş); örneğin bir öğenin ne kadar geciktiğini günlüğe yazmak için.</p>
 <h2 id="process-items-with-a-loop"><a class="anchor" href="#process-items-with-a-loop" aria-hidden="true">#</a>Öğeleri bir döngüyle işleme</h2>
 <p>Çoğu işçi görev <code>loop --type:queue</code> kullanır. Kuyrukta yeni öğe kalmayana kadar her turda bir öğe alır:</p>
 <pre class="code"><code class="language-botream"><span class="tok-cmd">loop</span> <span class="tok-param">--type:</span>queue <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--variable:</span>item
@@ -124,6 +137,10 @@
 <td><code>$item.Attempt$</code></td>
 <td>Bunun kaçıncı işleme turu olduğu (ilki için 1)</td>
 </tr>
+<tr>
+<td><code>$item.Due$</code></td>
+<td>Varsa öğenin son tarihi</td>
+</tr>
 </tbody></table>
 </div><h2 id="the-queue-command"><a class="anchor" href="#the-queue-command" aria-hidden="true">#</a>queue komutu</h2>
 <p><code>queue</code> komutunun beş eylemi vardır. Tüm parametreler için <a href="commands-flow-control#queue">queue</a> komut başvurusuna bakın.</p>
@@ -140,7 +157,7 @@
 </tr>
 <tr>
 <td><code>next</code></td>
-<td>Bir sonraki yeni öğeyi alır ve bu çalıştırma için işleniyor olarak işaretler.</td>
+<td>Bir sonraki yeni öğeyi (öncelik, sonra son tarih, sonra geliş sırası) alır ve bu çalıştırma için işleniyor olarak işaretler.</td>
 </tr>
 <tr>
 <td><code>complete</code></td>
@@ -169,7 +186,7 @@
     <span class="tok-cmd">endtry</span>
 <span class="tok-cmd">endif</span></code></pre>
 <ul>
-<li><code>next</code>; <code>Found</code>, <code>Id</code>, <code>Reference</code>, <code>Data</code>, <code>Attempt</code> ve <code>Priority</code> içeren bir kayıt döndürür. Kuyrukta yeni öğe olmadığında <code>Found</code> false olur.</li>
+<li><code>next</code>; <code>Found</code>, <code>Id</code>, <code>Reference</code>, <code>Data</code>, <code>Attempt</code>, <code>Priority</code> ve <code>Due</code> içeren bir kayıt döndürür. Kuyrukta yeni öğe olmadığında <code>Found</code> false olur.</li>
 <li><code>--retry</code> olmadan <code>fail</code> kesindir: iş kararları için kullanın (fatura geçersiz). <code>--retry:true</code> ile öğe, kuyruğun yeniden deneme hakkı kaldığı sürece kuyruğa geri döner; teknik hatalar için kullanın.</li>
 <li>Bir öğeyi yalnızca onu alan çalıştırma tamamlayabilir veya başarısız yapabilir.</li>
 </ul>
@@ -186,7 +203,7 @@
 <ul>
 <li>Duruma göre filtreleyin: her biri kendi sayısıyla <strong>All</strong>, <strong>New</strong>, <strong>In progress</strong>, <strong>Completed</strong> veya <strong>Failed</strong>.</li>
 <li><strong>Reference</strong>&#39;a göre arayın.</li>
-<li>Her öğe referansını (veya numarasını), ne zaman ve kim tarafından eklendiğini, durumunu, denemesini ve önceliğini, <strong>Data</strong> değerini (tüm değer için üzerine gelin) ve <strong>Outcome</strong> değerini gösterir: hata, sonuç veya onu işleyen çalıştırmaya bir bağlantı.</li>
+<li>Her öğe referansını (veya numarasını), ne zaman ve kim tarafından eklendiğini, durumunu, denemesini ve önceliğini, <strong>Deadline</strong> değerini (<strong>Overdue</strong>, <strong>In time</strong> veya <strong>Late</strong> ile), <strong>Data</strong> değerini (tüm değer için üzerine gelin) ve <strong>Outcome</strong> değerini gösterir: hata, sonuç veya onu işleyen çalıştırmaya bir bağlantı.</li>
 </ul>
 <p><strong>Manage queues</strong> yetkisine sahip kullanıcılar ayrıca şunları yapabilir:</p>
 <ul>
@@ -195,10 +212,10 @@
 <li><strong>Add items</strong>: JSON yapıştırın; tek bir öğe veya bir liste.</li>
 </ul>
 <h3 id="bulk-load-items"><a class="anchor" href="#bulk-load-items" aria-hidden="true">#</a>Öğeleri toplu yükleme</h3>
-<p><strong>Add items</strong>&#39;da bir öğe ya doğrudan verisinin kendisidir ya da <code>data</code>, <code>reference</code> ve <code>priority</code> içeren bir nesnedir:</p>
+<p><strong>Add items</strong>&#39;da bir öğe ya doğrudan verisinin kendisidir ya da <code>data</code>, <code>reference</code>, <code>priority</code> ve <code>dueAt</code> (bir tarih ve saat; saat dilimi verilmezse bilgisayarınızın saatidir) içeren bir nesnedir:</p>
 <pre class="code"><code class="language-json">[
   {&quot;data&quot;: {&quot;invoiceNo&quot;: &quot;A-17&quot;, &quot;total&quot;: 120}, &quot;reference&quot;: &quot;A-17&quot;},
-  {&quot;data&quot;: {&quot;invoiceNo&quot;: &quot;A-18&quot;, &quot;total&quot;: 80}, &quot;reference&quot;: &quot;A-18&quot;, &quot;priority&quot;: 5}
+  {&quot;data&quot;: {&quot;invoiceNo&quot;: &quot;A-18&quot;, &quot;total&quot;: 80}, &quot;reference&quot;: &quot;A-18&quot;, &quot;priority&quot;: 5, &quot;dueAt&quot;: &quot;2026-11-10T17:00&quot;}
 ]</code></pre>
 <p>Görevler bu alanları <code>$item.Data.invoiceNo$</code> olarak okur. Tek seferde en fazla 5.000 öğe eklenebilir. Referansı kuyrukta zaten bulunan öğeler atlanır ve onay mesajı bunların kaç tane olduğunu bildirir.</p>
 <h2 id="who-can-use-queues"><a class="anchor" href="#who-can-use-queues" aria-hidden="true">#</a>Kuyrukları kimler kullanabilir</h2>
@@ -229,7 +246,7 @@
     </nav>
     <footer class="footer">Botream 0.1.15 · Oluşturulma 2026-10-19</footer>
   </main>
-  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-queues-work">Kuyruklar nasıl çalışır</a></li><li class="d3"><a href="#item-statuses">Öğe durumları</a></li><li class="d3"><a href="#references-prevent-duplicates">Referanslar yinelemeleri önler</a></li><li class="d2"><a href="#create-a-queue">Kuyruk oluşturma</a></li><li class="d2"><a href="#add-items-from-a-task">Bir görevden öğe ekleme</a></li><li class="d2"><a href="#process-items-with-a-loop">Öğeleri bir döngüyle işleme</a></li><li class="d2"><a href="#the-queue-command">queue komutu</a></li><li class="d3"><a href="#processing-items-by-hand">Öğeleri elle işleme</a></li><li class="d2"><a href="#retries">Yeniden denemeler</a></li><li class="d2"><a href="#when-a-run-ends-early">Bir çalıştırma erken bittiğinde</a></li><li class="d2"><a href="#manage-items-on-the-queues-page">Queues sayfasında öğeleri yönetme</a></li><li class="d3"><a href="#bulk-load-items">Öğeleri toplu yükleme</a></li><li class="d2"><a href="#who-can-use-queues">Kuyrukları kimler kullanabilir</a></li></ul></aside>
+  <aside class="toc" aria-label="Bu sayfada"><div class="toc-title">Bu sayfada</div><ul><li class="d2"><a href="#how-queues-work">Kuyruklar nasıl çalışır</a></li><li class="d3"><a href="#item-statuses">Öğe durumları</a></li><li class="d3"><a href="#references-prevent-duplicates">Referanslar yinelemeleri önler</a></li><li class="d2"><a href="#create-a-queue">Kuyruk oluşturma</a></li><li class="d2"><a href="#add-items-from-a-task">Bir görevden öğe ekleme</a></li><li class="d2"><a href="#deadlines-sla">Son tarihler (SLA)</a></li><li class="d2"><a href="#process-items-with-a-loop">Öğeleri bir döngüyle işleme</a></li><li class="d2"><a href="#the-queue-command">queue komutu</a></li><li class="d3"><a href="#processing-items-by-hand">Öğeleri elle işleme</a></li><li class="d2"><a href="#retries">Yeniden denemeler</a></li><li class="d2"><a href="#when-a-run-ends-early">Bir çalıştırma erken bittiğinde</a></li><li class="d2"><a href="#manage-items-on-the-queues-page">Queues sayfasında öğeleri yönetme</a></li><li class="d3"><a href="#bulk-load-items">Öğeleri toplu yükleme</a></li><li class="d2"><a href="#who-can-use-queues">Kuyrukları kimler kullanabilir</a></li></ul></aside>
 </div>
 <script src="search-index.js"></script>
 <script src="../docs.js"></script>

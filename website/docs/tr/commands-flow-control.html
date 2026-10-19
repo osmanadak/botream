@@ -93,12 +93,13 @@
 <tr><td><code>--data</code> <span class="req">zorunlu</span></td><td>herhangi bir değer</td><td></td><td>Öğe: bir kayıt ($invoice$) veya herhangi bir değer</td></tr>
 <tr><td><code>--reference</code></td><td>metin</td><td></td><td>İş anahtarı (fatura numarası…): aynı referansa sahip yeni, işlemde veya tamamlanmış bir öğe varsa tekrar eklenmez</td></tr>
 <tr><td><code>--priority</code></td><td>sayı</td><td><code>0</code></td><td>Yüksek olan önce çalışır</td></tr>
+<tr><td><code>--due</code></td><td>herhangi bir değer</td><td></td><td>Öğenin son tarihi (SLA), $invoice.DueDate$ gibi bir tarih/saat; gece yarısı o günün sonu demektir. Boş: varsa kuyruğun SLA'sı</td></tr>
 <tr><td><code>--output</code></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="queue-next"><code>--action:next</code></h5>
-<p>Sonraki yeni öğeyi alır (en yüksek öncelikli, en eski önce) ve bu çalıştırma için işlemde olarak işaretler; kuyruk boşsa kayıttaki Found false olur.</p>
+<p>Sonraki yeni öğeyi alır (en yüksek öncelikli, sonra son tarihi en yakın, sonra en eski) ve bu çalıştırma için işlemde olarak işaretler; kuyruk boşsa kayıttaki Found false olur.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parametre</th><th>Değer</th><th>Varsayılan</th><th>Açıklama</th></tr></thead><tbody><tr><td><code>--queue</code> <span class="req">zorunlu</span></td><td>metin</td><td></td><td>İş kuyruğunun adı (Queues sayfası)</td></tr>
-<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Kayıt: Found, Id, Reference, Data, Attempt, Priority</td></tr></tbody></table></div>
+<tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Kayıt: Found, Id, Reference, Data, Attempt, Priority, Due</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="queue-complete"><code>--action:complete</code></h5>
 <p>Bu çalıştırmanın aldığı öğeyi tamamlandı olarak işaretler.</p>
@@ -117,7 +118,7 @@
 <tr><td><code>--output</code> <span class="req">zorunlu</span></td><td>değişken adı</td><td></td><td>Sonucu alan değişken</td></tr></tbody></table></div>
 </div>
 <h4>Örnekler</h4>
-<pre class="code"><code class="language-botream"><span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>add <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--data:</span><span class="tok-var">$invoice$</span> <span class="tok-param">--reference:</span><span class="tok-var">$invoice.No$</span> <span class="tok-param">--priority:</span>1 <span class="tok-param">--output:</span>itemId
+<pre class="code"><code class="language-botream"><span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>add <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--data:</span><span class="tok-var">$invoice$</span> <span class="tok-param">--reference:</span><span class="tok-var">$invoice.No$</span> <span class="tok-param">--priority:</span>1 <span class="tok-param">--due:</span><span class="tok-var">$invoice.DueDate$</span> <span class="tok-param">--output:</span>itemId
 <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>next <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--output:</span>item
 <span class="tok-cmd">if</span> <span class="tok-param">--type:</span>boolean <span class="tok-param">--value:</span><span class="tok-var">$item.Found$</span> <span class="tok-param">--is:</span>false
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Nothing to do&quot;</span>

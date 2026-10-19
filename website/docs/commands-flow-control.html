@@ -93,12 +93,13 @@
 <tr><td><code>--data</code> <span class="req">required</span></td><td>any value</td><td></td><td>The item: a record ($invoice$) or any value</td></tr>
 <tr><td><code>--reference</code></td><td>text</td><td></td><td>Business key (invoice number…): an item with the same reference that is new, in progress or completed is not added again</td></tr>
 <tr><td><code>--priority</code></td><td>number</td><td><code>0</code></td><td>Higher runs first</td></tr>
+<tr><td><code>--due</code></td><td>any value</td><td></td><td>Deadline (SLA) of the item, a date/time such as $invoice.DueDate$; midnight means the end of that day. Empty: the queue's SLA, if it has one</td></tr>
 <tr><td><code>--output</code></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="queue-next"><code>--action:next</code></h5>
-<p>Takes the next new item (highest priority, oldest first) and marks it in progress for this run; the record has Found false when the queue is empty.</p>
+<p>Takes the next new item (highest priority, then the earliest deadline, then the oldest) and marks it in progress for this run; the record has Found false when the queue is empty.</p>
 <div class="table-wrap"><table class="params"><thead><tr><th>Parameter</th><th>Value</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--queue</code> <span class="req">required</span></td><td>text</td><td></td><td>Name of the work queue (Queues page)</td></tr>
-<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Record: Found, Id, Reference, Data, Attempt, Priority</td></tr></tbody></table></div>
+<tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Record: Found, Id, Reference, Data, Attempt, Priority, Due</td></tr></tbody></table></div>
 </div>
 <div class="variant"><h5 id="queue-complete"><code>--action:complete</code></h5>
 <p>Marks the item taken by this run as completed.</p>
@@ -117,7 +118,7 @@
 <tr><td><code>--output</code> <span class="req">required</span></td><td>variable name</td><td></td><td>Variable that receives the result</td></tr></tbody></table></div>
 </div>
 <h4>Examples</h4>
-<pre class="code"><code class="language-botream"><span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>add <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--data:</span><span class="tok-var">$invoice$</span> <span class="tok-param">--reference:</span><span class="tok-var">$invoice.No$</span> <span class="tok-param">--priority:</span>1 <span class="tok-param">--output:</span>itemId
+<pre class="code"><code class="language-botream"><span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>add <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--data:</span><span class="tok-var">$invoice$</span> <span class="tok-param">--reference:</span><span class="tok-var">$invoice.No$</span> <span class="tok-param">--priority:</span>1 <span class="tok-param">--due:</span><span class="tok-var">$invoice.DueDate$</span> <span class="tok-param">--output:</span>itemId
 <span class="tok-cmd">queue</span> <span class="tok-param">--action:</span>next <span class="tok-param">--queue:</span>Invoices <span class="tok-param">--output:</span>item
 <span class="tok-cmd">if</span> <span class="tok-param">--type:</span>boolean <span class="tok-param">--value:</span><span class="tok-var">$item.Found$</span> <span class="tok-param">--is:</span>false
     <span class="tok-cmd">log</span> <span class="tok-param">--message:</span><span class="tok-str">&quot;Nothing to do&quot;</span>
