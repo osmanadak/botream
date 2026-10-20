@@ -167,6 +167,7 @@
     <span class="msi-radio on msi-mark">Unattended robot</span>
     <span class="msi-hint">Windows signs in by itself at every start and the agent always runs: for machines that run schedules.</span>
     <span class="msi-check on">Install the Botream extension in Chrome and Edge (needed to capture web elements)</span>
+    <div class="msi-row" style="margin: 4px 0 0 20px; align-items: center; gap: 6px"><span>From:</span><span class="msi-input combo" style="flex: 1">Chrome Web Store and Edge Add-ons (any machine)</span></div>
   </div>
   <div class="msi-foot"><span class="msi-button">&lt; Back</span><span class="msi-button default">Next &gt;</span><span class="gap"></span><span class="msi-button">Cancel</span></div>
 </div><figcaption>The This machine page, here for a robot machine.</figcaption></figure>
@@ -197,7 +198,7 @@
 <h2 id="silent-installation"><a class="anchor" href="#silent-installation" aria-hidden="true">#</a>Silent installation</h2>
 <p>From an elevated command prompt:</p>
 <pre class="code"><code class="language-powershell">msiexec /i Botream-Agent-&lt;version&gt;.msi /qn SERVER=http://rpa-server:3000 TOKEN=&lt;token&gt; [AGENTNAME=&lt;name&gt;]
-        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=&lt;password&gt;] [EXTENSION=0]</code></pre>
+        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=&lt;password&gt;] [EXTENSION=0] [EXTENSIONSOURCE=store|server]</code></pre>
 <div class="table-wrap"><table>
 <thead>
 <tr>

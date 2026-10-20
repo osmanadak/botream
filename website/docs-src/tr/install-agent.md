@@ -103,7 +103,7 @@ Yükseltilmiş bir komut isteminden:
 
 ```powershell
 msiexec /i Botream-Agent-<version>.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token> [AGENTNAME=<name>]
-        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
+        [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0] [EXTENSIONSOURCE=store|server]
 ```
 
 | Özellik | Anlamı |

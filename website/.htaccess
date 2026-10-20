@@ -3,6 +3,14 @@
 # is redirected (301) to the address without it. Folders, assets and api.php are left alone.
 
 Options -MultiViews
+
+# Installers download as files; latest.json is never cached, so the Download section shows the newest version.
+AddType application/x-msi .msi
+<IfModule mod_headers.c>
+  <FilesMatch "^latest\.json$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
 DirectoryIndex index.html index.php
 DirectorySlash On
 

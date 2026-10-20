@@ -58,3 +58,5 @@ test-results/
 
 # Website mail settings (holds the mailbox password)
 website/api-config.php
+# Installers copied for the website's Download section (pnpm site:downloads); uploaded, not committed
+website/downloads/*.msi

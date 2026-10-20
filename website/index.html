@@ -57,6 +57,8 @@
   .nav-logo img { height: 34px; width: auto; }
   .nav-links { display: flex; gap: 28px; font-size: 15px; font-weight: 500; color: var(--muted); }
   .nav-links a:hover { color: var(--ink); }
+  .nav-links a, .nav .btn { white-space: nowrap; }
+  @media (max-width: 1180px) and (min-width: 901px) { .nav-inner { gap: 16px; } .nav-links { gap: 16px; font-size: 14px; } .nav-logo img { height: 30px; } }
   .nav-actions { display: flex; align-items: center; gap: 12px; }
   .lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .lang button { border: 0; background: var(--white); color: var(--muted); font: 600 12px 'Inter', sans-serif; padding: 6px 10px; cursor: pointer; }
@@ -173,6 +175,63 @@
   .legend { display: flex; gap: 18px; margin-top: 20px; font-size: 12.5px; color: var(--muted); }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 
+  /* Comparison */
+  .cmp { max-width: 1040px; margin: 0 auto; background: var(--white); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+  .cmp-row { display: grid; grid-template-columns: 190px 1fr 1fr; }
+  .cmp-row > div { padding: 15px 22px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.55; }
+  .cmp-row > div > svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+  .cmp-typ, .cmp-bot { display: flex; gap: 10px; align-items: flex-start; }
+  .cmp-label { font-weight: 600; color: var(--ink); }
+  .cmp-typ { color: var(--muted); }
+  .cmp-typ > svg { color: var(--steel); }
+  .cmp-bot { color: var(--ink); background: #f5f8fd; }
+  .cmp-bot > svg { color: var(--brand); }
+  .cmp-head > div { border-top: 0; font-weight: 700; font-size: 15px; color: var(--ink); padding-top: 18px; padding-bottom: 18px; }
+  .cmp-head .cmp-bot { background: var(--brand); color: var(--white); }
+  .cmp-group { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--tint); font-weight: 700; color: var(--ink); font-size: 15.5px; }
+  .cmp-group span.ico { width: 30px; height: 30px; border-radius: 8px; background: var(--brand); color: var(--white); display: grid; place-items: center; flex: none; }
+  .cmp-group svg { width: 16px; height: 16px; }
+  .cmp-tag { display: none; }
+  .cmp-note { max-width: 1040px; margin: 18px auto 0; font-size: 13px; color: var(--muted); text-align: center; }
+  @media (max-width: 760px) {
+    .cmp-row { grid-template-columns: 1fr; }
+    .cmp-head { display: none; }
+    .cmp-row > div { padding: 12px 18px; }
+    .cmp-row > .cmp-label { padding-bottom: 2px; }
+    .cmp-row > .cmp-typ, .cmp-row > .cmp-bot { border-top: 0; }
+    .cmp-row > .cmp-bot { margin: 0 12px 12px; border-radius: 10px; }
+    .cmp-tag { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--steel); margin-bottom: 2px; }
+    .cmp-bot .cmp-tag { color: var(--brand); }
+    .cmp-group { padding: 12px 18px; }
+  }
+
+  /* Pricing and downloads */
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1040px; margin: 0 auto; }
+  .plan, .dl { background: var(--white); border: 1px solid var(--line); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
+  .plan-ico { width: 44px; height: 44px; border-radius: 12px; background: var(--soft); color: var(--brand); display: grid; place-items: center; flex: none; }
+  .plan-ico svg { width: 22px; height: 22px; }
+  .plan h3 { font-size: 20px; margin-top: 14px; }
+  .plan-sub { font-size: 14px; color: var(--muted); }
+  .price { display: flex; align-items: baseline; gap: 6px; margin: 14px 0 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .price strong { font-size: 36px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+  .price span { color: var(--muted); font-size: 15px; }
+  .plan .bullets li { font-size: 14.5px; }
+  .plans-note { max-width: 1040px; margin: 22px auto 0; text-align: center; font-size: 14.5px; color: var(--muted); }
+  .plans-note a { color: var(--brand); font-weight: 600; }
+  .plans-note a:hover { text-decoration: underline; }
+  .dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 920px; margin: 0 auto; }
+  .dl { gap: 12px; }
+  .dl-head { display: flex; align-items: center; gap: 14px; }
+  .dl h3 { font-size: 20px; }
+  .dl-meta { font-size: 13.5px; color: var(--muted); }
+  .dl > p { font-size: 15px; color: var(--text); }
+  .dl > p.dl-req { font-size: 13.5px; color: var(--muted); }
+  .dl .btn { align-self: flex-start; margin-top: 6px; }
+  .dl-sum { font-size: 12px; color: var(--steel); overflow-wrap: anywhere; }
+  .dl-sum code { font: 11.5px 'JetBrains Mono', monospace; }
+  @media (max-width: 980px) { .plans { grid-template-columns: 1fr; max-width: 520px; } }
+  @media (max-width: 760px) { .dl-grid { grid-template-columns: 1fr; } }
+
   /* Security band */
   .band { background: linear-gradient(135deg, #1d3a5f 0%, var(--brand-deep) 100%); color: #cfd8e3; position: relative; overflow: hidden; }
   .band::after { content: ''; position: absolute; right: -140px; bottom: -160px; width: 520px; height: 520px; background: url('assets/logo-mark.png') center / contain no-repeat; opacity: .05; filter: grayscale(1) brightness(3); }
@@ -211,6 +270,9 @@
   input, textarea { font: 15px 'Inter', sans-serif; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--white); transition: border-color .15s, box-shadow .15s; }
   input:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px var(--soft); }
   textarea { min-height: 110px; resize: vertical; }
+  .mail { margin-top: 22px; font-size: 15px; color: var(--muted); }
+  .mail a { color: var(--brand); font-weight: 600; text-decoration: none; }
+  .mail a:hover { text-decoration: underline; }
   .note { font-size: 13px; color: var(--muted); }
   .note[data-state="ok"] { color: #22a06b; font-weight: 600; }
   .note[data-state="error"] { color: #e5484d; font-weight: 600; }
@@ -254,6 +316,10 @@
     <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
     <symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
     <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-ocr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 10h8M8 14h5"/></symbol>
   </defs>
 </svg>
@@ -264,8 +330,9 @@
     <nav class="nav-links" id="nav-links">
       <a href="#how" data-i18n="nav.how">Nasıl çalışır</a>
       <a href="#features" data-i18n="nav.features">Özellikler</a>
-      <a href="#value" data-i18n="nav.value">Kazanç</a>
-      <a href="#security" data-i18n="nav.security">Güvenlik</a>
+      <a href="#compare" data-i18n="nav.compare">Karşılaştırma</a>
+      <a href="#pricing" data-i18n="nav.pricing">Fiyatlar</a>
+      <a href="#download" data-i18n="nav.download">İndir</a>
       <a href="#faq" data-i18n="nav.faq">SSS</a>
       <a href="docs/tr/" data-i18n="nav.docs" data-docs-link>Dokümantasyon</a>
     </nav>
@@ -274,7 +341,7 @@
         <button type="button" data-lang="tr">TR</button>
         <button type="button" data-lang="en">EN</button>
       </div>
-      <a href="#contact" class="btn btn-primary" data-i18n="cta.demo">Demo isteyin</a>
+      <a href="#contact" class="btn btn-primary" data-i18n="cta.demo">Bize ulaşın</a>
       <button type="button" class="nav-toggle" aria-controls="nav-links" aria-expanded="false" aria-label="Menü">
         <svg class="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         <svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -292,7 +359,7 @@
         <h1 data-i18n-html="hero.title">Tekrarlayan işi <em>robotlara</em> bırakın.</h1>
         <p class="lead" data-i18n="hero.lead">Botream; web sitelerinde, ERP ekranlarında, Excel'de ve Windows uygulamalarında her gün aynı şekilde yapılan işleri bir kez kaydetmenizi, robotlara hatasız çalıştırmanızı ve kazandığınız zamanı ölçmenizi sağlar. Tamamen kendi sunucularınızda.</p>
         <div class="hero-cta">
-          <a href="#contact" class="btn btn-primary"><span data-i18n="cta.demo">Demo isteyin</span><svg><use href="#i-arrow"/></svg></a>
+          <a href="#contact" class="btn btn-primary"><span data-i18n="cta.demo">Bize ulaşın</span><svg><use href="#i-arrow"/></svg></a>
           <a href="#how" class="btn btn-ghost" data-i18n="cta.how">Nasıl çalıştığını görün</a>
         </div>
         <div class="checks">
@@ -434,6 +501,199 @@
     </div>
   </section>
 
+  <!-- Comparison: Botream next to the usual enterprise RPA platforms, without naming any -->
+  <section id="compare" class="alt">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="cmp.eyebrow">Karşılaştırma</span>
+        <h2 data-i18n="cmp.title">Daha hızlı geliştirin, daha az ödeyin, kendi sunucunuzda çalıştırın.</h2>
+        <p data-i18n="cmp.lead">Botream'i geleneksel kurumsal RPA platformlarından ayıran beş şey: geliştirme hızı, kullanım kolaylığı, yerleşik yapay zekâ, tam kurum içi çalışma ve sade fiyat.</p>
+      </div>
+      <div class="cmp reveal" role="table" aria-label="Botream ve tipik kurumsal RPA">
+        <div class="cmp-row cmp-head" role="row">
+          <div role="columnheader"></div>
+          <div class="cmp-typ" role="columnheader" data-i18n="cmp.typical">Tipik kurumsal RPA</div>
+          <div class="cmp-bot" role="columnheader">Botream</div>
+        </div>
+
+        <div class="cmp-group" role="row"><span class="ico"><svg><use href="#i-bolt"/></svg></span><span data-i18n="cmp.g1">Geliştirme hızı</span></div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r1">İlk taslak</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r1t">Akış, masaüstü bir geliştirme stüdyosunda adım adım çizilir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r1b">İşi bir kez yapın ya da anlatın: kayıt veya yapay zekâ, elementleri yakalanmış bir taslak görev çıkarır.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r2">Düzenleme</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r2t">Büyük akışlar iç içe diyagramlara dönüşür; çok adımlı değişiklikler zahmetlidir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r2b">Aynı görev hem blok hem okunaklı komut dili; metin olarak kopyalayın, kodda toplu düzenleyin.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r3">Test</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r3t">Hata ayıklamak için geliştiricinin bilgisayarındaki stüdyo gerekir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r3b">Tarayıcıdaki editörden kesme noktaları, adım adım çalıştırma ve canlı değişkenler.</span></span></div>
+        </div>
+
+        <div class="cmp-group" role="row"><span class="ico"><svg><use href="#i-users"/></svg></span><span data-i18n="cmp.g2">Kullanım kolaylığı</span></div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r4">Başlangıç</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r4t">Geliştiricilere stüdyo kurulumu ve çoğu zaman haftalar süren eğitim.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r4b">Editör tarayıcıda; iş birimindeki uzman da kayıt ve bloklarla görev hazırlar.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r5">Ekran değiştiğinde</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r5t">Bozulan seçiciler çoğu zaman elle bulunup düzeltilir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r5b">Yedek seçiciler, sabit etiketler ve self-healing; sorunlu seçiciler editörde ilgili komutta uyarı verir.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r6">Dil</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r6t">Arayüz ve dokümantasyon çoğunlukla İngilizce.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r6b">Türkçe arayüz, Türkçe dokümantasyon ve yerel destek.</span></span></div>
+        </div>
+
+        <div class="cmp-group" role="row"><span class="ico"><svg><use href="#i-spark"/></svg></span><span data-i18n="cmp.g3">Yapay zekâ entegrasyonu</span></div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r7">Görev hazırlama</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r7t">Yapay zekâ özellikleri çoğu zaman ayrı ürün, eklenti ya da ek lisansla gelir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r7b">AI Görev Üreticisi dahil: işi anlatın, model yazsın ya da gerçek bir tarayıcıda keşfedip adımları kaydetsin.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r8">Görevin içinde</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r8t">Belge okuma ve sınıflandırma ayrı modüllerle yapılır.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r8b">ai komutu belgeden alan çıkarır, metni sınıflandırır, soruları yanıtlar; sonuç doğrudan değişkene yazılır.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r9">Hata olduğunda</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r9t">Loglar ve ekran görüntüleri elle incelenir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r9b">AI hata analizi ne olduğunu, olası nedeni ve çözümü sizin dilinizde yazar.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r10">Model seçimi</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r10t">Genellikle üreticinin kendi bulut yapay zekâ hizmetine bağlıdır.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r10b">OpenAI uyumlu her model; kendi sunucunuzdaki bir modelle veriler ağınızdan hiç çıkmaz.</span></span></div>
+        </div>
+
+        <div class="cmp-group" role="row"><span class="ico"><svg><use href="#i-building"/></svg></span><span data-i18n="cmp.g4">Kurum içi kullanım</span></div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r11">Kurulum</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r11t">Birden çok sunucu bileşeni, ayrı veritabanları ve çoğu zaman bir kurulum projesi.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r11b">Sunucu ve robot için birer kurulum sihirbazı; tek harici bileşen SQL Server (ücretsiz Express yeterli).</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r12">Bulut bağımlılığı</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r12t">Yeni özellikler giderek önce bulut sürümüne gelir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r12b">Tek ürün, tamamı sizin ağınızda; çalışmak için buluta bağlanması gerekmez.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r13">Güncellemeler</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r13t">Sürüm yükseltmeleri çoğu zaman planlı bir proje gerektirir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r13b">Robotlar yeni sürümü sunucudan kendileri alır; görev çalışırken asla güncellenmez.</span></span></div>
+        </div>
+
+        <div class="cmp-group" role="row"><span class="ico"><svg><use href="#i-tag"/></svg></span><span data-i18n="cmp.g5">Maliyet</span></div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r14">Lisans modeli</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r14t">Rol, robot türü (attended / unattended) ve ek modüllere göre değişen karmaşık lisanslar.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r14b">İki kalem: Bot Creator ve Runner, her biri yıllık 2.000 $. Attended / unattended ayrımı yok.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r15">Platform</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r15t">Orkestrasyon sunucusu ve ek özellikler çoğu zaman ayrıca ücretlendirilir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r15b">Sunucu ücretsiz; yapay zekâ, kuyruklar, zamanlama ve performans raporu dahil, ek modül yok.</span></span></div>
+        </div>
+        <div class="cmp-row" role="row">
+          <div class="cmp-label" role="rowheader" data-i18n="cmp.r16">Toplam maliyet</div>
+          <div class="cmp-typ" role="cell"><svg><use href="#i-dash"/></svg><span><small class="cmp-tag" data-i18n="cmp.typical">Tipik kurumsal RPA</small><span data-i18n="cmp.r16t">Kurulum projesi, ek altyapı ve uzman danışmanlık lisans bedeline eklenir.</span></span></div>
+          <div class="cmp-bot" role="cell"><svg><use href="#i-check"/></svg><span><small class="cmp-tag">Botream</small><span data-i18n="cmp.r16b">Ek altyapı yok, kurulumu kendi ekibiniz dakikalar içinde yapar; ödediğiniz yalnızca lisans.</span></span></div>
+        </div>
+      </div>
+      <p class="cmp-note" data-i18n="cmp.note">"Tipik kurumsal RPA" sütunu, pazardaki yaygın kurumsal RPA platformlarının genel özelliklerini özetler; belirli bir ürünü temsil etmez ve her ürün için geçerli olmayabilir.</p>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="pricing">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="p.eyebrow">Fiyatlar</span>
+        <h2 data-i18n="p.title">İki lisans, tek fiyat.</h2>
+        <p data-i18n="p.lead">Sunucu ücretsiz. Görev geliştiren her kullanıcı için bir Bot Creator, görev çalıştıran her robot için bir Runner lisansı; ikisi de yıllık 2.000 $.</p>
+      </div>
+      <div class="plans">
+        <div class="plan reveal">
+          <div class="plan-ico"><svg><use href="#i-server"/></svg></div>
+          <h3>Botream Server</h3>
+          <p class="plan-sub" data-i18n="p.s.sub">Platformun tamamı</p>
+          <div class="price"><strong data-i18n="p.free">Ücretsiz</strong></div>
+          <ul class="bullets">
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.s.b1">Sınırsız görev, kuyruk ve zamanlama</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.s.b2">Görev çalıştıran ve sonuçları izleyen sınırsız kullanıcı</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.s.b3">Yapay zekâ özellikleri, performans raporu, kasalar ve denetim kaydı</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.s.b4">Kurulum sihirbazı ve robotlara otomatik güncelleme</span></li>
+          </ul>
+        </div>
+        <div class="plan reveal">
+          <div class="plan-ico"><svg><use href="#i-blocks"/></svg></div>
+          <h3>Bot Creator</h3>
+          <p class="plan-sub" data-i18n="p.c.sub">Görev geliştiren kullanıcı başına</p>
+          <div class="price"><strong data-i18n="p.amount">2.000 $</strong><span data-i18n="p.year">/ yıl</span></div>
+          <ul class="bullets">
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.c.b1">Kayıt, blok ve kod editörü</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.c.b2">Hata ayıklayıcı, sürümler ve yayınlama</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.c.b3">AI Görev Üreticisi ve kayıtları yapay zekâyla iyileştirme</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.c.b4">Tüm komutlar; ek modül yok</span></li>
+          </ul>
+        </div>
+        <div class="plan reveal">
+          <div class="plan-ico"><svg><use href="#i-play"/></svg></div>
+          <h3>Runner</h3>
+          <p class="plan-sub" data-i18n="p.r.sub">Görev çalıştıran robot başına</p>
+          <div class="price"><strong data-i18n="p.amount">2.000 $</strong><span data-i18n="p.year">/ yıl</span></div>
+          <ul class="bullets">
+            <li><svg><use href="#i-check"/></svg><span data-i18n-html="p.r.b1"><b>Attended ya da unattended:</b> her robot aynı fiyat</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.r.b2">Web, masaüstü, Excel, e-posta, veritabanı ve AI komutları</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.r.b3">Zamanlanmış ve kuyruktan otomatik çalışma</span></li>
+            <li><svg><use href="#i-check"/></svg><span data-i18n="p.r.b4">Açılışta kendi oturumunu açan gözetimsiz robotlar</span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="plans-note reveal"><span data-i18n="p.note">30 gün ücretsiz deneyin; deneme süresince her şey açık. Fiyatlara vergiler dahil değildir.</span> <a href="#contact" data-i18n="p.contact">Teklif isteyin →</a></p>
+    </div>
+  </section>
+
+  <!-- Downloads: the newest installers, described by downloads/latest.json (pnpm site:downloads) -->
+  <section id="download" class="alt">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="d.eyebrow">İndir</span>
+        <h2 data-i18n="d.title">Kurulum paketleri</h2>
+        <p data-i18n="d.lead">Önce sunucuyu kurun; robot makinelerine agent'ı buradan ya da sunucunun Agents sayfasından indirebilirsiniz. Lisans dosyası yüklenene kadar 30 günlük deneme çalışır.</p>
+      </div>
+      <div class="dl-grid">
+        <div class="dl reveal" data-download="server">
+          <div class="dl-head">
+            <div class="plan-ico"><svg><use href="#i-server"/></svg></div>
+            <div><h3>Botream Server</h3><p class="dl-meta"><span data-i18n="d.version">Sürüm</span> <span data-dl-version>0.1.16</span> · <span data-dl-size>318 MB</span></p></div>
+          </div>
+          <p data-i18n="d.s">Web arayüzü, API ve zamanlayıcı; Windows servisi olarak çalışır. İlk ayar tarayıcıdan yapılır.</p>
+          <p class="dl-req" data-i18n="d.s.req">Windows 10/11 veya Windows Server, 64 bit · SQL Server 2019 veya üzeri (Express yeterli)</p>
+          <a class="btn btn-primary" href="downloads/Botream-Server-0.1.16.msi" download data-dl-link><svg><use href="#i-download"/></svg><span data-i18n="d.s.btn">Sunucuyu indir (MSI)</span></a>
+          <p class="dl-sum" data-dl-sum hidden>SHA-256 <code></code></p>
+        </div>
+        <div class="dl reveal" data-download="agent">
+          <div class="dl-head">
+            <div class="plan-ico"><svg><use href="#i-desktop"/></svg></div>
+            <div><h3>Botream Agent</h3><p class="dl-meta"><span data-i18n="d.version">Sürüm</span> <span data-dl-version>0.1.16</span> · <span data-dl-size>223 MB</span></p></div>
+          </div>
+          <p data-i18n="d.a">Görevleri çalıştıran robot; Chrome uzantısı ve tepsi uygulamasıyla birlikte gelir. Attended ya da unattended kurulur.</p>
+          <p class="dl-req" data-i18n="d.a.req">Windows 10 (1809 veya üzeri) veya Windows 11, 64 bit</p>
+          <a class="btn btn-primary" href="downloads/Botream-Agent-0.1.16.msi" download data-dl-link><svg><use href="#i-download"/></svg><span data-i18n="d.a.btn">Agent'ı indir (MSI)</span></a>
+          <p class="dl-sum" data-dl-sum hidden>SHA-256 <code></code></p>
+        </div>
+      </div>
+      <p class="plans-note reveal"><span data-i18n="d.note">Adım adım kurulum için kurulum kılavuzuna bakın.</span> <a href="downloads/Botream-Kurulum-Kilavuzu.pdf" download data-guide-link data-i18n="foot.guide">Kurulum kılavuzu (PDF)</a></p>
+    </div>
+  </section>
+
   <!-- Security -->
   <section id="security" class="band">
     <div class="wrap">
@@ -488,7 +748,7 @@
         <details><summary data-i18n="q.2q">Görev geliştirmek için yazılım bilgisi gerekir mi?</summary><p data-i18n="q.2a">Hayır. Kayıt ve bloklarla görev hazırlanabilir. Daha karmaşık akışlar için aynı görev, okunaklı bir komut diliyle de düzenlenebilir.</p></details>
         <details><summary data-i18n="q.3q">Robot makinesinin başında birinin olması gerekir mi?</summary><p data-i18n="q.3a">Hayır. Gözetimsiz robot olarak kurulan makineler açılışta kendi oturumunu açar; görevler zamanlanmış olarak ya da kuyruktan beslenerek çalışır.</p></details>
         <details><summary data-i18n="q.4q">Ekran değişirse görevler bozulur mu?</summary><p data-i18n="q.4a">Botream öğeleri nesne özellikleri, yedek seçiciler ve yakındaki sabit bir etiketle bulur; küçük ekran değişikliklerinde görev çalışmaya devam eder. Bulamadığında hatanın ekran görüntüsünü ve o anki değişkenleri gösterir.</p></details>
-        <details><summary data-i18n="q.5q">Nasıl lisanslanıyor?</summary><p data-i18n="q.5a">Lisanslama robot (agent) sayısına göre yıllık olarak yapılır. Ayrıntılar ve size uygun yapı için bizimle iletişime geçin.</p></details>
+        <details><summary data-i18n="q.5q">Nasıl lisanslanıyor?</summary><p data-i18n="q.5a">Sunucu ücretsizdir. Görev geliştiren her kullanıcı için bir Bot Creator, görev çalıştıran her robot için bir Runner lisansı alınır; ikisi de yıllık 2.000 $. Attended ve unattended robotlar arasında fiyat farkı yoktur.</p></details>
       </div>
     </div>
   </section>
@@ -498,7 +758,7 @@
     <div class="wrap">
       <div class="contact reveal">
         <div>
-          <span class="eyebrow" data-i18n="c.eyebrow">Demo</span>
+          <span class="eyebrow" data-i18n="c.eyebrow">İletişim</span>
           <h2 data-i18n="c.title">Kendi sürecinizde görün.</h2>
           <p data-i18n="c.lead">Otomatikleştirmek istediğiniz işi anlatın; birlikte inceleyelim ve Botream'in onu nasıl yapacağını canlı gösterelim.</p>
           <ul class="bullets">
@@ -506,6 +766,7 @@
             <li><svg><use href="#i-check"/></svg><span data-i18n="c.b2">Kazanç ve geri dönüş tahmini</span></li>
             <li><svg><use href="#i-check"/></svg><span data-i18n="c.b3">Kurum içi kurulum planı</span></li>
           </ul>
+          <p class="mail"><span data-i18n="c.mail">Dilerseniz doğrudan yazın:</span> <a href="mailto:info@botream.com">info@botream.com</a></p>
         </div>
         <form id="contact-form" novalidate>
           <div class="row2">
@@ -515,7 +776,7 @@
           <label><span data-i18n="c.email">E-posta</span><input name="email" type="email" required autocomplete="email"></label>
           <label><span data-i18n="c.message">Otomatikleştirmek istediğiniz iş</span><textarea name="message" data-i18n-placeholder="c.placeholder" placeholder="Örneğin: her ay 2.000 tedarikçi faturasını ERP'ye giriyoruz…"></textarea></label>
           <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-          <button class="btn btn-primary" type="submit"><span data-i18n="c.send">Demo talebi gönder</span><svg><use href="#i-arrow"/></svg></button>
+          <button class="btn btn-primary" type="submit"><span data-i18n="c.send">Gönder</span><svg><use href="#i-arrow"/></svg></button>
           <p class="note" id="contact-status" role="status" data-i18n="c.note">Talebiniz ekibimize iletilir; en kısa sürede size dönüş yaparız.</p>
         </form>
       </div>
@@ -527,6 +788,8 @@
   <div class="wrap foot">
     <img src="assets/logo.png" alt="Botream">
     <span>© <span id="year">2026</span> Botream · <span data-i18n="foot">Robotik süreç otomasyonu</span></span>
+    <a href="mailto:info@botream.com">info@botream.com</a>
+    <a href="privacy" data-i18n="foot.privacy">Gizlilik politikası</a>
     <a href="downloads/Botream-Kurulum-Kilavuzu.pdf" download data-i18n="foot.guide" data-guide-link>Kurulum kılavuzu (PDF)</a>
     <a href="/" data-i18n="foot.top" data-scroll-top>Başa dön ↑</a>
   </div>
@@ -545,7 +808,7 @@
 
   const EN = {
     'nav.how': 'How it works', 'nav.features': 'Features', 'nav.value': 'Value', 'nav.security': 'Security', 'nav.faq': 'FAQ', 'nav.docs': 'Docs',
-    'cta.demo': 'Request a demo', 'cta.how': 'See how it works',
+    'cta.demo': 'Contact us', 'cta.how': 'See how it works',
     'hero.eyebrow': 'On-premise robotic process automation',
     'hero.title': 'Leave repetitive work to <em>robots</em>.',
     'hero.lead': 'Botream lets you record the work done the same way every day in web apps, ERP screens, Excel and Windows programs once, have robots run it without mistakes, and measure the time you win back. Entirely on your own servers.',
@@ -605,16 +868,56 @@
     'q.2q': 'Do we need programmers to build tasks?', 'q.2a': 'No. Tasks can be built by recording and with blocks. For more complex flows the same task can also be edited in a readable command language.',
     'q.3q': 'Does someone have to sit at the robot machine?', 'q.3a': 'No. Machines installed as unattended robots sign in at startup; tasks run on a schedule or from a queue.',
     'q.4q': 'Do tasks break when the screen changes?', 'q.4a': 'Botream finds elements by object properties, fallback selectors and a stable label nearby, so small changes do not stop a task. When it cannot find one, it shows a screenshot of the failure and the variables at that moment.',
-    'q.5q': 'How is it licensed?', 'q.5a': 'Licences are yearly, by the number of robots (agents). Contact us for details and the set-up that fits you.',
-    'c.eyebrow': 'Demo', 'c.title': 'See it on your own process.', 'c.lead': 'Tell us about the work you want to automate; we will look at it together and show live how Botream does it.',
+    'q.5q': 'How is it licensed?', 'q.5a': 'The server is free. You need one Bot Creator licence for each user who builds tasks and one Runner licence for each robot that runs them; both are $2,000 a year. Attended and unattended robots cost the same.',
+    'c.eyebrow': 'Contact', 'c.title': 'See it on your own process.', 'c.lead': 'Tell us about the work you want to automate; we will look at it together and show live how Botream does it.',
     'c.b1': 'A live demo with your own applications', 'c.b2': 'An estimate of savings and payback', 'c.b3': 'An on-premise installation plan',
+    'c.mail': 'Or write to us directly:',
     'c.name': 'Full name', 'c.company': 'Company', 'c.email': 'Email', 'c.message': 'The work you want to automate',
-    'c.placeholder': 'For example: every month we enter 2,000 supplier invoices into our ERP…', 'c.send': 'Send demo request',
+    'c.placeholder': 'For example: every month we enter 2,000 supplier invoices into our ERP…', 'c.send': 'Send',
     'c.note': 'Your request goes to our team; we will get back to you shortly.',
     'c.sending': 'Sending…', 'c.sent': 'Thank you! Your request has been sent; we will get back to you shortly.',
     'c.failed': 'The request could not be sent. Please try again or write to info@botream.com.',
     'c.rate': 'Too many requests. Please try again later or write to info@botream.com.',
-    'foot': 'Robotic process automation', 'foot.top': 'Back to top ↑', 'foot.guide': 'Installation guide (PDF)',
+    'cmp.eyebrow': 'Comparison', 'cmp.title': 'Build faster, pay less, run it on your own servers.',
+    'cmp.lead': 'Five things set Botream apart from traditional enterprise RPA platforms: development speed, ease of use, built-in AI, fully on-premise operation and simple pricing.',
+    'cmp.typical': 'Typical enterprise RPA',
+    'cmp.g1': 'Development speed', 'cmp.g2': 'Ease of use', 'cmp.g3': 'AI integration', 'cmp.g4': 'On-premise', 'cmp.g5': 'Cost',
+    'cmp.r1': 'First draft', 'cmp.r1t': 'The flow is drawn step by step in a desktop development studio.', 'cmp.r1b': 'Do the job once or describe it: recording or AI produces a draft task with its elements already captured.',
+    'cmp.r2': 'Editing', 'cmp.r2t': 'Large flows turn into nested diagrams; changes across many steps are tedious.', 'cmp.r2b': 'The same task as blocks and as a readable command language; copy it as text, edit many lines at once in code.',
+    'cmp.r3': 'Testing', 'cmp.r3t': 'Debugging needs the studio on the developer\'s machine.', 'cmp.r3b': 'Breakpoints, step-by-step runs and live variables from the editor in the browser.',
+    'cmp.r4': 'Getting started', 'cmp.r4t': 'A studio install for every developer and training that often takes weeks.', 'cmp.r4b': 'The editor runs in the browser; business experts build tasks too, with recording and blocks.',
+    'cmp.r5': 'When a screen changes', 'cmp.r5t': 'Broken selectors are often found and fixed by hand.', 'cmp.r5b': 'Fallback selectors, stable labels and self-healing; failing selectors are flagged on their command in the editor.',
+    'cmp.r6': 'Language', 'cmp.r6t': 'Interface and documentation mostly in English.', 'cmp.r6b': 'Turkish interface, Turkish documentation and local support.',
+    'cmp.r7': 'Building tasks', 'cmp.r7t': 'AI features often come as separate products, add-ons or extra licences.', 'cmp.r7b': 'The AI Task Generator is included: describe the job and the model writes it, or explores a real browser and records the steps.',
+    'cmp.r8': 'Inside tasks', 'cmp.r8t': 'Reading and classifying documents takes separate modules.', 'cmp.r8b': 'The ai command extracts fields from documents, classifies text and answers questions; the result goes straight into a variable.',
+    'cmp.r9': 'When a run fails', 'cmp.r9t': 'Logs and screenshots are examined by hand.', 'cmp.r9b': 'AI failure analysis explains what happened, the likely cause and the fix, in your language.',
+    'cmp.r10': 'Choice of model', 'cmp.r10t': 'Usually tied to the vendor\'s own cloud AI service.', 'cmp.r10b': 'Any OpenAI-compatible model; with a model on your own server, data never leaves your network.',
+    'cmp.r11': 'Installation', 'cmp.r11t': 'Several server components, separate databases and often an installation project.', 'cmp.r11b': 'One setup wizard for the server and one for robots; the only external component is SQL Server (the free Express edition is enough).',
+    'cmp.r12': 'Cloud dependency', 'cmp.r12t': 'New features increasingly arrive in the cloud edition first.', 'cmp.r12b': 'One product, entirely in your network; it never needs the cloud to work.',
+    'cmp.r13': 'Updates', 'cmp.r13t': 'Upgrades often need a planned project.', 'cmp.r13b': 'Robots fetch new versions from the server themselves; never while a task runs.',
+    'cmp.r14': 'Licensing model', 'cmp.r14t': 'Complex licences that vary by role, robot type (attended / unattended) and add-on modules.', 'cmp.r14b': 'Two items: Bot Creator and Runner, $2,000 a year each. No attended / unattended split.',
+    'cmp.r15': 'Platform', 'cmp.r15t': 'The orchestration server and extra features are often charged separately.', 'cmp.r15b': 'The server is free; AI, queues, scheduling and the performance report included, no add-on modules.',
+    'cmp.r16': 'Total cost', 'cmp.r16t': 'An installation project, extra infrastructure and specialist consulting come on top of the licences.', 'cmp.r16b': 'No extra infrastructure, your own team installs it in minutes; the licences are all you pay.',
+    'cmp.note': 'The "Typical enterprise RPA" column summarises common traits of enterprise RPA platforms on the market; it does not describe any particular product and may not apply to every one.',
+    'nav.compare': 'Comparison', 'nav.pricing': 'Pricing', 'nav.download': 'Download',
+    'p.eyebrow': 'Pricing', 'p.title': 'Two licences, one price.',
+    'p.lead': 'The server is free. One Bot Creator licence for each user who builds tasks, one Runner licence for each robot that runs them; both $2,000 a year.',
+    'p.s.sub': 'The whole platform', 'p.free': 'Free',
+    'p.s.b1': 'Unlimited tasks, queues and schedules', 'p.s.b2': 'Unlimited users who run tasks and follow the results', 'p.s.b3': 'AI features, the performance report, vaults and the audit log', 'p.s.b4': 'Setup wizard and automatic updates for robots',
+    'p.c.sub': 'Per user who builds tasks', 'p.amount': '$2,000', 'p.year': '/ year',
+    'p.c.b1': 'Recorder, blocks and code editor', 'p.c.b2': 'Debugger, versions and publishing', 'p.c.b3': 'AI Task Generator and improving recordings with AI', 'p.c.b4': 'Every command; no add-on modules',
+    'p.r.sub': 'Per robot that runs tasks',
+    'p.r.b1': '<b>Attended or unattended:</b> every robot costs the same', 'p.r.b2': 'Web, desktop, Excel, email, database and AI commands', 'p.r.b3': 'Scheduled runs and runs fed from queues', 'p.r.b4': 'Unattended robots that sign in at startup',
+    'p.note': 'Try it free for 30 days, with everything enabled. Prices exclude taxes.', 'p.contact': 'Ask for a quote →',
+    'd.eyebrow': 'Download', 'd.title': 'Installation packages',
+    'd.lead': 'Install the server first; download the agent for robot machines here or from the server\'s Agents page. A 30-day trial runs until a licence file is uploaded.',
+    'd.version': 'Version',
+    'd.s': 'Web interface, API and scheduler; runs as a Windows service. The first setup is done in the browser.',
+    'd.s.req': 'Windows 10/11 or Windows Server, 64-bit · SQL Server 2019 or later (Express is enough)', 'd.s.btn': 'Download the server (MSI)',
+    'd.a': 'The robot that runs tasks; comes with the Chrome extension and the tray app. Installed as attended or unattended.',
+    'd.a.req': 'Windows 10 (1809 or later) or Windows 11, 64-bit', 'd.a.btn': 'Download the agent (MSI)',
+    'd.note': 'See the installation guide for step-by-step instructions.',
+    'foot': 'Robotic process automation', 'foot.top': 'Back to top ↑', 'foot.guide': 'Installation guide (PDF)', 'foot.privacy': 'Privacy policy',
   };
 
   // Turkish texts are the ones in the page; they are read once so the page can switch back.
@@ -677,6 +980,24 @@
   for (const node of document.querySelectorAll('.reveal')) observer.observe(node);
 
   document.getElementById('year').textContent = String(new Date().getFullYear());
+
+  // The download buttons follow downloads/latest.json (written by pnpm site:downloads); without it
+  // the versions written in the page are offered.
+  fetch('downloads/latest.json', { cache: 'no-cache' })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((latest) => {
+      if (!latest) return;
+      for (const card of document.querySelectorAll('[data-download]')) {
+        const item = latest[card.dataset.download];
+        if (!item) continue;
+        card.querySelector('[data-dl-version]').textContent = item.version;
+        card.querySelector('[data-dl-size]').textContent = `${Math.round(item.sizeBytes / 1048576)} MB`;
+        card.querySelector('[data-dl-link]').href = `downloads/${encodeURIComponent(item.fileName)}`;
+        const sum = card.querySelector('[data-dl-sum]');
+        if (item.sha256) { sum.querySelector('code').textContent = item.sha256; sum.hidden = false; }
+      }
+    })
+    .catch(() => { /* keep the versions in the page */ });
 
   // The demo form is posted to api.php, which mails it to the team.
   document.getElementById('contact-form').addEventListener('submit', async (event) => {

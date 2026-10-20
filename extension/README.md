@@ -20,23 +20,25 @@ After rebuilding, press the reload button of the extension on `chrome://extensio
 ## Distribution (installed agents)
 
 The agent installer adds the extension to the Chrome and Edge `ExtensionInstallForcelist`
-policies, so users never install it by hand. Two sources:
+policies, so users never install it by hand. Two sources (wizard: "From", silent:
+`EXTENSIONSOURCE=store|server`):
 
-- **The Botream server (default).** `installer/build-server.ps1` signs the extension with
-  `extension/dist.pem` (`installer/scripts/pack-extension.mjs`) and the server hosts the CRX and
-  `/extension/update.xml`; the agent installer points the policy at `<server>/extension/update.xml`.
-  Browsers accept extensions from outside the Web Store only on **managed** Windows machines
-  (joined to an Active Directory domain, or enrolled in Chrome Browser Cloud Management / Intune).
-  New versions reach the browsers from the server by themselves. On a machine that is not managed,
+- **The stores (any machine; the default once published).** The extension is published unlisted
+  in the Chrome Web Store and hidden in Edge Add-ons; their ids are in
+  `installer/extension-store.json`. Chrome installs it from the Chrome Web Store, Edge from Edge
+  Add-ons, and the stores keep it up to date. How to publish and update: [store/README.md](store/README.md).
+- **The Botream server (networks without internet).** `installer/build-server.ps1` signs the
+  extension with `extension/dist.pem` (`installer/scripts/pack-extension.mjs`) and the server hosts
+  the CRX and `/extension/update.xml`; the policy points at `<server>/extension/update.xml`.
+  Browsers accept extensions from outside the stores only on **managed** Windows machines (joined
+  to an Active Directory domain, or enrolled in Chrome Browser Cloud Management / Intune). New
+  versions reach the browsers from the server by themselves. On a machine that is not managed,
   use **Load unpacked** with the `installer/out/botream-extension-<version>` folder: its manifest
   carries the public key, so the extension gets the id the installed agent accepts (an unpacked
   `extension/dist` or an unzipped store zip gets another id and the agent refuses it).
-- **The Chrome Web Store (any machine).** Publish the `botream-extension-<version>.zip` that
-  `build-server.ps1` leaves in `installer/out` as an *unlisted* item (developer account, one-time
-  fee, Google review), then build the agent installer with
-  `installer/build-agent.ps1 -ExtensionStoreId <store id>`. Edge installs Chrome Web Store
-  extensions through the same policy. Upload new versions to the store to update them.
 
+The agent accepts the server's id and both store ids. Agents installed before the stores keep the
+server's extension on upgrade.
 **Keep `extension/dist.pem` safe and out of git**: the extension id derives from it. A new key
 means a new id, and agents installed with the old id keep asking for the old one.
 

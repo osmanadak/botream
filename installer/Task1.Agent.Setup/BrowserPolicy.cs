@@ -10,11 +10,10 @@ namespace Task1.Agent.Setup
     /// </summary>
     internal static class BrowserPolicy
     {
-        private static readonly string[] PolicyKeys =
-        {
-            @"SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist",
-            @"SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist",
-        };
+        public const string Chrome = @"SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist";
+        public const string Edge = @"SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist";
+
+        private static readonly string[] PolicyKeys = { Chrome, Edge };
 
         /// <summary>
         /// Ids of extension keys no longer used (the key before 0.1.10 was exposed). Installing or
@@ -28,38 +27,40 @@ namespace Task1.Agent.Setup
             foreach (var id in RetiredExtensionIds) Remove(id);
         }
 
-        public static void Add(string extensionId, string updateUrl)
+        /// <summary>Adds the extension to one browser's policy (<see cref="Chrome"/> or <see cref="Edge"/>).</summary>
+        public static void Add(string policy, string extensionId, string updateUrl)
         {
             var entry = $"{extensionId};{updateUrl}";
-            foreach (var path in PolicyKeys)
+            using var key = Registry.LocalMachine.CreateSubKey(policy, writable: true);
+            var ours = key.GetValueNames().Where(name => IsOurs(key, name, extensionId)).ToList();
+            if (ours.Count > 0)
             {
-                using var key = Registry.LocalMachine.CreateSubKey(path, writable: true);
-                var ours = key.GetValueNames().Where(name => IsOurs(key, name, extensionId)).ToList();
-                if (ours.Count > 0)
-                {
-                    // Reinstall: keep the slot, refresh the update URL.
-                    key.SetValue(ours[0], entry, RegistryValueKind.String);
-                    continue;
-                }
-                var next = 1;
-                while (key.GetValue(next.ToString()) is not null) next++;
-                key.SetValue(next.ToString(), entry, RegistryValueKind.String);
+                // Reinstall: keep the slot, refresh the update URL.
+                key.SetValue(ours[0], entry, RegistryValueKind.String);
+                return;
             }
+            var next = 1;
+            while (key.GetValue(next.ToString()) is not null) next++;
+            key.SetValue(next.ToString(), entry, RegistryValueKind.String);
         }
 
+        /// <summary>Takes the extension out of both browsers' policies.</summary>
         public static void Remove(string extensionId)
         {
-            foreach (var path in PolicyKeys)
+            foreach (var path in PolicyKeys) Remove(path, extensionId);
+        }
+
+        /// <summary>Takes the extension out of one browser's policy.</summary>
+        public static void Remove(string policy, string extensionId)
+        {
+            using (var key = Registry.LocalMachine.OpenSubKey(policy, writable: true))
             {
-                using (var key = Registry.LocalMachine.OpenSubKey(path, writable: true))
-                {
-                    if (key is null) continue;
-                    foreach (var name in key.GetValueNames().Where(name => IsOurs(key, name, extensionId)).ToList()) key.DeleteValue(name);
-                }
-                // Empty policy keys left behind make browsers say they are "managed by your organization".
-                DeleteIfEmpty(path);
-                DeleteIfEmpty(path.Substring(0, path.LastIndexOf('\\')));
+                if (key is null) return;
+                foreach (var name in key.GetValueNames().Where(name => IsOurs(key, name, extensionId)).ToList()) key.DeleteValue(name);
             }
+            // Empty policy keys left behind make browsers say they are "managed by your organization".
+            DeleteIfEmpty(policy);
+            DeleteIfEmpty(policy.Substring(0, policy.LastIndexOf('\\')));
         }
 
         private static void DeleteIfEmpty(string path)

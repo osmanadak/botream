@@ -52,11 +52,29 @@
 <li>Because of this, you capture on a computer that has both the browser and an agent — usually your own workstation.</li>
 </ul>
 <h2 id="automatic-installation-agent-installer"><a class="anchor" href="#automatic-installation-agent-installer" aria-hidden="true">#</a>Automatic installation (agent installer)</h2>
-<p>When <strong>Install the Botream extension in Chrome and Edge</strong> is checked in the agent installer (the default), setup adds the extension to the Chrome and Edge forced-installation policy (<code>ExtensionInstallForcelist</code>). The browsers then install it from your Botream server (<code>&lt;server&gt;/extension/update.xml</code>) and keep it up to date from there. Users cannot remove it.</p>
-<blockquote class="callout note"><p><strong>Note:</strong> Browsers accept extensions from outside the Chrome Web Store only on <strong>managed</strong> machines: joined to an Active Directory domain, or enrolled in a browser management service such as Chrome Browser Cloud Management or Intune. On an unmanaged machine the policy is ignored and you install the extension by hand (see below).</p>
+<p>When <strong>Install the Botream extension in Chrome and Edge</strong> is checked in the agent installer (the default), setup adds the extension to the Chrome and Edge forced-installation policy (<code>ExtensionInstallForcelist</code>). The browsers install it by themselves, keep it up to date, and users cannot remove it. <strong>From</strong> chooses where the browsers get it:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>Where</th>
+<th>Works on</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Chrome Web Store and Edge Add-ons</strong> (default)</td>
+<td>Chrome installs it from the Chrome Web Store, Edge from Edge Add-ons</td>
+<td>every machine; the browser needs internet access to the store</td>
+</tr>
+<tr>
+<td><strong>The Botream server</strong></td>
+<td>Both install it from your Botream server (<code>&lt;server&gt;/extension/update.xml</code>)</td>
+<td><strong>managed</strong> machines only: joined to an Active Directory domain, or enrolled in a browser management service such as Chrome Browser Cloud Management or Intune. For networks without internet access.</td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout note"><p><strong>Note:</strong> On an unmanaged machine browsers ignore the policy for the Botream server&#39;s extension. Choose the stores, or install the extension by hand (see below).</p>
 </blockquote>
-<p>To skip the policy, clear the checkbox in the wizard or pass <code>EXTENSION=0</code> to a silent installation (<a href="install-agent#silent-installation">Install agents</a>). Uninstalling the agent removes the policy again.</p>
-<p>If your organization distributes the extension through the Chrome Web Store instead, the agent installer is built to point the same policy at the store. Edge installs Chrome Web Store extensions through the same policy.</p>
+<p>In a silent installation pass <code>EXTENSIONSOURCE=store</code> or <code>EXTENSIONSOURCE=server</code>; to skip the policy, clear the checkbox or pass <code>EXTENSION=0</code> (<a href="install-agent#silent-installation">Install agents</a>). Upgrades keep the choice; agents installed before the stores were offered keep the Botream server until you run setup with <code>EXTENSIONSOURCE=store</code>. Switching replaces the extension, so it is never installed twice. Uninstalling the agent removes the policy again.</p>
 <h3 id="check-the-policy"><a class="anchor" href="#check-the-policy" aria-hidden="true">#</a>Check the policy</h3>
 <p>Open <code>chrome://policy</code> (or <code>edge://policy</code>) and look for <code>ExtensionInstallForcelist</code>. Then open <code>chrome://extensions</code> (or <code>edge://extensions</code>): <strong>Botream Element Capture</strong> should be listed and enabled.</p>
 <h2 id="manual-installation-developer-mode"><a class="anchor" href="#manual-installation-developer-mode" aria-hidden="true">#</a>Manual installation (developer mode)</h2>
@@ -140,7 +158,8 @@
 </tbody></table>
 </div><h3 id="the-extension-does-not-install-itself"><a class="anchor" href="#the-extension-does-not-install-itself" aria-hidden="true">#</a>The extension does not install itself</h3>
 <ul>
-<li>The machine is not managed, so Chrome and Edge ignore the policy: install the extension by hand.</li>
+<li>The extension comes from the Botream server but the machine is not managed, so Chrome and Edge ignore the policy: run setup again with <code>EXTENSIONSOURCE=store</code> (or choose the stores under <strong>From</strong> in the wizard), or install the extension by hand.</li>
+<li>The extension comes from the stores but the browser cannot reach them (no internet access, a proxy blocks them): allow the access, or choose the Botream server on managed machines.</li>
 <li>The agent was installed with <code>EXTENSION=0</code> or with the checkbox cleared, so no policy was added: install the extension by hand.</li>
 <li>The browser has not picked up the policy yet: restart the browser, or open <code>chrome://policy</code> and click <strong>Reload policies</strong>.</li>
 </ul>

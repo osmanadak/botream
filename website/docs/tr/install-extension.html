@@ -52,11 +52,29 @@
 <li>Bu nedenle yakalamayı hem tarayıcının hem de bir ajanın bulunduğu bir bilgisayarda yaparsınız — genellikle kendi iş istasyonunuzda.</li>
 </ul>
 <h2 id="automatic-installation-agent-installer"><a class="anchor" href="#automatic-installation-agent-installer" aria-hidden="true">#</a>Otomatik kurulum (ajan kurulum paketi)</h2>
-<p>Ajan kurulum paketinde <strong>Install the Botream extension in Chrome and Edge</strong> işaretliyse (varsayılan), kurulum eklentiyi Chrome ve Edge&#39;in zorunlu kurulum ilkesine (<code>ExtensionInstallForcelist</code>) ekler. Tarayıcılar ardından eklentiyi Botream sunucunuzdan (<code>&lt;server&gt;/extension/update.xml</code>) kurar ve oradan güncel tutar. Kullanıcılar eklentiyi kaldıramaz.</p>
-<blockquote class="callout note"><p><strong>Not:</strong> Tarayıcılar, Chrome Web Mağazası dışından gelen eklentileri yalnızca <strong>yönetilen</strong> makinelerde kabul eder: bir Active Directory etki alanına katılmış veya Chrome Browser Cloud Management ya da Intune gibi bir tarayıcı yönetim hizmetine kaydedilmiş makineler. Yönetilmeyen bir makinede ilke yok sayılır ve eklentiyi elle kurarsınız (aşağıya bakın).</p>
+<p>Ajan kurulum paketinde <strong>Install the Botream extension in Chrome and Edge</strong> işaretliyse (varsayılan), kurulum eklentiyi Chrome ve Edge&#39;in zorunlu kurulum ilkesine (<code>ExtensionInstallForcelist</code>) ekler. Tarayıcılar eklentiyi kendileri kurar ve güncel tutar; kullanıcılar eklentiyi kaldıramaz. <strong>From</strong> alanı tarayıcıların eklentiyi nereden alacağını belirler:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>Nereden</th>
+<th>Nerede çalışır</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Chrome Web Store and Edge Add-ons</strong> (varsayılan)</td>
+<td>Chrome, Chrome Web Mağazası&#39;ndan; Edge, Edge Add-ons&#39;tan kurar</td>
+<td>her makinede; tarayıcının mağazaya internet erişimi olmalıdır</td>
+</tr>
+<tr>
+<td><strong>The Botream server</strong></td>
+<td>İkisi de Botream sunucunuzdan (<code>&lt;server&gt;/extension/update.xml</code>) kurar</td>
+<td>yalnızca <strong>yönetilen</strong> makinelerde: bir Active Directory etki alanına katılmış veya Chrome Browser Cloud Management ya da Intune gibi bir tarayıcı yönetim hizmetine kaydedilmiş makineler. İnternet erişimi olmayan ağlar içindir.</td>
+</tr>
+</tbody></table>
+</div><blockquote class="callout note"><p><strong>Not:</strong> Yönetilmeyen bir makinede tarayıcılar, Botream sunucusundaki eklenti için ilkeyi yok sayar. Mağazaları seçin ya da eklentiyi elle kurun (aşağıya bakın).</p>
 </blockquote>
-<p>İlkeyi atlamak için sihirbazdaki onay kutusunu temizleyin veya sessiz kurulumda <code>EXTENSION=0</code> değerini geçirin (<a href="install-agent#silent-installation">Ajanları kurun</a>). Ajanı kaldırmak ilkeyi de kaldırır.</p>
-<p>Kuruluşunuz eklentiyi bunun yerine Chrome Web Mağazası üzerinden dağıtıyorsa ajan kurulum paketi, aynı ilkeyi mağazaya yönlendirecek şekilde derlenir. Edge, Chrome Web Mağazası eklentilerini aynı ilke üzerinden kurar.</p>
+<p>Sessiz kurulumda <code>EXTENSIONSOURCE=store</code> veya <code>EXTENSIONSOURCE=server</code> geçirin; ilkeyi atlamak için onay kutusunu temizleyin veya <code>EXTENSION=0</code> geçirin (<a href="install-agent#silent-installation">Ajanları kurun</a>). Yükseltmeler seçimi korur; mağaza seçeneği gelmeden önce kurulmuş ajanlar, kurulumu <code>EXTENSIONSOURCE=store</code> ile çalıştırana kadar Botream sunucusunu kullanmaya devam eder. Kaynak değiştirildiğinde eklenti değiştirilir, hiçbir zaman iki kez kurulmaz. Ajanı kaldırmak ilkeyi de kaldırır.</p>
 <h3 id="check-the-policy"><a class="anchor" href="#check-the-policy" aria-hidden="true">#</a>İlkeyi kontrol edin</h3>
 <p><code>chrome://policy</code> (veya <code>edge://policy</code>) adresini açın ve <code>ExtensionInstallForcelist</code> öğesini arayın. Ardından <code>chrome://extensions</code> (veya <code>edge://extensions</code>) adresini açın: <strong>Botream Element Capture</strong> listelenmiş ve etkin olmalıdır.</p>
 <h2 id="manual-installation-developer-mode"><a class="anchor" href="#manual-installation-developer-mode" aria-hidden="true">#</a>Elle kurulum (geliştirici modu)</h2>
@@ -140,7 +158,8 @@
 </tbody></table>
 </div><h3 id="the-extension-does-not-install-itself"><a class="anchor" href="#the-extension-does-not-install-itself" aria-hidden="true">#</a>Eklenti kendiliğinden kurulmuyor</h3>
 <ul>
-<li>Makine yönetilmiyor, bu nedenle Chrome ve Edge ilkeyi yok sayıyor: eklentiyi elle kurun.</li>
+<li>Eklenti Botream sunucusundan kuruluyor ama makine yönetilmiyor, bu nedenle Chrome ve Edge ilkeyi yok sayıyor: kurulumu <code>EXTENSIONSOURCE=store</code> ile (ya da sihirbazda <strong>From</strong> alanında mağazaları seçerek) yeniden çalıştırın veya eklentiyi elle kurun.</li>
+<li>Eklenti mağazalardan kuruluyor ama tarayıcı mağazaya ulaşamıyor (internet erişimi yok, proxy engelliyor): erişimi açın ya da yönetilen makinelerde Botream sunucusunu seçin.</li>
 <li>Ajan <code>EXTENSION=0</code> ile veya onay kutusu temizlenerek kurulmuş, bu nedenle ilke eklenmemiş: eklentiyi elle kurun.</li>
 <li>Tarayıcı ilkeyi henüz almamış: tarayıcıyı yeniden başlatın veya <code>chrome://policy</code> adresini açıp <strong>Reload policies</strong> düğmesine tıklayın.</li>
 </ul>

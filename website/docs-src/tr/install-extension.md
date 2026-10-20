@@ -27,13 +27,16 @@ Eklenti yalnızca aynı bilgisayardaki Botream Agent ile iletişim kurar:
 
 ## Otomatik kurulum (ajan kurulum paketi) {#automatic-installation-agent-installer}
 
-Ajan kurulum paketinde **Install the Botream extension in Chrome and Edge** işaretliyse (varsayılan), kurulum eklentiyi Chrome ve Edge'in zorunlu kurulum ilkesine (`ExtensionInstallForcelist`) ekler. Tarayıcılar ardından eklentiyi Botream sunucunuzdan (`<server>/extension/update.xml`) kurar ve oradan güncel tutar. Kullanıcılar eklentiyi kaldıramaz.
+Ajan kurulum paketinde **Install the Botream extension in Chrome and Edge** işaretliyse (varsayılan), kurulum eklentiyi Chrome ve Edge'in zorunlu kurulum ilkesine (`ExtensionInstallForcelist`) ekler. Tarayıcılar eklentiyi kendileri kurar ve güncel tutar; kullanıcılar eklentiyi kaldıramaz. **From** alanı tarayıcıların eklentiyi nereden alacağını belirler:
 
-> **Not:** Tarayıcılar, Chrome Web Mağazası dışından gelen eklentileri yalnızca **yönetilen** makinelerde kabul eder: bir Active Directory etki alanına katılmış veya Chrome Browser Cloud Management ya da Intune gibi bir tarayıcı yönetim hizmetine kaydedilmiş makineler. Yönetilmeyen bir makinede ilke yok sayılır ve eklentiyi elle kurarsınız (aşağıya bakın).
+| From | Nereden | Nerede çalışır |
+|---|---|---|
+| **Chrome Web Store and Edge Add-ons** (varsayılan) | Chrome, Chrome Web Mağazası'ndan; Edge, Edge Add-ons'tan kurar | her makinede; tarayıcının mağazaya internet erişimi olmalıdır |
+| **The Botream server** | İkisi de Botream sunucunuzdan (`<server>/extension/update.xml`) kurar | yalnızca **yönetilen** makinelerde: bir Active Directory etki alanına katılmış veya Chrome Browser Cloud Management ya da Intune gibi bir tarayıcı yönetim hizmetine kaydedilmiş makineler. İnternet erişimi olmayan ağlar içindir. |
 
-İlkeyi atlamak için sihirbazdaki onay kutusunu temizleyin veya sessiz kurulumda `EXTENSION=0` değerini geçirin ([Ajanları kurun](install-agent.html#silent-installation)). Ajanı kaldırmak ilkeyi de kaldırır.
+> **Not:** Yönetilmeyen bir makinede tarayıcılar, Botream sunucusundaki eklenti için ilkeyi yok sayar. Mağazaları seçin ya da eklentiyi elle kurun (aşağıya bakın).
 
-Kuruluşunuz eklentiyi bunun yerine Chrome Web Mağazası üzerinden dağıtıyorsa ajan kurulum paketi, aynı ilkeyi mağazaya yönlendirecek şekilde derlenir. Edge, Chrome Web Mağazası eklentilerini aynı ilke üzerinden kurar.
+Sessiz kurulumda `EXTENSIONSOURCE=store` veya `EXTENSIONSOURCE=server` geçirin; ilkeyi atlamak için onay kutusunu temizleyin veya `EXTENSION=0` geçirin ([Ajanları kurun](install-agent.html#silent-installation)). Yükseltmeler seçimi korur; mağaza seçeneği gelmeden önce kurulmuş ajanlar, kurulumu `EXTENSIONSOURCE=store` ile çalıştırana kadar Botream sunucusunu kullanmaya devam eder. Kaynak değiştirildiğinde eklenti değiştirilir, hiçbir zaman iki kez kurulmaz. Ajanı kaldırmak ilkeyi de kaldırır.
 
 ### İlkeyi kontrol edin {#check-the-policy}
 
@@ -95,6 +98,7 @@ Bunları sırayla kontrol edin:
 
 ### Eklenti kendiliğinden kurulmuyor {#the-extension-does-not-install-itself}
 
-- Makine yönetilmiyor, bu nedenle Chrome ve Edge ilkeyi yok sayıyor: eklentiyi elle kurun.
+- Eklenti Botream sunucusundan kuruluyor ama makine yönetilmiyor, bu nedenle Chrome ve Edge ilkeyi yok sayıyor: kurulumu `EXTENSIONSOURCE=store` ile (ya da sihirbazda **From** alanında mağazaları seçerek) yeniden çalıştırın veya eklentiyi elle kurun.
+- Eklenti mağazalardan kuruluyor ama tarayıcı mağazaya ulaşamıyor (internet erişimi yok, proxy engelliyor): erişimi açın ya da yönetilen makinelerde Botream sunucusunu seçin.
 - Ajan `EXTENSION=0` ile veya onay kutusu temizlenerek kurulmuş, bu nedenle ilke eklenmemiş: eklentiyi elle kurun.
 - Tarayıcı ilkeyi henüz almamış: tarayıcıyı yeniden başlatın veya `chrome://policy` adresini açıp **Reload policies** düğmesine tıklayın.

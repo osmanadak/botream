@@ -19,18 +19,25 @@
 
 .PARAMETER ExtensionKey
   Private key of the browser extension (default extension\dist.pem, the same one build-server.ps1
-  signs with). The installer puts the extension id derived from it into the Chrome and Edge
-  ExtensionInstallForcelist policies, pointing at <server>/extension/update.xml. Browsers accept
-  such self-hosted extensions on managed machines (joined to a domain or enrolled in management).
+  signs with). The extension id derived from it is the one the Botream server hosts
+  (<server>/extension/update.xml); browsers accept such self-hosted extensions only on managed
+  machines (joined to a domain or enrolled in management).
 
 .PARAMETER ExtensionStoreId
-  Chrome Web Store id of the published extension: installs from the store instead, which works on
-  every machine. Takes precedence over ExtensionKey.
+  Chrome Web Store id of the published extension (default: "chrome" in installer\extension-store.json).
+
+.PARAMETER EdgeStoreId
+  Edge Add-ons id of the published extension (default: "edge" in installer\extension-store.json).
+
+  With store ids the installer offers both sources and installs from the stores by default, which
+  works on every machine; the Botream server stays the choice for networks without internet
+  (EXTENSIONSOURCE=server). The agent accepts each of the ids.
 #>
 param(
   [string]$Version,
   [string]$ExtensionKey,
-  [string]$ExtensionStoreId = ''
+  [string]$ExtensionStoreId = '',
+  [string]$EdgeStoreId = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,20 +57,20 @@ if (-not $Version) {
   $Version = (Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
 }
 $Version = ($Version -split '-')[0]
+# The extension the Botream server hosts: its id derives from the key.
 $ExtensionId = ''
-$ExtensionUpdateUrl = ''
-if ($ExtensionStoreId) {
-  if ($ExtensionStoreId -notmatch '^[a-p]{32}$') { throw 'ExtensionStoreId must be a 32-letter Chrome extension id (a-p)' }
-  $ExtensionId = $ExtensionStoreId
-  $ExtensionUpdateUrl = 'https://clients2.google.com/service/update2/crx'
+if (-not $ExtensionKey) { $ExtensionKey = Join-Path $root 'extension\dist.pem' }
+if (Test-Path $ExtensionKey) {
+  $ExtensionId = (& node (Join-Path $PSScriptRoot 'scripts\pack-extension.mjs') --id $ExtensionKey).Trim()
 }
-else {
-  if (-not $ExtensionKey) { $ExtensionKey = Join-Path $root 'extension\dist.pem' }
-  if (Test-Path $ExtensionKey) {
-    # Left empty, the installer uses <SERVER>/extension/update.xml.
-    $ExtensionId = (& node (Join-Path $PSScriptRoot 'scripts\pack-extension.mjs') --id $ExtensionKey).Trim()
-  }
+# The published extension: ids from the stores.
+$storeIds = Get-Content (Join-Path $PSScriptRoot 'extension-store.json') -Raw | ConvertFrom-Json
+if (-not $ExtensionStoreId) { $ExtensionStoreId = "$($storeIds.chrome)".Trim() }
+if (-not $EdgeStoreId) { $EdgeStoreId = "$($storeIds.edge)".Trim() }
+foreach ($id in @($ExtensionStoreId, $EdgeStoreId)) {
+  if ($id -and $id -notmatch '^[a-p]{32}$') { throw "Store id $id is not a 32-letter extension id (a-p)" }
 }
+if ($EdgeStoreId -and -not $ExtensionStoreId) { throw 'An Edge Add-ons id needs the Chrome Web Store id too' }
 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
@@ -89,7 +96,7 @@ $msi = Join-Path $out "Botream-Agent-$Version.msi"
 Invoke-Step "Build $msi" {
   wix build (Join-Path $PSScriptRoot 'agent\Package.wxs') -arch x64 `
     -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
-    -d "StageDir=$stage" -d "CaDll=$caDll" -d "ProductVersion=$Version" -d "ExtensionId=$ExtensionId" -d "ExtensionUpdateUrl=$ExtensionUpdateUrl" `
+    -d "StageDir=$stage" -d "CaDll=$caDll" -d "ProductVersion=$Version" -d "ExtensionId=$ExtensionId" -d "ChromeStoreId=$ExtensionStoreId" -d "EdgeStoreId=$EdgeStoreId" `
     -o $msi
 }
 Remove-Item (Join-Path $out "Botream-Agent-$Version.wixpdb") -ErrorAction SilentlyContinue
@@ -101,4 +108,8 @@ Invoke-Step "Sign $msi" {
 }
 
 $size = (Get-Item $msi).Length / 1MB
-Write-Host ("Done: {0} ({1:N1} MB){2}" -f $msi, $size, $(if ($ExtensionId) { ", extension $ExtensionId from $(if ($ExtensionUpdateUrl) { 'the Chrome Web Store' } else { 'the Botream server' })" } else { ', without the browser extension policy' })) -ForegroundColor Green
+$sources = @()
+if ($ExtensionStoreId) { $sources += "Chrome Web Store $ExtensionStoreId" }
+if ($EdgeStoreId) { $sources += "Edge Add-ons $EdgeStoreId" }
+if ($ExtensionId) { $sources += "Botream server $ExtensionId" }
+Write-Host ("Done: {0} ({1:N1} MB), extension: {2}" -f $msi, $size, $(if ($sources) { $sources -join ', ' } else { 'none (no browser extension policy)' })) -ForegroundColor Green

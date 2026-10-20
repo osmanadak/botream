@@ -1,3 +1,10 @@
+/*
+ * Messages between the extension and the Botream Agent. The stores give every customer the newest
+ * extension whatever their agent's version (extension/store/README.md), so keep them backward
+ * compatible: add message types and optional fields, never rename, retype or remove them. Both
+ * sides ignore message types they do not know.
+ */
+
 /** Port of the Botream Agent's local WebSocket (Task1.Agent.Hosting WebCaptureBridge.Port). */
 export const AGENT_PORT = 17311;
 export const AGENT_URL = `ws://127.0.0.1:${AGENT_PORT}/`;

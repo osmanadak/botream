@@ -8,11 +8,11 @@
 
   Silent:  msiexec /i Botream-Agent.msi /qn SERVER=http://rpa-server:3000 TOKEN=<token>
            [AGENTNAME=<name>] [MODE=robot ROBOTUSER=.\robot ROBOTPASSWORD=<password>] [EXTENSION=0]
-           [UPDATEOVERHTTP=0]
+           [EXTENSIONSOURCE=store|server] [UPDATEOVERHTTP=0]
   Upgrades and repairs keep the saved settings; a new TOKEN or ROBOTPASSWORD replaces the saved one.
   Only an administrator's repair or change rewrites the settings (see the execute sequence).
   Built by installer/build-agent.ps1 (it stages the files and passes StageDir, CaDll, ProductVersion,
-  ExtensionId and ExtensionUpdateUrl).
+  ExtensionId, ChromeStoreId and EdgeStoreId).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
@@ -48,15 +48,23 @@
     <Property Id="EXTENSION" Value="1" Secure="yes" />
     <!-- 1 (the default for a new agent): updates may come over plain http; 0: only from an https server. -->
     <Property Id="UPDATEOVERHTTP" Secure="yes" />
+    <!--
+      The browser extension: EXTENSIONID is the one the Botream server hosts (<SERVER>/extension/update.xml,
+      or EXTENSIONUPDATEURL), CHROMESTOREID and EDGESTOREID the published ones. EXTENSIONSOURCE picks
+      where browsers install it from: store (the default when the store ids are built in; works on
+      every machine) or server (managed machines only, no internet needed). Empty: the earlier choice.
+    -->
 <?if $(var.ExtensionId) != "" ?>
     <Property Id="EXTENSIONID" Value="$(var.ExtensionId)" Secure="yes" />
 <?endif?>
-    <!-- Empty: the Botream server hosts the extension (<SERVER>/extension/update.xml); else the Chrome Web Store. -->
-<?if $(var.ExtensionUpdateUrl) != "" ?>
-    <Property Id="EXTENSIONUPDATEURL" Value="$(var.ExtensionUpdateUrl)" Secure="yes" />
-<?else?>
-    <Property Id="EXTENSIONUPDATEURL" Secure="yes" />
+<?if $(var.ChromeStoreId) != "" ?>
+    <Property Id="CHROMESTOREID" Value="$(var.ChromeStoreId)" Secure="yes" />
 <?endif?>
+<?if $(var.EdgeStoreId) != "" ?>
+    <Property Id="EDGESTOREID" Value="$(var.EdgeStoreId)" Secure="yes" />
+<?endif?>
+    <Property Id="EXTENSIONSOURCE" Secure="yes" />
+    <Property Id="EXTENSIONUPDATEURL" Secure="yes" />
     <!-- Set from what is already installed (execute sequence too, for silent upgrades). -->
     <Property Id="EXISTINGTOKEN" Secure="yes" />
     <Property Id="WASROBOT" Secure="yes" />
@@ -180,8 +188,10 @@
     <!-- Read by the tray app: a copy started from here uses the machine's settings. -->
     <Component Id="InstallationKey" Directory="INSTALLFOLDER" Guid="5F2B8D63-1E4A-4C97-B306-D7E0A1C45B82">
       <RegistryValue Root="HKLM" Key="SOFTWARE\Botream\Agent" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
-      <!-- The only extension the agent's local endpoint accepts (ExtensionOrigins; AllowedExtensionIds adds more). -->
-      <RegistryValue Root="HKLM" Key="SOFTWARE\Botream\Agent" Name="ExtensionId" Type="string" Value="[EXTENSIONID]" />
+      <!-- The extensions the agent's local endpoint accepts: the server's and the stores' (ExtensionOrigins; AllowedExtensionIds adds more). -->
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Botream\Agent" Name="ExtensionId" Type="string" Value="[EXTENSIONID];[CHROMESTOREID];[EDGESTOREID]" />
+      <!-- Where browsers install the extension from; upgrades keep it (ReadExistingSettings). -->
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Botream\Agent" Name="ExtensionSource" Type="string" Value="[EXTENSIONSOURCE]" />
     </Component>
   </Fragment>
 
@@ -263,9 +273,19 @@
         <Control Id="RobotHint" Type="Text" X="33" Y="156" Width="317" Height="20" NoPrefix="yes"
                  Text="Windows signs in by itself at every start and the agent always runs: for machines that run schedules." />
 
-        <Control Id="Extension" Type="CheckBox" X="20" Y="190" Width="330" Height="14" Property="EXTENSION" CheckBoxValue="1"
+        <Control Id="Extension" Type="CheckBox" X="20" Y="188" Width="330" Height="14" Property="EXTENSION" CheckBoxValue="1"
                  Text="Install the Botream &amp;extension in Chrome and Edge (needed to capture web elements)"
-                 HideCondition="NOT EXTENSIONID" ShowCondition="EXTENSIONID" />
+                 HideCondition="NOT (EXTENSIONID OR CHROMESTOREID)" ShowCondition="EXTENSIONID OR CHROMESTOREID" />
+        <Control Id="SourceLabel" Type="Text" X="33" Y="208" Width="28" Height="12" Text="&amp;From:"
+                 HideCondition="NOT (EXTENSIONID AND CHROMESTOREID)" ShowCondition="EXTENSIONID AND CHROMESTOREID" />
+        <Control Id="Source" Type="ComboBox" X="62" Y="206" Width="288" Height="16" Property="EXTENSIONSOURCE" ComboList="yes"
+                 HideCondition="NOT (EXTENSIONID AND CHROMESTOREID)" ShowCondition="EXTENSIONID AND CHROMESTOREID"
+                 DisableCondition="EXTENSION &lt;&gt; &quot;1&quot;" EnableCondition="EXTENSION = &quot;1&quot;">
+          <ComboBox Property="EXTENSIONSOURCE">
+            <ListItem Value="store" Text="Chrome Web Store and Edge Add-ons (any machine)" />
+            <ListItem Value="server" Text="The Botream server (managed machines, no internet needed)" />
+          </ComboBox>
+        </Control>
       </Dialog>
 
       <!-- The account a robot signs in with; Next verifies it with Windows. -->

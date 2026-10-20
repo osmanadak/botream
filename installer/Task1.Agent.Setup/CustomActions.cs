@@ -17,7 +17,8 @@ namespace Task1.Agent.Setup
     /// add or remove the browser extension policy, stop running agents before files are replaced.</item>
     /// </list>
     /// Public properties: SERVER, TOKEN, AGENTNAME, MODE (workstation | robot), ROBOTUSER,
-    /// ROBOTPASSWORD, EXTENSION (1 | 0), EXTENSIONID, EXTENSIONUPDATEURL, UPDATEOVERHTTP (1 | 0).
+    /// ROBOTPASSWORD, EXTENSION (1 | 0), EXTENSIONSOURCE (store | server), EXTENSIONUPDATEURL,
+    /// UPDATEOVERHTTP (1 | 0); built in: EXTENSIONID, CHROMESTOREID, EDGESTOREID.
     /// A repair or change started by a standard user (Package.wxs: AdminUser) leaves the settings,
     /// the automatic sign-in and the extension policy alone: those actions run as LocalSystem.
     /// </summary>
@@ -27,6 +28,10 @@ namespace Task1.Agent.Setup
         private const string Workstation = "workstation";
         private const string AgentKey = @"SOFTWARE\Botream\Agent";
         private const string AutoLogonMarker = "AutoLogonByInstaller";
+        private const string FromStore = "store";
+        private const string FromServer = "server";
+        private const string ChromeStoreUpdateUrl = "https://clients2.google.com/service/update2/crx";
+        private const string EdgeStoreUpdateUrl = "https://edge.microsoft.com/extensionwebstorebase/v1/crx";
 
         [CustomAction]
         public static ActionResult ReadExistingSettings(Session session)
@@ -39,6 +44,8 @@ namespace Task1.Agent.Setup
             session["EXISTINGTOKEN"] = existing.Token is not null || existing.Registered ? "1" : string.Empty;
             session["WASROBOT"] = existing.Unattended ? "1" : string.Empty;
             session["AUTOLOGONENABLED"] = existing.AutoLogonEnabled ? "1" : string.Empty;
+            SetIfEmpty(session, "EXTENSIONSOURCE", ExistingExtensionSource());
+            SetIfEmpty(session, "EXTENSIONSOURCE", DefaultExtensionSource(session));
             session.Log($"Botream: existing settings {(existing.ServerUrl is null ? "not found" : $"for {existing.ServerUrl} ({existing.AgentName})")}");
             return ActionResult.Success;
         }
@@ -72,6 +79,7 @@ namespace Task1.Agent.Setup
             string? problem = null;
             if (server is null) problem = "Enter the Botream server address (SERVER=https://rpa-server:3000), without spaces or quotes.";
             else if (session["UPDATEOVERHTTP"].Trim() is { Length: > 0 } http && http != "0" && http != "1") problem = "UPDATEOVERHTTP must be 1 or 0.";
+            else if (session["EXTENSIONSOURCE"].Trim().ToLowerInvariant() is { Length: > 0 } source && source != FromStore && source != FromServer) problem = "EXTENSIONSOURCE must be store or server.";
             else if (session["TOKEN"].Trim().Length == 0 && !KeepsIdentity(ExistingInstallation.Read(), server)) problem = "Enter the agent registration token (TOKEN=...).";
             else if (name.Length == 0 || name.Length > 100 || name.Contains("\"")) problem = "The agent name must be 1 to 100 characters, without quotes (AGENTNAME=...).";
             else if (mode == Robot) problem = RobotAccountProblem(session);
@@ -96,21 +104,27 @@ namespace Task1.Agent.Setup
                 ["Password"] = session["ROBOTPASSWORD"],
                 ["WasRobot"] = session["WASROBOT"],
             }.ToString();
+            // Written to the registry with the files, so upgrades keep the choice.
+            session["EXTENSIONSOURCE"] = ExtensionSource(session);
             session["SetBrowserExtension"] = new CustomActionData
             {
                 ["Enabled"] = session["EXTENSION"] == "1" ? "1" : "0",
-                ["Id"] = session["EXTENSIONID"].Trim(),
-                // Default: the extension the Botream server hosts (installer/scripts/pack-extension.mjs).
-                ["Url"] = session["EXTENSIONUPDATEURL"].Trim() is { Length: > 0 } url ? url : server + "/extension/update.xml",
+                ["Source"] = session["EXTENSIONSOURCE"],
+                ["ServerId"] = session["EXTENSIONID"].Trim(),
+                ["ChromeStoreId"] = session["CHROMESTOREID"].Trim(),
+                ["EdgeStoreId"] = session["EDGESTOREID"].Trim(),
+                // The extension the Botream server hosts (installer/scripts/pack-extension.mjs).
+                ["ServerUrl"] = session["EXTENSIONUPDATEURL"].Trim() is { Length: > 0 } url ? url : server + "/extension/update.xml",
             }.ToString();
             return ActionResult.Success;
         }
 
-        /// <summary>Uninstall: which extension to take out of the policies and where the agent lives.</summary>
+        /// <summary>Uninstall: which extensions to take out of the policies and where the agent lives.</summary>
         [CustomAction]
         public static ActionResult PrepareRemove(Session session)
         {
-            session["RemoveBrowserExtension"] = new CustomActionData { ["Id"] = session["EXTENSIONID"].Trim() }.ToString();
+            var ids = new[] { "EXTENSIONID", "CHROMESTOREID", "EDGESTOREID" }.Select(name => session[name].Trim()).Where(id => id.Length > 0);
+            session["RemoveBrowserExtension"] = new CustomActionData { ["Ids"] = string.Join(";", ids) }.ToString();
             session["StopAgentApps"] = new CustomActionData { ["Dir"] = session["INSTALLFOLDER"] }.ToString();
             return ActionResult.Success;
         }
@@ -156,30 +170,44 @@ namespace Task1.Agent.Setup
             return ActionResult.Success;
         }
 
+        /// <summary>
+        /// Puts one Botream extension in each browser's install policy: the stores' (Chrome Web Store
+        /// for Chrome, Edge Add-ons for Edge, else the Chrome Web Store one) or the server's. The other
+        /// Botream ids go, so switching the source never leaves two Botream extensions installed.
+        /// </summary>
         [CustomAction]
         public static ActionResult SetBrowserExtension(Session session)
         {
             var data = session.CustomActionData;
             // An upgrade from an agent that installed the extension under its old key.
             BrowserPolicy.RemoveRetired();
-            if (data["Id"].Length == 0) return ActionResult.Success;
-            if (data["Enabled"] == "1")
+            var serverId = data["ServerId"];
+            var chromeStoreId = data["ChromeStoreId"];
+            var edgeStoreId = data["EdgeStoreId"];
+            var ours = new[] { serverId, chromeStoreId, edgeStoreId }.Where(id => id.Length > 0).Distinct().ToList();
+            if (ours.Count == 0) return ActionResult.Success;
+            if (data["Enabled"] != "1")
             {
-                BrowserPolicy.Add(data["Id"], data["Url"]);
-                session.Log($"Botream: extension {data["Id"]} added to the Chrome and Edge install policies");
+                foreach (var id in ours) BrowserPolicy.Remove(id);
+                return ActionResult.Success;
             }
-            else
+
+            var fromStore = chromeStoreId.Length > 0 && (data["Source"] == FromStore || serverId.Length == 0);
+            var chrome = fromStore ? (Id: chromeStoreId, Url: ChromeStoreUpdateUrl) : (Id: serverId, Url: data["ServerUrl"]);
+            var edge = !fromStore ? chrome : edgeStoreId.Length > 0 ? (Id: edgeStoreId, Url: EdgeStoreUpdateUrl) : (Id: chromeStoreId, Url: ChromeStoreUpdateUrl);
+            foreach (var (policy, extension) in new[] { (BrowserPolicy.Chrome, chrome), (BrowserPolicy.Edge, edge) })
             {
-                BrowserPolicy.Remove(data["Id"]);
+                foreach (var id in ours.Where(id => id != extension.Id)) BrowserPolicy.Remove(policy, id);
+                BrowserPolicy.Add(policy, extension.Id, extension.Url);
             }
+            session.Log($"Botream: extension {chrome.Id} (Chrome) and {edge.Id} (Edge) added to the install policies, from {(fromStore ? "the stores" : chrome.Url)}");
             return ActionResult.Success;
         }
 
         [CustomAction]
         public static ActionResult RemoveBrowserExtension(Session session)
         {
-            var id = session.CustomActionData["Id"];
-            if (id.Length > 0) BrowserPolicy.Remove(id);
+            foreach (var id in session.CustomActionData["Ids"].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)) BrowserPolicy.Remove(id);
             BrowserPolicy.RemoveRetired();
             return ActionResult.Success;
         }
@@ -266,6 +294,34 @@ namespace Task1.Agent.Setup
             var exit = AgentExe.Run(exe, new[] { "autologon", "disable" }, null, out var output);
             session.Log($"Botream: autologon disable exited with {exit}: {output}");
             if (exit == 0) key.DeleteValue(AutoLogonMarker, throwOnMissingValue: false);
+        }
+
+        /// <summary>The source chosen on the command line or in the wizard, else the earlier one, else the default.</summary>
+        private static string ExtensionSource(Session session)
+        {
+            var source = session["EXTENSIONSOURCE"].Trim().ToLowerInvariant();
+            if (source.Length == 0) source = ExistingExtensionSource() ?? DefaultExtensionSource(session);
+            // Without store ids (or without the server's) there is only one place to install from.
+            if (source == FromStore && session["CHROMESTOREID"].Trim().Length == 0) return FromServer;
+            if (source == FromServer && session["EXTENSIONID"].Trim().Length == 0 && session["CHROMESTOREID"].Trim().Length > 0) return FromStore;
+            return source;
+        }
+
+        /// <summary>The stores when the published extension's ids are built in: they work on unmanaged machines too.</summary>
+        private static string DefaultExtensionSource(Session session) =>
+            session["CHROMESTOREID"].Trim().Length > 0 ? FromStore : FromServer;
+
+        /// <summary>
+        /// The installed agent's choice. Agents from before the choice existed installed the server's
+        /// extension: they keep it, so an automatic update never moves a network without internet to
+        /// the stores (EXTENSIONSOURCE=store switches).
+        /// </summary>
+        private static string? ExistingExtensionSource()
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(AgentKey);
+            if (key is null) return null;
+            if (key.GetValue("ExtensionSource") is string value && (value == FromStore || value == FromServer)) return value;
+            return key.GetValue("InstallDir") is string ? FromServer : null;
         }
 
         private static void SetIfEmpty(Session session, string property, string? value)
